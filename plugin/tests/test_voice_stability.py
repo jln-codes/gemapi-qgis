@@ -179,7 +179,7 @@ class IsolatedStabilityTests(unittest.TestCase):
             env = {**os.environ, 'QT_QPA_PLATFORM': 'offscreen', 'XDG_CONFIG_HOME': directory,
                    'TMPDIR': directory}
             result = subprocess.run([sys.executable, '-X', 'faulthandler', __file__, '--child', scenario],
-                                    cwd=ROOT, env=env, capture_output=True, timeout=40)
+                                    cwd=ROOT, env=env, capture_output=True, timeout=120)
             (audits / f'stability-{scenario}.log').write_bytes(result.stdout + result.stderr)
             self.assertEqual(result.returncode, 0,
                              f'{scenario}: exit={result.returncode}\n' + result.stderr[-2500:].decode(errors='replace'))

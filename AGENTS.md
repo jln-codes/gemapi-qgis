@@ -141,7 +141,7 @@ Windows est la plateforme cible prioritaire du plugin (environ 90 % des usages),
 
 ## 12. Politique Git
 
-- Le dépôt actif est `jln-codes/gemapi-app`, jamais `gemapi-app-legacy`.
+- Le dépôt actif est `jln-codes/gemapi-qgis`. Pour GEMAPI-QGIS-SYNC-01, `jln-codes/gemapi-app` est une référence en lecture seule.
 - Trois branches permanentes : `development` pour le développement commun courant,
   `main` pour la production validée, `gemapi-app-sirs` pour le développement spécialisé SIRS.
 - `gemapi-app-sirs` est le nom définitif de la branche spécialisée. Le modèle métier
@@ -193,6 +193,8 @@ Windows est la plateforme cible prioritaire du plugin (environ 90 % des usages),
   une revue humaine reste nécessaire pour identifier la nature métier d'un changement.
 
 ### Début d'une session locale SIRS
+
+Cette procédure historique concerne le worktree SIRS du dépôt donneur. Les travaux QGIS autonomes se font dans le clone de `gemapi-qgis`.
 
 Depuis n'importe quel répertoire sous Ubuntu :
 

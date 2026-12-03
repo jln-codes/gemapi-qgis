@@ -21,6 +21,7 @@ def mouse(x=0, y=0, button=Qt.LeftButton):
 
 
 class Form(CreationDialog):
+    def _business_srid(self): return 3950
     def _load_types(self): pass
     def _load_reference(self, *_): pass
     def _load_statuses(self): pass
@@ -49,7 +50,7 @@ class CaptureLifecycle(unittest.TestCase):
         self.app.processEvents()
 
     def capture(self, kind='line'):
-        cap = GeometryCapture(self.canvas, kind, lambda *args: self.results.append(args))
+        cap = GeometryCapture(self.canvas, kind, lambda *args: self.results.append(args), self.canvas.mapSettings().destinationCrs())
         cap.start()
         self.assertIs(self.canvas.mapTool(), cap.tool)
         return cap

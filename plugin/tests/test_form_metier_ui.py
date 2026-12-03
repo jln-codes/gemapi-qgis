@@ -15,7 +15,7 @@ def main():
     app = QgsApplication([], True)
     app.initQgis()
     iface = Interface()
-    output = ROOT / "audits"
+    output = ROOT / "audits/qgis-tests"
     output.mkdir(exist_ok=True)
     try:
         for mode, filename in (("create", "ux_form_metier_01_creation.png"),

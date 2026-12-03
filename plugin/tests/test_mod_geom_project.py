@@ -4,10 +4,8 @@ Les sources PostgreSQL distantes enregistrées dans le projet sont remplacées
 dans une copie temporaire avant tout chargement par QGIS.
 """
 
-import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import uuid4
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -15,22 +13,27 @@ from osgeo import ogr
 from qgis.core import (QgsApplication, QgsDataSourceUri, QgsFieldConstraints, QgsGeometry,
                        QgsProject, QgsVectorDataProvider, QgsVectorLayer, QgsWkbTypes)
 
-from test_postgres_integration import ROOT, command, sql
+from local_postgis import LocalPostgres
+from test_postgres_integration import ROOT, load_demo_rows, sql
 
 
-def local_document(path, port, database="postgres", user="postgres"):
+def local_document(path, host, database="postgres", user="postgres"):
     with ZipFile(path) as archive:
         name = next(name for name in archive.namelist() if name.endswith(".qgs"))
         document = ElementTree.fromstring(archive.read(name))
     def local_uri(value):
         source = QgsDataSourceUri(value)
         uri = QgsDataSourceUri()
-        uri.setConnection("127.0.0.1", port, database, user, "")
+        uri.setConnection(host, "5432", database, user, "")
+        service = "service='gemapi_demo' "
+        if value.startswith(service):
+            # Keep native layer options, including the full subset expression.
+            return uri.connectionInfo(False) + " " + value[len(service):]
         uri.setDataSource(source.schema(), source.table(), source.geometryColumn(),
                           source.sql(), source.keyColumn())
         uri.setWkbType(source.wkbType())
         uri.setSrid(source.srid())
-        assert uri.host() == "127.0.0.1" and not uri.service()
+        assert uri.host() == host and not uri.service()
         return uri.uri(False)
 
     count = 0
@@ -40,118 +43,41 @@ def local_document(path, port, database="postgres", user="postgres"):
         source = layer.find("datasource")
         source.text = local_uri(source.text)
         count += 1
-    assert count == 25
+    assert count == (33 if path.name == "prestations_demo.qgz" else 25)
     for element in document.iter():
         for key, value in element.attrib.items():
-            if value.startswith("dbname="):
+            if value.startswith(("dbname=", "service=")):
                 element.set(key, local_uri(value))
     return document
 
 
-def check_cabbalr(container, port, directory):
-    sql(container, "CREATE DATABASE cabbalr_test")
-    sql(container, "ALTER DATABASE cabbalr_test SET search_path=public,extensions")
-    local_psql = ("docker", "exec", "-i", container, "psql", "-Xq", "-U", "postgres",
-                  "-v", "ON_ERROR_STOP=1", "-d", "cabbalr_test")
-    command(*local_psql, input_text="CREATE SCHEMA extensions; CREATE EXTENSION postgis WITH SCHEMA extensions;")
-    command(*local_psql, input_text=(ROOT / "model/schema.sql").read_text())
-    statements = sorted((ROOT / "cabbalr/sql").glob("[0-9][0-9]_*.sql"))
-    command(*local_psql, input_text="\n".join(path.read_text() for path in statements))
-    command(*local_psql, input_text=(ROOT / "model/roles_milieux.sql").read_text()
-            + "CREATE ROLE cabbalr_patrimoine LOGIN; GRANT milieux_patrimoine TO cabbalr_patrimoine;")
-    document = local_document(ROOT / "cabbalr/prestations_cabbalr.qgz", port,
-                              "cabbalr_test", "cabbalr_patrimoine")
-    local = Path(directory) / "cabbalr_local.qgs"
-    ElementTree.ElementTree(document).write(local, encoding="utf-8", xml_declaration=True)
-    project = QgsProject.instance()
-    assert project.read(str(local))
-    layers = {layer.name(): layer for layer in project.mapLayers().values()}
-    assert len(layers) == 26
-    invalid = [(layer.name(), layer.error().summary()) for layer in layers.values()
-               if layer.providerType() == "postgres" and not layer.isValid()]
-    assert not invalid, invalid
-    relations = project.relationManager().relations()
-    assert len(relations) == 62 and all(relation.isValid() for relation in relations.values())
-    editor = layers["prestations"]
-    assert QgsDataSourceUri(editor.source()).table() == "prestations"
-    assert editor.dataProvider().capabilities() & QgsVectorDataProvider.ChangeAttributeValues
-    assert not editor.editFormConfig().readOnly(editor.fields().indexFromName("intitule"))
-    assert editor.fields().indexFromName("origine_mesures") >= 0
-    assert not editor.expressionField(editor.fields().indexFromName("surface_m2"))
-    assert editor.editFormConfig().readOnly(editor.fields().indexFromName("surface_m2"))
-    assert editor.startEditing()
-    assert editor.rollBack()
-    assert layers["prestations_fiches"].featureCount() == 0
-    assert layers["sites_terrestres"].featureCount() == 16
-    assert layers["sites_zones-lignes"].featureCount() == 41
-    assert layers["sites_zones-points"].featureCount() == layers["sites_zones-polygones"].featureCount() == 0
-    for name, wkt in (
-        ("sites_terrestres", "MULTIPOLYGON(((1700000 9300000,1700100 9300000,1700100 9300100,1700000 9300000)),"
-         "((1700300 9300000,1700400 9300000,1700400 9300100,1700300 9300000)))"),
-        ("sites_zones-lignes", "MULTILINESTRING((1700000 9300000,1700100 9300000),"
-         "(1700300 9300000,1700400 9300000))"),
-    ):
-        layer = layers[name]
-        feature = next(layer.getFeatures())
-        expected = QgsGeometry.fromWkt(wkt)
-        assert layer.startEditing()
-        assert layer.changeGeometry(feature.id(), expected)
-        assert layer.commitChanges(), layer.commitErrors()
-        assert layer.getFeature(feature.id()).geometry().equals(expected)
-    project.clear()
-    print("Projet CABBALR et édition native de deux géométries multiparties sur PostGIS local")
-
-
 def main():
-    package = ogr.Open(str(ROOT / "demo/gpkg/prestations.gpkg"))
-    seen = {}
-    zone_null = 0
-    for layer in package:
-        assert layer.GetSpatialRef().GetAuthorityCode(None) == "3950"
-        for feature in layer:
-            geometry = feature.GetGeometryRef()
-            uid = feature.GetField("id")
-            assert uid not in seen
-            if feature.GetField('site_zone_id'):
-                assert geometry is None
-                zone_null += 1
-                seen[uid] = None
-                continue
-            assert geometry is not None and not geometry.IsEmpty() and geometry.IsValid()
-            seen[uid] = geometry.GetGeometryName()
-            if geometry.GetGeometryName().startswith("MULTI"):
-                assert geometry.GetGeometryCount() >= 2
-                assert all(geometry.GetGeometryRef(i).IsValid() for i in range(geometry.GetGeometryCount()))
-                assert all(not geometry.GetGeometryRef(i).Intersects(geometry.GetGeometryRef(j))
-                           for i in range(geometry.GetGeometryCount()) for j in range(i))
-    assert len(seen) == 100 and len({kind for kind in seen.values() if kind is not None}) == 6
-    assert zone_null == 12
-    package = None
-    container = "sig-prestations-project-" + uuid4().hex[:10]
-    command("docker", "run", "--rm", "-d", "--name", container,
-            "-p", "127.0.0.1::5432", "-e", "POSTGRES_HOST_AUTH_METHOD=trust",
-            "postgis/postgis:16-3.4")
+    cluster = LocalPostgres()
     app = None
     try:
-        for _ in range(60):
-            if command("docker", "exec", container, "pg_isready", "-h", "127.0.0.1",
-                       "-U", "postgres", check=False).returncode == 0:
-                break
-            time.sleep(0.5)
-        else:
-            raise RuntimeError("PostGIS local indisponible")
-        sql(container, "CREATE EXTENSION IF NOT EXISTS postgis;")
-        sql(container, (ROOT / "model/schema.sql").read_text())
-        sources = sorted((ROOT / "demo/data").glob("[0-9][0-9]_*.sql"))
-        sql(container, "\n".join(
-            [*(source.read_text() for source in sources if source.name < "15_"),
-             (ROOT / "demo/data/digues.sql").read_text(),
-             *(source.read_text() for source in sources if source.name >= "15_")] ))
-        sql(container, "CREATE ROLE qgis_release_reader LOGIN; "
-                       "GRANT USAGE ON SCHEMA milieux TO qgis_release_reader; "
-                       "GRANT SELECT ON ALL TABLES IN SCHEMA milieux TO qgis_release_reader;")
-        port = command("docker", "port", container, "5432").stdout.strip().rsplit(":", 1)[-1]
-        document = local_document(ROOT / "demo/prestations_demo.qgz", port)
+        sql(cluster, "CREATE EXTENSION IF NOT EXISTS postgis;")
+        load_demo_rows(cluster)
+        shapes = sql(cluster, "SELECT coalesce(encode(ST_AsBinary(geom),'hex'),'NULL') FROM gemapi.prestations").stdout.splitlines()
+        assert len(shapes) == 100 and shapes.count("NULL") == 12
+        kinds = set()
+        for encoded in shapes:
+            if encoded == "NULL":
+                continue
+            geom = ogr.CreateGeometryFromWkb(bytes.fromhex(encoded))
+            assert not geom.IsEmpty() and geom.IsValid()
+            kinds.add(geom.GetGeometryName())
+            if geom.GetGeometryName().startswith("MULTI"):
+                assert geom.GetGeometryCount() >= 2
+                assert all(not geom.GetGeometryRef(i).Intersects(geom.GetGeometryRef(j))
+                           for i in range(geom.GetGeometryCount()) for j in range(i))
+        assert len(kinds) == 6
+
+
+        sql(cluster, "CREATE ROLE qgis_release_reader LOGIN; "
+                       "GRANT USAGE ON SCHEMA gemapi TO qgis_release_reader; "
+                       "GRANT SELECT ON ALL TABLES IN SCHEMA gemapi TO qgis_release_reader;")
+        host = cluster.host
+        document = local_document(ROOT / "demo/prestations_demo.qgz", host)
         app = QgsApplication([], True)
         app.initQgis()
         with TemporaryDirectory() as directory:
@@ -160,30 +86,43 @@ def main():
             project = QgsProject.instance()
             assert project.read(str(local)), "Chargement du projet QGIS échoué"
             layers = list(project.mapLayers().values())
-            assert len(layers) == 26
-            assert len(project.relationManager().relations()) == 62
+            assert len(layers) == 34
+            assert len(project.relationManager().relations()) == 71
             assert all(relation.isValid() for relation in
                        project.relationManager().relations().values())
+            relation = project.relationManager().relation("digues_systeme_endiguement")
+            parent, child = relation.referencedLayer(), relation.referencingLayer()
+            assert relation.isValid() and not parent.isSpatial()
+            assert relation.fieldPairs() == {"systeme_endiguement_id": "id"}
+            sizes = []
+            for system in parent.getFeatures():
+                members = list(relation.getRelatedFeatures(system))
+                sizes.append(len(members))
+                for member in members:
+                    assert relation.getReferencedFeature(member)["id"] == system["id"]
+            assert sorted(sizes) == [1, 2]
+            selector = child.editorWidgetSetup(child.fields().indexOf("systeme_endiguement_id"))
+            assert selector.type() == "RelationReference"
+            assert selector.config()["Relation"] == relation.id()
             group = project.layerTreeRoot().findGroup("Tables et référentiels")
             assert group is not None and not group.isExpanded()
-            assert len(group.children()) == 8
+            assert len(group.children()) == 10
             assert all(not project.mapLayer(node.layerId()).isSpatial()
                        for node in group.children())
-            link_counts = {"prestations__ah":19,"prestations__sites_terrestres":18}
+            link_counts = {"prestations__ah":20,"prestations__sites_terrestres":8}
             for name, count in link_counts.items():
                 layer = next(layer for layer in layers if layer.name() == name)
                 assert not layer.isSpatial() and layer.featureCount() == count, (
                     name, layer.featureCount(), count)
                 assert layer.fields().indexFromName('prestation_id')>=0
-            for name in ("sites_zones-points", "sites_zones-lignes", "sites_zones-polygones"):
-                layer = next(layer for layer in layers if layer.name() == name)
-                assert layer.isValid() and layer.crs().authid() == "EPSG:3950"
-            for name,n in (('sites_zones-points',4),('sites_zones-lignes',4),('sites_zones-polygones',17)):
-                assert next(layer for layer in layers if layer.name()==name).featureCount()==n
-            assert next(layer for layer in layers if layer.name()=='sites_terrestres').featureCount()==12
+            for family,count in (("Mobilier",1), ("Cheminements",1), ("Végétation",1)):
+                children = [layer for layer in layers if layer.name().startswith(family + " (") and layer.isSpatial()]
+                assert len(children) == 3 and sum(layer.featureCount() for layer in children) == count
+                assert all(layer.isValid() and layer.readOnly() for layer in children)
+            assert next(layer for layer in layers if layer.name()=='sites_terrestres').featureCount()==3
             for name, field, flag, required in (("ah_stockage", "ah_id", QgsFieldConstraints.ConstraintUnique, True),
                                       ("ah_ouvrage", "nom", QgsFieldConstraints.ConstraintNotNull, False),
-                                      ("Cours d'eau", "nom", QgsFieldConstraints.ConstraintNotNull, False)):
+                                      ("Cours d'eau", "nom", QgsFieldConstraints.ConstraintNotNull, True)):
                 layer = next(layer for layer in layers if layer.name() == name)
                 index = layer.fields().indexFromName(field)
                 # Provider constraints describe the canonical database contract;
@@ -193,13 +132,14 @@ def main():
                 configured=next(node for node in document.findall('./projectlayers/maplayer') if node.findtext('id')==layer.id())
                 constraint=configured.find(f"./constraints/constraint[@field='{field}']")
                 assert constraint is not None
-                assert bool(layer.fieldConstraints(index)&flag)==bool(int(constraint.get('constraints'))&int(flag))
+                assert bool(layer.fieldConstraints(index) & flag) == (
+                    required or bool(int(constraint.get('constraints')) & int(flag))), (name, field)
                 if name == "ah_stockage":
                     assert constraint.get('unique_strength') == '1'
                     assert layer.fields().at(index).constraints().constraintStrength(flag) == QgsFieldConstraints.ConstraintStrengthHard
             reader_uri = QgsDataSourceUri()
-            reader_uri.setConnection("127.0.0.1", port, "postgres", "qgis_release_reader", "")
-            reader_uri.setDataSource("milieux", "prestations", "", "", "id")
+            reader_uri.setConnection(host, "5432", "postgres", "qgis_release_reader", "")
+            reader_uri.setDataSource("gemapi", "prestations", "", "", "id")
             reader_layer = QgsVectorLayer(reader_uri.uri(False), "lecture", "postgres")
             assert reader_layer.isValid() and reader_layer.featureCount() == 100
             capabilities = reader_layer.dataProvider().capabilities()
@@ -220,8 +160,8 @@ def main():
                 position_index = layer.fields().indexFromName("position")
                 assert position_index >= 0
                 assert layer.editorWidgetSetup(position_index).type() == "ValueMap"
-            expected = {QgsWkbTypes.MultiPoint: 33, QgsWkbTypes.MultiLineString: 32,
-                        QgsWkbTypes.MultiPolygon: 35}
+            expected = {QgsWkbTypes.MultiPoint: 34, QgsWkbTypes.MultiLineString: 33,
+                        QgsWkbTypes.MultiPolygon: 33}
             seen_ids = set()
             for layer in prestations:
                 kind = layer.wkbType()
@@ -235,23 +175,17 @@ def main():
             assert len(seen_ids) == 100
             from qgis.gui import QgsAttributeForm, QgsGui
             QgsGui.editorWidgetRegistry().initEditors()
-            editor = next(layer for layer in layers if layer.name() == 'prestations')
-            feature = next(editor.getFeatures())
-            assert editor.startEditing()
-            form = QgsAttributeForm(editor, feature)
-            form.changeAttribute('intitule', 'ESSAI FORMULAIRE ANNULE')
-            assert form.save()
-            assert editor.getFeature(feature.id())['intitule'] == 'ESSAI FORMULAIRE ANNULE'
-            assert editor.rollBack()
+            editor = fiches[0]
+            assert editor.readOnly()
+            form = QgsAttributeForm(editor, next(editor.getFeatures()))
+            assert form.feature().isValid()
             form.close()
             del form
-            print('Formulaire natif prestations : modification et rollback locaux réussis', flush=True)
             project.clear()
-            check_cabbalr(container, port, directory)
         app.exitQgis()
         print("Projet QGIS de démonstration chargé sur PostGIS local")
     finally:
-        command("docker", "stop", container, check=False)
+        cluster.close()
 
 
 if __name__ == "__main__":

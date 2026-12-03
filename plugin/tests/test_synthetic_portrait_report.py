@@ -7,11 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qgis.core import (QgsApplication, QgsCoordinateTransform, QgsGeometry,
-                       QgsProject, QgsVectorLayer)
+from qgis.core import (QgsApplication, QgsGeometry, QgsVectorLayer)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_maps import DATA_CRS, MAP_CRS
 from gemapi_app.report_data import report_context
 from gemapi_app.report_synthetic_portrait import (
     _cell_lines, export_synthetic_portrait_report, group_layers_and_extent, terminal_groups)
@@ -19,7 +17,7 @@ from gemapi_app.report_pdf import _restore_qgis_pdf_metadata
 
 
 def record(number, *, year=2026, kind="Curage", status="En cours",
-           communes="Dury", geometry="POINT(1674500 9259000)"):
+           communes="Dury", geometry="POINT(870000 6510000)"):
     return {"id": f"00000000-0000-4000-8000-{number:012d}",
             "intitule": f"Prestation {number}", "date_debut": f"{year}-01-01",
             "date_fin": f"{year}-01-15", "type": kind, "statut": status,
@@ -55,13 +53,13 @@ class SyntheticPortraitTests(unittest.TestCase):
 
     def test_parent_zone_measure_is_separate_from_declared_quantity(self):
         polygon = record(1)
-        polygon.update(objects="sites_zones : Zone fictive", parent_zone_area=1250)
+        polygon.update(objects="vegetation : Zone fictive", site_child_area=1250)
         text = " ".join(_cell_lines(polygon, ())[3])
-        self.assertIn("Surface de la zone (géométrie parente) : 1 250,0 m²", text)
+        self.assertIn("Surface du patrimoine (géométrie parente) : 1 250,0 m²", text)
         self.assertIn("Quantité déclarée : 1 interventions", text)
         point = record(2)
-        point.update(objects="sites_zones : Point fictif")
-        self.assertNotIn("Surface de la zone", " ".join(_cell_lines(point, ())[3]))
+        point.update(objects="vegetation : Point fictif")
+        self.assertNotIn("Surface du patrimoine", " ".join(_cell_lines(point, ())[3]))
 
     def test_business_scope_reflects_combined_filters_and_group_order(self):
         records = [record(1), record(2)]
@@ -82,7 +80,7 @@ class SyntheticPortraitTests(unittest.TestCase):
         self.assertEqual(organization, "Organisation : année → type de prestation → statut")
 
     def test_six_geometry_types_and_own_extent(self):
-        x, y = 1674500, 9259000
+        x, y = 870000, 6510000
         shapes = (
             f"POINT({x} {y})",
             f"MULTIPOINT(({x+10} {y}),({x+20} {y}))",
@@ -96,10 +94,8 @@ class SyntheticPortraitTests(unittest.TestCase):
         layers, extent = group_layers_and_extent(records)
         self.assertEqual(len(layers), 6)
         self.assertEqual(sum(layer.featureCount() for layer in layers), 6)
-        transform = QgsCoordinateTransform(DATA_CRS, MAP_CRS, QgsProject.instance())
         for row in records:
             geometry = QgsGeometry.fromWkt(row["own_wkt"])
-            geometry.transform(transform)
             bounds = geometry.boundingBox()
             self.assertLessEqual(extent.xMinimum(), bounds.xMinimum())
             self.assertLessEqual(extent.yMinimum(), bounds.yMinimum())
@@ -108,7 +104,7 @@ class SyntheticPortraitTests(unittest.TestCase):
         self.assertLess(extent.width(), 1000)  # The distant patrimonial point is ignored.
 
     def test_table_overflow_does_not_repeat_map(self):
-        records = [record(i, geometry=f"POINT({1674500+i*3} 9259000)")
+        records = [record(i, geometry=f"POINT({870000+i*3} 6510000)")
                    for i in range(1, 19)]
         for row in records:
             row["objects"] = "Objet lié de démonstration, " * 8
@@ -157,7 +153,7 @@ class SyntheticPortraitTests(unittest.TestCase):
 
     def test_many_terminal_groups_keep_one_summary_and_global_page_numbers(self):
         records = [record(number, year=2020 + number,
-                          geometry=f"POINT({1674500 + number * 3} 9259000)")
+                          geometry=f"POINT({870000 + number * 3} 6510000)")
                    for number in range(1, 13)]
         basemap = QgsVectorLayer("Polygon?crs=EPSG:2154", "Fond de test", "memory")
         self.assertTrue(basemap.isValid())

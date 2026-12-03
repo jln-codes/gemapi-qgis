@@ -1,3 +1,5 @@
+> **Périmètre historique.** Cette note décrit les projets `milieux` de la branche de départ et les procédures CABBALR. Pour le projet Montagny v0.8.0, consulter le [guide du plugin](../plugin/README.md) et la [recette courante](../audits/GEMAPI-QGIS-SYNC-01.md). Les opérations de synchronisation entre les deux anciens projets exigent leur révision commune.
+
 # Relations du projet QGIS
 
 ## État PERF-QGIS-09C au 18 novembre 2026

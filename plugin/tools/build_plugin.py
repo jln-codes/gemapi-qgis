@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import argparse
+import shutil
 import configparser
 import ast
 import py_compile
@@ -17,7 +19,7 @@ PLUGIN_DIR = PROJECT_DIR / "gemapi_app"
 DIST_DIR = PROJECT_DIR / "dist"
 PACKAGE_NAME = "gemapi_app"
 ARCHIVE_NAME = "gemapi-app"
-REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_cabbalr.webp", "metadata.txt", "help.md"}
+REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('digues.py', 'permissions.py', 'prestation_focus.py', 'assistant.py', 'assistant_dialog.py', 'voice.py'))
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_app", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
@@ -94,9 +96,9 @@ def archive_content(source: Path) -> bytes:
     return source.read_bytes()
 
 
-def write_archive(version: str) -> Path:
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    output = DIST_DIR / f"{ARCHIVE_NAME}-{version}.zip"
+def write_archive(version: str, output: Path | None = None) -> Path:
+    output = output or DIST_DIR / f"{ARCHIVE_NAME}-{version}.zip"
+    output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for source in archive_files():
             relative = source.relative_to(PLUGIN_DIR)
@@ -123,11 +125,16 @@ def validate_archive(output: Path) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--distribution", type=Path, help="Dossier de construction du ZIP et du QGZ publics")
+    destination = parser.parse_args().distribution
     version = validate_plugin()
-    output = write_archive(version)
+    output = write_archive(version, destination / "gemapi-app.zip" if destination else None)
     validate_archive(output)
+    if destination:
+        shutil.copyfile(PROJECT_DIR.parent / "demo/prestations_demo.qgz", destination / "prestations_demo.qgz")
     print(f"Plugin QGIS valide : {PLUGIN_DIR.name} {version}")
-    print(f"Archive créée : {output.relative_to(PROJECT_DIR.parent)}")
+    print(f"Archive créée : {output}")
 
 
 if __name__ == "__main__":

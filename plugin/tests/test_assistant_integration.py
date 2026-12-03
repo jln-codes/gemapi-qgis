@@ -8,10 +8,8 @@ Only the disposable database is written; the assistant must perform no writes.
 import importlib
 import sys
 import tempfile
-import time
 from pathlib import Path
 from unittest.mock import Mock, patch
-from uuid import uuid4
 from zipfile import ZipFile
 
 from qgis.PyQt import sip
@@ -19,41 +17,32 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsVectorLayer, QgsWkbTypes
 
 from test_assistant import COMPLETE_PHRASE, FULL, PHRASE, proposal, response, uid
-from test_postgres_integration import ROOT, command, sql
+from local_postgis import LocalPostgres
+from test_postgres_integration import ROOT, sql
 
 
 def main(live=False):
-    container = 'sig-assistant-test-' + uuid4().hex[:10]
-    command('docker', 'run', '--rm', '-d', '--name', container,
-            '-p', '127.0.0.1::5432', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', 'postgis/postgis:16-3.4')
+    cluster = LocalPostgres()
     app, plugin = None, None
     try:
-        for _ in range(60):
-            if command('docker', 'exec', container, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', check=False).returncode == 0:
-                break
-            time.sleep(0.5)
-        else:
-            raise RuntimeError('PostGIS jetable indisponible')
-        sql(container, 'CREATE EXTENSION IF NOT EXISTS postgis;')
-        sql(container, (ROOT / 'model/schema.sql').read_text(encoding='utf-8'))
+        sql(cluster, 'CREATE EXTENSION IF NOT EXISTS postgis;')
+        sql(cluster, (ROOT / 'model/schema.sql').read_text(encoding='utf-8'))
         print('Schéma canonique installé dans PostGIS jetable', flush=True)
-        sql(container, f"""
-INSERT INTO milieux.types_prestations(id,categorie_id,code,libelle)
-VALUES ('{uid(1)}','cf2572fb-9365-5ac5-bdf4-0d66581d9aaa','ASSISTANT_TEST','Débroussaillage');
-INSERT INTO milieux.prestataires(id,nom) VALUES ('{uid(2)}','Veolia');
-INSERT INTO milieux.techniciens(id,prenom,nom) VALUES ('{uid(3)}','Jean','Dubois'),('{uid(4)}','Pierre','Martin');
-INSERT INTO milieux.ah(id,nom) VALUES ('{uid(10)}','AH fictif Assistant');
-INSERT INTO milieux.ah_ouvrage(id,ah_id,nom,geom) VALUES
+        sql(cluster, f"""
+INSERT INTO gemapi.prestataires(id,nom) VALUES ('{uid(2)}','Veolia');
+INSERT INTO gemapi.techniciens(id,prenom,nom) VALUES ('{uid(3)}','Jean','Dubois'),('{uid(4)}','Pierre','Martin');
+INSERT INTO gemapi.ah(id,nom) VALUES ('{uid(10)}','AH fictif Assistant');
+INSERT INTO gemapi.ah_ouvrage(id,ah_id,nom,geom) VALUES
 ('{uid(6)}','{uid(10)}','Rivière du Buissons',ST_GeomFromText('LINESTRING(1700000 9200000,1700010 9200010)',3950));
-INSERT INTO milieux.ah_stockage(id,ah_id,nom,geom) VALUES
+INSERT INTO gemapi.ah_stockage(id,ah_id,nom,geom) VALUES
 ('{uid(8)}','{uid(10)}','Stockage fictif Assistant',ST_GeomFromText('POLYGON((1700000 9200000,1700010 9200000,1700010 9200010,1700000 9200000))',3950));
-INSERT INTO milieux.sites_terrestres(id,nom,geom) VALUES
+INSERT INTO gemapi.sites_terrestres(id,nom,geom) VALUES
 ('{uid(11)}','Site fictif Assistant',ST_GeomFromText('MULTIPOLYGON(((1700000 9200000,1700010 9200000,1700010 9200010,1700000 9200000)))',3950));
-INSERT INTO milieux.sites_zones(id,site_terrestre_id,nom,geom) VALUES
-('{uid(9)}','{uid(11)}','Zone fictive Assistant',ST_GeomFromText('MULTIPOINT((1700001 9200001))',3950));
+INSERT INTO gemapi.vegetation(famille_vegetation,id,site_terrestre_id,designation,geometry) VALUES
+('ARBRES','{uid(9)}','{uid(11)}','Zone fictive Assistant',ST_GeomFromText('MULTIPOINT((1700001 9200001))',3950));
 """)
-        port = command('docker', 'port', container, '5432').stdout.strip().rsplit(':', 1)[-1]
-        audits = ROOT / 'audits'
+        host = cluster.host
+        audits = ROOT / 'audits/qgis-tests'
         with tempfile.TemporaryDirectory(dir=audits) as directory:
             # Build beforehand; test the distributed package, including promoted Qt widgets.
             version = next(line.partition('=')[2] for line in (ROOT / 'plugin/gemapi_app/metadata.txt').read_text().splitlines() if line.startswith('version='))
@@ -75,12 +64,12 @@ INSERT INTO milieux.sites_zones(id,site_terrestre_id,nom,geom) VALUES
             app.initQgis()
             project = QgsProject.instance()
             uri = QgsDataSourceUri()
-            uri.setConnection('127.0.0.1', port, 'postgres', 'postgres', '')
-            for table in ('prestations', 'ah_ouvrage', 'ah_stockage', 'sites_zones'):
-                uri.setDataSource('milieux', table, 'geom', '', 'id')
+            uri.setConnection(host, "5432", 'postgres', 'postgres', '')
+            for table in ('prestations', 'ah_ouvrage', 'ah_stockage'):
+                uri.setDataSource('gemapi', table, 'geom', '', 'id')
                 uri.setSrid('3950')
                 uri.setWkbType({'prestations': QgsWkbTypes.Point, 'ah_ouvrage': QgsWkbTypes.LineString,
-                                'ah_stockage': QgsWkbTypes.Polygon, 'sites_zones': QgsWkbTypes.MultiPoint}[table])
+                                'ah_stockage': QgsWkbTypes.Polygon, 'vegetation': QgsWkbTypes.MultiPoint}[table])
                 layer = QgsVectorLayer(uri.uri(False), table, 'postgres')
                 assert layer.isValid(), table
                 project.addMapLayer(layer)
@@ -131,7 +120,7 @@ INSERT INTO milieux.sites_zones(id,site_terrestre_id,nom,geom) VALUES
             send('Le même jour.', response(date_fin='MEME_JOUR', message='Je complète la date de fin.'))
             assert assistant.open_button.isEnabled(), assistant.history.toPlainText()
             assert ticks, 'Le thread Qt doit traiter les autres événements'
-            assert sql(container, 'SELECT count(*) FROM milieux.prestations').stdout.strip() == '0'
+            assert sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip() == '0'
             print('Ouverture du formulaire prérempli', flush=True)
             assistant.open_button.click()
             assert plugin.creation is not None, assistant.history.toPlainText()
@@ -139,7 +128,7 @@ INSERT INTO milieux.sites_zones(id,site_terrestre_id,nom,geom) VALUES
             assert plugin.creation._values()['technicien_id'] == uid(3)
             assert plugin.creation._values()['date_fin'] == '2026-11-11'
             assert plugin.creation.geometry is None
-            assert sql(container, 'SELECT count(*) FROM milieux.prestations').stdout.strip() == '0'
+            assert sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip() == '0'
             transcript = assistant.history.toPlainText()
             # Close without saving, then return to exactly the same conversation instance.
             plugin.creation._saved_snapshot = plugin.creation._snapshot()
@@ -152,21 +141,21 @@ INSERT INTO milieux.sites_zones(id,site_terrestre_id,nom,geom) VALUES
             # Native reference loading and the standard save on all three families.
             for family, name, object_id in [('ah_ouvrage', 'Rivière du Buissons', uid(6)),
                                             ('ah_stockage', 'Stockage fictif Assistant', uid(8)),
-                                            ('sites_zones', 'Zone fictive Assistant', uid(9))]:
+                                            ('vegetation', 'Zone fictive Assistant', uid(9))]:
                 draft = engine.Draft()
                 draft.apply(proposal(**{**FULL, 'famille': family, 'patrimoine': name}),
                             user_message=COMPLETE_PHRASE)
                 resolved = draft.resolve(engine.load_catalog(plugin.session.connection(), family))
                 assert resolved['values'], resolved['issues']
-                before = int(sql(container, 'SELECT count(*) FROM milieux.prestations').stdout.strip())
+                before = int(sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip())
                 form = plugin.open_creation_draft(resolved['values'], resolved['associations'])
-                assert int(sql(container, 'SELECT count(*) FROM milieux.prestations').stdout.strip()) == before
+                assert int(sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip()) == before
                 assert form.geometry is None
                 assert form._associations() == [(family, object_id)]
                 print('Validation explicite du formulaire : ' + family, flush=True)
                 form.saveButton.click()  # Explicit test stand-in for human validation, disposable DB only.
-                assert int(sql(container, 'SELECT count(*) FROM milieux.prestations').stdout.strip()) == before + 1, form.statusLabel.text()
-                assert sql(container, 'SELECT count(*) FROM milieux.prestations WHERE geom IS NOT NULL').stdout.strip() == '0'
+                assert int(sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip()) == before + 1, form.statusLabel.text()
+                assert sql(cluster, 'SELECT count(*) FROM gemapi.prestations WHERE geom IS NOT NULL').stdout.strip() == '0'
                 form.backButton.click()
                 app.processEvents()
             print('Installation neuve, 3 rattachements, UUID réels, enregistrement standard explicite et géométries NULL : OK')
@@ -186,7 +175,7 @@ INSERT INTO milieux.sites_zones(id,site_terrestre_id,nom,geom) VALUES
         if app is not None:
             QgsProject.instance().clear()
             app.exitQgis()
-        command('docker', 'rm', '-f', container, check=False)
+        cluster.close()
 
 
 if __name__ == '__main__':

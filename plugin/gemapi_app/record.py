@@ -4,29 +4,35 @@ The statement contains every write in a single data-modifying WITH query.
 No SQL identifier comes from user input; values are quoted or validated.
 """
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 
-LINKS = {
-    "ah_sections": ("prestations", "ah_section_id"),
-    "ah_stockage": ("prestations", "ah_stockage_id"),
-    "ah_ouvrage": ("prestations", "ah_ouvrage_id"),
-    "cours_eau": ("prestations", "cours_eau_id"),
-    "digues": ("prestations", "digue_id"),
-    "sites_terrestres": ("prestations", "site_terrestre_id"),
-    "sites_zones": ("prestations", "site_zone_id"),
+@dataclass(frozen=True)
+class Target:
+    label: str
+    fk: str
+    name: str = "nom"
+    geometry: str = "geom"
+
+
+TARGETS = {
+    "ah_sections": Target("Section AH", "ah_section_id"),
+    "ah_stockage": Target("Stockage AH", "ah_stockage_id"),
+    "ah_ouvrage": Target("Ouvrage AH", "ah_ouvrage_id"),
+    "cours_eau": Target("Cours d'eau", "cours_eau_id"),
+    "digues": Target("Digue", "digue_id"),
+    "sites_terrestres": Target("Site terrestre", "site_terrestre_id"),
+    "troncons": Target("Tronçon", "troncon_id", "designation", "geometry"),
+    "mobilier": Target("Mobilier", "mobilier_id", "designation", "geometry"),
+    "cheminements": Target("Cheminement", "cheminement_id", "designation", "geometry"),
+    "vegetation": Target("Végétation", "vegetation_id", "designation", "geometry"),
 }
-CATEGORIES = (
-    ("Sections AH", "ah_sections"),
-    ("Stockages AH", "ah_stockage"),
-    ("Ouvrages AH", "ah_ouvrage"),
-    ("Cours d'eau", "cours_eau"),
-    ("Digues", "digues"),
-    ("Sites terrestres", "sites_terrestres"),
-    ("Zones terrestres", "sites_zones"),
-)
+SITE_CHILDREN = ("mobilier", "cheminements", "vegetation")
+LINKS = {table: ("prestations", target.fk) for table, target in TARGETS.items()}
+CATEGORIES = tuple((target.label, table) for table, target in TARGETS.items())
 POSITIONS = (
     "Indéfini", "Berge", "Talus côté rivière / stockage",
     "Crête", "Talus côté terre",
@@ -85,17 +91,10 @@ def validate(values, associations, geometry_wkt=None):
     if len(families) > 1:
         raise ValueError("Une seule catégorie patrimoniale est autorisée par prestation.")
     family = next(iter(families))
-    if family in ("cours_eau", "digues", "ah_sections", "sites_terrestres") and not str(geometry_wkt or "").strip():
-        raise ValueError("La géométrie propre est obligatoire pour un cours d'eau, une digue, une section AH ou un site terrestre.")
-    if family == "sites_zones" and str(geometry_wkt or "").strip():
-        raise ValueError("Une prestation sur zone terrestre ne peut pas avoir de géométrie propre. "
-                         "Supprimez-la explicitement pour utiliser la géométrie de la zone.")
+    if family in ("cours_eau", "digues", "ah_sections", "troncons", "sites_terrestres") and not str(geometry_wkt or "").strip():
+        raise ValueError("La géométrie propre est obligatoire pour un cours d'eau, une digue, une section AH, un tronçon ou un site terrestre.")
     if len(normalized) > 1:
-        labels = {"cours_eau": "cours d'eau", "digues": "digue", "ah_sections": "section AH",
-                  "ah_stockage": "stockage hydraulique", "ah_ouvrage": "ouvrage hydraulique",
-                  "sites_terrestres": "site terrestre", "sites_zones": "zone terrestre"}
-        article = "une seule" if family in ("sites_zones", "ah_sections") else "un seul"
-        raise ValueError(f"Une prestation ne peut être associée qu'à {article} {labels[family]}.")
+        raise ValueError("Une prestation doit avoir un seul rattachement patrimonial.")
     if values["position"] != "Indéfini" and not families.intersection(("cours_eau", "digues", "ah_sections", "ah_ouvrage")):
         raise ValueError("Cette position nécessite un cours d'eau, une digue, une section AH ou un ouvrage hydraulique.")
     if values["rive"] != "Indéfinie" and not families.intersection(("cours_eau", "digues", "ah_sections", "ah_ouvrage")):
@@ -111,7 +110,14 @@ def literal(value, cast=""):
     return "E'" + value.replace("\\", "\\\\").replace("'", "''") + "'" + cast
 
 
-def build_insert(values, associations, geometry_wkt=None):
+def geometry_literal(wkt, srid):
+    if not wkt:
+        return "NULL"
+    # Sans préfixe EWKT, PostGIS applique le typmod de la colonne cible.
+    return literal(f"SRID={int(srid)};{wkt}" if srid is not None else wkt)
+
+
+def build_insert(values, associations, geometry_wkt=None, *, srid=None):
     values, associations = validate(values, associations, geometry_wkt)
     casts = {"type_prestation_id": "::uuid", "prestataire_id": "::uuid",
              "statut_id": "::uuid", "technicien_id": "::uuid",
@@ -121,17 +127,17 @@ def build_insert(values, associations, geometry_wkt=None):
     columns = ", ".join((*FIELDS, "geom", *direct_columns))
     # The target geometry column invokes PostGIS's input parser for EWKT.
     # This avoids relying on a PostGIS function in the connection search_path.
-    geom_literal = literal("SRID=3950;" + geometry_wkt) if geometry_wkt else "NULL"
+    geom_literal = geometry_literal(geometry_wkt, srid)
     parameters = ", ".join([*(literal(values[key], casts.get(key, "")) for key in FIELDS), geom_literal,
                             *(literal(direct_values.get(key), "::uuid") for key in direct_columns)])
-    return ("WITH new_prestation AS (INSERT INTO milieux.prestations "
+    return ("WITH new_prestation AS (INSERT INTO gemapi.prestations "
             f"({columns}) VALUES ({parameters}) RETURNING id) "
             "SELECT id::text, 0 FROM new_prestation")
 
 
 def build_update(prestation_id, version, previous_values, values,
                  previous_associations, associations, previous_geometry_wkt,
-                 geometry_wkt):
+                 geometry_wkt, *, srid=None):
     """Build one guarded, atomic edit without writing unchanged fields."""
     uid = str(UUID(str(prestation_id)))
     if not str(version).isdigit():
@@ -146,8 +152,7 @@ def build_update(prestation_id, version, previous_values, values,
     assignments = [f"{key} = {literal(new_values[key], casts.get(key, ''))}"
                    for key in FIELDS if old_values[key] != new_values[key]]
     if previous_geometry_wkt != geometry_wkt:
-        assignments.append("geom = " + (literal("SRID=3950;" + geometry_wkt)
-                                        if geometry_wkt else "NULL"))
+        assignments.append("geom = " + geometry_literal(geometry_wkt, srid))
     old_direct = {LINKS[family][1]: uid for family, uid in old_links}
     new_direct = {LINKS[family][1]: uid for family, uid in new_links}
     for _, column in LINKS.values():
@@ -158,7 +163,7 @@ def build_update(prestation_id, version, previous_values, values,
 
     header = [
         "DECLARE current_version text; BEGIN",
-        f"SELECT xmin::text INTO current_version FROM milieux.prestations "
+        f"SELECT xmin::text INTO current_version FROM gemapi.prestations "
         f"WHERE id = '{uid}'::uuid FOR UPDATE;",
         "IF NOT FOUND THEN RAISE EXCEPTION 'SIG_PRESTATIONS_NOT_FOUND'; END IF;",
         f"IF current_version <> '{version}' THEN "
@@ -166,10 +171,10 @@ def build_update(prestation_id, version, previous_values, values,
     ]
     for _, foreign_key in LINKS.values():
         expected = literal(old_direct.get(foreign_key), "::uuid")
-        header.append(f"IF (SELECT {foreign_key} FROM milieux.prestations WHERE id='{uid}'::uuid) "
+        header.append(f"IF (SELECT {foreign_key} FROM gemapi.prestations WHERE id='{uid}'::uuid) "
                       f"IS DISTINCT FROM {expected} THEN RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;")
     if assignments:
-        header.append(f"UPDATE milieux.prestations SET {', '.join(assignments)} "
+        header.append(f"UPDATE gemapi.prestations SET {', '.join(assignments)} "
                       f"WHERE id = '{uid}'::uuid;")
     header.append("END")
     body = "\n".join(header)
@@ -189,14 +194,14 @@ def build_delete(prestation_id, version):
     return (
         "DO $sig_prestations_delete$\n"
         "DECLARE current_version text; deleted_count integer; BEGIN\n"
-        "IF NOT has_table_privilege('milieux.prestations', 'DELETE') THEN "
+        "IF NOT has_table_privilege('gemapi.prestations', 'DELETE') THEN "
         "RAISE EXCEPTION 'SIG_PRESTATIONS_FORBIDDEN'; END IF;\n"
-        "SELECT xmin::text INTO current_version FROM milieux.prestations "
+        "SELECT xmin::text INTO current_version FROM gemapi.prestations "
         f"WHERE id = '{uid}'::uuid FOR UPDATE;\n"
         "IF NOT FOUND THEN RAISE EXCEPTION 'SIG_PRESTATIONS_NOT_FOUND'; END IF;\n"
         f"IF current_version <> '{version}' THEN "
         "RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;\n"
-        "DELETE FROM milieux.prestations "
+        "DELETE FROM gemapi.prestations "
         f"WHERE id = '{uid}'::uuid AND xmin::text = '{version}';\n"
         "GET DIAGNOSTICS deleted_count = ROW_COUNT;\n"
         "IF deleted_count <> 1 THEN RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;\n"

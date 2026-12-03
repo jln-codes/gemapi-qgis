@@ -7,11 +7,9 @@ from contextlib import contextmanager
 import json
 import os
 import sys
-import time
 from pathlib import Path
-from uuid import NAMESPACE_URL, uuid5, uuid4
+from uuid import NAMESPACE_URL, uuid5
 from xml.etree import ElementTree as E
-from zipfile import ZipFile
 
 import psycopg2
 from qgis.PyQt.QtCore import Qt
@@ -19,11 +17,12 @@ from qgis.PyQt.QtWidgets import QMainWindow, QApplication, QDialogButtonBox
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsFeatureRequest, QgsProject
 from qgis.gui import QgsMapCanvas, QgsMessageBar, QgsAttributeDialog, QgsRelationEditorWidget, QgsGui
 
-from test_postgres_integration import ROOT,command,sql
+from local_postgis import LocalPostgres
+from test_postgres_integration import ROOT,command,load_demo_rows,sql
 sys.path.insert(0,str(ROOT/'plugin'))
 from gemapi_app import ah_sections as actions
 
-OUTPUT=ROOT/'audits/hydro_ah_05'
+OUTPUT=ROOT/'audits/qgis-tests/hydro_ah_05'
 
 def uid(name):
     return str(uuid5(NAMESPACE_URL,'sig-prestations/HYDRO-AH-05/'+name))
@@ -32,58 +31,40 @@ def uid(name):
 @contextmanager
 def database():
     OUTPUT.mkdir(parents=True,exist_ok=True)
-    name='sig-ah05-'+uuid4().hex[:9]
-    command('docker','run','--rm','-d','--name',name,'-p','127.0.0.1::5432',
-            '-e','POSTGRES_HOST_AUTH_METHOD=trust','-e','POSTGRES_DB=seed','postgis/postgis:16-3.4')
+    cluster = LocalPostgres()
     try:
-        for _ in range(60):
-            if command('docker','exec',name,'pg_isready','-h','127.0.0.1','-U','postgres',check=False).returncode==0:break
-            time.sleep(.5)
-        else:raise RuntimeError('PostGIS local indisponible')
-        sql(name,'CREATE SCHEMA extensions;CREATE EXTENSION postgis WITH SCHEMA extensions;')
-        sql(name,(ROOT/'model/schema.sql').read_text())
-        sources=sorted((ROOT/'demo/data').glob('[0-9][0-9]_*.sql'))
-        for source in [*[p for p in sources if p.name<'15_'],ROOT/'demo/data/digues.sql',*[p for p in sources if p.name>='15_']]:
-            sql(name,source.read_text())
-        sql(name,'ALTER DATABASE postgres SET search_path=pg_catalog,public,extensions,milieux;')
-        port=command('docker','port',name,'5432').stdout.strip().rsplit(':',1)[-1]
-        db=psycopg2.connect(host='127.0.0.1',port=port,dbname='postgres',user='postgres')
+        sql(cluster,'CREATE SCHEMA extensions;CREATE EXTENSION postgis WITH SCHEMA extensions;')
+        load_demo_rows(cluster)
+        sql(cluster,'ALTER DATABASE postgres SET search_path=pg_catalog,public,extensions,gemapi;')
+        host=cluster.host
+        db=psycopg2.connect(host=host, port=5432,dbname='postgres',user='postgres')
         try:
             with db.cursor() as c:
-                c.execute('SET search_path=pg_catalog,extensions,milieux')
+                c.execute('SET search_path=pg_catalog,extensions,gemapi')
                 for parent in ('A','B'):
-                    c.execute('INSERT INTO milieux.ah(id,nom) VALUES (%s,%s)',(uid(parent),'AH fictif '+parent))
+                    c.execute('INSERT INTO gemapi.ah(id,nom) VALUES (%s,%s)',(uid(parent),'AH fictif '+parent))
                 for river,y,direction in [('R1',0,True),('R2',20,True),('NON_QUALIFIE',10,None)]:
-                    c.execute("INSERT INTO milieux.cours_eau(id,nom,source,direction,geom) VALUES (%s,%s,'TEST AH05',%s,"
-                              "ST_Translate(ST_GeomFromText(%s,3950),1700000,9300000))",
+                    c.execute("INSERT INTO gemapi.cours_eau(id,nom,source,direction,geom) VALUES (%s,%s,'TEST AH05',%s,"
+                              "ST_Translate(ST_GeomFromText(%s,2154),1700000,9300000))",
                               (uid(river),'Cours d’eau fictif '+river,direction,f'MULTILINESTRING((0 {y},1000 {y}))'))
                 for parent,wkt in [('A','POLYGON((100 -10,200 -10,200 40,400 40,400 -10,500 -10,500 60,100 60,100 -10))'),
                                    ('B','POLYGON((150 -10,450 -10,450 50,150 50,150 -10))')]:
-                    c.execute('INSERT INTO milieux.ah_stockage(ah_id,nom,geom) VALUES (%s,%s,ST_Translate(ST_GeomFromText(%s,3950),1700000,9300000))',
+                    c.execute('INSERT INTO gemapi.ah_stockage(ah_id,nom,geom) VALUES (%s,%s,ST_Translate(ST_GeomFromText(%s,2154),1700000,9300000))',
                               (uid(parent),'Stockage fictif '+parent,wkt))
-                c.execute('INSERT INTO milieux.ah_sections(id,ah_id,cours_eau_id,debut_fraction,fin_fraction) VALUES (%s,%s,%s,.1,.2)',
+                c.execute('INSERT INTO gemapi.ah_sections(id,ah_id,cours_eau_id,debut_fraction,fin_fraction) VALUES (%s,%s,%s,.1,.2)',
                           (uid('reference'),uid('A'),uid('R1')))
-                c.execute('CREATE ROLE ah05_reader LOGIN; GRANT USAGE ON SCHEMA milieux,extensions TO ah05_reader; '
-                          'GRANT SELECT ON ALL TABLES IN SCHEMA milieux TO ah05_reader;')
+                c.execute('CREATE ROLE ah05_reader LOGIN; GRANT USAGE ON SCHEMA gemapi,extensions TO ah05_reader; '
+                          'GRANT SELECT ON ALL TABLES IN SCHEMA gemapi TO ah05_reader;')
             db.commit()
-            yield name,port,db
+            yield cluster,host,db
         finally:db.close()
-    finally:command('docker','stop',name,check=False)
+    finally:cluster.close()
 
 
-def project_copy(port, target=None, user='postgres'):
+def project_copy(host, target=None, user='postgres'):
     target=target or OUTPUT/'local.qgs'
-    with ZipFile(ROOT/'demo/prestations_demo.qgz') as z:r=E.fromstring(z.read('prestations_demo.qgs'))
-    for layer in r.findall('./projectlayers/maplayer'):
-        if layer.findtext('provider')!='postgres':continue
-        node=layer.find('datasource');uri=QgsDataSourceUri(node.text)
-        uri.setConnection('127.0.0.1',str(port),'postgres',user,'')
-        node.text=uri.uri(False)
-        for reference in layer.findall('./referencedLayers/relation'):
-            if reference.get('providerKey')=='postgres' and reference.get('dataSource'):
-                cached=QgsDataSourceUri(reference.get('dataSource'))
-                cached.setConnection('127.0.0.1',str(port),'postgres',user,'')
-                reference.set('dataSource',cached.uri(False))
+    from test_mod_geom_project import local_document
+    r = local_document(ROOT / 'demo/prestations_demo.qgz', str(host), user=user)
     E.ElementTree(r).write(target,encoding='utf-8',xml_declaration=True)
     return target
 
@@ -110,8 +91,8 @@ def main():
     QgsGui.editorWidgetRegistry().initEditors()
     passed=[]
     try:
-        with database() as (container,port,db):
-            project=QgsProject.instance();assert project.read(str(project_copy(port)))
+        with database() as (cluster,host,db):
+            project=QgsProject.instance();assert project.read(str(project_copy(host)))
             anchor=next(l for l in project.mapLayers().values() if l.name()=='ah')
             store=actions.store_for(anchor)
             assert len(store.candidates(uid('A')))==4
@@ -127,7 +108,7 @@ def main():
             passed.append('readonly_native_candidate_table')
             candidate=next(f for f in layer.getFeatures() if f['cours_eau_id']==uid('R1') and f['debut_fraction']==.4)
             def count():
-                return int(store.rows('SELECT count(*) FROM milieux.ah_sections')[0][0])
+                return int(store.rows('SELECT count(*) FROM gemapi.ah_sections')[0][0])
             before=count()
             dialog=actions.dispatch(iface,'accept',layer.id(),str(candidate.id()))
             assert dialog and dialog.isVisible()
@@ -144,10 +125,10 @@ def main():
             else:raise AssertionError('Duplicate reference accepted')
             assert count()==before+1
             passed.append('sql_constraint_refusal_no_partial_write')
-            row=store.rows(f"SELECT id::text FROM milieux.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.4")[0][0]
-            original=store.rows(f"SELECT ST_AsText(geom_reference),geom_cours_eau_signature FROM milieux.ah_sections WHERE id='{row}'")[0]
+            row=store.rows(f"SELECT id::text FROM gemapi.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.4")[0][0]
+            original=store.rows(f"SELECT ST_AsText(geom_reference),geom_cours_eau_signature FROM gemapi.ah_sections WHERE id='{row}'")[0]
             def data_snapshot():
-                return [store.rows(f"SELECT md5(string_agg(to_jsonb(t)::text,'' ORDER BY id)) FROM milieux.{table} t")[0][0]
+                return [store.rows(f"SELECT md5(string_agg(to_jsonb(t)::text,'' ORDER BY id)) FROM gemapi.{table} t")[0][0]
                         for table in ('ah','ah_stockage','cours_eau','ah_sections','prestations')]
             unchanged=data_snapshot()
             for _ in range(6):
@@ -167,16 +148,16 @@ def main():
             dialog.save();QApplication.processEvents()
             assert store.reference(row)[3]==.45 and store.reference(row)[5]==2
             passed.append('fraction_change_explicit_revision')
-            with db.cursor() as c:c.execute('UPDATE milieux.cours_eau SET geom=ST_Translate(geom,0,1) WHERE id=%s',(uid('R1'),))
+            with db.cursor() as c:c.execute('UPDATE gemapi.cours_eau SET geom=ST_Translate(geom,0,1) WHERE id=%s',(uid('R1'),))
             db.commit()
             assert store.reference(row)[6]=='REFERENTIEL_MODIFIE'
-            frozen=store.rows(f"SELECT ST_AsText(geom_reference) FROM milieux.ah_sections WHERE id='{row}'")[0][0]
+            frozen=store.rows(f"SELECT ST_AsText(geom_reference) FROM gemapi.ah_sections WHERE id='{row}'")[0][0]
             dialog=actions.dispatch(iface,'edit',spatial.id(),row)
             dialog.preview();assert dialog.signature is None
             dialog.reject();QApplication.processEvents()
-            assert store.rows(f"SELECT ST_AsText(geom_reference) FROM milieux.ah_sections WHERE id='{row}'")[0][0]==frozen
+            assert store.rows(f"SELECT ST_AsText(geom_reference) FROM gemapi.ah_sections WHERE id='{row}'")[0][0]==frozen
             passed.append('unqualified_revalidation_refused_frozen_geometry')
-            with db.cursor() as c:c.execute('UPDATE milieux.cours_eau SET direction=TRUE WHERE id=%s',(uid('R1'),))
+            with db.cursor() as c:c.execute('UPDATE gemapi.cours_eau SET direction=TRUE WHERE id=%s',(uid('R1'),))
             db.commit()
             dialog=actions.dispatch(iface,'edit',spatial.id(),row)
             dialog.preview();assert dialog.signature
@@ -184,7 +165,7 @@ def main():
             assert store.reference(row)[6]=='CONFORME' and store.reference(row)[5]==3
             passed.append('explicit_revalidation_after_human_fixture_qualification')
             preview=store.preview(uid('A'),uid('R2'),.1,.2)
-            with db.cursor() as c:c.execute('UPDATE milieux.cours_eau SET geom=ST_Translate(geom,0,1) WHERE id=%s',(uid('R2'),))
+            with db.cursor() as c:c.execute('UPDATE gemapi.cours_eau SET geom=ST_Translate(geom,0,1) WHERE id=%s',(uid('R2'),))
             db.commit()
             n=count()
             try:store.accept(uid('A'),uid('R2'),.1,.2,preview[1])
@@ -215,7 +196,7 @@ def main():
             dialog.courseCombo.setCurrentIndex(dialog.courseCombo.findData(uid('R1')))
             dialog.start.setValue(.05);dialog.end.setValue(.8);dialog.preview();dialog.save()
             QApplication.processEvents();assert count()==n+1
-            manual=store.rows(f"SELECT id::text FROM milieux.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.05 AND fin_fraction=.8")[0][0]
+            manual=store.rows(f"SELECT id::text FROM gemapi.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.05 AND fin_fraction=.8")[0][0]
             assert store.reference(manual)[6]=='CONFORME'
             store.delete(manual,1);assert count()==n
             passed.append('native_manual_create_cancel_save_outside_storage')
@@ -223,7 +204,7 @@ def main():
             n=count();actions.dispatch(iface,'refuse',layer.id(),str(other.id()))
             assert count()==n and not layer.getFeature(other.id()).isValid()
             passed.append('refusal_only_removes_temporary_proposal')
-            reader_uri=QgsDataSourceUri(anchor.source());reader_uri.setConnection('127.0.0.1',str(port),'postgres','ah05_reader','')
+            reader_uri=QgsDataSourceUri(anchor.source());reader_uri.setConnection(host, "5432",'postgres','ah05_reader','')
             from qgis.core import QgsVectorLayer
             reader=QgsVectorLayer(reader_uri.uri(False),'reader','postgres');project.addMapLayer(reader)
             assert actions.store_for(reader).permissions()==[False,False,False,False]

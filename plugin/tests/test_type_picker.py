@@ -1,5 +1,4 @@
-"""Exercise the hierarchy with Qt events and the actual fictitious reference."""
-import sqlite3
+"""Exercise the hierarchy with Qt events and fictitious categories and types."""
 import sys
 from pathlib import Path
 from qgis.PyQt.QtCore import Qt
@@ -57,10 +56,9 @@ def main():
     app = QgsApplication([], True)
     app.initQgis()
     try:
-        with sqlite3.connect(ROOT / "demo/gpkg/referentiels.gpkg") as db:
-            categories = db.execute("SELECT id,libelle FROM prestations_categorie ORDER BY ordre").fetchall()
-            types = db.execute("SELECT id,libelle,categorie_id,actif FROM types_prestations ORDER BY libelle").fetchall()
-        assert len(types) == 9 and len(categories) == 4
+        categories = [("a", "Entretien"), ("b", "Travaux"), ("c", "Études"), ("d", "Suivi")]
+        types = [("ta", "Fauche", "a", True), ("tb", "Plantation", "b", True),
+                 ("tc", "Diagnostic", "c", True), ("td", "Inspection", "d", True)]
         check_popup_width(app, categories, types)
         picker = TypePicker()
         picker.addItem("— Choisir un type —", "")
@@ -106,7 +104,7 @@ def main():
         assert picker.currentData() == "inactive"
         picker.hidePopup()
         picker.close()
-        print("Sélecteur : 4 catégories, 9 types, retour, sélection UUID, catégorie vide, fermeture et type inactif OK")
+        print("Sélecteur : catégories, types, retour, sélection UUID, catégorie vide, fermeture et type inactif OK")
     finally:
         app.exitQgis()
 

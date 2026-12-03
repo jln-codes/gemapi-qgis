@@ -25,3 +25,4 @@ __pycache__/
 # Rapports pérennes de transition.
 !/audits/GEMAPI-TRANSITION-01.md
 !/audits/LIDAR-EXTRACT-01.md
+!/audits/GEMAPI-QGIS-SYNC-01.md

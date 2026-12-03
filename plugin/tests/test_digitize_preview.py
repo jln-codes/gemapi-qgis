@@ -40,7 +40,7 @@ def main():
     app.processEvents()
     results = []
 
-    point = GeometryCapture(canvas, "point", lambda geom, message: results.append((geom, message)))
+    point = GeometryCapture(canvas, "point", lambda geom, message: results.append((geom, message)), canvas.mapSettings().destinationCrs())
     point.start()
     point_marker = point.tool._vertices_preview
     point.tool.canvasMoveEvent(event(0, 0))
@@ -52,7 +52,7 @@ def main():
     assert results[-1][0] is not None and canvas.mapTool() is previous
     assert point_marker.scene() is None
 
-    line = GeometryCapture(canvas, "line", lambda geom, message: results.append((geom, message)))
+    line = GeometryCapture(canvas, "line", lambda geom, message: results.append((geom, message)), canvas.mapSettings().destinationCrs())
     line.start()
     line_marker, line_band = line.tool._vertices_preview, line.tool._preview
     line.tool.canvasMoveEvent(event(0, 0))
@@ -72,7 +72,7 @@ def main():
     assert results[-1][0] is not None and canvas.mapTool() is previous
     assert line_band.scene() is None and line_marker.scene() is None
 
-    polygon = GeometryCapture(canvas, "polygon", lambda geom, message: results.append((geom, message)))
+    polygon = GeometryCapture(canvas, "polygon", lambda geom, message: results.append((geom, message)), canvas.mapSettings().destinationCrs())
     polygon.start()
     poly_marker = polygon.tool._vertices_preview
     poly_band = polygon.tool._preview
@@ -93,7 +93,7 @@ def main():
     assert results[-1][0] is not None and canvas.mapTool() is previous
     assert all(band.scene() is None for band in (poly_marker, poly_band, segment_band))
 
-    cancelled = GeometryCapture(canvas, "line", lambda geom, message: results.append((geom, message)))
+    cancelled = GeometryCapture(canvas, "line", lambda geom, message: results.append((geom, message)), canvas.mapSettings().destinationCrs())
     cancelled.start()
     cancelled.tool.canvasReleaseEvent(event(0, 0, Qt.LeftButton))
     cancelled.cancel()

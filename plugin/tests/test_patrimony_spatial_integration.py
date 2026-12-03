@@ -22,10 +22,11 @@ from gemapi_app.creation import CreationDialog
 from gemapi_app.digitize import geometry_from_vertices
 from gemapi_app.patrimony_spatial import (ProjectionSettings, candidate_query,
                                               resolve_watercourse, _samples, _sections)
-from test_postgres_integration import ROOT, command, sql
+from local_postgis import LocalPostgres
+from test_postgres_integration import ROOT, load_demo_rows, sql
 
 
-AUDITS = ROOT / "audits"
+AUDITS = ROOT / "audits/qgis-tests"
 
 
 def _timed(action, repeats=1):
@@ -38,23 +39,11 @@ def _timed(action, repeats=1):
     return result, median(measures)
 
 
-def _project_copy(target, port, source_path=None):
+def _project_copy(target, host, source_path=None):
     with ZipFile(source_path or ROOT / "demo/prestations_demo.qgz") as source:
         members = [(name, source.read(name)) for name in source.namelist()]
-    document = ElementTree.fromstring(next(data for name, data in members
-                                           if name.endswith(".qgs")))
-    for layer in document.findall("./projectlayers/maplayer"):
-        if layer.findtext("provider") == "postgres":
-            source = layer.find("datasource")
-            uri = QgsDataSourceUri(source.text)
-            uri.setConnection("127.0.0.1", port, "postgres", "postgres", "")
-            source.text = uri.uri(False)
-    for element in document.iter():
-        for key, value in list(element.attrib.items()):
-            if value.startswith("dbname="):
-                uri = QgsDataSourceUri(value)
-                uri.setConnection("127.0.0.1", port, "postgres", "postgres", "")
-                element.set(key, uri.uri(False))
+    from test_mod_geom_project import local_document
+    document = local_document(source_path or ROOT / "demo/prestations_demo.qgz", host)
     document.find("./properties/Paths/Absolute").text = "true"
     with ZipFile(target, "w") as destination:
         for name, data in members:
@@ -63,34 +52,20 @@ def _project_copy(target, port, source_path=None):
 
 
 def main():
-    container = "sig-prestations-spatial-" + uuid4().hex[:10]
-    command("docker", "run", "--rm", "-d", "--name", container,
-            "-p", "127.0.0.1::5432", "-e", "POSTGRES_HOST_AUTH_METHOD=trust",
-            "postgis/postgis:16-3.4")
+    cluster = LocalPostgres()
     app = None
     try:
-        for _ in range(60):
-            if command("docker", "exec", container, "pg_isready", "-h", "127.0.0.1",
-                       "-U", "postgres", check=False).returncode == 0:
-                break
-            time.sleep(0.5)
-        else:
-            raise RuntimeError("PostGIS jetable indisponible")
-        sql(container, "CREATE EXTENSION IF NOT EXISTS postgis;")
-        sql(container, (ROOT / "model/schema.sql").read_text())
-        sources = sorted((ROOT / "demo/data").glob("[0-9][0-9]_*.sql"))
-        sql(container, "\n".join(
-            [*(source.read_text() for source in sources if source.name < "15_"),
-             (ROOT / "demo/data/digues.sql").read_text(),
-             *(source.read_text() for source in sources if source.name >= "15_")]))
+        sql(cluster, "CREATE EXTENSION IF NOT EXISTS postgis;")
+        load_demo_rows(cluster)
+
         river_id, digue_id = str(uuid4()), str(uuid4())
-        sql(container, f"BEGIN; INSERT INTO milieux.cours_eau(id,nom,type_ecoulement,source,direction,geom) "
+        sql(cluster, f"BEGIN; INSERT INTO gemapi.cours_eau(id,nom,type_ecoulement,source,direction,geom) "
                        f"VALUES ('{river_id}','Rivière des Bancs','rivière','TEST',TRUE,"
-                       "ST_GeomFromText('MULTILINESTRING((1700000 9300000,1701000 9300000))',3950)); "
-                       f"INSERT INTO milieux.digues(id,nom) VALUES ('{digue_id}','Digue des Bancs'); "
-                       "INSERT INTO milieux.digues_reperes(digue_id,riviere_id,rive,debut_fraction,fin_fraction) "
+                       "ST_GeomFromText('MULTILINESTRING((870000 6510000,871000 6510000))',2154)); "
+                       f"WITH sys AS (INSERT INTO gemapi.systemes(libelle) VALUES ('Système fictif') RETURNING id) INSERT INTO gemapi.digues(id,nom,systeme_endiguement_id) SELECT '{digue_id}','Digue des Bancs',id FROM sys; "
+                       "INSERT INTO gemapi.digues_reperes(digue_id,riviere_id,rive,debut_fraction,fin_fraction) "
                        f"VALUES ('{digue_id}','{river_id}','G',0.2,0.4); COMMIT;")
-        port = command("docker", "port", container, "5432").stdout.strip().rsplit(":", 1)[-1]
+        host = cluster.host
         app = QgsApplication([], True)
         app.initQgis()
         app.messageLog().messageReceived.connect(
@@ -98,7 +73,7 @@ def main():
             if tag == "GEMAPI-App — patrimoine" else None)
         with TemporaryDirectory() as directory:
             local = Path(directory) / "spatial_project.qgz"
-            _project_copy(local, port)
+            _project_copy(local, host)
             project = QgsProject.instance()
             assert project.read(str(local))
             with ZipFile(local) as archive:
@@ -108,6 +83,7 @@ def main():
                 def __init__(self):
                     self.window = QMainWindow()
                     self.canvas = QgsMapCanvas()
+                    self.canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
                 def mainWindow(self): return self.window
                 def mapCanvas(self): return self.canvas
             iface = Interface()
@@ -117,37 +93,38 @@ def main():
             assert not form.nearbyOnly.isChecked() and not form.nearbyOnly.isEnabled()
             assert form.objectList.count() > 0
             assert {table for table, *_ in form.objects} == {
-                "digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "sites_zones"}
+                "digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "mobilier", "cheminements", "vegetation"}
             # A missing family must not empty the remaining families.
             form._object_layers["digues"] = None
             form._load_objects()
             assert {table for table, *_ in form.objects} == {
-                "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "sites_zones"}
+                "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "mobilier", "cheminements", "vegetation"}
             assert "Lecture patrimoniale incomplète : digues" in form.statusLabel.text()
             form._object_layers.pop("digues")
             form._load_objects()
             assert {table for table, *_ in form.objects} == {
-                "digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "sites_zones"}
+                "digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "mobilier", "cheminements", "vegetation"}
             connection = form._connection
             def unavailable_connection():
                 raise RuntimeError("Connexion SQL séparée indisponible")
             form._connection = unavailable_connection
             form._load_objects()
             assert {table for table, *_ in form.objects} == {
-                "digues", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "sites_zones"}
+                "digues", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "mobilier", "cheminements", "vegetation"}
             form._connection = connection
             form._load_objects()
-            source = QgsGeometry.fromWkt("POINT(1700300 9300080)")
+            source = QgsGeometry.fromWkt("POINT(870300 6510080)")
             source.transform(QgsCoordinateTransform(
-                QgsCoordinateReferenceSystem("EPSG:3950"),
-                QgsCoordinateReferenceSystem("EPSG:2154"), project))
+                QgsCoordinateReferenceSystem("EPSG:2154"),
+                QgsCoordinateReferenceSystem("EPSG:4326"), project))
             captured = geometry_from_vertices(
-                "point", [source.asPoint()], QgsCoordinateReferenceSystem("EPSG:2154"),
-                project)
-            assert captured.distance(QgsGeometry.fromWkt("POINT(1700300 9300080)")) < 0.01
-            form._capture = type("Capture", (), {"kind": "point"})()
-            form._capture_finished(captured, "Géométrie définie en EPSG:3950.")
+                "point", [source.asPoint()], QgsCoordinateReferenceSystem("EPSG:4326"),
+                QgsCoordinateReferenceSystem("EPSG:2154"), project)
+            assert captured.distance(QgsGeometry.fromWkt("POINT(870300 6510080)")) < 0.01
+            form._capture = type("Capture", (), {"kind": "point", "target_crs": iface.canvas.mapSettings().destinationCrs()})()
+            form._capture_finished(captured, "Géométrie définie en EPSG:2154.")
             assert form.geometry is not None and form._geometry_error() is None
+            form.nearbyOnly.setChecked(True)
             radius_counts = []
             for value, unit in ((10, 0), (500, 0), (500, 1)):
                 form.distanceSpin.setValue(value)
@@ -157,7 +134,7 @@ def main():
                     form.geometry.asWkt(17), radius_m))
                 if radius_m == 500000:
                     assert set(Counter(str(row[0]) for row in raw)) == {
-                        "digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "sites_zones"}
+                        "digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "mobilier", "cheminements", "vegetation"}
                 visible = {(item.data(0x0100)[0], uid)
                            for item in (form.objectList.item(i)
                                         for i in range(form.objectList.count()))
@@ -229,9 +206,9 @@ def main():
             form.searchEdit.setText("Bancs")
             app.processEvents()
             cases = (
-                ("digue_seule", "POINT(1700300 9300080)", {("digues", digue_id)}),
-                ("cours_eau_seul", "POINT(1700100 9300080)", {("cours_eau", river_id)}),
-                ("chevauchement", "LINESTRING(1700150 9300080,1700250 9300080)",
+                ("digue_seule", "POINT(870300 6510080)", {("digues", digue_id)}),
+                ("cours_eau_seul", "POINT(870100 6510080)", {("cours_eau", river_id)}),
+                ("chevauchement", "LINESTRING(870150 6510080,870250 6510080)",
                  {("cours_eau", river_id), ("digues", digue_id)}),
             )
             rows = []
@@ -268,9 +245,9 @@ def main():
             assert form.geometryGroup.y() == form.associationGroup.y()
             assert form._associations() == [("cours_eau", river_id)]
             for family, table in (("ah_stockage", "ah_stockage"),
-                                  ("sites_zones", "sites_zones")):
-                uid, wkt = sql(container,
-                    f"SELECT id::text,ST_AsText(ST_PointOnSurface(geom)) FROM milieux.{table} "
+                                  ("vegetation", "vegetation")):
+                uid, wkt = sql(cluster,
+                    f"SELECT id::text,ST_AsText(ST_PointOnSurface({'geometry' if family=='vegetation' else 'geom'})) FROM gemapi.{table} "
                     "ORDER BY id LIMIT 1").stdout.strip().split("|", 1)
                 form.geometry = QgsGeometry.fromWkt(wkt)
                 form._spatial_cache = None
@@ -279,7 +256,7 @@ def main():
             for radius in (100, 500, 1000):
                 for label, wkt, _ in cases:
                     query = candidate_query(wkt, radius)
-                    result, elapsed = _timed(lambda: sql(container, query).stdout, 3)
+                    result, elapsed = _timed(lambda: sql(cluster, query).stdout, 3)
                     candidates = [line.split("|") for line in result.splitlines()]
                     n_rivers = sum(row[0] == "cours_eau" for row in candidates)
                     n_levees = sum(row[0] == "digues" for row in candidates)
@@ -289,16 +266,16 @@ def main():
                     rows.append(("indexed_prefilter", label, radius, len(wkt), n_rivers,
                                  n_levees, round(elapsed, 3), "PostGIS 16, Docker exec included"))
             settings = ProjectionSettings()
-            river_wkt = "MULTILINESTRING((1700000 9300000,1701000 9300000))"
+            river_wkt = "MULTILINESTRING((870000 6510000,871000 6510000))"
             levees = ((digue_id, 0.2, 0.4, True),)
             _, elapsed = _timed(lambda: _sections(river_wkt, levees), 20)
             rows.append(("interval_sections", "one_levee", 500, len(river_wkt), 1, 1,
                          round(elapsed, 3), "median of 20"))
             for label, wkt, _ in cases + (
-                    ("polygon", "POLYGON((1700260 9300060,1700340 9300060,"
-                     "1700340 9300120,1700260 9300120,1700260 9300060))", set()),
-                    ("large_polygon", "POLYGON((1700000 9300000,1710000 9300000,"
-                     "1710000 9310000,1700000 9310000,1700000 9300000))", set())):
+                    ("polygon", "POLYGON((870260 6510060,870340 6510060,"
+                     "870340 6510120,870260 6510120,870260 6510060))", set()),
+                    ("large_polygon", "POLYGON((870000 6510000,880000 6510000,"
+                     "880000 6520000,870000 6520000,870000 6510000))", set())):
                 geometry = QgsGeometry.fromWkt(wkt)
                 _, sample_elapsed = _timed(lambda: _samples(geometry, settings), 20)
                 _, elapsed = _timed(lambda: resolve_watercourse(
@@ -307,17 +284,17 @@ def main():
                              round(sample_elapsed, 3), "median of 20"))
                 rows.append(("projection_intervals", label, 500, len(wkt), 1, 1,
                              round(elapsed, 3), "median of 20"))
-            plan = sql(container, "SET enable_seqscan=off; EXPLAIN " +
+            plan = sql(cluster, "SET enable_seqscan=off; EXPLAIN " +
                        candidate_query(cases[0][1], 500)).stdout
             for index in ("cours_eau_geom_idx", "sites_terrestres_geom_idx",
                           "ah_stockage_geom_idx", "ah_ouvrage_geom_idx",
-                          "sites_zones_geom_idx"):
+                          "vegetation_geometry_idx"):
                 assert index in plan, (index, plan)
-            default_plan = sql(container, "EXPLAIN " + candidate_query(cases[0][1], 500)).stdout
+            default_plan = sql(cluster, "EXPLAIN " + candidate_query(cases[0][1], 500)).stdout
             default_index_count = sum(index in default_plan for index in
                                       ("cours_eau_geom_idx", "sites_terrestres_geom_idx",
                                        "ah_stockage_geom_idx", "ah_ouvrage_geom_idx",
-                                       "sites_zones_geom_idx"))
+                                       "vegetation_geometry_idx"))
             project.clear()
         AUDITS.mkdir(exist_ok=True)
         with (AUDITS / "patrimoine_spatial_01_benchmark.csv").open("w", newline="", encoding="utf-8") as target:
@@ -332,7 +309,7 @@ def main():
         if app is not None:
             QgsProject.instance().clear()
             app.exitQgis()
-        command("docker", "stop", container, check=False)
+        cluster.close()
 
 
 if __name__ == "__main__":

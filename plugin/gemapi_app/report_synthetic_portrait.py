@@ -8,18 +8,18 @@ from time import perf_counter
 
 from qgis.PyQt.QtGui import QColor, QImageWriter
 from qgis.core import (
-    Qgis, QgsCoordinateTransform, QgsFeature, QgsFillSymbol, QgsGeometry,
+    Qgis, QgsFeature, QgsFillSymbol, QgsGeometry,
     QgsLayoutExporter, QgsLayoutItemMap, QgsLayoutItemPage, QgsLayoutItemPicture,
     QgsLayoutPoint, QgsLayoutSize, QgsLineSymbol, QgsMarkerSymbol, QgsPrintLayout,
     QgsProject, QgsRectangle, QgsSingleSymbolRenderer, QgsVectorLayer, QgsWkbTypes,
 )
 
 from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
-                          distinct_records, format_measure, parent_zone_measure,
+                          distinct_records, format_measure, site_child_measure,
                           group_label,
                           grouped_entries, normalized_filters,
                           own_totals, report_context, report_warnings)
-from .report_maps import (DATA_CRS, MAP_CRS, apply_minimum_report_scale,
+from .report_maps import (MAP_CRS, apply_minimum_report_scale,
                           background, fit_extent, IgnNetworkProbe, location)
 from .perf import ENABLED, _log, measure
 from .report_pdf import (BLUE, DARK_BLUE, GRAY, GROUP_BAND_GAP_MM,
@@ -57,7 +57,6 @@ def terminal_groups(records, filters):
 
 def group_layers_and_extent(records):
     """Map each prestation by its own shape or its direct heritage references."""
-    transform = QgsCoordinateTransform(DATA_CRS, MAP_CRS, QgsProject.instance())
     geometries = {}
     references = set()
     extent = None
@@ -74,7 +73,6 @@ def group_layers_and_extent(records):
             geometry = QgsGeometry.fromWkt(wkt)
             if geometry.isNull() or geometry.isEmpty():
                 continue
-            geometry.transform(transform)
             bounds = geometry.boundingBox()
             if extent is None:
                 extent = QgsRectangle(bounds)
@@ -221,9 +219,9 @@ def _cell_lines(record, grouped):
         territory.append("Surface cartographiée : " + format_measure(record["own_area"]) + " m²")
     if record.get("own_points") is not None:
         territory.append(f"Nombre de points cartographiés : {record['own_points']}")
-    zone_measure = parent_zone_measure(record)
-    if zone_measure:
-        territory.append(zone_measure)
+    child_measure = site_child_measure(record)
+    if child_measure:
+        territory.append(child_measure)
     dates = [str(record.get("date_debut") or "—"),
              str(record.get("date_fin") or "—")]
     return (pieces(dates, TABLE_COLUMNS[0][2]),
@@ -379,7 +377,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
 
     page_labels = []
     for index, page_base in enumerate(pages, 1):
-        _label(layout, "GEMAPI-App — registre synthétique", LEFT_MM,
+        _label(layout, "gemapi.app — registre synthétique", LEFT_MM,
                page_base + 287, 150, 5, 7, GRAY)
         page_labels.append(_label(layout, f"Page {index} / {len(pages)}", 165,
                                   page_base + 287, 35, 5, 7, GRAY))

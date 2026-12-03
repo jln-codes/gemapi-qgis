@@ -19,13 +19,13 @@ ID2 = "22222222-2222-2222-2222-222222222222"
 class ReportDataTests(unittest.TestCase):
     def test_zone_localisation_and_commune_use_effective_geometry(self):
         query = build_report_query({"communes":[ID1]}, include_geometry=True)
-        self.assertIn("milieux.prestations_carte carto WHERE carto.id=p.id", query)
-        self.assertIn("CASE WHEN p.site_zone_id IS NULL THEN ST_AsText(p.geom) END",query)
-        self.assertIn("p.site_zone_id IS NULL AND p.geom IS NOT NULL",query)
-        self.assertIn("milieux.prestations_carte",build_management_query({"communes":[ID1]}))
+        self.assertIn("gemapi.prestations_carte carto WHERE carto.id=p.id", query)
+        self.assertIn("ST_AsText(ST_Transform(p.geom,2154))",query)
+        self.assertIn("p.geom IS NOT NULL",query)
+        self.assertIn("gemapi.prestations_carte",build_management_query({"communes":[ID1]}))
         point={"has_geometry":False,"reference_measures":None,"reference_geometries":[{
-            "famille":"sites_zones","direct":True,"wkt":"POINT(0 0)"}],"quantite":7,"unite":"arbres"}
-        self.assertIn("Géométrie ponctuelle de la zone",measure_lines(point))
+            "famille":"vegetation","direct":True,"wkt":"POINT(0 0)"}],"quantite":7,"unite":"arbres"}
+        self.assertIn("Géométrie ponctuelle du patrimoine",measure_lines(point))
         self.assertIn("Quantité déclarée : 7 arbres",measure_lines(point))
 
     def test_filters_and_select_only(self):
@@ -34,18 +34,18 @@ class ReportDataTests(unittest.TestCase):
         query = build_report_query(filters)
         self.assertTrue(query.startswith("WITH relations AS"))
         self.assertNotIn("INSERT INTO", query)
-        self.assertNotIn("UPDATE milieux", query)
+        self.assertNotIn("UPDATE ", query.upper())
         self.assertIn("s.code IN ('PLANIFIE','EN_COURS','ANNULE')", query)
         self.assertNotIn("p.statut,", query)
-        self.assertIn("JOIN milieux.statuts_prestations s", query)
+        self.assertIn("JOIN gemapi.statuts_prestations s", query)
         self.assertIn("EXTRACT(YEAR FROM p.date_debut)", query)
         self.assertIn("AND chosen_r.famille=E'ah_stockage'", query)
         self.assertIn("AND chosen_r.famille='cours_eau'", query)
         self.assertIn("OR", query)
         self.assertIn("make_date(2024", query)
         geo_query = build_report_query({}, include_geometry=True)
-        self.assertIn("ST_AsText(p.geom)", geo_query)
-        self.assertIn("ST_AsText(r.geom)", geo_query)
+        self.assertIn("ST_AsText(ST_Transform(p.geom,2154))", geo_query)
+        self.assertIn("ST_AsText(ST_Transform(r.geom,2154))", geo_query)
         self.assertIn("FROM relations WHERE prestation_id=p.id", geo_query)
         self.assertIn("false AS direct", query)
         self.assertIn("s.cours_eau_id=p.cours_eau_id", query)
@@ -115,7 +115,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("p.statut_id IN", query)
         self.assertIn("E'L''étang'", query)
         self.assertIn("s.code = 'TERMINE'", query)
-        self.assertNotIn("UPDATE milieux", query)
+        self.assertNotIn("UPDATE ", query.upper())
         with self.assertRaises(ValueError):
             build_management_query({}, "x" * 201)
 
@@ -143,14 +143,14 @@ class ReportDataTests(unittest.TestCase):
 
     def test_current_patrimonial_families_and_parent_deduplication(self):
         self.assertEqual(set(REPORT_FILTERS) &
-                         {"ah_stockage", "ah_ouvrage", "sites_zones"}, set())
+                         {"ah_stockage", "ah_ouvrage", "vegetation"}, set())
         self.assertTrue({"cours_eau", "digues", "ah", "site_terrestre"}
                         <= set(REPORT_FILTERS))
         options = filter_option_queries(include_statuses=True, include_providers=True)
-        for family in ("ah_stockage", "ah_ouvrage", "cours_eau", "digues", "sites_zones"):
+        for family in ("ah_stockage", "ah_ouvrage", "cours_eau", "digues", "vegetation"):
             self.assertIn(family, options)
-            self.assertIn(f"milieux.{family}", options[family])
-            self.assertIn("milieux.prestations l",
+            self.assertIn(f"gemapi.{family}", options[family])
+            self.assertIn("gemapi.prestations l",
                           build_report_query({family: [ID1]}))
         for parent, parent_kind in (("ah", "ah"), ("site_terrestre", "site_terrestre")):
             query = build_report_query({parent: [ID1]}, count_only=True)
@@ -158,11 +158,11 @@ class ReportDataTests(unittest.TestCase):
             self.assertIn("count(DISTINCT p.id)", query)
         digue = build_report_query({"digues": [ID1]}, count_only=True)
         self.assertIn("chosen_r.famille=E'digues'", digue)
-        self.assertIn("JOIN milieux.digues_reperes dr", digue)
+        self.assertIn("JOIN gemapi.digues_reperes dr", digue)
         self.assertNotIn("ST_DWithin", digue)
         self.assertNotIn("type_ecoulement", options["cours_eau"])
         self.assertNotIn("IS NOT NULL", options["cours_eau"])
-        self.assertEqual(options["cours_eau"], "SELECT c.id::text,c.nom FROM milieux.cours_eau c ORDER BY 2,1")
+        self.assertEqual(options["cours_eau"], "SELECT c.id::text,c.nom FROM gemapi.cours_eau c ORDER BY 2,1")
         self.assertNotIn("fosses", options)
         record = {"id": ID1, "date_debut": "2027-01-01", "type": "Travaux",
                   "own_length": 12.0, "own_area": None,
@@ -204,18 +204,18 @@ class ReportDataTests(unittest.TestCase):
             ({"own_area": 375.2, "quantite": 2, "unite": "ha"},
              ["Surface cartographiée : 375,2 m²", "Quantité déclarée : 2 ha"]),
             ({"own_length": 209.4}, ["Longueur cartographiée : 209,4 m"]),
-            ({"parent_zone_area": 1250, "quantite": 7, "unite": "arbres"},
-             ["Surface de la zone (géométrie parente) : 1 250,0 m²",
+            ({"site_child_area": 1250, "quantite": 7, "unite": "arbres"},
+             ["Surface du patrimoine (géométrie parente) : 1 250,0 m²",
               "Quantité déclarée : 7 arbres"]),
-            ({"parent_zone_length": 209.45, "quantite": 2, "unite": "ha"},
-             ["Longueur de la zone (géométrie parente) : 209,4 m",
+            ({"site_child_length": 209.45, "quantite": 2, "unite": "ha"},
+             ["Longueur du patrimoine (géométrie parente) : 209,4 m",
               "Quantité déclarée : 2 ha"]),
             ({"has_geometry": False, "reference_geometries": [
-                {"famille": "sites_zones", "direct": True, "wkt": "MULTIPOINT((0 0))"}]},
-             ["Géométrie ponctuelle de la zone"]),
-            ({"own_area": 375.2, "parent_zone_area": 1250},
+                {"famille": "vegetation", "direct": True, "wkt": "MULTIPOINT((0 0))"}]},
+             ["Géométrie ponctuelle du patrimoine"]),
+            ({"own_area": 375.2, "site_child_area": 1250},
              ["Surface cartographiée : 375,2 m²",
-              "Surface de la zone (géométrie parente) : 1 250,0 m²"]),
+              "Surface du patrimoine (géométrie parente) : 1 250,0 m²"]),
         )
         for record, expected in cases:
             with self.subTest(record=record):
@@ -223,9 +223,9 @@ class ReportDataTests(unittest.TestCase):
         overlapping = [dict(own_length=209.4), dict(own_length=209.4)]
         self.assertEqual(own_totals(overlapping), (418.8, 0))
         query = build_report_query({})
-        self.assertIn("ST_Dimension(zone.geom)=1 THEN p.longueur_m", query)
-        self.assertIn("ST_Dimension(zone.geom)=2 THEN p.surface_m2", query)
-        self.assertIn("LEFT JOIN milieux.sites_zones zone ON zone.id=p.site_zone_id", query)
+        self.assertIn("p.origine_mesures='Patrimoine de rattachement' THEN p.longueur_m", query)
+        self.assertIn("p.origine_mesures='Patrimoine de rattachement' THEN p.surface_m2", query)
+        self.assertIn("JOIN gemapi.vegetation o ON o.id = l.vegetation_id", query)
 
     def test_hierarchies_count_distinct_uuids_and_keep_start_year(self):
         first = dict(id=ID1, date_debut="2025-12-15", date_fin="2027-02-01",

@@ -22,7 +22,7 @@ def sources(name):
         root = ET.fromstring(archive.read(next(x for x in archive.namelist() if x.endswith('.qgs'))))
     return [(layer.findtext('id'), layer.findtext('datasource'))
             for layer in root.findall('./projectlayers/maplayer')
-            if 'table="milieux"."prestations_carte"' in (layer.findtext('datasource') or '')]
+            if 'table="gemapi"."prestations_carte"' in (layer.findtext('datasource') or '')]
 
 
 class Layer:
@@ -47,8 +47,7 @@ class Project:
 
 def test_resolution():
     demo = sources('demo/prestations_demo.qgz')
-    cabbalr = sources('cabbalr/prestations_cabbalr.qgz')
-    assert len(demo) == len(cabbalr) == 3
+    assert len(demo) == 3
     project = Project({identifier: Layer(source) for identifier, source in demo})
     uid = str(uuid4())
     for identifier, _ in demo:
@@ -60,7 +59,7 @@ def test_resolution():
             pass
         else:
             raise AssertionError('UUID invalide accepté')
-    project.layers['foreign'] = Layer(cabbalr[0][1])
+    project.layers['foreign'] = Layer(demo[0][1].replace("gemapi_demo", "autre_service"))
     try:
         module.resolve_map_prestation(project, 'foreign', uid)
     except ValueError:

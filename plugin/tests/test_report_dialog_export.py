@@ -29,7 +29,7 @@ class Connection:
             return [[self.count]]
         if "current_user::text" in query:
             return [["test_report"]]
-        if "FROM milieux.techniciens " in query:
+        if "FROM gemapi.techniciens " in query:
             return []
         record = dict.fromkeys(ROW_FIELDS)
         record.update(id=str(uuid4()), intitule="Prestation de test",
@@ -190,7 +190,7 @@ def main():
         assert choose_file.call_args.args[2] == "rapport_synthetique.pdf"
         assert dialog._include_maps
         assert wait_for_export(app, dialog) > 2
-        assert synthetic_target.is_file()
+        assert synthetic_target.is_file(), dialog.statusLabel.text()
         if shutil.which("pdfinfo"):
             info = subprocess.check_output(["pdfinfo", str(synthetic_target)], text=True)
             assert "595 x 842 pts (A4)" in info

@@ -11,7 +11,7 @@ from qgis.PyQt.QtGui import QDesktopServices, QImageReader, QPixmap
 from qgis.PyQt.QtWidgets import (QDialog, QFileDialog, QGroupBox, QHBoxLayout, QToolButton,
                                 QLabel, QLayout, QListWidgetItem, QMessageBox,
                                 QSizePolicy, QVBoxLayout)
-from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessageLog, QgsProviderRegistry,
+from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessageLog,
                        QgsProject, QgsVectorLayer, QgsWkbTypes, Qgis)
 from qgis.gui import QgsMapTool
 
@@ -39,16 +39,18 @@ class PatrimonyPointTool(QgsMapTool):
         else:
             super().keyPressEvent(event)
 
+from .session_data import installed_srid
+from qgis.core import QgsCoordinateReferenceSystem
 from .digitize import (GeometryCapture, KINDS, append_geometry_part, geometry_from_vertices,
                        geometry_part_count, remove_last_geometry_part)
 from .hydro_groups import build_options, search_key
 from .watercourse_labels import section_label_sql, location_label
 from .patrimony_spatial import candidate_query, resolve_candidates
-from .record import CATEGORIES, LINKS, POSITIONS, RIVES, build_insert, build_update, validate
+from .record import SITE_CHILDREN, TARGETS, CATEGORIES, LINKS, POSITIONS, RIVES, build_insert, build_update, validate
 from .photo_paths import reference_for, resolve_photo
 from .management import load_prestation
-from .perf import connect, measure, profiled
-from .session_data import CACHE_ENABLED
+from .perf import measure, profiled
+from .session_data import CACHE_ENABLED, connection_from_project
 from .window_geometry import initialize_window
 from .prestation_focus import focus_prestation
 
@@ -116,8 +118,9 @@ class CreationDialog(QDialog):
         self._object_layers = {}
         self._spatial_cache = None
         self._location_details = {}
-        self.geometry = None  # Always in EPSG:3950 after capture.
-        self._map_reference = None  # Temporary EPSG:3950 point; never saved as geom.
+        self._geometry_srid = None
+        self.geometry = None  # Always in the installed CRS after capture.
+        self._map_reference = None  # Temporary point in the installed CRS, never saved as geom.
         self.geometry_kind = None
         self._capture = None
         self._map_tool = None
@@ -241,7 +244,7 @@ class CreationDialog(QDialog):
             "Sur la carte : clic pour un point, clic droit pour terminer une ligne "
             "ou un polygone. Ajoutez une partie pour une géométrie multiple ; "
             "Échap annule le dessin en cours.")
-        geometry_help = QLabel("La géométrie propre est obligatoire pour les cours d'eau, les digues, les sections AH et les sites terrestres, facultative pour les stockages et ouvrages AH et interdite pour les zones terrestres, dont la géométrie sert de référence.")
+        geometry_help = QLabel("La géométrie propre est obligatoire pour les cours d'eau, les digues, les sections AH et les sites terrestres, facultative pour les stockages et ouvrages AH et pour les enfants des sites. Sans dessin, la carte localise la prestation sur son patrimoine.")
         geometry_help.setWordWrap(True)
         self.geometryLayout.insertWidget(0, geometry_help)
         patrimony_help = QLabel("Sélectionnez directement un patrimoine ou dessinez une géométrie"
@@ -365,11 +368,8 @@ class CreationDialog(QDialog):
         geometry = self.geometry
         if geometry is None or geometry.isNull() or geometry.isEmpty():
             families = {table for table, _ in self._associations()}
-            return ("Géométrie obligatoire pour un cours d'eau, une digue, une section AH ou un site terrestre."
-                    if families.intersection(("cours_eau", "digues", "ah_sections", "sites_terrestres")) else None)
-        if any(family == "sites_zones" for family, _ in self._associations()):
-            return ("Une prestation sur zone terrestre ne peut pas avoir de géométrie propre. "
-                    "Supprimez-la explicitement ou changez le rattachement ; la géométrie de la zone sera utilisée.")
+            return ("Géométrie obligatoire pour un cours d'eau, une digue, une section AH, un tronçon ou un site terrestre."
+                    if families.intersection(("cours_eau", "digues", "ah_sections", "troncons", "sites_terrestres")) else None)
         allowed = (QgsWkbTypes.Point, QgsWkbTypes.MultiPoint,
                    QgsWkbTypes.LineString, QgsWkbTypes.MultiLineString,
                    QgsWkbTypes.Polygon, QgsWkbTypes.MultiPolygon)
@@ -386,12 +386,12 @@ class CreationDialog(QDialog):
         present = self.geometry is not None and not self.geometry.isNull() and not self.geometry.isEmpty()
         drawing = self._capture is not None
         editable = self.mode != "view"
-        zone_mode = self._assistant_draft or any(family == "sites_zones" for family, _ in self._associations())
+        drawing_allowed = editable and not self._assistant_draft
         for button in (self.pointButton, self.lineButton, self.polygonButton):
-            button.setEnabled(editable and not drawing and not zone_mode)
+            button.setEnabled(drawing_allowed and not drawing)
         self.saveButton.setEnabled(not self._save_completed and editable and valid and bool(self._associations())
                                    and not drawing and not self._geometry_building)
-        self.addPartButton.setEnabled(editable and not zone_mode and present and valid and not drawing)
+        self.addPartButton.setEnabled(drawing_allowed and present and valid and not drawing)
         self.removePartButton.setEnabled(editable and present and valid and not drawing and
                                          geometry_part_count(self.geometry) > 1)
         self.finishGeometryButton.setEnabled(editable and present and valid and not drawing and
@@ -406,8 +406,8 @@ class CreationDialog(QDialog):
             self.geometryStatusLabel.setText("Numérisation d'une partie en cours" + previous)
         elif self._geometry_error():
             self.geometryStatusLabel.setText(self._geometry_error())
-        elif not present and any(family == "sites_zones" for family, _ in self._associations()):
-            self.geometryStatusLabel.setText("Localisation : géométrie de la zone terrestre — aucune géométrie propre.")
+        elif not present and any(family in SITE_CHILDREN for family, _ in self._associations()):
+            self.geometryStatusLabel.setText("Localisation : géométrie du patrimoine — aucune géométrie propre.")
         elif not present:
             self.geometryStatusLabel.setText("Aucune géométrie dessinée — facultative selon le patrimoine.")
         else:
@@ -416,14 +416,13 @@ class CreationDialog(QDialog):
                       if self._geometry_building else " — valide")
             self.geometryStatusLabel.setText(
                 f"{KINDS[self.geometry_kind]} : {count} partie{'s' if count > 1 else ''} "
-                f"(EPSG:3950){suffix}")
+                f"(EPSG:{self._geometry_srid or self._business_srid()}){suffix}")
         self.removeGeometryButton.setEnabled(self.geometry is not None and not drawing)
         self._update_save_state()
 
     @profiled("form.qgis.begin_capture")
     def _begin_capture(self, kind, append=False):
-        if any(family == "sites_zones" for family, _ in self._associations()):
-            self.statusLabel.setText("La géométrie de la zone terrestre sert de référence : la numérisation propre est interdite.")
+        if self._assistant_draft:
             return
         if self._map_tool is not None:
             self._stop_map_selection()
@@ -433,7 +432,11 @@ class CreationDialog(QDialog):
             self.statusLabel.setText("Dessinez d'abord une première partie valide.")
             return
         try:
-            capture = GeometryCapture(self.iface.mapCanvas(), kind, self._capture_finished)
+            srid = self._business_srid()
+            if append and self._geometry_srid != srid:
+                raise ValueError("Le SCR du schéma a changé depuis la saisie de la première partie.")
+            capture = GeometryCapture(self.iface.mapCanvas(), kind, self._capture_finished,
+                                      QgsCoordinateReferenceSystem.fromEpsgId(srid))
         except ValueError as error:
             self.statusLabel.setText(str(error))
             return
@@ -450,6 +453,7 @@ class CreationDialog(QDialog):
     @profiled("form.qgis.capture_finished")
     def _capture_finished(self, geometry, message):
         kind = self._capture.kind if self._capture is not None else None
+        srid = self._capture.target_crs.postgisSrid() if self._capture else None
         append = self._capture_append
         self._capture = None
         self._capture_append = False
@@ -462,6 +466,7 @@ class CreationDialog(QDialog):
                 message = str(error)
                 self._geometry_building = self._capture_building_before
             else:
+                self._geometry_srid = srid
                 self.geometry = candidate
                 self.geometry_kind = kind
                 self._map_reference = None
@@ -514,6 +519,7 @@ class CreationDialog(QDialog):
         self.statusLabel.setText("Géométrie complète et valide ; vous pouvez enregistrer la prestation.")
 
     def _remove_geometry(self):
+        self._geometry_srid = None
         self.geometry = None
         self.geometry_kind = None
         self._geometry_building = False
@@ -578,7 +584,8 @@ class CreationDialog(QDialog):
             return
         try:
             reference = geometry_from_vertices(
-                "point", [point], self.iface.mapCanvas().mapSettings().destinationCrs())
+                "point", [point], self.iface.mapCanvas().mapSettings().destinationCrs(),
+                QgsCoordinateReferenceSystem.fromEpsgId(self._business_srid()))
             self._map_reference = reference
             self._activate_distance()
             self._update_spatial_controls()
@@ -620,7 +627,7 @@ class CreationDialog(QDialog):
             if not layer.isValid() or layer.providerType() != "postgres":
                 continue
             source = QgsDataSourceUri(layer.source())
-            if source.schema() == "milieux" and source.table() == table:
+            if source.schema() == "gemapi" and source.table() == table:
                 return layer
         return None
 
@@ -636,6 +643,41 @@ class CreationDialog(QDialog):
         self._object_layers[table] = layer
         return layer
 
+    def _site_child_layers(self, table):
+        # A PostgreSQL geometry column can contain all six simple/multi types.
+        # Read each dimension even when the project's visible layers are filtered.
+        target = TARGETS[table]
+        anchor = (self._canonical_layer("prestations_fiches") or self._canonical_layer("prestations_carte")
+                  or self._canonical_layer("prestations"))
+        if anchor is None:
+            raise ValueError("Connexion PostgreSQL des prestations indisponible.")
+        connection = QgsDataSourceUri(anchor.source()).connectionInfo(False)
+        available = {}
+        for layer in QgsProject.instance().mapLayers().values():
+            if not layer.isValid() or layer.providerType() != "postgres":
+                continue
+            uri = QgsDataSourceUri(layer.source())
+            if (uri.schema() == "gemapi" and uri.table() == table and
+                    uri.geometryColumn() == target.geometry and uri.connectionInfo(False) == connection):
+                available[layer.subsetString(), layer.wkbType()] = layer
+        layers = []
+        for dimension, kind in enumerate((QgsWkbTypes.MultiPoint, QgsWkbTypes.MultiLineString,
+                                          QgsWkbTypes.MultiPolygon)):
+            subset = f"site_terrestre_id IS NOT NULL AND ST_Dimension({target.geometry})={dimension}"
+            if (subset, kind) in available:
+                layers.append(available[subset, kind])
+                continue
+            uri = QgsDataSourceUri(anchor.source())
+            uri.setDataSource("gemapi", table, target.geometry, subset, "id")
+            uri.setSrid(str(self._business_srid()))
+            uri.setWkbType(kind)
+            layer = QgsVectorLayer(uri.uri(False), target.label, "postgres")
+            if not layer.isValid():
+                raise ValueError(f"Couche gemapi.{table} inaccessible.")
+            layer.setReadOnly(True)
+            layers.append(layer)
+        return layers
+
     def _create_object_layer(self, table):
         source_table = {"digues": "digues_carte", "ah_sections": "ah_sections_carte"}.get(table, table)
         existing = self._canonical_layer(source_table)
@@ -648,10 +690,10 @@ class CreationDialog(QDialog):
         if not anchor:
             return None
         uri = QgsDataSourceUri(anchor.source())
-        uri.setDataSource("milieux", source_table, "geom",
+        uri.setDataSource("gemapi", source_table, "geom",
                           "etat_reference='CONFORME' AND cours_eau_qualifie IS TRUE AND signature_conforme IS TRUE"
                           if table == "ah_sections" else "", "id")
-        uri.setSrid("3950")
+        uri.setSrid(str(self._business_srid()))
         # A prestation project layer may be restricted to Point, LineString or
         # Polygon; do not carry that restriction into typed patrimonial tables.
         kind = {"ah_stockage": QgsWkbTypes.Polygon,
@@ -664,7 +706,7 @@ class CreationDialog(QDialog):
             uri.setWkbType(kind)
         layer = QgsVectorLayer(uri.uri(False), table, "postgres")
         if not layer.isValid():
-            raise ValueError(f"La table PostgreSQL milieux.{table} est inaccessible.")
+            raise ValueError(f"La table PostgreSQL gemapi.{table} est inaccessible.")
         return layer
 
     def _load_types(self):
@@ -673,11 +715,11 @@ class CreationDialog(QDialog):
                 connection = self._connection()
                 return (
                     tuple(connection.executeSql(
-                        "SELECT id::text,libelle FROM milieux.prestations_categorie "
+                        "SELECT id::text,libelle FROM gemapi.prestations_categorie "
                         "ORDER BY ordre,libelle,id")),
                     tuple(connection.executeSql(
                         "SELECT id::text,libelle,categorie_id::text,actif "
-                        "FROM milieux.types_prestations ORDER BY libelle,id")),
+                        "FROM gemapi.types_prestations ORDER BY libelle,id")),
                 )
             categories, types = (self.session.get("reference.type_hierarchy", fetch)
                                  if self.session is not None else fetch())
@@ -694,10 +736,10 @@ class CreationDialog(QDialog):
                 rows = self.session.get(
                     "reference.providers",
                     lambda: tuple(self._connection().executeSql(
-                        "SELECT id::text,nom,actif FROM milieux.prestataires ORDER BY nom,id")))
+                        "SELECT id::text,nom,actif FROM gemapi.prestataires ORDER BY nom,id")))
                 rows = (row[:2] for row in rows if row[2] in (True, 1, "t", "true"))
             else:
-                query = (f"SELECT id::text,{label_field} FROM milieux.{table} "
+                query = (f"SELECT id::text,{label_field} FROM gemapi.{table} "
                          f"WHERE actif ORDER BY {label_field},id")
                 rows = (self.session.get(
                     f"reference.{table}", lambda: tuple(self._connection().executeSql(query)))
@@ -708,13 +750,13 @@ class CreationDialog(QDialog):
             QgsMessageLog.logMessage(
                 f"Référentiel {table} :\n{traceback.format_exc()}",
                 "GEMAPI-App", Qgis.Critical)
-            self.statusLabel.setText(f"Référentiel milieux.{table} indisponible.")
+            self.statusLabel.setText(f"Référentiel gemapi.{table} indisponible.")
 
     @profiled("form.statuses")
     def _load_statuses(self):
         """Read the status reference through the prestation's database connection."""
         try:
-            query = ("SELECT id::text, libelle FROM milieux.statuts_prestations "
+            query = ("SELECT id::text, libelle FROM gemapi.statuts_prestations "
                      "ORDER BY CASE code WHEN 'PLANIFIE' THEN 1 WHEN 'EN_COURS' THEN 2 "
                      "WHEN 'TERMINE' THEN 3 WHEN 'ANNULE' THEN 4 END")
             rows = (self.session.get(
@@ -732,7 +774,7 @@ class CreationDialog(QDialog):
     def _load_technicians(self):
         try:
             query = ("SELECT id::text,concat_ws(' ',prenom,nom),actif "
-                     "FROM milieux.techniciens ORDER BY nom,prenom,id")
+                     "FROM gemapi.techniciens ORDER BY nom,prenom,id")
             rows = (self.session.get("reference.technicians",
                                      lambda: tuple(self._connection().executeSql(query)))
                     if self.session is not None else self._connection().executeSql(query))
@@ -757,7 +799,7 @@ class CreationDialog(QDialog):
                 return {str(feature["id"]): str(feature["nom"])
                         for feature in layer.getFeatures()}
             rows = self._connection().executeSql(
-                f"SELECT id::text,nom FROM milieux.{table}")
+                f"SELECT id::text,nom FROM gemapi.{table}")
             return {str(uid): str(name) for uid, name in rows}
 
         parents = {}
@@ -776,20 +818,20 @@ class CreationDialog(QDialog):
         self._section_labels = {}
         try:
             rows = self._connection().executeSql(
-                f"SELECT o.id::text,{section_label_sql()} AS label FROM milieux.ah_sections o "
-                "JOIN milieux.cours_eau r ON r.id=o.cours_eau_id JOIN milieux.ah a ON a.id=o.ah_id")
+                f"SELECT o.id::text,{section_label_sql()} AS label FROM gemapi.ah_sections o "
+                "JOIN gemapi.cours_eau r ON r.id=o.cours_eau_id JOIN gemapi.ah a ON a.id=o.ah_id")
             self._section_labels = {str(uid): str(label) for uid, label in rows}
         except Exception:
             QgsMessageLog.logMessage("Libellés des sections AH indisponibles.", "GEMAPI-App", Qgis.Warning)
         self._location_details = {}
         failed = []
-        for table in ("digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", "sites_zones"):
+        for table in ("digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", *SITE_CHILDREN):
             try:
                 family_objects = []
                 if table == "cours_eau":
                     layer = self._object_layer(table)
                     if layer is None:
-                        raise ValueError("Chargez milieux.prestations depuis PostgreSQL dans QGIS.")
+                        raise ValueError("Chargez gemapi.prestations depuis PostgreSQL dans QGIS.")
                     for option in self._hydro_options():
                         for number, (uid, fid) in enumerate(zip(option.ids, option.fids), 1):
                             label = (f"{option.label} — tronçon {number}/{len(option.ids)}"
@@ -799,14 +841,10 @@ class CreationDialog(QDialog):
                     self.objects.extend(family_objects)
                     _patrimony_trace(f"Chargement {table} : {len(family_objects)} objets")
                     continue
-                layers = ([layer for layer in QgsProject.instance().mapLayers().values()
-                           if layer.isValid() and layer.providerType() == "postgres"
-                           and layer.wkbType() != QgsWkbTypes.NoGeometry
-                           and QgsDataSourceUri(layer.source()).schema() == "milieux"
-                           and QgsDataSourceUri(layer.source()).table() == "sites_zones"]
-                          if table == "sites_zones" else [self._object_layer(table)])
+                layers = (self._site_child_layers(table) if table in SITE_CHILDREN
+                          else [self._object_layer(table)])
                 if not layers or any(layer is None for layer in layers):
-                    raise ValueError(f"Couche milieux.{table} indisponible.")
+                    raise ValueError(f"Couche gemapi.{table} indisponible.")
                 for layer in layers:
                     for feature in layer.getFeatures():
                         if table == "ah_sections":
@@ -827,7 +865,7 @@ class CreationDialog(QDialog):
                                 self._location_details[table, object_id] = '\nRive ' + side
                         else:
                             object_id = str(feature["id"])
-                            name = feature["nom"] if "nom" in feature.fields().names() else None
+                            name = feature[TARGETS[table].name]
                             label = str(name) if name else "Objet sans nom"
                             if table in ("ah_stockage", "ah_ouvrage"):
                                 parent = str(feature['ah_id'])
@@ -835,9 +873,9 @@ class CreationDialog(QDialog):
                                 name = parents['ah'].get(parent, 'AH')
                                 kind = 'Stockage AH' if table == 'ah_stockage' else 'Ouvrage AH'
                                 label = f"{name} — {kind} : {label}"
-                            elif table == "sites_zones":
+                            elif table in SITE_CHILDREN:
                                 label = (f"{parents['sites_terrestres'].get(str(feature['site_terrestre_id']), 'Site')}"
-                                         f" — {label}")
+                                         f" — {TARGETS[table].label} : {label}")
                         family_objects.append((table, (object_id,), label,
                                                (feature.id(),), search_key(label), layer))
                 self.objects.extend(family_objects)
@@ -884,8 +922,6 @@ class CreationDialog(QDialog):
         active = {table for table, _ in self._associations()}
         seen = set()
         for table, object_ids, label, fids, search, layer in self.objects:
-            if table == "sites_zones" and self.geometry is not None and self.geometry.isMultipart():
-                continue
             if active and table not in active:
                 continue
             if query not in search:
@@ -963,7 +999,7 @@ class CreationDialog(QDialog):
                                     if str(family) in ('cours_eau', 'digues', 'ah_sections')
                                     and str(uid) not in allowed[str(family)]}
             # Intersections can also establish multiple plausible carriers.
-            # A site and its zones count as one carrier for spatial ambiguity.
+            # A site and its children count as one carrier for spatial ambiguity.
             carriers = set()
             for family, ids, _, fids, _, layer in self.objects:
                 for oid, fid in zip(ids, fids):
@@ -971,7 +1007,7 @@ class CreationDialog(QDialog):
                         continue
                     feature = layer.getFeature(fid)
                     if feature.hasGeometry() and reference.intersects(feature.geometry()):
-                        carriers.add(("site", str(feature["site_terrestre_id"])) if family=="sites_zones"
+                        carriers.add(("site", str(feature["site_terrestre_id"])) if family in SITE_CHILDREN
                                      else ("site", oid) if family=="sites_terrestres" else (family, oid))
             conflict |= len(carriers)>1
             self.spatialWarning.setText(
@@ -1043,13 +1079,8 @@ class CreationDialog(QDialog):
     def _add_objects(self, *_):
         chosen = self.objectList.selectedItems()
         if chosen and (len(chosen) > 1 or self._associations()):
-            table = chosen[0].data(Qt.UserRole)[0]
-            labels = {"cours_eau": "cours d'eau", "digues": "digue", "ah_sections": "section AH",
-                      "ah_stockage": "stockage hydraulique", "ah_ouvrage": "ouvrage hydraulique",
-                      "sites_terrestres": "site terrestre", "sites_zones": "zone terrestre"}
-            article = "une seule" if table in ("sites_zones", "ah_sections") else "un seul"
             self.statusLabel.setText(
-                f"Une prestation ne peut être associée qu'à {article} {labels[table]}. "
+                "Une prestation doit avoir un seul rattachement patrimonial. "
                 "Retirez le rattachement actuel pour le remplacer.")
             return
         for item in chosen:
@@ -1103,6 +1134,7 @@ class CreationDialog(QDialog):
         self.uniteEdit.setText(values["unite"])
         self.debutDate.setDate(dates[0])
         self.finDate.setDate(dates[1])
+        self._geometry_srid = None
         self.geometry = None
         self._add_selection(family, (uid,), obj[2])
         self._active_patrimony_family = family
@@ -1149,6 +1181,7 @@ class CreationDialog(QDialog):
             self._update_photo(1)
         with measure("form.qgis.wkt_parse"):
             if row[14]:
+                self._geometry_srid = installed_srid(connection)
                 self.geometry = QgsGeometry.fromWkt(str(row[14]))
                 kind = self.geometry.wkbType()
                 geom_type = QgsWkbTypes.geometryType(kind)
@@ -1164,7 +1197,7 @@ class CreationDialog(QDialog):
         option_by_id = {uid: option for option in hydro_options for uid in option.ids}
         hydro_links = {}
         object_labels = {(table, uid): label for table, ids, label, _, _, _ in self.objects
-                         if table in ('digues', 'ah_stockage', 'ah_ouvrage', 'ah_sections') for uid in ids}
+                         if table in ('digues', 'ah_stockage', 'ah_ouvrage', 'ah_sections', *SITE_CHILDREN) for uid in ids}
         for table, object_id, label in links:
             table, object_id = str(table), str(object_id)
             if table not in labels:
@@ -1237,19 +1270,7 @@ class CreationDialog(QDialog):
         table, _, _, fids, layer = selected[0].data(Qt.UserRole)
         if not layer:
             return
-        extent = None
-        for fid in fids:
-            feature = layer.getFeature(fid)
-            if feature.hasGeometry() and not feature.geometry().isNull():
-                bounds = feature.geometry().boundingBox()
-                if not bounds.isEmpty():
-                    if extent is None:
-                        extent = bounds
-                    else:
-                        extent.combineExtentWith(bounds)
-        if extent is not None:
-            self.iface.mapCanvas().setExtent(extent)
-            self.iface.mapCanvas().refresh()
+        self.iface.mapCanvas().zoomToFeatureIds(layer, list(fids))
 
     def _values(self):
         return {
@@ -1302,16 +1323,12 @@ class CreationDialog(QDialog):
     def _connection(self):
         if self.session is not None:
             return self.session.connection()
-        anchor = (self._canonical_layer("prestations") or self._canonical_layer("prestations_fiches")
-                  or self._canonical_layer("prestations_carte"))
-        if not anchor:
-            raise ValueError("Chargez milieux.prestations, milieux.prestations_fiches ou milieux.prestations_carte depuis PostgreSQL.")
-        anchor_uri = QgsDataSourceUri(anchor.source())
-        connection_info = anchor_uri.connectionInfo(False)
-        metadata = QgsProviderRegistry.instance().providerMetadata("postgres")
-        if metadata is None:
-            raise ValueError("Le fournisseur PostgreSQL de QGIS est indisponible.")
-        return connect(metadata, connection_info)
+        return connection_from_project()
+
+    def _business_srid(self):
+        def detect():
+            return installed_srid(self._connection())
+        return self.session.get("schema.srid", detect) if self.session is not None else detect()
 
     def _check_spatial_attachment(self, associations, geometry_wkt):
         if len(associations) != 1:
@@ -1327,9 +1344,9 @@ class CreationDialog(QDialog):
         if family == "cours_eau":
             course_id = uid
         else:
-            query = (f"SELECT cours_eau_id::text FROM milieux.ah_sections WHERE id='{uid}'::uuid"
+            query = (f"SELECT cours_eau_id::text FROM gemapi.ah_sections WHERE id='{uid}'::uuid"
                      if family == "ah_sections" else
-                     f"SELECT riviere_id::text FROM milieux.digues_reperes WHERE digue_id='{uid}'::uuid")
+                     f"SELECT riviere_id::text FROM gemapi.digues_reperes WHERE digue_id='{uid}'::uuid")
             rows = connection.executeSql(query)
             if len(rows) != 1:
                 raise ValueError("Support hydrographique introuvable ; actualisez les données.")
@@ -1365,9 +1382,9 @@ class CreationDialog(QDialog):
             if self._assistant_draft:
                 from .assistant import ALLOWED_FAMILIES
                 if geometry_wkt is not None or any(table not in ALLOWED_FAMILIES for table, _ in associations):
-                    raise ValueError("Assistant IA exige un ouvrage, stockage ou zone terrestre avec une géométrie propre NULL.")
+                    raise ValueError("Assistant IA exige un ouvrage AH, stockage AH ou enfant de site avec une géométrie propre NULL.")
             self._check_spatial_attachment(associations, geometry_wkt)
-            query = build_insert(values, associations, geometry_wkt)
+            query = build_insert(values, associations, geometry_wkt, srid=self._geometry_srid)
             connection = self._connection()
         except ValueError as error:
             self.statusLabel.setText(str(error))
@@ -1422,7 +1439,7 @@ class CreationDialog(QDialog):
             query = build_update(
                 self.current_prestation_id, self._loaded_version,
                 previous_values, self._values(), previous_links, self._associations(),
-                previous_geometry, geometry_wkt)
+                previous_geometry, geometry_wkt, srid=self._geometry_srid)
         except ValueError as error:
             self.statusLabel.setText(str(error))
             return
@@ -1494,7 +1511,7 @@ class CreationDialog(QDialog):
             if not layer.isValid() or layer.providerType() != "postgres":
                 continue
             uri = QgsDataSourceUri(layer.source())
-            if (uri.schema() != "milieux" or uri.table() not in names or
+            if (uri.schema() != "gemapi" or uri.table() not in names or
                     uri.connectionInfo(False) != connection_info):
                 continue
             try:
@@ -1512,6 +1529,7 @@ class CreationDialog(QDialog):
         self.saved_prestation_id = None
         self._saved_scope_generation = None
         self._stop_map_selection(show_form=False)
+        self._geometry_srid = None
         self.geometry = None
         self.geometry_kind = None
         self._map_reference = None
@@ -1546,6 +1564,7 @@ class CreationDialog(QDialog):
         self.nearbyOnly.setChecked(False)
         self.distanceSpin.setValue(500)
         self.distanceUnitCombo.setCurrentIndex(0)
+        self._geometry_srid = None
         self.geometry = None
         self.geometry_kind = None
         self._geometry_building = False

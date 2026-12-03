@@ -3,6 +3,7 @@
 from datetime import date
 from contextlib import nullcontext
 import os
+import re
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from textwrap import wrap
@@ -10,7 +11,7 @@ from time import perf_counter
 
 from qgis.PyQt.QtCore import QCoreApplication, Qt
 from qgis.PyQt.QtGui import (QColor, QFont, QFontDatabase, QFontInfo,
-                            QFontMetrics, QGuiApplication, QImageReader, QImageWriter)
+                            QFontMetrics, QGuiApplication, QImageReader)
 from qgis.core import (
     Qgis, QgsAbstractLayoutIterator, QgsLayoutExporter, QgsLayoutItemLabel,
     QgsLayoutItemMap, QgsLayoutItemPage,
@@ -31,7 +32,7 @@ from .perf import ENABLED, _log, measure, profiled
 
 
 # Institutional logo in PDF headers; the toolbar keeps icons/icon.png.
-INSTITUTIONAL_LOGO = Path(__file__).parent / "assets" / "logo_cabbalr.webp"
+INSTITUTIONAL_LOGO = Path(__file__).parent / "assets" / "logo_institutionnel.webp"
 FONT_PROBE = "Français ÉéÈèÊêÀàÂâÎîÔôÙùÛûÇçŒœ ²° —–’©"
 PREFERRED_FONTS = ("DejaVu Sans", "Liberation Sans", "Arial", "Segoe UI", "Noto Sans")
 _REPORT_FONT_FAMILY = None
@@ -587,7 +588,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
                 table_active = False
     total_pages = page_number + 1
     for number, base in enumerate(page_bases):
-        _label(layout, "GEMAPI-App — rapport en lecture seule", LEFT, base + 201,
+        _label(layout, "gemapi.app — rapport en lecture seule", LEFT, base + 201,
                190, 5, 7, GRAY)
         _label(layout, f"Page {number + 1} / {total_pages}", 247, base + 201,
                40, 5, 7, GRAY)
@@ -609,9 +610,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
                         if image.isNull():
                             raise RuntimeError("Rasterisation de carte QGIS impossible.")
                         image_path = Path(image_dir) / f"map-{index:03d}.jpg"
-                        writer = QImageWriter(str(image_path), b"jpg")
-                        writer.setQuality(map_jpeg_quality)
-                        if not writer.write(image):
+                        if not image.save(str(image_path), "JPEG", map_jpeg_quality):
                             raise RuntimeError("Compression JPEG de carte impossible.")
                         picture = QgsLayoutItemPicture(layout)
                         picture.setPicturePath(str(image_path))
@@ -681,7 +680,7 @@ def export_detailed_report(records, destination, include_photos=False,
             progress("Mise en page des prestations", index + 1, len(records))
         base = new_page()  # QGIS adds a 10 mm scene gap between pages.
         continuation = []
-        line("Rapport de prestations — GEMAPI-App", 10, base + 9, 110, 14, True, BLUE)
+        line("Rapport de prestations — gemapi.app", 10, base + 9, 110, 14, True, BLUE)
         line(f"Édité par {editor} le {generated_on}", 10, base + 20, 145, 8, False, GRAY)
         logo = QgsLayoutItemPicture(layout)
         logo.setPicturePath(str(INSTITUTIONAL_LOGO))
@@ -810,7 +809,11 @@ def export_detailed_report(records, destination, include_photos=False,
                 else:
                     _label(layout, "", x, slot_y, 93, slot_height,
                            background=QColor("#f3f7fa"))
-                    filename = PureWindowsPath(reference).name
+                    photo_file = PureWindowsPath(reference)
+                    filename = photo_file.name
+                    if re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+                                    photo_file.stem, re.IGNORECASE):
+                        filename = f"Fichier {photo_file.suffix[1:].upper()}".strip()
                     name_lines = wrap(filename, width=43, break_long_words=True,
                                       break_on_hyphens=False) or ["—"]
                     if len(name_lines) > 2:

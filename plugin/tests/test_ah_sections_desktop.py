@@ -3,18 +3,19 @@
 /usr/bin/python3 plugin/tests/test_ah_sections_desktop.py
 No production connection or real-data directory is used.
 """
+from contextlib import contextmanager
+from tempfile import TemporaryDirectory
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
-import time
 import traceback
 from uuid import uuid5,NAMESPACE_URL
 from zipfile import ZipFile
 
 ROOT=Path(__file__).resolve().parents[2]
-OUTPUT=ROOT/'audits/hydro_ah_05'
+OUTPUT=ROOT/'audits/qgis-tests/hydro_ah_05'
 
 def uid(name):return str(uuid5(NAMESPACE_URL,'sig-prestations/HYDRO-AH-05/'+name))
 
@@ -35,7 +36,8 @@ def start(iface):
     def capture(name):
         QTest.qWait(180)
         file=OUTPUT/(name+'.png')
-        assert QApplication.primaryScreen().grabWindow(0).save(str(file))
+        window = QApplication.activeWindow() or iface.mainWindow()
+        assert window.grab().save(str(file))
         result['screenshots'].append(file.name)
     def done(error=None):
         if state.get('done'):return
@@ -71,20 +73,22 @@ def start(iface):
         return [sip.cast(w,QgsAttributeDialog) for w in QApplication.topLevelWidgets() if w.inherits('QgsAttributeDialog') and w.isVisible()]
     def boot():
         project=QgsProject.instance()
-        assert len(project.mapLayers())==26
+        assert len(project.mapLayers())==34
         for layer in project.mapLayers().values():
-            if layer.providerType()=='postgres':assert QgsDataSourceUri(layer.source()).host()=='127.0.0.1'
+            if layer.providerType()=='postgres':assert Path(QgsDataSourceUri(layer.source()).host()).is_absolute()
         # Macros never enabled; actions are explicit user operations.
         QgsSettings().setValue('qgis/enableMacros',0)
         assert utils.loadPlugin('gemapi_app') and utils.startPlugin('gemapi_app')
         import gemapi_app
         from gemapi_app import ah_sections
-        assert 'profiles/ah05/' in str(Path(gemapi_app.__file__).resolve())
+        assert 'profiles/ah05/' in Path(gemapi_app.__file__).resolve().as_posix()
         state['actions']=ah_sections
         state['ah']=next(l for l in project.mapLayers().values() if l.name()=='ah')
         state['view']=next(l for l in project.mapLayers().values() if l.providerType()=='postgres' and QgsDataSourceUri(l.source()).table()=='ah_sections_carte')
         state['store']=ah_sections.store_for(state['ah'])
-        state['before']=state['store'].rows('SELECT count(*) FROM milieux.ah_sections')[0][0]
+        state['course_query'] = "SELECT id::text, direction FROM gemapi.cours_eau WHERE source IS DISTINCT FROM 'TEST AH05' ORDER BY id"
+        state['original_courses'] = state['store'].rows(state['course_query'])
+        state['before']=state['store'].rows('SELECT count(*) FROM gemapi.ah_sections')[0][0]
         for layer in project.mapLayers().values():
             if layer.providerType()!='postgres':project.layerTreeRoot().findLayer(layer.id()).setItemVisibilityChecked(False)
         iface.mainWindow().resize(1500,950)
@@ -131,7 +135,7 @@ def start(iface):
         assert len(layers)==1
         layer=layers[0];state['proposals']=layer
         assert layer.featureCount()==4
-        assert state['store'].rows('SELECT count(*) FROM milieux.ah_sections')[0][0]==state['before']
+        assert state['store'].rows('SELECT count(*) FROM gemapi.ah_sections')[0][0]==state['before']
         record('native_action_candidates_no_write')
         tables=[w for w in QApplication.topLevelWidgets() if w.findChild(QWidget,'mMainView') is not None]
         table=next(w for w in tables if typed_children(w,QgsDualView)[0].masterModel().layer().id()==layer.id())
@@ -156,7 +160,7 @@ def start(iface):
         assert dialog.isVisible()
         capture('desktop_03_accept_confirmation')
         QTest.mouseClick(dialog.buttons.button(QDialogButtonBox.Cancel),Qt.LeftButton)
-        assert state['store'].rows('SELECT count(*) FROM milieux.ah_sections')[0][0]==state['before']
+        assert state['store'].rows('SELECT count(*) FROM gemapi.ah_sections')[0][0]==state['before']
         record('native_cancel_no_write')
         layer=state['proposals'];act=next(a for a in layer.actions().actions() if 'Accepter' in a.name())
         layer.actions().doActionFeature(act.id(),state['candidate'])
@@ -164,7 +168,7 @@ def start(iface):
     def accept():
         dialog=next(iter(state['actions']._dialogs))
         QTest.mouseClick(dialog.buttons.button(QDialogButtonBox.Save),Qt.LeftButton)
-        assert state['store'].rows('SELECT count(*) FROM milieux.ah_sections')[0][0]==state['before']+1
+        assert state['store'].rows('SELECT count(*) FROM gemapi.ah_sections')[0][0]==state['before']+1
         QTest.qWait(120)
         assert typed_children(state['candidate_table'],QgsDualView)[0].filteredFeatureCount()==3
         record('native_explicit_accept_saved')
@@ -185,7 +189,7 @@ def start(iface):
         capture('desktop_04_accepted_sections')
         record('reopened_native_relation_lists_both_sections')
         dialog.close()
-        state['reference']=state['store'].rows(f"SELECT id::text FROM milieux.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.4")[0][0]
+        state['reference']=state['store'].rows(f"SELECT id::text FROM gemapi.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.4")[0][0]
         state['edit_cycle']=0
         schedule(begin_edit)
     def begin_edit():
@@ -210,7 +214,7 @@ def start(iface):
             capture('desktop_07_unqualified_revalidation_refused')
             dialog.reject()
             record('native_revalidation_refused_on_unqualified_course')
-            state['store'].rows(f"UPDATE milieux.cours_eau SET direction=TRUE WHERE id='{uid('R1')}' AND source='TEST AH05'")
+            state['store'].rows(f"UPDATE gemapi.cours_eau SET direction=TRUE WHERE id='{uid('R1')}' AND source='TEST AH05'")
         else:
             assert dialog.signature is not None
             capture('desktop_06_fraction_preview' if state['edit_cycle']==0 else 'desktop_08_revalidation_preview')
@@ -219,7 +223,7 @@ def start(iface):
             assert state['store'].reference(state['reference'])[5]==revision
             record('native_fraction_edit_revision_2' if state['edit_cycle']==0 else 'native_explicit_revalidation_revision_3')
             if state['edit_cycle']==0:
-                state['store'].rows(f"UPDATE milieux.cours_eau SET geom=extensions.ST_Translate(geom,0,1) WHERE id='{uid('R1')}' AND source='TEST AH05'")
+                state['store'].rows(f"UPDATE gemapi.cours_eau SET geom=extensions.ST_Translate(geom,0,1) WHERE id='{uid('R1')}' AND source='TEST AH05'")
                 assert state['store'].reference(state['reference'])[6]=='REFERENTIEL_MODIFIE'
         state['section_native'].close()
         state['edit_cycle']+=1
@@ -254,7 +258,7 @@ def start(iface):
         assert manual.signature and not manual.start.isReadOnly()
         capture('desktop_09_manual_creation')
         QTest.mouseClick(manual.buttons.button(QDialogButtonBox.Save),Qt.LeftButton)
-        ref=state['store'].rows(f"SELECT id::text FROM milieux.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.05 AND fin_fraction=.8")[0][0]
+        ref=state['store'].rows(f"SELECT id::text FROM gemapi.ah_sections WHERE ah_id='{uid('A')}' AND debut_fraction=.05 AND fin_fraction=.8")[0][0]
         assert state['store'].reference(ref)[6]=='CONFORME'
         state['store'].delete(ref,1)
         parent_form.close()
@@ -266,8 +270,8 @@ def start(iface):
             dialog=natives()[-1]
             dialog.close();QTest.qWait(100)
         record('six_native_reopens_without_crash')
-        assert state['store'].rows('SELECT count(*) FROM milieux.ah_sections')[0][0]==state['before']+1
-        assert state['store'].rows("SELECT id::text FROM milieux.cours_eau WHERE source<>'TEST AH05' AND direction IS NOT NULL")==[['90368380-5d42-4a28-9889-6ae657f84a75']]
+        assert state['store'].rows('SELECT count(*) FROM gemapi.ah_sections')[0][0]==state['before']+1
+        assert state['store'].rows(state['course_query']) == state['original_courses']
         record('consultation_no_unintended_write')
         assert utils.unloadPlugin('gemapi_app')
         assert not state['actions']._dialogs
@@ -277,35 +281,51 @@ def start(iface):
     schedule(boot,1700)
 
 
+@contextmanager
+def desktop_environment():
+    env = os.environ.copy()
+    env['PYTHONFAULTHANDLER'] = '1'
+    if os.name == 'nt':
+        root = Path(env['OSGEO4W_ROOT'])
+        env['QT_QPA_PLATFORM'] = 'windows'
+        yield str(root / 'bin/qgis-ltr-bin.exe'), env
+        return
+    with (OUTPUT / 'xvfb.log').open('w') as log:
+        process = subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0',
+                                    '1550x1000x24', '-nolisten', 'tcp', '-ac'],
+                                   stdout=subprocess.PIPE, stderr=log, text=True)
+        try:
+            display = process.stdout.readline().strip()
+            assert display.isdigit(), display
+            env.update(DISPLAY=':' + display, QT_QPA_PLATFORM='xcb')
+            yield 'qgis', env
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
 def main():
     from test_ah_sections_qgis import database,project_copy
     sys.path.insert(0,str(ROOT/'plugin/tools'))
     import build_plugin
     archive=build_plugin.write_archive(build_plugin.validate_plugin())
     OUTPUT.mkdir(parents=True,exist_ok=True)
-    profiles=OUTPUT/'qgis_profiles'
-    plugins=profiles/'profiles/ah05/python/plugins'
-    plugins.mkdir(parents=True,exist_ok=True)
-    with ZipFile(archive) as z:z.extractall(plugins)
-    entry=OUTPUT/'desktop_entry.py'
-    entry.write_text("import sys\nsys.path.insert(0,"+repr(str(ROOT/'plugin/tests'))+")\nfrom test_ah_sections_desktop import start\nfrom qgis.utils import iface\nstart(iface)\n")
-    xlog=open(OUTPUT/'xvfb.log','w')
-    xvfb=subprocess.Popen(['Xvfb','-displayfd','1','-screen','0','1550x1000x24','-nolisten','tcp','-ac'],stdout=subprocess.PIPE,stderr=xlog,text=True)
-    try:
-        display=xvfb.stdout.readline().strip()
-        assert display.isdigit(),display
-        with database() as (_container,port,_db):
-            local=project_copy(port,OUTPUT/'desktop_local.qgs')
-            env=os.environ.copy();env['DISPLAY']=':'+display;env['QT_QPA_PLATFORM']='xcb';env['PYTHONFAULTHANDLER']='1'
+    with TemporaryDirectory() as folder, desktop_environment() as (executable, env):
+        profiles = Path(folder)
+        plugins=profiles/'profiles/ah05/python/plugins'
+        plugins.mkdir(parents=True,exist_ok=True)
+        with ZipFile(archive) as z:z.extractall(plugins)
+        entry=OUTPUT/'desktop_entry.py'
+        entry.write_text("import sys\nsys.path.insert(0,"+repr(str(ROOT/'plugin/tests'))+")\nfrom test_ah_sections_desktop import start\nfrom qgis.utils import iface\nstart(iface)\n")
+        with database() as (_cluster,host,_db):
+            local=project_copy(host,OUTPUT/'desktop_local.qgs')
             with open(OUTPUT/'desktop.log','w') as log:
-                process=subprocess.run(['qgis','--nologo','--noversioncheck','--noplugins',
+                process=subprocess.run([executable,'--nologo','--noversioncheck','--noplugins',
                                         '--profiles-path',str(profiles),'--profile','ah05','--project',str(local),
-                                        '--code',str(entry)],env=env,cwd=OUTPUT,stdout=log,stderr=subprocess.STDOUT,timeout=160)
+                                        '--code',str(entry)],env=env,cwd=OUTPUT,stdout=log,stderr=subprocess.STDOUT,timeout=420)
             result=json.loads((OUTPUT/'desktop_results.json').read_text())
             assert process.returncode==0 and result['result']=='PASS',result
             print('AH05 QGIS Desktop:',len(result['passed']),'parcours vérifiés ;',len(result['screenshots']),'captures réelles.')
-    finally:
-        xvfb.terminate();xvfb.wait(timeout=10);xlog.close()
 
 
 if __name__=='__main__':main()

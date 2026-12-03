@@ -63,7 +63,7 @@ class DetailedReportTests(unittest.TestCase):
             def providerType(self): return "postgres"
             def source(self):
                 return ("dbname='postgres' host=localhost user='postgres.exemple' "
-                        "key='id' srid=3950 type=Geometry table=\"milieux\".\"prestations\" (geom)")
+                        "key='id' srid=3950 type=Geometry table=\"gemapi\".\"prestations\" (geom)")
         class Project:
             def mapLayers(self): return {"one": Layer()}
         self.assertEqual(connection_login(Project()), "postgres.exemple")
@@ -132,7 +132,7 @@ class DetailedReportTests(unittest.TestCase):
             "technician": "Technicien", "provider": "Prestataire",
             "communes": "Commune", "quantite": 7, "unite": "arbres",
             "description": "Description courte du contrôle.",
-            "objects": "sites_zones : Zone fictive", "parent_zone_area": 1250,
+            "objects": "vegetation : Zone fictive", "site_child_area": 1250,
             "reference_geometries": [], "own_wkt": None,
             "photo_1": None, "photo_2": None,
         }
@@ -152,7 +152,7 @@ class DetailedReportTests(unittest.TestCase):
                     labels = [item for item in layouts[0].items()
                               if isinstance(item, QgsLayoutItemLabel)]
                     by_text = {item.text(): item for item in labels}
-                    measure = "Surface de la zone (géométrie parente) : 1 250,0 m²"
+                    measure = "Surface du patrimoine (géométrie parente) : 1 250,0 m²"
                     self.assertIn(measure, " ".join(by_text))
                     self.assertEqual(by_text["7 arbres"].pos().y(),
                                      by_text["Quantité déclarée"].pos().y())
@@ -205,7 +205,7 @@ class DetailedReportTests(unittest.TestCase):
                     text = subprocess.check_output(
                         ["pdftotext", "-layout", str(path), "-"], text=True)
                     text = text.replace("ﬀ", "ff").replace("ﬁ", "fi")
-                    for value in ("Rapport de prestations — GEMAPI-App", "Alice Dupont",
+                    for value in ("Rapport de prestations — gemapi.app", "Alice Dupont",
                                   "Responsable différent", "Description métier complète",
                                   "Cible A", "Quantité déclarée", "3 arbres", "LOCALISATION"):
                         self.assertIn(value, text)
@@ -359,7 +359,7 @@ class DetailedReportTests(unittest.TestCase):
                 ["pdftotext", "-layout", str(path), "-"], text=True,
                 stderr=subprocess.DEVNULL)
             text = text.replace("ﬁ", "fi")
-            self.assertEqual(text.count("Rapport de prestations — GEMAPI-App"), 12)
+            self.assertEqual(text.count("Rapport de prestations — gemapi.app"), 12)
             for number in range(1, pages + 1):
                 self.assertIn(f"Page {number} / {pages}", text)
             for number in range(1, 13):

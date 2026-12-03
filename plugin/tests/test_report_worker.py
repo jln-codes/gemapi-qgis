@@ -150,7 +150,7 @@ def main():
             assert len(pages) == 12, len(pages)
             assert readable.count("LOCALISATION") == 12
             for number, page in enumerate(pages, 1):
-                assert "Rapport de prestations — GEMAPI-App" in page, number
+                assert "Rapport de prestations — gemapi.app" in page, number
                 assert f"Page {number} / 12" in page, number
         else:
             print("pdftotext absent : extraction à vérifier lors de la recette Windows")

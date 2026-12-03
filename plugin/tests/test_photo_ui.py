@@ -42,7 +42,7 @@ def main():
     app = QgsApplication([], True)
     app.initQgis()
     iface = Interface()
-    output = ROOT / "audits"
+    output = ROOT / "audits/qgis-tests"
     output.mkdir(exist_ok=True)
     photos = ROOT / "demo/photos"
     try:

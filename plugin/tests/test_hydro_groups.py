@@ -29,31 +29,14 @@ class HydroGroupTests(unittest.TestCase):
         # A later test module may use QGIS and GDAL in this same interpreter.
         # exitQgis() clears GDAL drivers and a second shutdown can crash Qt.
 
-    def test_successive_homonym_multipart_and_business_names(self):
+    def test_montagny_names_and_identity(self):
         before = {str(f["id"]): bytes(f.geometry().asWkb()) for f in self.demo.getFeatures()}
         options = build_options(self.demo.getFeatures())
-        self.assertEqual(len(options), 57)
-        triples = [option for option in options if "Trois Saules" in option.label]
-        self.assertEqual(len(triples), 2)
-        self.assertEqual(sorted(len(option.ids) for option in triples), [1, 2])
-        self.assertEqual(len(set(uid for option in triples for uid in option.ids)), 3)
-        self.assertTrue(all("secteur" in option.label for option in triples))
-        canal = next(option for option in options if "Canal des Prairies" in option.label)
-        self.assertEqual(len(canal.ids), 1)
-        feature = next(f for f in self.demo.getFeatures() if str(f["id"]) == canal.ids[0])
-        self.assertEqual(len(feature.geometry().asMultiPolyline()), 3)
-        labels = {option.label for option in options}
-        self.assertTrue({'Fossé démo A', 'Écoulement démo B', 'Fossé démo C'} <= labels)
+        self.assertEqual(len(options), 6)
+        self.assertEqual({uid for option in options for uid in option.ids}, set(before))
+        self.assertEqual(sum("serpentine" in option.search for option in options), 1)
         self.assertEqual(before, {str(f["id"]): bytes(f.geometry().asWkb())
                                   for f in self.demo.getFeatures()})
-
-    def test_search_uses_names_without_changing_identity(self):
-        options = build_options(self.demo.getFeatures())
-        self.assertEqual(len([option for option in options
-                              if search_key("  RUISSEAU DES TROIS SAULES ") in option.search]), 2)
-        self.assertEqual(len([option for option in options
-                              if search_key("demo-ce-101") in option.search]), 0)
-        self.assertEqual(search_key("  CÁNAL  des   prairies "), "canal des prairies")
 
     def test_missing_names_are_rejected(self):
         for name in (None, "", "  ", "\t\n"):
@@ -76,6 +59,8 @@ class HydroGroupTests(unittest.TestCase):
             ("d", "Même tracé fictif", "MULTILINESTRING((100 0,110 0))"),
             ("e", "Même tracé fictif", "MULTILINESTRING((100 0,110 0))"),
             ("f", "Branche fictive F", "MULTILINESTRING((200 0,210 0))"),
+            ("h", "Deux biefs", "MULTILINESTRING((300 0,310 0))"),
+            ("i", "Deux biefs", "MULTILINESTRING((310 0,320 0))"),
             ("g", "Branche fictive G", "MULTILINESTRING((210 0,220 0))"),
         )
         features = []
@@ -89,7 +74,8 @@ class HydroGroupTests(unittest.TestCase):
             features.append(feature)
         self.assertTrue(layer.dataProvider().addFeatures(features)[0])
         options = build_options(layer.getFeatures())
-        self.assertEqual(len(options), 7)
+        self.assertEqual(len(options), 8)
+        self.assertEqual([len(o.ids) for o in options if "Deux biefs" in o.label], [2])
         self.assertEqual(len([o for o in options if "Ruisseau fictif" in o.label]), 2)
         self.assertEqual(len([o for o in options if "Même tracé fictif" in o.label]), 2)
         self.assertEqual(len([o for o in options if "Branche fictive" in o.label]), 2)

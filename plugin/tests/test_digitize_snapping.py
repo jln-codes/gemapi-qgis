@@ -71,7 +71,7 @@ def main():
     def capture(kind):
         results = []
         session = GeometryCapture(canvas, kind,
-                                  lambda geometry, message: results.append((geometry, message)))
+                                  lambda geometry, message: results.append((geometry, message)), crs)
         session.start()
         assert canvas.mapTool() is session.tool
         return session, results

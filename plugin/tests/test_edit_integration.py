@@ -4,7 +4,6 @@ Run with QT_QPA_PLATFORM=offscreen /usr/bin/python3 and Docker available.
 """
 
 import sys
-import time
 from statistics import median
 from pathlib import Path
 from time import perf_counter
@@ -23,58 +22,49 @@ from gemapi_app.management import load_prestation  # noqa: E402
 from gemapi_app.record import FIELDS, build_insert, build_update  # noqa: E402
 from gemapi_app.perf import ENABLED as PERF_ENABLED  # noqa: E402
 from gemapi_app.session_data import CACHE_ENABLED  # noqa: E402
-from test_postgres_integration import ROOT, command, sql  # noqa: E402
+from local_postgis import LocalPostgres
+from test_postgres_integration import ROOT, sql  # noqa: E402
 
 
 def main():
-    container = "sig-prestations-edit-" + uuid4().hex[:10]
-    command("docker", "run", "--rm", "-d", "--name", container,
-            "-p", "127.0.0.1::5432", "-e", "POSTGRES_HOST_AUTH_METHOD=trust",
-            "postgis/postgis:16-3.4")
+    cluster = LocalPostgres()
     try:
-        for _ in range(60):
-            if command("docker", "exec", container, "pg_isready", "-h", "127.0.0.1",
-                       "-U", "postgres", check=False).returncode == 0:
-                break
-            time.sleep(0.5)
-        else:
-            raise RuntimeError("PostGIS de test indisponible")
-        sql(container, "CREATE EXTENSION IF NOT EXISTS postgis;")
-        sql(container, (ROOT / "model/schema.sql").read_text())
+        sql(cluster, "CREATE EXTENSION IF NOT EXISTS postgis;")
+        sql(cluster, (ROOT / "model/schema.sql").read_text())
         ids = {name: str(uuid4()) for name in (
             "provider_1", "provider_2", "type_1", "type_2", "zec_1", "zec_2",
             "fosse", "riviere", "site", "ah_1", "ah_2", "site_parent", "technician")}
-        sql(container, f"""
+        sql(cluster, f"""
             BEGIN;
-            INSERT INTO milieux.techniciens(id,nom,prenom) VALUES
+            INSERT INTO gemapi.techniciens(id,nom,prenom) VALUES
               ('{ids['technician']}', 'Responsable', 'Test');
-            INSERT INTO milieux.prestataires(id, nom) VALUES
+            INSERT INTO gemapi.prestataires(id, nom) VALUES
               ('{ids['provider_1']}', 'Entreprise A'), ('{ids['provider_2']}', 'Entreprise B');
-            INSERT INTO milieux.types_prestations(id, code, libelle, categorie_id) VALUES
+            INSERT INTO gemapi.types_prestations(id, code, libelle, categorie_id) VALUES
               ('{ids['type_1']}', 'ENTRETIEN', 'Entretien', 'cf2572fb-9365-5ac5-bdf4-0d66581d9aaa'),
-              ('{ids['type_2']}', 'RESTAURATION', 'Restauration', 'cf2572fb-9365-5ac5-bdf4-0d66581d9aaa');
-            INSERT INTO milieux.ah(id,nom) VALUES
+              ('{ids['type_2']}', 'EDIT_RESTAURATION', 'Restauration', 'cf2572fb-9365-5ac5-bdf4-0d66581d9aaa');
+            INSERT INTO gemapi.ah(id,nom) VALUES
               ('{ids['ah_1']}', 'AH A'), ('{ids['ah_2']}', 'AH B');
-            INSERT INTO milieux.ah_stockage(id, ah_id, nom, geom) VALUES
+            INSERT INTO gemapi.ah_stockage(id, ah_id, nom, geom) VALUES
               ('{ids['zec_1']}', '{ids['ah_1']}', 'ZEC A', ST_GeomFromText(
                   'POLYGON((0 0,10 0,10 10,0 10,0 0))', 3950)),
               ('{ids['zec_2']}', '{ids['ah_2']}', 'ZEC B', ST_GeomFromText(
                   'POLYGON((20 20,30 20,30 30,20 30,20 20))', 3950));
-            INSERT INTO milieux.ah_ouvrage(ah_id,geom) VALUES
+            INSERT INTO gemapi.ah_ouvrage(ah_id,geom) VALUES
               ('{ids['ah_1']}',ST_GeomFromText('LINESTRING(0 0,10 0)',3950)),
               ('{ids['ah_2']}',ST_GeomFromText('LINESTRING(20 20,30 20)',3950));
-            INSERT INTO milieux.cours_eau(id, nom, type_ecoulement, source, geom) VALUES
+            INSERT INTO gemapi.cours_eau(id, nom, type_ecoulement, source, geom) VALUES
               ('{ids['fosse']}', 'Fossé A', 'fossé', 'TEST', ST_Multi(ST_GeomFromText('LINESTRING(0 0,10 10)',3950))),
               ('{ids['riviere']}', 'Rivière A', 'rivière', 'TEST', ST_Multi(ST_GeomFromText('LINESTRING(0 0,10 10)',3950)));
-            INSERT INTO milieux.sites_terrestres(id,nom,geom) VALUES
+            INSERT INTO gemapi.sites_terrestres(id,nom,geom) VALUES
               ('{ids['site_parent']}','Site parent',ST_GeomFromText('MULTIPOLYGON(((0 0,10 0,10 10,0 0)))',3950));
-            INSERT INTO milieux.sites_zones(id, site_terrestre_id, nom, geom) VALUES
-              ('{ids['site']}', '{ids['site_parent']}', 'Site A', ST_GeomFromText('MULTIPOINT((0 0))',3950));
+            INSERT INTO gemapi.vegetation(famille_vegetation,id,site_terrestre_id,designation,geometry) VALUES
+              ('ARBRES','{ids['site']}', '{ids['site_parent']}', 'Site A', ST_GeomFromText('MULTIPOINT((0 0))',3950));
             COMMIT;
         """)
-        status = dict(line.split("|", 1) for line in sql(container,
-            "SELECT code, id::text FROM milieux.statuts_prestations").stdout.strip().splitlines())
-        port = command("docker", "port", container, "5432").stdout.strip().rsplit(":", 1)[-1]
+        status = dict(line.split("|", 1) for line in sql(cluster,
+            "SELECT code, id::text FROM gemapi.statuts_prestations").stdout.strip().splitlines())
+        host = cluster.host
 
         app = QgsApplication([], True)
         app.initQgis()
@@ -88,8 +78,8 @@ def main():
 
         def make_layer(table, geometry_column=""):
             uri = QgsDataSourceUri()
-            uri.setConnection("127.0.0.1", port, "postgres", "postgres", "")
-            uri.setDataSource("milieux", table, geometry_column, "", "id")
+            uri.setConnection(host, "5432", "postgres", "postgres", "")
+            uri.setDataSource("gemapi", table, geometry_column, "", "id")
             if geometry_column:
                 kind = {"ah_stockage": QgsWkbTypes.Polygon,
                         "ah_ouvrage": QgsWkbTypes.LineString,
@@ -104,7 +94,7 @@ def main():
         prestations = make_layer("prestations", "geom")
         make_layer("prestataires")
         make_layer("types_prestations")
-        for table in ("ah_stockage", "ah_ouvrage", "cours_eau", "sites_zones"):
+        for table in ("ah_stockage", "ah_ouvrage", "cours_eau"):
             make_layer(table, "geom")
         canvas.setDestinationCrs(prestations.crs())
         canvas.setLayers([prestations])
@@ -156,12 +146,12 @@ def main():
                       technicien_id=ids["technician"],
                       date_debut="2027-01-01", date_fin="2027-01-15",
                       photo_1="photos/initiale.jpg", photo_1_commentaire="Avant")
-        first = sql(container, build_insert(
+        first = sql(cluster, build_insert(
             values, [("ah_stockage", ids["zec_1"])],
             "POINT(0 0)")).stdout.strip().split("|")[0]
-        second = sql(container, build_insert(
+        second = sql(cluster, build_insert(
             {**values, "intitule": "Seconde fiche", "photo_1": ""},
-            [("sites_zones", ids["site"])], None)).stdout.strip().split("|")[0]
+            [("vegetation", ids["site"])], None)).stdout.strip().split("|")[0]
 
         from gemapi_app.management import connection_from_project
         connection = connection_from_project()
@@ -180,7 +170,7 @@ def main():
             query = build_update(uid, version, before, after, links, target_links,
                                  wkt, target_geometry)
             if query is not None:
-                result = sql(container, query, check=check)
+                result = sql(cluster, query, check=check)
                 return result, query
             return None, None
 
@@ -212,20 +202,20 @@ def main():
             ("ST_LineString", "ST_Polygon", "POLYGON((0 0,10 0,10 10,0 0))"),
             ("ST_Polygon", "ST_Point", "POINT(5 5)"),
         ):
-            assert sql(container, f"SELECT ST_GeometryType(geom) FROM milieux.prestations "
+            assert sql(cluster, f"SELECT ST_GeometryType(geom) FROM gemapi.prestations "
                        f"WHERE id='{first}'").stdout.strip() == source
             edit(first, geometry=wkt)
-            assert sql(container, f"SELECT ST_GeometryType(geom),ST_SRID(geom) "
-                       f"FROM milieux.prestations WHERE id='{first}'").stdout.strip() == f"{target}|3950"
+            assert sql(cluster, f"SELECT ST_GeometryType(geom),ST_SRID(geom) "
+                       f"FROM gemapi.prestations WHERE id='{first}'").stdout.strip() == f"{target}|3950"
 
         # A storage can be replaced atomically without changing the prestation.
         links = [("ah_stockage", ids["zec_2"])]
         edit(first, new_links=links)
         assert loaded(first)[3] is not None
         assert set(loaded(first)[2]) == set(links)
-        assert sql(container, f"SELECT count(*) FROM milieux.prestations "
+        assert sql(cluster, f"SELECT count(*) FROM gemapi.prestations "
                    f"WHERE id='{first}' AND ah_stockage_id='{ids['zec_1']}'").stdout.strip() == "0"
-        assert sql(container, "SELECT count(*) FROM milieux.ah_stockage").stdout.strip() == "2"
+        assert sql(cluster, "SELECT count(*) FROM gemapi.ah_stockage").stdout.strip() == "2"
         try:
             edit(first, new_links=[], geometry=None)
         except ValueError as error:
@@ -244,8 +234,8 @@ def main():
 
         # Changes to the row and link-only changes by another writer conflict.
         version, before, old_links, wkt = loaded(first)
-        sql(container, f"UPDATE milieux.prestations SET description='Concurrent' WHERE id='{first}'")
-        conflict = sql(container, build_update(first, version, before,
+        sql(cluster, f"UPDATE gemapi.prestations SET description='Concurrent' WHERE id='{first}'")
+        conflict = sql(cluster, build_update(first, version, before,
             {**before, "description": "Écrasement"}, old_links, old_links, wkt, wkt),
             check=False)
         assert conflict.returncode != 0 and "SIG_PRESTATIONS_CONFLICT" in conflict.stderr
@@ -253,32 +243,32 @@ def main():
         version, before, old_links, wkt = loaded(first)
         assert build_update(first, version, before, before, old_links, old_links,
                             wkt, wkt) is None
-        sql(container, "CREATE ROLE edit_readonly; GRANT USAGE ON SCHEMA milieux "
+        sql(cluster, "CREATE ROLE edit_readonly; GRANT USAGE ON SCHEMA gemapi "
                        "TO edit_readonly; GRANT SELECT ON ALL TABLES IN SCHEMA "
-                       "milieux TO edit_readonly;")
-        forbidden = sql(container, "SET ROLE edit_readonly; " + build_update(
+                       "gemapi TO edit_readonly;")
+        forbidden = sql(cluster, "SET ROLE edit_readonly; " + build_update(
             first, version, before, {**before, "description": "Interdit"},
             old_links, old_links, wkt, wkt), check=False)
         assert forbidden.returncode != 0 and "permission denied" in forbidden.stderr.lower()
         assert loaded(first)[1]["description"] == "Concurrent"
-        sql(container, "CREATE ROLE edit_limited; GRANT USAGE ON SCHEMA milieux "
+        sql(cluster, "CREATE ROLE edit_limited; GRANT USAGE ON SCHEMA gemapi "
                        "TO edit_limited; GRANT SELECT ON ALL TABLES IN SCHEMA "
-                       "milieux TO edit_limited; GRANT UPDATE ON milieux.prestations "
+                       "gemapi TO edit_limited; GRANT UPDATE ON gemapi.prestations "
                        "TO edit_limited;")
         version, before, old_links, wkt = loaded(first)
-        sql(container, "SET ROLE edit_limited; " + build_update(
+        sql(cluster, "SET ROLE edit_limited; " + build_update(
             first, version, before, {**before, "description": "Accès limité"},
             old_links, old_links, wkt, wkt))
         assert loaded(first)[1]["description"] == "Accès limité"
         edit(first, geometry="POINT(6 6)")
         version, before, old_links, wkt = loaded(first)
-        sql(container, f"UPDATE milieux.prestations SET ah_stockage_id='{ids['zec_1']}' WHERE id='{first}';")
-        conflict = sql(container, build_update(first, version, before,
+        sql(cluster, f"UPDATE gemapi.prestations SET ah_stockage_id='{ids['zec_1']}' WHERE id='{first}';")
+        conflict = sql(cluster, build_update(first, version, before,
             {**before, "description": "Écrasement"}, old_links, old_links, wkt, wkt),
             check=False)
         assert conflict.returncode != 0 and "SIG_PRESTATIONS_CONFLICT" in conflict.stderr
         assert loaded(first)[1]["description"] == "Accès limité"
-        sql(container, f"UPDATE milieux.prestations SET ah_stockage_id='{ids['zec_2']}' WHERE id='{first}';")
+        sql(cluster, f"UPDATE gemapi.prestations SET ah_stockage_id='{ids['zec_2']}' WHERE id='{first}';")
         edit(first, geometry="MULTILINESTRING((0 0,1 1),(10 10,11 11))")
 
         # The QGIS form loads two UUIDs in sequence without carrying over fields.
@@ -295,7 +285,7 @@ def main():
             assert all(queries == 0 for _, queries in form_samples[1:])
         assert manager.connection is not None, manager.statusLabel.text()
         external_provider = str(uuid4())
-        sql(container, "INSERT INTO milieux.prestataires(id,nom) VALUES "
+        sql(cluster, "INSERT INTO gemapi.prestataires(id,nom) VALUES "
                        f"('{external_provider}','Prestataire externe')")
         def provider_ids():
             picker = manager.pickers["providers"]
@@ -321,7 +311,7 @@ def main():
         dialog = plugin.creation
         assert dialog.mode == "edit" and dialog.current_prestation_id == second
         assert dialog.intituleEdit.text() == "Seconde fiche"
-        assert dialog._associations() == [("sites_zones", ids["site"])]
+        assert dialog._associations() == [("vegetation", ids["site"])]
         assert dialog.positionCombo.currentData() == "Indéfini"
         assert not dialog.positionCombo.isEnabled()
         assert dialog.riveCombo.currentData() == "Indéfinie"
@@ -338,7 +328,7 @@ def main():
         dialog.resize(900, 650)
         dialog.formScroll.ensureWidgetVisible(dialog.detailsGroup)
         app.processEvents()
-        assert dialog.grab().save(str(ROOT / "audits/prestations_position_rive_01_formulaire.png"))
+        assert dialog.grab().save(str(ROOT / "audits/qgis-tests/prestations_position_rive_01_formulaire.png"))
         for family in ("digues", "ah_ouvrage"):
             dialog.selectedList.clear()
             dialog._update_position_state()
@@ -349,7 +339,7 @@ def main():
             assert dialog.positionCombo.isEnabled() and dialog.riveCombo.isEnabled()
             assert dialog._values()["position"] == "Crête"
             assert dialog._values()["rive"] == "Gauche"
-        for family in ("ah_stockage", "sites_zones"):
+        for family in ("ah_stockage", "vegetation"):
             dialog.selectedList.clear()
             dialog._add_selection(family, (str(uuid4()),), family)
             dialog._update_position_state()
@@ -371,7 +361,7 @@ def main():
         assert dialog.geometry.asWkt() == old_geometry
         dialog.load_existing(manager.connection, second)
         assert dialog.current_prestation_id == second
-        assert dialog._associations() == [("sites_zones", ids["site"])]
+        assert dialog._associations() == [("vegetation", ids["site"])]
         assert dialog.typeCombo.currentData() == ids["type_1"]
         picker = dialog.typeCombo
         picker.showPopup()
@@ -407,7 +397,7 @@ def main():
         plugin.show_existing()
         dialog = plugin.creation
         dialog.descriptionEdit.setPlainText("Modification locale à refuser")
-        sql(container, f"UPDATE milieux.prestations SET description='Version externe' "
+        sql(cluster, f"UPDATE gemapi.prestations SET description='Version externe' "
                        f"WHERE id='{first}'")
         dialog.saveButton.click()
         assert plugin.creation is dialog and "Recharger la fiche" in dialog.statusLabel.text()
@@ -428,7 +418,7 @@ def main():
         app.processEvents()
         assert plugin.creation is dialog and dialog._save_completed and not dialog.isVisible()
         assert plugin.home.isVisible()
-        assert sql(container, f"SELECT ST_NumGeometries(geom) FROM milieux.prestations "
+        assert sql(cluster, f"SELECT ST_NumGeometries(geom) FROM gemapi.prestations "
                    f"WHERE id='{first}'").stdout.strip() == "3"
         assert loaded(first)[2] == before_links
         assert plugin.creation is dialog and plugin.manage is manager
@@ -447,11 +437,11 @@ def main():
             combo.setCurrentIndex(combo.findData(uid))
         form.debutDate.setDate(QDate(2027, 5, 1))
         form.finDate.setDate(QDate(2027, 5, 2))
-        form._add_selection("sites_zones", (ids["site"],), "Site A")
+        form._add_selection("vegetation", (ids["site"],), "Site A")
         form._update_save_state()
         assert form.saveButton.isEnabled(), form.statusLabel.text()
         form.saveButton.click()
-        assert sql(container, "SELECT type_prestation_id FROM milieux.prestations "
+        assert sql(cluster, "SELECT type_prestation_id FROM gemapi.prestations "
                    "WHERE intitule='Création hiérarchique'").stdout.strip() == ids["type_1"], form.statusLabel.text()
         assert form._save_completed and not form.isVisible()
         form._reset()  # A new input starts explicitly; a successful form is retained hidden.
@@ -467,8 +457,8 @@ def main():
         form._update_geometry_status()
         assert form.saveButton.isEnabled()
         form.saveButton.click()
-        site_prestation = sql(container, "SELECT id::text,ST_AsText(geom),site_terrestre_id "
-                              "FROM milieux.prestations WHERE intitule='Création sur site'").stdout.strip().split("|")
+        site_prestation = sql(cluster, "SELECT id::text,ST_AsText(geom),site_terrestre_id "
+                              "FROM gemapi.prestations WHERE intitule='Création sur site'").stdout.strip().split("|")
         assert site_prestation[1:] == ["MULTIPOINT((1 1))", ids["site_parent"]], form.statusLabel.text()
         site_form = CreationDialog(plugin.iface, window, mode="edit", session=plugin.session)
         site_form.load_existing(site_form._connection(), site_prestation[0])
@@ -477,8 +467,8 @@ def main():
         site_form._update_geometry_status()
         site_form.saveButton.click()
         assert site_form._edit_saved, site_form.statusLabel.text()
-        assert sql(container, "SELECT ST_AsText(geom),site_terrestre_id "
-                   f"FROM milieux.prestations WHERE id='{site_prestation[0]}'").stdout.strip() == (
+        assert sql(cluster, "SELECT ST_AsText(geom),site_terrestre_id "
+                   f"FROM gemapi.prestations WHERE id='{site_prestation[0]}'").stdout.strip() == (
                        "MULTILINESTRING((0 0,3 4))|" + ids["site_parent"])
         site_form.shutdown()
         form.close()
@@ -489,7 +479,7 @@ def main():
         app.exitQgis()
         print("UX-07 : modifications, géométries, liens, rollback, concurrence et parcours Qt/PostGIS OK")
     finally:
-        command("docker", "stop", container, check=False)
+        cluster.close()
 
 
 if __name__ == "__main__":

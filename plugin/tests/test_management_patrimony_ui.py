@@ -24,30 +24,32 @@ class FakeConnection:
     def executeSql(self, query):
         if query.startswith("SELECT has_table_privilege"):
             return ((True, True, True, True),)
-        if "FROM milieux.ah_sections" in query:
+        if "FROM gemapi.ah_sections" in query:
             return ()
         if query.startswith("SELECT DISTINCT annee"):
             return ((2026,), (2027,))
-        if query.startswith("SELECT id::text,libelle FROM milieux.statuts_prestations"):
+        if query.startswith("SELECT id::text,libelle FROM gemapi.statuts_prestations"):
             return ((STORAGE, "Terminé"),)
-        if query.startswith("SELECT id::text,nom FROM milieux.prestataires"):
+        if query.startswith("SELECT id::text,nom FROM gemapi.prestataires"):
             return ((STORAGE, "Prestataire"),)
         if query.startswith("SELECT id::text,concat_ws(' ',prenom,nom)"):
             return ((STORAGE, "Julien Dubois"),)
-        if query.startswith("SELECT id::text,nom FROM milieux.communes"):
+        if query.startswith("SELECT id::text,nom FROM gemapi.communes"):
             return ((STORAGE, "Commune"),)
-        if "FROM milieux.ah_stockage o" in query:
+        if "FROM gemapi.ah_stockage o" in query:
             return ((STORAGE, "ZEC du Bois — Stockage principal"),)
-        if "FROM milieux.ah_ouvrage o" in query:
+        if "FROM gemapi.ah_ouvrage o" in query:
             return ((WORKS, "ZEC du Bois — Ouvrage de régulation"),)
-        if "FROM milieux.sites_zones o" in query:
-            return ((ZONE, "Marais des Saules — Mare nord"),)
-        if "FROM milieux.cours_eau" in query:
+        if "FROM gemapi.sites_terrestres ORDER BY" in query:
+            return ((ZONE, "Marais des Saules"),)
+        if "FROM gemapi.cours_eau" in query:
             return ((RIVER, "La Clarence"),)
-        if "FROM milieux.digues" in query:
+        if "FROM gemapi.digues" in query:
             return ((DIKE, "Digue des Prés"),)
-        if "SELECT id,titre FROM" in query:
-            return ((STORAGE, "Prestation de contrôle"),)
+        if "FROM gemapi.types_prestations" in query or "FROM gemapi.ah ORDER BY" in query:
+            return ()
+        if "SELECT id,titre" in query:
+            return ((STORAGE, "Prestation de contrôle", "1"),)
         raise AssertionError(query)
 
 
@@ -66,7 +68,7 @@ def main():
         dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData(family))
         assert dialog.objectPicker.list.count() == count, family
         assert not any(dialog.filters().get(key) for key in
-                       ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "sites_zones"))
+                       ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "vegetation"))
     dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("ah"))
     items = [dialog.objectPicker.list.item(i) for i in range(2)]
     assert {item.data(Qt.UserRole) for item in items} == {
@@ -96,9 +98,9 @@ def main():
     assert dialog.objectPicker.geometry().x() > dialog.pickers["communes"].geometry().x()
     dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("site_terrestre"))
     assert "ah_stockage" not in dialog.filters() and "ah_ouvrage" not in dialog.filters()
-    assert dialog.objectPicker.list.item(0).text() == "Marais des Saules — Mare nord"
+    assert dialog.objectPicker.list.item(0).text() == "Marais des Saules"
     dialog.objectPicker.list.item(0).setCheckState(Qt.Checked)
-    assert dialog.filters()["sites_zones"] == (ZONE,)
+    assert dialog.filters()["site_terrestre"] == (ZONE,)
     dialog.clear_filters()
     assert dialog.familyCombo.currentData() == "" and not dialog.objectPicker.values()
     assert not dialog.filters()["years"] and not dialog.filters()["providers"]

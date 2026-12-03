@@ -12,13 +12,14 @@ from qgis.core import (Qgis, QgsAction, QgsCoordinateReferenceSystem,
 from qgis.gui import QgsRubberBand
 
 from .record import literal
+from .session_data import installed_srid
 from .watercourse_labels import labels_query_sql
 
 
 _dialogs = set()
-SAVE_FUNCTION = ('milieux.digue_enregistrer(uuid,uuid,integer,timestamptz,'
-                 'text,text,text,uuid,text,double precision,double precision,text)')
-DELETE_FUNCTION = 'milieux.digue_supprimer(uuid,integer,timestamptz)'
+SAVE_FUNCTION = ('gemapi.digue_enregistrer(uuid,uuid,integer,timestamptz,'
+                 'text,text,text,uuid,text,double precision,double precision,text,uuid)')
+DELETE_FUNCTION = 'gemapi.digue_supprimer(uuid,integer,timestamptz)'
 
 
 def uid(value):
@@ -58,16 +59,19 @@ class DigueStore:
     def permissions(self):
         return self.rows(
             f"SELECT has_function_privilege('{SAVE_FUNCTION}','EXECUTE') AND "
-            "has_table_privilege('milieux.digues','INSERT') AND "
-            "has_table_privilege('milieux.digues','UPDATE') AND "
-            "has_table_privilege('milieux.digues_reperes','INSERT') AND "
-            "has_table_privilege('milieux.digues_reperes','UPDATE') AND "
-            "has_table_privilege('milieux.cours_eau','UPDATE'),"
+            "has_table_privilege('gemapi.digues','INSERT') AND "
+            "has_table_privilege('gemapi.digues','UPDATE') AND "
+            "has_table_privilege('gemapi.digues_reperes','INSERT') AND "
+            "has_table_privilege('gemapi.digues_reperes','UPDATE') AND "
+            "has_table_privilege('gemapi.cours_eau','UPDATE'),"
             f"has_function_privilege('{DELETE_FUNCTION}','EXECUTE') AND "
-            "has_table_privilege('milieux.digues','DELETE') AND "
-            "has_table_privilege('milieux.digues','UPDATE') AND "
-            "has_table_privilege('milieux.digues_reperes','DELETE') AND "
-            "has_table_privilege('milieux.digues_reperes','UPDATE')")[0]
+            "has_table_privilege('gemapi.digues','DELETE') AND "
+            "has_table_privilege('gemapi.digues','UPDATE') AND "
+            "has_table_privilege('gemapi.digues_reperes','DELETE') AND "
+            "has_table_privilege('gemapi.digues_reperes','UPDATE')")[0]
+
+    def systems(self):
+        return self.rows('SELECT id::text,libelle FROM gemapi.systemes ORDER BY libelle,id')
 
     def courses(self):
         return self.rows(labels_query_sql(qualifications=True))
@@ -76,9 +80,9 @@ class DigueStore:
         rows = self.rows(
             'SELECT d.id::text,d.nom,d.identifiant_externe,d.commentaire,'
             'd.date_modification::text,s.riviere_id::text,s.rive,'
-            's.debut_fraction,s.fin_fraction,s.revision_validation,v.etat_referentiel '
-            'FROM milieux.digues_reperes s JOIN milieux.digues d ON d.id=s.digue_id '
-            'JOIN milieux.digues_carte v ON v.id=s.id '
+            's.debut_fraction,s.fin_fraction,s.revision_validation,v.etat_referentiel,d.systeme_endiguement_id::text '
+            'FROM gemapi.digues_reperes s JOIN gemapi.digues d ON d.id=s.digue_id '
+            'JOIN gemapi.digues_carte v ON v.id=s.id '
             f"WHERE s.id='{uid(reference)}'")
         if not rows:
             raise ValueError('Cette digue ou son repère n’existe plus. Actualisez la table.')
@@ -90,13 +94,13 @@ class DigueStore:
             f'SELECT {self.postgis}.ST_AsText({self.postgis}.ST_LineSubstring('
             f'{self.postgis}.ST_GeometryN(geom,1),'
             f"{start},{end})),md5(encode({self.postgis}.ST_AsEWKB(geom),'hex')) "
-            f"FROM milieux.cours_eau WHERE id='{uid(course)}' "
-            'AND milieux.cours_eau_reference_admissible(geom,direction,valide)')
+            f"FROM gemapi.cours_eau WHERE id='{uid(course)}' "
+            'AND gemapi.cours_eau_reference_admissible(geom,direction,valide)')
         if not rows:
             raise ValueError('Cours d’eau non qualifié ou inexploitable. Choisissez un support qualifié.')
         return rows[0]
 
-    def save(self, reference, original, name, external, comment, course, bank, start, end, signature):
+    def save(self, reference, original, name, external, comment, course, bank, start, end, signature, system):
         if not name.strip():
             raise ValueError('Renseignez le nom de la digue.')
         start, end = fractions(start, end)
@@ -107,15 +111,15 @@ class DigueStore:
         revision = int(original[9]) if reference else 0
         stamp = literal(original[4], '::timestamptz') if reference else 'NULL::timestamptz'
         return self.rows(
-            f'SELECT milieux.digue_enregistrer({parent},{repere},{revision},{stamp},'
+            f'SELECT gemapi.digue_enregistrer({parent},{repere},{revision},{stamp},'
             f'{text_literal(name)},{text_literal(external)},{text_literal(comment)},'
-            f"'{uid(course)}','{bank}',{start},{end},{literal(signature)})::text")[0][0]
+            f"'{uid(course)}','{bank}',{start},{end},{literal(signature)},'{uid(system)}'::uuid)::text")[0][0]
 
     def dependencies(self, parent):
-        return int(self.rows(f"SELECT count(*) FROM milieux.prestations WHERE digue_id='{uid(parent)}'")[0][0])
+        return int(self.rows(f"SELECT count(*) FROM gemapi.prestations WHERE digue_id='{uid(parent)}'")[0][0])
 
     def delete(self, reference, original):
-        self.rows(f"SELECT milieux.digue_supprimer('{uid(reference)}',{int(original[9])},"
+        self.rows(f"SELECT gemapi.digue_supprimer('{uid(reference)}',{int(original[9])},"
                   f"{literal(original[4], '::timestamptz')})")
 
 
@@ -123,8 +127,8 @@ def store_for(layer):
     if layer is None or layer.providerType() != 'postgres':
         raise ValueError('La couche PostgreSQL des digues est indisponible.')
     uri = QgsDataSourceUri(layer.source())
-    if uri.schema() != 'milieux' or uri.table() not in ('digues', 'digues_carte'):
-        raise ValueError('Choisissez une couche de digues du schéma milieux.')
+    if uri.schema() != 'gemapi' or uri.table() not in ('digues', 'digues_carte'):
+        raise ValueError('Choisissez une couche de digues du schéma gemapi.')
     return DigueStore(QgsProviderRegistry.instance().providerMetadata('postgres').createConnection(
         uri.connectionInfo(False), {}))
 
@@ -179,6 +183,14 @@ class DigueDialog(QDialog):
                 widget.setText(value if isinstance(value, str) else '')
             widget.setReadOnly(revalidate)
             layout.addRow(label, widget)
+        self.system = QComboBox(self)
+        self.system.addItem('Choisir le système d’endiguement…', None)
+        for identifier, label in self.store.systems():
+            self.system.addItem(str(label), str(identifier))
+        if self.original:
+            self.system.setCurrentIndex(self.system.findData(str(self.original[11])))
+        self.system.setEnabled(not revalidate)
+        layout.addRow('Système d’endiguement', self.system)
         self.course = QComboBox(self)
         self.course.addItem('Choisir le cours d’eau support…', None)
         for identifier, label, qualified in self.store.courses():
@@ -204,6 +216,7 @@ class DigueDialog(QDialog):
             layout.addRow(label, widget)
         self.course.setEnabled(not revalidate)
         self.bank.setEnabled(not revalidate)
+        self.system.currentIndexChanged.connect(self.invalidate)
         self.course.currentIndexChanged.connect(self.invalidate)
         self.bank.currentIndexChanged.connect(self.invalidate)
         if self.original:
@@ -251,12 +264,14 @@ class DigueDialog(QDialog):
         self.invalidate()
         try:
             ensure_saved(self.anchor, self.source)
+            if not self.system.currentData():
+                raise ValueError("Choisissez un système d’endiguement.")
             if not self.course.currentData():
                 raise ValueError('Choisissez un cours d’eau support.')
             wkt, signature = self.store.preview(self.course.currentData(), *self.values())
             geometry = QgsGeometry.fromWkt(wkt)
             length = geometry.length()
-            crs = QgsCoordinateReferenceSystem('EPSG:3950')
+            crs = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.store.connection))
             canvas = self.iface.mapCanvas()
             geometry.transform(QgsCoordinateTransform(crs, canvas.mapSettings().destinationCrs(), QgsProject.instance()))
             self.band = QgsRubberBand(canvas, QgsWkbTypes.LineGeometry)
@@ -286,7 +301,7 @@ class DigueDialog(QDialog):
                         attributes[index] = previous
             self.store.save(self.reference, self.original, *attributes,
                             self.course.currentData(), self.bank.currentData(),
-                            *self.values(), self.signature)
+                            *self.values(), self.signature, self.system.currentData())
             refresh(self.anchor)
             self.iface.messageBar().pushMessage('Digues', 'Digue et repère enregistrés.', level=Qgis.Success, duration=8)
             self.accept()
@@ -304,7 +319,7 @@ def create(iface):
         active = iface.activeLayer()
         layers = [layer for layer in QgsProject.instance().mapLayers().values()
                   if layer.providerType() == 'postgres' and
-                  QgsDataSourceUri(layer.source()).schema() == 'milieux' and
+                  QgsDataSourceUri(layer.source()).schema() == 'gemapi' and
                   QgsDataSourceUri(layer.source()).table() == 'digues_carte']
         if active in layers:
             anchor = active
