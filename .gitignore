@@ -27,3 +27,4 @@ __pycache__/
 !/audits/LIDAR-EXTRACT-01.md
 !/audits/GEMAPI-QGIS-SYNC-01.md
 !/audits/GEMAPI-QGIS-SQLITE-01.md
+!/audits/GEMAPI-QGIS-SQLITE-02.md

@@ -8,6 +8,8 @@ Ce dépôt fournit le plugin QGIS **GEMAPI-App 0.8.8**, le modèle patrimonial *
 
 Le modèle canonique réunit le [SQL](model/schema.sql), le [diagramme](model/schema.mmd) et le [dictionnaire](model/schema_v0.8.0.pdf). L’installateur applique aussi le complément géographique des deux contours de démonstration.
 
+La branche SpatiaLite fournit aussi Montagny en fichier autonome. Dans QGIS, ouvrir `demo/montagny.sqlite` comme base SpatiaLite et garder `demo/photos/` à côté. Depuis la racine du clone, le Python de QGIS peut reconstruire la base avec `python -m model.spatialite.generer audits/montagny.sqlite --demo`. Le projet QGZ et le plugin 0.8.8 utilisent encore PostgreSQL. [Base de démonstration](demo/montagny.sqlite) · [Dictionnaire SpatiaLite](model/spatialite/dictionnaire.md) · [Qualification et contrat d’écriture](audits/GEMAPI-QGIS-SQLITE-02.md)
+
 Le lot réel `cabbalr/` et ses outils sont propres à ce dépôt. Son projet et ses exports ciblent le schéma historique `milieux`. La recette courante porte sur le projet fictif `demo/`. [Inventaire et qualification GEMAPI-QGIS-SYNC-01](audits/GEMAPI-QGIS-SYNC-01.md)
 
 Les licences et attributions du socle, du plugin et des données territoriales accompagnent leurs sources. [Licence du socle](LICENSE) · [Notices](NOTICE) · [Licence du plugin](plugin/gemapi_app/LICENSE) · [Sources géographiques](demo/data/SOURCES.md)
