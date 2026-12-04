@@ -6,20 +6,28 @@ import sqlite3
 
 APPLICATION_ID = 1195724097
 VERSION = 800
+MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
+            "type_geometrie_postgis", "possede_geometrie", "origine_mesures")
 
 
 class GemapiConnection(sqlite3.Connection):
-    """Le contexte de l'auteur appartient à l'opération sur ce fichier."""
+    """Le contexte de l’auteur appartient à l’opération sur ce fichier."""
+
+    def executeSql(self, sql, parameters=()):
+        return self.execute(sql, parameters).fetchall()
+
 
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
-def connect(path, actor, *, create=False, clock=utc_now, timeout=5.0):
+def connect(path, actor, *, create=False, readonly=False, clock=utc_now, timeout=5.0):
     if not isinstance(actor, str) or not actor.strip():
         raise ValueError("Auteur local explicite requis")
-    uri = Path(path).resolve().as_uri() + ("?mode=rwc" if create else "?mode=rw")
+    path = Path(path).resolve()
+    mode = "rwc" if create else ("ro" if readonly else "rw")
+    uri = path.as_uri() + f"?mode={mode}"
     db = sqlite3.connect(uri, uri=True, isolation_level=None, timeout=timeout, factory=GemapiConnection)
     try:
         db.enable_load_extension(True)
@@ -31,7 +39,11 @@ def connect(path, actor, *, create=False, clock=utc_now, timeout=5.0):
             db.execute(f"PRAGMA {pragma}={value}")
             if db.execute(f"PRAGMA {pragma}").fetchone() != (value,):
                 raise RuntimeError(f"Configuration SQLite incorrecte : {pragma}")
-        db.actor = actor
+        db.actor = actor.strip()
+        db.path = path
+        db.readonly = readonly
+        db.create_function("casefold", 1, lambda value: value.casefold() if value is not None else None,
+                           deterministic=True)
         db.clock = clock
         if create:
             if db.execute("SELECT count(*) FROM sqlite_schema").fetchone()[0]:
@@ -68,7 +80,6 @@ def transaction(db, *, installation=False):
 
 def protect(db):
     """Empêcher un appelant de désactiver les garanties de la connexion publiée."""
-    from .regles import MEASURES
     protected = {"date_modification", "modifie_par", "version", *MEASURES}
     ddl = {getattr(sqlite3, "SQLITE_"+op) for op in (
         "DROP_TRIGGER", "DROP_TABLE", "DROP_VIEW", "DROP_INDEX", "ALTER_TABLE", "CREATE_TRIGGER",

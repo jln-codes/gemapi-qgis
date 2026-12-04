@@ -19,10 +19,10 @@ ID2 = "22222222-2222-2222-2222-222222222222"
 class ReportDataTests(unittest.TestCase):
     def test_zone_localisation_and_commune_use_effective_geometry(self):
         query = build_report_query({"communes":[ID1]}, include_geometry=True)
-        self.assertIn("gemapi.prestations_carte carto WHERE carto.id=p.id", query)
-        self.assertIn("ST_AsText(ST_Transform(p.geom,2154))",query)
+        self.assertIn("prestations_carte carto WHERE carto.id=p.id", query)
+        self.assertIn("AsWKT(p.geom,17)",query)
         self.assertIn("p.geom IS NOT NULL",query)
-        self.assertIn("gemapi.prestations_carte",build_management_query({"communes":[ID1]}))
+        self.assertIn("prestations_carte",build_management_query({"communes":[ID1]}))
         point={"has_geometry":False,"reference_measures":None,"reference_geometries":[{
             "famille":"vegetation","direct":True,"wkt":"POINT(0 0)"}],"quantite":7,"unite":"arbres"}
         self.assertIn("Géométrie ponctuelle du patrimoine",measure_lines(point))
@@ -37,15 +37,15 @@ class ReportDataTests(unittest.TestCase):
         self.assertNotIn("UPDATE ", query.upper())
         self.assertIn("s.code IN ('PLANIFIE','EN_COURS','ANNULE')", query)
         self.assertNotIn("p.statut,", query)
-        self.assertIn("JOIN gemapi.statuts_prestations s", query)
-        self.assertIn("EXTRACT(YEAR FROM p.date_debut)", query)
-        self.assertIn("AND chosen_r.famille=E'ah_stockage'", query)
+        self.assertIn("JOIN statuts_prestations s", query)
+        self.assertIn("strftime('%Y',p.date_debut)", query)
+        self.assertIn("AND chosen_r.famille='ah_stockage'", query)
         self.assertIn("AND chosen_r.famille='cours_eau'", query)
         self.assertIn("OR", query)
-        self.assertIn("make_date(2024", query)
+        self.assertIn("p.date_debut<='2024-12-31'", query)
         geo_query = build_report_query({}, include_geometry=True)
-        self.assertIn("ST_AsText(ST_Transform(p.geom,2154))", geo_query)
-        self.assertIn("ST_AsText(ST_Transform(r.geom,2154))", geo_query)
+        self.assertIn("AsWKT(p.geom,17)", geo_query)
+        self.assertIn("AsWKT(r.geom,17)", geo_query)
         self.assertIn("FROM relations WHERE prestation_id=p.id", geo_query)
         self.assertIn("false AS direct", query)
         self.assertIn("s.cours_eau_id=p.cours_eau_id", query)
@@ -53,7 +53,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("s.cours_eau_qualifie IS TRUE", query)
         self.assertIn("ST_Intersects(p.geom,s.geom_reference)", query)
         self.assertNotIn("ST_DWithin", query)
-        indirect = query.split("NULL::geometry AS geom, false AS direct")[1].split(") SELECT p.id")[0]
+        indirect = query.split("NULL AS geom, false AS direct")[1].split(") SELECT p.id")[0]
         self.assertNotIn("ST_GeometryType", indirect)
         self.assertNotIn("ST_Dimension", indirect)
         self.assertIn("o.id=l.ah_section_id", build_management_query({"ah": [ID1]}))
@@ -105,15 +105,15 @@ class ReportDataTests(unittest.TestCase):
     def test_management_uses_shared_rules_and_literal_search(self):
         unfiltered = build_management_query({})
         self.assertNotIn("WITH relations AS", unfiltered)
-        self.assertIn("DISTINCT ON (p.id)", unfiltered)
+        self.assertIn("p.date_modification AS version", unfiltered)
         query = build_management_query(
             {"years": [2027], "ah_stockage": [ID1, ID2], "statuses": [ID1],
              "communes": [ID2]}, "L'étang")
         self.assertIn("WITH relations AS", query)
-        self.assertIn("AND chosen_r.famille=E'ah_stockage'", query)
+        self.assertIn("AND chosen_r.famille='ah_stockage'", query)
         self.assertIn("selected_c.id IN", query)
         self.assertIn("p.statut_id IN", query)
-        self.assertIn("E'L''étang'", query)
+        self.assertIn("'L''étang'", query)
         self.assertIn("s.code = 'TERMINE'", query)
         self.assertNotIn("UPDATE ", query.upper())
         with self.assertRaises(ValueError):
@@ -122,12 +122,12 @@ class ReportDataTests(unittest.TestCase):
     def test_management_ah_children_are_alternatives_only_for_management(self):
         filters = {"ah_stockage": [ID1], "ah_ouvrage": [ID2], "years": [2027]}
         query = build_management_query(filters)
-        self.assertIn("chosen_r.famille=E'ah_stockage'", query)
-        self.assertIn("OR (chosen_r.famille=E'ah_ouvrage'", query)
-        self.assertIn("EXTRACT(YEAR FROM p.date_debut)", query)
-        self.assertIn("DISTINCT ON (p.id)", query)
+        self.assertIn("chosen_r.famille='ah_stockage'", query)
+        self.assertIn("OR (chosen_r.famille='ah_ouvrage'", query)
+        self.assertIn("strftime('%Y',p.date_debut)", query)
+        self.assertIn("p.date_modification AS version", query)
         report_query = build_report_query(filters)
-        self.assertNotIn("OR (chosen_r.famille=E'ah_ouvrage'", report_query)
+        self.assertNotIn("OR (chosen_r.famille='ah_ouvrage'", report_query)
 
     def test_provider_filter_is_optional_multiselect_and_combines_with_status(self):
         self.assertNotIn("providers", filter_option_queries())
@@ -136,8 +136,8 @@ class ReportDataTests(unittest.TestCase):
         self.assertNotIn("p.prestataire_id IN", baseline)
         query = build_management_query({"providers": [ID2, ID1, ID1],
                                         "statuses": [ID1]})
-        self.assertIn("p.prestataire_id IN (E'11111111-1111-1111-1111-111111111111'::uuid, "
-                      "E'22222222-2222-2222-2222-222222222222'::uuid)", query)
+        self.assertIn("p.prestataire_id IN ('11111111-1111-1111-1111-111111111111', "
+                      "'22222222-2222-2222-2222-222222222222')", query)
         self.assertIn(" AND p.prestataire_id IN", query)
         self.assertIn("p.statut_id IN", query)
 
@@ -149,20 +149,20 @@ class ReportDataTests(unittest.TestCase):
         options = filter_option_queries(include_statuses=True, include_providers=True)
         for family in ("ah_stockage", "ah_ouvrage", "cours_eau", "digues", "vegetation"):
             self.assertIn(family, options)
-            self.assertIn(f"gemapi.{family}", options[family])
-            self.assertIn("gemapi.prestations l",
+            self.assertIn(f"{family}", options[family])
+            self.assertIn("prestations l",
                           build_report_query({family: [ID1]}))
         for parent, parent_kind in (("ah", "ah"), ("site_terrestre", "site_terrestre")):
             query = build_report_query({parent: [ID1]}, count_only=True)
-            self.assertIn(f"chosen_r.parent_kind=E'{parent_kind}'", query)
+            self.assertIn(f"chosen_r.parent_kind='{parent_kind}'", query)
             self.assertIn("count(DISTINCT p.id)", query)
         digue = build_report_query({"digues": [ID1]}, count_only=True)
-        self.assertIn("chosen_r.famille=E'digues'", digue)
-        self.assertIn("JOIN gemapi.digues_reperes dr", digue)
+        self.assertIn("chosen_r.famille='digues'", digue)
+        self.assertIn("JOIN digues_reperes dr", digue)
         self.assertNotIn("ST_DWithin", digue)
         self.assertNotIn("type_ecoulement", options["cours_eau"])
         self.assertNotIn("IS NOT NULL", options["cours_eau"])
-        self.assertEqual(options["cours_eau"], "SELECT c.id::text,c.nom FROM gemapi.cours_eau c ORDER BY 2,1")
+        self.assertEqual(options["cours_eau"], "SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1")
         self.assertNotIn("fosses", options)
         record = {"id": ID1, "date_debut": "2027-01-01", "type": "Travaux",
                   "own_length": 12.0, "own_area": None,
@@ -225,7 +225,7 @@ class ReportDataTests(unittest.TestCase):
         query = build_report_query({})
         self.assertIn("p.origine_mesures='Patrimoine de rattachement' THEN p.longueur_m", query)
         self.assertIn("p.origine_mesures='Patrimoine de rattachement' THEN p.surface_m2", query)
-        self.assertIn("JOIN gemapi.vegetation o ON o.id = l.vegetation_id", query)
+        self.assertIn("JOIN vegetation o ON o.id = l.vegetation_id", query)
 
     def test_hierarchies_count_distinct_uuids_and_keep_start_year(self):
         first = dict(id=ID1, date_debut="2025-12-15", date_fin="2027-02-01",

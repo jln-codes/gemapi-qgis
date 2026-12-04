@@ -677,7 +677,7 @@ SELECT RecoverGeometryColumn('ah_stockage','geom',2154,'POLYGON','XY');
 
 SELECT RecoverGeometryColumn('ah_ouvrage','geom',2154,'LINESTRING','XY');
 
-SELECT RecoverGeometryColumn('sites_terrestres','geom',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('sites_terrestres','geom',2154,'MULTIPOLYGON','XY');
 
 SELECT RecoverGeometryColumn('cours_eau','geom',2154,'MULTILINESTRING','XY');
 
@@ -1068,3 +1068,110 @@ SELECT id,
     presente AS possede_geometrie, CASE WHEN NOT presente THEN 'Aucune géométrie'
         WHEN propre THEN 'Prestation' ELSE 'Patrimoine de rattachement' END AS origine_mesures
 FROM support;
+
+-- Projections de lecture du projet QGIS. Les FID reprennent les ROWID des
+-- tables sources. Les UUID restent seuls utilisés par les relations métier.
+-- Le catalogue SpatiaLite déduit le type d’une vue d’une colonne enregistrée.
+-- Ces colonnes techniques restent vides et sans R-tree, y compris si une
+-- famille ou une dimension ne contient encore aucune entité.
+CREATE TABLE _qgis_types (
+    points BLOB,
+    lignes BLOB,
+    polygones BLOB,
+    CHECK (0)
+) STRICT;
+
+SELECT RecoverGeometryColumn('_qgis_types','points',2154,'MULTIPOINT','XY');
+
+SELECT RecoverGeometryColumn('_qgis_types','lignes',2154,'MULTILINESTRING','XY');
+
+SELECT RecoverGeometryColumn('_qgis_types','polygones',2154,'MULTIPOLYGON','XY');
+
+CREATE VIEW qgis_digues_carte AS
+SELECT v.*,b.rowid AS qgis_fid
+FROM digues_carte v JOIN digues_reperes b ON b.id=v.id;
+
+CREATE VIEW qgis_ah_sections_carte AS
+SELECT v.*,b.rowid AS qgis_fid
+FROM ah_sections_carte v JOIN ah_sections b ON b.id=v.id;
+
+CREATE VIEW qgis_prestations_fiches AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations_fiches v JOIN prestations p ON p.id=v.id;
+
+CREATE VIEW qgis_prestations__ah AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations__ah v JOIN prestations p ON p.id=v.prestation_id;
+
+CREATE VIEW qgis_prestations__sites_terrestres AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations__sites_terrestres v JOIN prestations p ON p.id=v.prestation_id;
+
+INSERT INTO views_geometry_columns VALUES
+('qgis_digues_carte','geom','qgis_fid','digues_reperes','geom_reference',1),
+('qgis_ah_sections_carte','geom','qgis_fid','ah_sections','geom_reference',1);
+
+CREATE VIEW qgis_prestations_carte_points AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations_carte v JOIN prestations p ON p.id=v.id
+WHERE ST_Dimension(v.geom)=0;
+
+CREATE VIEW qgis_mobilier_points AS
+SELECT *,rowid AS qgis_fid FROM mobilier
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+
+CREATE VIEW qgis_cheminements_points AS
+SELECT *,rowid AS qgis_fid FROM cheminements
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+
+CREATE VIEW qgis_vegetation_points AS
+SELECT *,rowid AS qgis_fid FROM vegetation
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+
+CREATE VIEW qgis_prestations_carte_lignes AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations_carte v JOIN prestations p ON p.id=v.id
+WHERE ST_Dimension(v.geom)=1;
+
+CREATE VIEW qgis_mobilier_lignes AS
+SELECT *,rowid AS qgis_fid FROM mobilier
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=1;
+
+CREATE VIEW qgis_cheminements_lignes AS
+SELECT *,rowid AS qgis_fid FROM cheminements
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=1;
+
+CREATE VIEW qgis_vegetation_lignes AS
+SELECT *,rowid AS qgis_fid FROM vegetation
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=1;
+
+CREATE VIEW qgis_prestations_carte_polygones AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations_carte v JOIN prestations p ON p.id=v.id
+WHERE ST_Dimension(v.geom)=2;
+
+CREATE VIEW qgis_mobilier_polygones AS
+SELECT *,rowid AS qgis_fid FROM mobilier
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=2;
+
+CREATE VIEW qgis_cheminements_polygones AS
+SELECT *,rowid AS qgis_fid FROM cheminements
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=2;
+
+CREATE VIEW qgis_vegetation_polygones AS
+SELECT *,rowid AS qgis_fid FROM vegetation
+WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=2;
+
+INSERT INTO views_geometry_columns VALUES
+('qgis_prestations_carte_points','geom','qgis_fid','_qgis_types','points',1),
+('qgis_mobilier_points','geometry','qgis_fid','_qgis_types','points',1),
+('qgis_cheminements_points','geometry','qgis_fid','_qgis_types','points',1),
+('qgis_vegetation_points','geometry','qgis_fid','_qgis_types','points',1),
+('qgis_prestations_carte_lignes','geom','qgis_fid','_qgis_types','lignes',1),
+('qgis_mobilier_lignes','geometry','qgis_fid','_qgis_types','lignes',1),
+('qgis_cheminements_lignes','geometry','qgis_fid','_qgis_types','lignes',1),
+('qgis_vegetation_lignes','geometry','qgis_fid','_qgis_types','lignes',1),
+('qgis_prestations_carte_polygones','geom','qgis_fid','_qgis_types','polygones',1),
+('qgis_mobilier_polygones','geometry','qgis_fid','_qgis_types','polygones',1),
+('qgis_cheminements_polygones','geometry','qgis_fid','_qgis_types','polygones',1),
+('qgis_vegetation_polygones','geometry','qgis_fid','_qgis_types','polygones',1);

@@ -1,9 +1,10 @@
 """Explicit QGIS layer actions for AH hydrographic references.
 
 Native forms and Relation Editor remain responsible for consultation. These
-operations are independent, confirmed server writes, never attribute-form saves.
+operations record the validated reference in a local transaction.
 """
 from math import isfinite
+from sqlite3 import IntegrityError
 from uuid import UUID
 
 from qgis.PyQt.QtCore import Qt, QVariant
@@ -11,11 +12,13 @@ from qgis.PyQt.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QCom
                                 QFormLayout, QLabel, QMessageBox, QPushButton)
 from qgis.core import (Qgis, QgsAction, QgsDataSourceUri, QgsFeature,
                        QgsField, QgsGeometry, QgsProject,
-                       QgsProviderRegistry, QgsSingleSymbolRenderer, QgsAttributeTableConfig,
+                       QgsSingleSymbolRenderer, QgsAttributeTableConfig,
                        QgsLineSymbol, QgsVectorLayer)
 
 
-from .session_data import installed_srid
+from .session_data import connection_for_layer, installed_srid, source_path, business_table
+from .spatialite_operations import (preview_reference, section_enregistrer,
+                                     section_supprimer, sections_candidates)
 from .watercourse_labels import label_sql, labels_query_sql
 
 
@@ -32,50 +35,39 @@ def fractions(start, end):
     start, end = float(start), float(end)
     if not (isfinite(start) and isfinite(end) and 0 <= start < end <= 1):
         raise ValueError('Fractions attendues : 0 ≤ début < fin ≤ 1.')
-    return repr(start), repr(end)
+    return start, end
 
 
 class SectionStore:
-    """Small SQL boundary. Every write is one atomic PostgreSQL statement."""
     def __init__(self, connection):
         self.connection = connection
-        schema=connection.executeSql("SELECT n.nspname FROM pg_extension e JOIN pg_namespace n "
-                                     "ON n.oid=e.extnamespace WHERE e.extname='postgis'")[0][0]
-        self.postgis='"'+str(schema).replace('"','""')+'"'
 
-    def rows(self, query):
-        for function in ('ST_Length','ST_AsText','ST_LineSubstring','ST_GeometryN','ST_AsEWKB'):
-            query=query.replace(function+'(',self.postgis+'.'+function+'(')
-        return self.connection.executeSql(query)
+    def rows(self, query, parameters=()):
+        return self.connection.executeSql(query, parameters)
 
     def permissions(self):
-        return self.rows("SELECT has_table_privilege('gemapi.ah_sections','INSERT'),"
-                         "has_table_privilege('gemapi.ah_sections','UPDATE'),"
-                         "has_table_privilege('gemapi.ah_sections','DELETE'),"
-                         "has_any_column_privilege('gemapi.cours_eau','UPDATE')")[0]
+        return (not self.connection.readonly,) * 4
 
     def courses(self):
         return self.rows(labels_query_sql(qualifications=True))
 
     def candidates(self, parent):
-        return self.rows(f"SELECT c.cours_eau_id::text,{label_sql('r')},"
-                         "c.debut_fraction,c.fin_fraction,ST_Length(c.geom_reference),"
-                         "c.geom_cours_eau_signature,ST_AsText(c.geom_reference) "
-                         f"FROM gemapi.ah_sections_candidates('{uid(parent)}') c "
-                         "JOIN gemapi.cours_eau r ON r.id=c.cours_eau_id "
-                         "ORDER BY c.cours_eau_id,c.debut_fraction,c.fin_fraction")
+        labels = {identifier: label for identifier, label, _ in self.courses()}
+        return [(course, labels[course], start, end, length, signature, wkt)
+                for course, start, end, length, signature, wkt in
+                sections_candidates(self.connection, uid(parent), display=True)]
 
     def parent_name(self,parent):
-        rows=self.rows(f"SELECT nom FROM gemapi.ah WHERE id='{uid(parent)}'")
+        rows=self.rows(f"SELECT nom FROM ah WHERE id='{uid(parent)}'")
         if not rows:
             raise ValueError('Le parent AH n’existe plus.')
         return str(rows[0][0])
 
     def reference(self, reference):
-        rows = self.rows(f"SELECT s.ah_id::text,s.cours_eau_id::text,{label_sql('r')},"
+        rows = self.rows(f"SELECT s.ah_id,s.cours_eau_id,{label_sql('r')},"
                          "s.debut_fraction,s.fin_fraction,s.revision_validation,v.etat_reference "
-                         "FROM gemapi.ah_sections s JOIN gemapi.ah_sections_carte v ON v.id=s.id "
-                         "JOIN gemapi.cours_eau r ON r.id=s.cours_eau_id "
+                         "FROM ah_sections s JOIN ah_sections_carte v ON v.id=s.id "
+                         "JOIN cours_eau r ON r.id=s.cours_eau_id "
                          f"WHERE s.id='{uid(reference)}'")
         if not rows:
             raise ValueError('Cette section n’existe plus. Actualisez la fiche AH.')
@@ -83,87 +75,54 @@ class SectionStore:
 
     def preview(self, parent, course, start, end):
         start, end = fractions(start, end)
-        rows = self.rows("SELECT ST_AsText(ST_LineSubstring(ST_GeometryN(geom,1),"
-                         f"{start},{end})),md5(encode(ST_AsEWKB(geom),'hex')) "
-                         f"FROM gemapi.cours_eau WHERE id='{uid(course)}' "
-                         "AND gemapi.cours_eau_reference_admissible(geom,direction,valide)")
+        rows = preview_reference(self.connection, uid(course), start, end)
         if not rows:
             raise ValueError('Cours d’eau non qualifié ou inexploitable. Aucune validation possible.')
-        return rows[0]
-
-    @staticmethod
-    def support(parent, course, signature):
-        # Lock and recheck the exact support reviewed by the user. A stale
-        # candidate cannot silently turn into a different accepted geometry.
-        if len(str(signature))!=32 or any(c not in '0123456789abcdef' for c in str(signature)):
-            raise ValueError('Signature de référence incorrecte.')
-        return ("WITH support AS MATERIALIZED (SELECT r.id FROM gemapi.cours_eau r "
-                f"WHERE r.id='{uid(course)}' AND md5(encode(ST_AsEWKB(r.geom),'hex'))='{signature}' "
-                "AND gemapi.cours_eau_reference_admissible(r.geom,r.direction,r.valide) FOR SHARE OF r) ")
+        return rows
 
     def accept(self, parent, course, start, end, signature):
         start, end = fractions(start, end)
-        rows = self.rows(self.support(parent, course, signature) +
-                         "INSERT INTO gemapi.ah_sections(ah_id,cours_eau_id,debut_fraction,fin_fraction) "
-                         f"SELECT '{uid(parent)}',id,{start},{end} FROM support RETURNING id::text")
-        if not rows:
-            raise ValueError('Le cours d’eau a changé ou n’est plus qualifié. Prévisualisez à nouveau la section.')
-        return str(rows[0][0])
+        return section_enregistrer(self.connection, uid(parent), uid(course), start, end, signature)
 
     def revalidate(self, reference, course, revision, start, end, signature):
         start, end = fractions(start, end)
-        parent=self.reference(reference)[0]
-        rows = self.rows(self.support(parent, course, signature) +
-                         "UPDATE gemapi.ah_sections s SET "
-                         f"cours_eau_id=r.id,debut_fraction={start},fin_fraction={end},revision_validation=s.revision_validation+1 "
-                         f"FROM support r WHERE s.id='{uid(reference)}' AND s.ah_id='{uid(parent)}' "
-                         f"AND s.revision_validation={int(revision)} RETURNING s.id::text")
-        if not rows:
-            raise ValueError('La section ou le cours d’eau a changé. Rechargez la référence avant de revalider.')
-        return str(rows[0][0])
+        record = self.reference(reference)
+        return section_enregistrer(self.connection, record[0], uid(course), start, end, signature,
+                                   identifiant=uid(reference), revision=int(revision))
 
     def delete(self, reference, revision):
         try:
-            rows = self.rows("DELETE FROM gemapi.ah_sections "
-                             f"WHERE id='{uid(reference)}' AND revision_validation={int(revision)} RETURNING id::text")
-        except Exception as error:
-            if 'prestations_ah_section_id_fkey' in str(error):
+            section_supprimer(self.connection, uid(reference), int(revision))
+        except IntegrityError as error:
+            if "FOREIGN KEY" in str(error):
                 raise ValueError('Cette section est encore rattachée à des prestations. '
-                                 'Réaffectez-les explicitement avant de supprimer la section.') from None
+                                 'Réaffectez-les explicitement avant de supprimer la section.') from error
             raise
-        if not rows:
-            raise ValueError('La section a changé. Actualisez avant de la supprimer.')
 
 
 def store_for(layer):
-    if layer is None or layer.providerType() != 'postgres':
-        raise ValueError('La couche PostgreSQL AH est indisponible.')
-    uri = QgsDataSourceUri(layer.source())
-    if uri.schema() != 'gemapi' or uri.table() not in ('ah','ah_sections','ah_sections_carte'):
-        raise ValueError('Cette action nécessite une couche AH du schéma gemapi.')
-    return SectionStore(QgsProviderRegistry.instance().providerMetadata('postgres').createConnection(
-        uri.connectionInfo(False), {}))
+    return SectionStore(connection_for_layer(layer, ("ah", "ah_sections", "ah_sections_carte")))
 
 
 def ensure_saved(anchor):
     """Do not bypass a QGIS edit buffer or validate somebody else's edits."""
     if anchor is None:
         raise ValueError('La couche AH n’est plus chargée.')
-    connection = QgsDataSourceUri(anchor.source()).connectionInfo(False)
+    connection = source_path(QgsDataSourceUri(anchor.source()))
     for layer in QgsProject.instance().mapLayers().values():
-        if layer.providerType() == 'postgres' and layer.isEditable():
+        if layer.providerType() == 'spatialite' and layer.isEditable():
             uri = QgsDataSourceUri(layer.source())
-            if uri.connectionInfo(False) == connection:
-                raise ValueError('Terminez ou annulez la session d’édition PostgreSQL avant cette opération. '
+            if source_path(uri) == connection:
+                raise ValueError('Terminez ou annulez la session d’édition SpatiaLite avant cette opération. '
                                  'Cette action enregistre une référence séparément du formulaire AH.')
 
 
 def refresh(anchor):
-    connection = QgsDataSourceUri(anchor.source()).connectionInfo(False)
+    connection = source_path(QgsDataSourceUri(anchor.source()))
     for layer in QgsProject.instance().mapLayers().values():
-        if layer.providerType() == 'postgres':
+        if layer.providerType() == 'spatialite':
             uri = QgsDataSourceUri(layer.source())
-            if uri.connectionInfo(False) == connection and uri.table() in ('ah_sections','ah_sections_carte'):
+            if source_path(uri) == connection and business_table(uri) in ('ah_sections','ah_sections_carte'):
                 layer.reload()
                 layer.triggerRepaint()
 

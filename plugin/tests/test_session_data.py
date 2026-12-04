@@ -1,112 +1,55 @@
-"""Session cache scope and invalidation, without a running PostgreSQL server."""
+"""Cache de session, auteur et invalidation après une écriture concurrente."""
 
-import sys
 from pathlib import Path
-from unittest import TestCase
-from unittest.mock import Mock
+import shutil
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app import session_data  # noqa: E402
+from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsVectorLayer
 
+from gemapi_app.session_data import SessionData
+from gemapi_app.spatialite import connect, transaction
 
-class Signal:
-    def __init__(self):
-        self.callbacks = []
-
-    def connect(self, callback):
-        self.callbacks.append(callback)
-
-    def disconnect(self, callback):
-        self.callbacks.remove(callback)
-
-    def emit(self):
-        for callback in self.callbacks:
-            callback()
+ROOT = Path(__file__).resolve().parents[2]
 
 
-class Project:
-    def __init__(self):
-        self.cleared = Signal()
-        self.readProject = Signal()
-        self.fileNameChanged = Signal()
+class LocalSessionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QgsApplication.instance() or QgsApplication([], False)
+        cls.app.initQgis()
 
-
-class Connection:
-    def __init__(self, role):
-        self.role = role
-
-    def executeSql(self, query):
-        assert query == "SELECT current_user::text, session_user::text"
-        return [[self.role, self.role]]
-
-
-def main():
-    def layer(schema, table, service="gemapi_demo"):
-        item = Mock()
-        item.isValid.return_value = True
-        item.providerType.return_value = "postgres"
-        item.source.return_value = f"""service='{service}' table="{schema}"."{table}" """
-        return item
-
-    project_layers = Mock()
-    anchor = layer("gemapi", "prestations_fiches")
-    project_layers.mapLayers.return_value = {"a": anchor, "b": layer("gemapi", "mobilier")}
-    assert "gemapi_demo" in session_data._connection_info(project_layers)
-    project_layers.mapLayers.return_value["b"] = layer("autre", "mobilier")
-    with TestCase().assertRaisesRegex(ValueError, "schéma gemapi"):
-        session_data._connection_info(project_layers)
-    project_layers.mapLayers.return_value["b"] = layer("gemapi", "mobilier", "autre")
-    with TestCase().assertRaisesRegex(ValueError, "Plusieurs connexions"):
-        session_data._connection_info(project_layers)
-
-    source = ["host=one user=alice"]
-    role = ["alice"]
-    opened = []
-    original_info = session_data._connection_info
-    original_open = session_data._open
-    original_enabled = session_data.CACHE_ENABLED
-    session_data._connection_info = lambda _project: source[0]
-    session_data._open = lambda info: opened.append(info) or Connection(role[0])
-    session_data.CACHE_ENABLED = True
-    project = Project()
-    cache = session_data.SessionData(project)
-    loads = []
-
-    def load():
-        loads.append(True)
-        return (len(loads),)
-
-    try:
-        assert cache.get("reference.providers", load) == (1,)
-        assert cache.get("reference.providers", load) == (1,)
-        assert len(loads) == len(opened) == 1
-        assert cache._identity == ("alice", "alice")
-        cache.get("filters.years", load)
-        cache.invalidate_prestations()
-        assert cache.get("reference.providers", load) == (1,)
-        assert cache.get("filters.years", load) == (3,)
-        source[0] = "host=two user=bob"
-        role[0] = "bob"
-        assert cache.get("reference.providers", load) == (4,)
-        assert cache._identity == ("bob", "bob")
-        assert len(opened) == 2 and cache.scope_generation >= 2
-        cache.clear("manual")
-        assert cache.get("reference.providers", load) == (5,)
-        project.readProject.emit()
-        assert cache.get("reference.providers", load) == (6,)
-        session_data.CACHE_ENABLED = False
-        assert cache.get("reference.providers", load) == (7,)
-        assert cache.get("reference.providers", load) == (8,)
-        cache.close()
-        assert not project.cleared.callbacks
-        assert not project.readProject.callbacks
-        assert not project.fileNameChanged.callbacks
-    finally:
-        session_data._connection_info = original_info
-        session_data._open = original_open
-        session_data.CACHE_ENABLED = original_enabled
-    print("Cache session : réutilisation, invalidation, rôles et désactivation OK")
-
-
-if __name__ == "__main__":
-    main()
+    def test_scope_and_cache_invalidation(self):
+        with TemporaryDirectory(dir=ROOT / "audits") as folder:
+            project = QgsProject.instance()
+            self.addCleanup(project.clear)
+            path = Path(folder) / "base locale.sqlite"
+            shutil.copyfile(ROOT / "demo/montagny.sqlite", path)
+            uri = QgsDataSourceUri()
+            uri.setDatabase(str(path))
+            uri.setDataSource("", "prestations", "")
+            layer = QgsVectorLayer(uri.uri(False), "Prestations", "spatialite")
+            self.assertTrue(layer.isValid())
+            project.addMapLayer(layer, False)
+            with patch("gemapi_app.session_data.local_author", return_value="Éditeur un") as author:
+                session = SessionData(project)
+                try:
+                    first = session.connection()
+                    self.assertIs(first, session.connection())
+                    self.assertEqual(first.actor, "Éditeur un")
+                    self.assertEqual(session.get("filters.years", lambda: (2027,)), (2027,))
+                    self.assertEqual(session.get("filters.years", lambda: (2028,)), (2027,))
+                    other = connect(path, "Éditeur deux")
+                    try:
+                        with transaction(other):
+                            other.execute("UPDATE systemes SET commentaire='Changement externe'")
+                    finally:
+                        other.close()
+                    self.assertEqual(session.get("filters.years", lambda: (2028,)), (2028,))
+                    author.return_value = "Éditeur deux"
+                    self.assertIsNot(session.connection(), first)
+                    self.assertEqual(session.connection().actor, "Éditeur deux")
+                finally:
+                    session.close()
+                    project.clear()

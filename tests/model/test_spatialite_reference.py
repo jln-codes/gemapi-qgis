@@ -12,12 +12,12 @@ import psycopg2
 from psycopg2 import sql
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT), str(ROOT/"plugin/tests"), str(ROOT/"demo/data")]
-from model.spatialite.connexion import connect
+sys.path[:0] = [str(ROOT), str(ROOT/"tests/model"), str(ROOT/"demo/data")]
+from plugin.gemapi_app.spatialite import connect
 from model.spatialite.generer import FIXTURE_TIME
 from import_demo import FILES, SQL, install
 from local_postgis import LocalPostgres
-from model.spatialite.operations import sections_candidates
+from plugin.gemapi_app.spatialite_operations import sections_candidates
 
 
 def compare(pg, db):

@@ -1,182 +1,112 @@
-"""Fresh PostGIS + installed Assistant ZIP + actual Qt form.
+"""Parcours normal du plugin sur le QGZ et la base locale, sans appel externe."""
 
-Run explicitly: QT_QPA_PLATFORM=offscreen /usr/bin/python3 plugin/tests/test_assistant_integration.py
-Add --live-mistral to send the fictitious sample to the official API (local key required).
-Only the disposable database is written; the assistant must perform no writes.
-"""
-
-import importlib
-import sys
-import tempfile
 from pathlib import Path
-from unittest.mock import Mock, patch
-from zipfile import ZipFile
+import shutil
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
 
-from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer
-from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsVectorLayer, QgsWkbTypes
+from qgis.core import QgsApplication, QgsProject
+from qgis.PyQt.QtWidgets import QMainWindow, QMessageBox
+from qgis.gui import QgsMapCanvas, QgsMessageBar
 
-from test_assistant import COMPLETE_PHRASE, FULL, PHRASE, proposal, response, uid
-from local_postgis import LocalPostgres
-from test_postgres_integration import ROOT, sql
+from gemapi_app import classFactory
+from gemapi_app.assistant import load_catalog
+from gemapi_app.plugin import dispatch_map_edit
 
-
-def main(live=False):
-    cluster = LocalPostgres()
-    app, plugin = None, None
-    try:
-        sql(cluster, 'CREATE EXTENSION IF NOT EXISTS postgis;')
-        sql(cluster, (ROOT / 'model/schema.sql').read_text(encoding='utf-8'))
-        print('Schéma canonique installé dans PostGIS jetable', flush=True)
-        sql(cluster, f"""
-INSERT INTO gemapi.prestataires(id,nom) VALUES ('{uid(2)}','Veolia');
-INSERT INTO gemapi.techniciens(id,prenom,nom) VALUES ('{uid(3)}','Jean','Dubois'),('{uid(4)}','Pierre','Martin');
-INSERT INTO gemapi.ah(id,nom) VALUES ('{uid(10)}','AH fictif Assistant');
-INSERT INTO gemapi.ah_ouvrage(id,ah_id,nom,geom) VALUES
-('{uid(6)}','{uid(10)}','Rivière du Buissons',ST_GeomFromText('LINESTRING(1700000 9200000,1700010 9200010)',3950));
-INSERT INTO gemapi.ah_stockage(id,ah_id,nom,geom) VALUES
-('{uid(8)}','{uid(10)}','Stockage fictif Assistant',ST_GeomFromText('POLYGON((1700000 9200000,1700010 9200000,1700010 9200010,1700000 9200000))',3950));
-INSERT INTO gemapi.sites_terrestres(id,nom,geom) VALUES
-('{uid(11)}','Site fictif Assistant',ST_GeomFromText('MULTIPOLYGON(((1700000 9200000,1700010 9200000,1700010 9200010,1700000 9200000)))',3950));
-INSERT INTO gemapi.vegetation(famille_vegetation,id,site_terrestre_id,designation,geometry) VALUES
-('ARBRES','{uid(9)}','{uid(11)}','Zone fictive Assistant',ST_GeomFromText('MULTIPOINT((1700001 9200001))',3950));
-""")
-        host = cluster.host
-        audits = ROOT / 'audits/qgis-tests'
-        with tempfile.TemporaryDirectory(dir=audits) as directory:
-            # Build beforehand; test the distributed package, including promoted Qt widgets.
-            version = next(line.partition('=')[2] for line in (ROOT / 'plugin/gemapi_app/metadata.txt').read_text().splitlines() if line.startswith('version='))
-            archive = ROOT / 'plugin' / 'dist' / f'gemapi-app-{version}.zip'
-            with ZipFile(archive) as package:
-                package.extractall(directory)
-            sys.path.insert(0, directory)
-            # Helpers imported source modules before installation; exercise the ZIP itself.
-            for name in list(sys.modules):
-                if name == 'gemapi_app' or name.startswith('gemapi_app.'):
-                    del sys.modules[name]
-            runtime = importlib.import_module('gemapi_app')
-            assert Path(runtime.__file__).resolve().parent == Path(directory) / 'gemapi_app'
-            dialog_module = importlib.import_module('gemapi_app.assistant_dialog')
-            engine = importlib.import_module('gemapi_app.assistant')
-            # Import Qt helpers only after selecting the installed package.
-            from test_assistant_qgis import Interface, Reply
-            app = QgsApplication([], True, str(Path(directory) / 'profile'))
-            app.initQgis()
-            project = QgsProject.instance()
-            uri = QgsDataSourceUri()
-            uri.setConnection(host, "5432", 'postgres', 'postgres', '')
-            for table in ('prestations', 'ah_ouvrage', 'ah_stockage'):
-                uri.setDataSource('gemapi', table, 'geom', '', 'id')
-                uri.setSrid('3950')
-                uri.setWkbType({'prestations': QgsWkbTypes.Point, 'ah_ouvrage': QgsWkbTypes.LineString,
-                                'ah_stockage': QgsWkbTypes.Polygon, 'vegetation': QgsWkbTypes.MultiPoint}[table])
-                layer = QgsVectorLayer(uri.uri(False), table, 'postgres')
-                assert layer.isValid(), table
-                project.addMapLayer(layer)
-
-            class PluginInterface(Interface):
-                def addPluginToMenu(self, *_): pass
-                def removePluginMenu(self, *_): pass
-
-            iface = PluginInterface()
-            plugin = runtime.classFactory(iface)
-            plugin.initGui()
-            print('Plugin du ZIP chargé, connexion PostgreSQL locale', flush=True)
-            plugin.show_dialog()
-            plugin.home.assistantButton.click()
-            assistant = plugin.assistant
-            assert isinstance(assistant, dialog_module.AssistantDialog)
-            assert assistant.isVisible()
-            ticks = []
-            heartbeat = QTimer()
-            heartbeat.timeout.connect(lambda: ticks.append(True))
-            heartbeat.start(10)
-
-            def send(text, raw):
-                if live:
-                    with patch.object(dialog_module, 'read_api_key', side_effect=lambda _: engine.read_api_key(str(ROOT / 'MISTRAL_API_KEY.txt'))):
-                        assistant.submit_user_message(text)
-                else:
-                    reply = Reply(raw)
-                    with patch.object(assistant, 'network', Mock(post=Mock(return_value=reply))), patch.object(
-                            dialog_module, 'read_api_key', return_value='fake-test-key'):
-                        assistant.submit_user_message(text)
-                    QTimer.singleShot(20, reply.complete)
-                assert assistant._reply is not None, assistant.history.toPlainText()
-                loop = QEventLoop()
-                assistant._reply.finished.connect(loop.quit)
-                timer = QTimer()
-                timer.setSingleShot(True)
-                timer.timeout.connect(loop.quit)
-                timer.start(35000)
-                loop.exec_()
-                timer.stop()
-                assert assistant._reply is None, 'Requête non terminée'
-
-            print('Premier échange', flush=True)
-            send(PHRASE, response(**{**FULL, 'date_fin': None, 'message': 'Quelle est la date de fin ?'}))
-            assert not assistant.open_button.isEnabled(), 'La date de fin ne doit pas être inventée'
-            assert assistant.draft.names.get('date_debut') == '2026-11-11', assistant.history.toPlainText()
-            send('Le même jour.', response(date_fin='MEME_JOUR', message='Je complète la date de fin.'))
-            assert assistant.open_button.isEnabled(), assistant.history.toPlainText()
-            assert ticks, 'Le thread Qt doit traiter les autres événements'
-            assert sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip() == '0'
-            print('Ouverture du formulaire prérempli', flush=True)
-            assistant.open_button.click()
-            assert plugin.creation is not None, assistant.history.toPlainText()
-            assert plugin.creation._associations() == [('ah_ouvrage', uid(6))]
-            assert plugin.creation._values()['technicien_id'] == uid(3)
-            assert plugin.creation._values()['date_fin'] == '2026-11-11'
-            assert plugin.creation.geometry is None
-            assert sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip() == '0'
-            transcript = assistant.history.toPlainText()
-            # Close without saving, then return to exactly the same conversation instance.
-            plugin.creation._saved_snapshot = plugin.creation._snapshot()
-            plugin.creation.backButton.click()
-            app.processEvents()
-            assert plugin.assistant is assistant and assistant.isVisible()
-            assert assistant.history.toPlainText() == transcript
-            print('Mistral réel' if live else 'Mistral simulé', ': demande, date manquante, complément, formulaire, retour et absence d’écriture OK')
-
-            # Native reference loading and the standard save on all three families.
-            for family, name, object_id in [('ah_ouvrage', 'Rivière du Buissons', uid(6)),
-                                            ('ah_stockage', 'Stockage fictif Assistant', uid(8)),
-                                            ('vegetation', 'Zone fictive Assistant', uid(9))]:
-                draft = engine.Draft()
-                draft.apply(proposal(**{**FULL, 'famille': family, 'patrimoine': name}),
-                            user_message=COMPLETE_PHRASE)
-                resolved = draft.resolve(engine.load_catalog(plugin.session.connection(), family))
-                assert resolved['values'], resolved['issues']
-                before = int(sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip())
-                form = plugin.open_creation_draft(resolved['values'], resolved['associations'])
-                assert int(sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip()) == before
-                assert form.geometry is None
-                assert form._associations() == [(family, object_id)]
-                print('Validation explicite du formulaire : ' + family, flush=True)
-                form.saveButton.click()  # Explicit test stand-in for human validation, disposable DB only.
-                assert int(sql(cluster, 'SELECT count(*) FROM gemapi.prestations').stdout.strip()) == before + 1, form.statusLabel.text()
-                assert sql(cluster, 'SELECT count(*) FROM gemapi.prestations WHERE geom IS NOT NULL').stdout.strip() == '0'
-                form.backButton.click()
-                app.processEvents()
-            print('Installation neuve, 3 rattachements, UUID réels, enregistrement standard explicite et géométries NULL : OK')
-            heartbeat.stop()
-            plugin.unload()
-            plugin = None
-            project.clear()
-            iface.window.close()
-            app.processEvents()
-            QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-            sip.delete(iface.window)
-            app.exitQgis()
-            app = None
-    finally:
-        if plugin is not None:
-            plugin.unload()
-        if app is not None:
-            QgsProject.instance().clear()
-            app.exitQgis()
-        cluster.close()
+ROOT = Path(__file__).resolve().parents[2]
 
 
-if __name__ == '__main__':
-    main('--live-mistral' in sys.argv[1:])
+class Interface:
+    def __init__(self):
+        self.window = QMainWindow()
+        self.canvas = QgsMapCanvas(self.window)
+        self.canvas.setRenderFlag(False)
+        self.window.setCentralWidget(self.canvas)
+        self.bar = QgsMessageBar(self.window)
+
+    def mainWindow(self): return self.window
+    def mapCanvas(self): return self.canvas
+    def messageBar(self): return self.bar
+    def addPluginToMenu(self, *_): pass
+    def removePluginMenu(self, *_): pass
+
+
+class PluginLifecycle(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QgsApplication.instance() or QgsApplication([], True)
+        cls.app.initQgis()
+
+    def setUp(self):
+        folder = TemporaryDirectory(dir=ROOT / "audits")
+        self.addCleanup(folder.cleanup)
+        demo = Path(folder.name)
+        for name in ("prestations_demo.qgz", "montagny.sqlite"):
+            shutil.copyfile(ROOT / "demo" / name, demo / name)
+        shutil.copytree(ROOT / "demo/photos", demo / "photos")
+        self.project = QgsProject.instance()
+        self.assertTrue(self.project.read(str(demo / "prestations_demo.qgz")))
+        self.addCleanup(self.project.clear)
+        self.iface = Interface()
+        self.plugin = classFactory(self.iface)
+        self.plugin.initGui()
+        self.addCleanup(self.plugin.unload)
+        self.db = self.plugin.session.connection()
+
+    def test_draft_form_explicit_save_map_edit_and_delete(self):
+        catalog = load_catalog(self.db, "ah_stockage")
+        values = {field + "_id": catalog[field][0][0]
+                  for field in ("type_prestation", "prestataire", "statut", "technicien")}
+        values.update(date_debut="2027-03-01", date_fin="2027-03-05", intitule="Brouillon de recette",
+                      description="Projet fictif", quantite="12,50", unite="m²")
+        parents = [("ah_stockage", catalog["patrimoine"][0][0])]
+        form = self.plugin.open_creation_draft(values, parents)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (100,))
+        self.assertIsNone(form.geometry)
+        form._save()
+        self.assertTrue(form._save_completed, form.statusLabel.text())
+        identifier = form.saved_prestation_id
+        form._save()
+        self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (101,))
+        self.assertEqual(self.db.execute("SELECT quantite,geom FROM prestations WHERE id=?", (identifier,)).fetchone(),
+                         ("12.50", None))
+        layer = self.project.mapLayersByName("prestations-polygones")[0]
+        self.assertIn(identifier, {feature["id"] for feature in layer.getFeatures()})
+        editor = dispatch_map_edit(self.iface, layer.id(), identifier)
+        self.assertTrue(editor and editor.mode == "edit")
+        self.assertEqual(editor._associations(), parents)
+        editor.intituleEdit.setText("Révision de recette")
+        editor._save()
+        self.assertTrue(editor._save_completed, editor.statusLabel.text())
+        self.plugin.show_management()
+        manager = self.plugin.manage
+        results = manager.prestationList
+        for index in range(results.count()):
+            if "Révision de recette" in results.item(index).text():
+                results.setCurrentRow(index)
+                break
+        self.assertEqual(manager.selected_id(), identifier)
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+            manager.delete_selected()
+        self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (101,))
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            manager.delete_selected()
+        self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (100,))
+
+    def test_site_children_and_relative_photo_form(self):
+        self.plugin.show_creation()
+        form = self.plugin.creation
+        for family in ("mobilier", "cheminements", "vegetation"):
+            catalog = load_catalog(self.db, family)
+            self.assertTrue(catalog["patrimoine"])
+            uid = catalog["patrimoine"][0][0]
+            options = [item for item in form.objects if item[0] == family and uid in item[1]]
+            self.assertEqual(len(options), 1)
+            fields, fids = options[0][-1], options[0][3]
+            self.assertTrue(fields.getFeature(fids[0]).hasGeometry())
+        identifier = self.db.execute("SELECT id FROM prestations WHERE photo_1 IS NOT NULL LIMIT 1").fetchone()[0]
+        form.reject()
+        editor = self.plugin.open_prestation(identifier, origin="map")
+        self.assertTrue(editor.photo_references[0].startswith("photos/"))
+        self.assertIsNotNone(editor.photo1Preview.pixmap())

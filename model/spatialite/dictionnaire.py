@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 import re
 
-from .connexion import connect
+from plugin.gemapi_app.spatialite import connect
 from .generer import MODEL, SCHEMA
 
 
@@ -78,9 +78,12 @@ def document(db):
                        db.execute(f"SELECT id,{label} FROM {table} ORDER BY id")))
     out.append("## Six vues métier")
     for name in re.findall(r"^CREATE VIEW (\w+) AS",ddl,re.M):
-        if not name.startswith("_"):
+        if not name.startswith(("_", "qgis_")):
             fields=", ".join(f"`{row[1]}`" for row in db.execute(f"PRAGMA table_xinfo({name})"))
             out.extend([f"### `{name}`",fields+"."])
+    out.extend(["## Projections QGIS", "Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de "
+                "la table source. La table vide `_qgis_types` fournit les types géométriques aux "
+                "vues par dimension. Les UUID restent les clés métier et les champs des relations."])
     return "\n\n".join(out)+"\n"
 
 

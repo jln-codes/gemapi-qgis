@@ -68,7 +68,7 @@ dépassé, réessayer le message. Les appels Mistral ne bloquent pas la fenêtre
 
 # Aide — GEMAPI-App
 
-Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et sites terrestres, ainsi que de produire des rapports PDF selon les droits PostgreSQL du compte connecté.
+Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et sites terrestres, ainsi que de produire des rapports PDF sur la base locale SpatiaLite.
 
 La description est proposée dans la même analyse : elle conserve les précisions
 métier complémentaires, sans répéter les champs structurés. Elle reste modifiable
@@ -159,14 +159,13 @@ Enregistrez la prestation.
 
 Recherchez une prestation à l'aide des filtres, puis ouvrez sa fiche pour la consulter ou la modifier.
 
-Le profil Lecture ouvre la fiche en consultation seule. Les profils disposant
-du droit `UPDATE` peuvent la modifier. Pour une prestation visible sur la carte,
+Un fichier ouvert en lecture seule permet de consulter la fiche. Le formulaire est modifiable lorsque le fichier est accessible en écriture. Pour une prestation visible sur la carte,
 l'action **Modifier cette prestation** des couches points, lignes et polygones
 ouvre directement le même formulaire ; fermez-le pour revenir à QGIS. La
 consultation des huit mesures stockées reste disponible dans le formulaire
 QGIS natif des couches cartographiques et dans `prestations_fiches`.
 
-Avec le droit `DELETE`, sélectionnez une prestation dans le gestionnaire et
+Pour supprimer une prestation, sélectionnez-la dans le gestionnaire et
 cliquez sur **Supprimer**. Vérifiez le libellé et l'UUID dans la confirmation :
 la suppression est définitive. **Non** annule sans écriture. Si la prestation
 a été modifiée ou supprimée depuis la recherche, actualisez la liste avant
@@ -200,7 +199,7 @@ Les couches et tables attributaires permettent de consulter les données et leur
 
 **Privilégiez le plugin pour la saisie et les modifications.** L'édition directe dans QGIS peut être limitée par les contraintes relationnelles ; certaines vues sont en lecture seule.
 
-Le plugin nécessite une connexion PostgreSQL/PostGIS. Les fichiers Shapefile et GeoPackage du serveur partagé ne constituent pas sa base de données.
+Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Auteur local…** permet de choisir le nom inscrit lors des modifications.
 
 
 ## Sections hydrographiques d’un AH
@@ -229,7 +228,7 @@ ou incorrecte interdit toute validation ; le plugin ne la corrige jamais.
 
 Ces confirmations sont enregistrées séparément de la fiche AH. Fermer ensuite
 la fiche ou annuler une autre édition ne les annule pas. Terminez toute session
-d’édition PostgreSQL de la même connexion avant de valider une référence : le
+d’édition native de la même base avant de valider une référence : le
 plugin ne valide ni n’annule vos autres changements.
 
 ## Créer et gérer une digue

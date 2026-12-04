@@ -8,6 +8,8 @@ from zipfile import ZipFile
 
 
 class Signal:
+    def __getitem__(self, _): return self
+
     def connect(self, callback):
         self.callback = callback
 
@@ -20,6 +22,10 @@ class Project:
         self.cleared = Signal()
         self.readProject = Signal()
         self.fileNameChanged = Signal()
+        self.layersAdded = Signal()
+        self.layersWillBeRemoved = Signal()
+
+    def mapLayers(self): return {}
 
     @classmethod
     def instance(cls):
@@ -128,7 +134,7 @@ def main(package_root=None, package_name="gemapi_app"):
            QPixmap=dummy, QColor=dummy, QCursor=dummy, QGuiApplication=dummy)
     module("qgis.PyQt.QtWidgets", QAction=Action, QToolBar=Toolbar, QPushButton=dummy, QDialog=dummy, QFileDialog=dummy,
            QGroupBox=dummy, QFormLayout=dummy, QHBoxLayout=dummy, QToolButton=dummy, QLabel=dummy, QLayout=dummy,
-           QListWidgetItem=dummy, QMessageBox=dummy, QSizePolicy=dummy,
+           QListWidgetItem=dummy, QMessageBox=dummy, QInputDialog=dummy, QSizePolicy=dummy,
            QAbstractItemView=dummy, QLineEdit=dummy, QComboBox=dummy,
            QListWidget=dummy, QVBoxLayout=dummy, QDockWidget=dummy, QTextBrowser=dummy,
            QToolTip=dummy)
@@ -139,7 +145,7 @@ def main(package_root=None, package_name="gemapi_app"):
         "QgsCoordinateTransform", "QgsGeometry", "QgsDataSourceUri",
         "QgsProviderRegistry", "QgsCoordinateReferenceSystem", "QgsPointXY", "QgsWkbTypes",
         "QgsRectangle", "QgsSpatialIndex", "QgsVectorLayer", "QgsUnitTypes",
-    )}, QgsProject=Project, QgsApplication=dummy)
+    )}, QgsProject=Project, QgsApplication=dummy, QgsSettings=dummy)
     module("qgis.gui", QgsMapCanvasTracer=dummy, QgsMapTool=dummy, QgsRubberBand=dummy,
            QgsVertexMarker=dummy)
     sys.path.insert(0, str(package_root or Path(__file__).resolve().parents[1]))
@@ -151,8 +157,8 @@ def main(package_root=None, package_name="gemapi_app"):
     options = filter_option_queries(include_statuses=True, include_providers=True)
     assert set(("ah_stockage", "ah_ouvrage", "cours_eau", "mobilier", "cheminements", "vegetation")) <= set(options)
     assert "type_ecoulement" not in options["cours_eau"]
-    assert options["cours_eau"] == "SELECT c.id::text,c.nom FROM gemapi.cours_eau c ORDER BY 2,1"
-    assert "FROM gemapi.prestations" in build_management_query({})
+    assert options["cours_eau"] == "SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1"
+    assert "FROM prestations" in build_management_query({})
 
     iface = Interface()
     plugin = gemapi_app.classFactory(iface)
@@ -163,7 +169,7 @@ def main(package_root=None, package_name="gemapi_app"):
     assert Path(plugin.action.icon.path).is_file()
     assert iface.toolbar.actions() == [plugin.action]
     assert [action.text for action in iface.menu_actions] == [
-        "GEMAPI-App", "Créer un rapport", "Créer une digue…"]
+        "Auteur local…", "GEMAPI-App", "Créer un rapport", "Créer une digue…"]
     plugin.unload()
     print("Imports simulés, classFactory et bouton à icône seule : OK")
 

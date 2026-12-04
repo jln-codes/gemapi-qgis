@@ -2,17 +2,17 @@
 
 Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.8.0, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les cours d’eau, les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
-## Reconstruction du jeu de données de démonstration sur une base neuve
+## Ouvrir et reconstruire Montagny
 
-Depuis la racine du clone, indiquer avec `PGHOST` le répertoire d’un socket Unix local et avec `PGPORT` et `PGUSER` l’instance et son compte d’installation. Exemple pour une base **dédiée et vide** appelée `demo_montagny`.
+Ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Copier les trois éléments ensemble pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
+
+Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Python de QGIS.
 
 ```sh
-createdb --template=template0 demo_montagny
-psql -X -v ON_ERROR_STOP=1 -d demo_montagny -c 'CREATE EXTENSION postgis WITH SCHEMA public'
-bash demo/data/importer_base_neuve.sh demo_montagny --schema gemapi
+python -m model.spatialite.generer audits/montagny.sqlite --demo
 ```
 
-Le chargeur installe dans la même transaction le modèle, les référentiels, les 64 communes, les deux contours, six axes, le patrimoine et son suivi. Il refuse une base occupée, une cible TCP et une destination inattendue. Les exports SQL versionnés et les JPEG du clone suffisent, y compris hors connexion. Appliquer ensuite les permissions communes avec les groupes du déploiement. Dans le clone, les photos sont déjà à côté du projet. Si le QGZ est déplacé, copier également le dossier `photos/`. [Installation et permissions](../model/README.md)
+Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, six axes, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
 
 Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpkg/`. Pour contrôler les exports distribués avec Python et les bindings GDAL installés, exécuter les deux commandes ci-dessous. L’option omise, chaque outil réécrit uniquement les exports qu’il produit.
 
@@ -21,7 +21,7 @@ Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpk
 /usr/bin/python3 demo/data/generer_cours_eau.py --verifier
 ```
 
-Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. PostgreSQL calcule les mesures et les repères à l’installation.
+Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le générateur SpatiaLite calcule les mesures et les repères à l’installation.
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
@@ -31,20 +31,9 @@ Les deux systèmes regroupent trois digues et sept tronçons sur la Serpentine e
 
 Dans la v0.8.0, les 100 désordres ont chacun un parent. « Affaissement de crête réparé » (`81ad283b-11cd-5436-9668-bfcda8a84de5`) conserve le tronçon de crête Tron-02 (`1024598f-8f4c-5e57-8a28-22c942f6cc5a`). Sa désignation décrit la crête et il n’a pas de géométrie propre. L’escalier de visite se situe sur ce tronçon et l’échelle de suivi sur un autre. Ces deux anciens liens du jeu fictif ont été retirés. Les UUID, géométries, observations et photos sont conservés.
 
-Le projet `prestations_demo.qgz` ouvre le patrimoine fictif du jeu de démonstration. Définir le service libpq local `gemapi_demo` dans le fichier de services du poste QGIS et y indiquer la base préparée. L’utilisateur s’authentifie avec son compte PostgreSQL individuel. Le projet de démonstration emploie le schéma `gemapi`. Pour un PostGIS installé dans un schéma séparé, adapter le `search_path` du service. [Utilisation du plugin](../plugin/README.md)
-
-Exemple de service libpq pour une base locale. Placer ce bloc dans le fichier de services du poste, ou désigner ce fichier avec `PGSERVICEFILE`. Remplacer le login par un compte membre du profil voulu. Pour PostGIS dans un schéma dédié, définir aussi le chemin de recherche du compte ou du service.
-
-```ini
-[gemapi_demo]
-host=localhost
-port=5432
-dbname=demo_montagny
-user=mon_compte_qgis
-```
-
-La vérification locale du modèle compare les géométries aux sources GDAL, les effectifs et les empreintes des reconstructions indépendantes. Elle crée et arrête son propre cluster sans TCP.
+La vérification locale reconstruit le modèle, compare les résultats, teste la concurrence et ouvre les couches et les photos dans une copie déplacée.
 
 ```sh
-/usr/bin/python3 tests/model/test_demo_local.py
+python tests/model/test_spatialite.py -v
+QT_QPA_PLATFORM=offscreen python -m pytest -q plugin/tests/test_mod_geom_project.py
 ```

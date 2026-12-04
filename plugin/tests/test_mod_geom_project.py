@@ -1,192 +1,225 @@
-"""Charge une copie du projet QGIS démo contre un PostGIS local jetable.
+"""Recette du QGZ déplacé et des écritures natives QGIS sur une copie de Montagny."""
 
-Les sources PostgreSQL distantes enregistrées dans le projet sont remplacées
-dans une copie temporaire avant tout chargement par QGIS.
-"""
-
+from contextlib import closing
 from pathlib import Path
+import shutil
+import sqlite3
 from tempfile import TemporaryDirectory
-from xml.etree import ElementTree
+import unittest
+from uuid import uuid4
 from zipfile import ZipFile
 
-from osgeo import ogr
-from qgis.core import (QgsApplication, QgsDataSourceUri, QgsFieldConstraints, QgsGeometry,
-                       QgsProject, QgsVectorDataProvider, QgsVectorLayer, QgsWkbTypes)
+from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsExpression,
+                       QgsExpressionContext, QgsGeometry, QgsProject,
+                       QgsVectorLayer, QgsVectorLayerUtils)
 
-from local_postgis import LocalPostgres
-from test_postgres_integration import ROOT, load_demo_rows, sql
+from gemapi_app.native_edit import NativeEditing
+from gemapi_app.plugin import resolve_map_prestation
+from gemapi_app.photo_paths import resolve_photo
+from gemapi_app.session_data import SessionData
+from gemapi_app.spatialite import connect, transaction
 
-
-def local_document(path, host, database="postgres", user="postgres"):
-    with ZipFile(path) as archive:
-        name = next(name for name in archive.namelist() if name.endswith(".qgs"))
-        document = ElementTree.fromstring(archive.read(name))
-    def local_uri(value):
-        source = QgsDataSourceUri(value)
-        uri = QgsDataSourceUri()
-        uri.setConnection(host, "5432", database, user, "")
-        service = "service='gemapi_demo' "
-        if value.startswith(service):
-            # Keep native layer options, including the full subset expression.
-            return uri.connectionInfo(False) + " " + value[len(service):]
-        uri.setDataSource(source.schema(), source.table(), source.geometryColumn(),
-                          source.sql(), source.keyColumn())
-        uri.setWkbType(source.wkbType())
-        uri.setSrid(source.srid())
-        assert uri.host() == host and not uri.service()
-        return uri.uri(False)
-
-    count = 0
-    for layer in document.findall("./projectlayers/maplayer"):
-        if layer.findtext("provider") != "postgres":
-            continue
-        source = layer.find("datasource")
-        source.text = local_uri(source.text)
-        count += 1
-    assert count == (33 if path.name == "prestations_demo.qgz" else 25)
-    for element in document.iter():
-        for key, value in element.attrib.items():
-            if value.startswith(("dbname=", "service=")):
-                element.set(key, local_uri(value))
-    return document
+ROOT = Path(__file__).resolve().parents[2]
 
 
-def main():
-    cluster = LocalPostgres()
-    app = None
-    try:
-        sql(cluster, "CREATE EXTENSION IF NOT EXISTS postgis;")
-        load_demo_rows(cluster)
-        shapes = sql(cluster, "SELECT coalesce(encode(ST_AsBinary(geom),'hex'),'NULL') FROM gemapi.prestations").stdout.splitlines()
-        assert len(shapes) == 100 and shapes.count("NULL") == 12
-        kinds = set()
-        for encoded in shapes:
-            if encoded == "NULL":
-                continue
-            geom = ogr.CreateGeometryFromWkb(bytes.fromhex(encoded))
-            assert not geom.IsEmpty() and geom.IsValid()
-            kinds.add(geom.GetGeometryName())
-            if geom.GetGeometryName().startswith("MULTI"):
-                assert geom.GetGeometryCount() >= 2
-                assert all(not geom.GetGeometryRef(i).Intersects(geom.GetGeometryRef(j))
-                           for i in range(geom.GetGeometryCount()) for j in range(i))
-        assert len(kinds) == 6
+class NativeProjectTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QgsApplication.instance() or QgsApplication([], True)
+        cls.app.initQgis()
 
+    def setUp(self):
+        folder = TemporaryDirectory(prefix="Montagny déplacé ", dir=ROOT / "audits")
+        self.addCleanup(folder.cleanup)
+        self.directory = Path(folder.name)
+        for name in ("prestations_demo.qgz", "montagny.sqlite"):
+            shutil.copyfile(ROOT / "demo" / name, self.directory / name)
+        shutil.copytree(ROOT / "demo/photos", self.directory / "photos")
+        self.path = self.directory / "montagny.sqlite"
+        self.project = QgsProject.instance()
+        self.assertTrue(self.project.read(str(self.directory / "prestations_demo.qgz")))
+        self.addCleanup(self.project.clear)
+        self.db = connect(self.path, "qualification SQL", timeout=0.1)
+        self.addCleanup(self.db.close)
+        self.session = SessionData(self.project)
+        self.addCleanup(self.session.close)
+        self.messages = []
+        self.native = NativeEditing(self.messages.append, self.session.invalidate_native, self.project)
+        self.addCleanup(self.native.close)
 
-        sql(cluster, "CREATE ROLE qgis_release_reader LOGIN; "
-                       "GRANT USAGE ON SCHEMA gemapi TO qgis_release_reader; "
-                       "GRANT SELECT ON ALL TABLES IN SCHEMA gemapi TO qgis_release_reader;")
-        host = cluster.host
-        document = local_document(ROOT / "demo/prestations_demo.qgz", host)
-        app = QgsApplication([], True)
-        app.initQgis()
-        with TemporaryDirectory() as directory:
-            local = Path(directory) / "prestations_local.qgs"
-            ElementTree.ElementTree(document).write(local, encoding="utf-8", xml_declaration=True)
-            project = QgsProject.instance()
-            assert project.read(str(local)), "Chargement du projet QGIS échoué"
-            layers = list(project.mapLayers().values())
-            assert len(layers) == 34
-            assert len(project.relationManager().relations()) == 71
-            assert all(relation.isValid() for relation in
-                       project.relationManager().relations().values())
-            relation = project.relationManager().relation("digues_systeme_endiguement")
-            parent, child = relation.referencedLayer(), relation.referencingLayer()
-            assert relation.isValid() and not parent.isSpatial()
-            assert relation.fieldPairs() == {"systeme_endiguement_id": "id"}
-            sizes = []
-            for system in parent.getFeatures():
-                members = list(relation.getRelatedFeatures(system))
-                sizes.append(len(members))
-                for member in members:
-                    assert relation.getReferencedFeature(member)["id"] == system["id"]
-            assert sorted(sizes) == [1, 2]
-            selector = child.editorWidgetSetup(child.fields().indexOf("systeme_endiguement_id"))
-            assert selector.type() == "RelationReference"
-            assert selector.config()["Relation"] == relation.id()
-            group = project.layerTreeRoot().findGroup("Tables et référentiels")
-            assert group is not None and not group.isExpanded()
-            assert len(group.children()) == 10
-            assert all(not project.mapLayer(node.layerId()).isSpatial()
-                       for node in group.children())
-            link_counts = {"prestations__ah":20,"prestations__sites_terrestres":8}
-            for name, count in link_counts.items():
-                layer = next(layer for layer in layers if layer.name() == name)
-                assert not layer.isSpatial() and layer.featureCount() == count, (
-                    name, layer.featureCount(), count)
-                assert layer.fields().indexFromName('prestation_id')>=0
-            for family,count in (("Mobilier",1), ("Cheminements",1), ("Végétation",1)):
-                children = [layer for layer in layers if layer.name().startswith(family + " (") and layer.isSpatial()]
-                assert len(children) == 3 and sum(layer.featureCount() for layer in children) == count
-                assert all(layer.isValid() and layer.readOnly() for layer in children)
-            assert next(layer for layer in layers if layer.name()=='sites_terrestres').featureCount()==3
-            for name, field, flag, required in (("ah_stockage", "ah_id", QgsFieldConstraints.ConstraintUnique, True),
-                                      ("ah_ouvrage", "nom", QgsFieldConstraints.ConstraintNotNull, False),
-                                      ("Cours d'eau", "nom", QgsFieldConstraints.ConstraintNotNull, True)):
-                layer = next(layer for layer in layers if layer.name() == name)
-                index = layer.fields().indexFromName(field)
-                # Provider constraints describe the canonical database contract;
-                # layer.fieldConstraints also includes intentional project overrides.
-                provider_index=layer.dataProvider().fields().indexFromName(field)
-                assert bool(layer.dataProvider().fields().at(provider_index).constraints().constraints() & flag) == required, (name, field)
-                configured=next(node for node in document.findall('./projectlayers/maplayer') if node.findtext('id')==layer.id())
-                constraint=configured.find(f"./constraints/constraint[@field='{field}']")
-                assert constraint is not None
-                assert bool(layer.fieldConstraints(index) & flag) == (
-                    required or bool(int(constraint.get('constraints')) & int(flag))), (name, field)
-                if name == "ah_stockage":
-                    assert constraint.get('unique_strength') == '1'
-                    assert layer.fields().at(index).constraints().constraintStrength(flag) == QgsFieldConstraints.ConstraintStrengthHard
-            reader_uri = QgsDataSourceUri()
-            reader_uri.setConnection(host, "5432", "postgres", "qgis_release_reader", "")
-            reader_uri.setDataSource("gemapi", "prestations", "", "", "id")
-            reader_layer = QgsVectorLayer(reader_uri.uri(False), "lecture", "postgres")
-            assert reader_layer.isValid() and reader_layer.featureCount() == 100
-            capabilities = reader_layer.dataProvider().capabilities()
-            assert not capabilities & QgsVectorDataProvider.AddFeatures
-            assert not capabilities & QgsVectorDataProvider.ChangeAttributeValues
-            for layer in layers:
-                if layer.providerType() == "postgres":
-                    assert layer.isValid(), (layer.name(), layer.error().summary())
-            fiches = [layer for layer in layers if layer.name() == "prestations_fiches"]
-            assert len(fiches) == 1 and fiches[0].featureCount() == 100
-            assert next(fiches[0].getFeatures()).attribute("id") is not None
-            digues = [layer for layer in layers if layer.name() == "digues_carte"]
-            assert len(digues) == 1 and digues[0].featureCount() == 3
-            prestations = [layer for layer in layers if layer.providerType()=='postgres' and
-                           QgsDataSourceUri(layer.source()).table()=='prestations_carte']
-            assert len(prestations) == 3
-            for layer in prestations:
-                position_index = layer.fields().indexFromName("position")
-                assert position_index >= 0
-                assert layer.editorWidgetSetup(position_index).type() == "ValueMap"
-            expected = {QgsWkbTypes.MultiPoint: 34, QgsWkbTypes.MultiLineString: 33,
-                        QgsWkbTypes.MultiPolygon: 33}
-            seen_ids = set()
-            for layer in prestations:
-                kind = layer.wkbType()
-                assert layer.featureCount() == expected[kind]
+    def layer(self, name):
+        return self.project.mapLayersByName(name)[0]
+
+    def test_project_relations_layers_photos_and_numerical_fields(self):
+        self.assertEqual(self.project.transactionMode(), Qgis.TransactionMode.AutomaticGroups)
+        self.assertEqual(self.session.connection().path, self.path)
+        vector_layers = [layer for layer in self.project.mapLayers().values()
+                         if isinstance(layer, QgsVectorLayer)]
+        self.assertEqual(len(vector_layers), 33)
+        self.assertTrue(self.layer("OSM Standard").isValid())
+        self.assertEqual(len(self.project.relationManager().relations()), 71)
+        self.assertTrue(all(relation.isValid() for relation in self.project.relationManager().relations().values()))
+        self.assertEqual([self.layer("prestations-" + name).featureCount()
+                          for name in ("points", "lignes", "polygones")], [34, 33, 33])
+        self.assertEqual(len(self.project.layoutManager().layouts()), 1)
+        widgets = []
+        for layer in vector_layers:
+            with self.subTest(layer=layer.name()):
+                self.assertTrue(layer.isValid())
+                self.assertEqual(Path(QgsDataSourceUri(layer.source()).database()), self.path)
+                self.assertEqual(layer.providerType(), "spatialite")
                 features = list(layer.getFeatures())
-                assert len(features) == expected[kind]
-                assert all(QgsWkbTypes.multiType(f.geometry().wkbType()) == kind for f in features)
-                ids = {str(f["id"]) for f in features}
-                assert len(ids) == expected[kind] and seen_ids.isdisjoint(ids)
-                seen_ids.update(ids)
-            assert len(seen_ids) == 100
-            from qgis.gui import QgsAttributeForm, QgsGui
-            QgsGui.editorWidgetRegistry().initEditors()
-            editor = fiches[0]
-            assert editor.readOnly()
-            form = QgsAttributeForm(editor, next(editor.getFeatures()))
-            assert form.feature().isValid()
-            form.close()
-            del form
-            project.clear()
-        app.exitQgis()
-        print("Projet QGIS de démonstration chargé sur PostGIS local")
-    finally:
-        cluster.close()
+                self.assertEqual(len({feature.id() for feature in features}), len(features))
+                for idx in range(layer.fields().count()):
+                    setup = layer.editorWidgetSetup(idx)
+                    if setup.type() in ("RelationReference", "ValueRelation", "ExternalResource"):
+                        widgets.append(setup.type())
+        self.assertEqual(widgets.count("RelationReference"), 44)
+        self.assertEqual(widgets.count("ValueRelation"), 9)
+        self.assertEqual(widgets.count("ExternalResource"), 8)
+        self.assertFalse(self.messages)
+        map_layer = self.layer("prestations-points")
+        feature = next(map_layer.getFeatures())
+        self.assertEqual(resolve_map_prestation(self.project, map_layer.id(), feature["id"]), feature["id"])
+        for layer, field in ((self.layer("ah_stockage"), "surface_ha"), (map_layer, "quantite")):
+            name = f"{field}_numerique"
+            values = [f[name] for f in layer.getFeatures() if isinstance(f[name], (int, float))]
+            self.assertTrue(values)
+            threshold = min(values)
+            expression = QgsExpression(f'"{name}" > {threshold}')
+            context = QgsExpressionContext()
+            result = []
+            for item in layer.getFeatures():
+                context.setFeature(item)
+                if expression.evaluate(context):
+                    result.append(item[name])
+            self.assertEqual(sorted(result), sorted(value for value in values if value > threshold))
+        paths = self.db.execute("""SELECT storage_key FROM photos UNION
+            SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
+        for (reference,) in paths:
+            if reference:
+                self.assertTrue(resolve_photo(reference).is_file(), reference)
+        with ZipFile(self.project.fileName()) as archive:
+            xml = archive.read("prestations_demo.qgs").lower()
+        self.assertEqual(xml.count(b"./montagny.sqlite"), 250)
+        for residual in (b"postgres", b"libpq", b"service=", b"gemapi_demo", b"authcfg="):
+            self.assertNotIn(residual, xml)
+
+    def test_native_table_and_digitized_geometry_commit_without_plugin_forms(self):
+        systems, ah, works = map(self.layer, ("Systèmes d’endiguement", "ah", "ah_ouvrage"))
+        original = next(systems.getFeatures())
+        fid, identifier = original.id(), original["id"]
+        self.assertTrue(systems.startEditing())
+        self.assertTrue(systems.changeAttributeValue(fid, systems.fields().indexOf("commentaire"), "Table native"))
+        self.assertTrue(ah.isEditable() and works.isEditable())
+        self.assertEqual(self.db.execute("SELECT commentaire FROM systemes WHERE id=?", (identifier,)).fetchone(),
+                         (None,))
+        with self.assertRaisesRegex(sqlite3.OperationalError, "locked"):
+            with transaction(self.db):
+                pass
+
+        storage = self.layer("ah_stockage")
+        basin = next(storage.getFeatures())
+        surface = "12.500000000000000000001"
+        self.assertTrue(storage.changeAttributeValue(basin.id(), storage.fields().indexOf("surface_ha"), surface))
+        parent = next(ah.getFeatures())
+        old = next(works.getFeatures())
+        geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
+        fields = works.fields()
+        drawn = QgsVectorLayerUtils.createFeature(works, geometry, {
+            fields.indexOf("ah_id"): parent["id"], fields.indexOf("nom"): "Ouvrage numérisé",
+        })
+        new_id = drawn["id"]
+        self.assertTrue(works.addFeature(drawn))
+        self.assertTrue(works.changeGeometry(old.id(), geometry))
+        self.assertTrue(systems.commitChanges(False), systems.commitErrors())
+        self.assertEqual(self.db.execute("SELECT commentaire,version,modifie_par FROM systemes WHERE id=?",
+                                         (identifier,)).fetchone(),
+                         ("Table native", original["version"] + 1, self.session.connection().actor))
+        self.assertEqual(self.db.execute("SELECT surface_ha FROM ah_stockage WHERE id=?",
+                                         (basin["id"],)).fetchone(), (surface,))
+        self.assertEqual(self.db.execute("SELECT ah_id,ST_Length(geom) FROM ah_ouvrage WHERE id=?",
+                                         (new_id,)).fetchone(), (parent["id"], geometry.length()))
+        self.assertEqual(self.db.execute("SELECT AsWKT(geom,17) FROM ah_ouvrage WHERE id=?",
+                                         (old["id"],)).fetchone()[0].replace(" ", ""),
+                         geometry.asWkt().upper().replace(" ", ""))
+
+        # L’édition reste ouverte après Enregistrer, y compris le contexte et l’annulation native.
+        self.assertTrue(systems.isEditable())
+        self.assertTrue(systems.changeAttributeValue(fid, systems.fields().indexOf("commentaire"), "À annuler"))
+        systems.undoStack().undo()
+        self.assertEqual(systems.getFeature(fid)["commentaire"], "Table native")
+        self.assertTrue(works.changeGeometry(old.id(), old.geometry()))
+        self.assertTrue(works.rollBack())
+        self.assertEqual(self.db.execute("SELECT AsWKT(geom,17) FROM ah_ouvrage WHERE id=?",
+                                         (old["id"],)).fetchone()[0].replace(" ", ""),
+                         geometry.asWkt().upper().replace(" ", ""))
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
+        self.assertFalse(self.messages)
+
+    def test_native_immediate_and_deferred_refusals(self):
+        digues = self.layer("digues")
+        systems = self.layer("Systèmes d’endiguement")
+        self.assertTrue(digues.startEditing())
+        name = digues.fields().indexOf("nom")
+        parent = digues.fields().indexOf("systeme_endiguement_id")
+        invalid = QgsVectorLayerUtils.createFeature(digues, attributes={
+            name: "Orpheline immédiate", parent: "e518f196-5dd6-4e31-b574-0e22c978fe66",
+        })
+        self.assertFalse(digues.addFeature(invalid))
+        deferred = QgsVectorLayerUtils.createFeature(digues, attributes={
+            name: "Digue sans repère", parent: next(systems.getFeatures())["id"],
+        })
+        self.assertTrue(digues.addFeature(deferred))
+        # QgsTransactionGroup échoue puis rouvre l’édition. Le booléen de
+        # QgsVectorLayer ne renseigne pas ce résultat au niveau du groupe.
+        reported = digues.commitChanges()
+        print(f"Commit de couche avec FK différée en échec : résultat QGIS {reported}")
+        self.app.processEvents()
+        self.assertTrue(digues.isEditable())
+        self.assertEqual(self.db.execute("SELECT count(*) FROM digues WHERE id=?",
+                                         (deferred["id"],)).fetchone(), (0,))
+        self.assertTrue(digues.rollBack())
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
+
+    def test_writable_view_fid_prototype(self):
+        # Sonde jetable du fournisseur. Les vues distribuées sont en lecture seule.
+        with closing(sqlite3.connect(self.path)) as db:
+            db.enable_load_extension(True)
+            db.load_extension("mod_spatialite")
+            db.executescript("""
+                CREATE VIEW _sonde_mobilier AS
+                SELECT *,rowid AS qgis_fid FROM mobilier WHERE site_terrestre_id IS NOT NULL;
+                INSERT INTO views_geometry_columns VALUES
+                    ('_sonde_mobilier','geometry','qgis_fid','_qgis_types','points',0);
+                CREATE TRIGGER _sonde_insert INSTEAD OF INSERT ON _sonde_mobilier BEGIN
+                    INSERT INTO mobilier(id,designation,site_terrestre_id,geometry,type_id)
+                    VALUES (NEW.id,NEW.designation,NEW.site_terrestre_id,NEW.geometry,NEW.type_id);
+                END;
+            """)
+        source = QgsDataSourceUri(self.layer("ah_ouvrage").source())
+        source.setDataSource("", "_sonde_mobilier", "geometry", "", "qgis_fid")
+        layer = QgsVectorLayer(source.uri(False), "Sonde FID", "spatialite")
+        self.assertTrue(layer.isValid())
+        self.project.addMapLayer(layer, False)
+        initial = next(layer.getFeatures())
+        self.assertTrue(layer.startEditing())
+        identifier = str(uuid4())
+        feature = QgsVectorLayerUtils.createFeature(layer, initial.geometry(), {
+            layer.fields().indexOf("id"): identifier,
+            layer.fields().indexOf("designation"): "Sonde d’insertion",
+            layer.fields().indexOf("site_terrestre_id"): initial["site_terrestre_id"],
+            layer.fields().indexOf("type_id"): initial["type_id"],
+        })
+        self.assertTrue(layer.addFeature(feature))
+        self.assertTrue(layer.commitChanges())
+        actual, = self.db.execute("SELECT rowid FROM mobilier WHERE id=?", (identifier,)).fetchone()
+        print(f"Vue éditable : FID annoncé {feature.id()}, FID persisté {actual}")
+        self.assertNotEqual(actual, initial.id())
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
 
 if __name__ == "__main__":
-    main()
+    unittest.main()

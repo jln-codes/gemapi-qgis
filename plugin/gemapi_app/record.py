@@ -1,13 +1,12 @@
-"""Validate a prestation and build one atomic PostgreSQL statement.
-
-The statement contains every write in a single data-modifying WITH query.
-No SQL identifier comes from user input; values are quoted or validated.
-"""
+"""Validation et commandes transactionnelles des prestations."""
 
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from uuid import UUID
+from uuid import UUID, uuid4
+
+from .spatialite import transaction
+from .spatialite_operations import Conflit
 
 
 @dataclass(frozen=True)
@@ -46,8 +45,10 @@ FIELDS = (
 )
 
 
-def validate(values, associations, geometry_wkt=None):
+def validate(values, associations, geometry_wkt=None, *, existing_quantity=None):
     values = {key: (values.get(key) or "").strip() for key in FIELDS}
+    if any("\x00" in value for value in values.values()):
+        raise ValueError("Un champ contient un caractère non valide.")
     values["position"] = values["position"] or "Indéfini"
     values["rive"] = values["rive"] or "Indéfinie"
     if values["position"] not in POSITIONS:
@@ -72,7 +73,7 @@ def validate(values, associations, geometry_wkt=None):
             values[key] = date.fromisoformat(values[key]).isoformat()
     if values["date_debut"] and values["date_fin"] and values["date_fin"] < values["date_debut"]:
         raise ValueError("La date de fin doit suivre la date de début.")
-    if values["quantite"]:
+    if values["quantite"] and values["quantite"] != existing_quantity:
         try:
             quantity = Decimal(values["quantite"].replace(",", "."))
         except InvalidOperation as error:
@@ -102,108 +103,95 @@ def validate(values, associations, geometry_wkt=None):
     return values, sorted(normalized)
 
 
-def literal(value, cast=""):
-    if not value:
+def literal(value):
+    """Quote a text literal for read queries that build a list of filters."""
+    if value is None:
         return "NULL"
     if "\x00" in value:
         raise ValueError("Un champ contient un caractère non valide.")
-    return "E'" + value.replace("\\", "\\\\").replace("'", "''") + "'" + cast
+    return "'" + value.replace("'", "''") + "'"
 
 
-def geometry_literal(wkt, srid):
+def _geometry(connection, wkt, srid):
     if not wkt:
-        return "NULL"
-    # Sans préfixe EWKT, PostGIS applique le typmod de la colonne cible.
-    return literal(f"SRID={int(srid)};{wkt}" if srid is not None else wkt)
-
-
-def build_insert(values, associations, geometry_wkt=None, *, srid=None):
-    values, associations = validate(values, associations, geometry_wkt)
-    casts = {"type_prestation_id": "::uuid", "prestataire_id": "::uuid",
-             "statut_id": "::uuid", "technicien_id": "::uuid",
-             "date_debut": "::date", "date_fin": "::date", "quantite": "::numeric"}
-    direct_columns = [key for table, key in LINKS.values() if table == "prestations"]
-    direct_values = {LINKS[family][1]: uid for family, uid in associations}
-    columns = ", ".join((*FIELDS, "geom", *direct_columns))
-    # The target geometry column invokes PostGIS's input parser for EWKT.
-    # This avoids relying on a PostGIS function in the connection search_path.
-    geom_literal = geometry_literal(geometry_wkt, srid)
-    parameters = ", ".join([*(literal(values[key], casts.get(key, "")) for key in FIELDS), geom_literal,
-                            *(literal(direct_values.get(key), "::uuid") for key in direct_columns)])
-    return ("WITH new_prestation AS (INSERT INTO gemapi.prestations "
-            f"({columns}) VALUES ({parameters}) RETURNING id) "
-            "SELECT id::text, 0 FROM new_prestation")
-
-
-def build_update(prestation_id, version, previous_values, values,
-                 previous_associations, associations, previous_geometry_wkt,
-                 geometry_wkt, *, srid=None):
-    """Build one guarded, atomic edit without writing unchanged fields."""
-    uid = str(UUID(str(prestation_id)))
-    if not str(version).isdigit():
-        raise ValueError("Version de la prestation absente ou invalide.")
-    old_values, old_links = validate(
-        previous_values, previous_associations, previous_geometry_wkt)
-    new_values, new_links = validate(values, associations, geometry_wkt)
-    old_links, new_links = set(old_links), set(new_links)
-    casts = {"type_prestation_id": "::uuid", "prestataire_id": "::uuid",
-             "statut_id": "::uuid", "technicien_id": "::uuid", "date_debut": "::date",
-             "date_fin": "::date", "quantite": "::numeric"}
-    assignments = [f"{key} = {literal(new_values[key], casts.get(key, ''))}"
-                   for key in FIELDS if old_values[key] != new_values[key]]
-    if previous_geometry_wkt != geometry_wkt:
-        assignments.append("geom = " + geometry_literal(geometry_wkt, srid))
-    old_direct = {LINKS[family][1]: uid for family, uid in old_links}
-    new_direct = {LINKS[family][1]: uid for family, uid in new_links}
-    for _, column in LINKS.values():
-        if old_direct.get(column) != new_direct.get(column):
-            assignments.append(f"{column} = {literal(new_direct.get(column), '::uuid')}")
-    if not assignments:
         return None
-
-    header = [
-        "DECLARE current_version text; BEGIN",
-        f"SELECT xmin::text INTO current_version FROM gemapi.prestations "
-        f"WHERE id = '{uid}'::uuid FOR UPDATE;",
-        "IF NOT FOUND THEN RAISE EXCEPTION 'SIG_PRESTATIONS_NOT_FOUND'; END IF;",
-        f"IF current_version <> '{version}' THEN "
-        "RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;",
-    ]
-    for _, foreign_key in LINKS.values():
-        expected = literal(old_direct.get(foreign_key), "::uuid")
-        header.append(f"IF (SELECT {foreign_key} FROM gemapi.prestations WHERE id='{uid}'::uuid) "
-                      f"IS DISTINCT FROM {expected} THEN RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;")
-    if assignments:
-        header.append(f"UPDATE gemapi.prestations SET {', '.join(assignments)} "
-                      f"WHERE id = '{uid}'::uuid;")
-    header.append("END")
-    body = "\n".join(header)
-    delimiter = "$sig_prestations$"
-    suffix = 1
-    while delimiter in body:
-        delimiter = f"$sig_prestations_{suffix}$"
-        suffix += 1
-    return f"DO {delimiter}\n{body}\n{delimiter};"
+    geometry, = connection.execute("SELECT GeomFromText(?,?)", (wkt, srid)).fetchone()
+    if geometry is None:
+        raise ValueError("Le texte de la géométrie est invalide.")
+    return geometry
 
 
-def build_delete(prestation_id, version):
-    """Delete exactly one unchanged prestation under a PostgreSQL row lock."""
-    uid = str(UUID(str(prestation_id)))
-    if not str(version).isdigit():
-        raise ValueError("Version de la prestation absente ou invalide.")
-    return (
-        "DO $sig_prestations_delete$\n"
-        "DECLARE current_version text; deleted_count integer; BEGIN\n"
-        "IF NOT has_table_privilege('gemapi.prestations', 'DELETE') THEN "
-        "RAISE EXCEPTION 'SIG_PRESTATIONS_FORBIDDEN'; END IF;\n"
-        "SELECT xmin::text INTO current_version FROM gemapi.prestations "
-        f"WHERE id = '{uid}'::uuid FOR UPDATE;\n"
-        "IF NOT FOUND THEN RAISE EXCEPTION 'SIG_PRESTATIONS_NOT_FOUND'; END IF;\n"
-        f"IF current_version <> '{version}' THEN "
-        "RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;\n"
-        "DELETE FROM gemapi.prestations "
-        f"WHERE id = '{uid}'::uuid AND xmin::text = '{version}';\n"
-        "GET DIAGNOSTICS deleted_count = ROW_COUNT;\n"
-        "IF deleted_count <> 1 THEN RAISE EXCEPTION 'SIG_PRESTATIONS_CONFLICT'; END IF;\n"
-        "END\n$sig_prestations_delete$;"
-    )
+def insert_prestation(connection, values, associations, geometry_wkt, *, srid, check_attachment=None):
+    values, associations = validate(values, associations, geometry_wkt)
+    family, parent = associations[0]
+    foreign_key = LINKS[family][1]
+    identifier = str(uuid4())
+    fields = (*FIELDS, "id", foreign_key)
+    parameters = [values[key] or None for key in FIELDS] + [identifier, parent]
+    with transaction(connection):
+        if check_attachment is not None:
+            check_attachment(associations, geometry_wkt)
+        connection.execute(
+            f"INSERT INTO prestations ({', '.join(fields)},geom) "
+            f"VALUES ({', '.join('?' for _ in fields)},?)",
+            (*parameters, _geometry(connection, geometry_wkt, srid)))
+    return identifier
+
+
+class PrestationAbsente(ValueError):
+    """La prestation a disparu depuis sa lecture."""
+
+
+def _check_revision(connection, identifier, revision, previous_links=None):
+    columns = [foreign_key for _, foreign_key in LINKS.values()]
+    row = connection.execute(
+        f"SELECT date_modification,{','.join(columns)} FROM prestations WHERE id=?", (identifier,)
+    ).fetchone()
+    if row is None:
+        raise PrestationAbsente("Cette prestation n’existe plus.")
+    if row[0] != revision:
+        raise Conflit("La prestation a changé.")
+    if previous_links is not None:
+        actual = {(family, value) for family, value in zip(LINKS, row[1:]) if value is not None}
+        if actual != set(previous_links):
+            raise Conflit("Le rattachement de la prestation a changé.")
+
+
+def update_prestation(connection, prestation_id, revision, previous_values, values,
+                      previous_associations, associations, previous_geometry_wkt,
+                      geometry_wkt, *, srid, check_attachment=None):
+    identifier = str(UUID(str(prestation_id)))
+    previous_quantity = previous_values.get("quantite")
+    existing = previous_quantity if previous_quantity in ("NaN", "Infinity", "-Infinity") else None
+    old_values, old_links = validate(previous_values, previous_associations, previous_geometry_wkt,
+                                     existing_quantity=existing)
+    new_values, new_links = validate(values, associations, geometry_wkt, existing_quantity=existing)
+    changes = {key: new_values[key] or None for key in FIELDS if old_values[key] != new_values[key]}
+    if old_links != new_links:
+        old_family, _ = old_links[0]
+        new_family, parent = new_links[0]
+        changes[LINKS[old_family][1]] = None
+        changes[LINKS[new_family][1]] = parent
+    assignments = [f"{key}=?" for key in changes]
+    parameters = list(changes.values())
+    geometry_changed = previous_geometry_wkt != geometry_wkt
+    if geometry_changed:
+        assignments.append("geom=?")
+    if not assignments:
+        return False
+    with transaction(connection):
+        _check_revision(connection, identifier, revision, old_links)
+        if check_attachment is not None:
+            check_attachment(new_links, geometry_wkt)
+        if geometry_changed:
+            parameters.append(_geometry(connection, geometry_wkt, srid))
+        connection.execute(f"UPDATE prestations SET {', '.join(assignments)} WHERE id=?",
+                           (*parameters, identifier))
+    return True
+
+
+def delete_prestation(connection, prestation_id, revision):
+    identifier = str(UUID(str(prestation_id)))
+    with transaction(connection):
+        _check_revision(connection, identifier, revision)
+        connection.execute("DELETE FROM prestations WHERE id=?", (identifier,))

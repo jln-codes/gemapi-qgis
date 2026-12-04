@@ -13,7 +13,7 @@ from qgis.gui import QgsMapCanvas
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gemapi_app.creation import CreationDialog
-from gemapi_app.record import build_insert, build_update
+from gemapi_app.record import validate, update_prestation
 from test_record import REQUIRED, OBJECT
 
 RIVER = '11111111-0000-0000-0000-000000000001'
@@ -80,11 +80,11 @@ class LocationLabels(unittest.TestCase):
         row = self.row()
         self.assertEqual(row.text(), 'Rivière test')
         family, ids, label, _, _ = row.data(Qt.UserRole)
-        before = build_insert(REQUIRED, [(family, ids[0])], 'POINT(50 0)')
+        before = validate(REQUIRED, [(family, ids[0])], 'POINT(50 0)')
         self.form._add_selection(family, ids, label)
         self.assertEqual(self.form._associations(), [('cours_eau', RIVER)])
         self.assertNotIn('AH métier', self.form.selectedList.item(0).text())
-        self.assertEqual(build_insert(REQUIRED, self.form._associations(), 'POINT(50 0)'), before)
+        self.assertEqual(validate(REQUIRED, self.form._associations(), 'POINT(50 0)'), before)
 
     def test_existing_levee_uses_same_label_and_uuid_in_edit(self):
         self.form.objects = [('digues', (DIGUE,), 'Rivière test (Digue métier)',
@@ -95,12 +95,12 @@ class LocationLabels(unittest.TestCase):
                'Indéfini', 'Indéfinie']
         with patch('gemapi_app.creation.load_prestation',
                    return_value=(row, [('digues', DIGUE, 'Digue métier')])):
-            self.form.load_existing(SimpleNamespace(executeSql=lambda query: [[3950]]), OBJECT)
+            self.form.load_existing(SimpleNamespace(executeSql=lambda query: [[2154]]), OBJECT)
         self.assertIn('Rivière test (Digue métier)', self.form.selectedList.item(0).text())
         self.assertEqual(self.form._associations(), [('digues', DIGUE)])
-        self.assertIsNone(build_update(OBJECT, '1', REQUIRED, REQUIRED,
+        self.assertFalse(update_prestation(None, OBJECT, '1', REQUIRED, REQUIRED,
                                       [('digues', DIGUE)], self.form._associations(),
-                                      'POINT(50 0)', 'POINT(50 0)'))
+                                      'POINT(50 0)', 'POINT(50 0)', srid=2154))
 
     def test_uncertain_location_has_no_invented_context(self):
         for wkt in (None, 'POINT(50 5)'):

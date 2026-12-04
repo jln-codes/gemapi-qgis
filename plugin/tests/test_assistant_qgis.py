@@ -822,7 +822,7 @@ class QtAssistantTests(unittest.TestCase):
         draft = assistant.draft
         result = draft.resolve(CATALOG)
         plugin.open_creation_draft(result['values'], result['associations'])
-        self.session.db.executeSql.side_effect = RuntimeError('Échec simulé de sauvegarde')
+        self.session.db.execute.side_effect = RuntimeError('Échec simulé de sauvegarde')
         with patch.object(assistant, 'prestation_saved') as saved:
             form._save()
             saved.assert_not_called()

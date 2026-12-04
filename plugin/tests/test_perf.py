@@ -25,7 +25,7 @@ class PerfTests(unittest.TestCase):
         with patch.object(perf, "ENABLED", True), patch.object(perf, "_log", messages.append):
             with perf.measure("parent"):
                 with perf.measure("child"):
-                    connection = perf.connect(FakeMetadata(), "secret connection")
+                    connection = perf.connect(FakeMetadata().createConnection, "secret connection", {})
                     self.assertEqual(connection.executeSql("SELECT 'private prestation'"), [[1], [2]])
         self.assertEqual(len(messages), 4)
         self.assertIn("rows=2", messages[1])
@@ -36,7 +36,7 @@ class PerfTests(unittest.TestCase):
 
     def test_disabled_connection_has_no_proxy(self):
         with patch.object(perf, "ENABLED", False):
-            self.assertIsInstance(perf.connect(FakeMetadata(), "connection"), FakeConnection)
+            self.assertIsInstance(perf.connect(FakeMetadata().createConnection, "connection", {}), FakeConnection)
 
 
 if __name__ == "__main__":

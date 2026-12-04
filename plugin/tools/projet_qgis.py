@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import hashlib
 import re
-import sys
 import shutil
 import tempfile
 from xml.etree import ElementTree as ET
@@ -27,7 +26,6 @@ ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
               'properties/WCSUrl', 'properties/WMTSUrl')
 LAYER_LOCAL = ('datasource', 'srs', 'extent', 'wgs84extent',
                'resourceMetadata/extent', 'resourceMetadata/crs')
-HYDRO_FILTERS = {'', '"nom" IS NOT NULL\nAND btrim("nom") <> \'\''}
 GROUPS = {
     'styles_symboles': ('renderer-v2', 'selection', 'blendMode', 'featureBlendMode', 'layerOpacity'),
     'etiquettes': ('labeling', 'labelsEnabled'),
@@ -167,13 +165,10 @@ def configuration_changes(source, destination):
 def connection_summary(root):
     result = {}
     for identifier, layer in layers(root).items():
-        if layer.findtext('provider') != 'postgres':
+        if layer.findtext('provider') != 'spatialite':
             continue
         uri = QgsDataSourceUri(layer.findtext('datasource'))
-        description = {'hote': uri.host(),
-            'service': uri.service(), 'port': uri.port(), 'base': uri.database(),
-            'compte': uri.username(), 'authcfg_present': bool(uri.authConfigId()),
-            'sslmode': int(uri.sslMode())}
+        description = {'fichier': uri.database()}
         key = json.dumps(description,sort_keys=True)
         result.setdefault(key,{**description,'couches':[]})['couches'].append(layer.findtext('layername'))
     return list(result.values())
@@ -234,18 +229,13 @@ def compare(source, destination):
         old = target_layers[identifier]
         if layer.findtext('provider') != old.findtext('provider'):
             raise ValueError('Conflit de fournisseur pour '+layer.findtext('layername'))
-        if layer.findtext('provider') != 'postgres':
+        if layer.findtext('provider') != 'spatialite':
             continue
         source_uri, target_uri = QgsDataSourceUri(layer.findtext('datasource')), QgsDataSourceUri(old.findtext('datasource'))
-        if source_uri.password() or target_uri.password():
-            raise ValueError('Un projet contient un mot de passe en clair ; aucun fichier remplacé.')
         if any(getattr(source_uri,n)() != getattr(target_uri,n)()
                for n in ('schema','table','geometryColumn','keyColumn','wkbType','srid')):
             raise ValueError('Conflit de table, géométrie ou filtre SQL pour '+layer.findtext('layername'))
-        if source_uri.sql() != target_uri.sql() and not (
-                source_uri.schema() == target_uri.schema() == 'gemapi'
-                and source_uri.table() == target_uri.table() == 'cours_eau'
-                and {source_uri.sql(), target_uri.sql()} == HYDRO_FILTERS):
+        if source_uri.sql() != target_uri.sql():
             raise ValueError('Conflit de table, géométrie ou filtre SQL pour '+layer.findtext('layername'))
         key, value = source_uri.uri(False), old.findtext('datasource')
         if key in mapping and mapping[key] != value:
@@ -270,8 +260,6 @@ def compare(source, destination):
             for option, target_option in zip(options, target_options):
                 value = target_option.get('value', '')
                 uri = QgsDataSourceUri(value)
-                if uri.password():
-                    raise ValueError('Une référence de widget contient un mot de passe en clair.')
                 source_parent = next((p for p in field.iter() if option in p), None)
                 source_layer_option = source_parent.find("Option[@name='ReferencedLayerId']") if source_parent is not None else None
                 parent = next((p for p in target_field.iter() if target_option in p), None)
@@ -279,16 +267,16 @@ def compare(source, destination):
                 if source_layer_option is None or layer_option is None or source_layer_option.get('value') != layer_option.get('value'):
                     raise ValueError('Identifiant de référence de widget différent pour '+layer.findtext('layername'))
                 referenced = target_layers.get(layer_option.get('value')) if layer_option is not None else None
-                if referenced is None or referenced.findtext('provider') != 'postgres':
+                if referenced is None or referenced.findtext('provider') != 'spatialite':
                     raise ValueError('Référence de widget non appariée dans '+layer.findtext('layername'))
                 referenced_uri = QgsDataSourceUri(referenced.findtext('datasource'))
                 if any(getattr(uri, key)() != getattr(referenced_uri, key)()
                        for key in ('schema', 'table', 'geometryColumn', 'keyColumn')):
                     raise ValueError('Source de widget incompatible avec sa couche dans '+layer.findtext('layername'))
-                # Rafraîchir l'authentification depuis la couche destination.
+                # Rafraîchir le chemin de base depuis la couche destination.
                 # Son filtre cartographique peut différer intentionnellement
                 # de celui du widget, notamment pour les libellés hydrographiques.
-                if uri.connectionInfo(False) != referenced_uri.connectionInfo(False):
+                if uri.database() != referenced_uri.database():
                     referenced_uri.setSql(uri.sql())
                     value = referenced_uri.uri(False)
                 option.set('value', value)
@@ -303,8 +291,6 @@ def compare(source, destination):
             if not value.startswith(('dbname=', 'service=')):
                 continue
             uri = QgsDataSourceUri(value)
-            if uri.password():
-                raise ValueError('Une copie de connexion contient un mot de passe en clair.')
             # Les URI mises en cache peuvent être périmées après un changement
             # de source QGIS. L'identifiant stable de la couche fait foi.
             identifier = None
@@ -318,7 +304,7 @@ def compare(source, destination):
                 parent = parents.get(element)
                 layer_option = parent.find("Option[@name='ReferencedLayerId']") if parent is not None else None
                 identifier = layer_option.get('value') if layer_option is not None else None
-            if identifier in target_layers and target_layers[identifier].findtext('provider') == 'postgres':
+            if identifier in target_layers and target_layers[identifier].findtext('provider') == 'spatialite':
                 element.set(key,target_layers[identifier].findtext('datasource'))
                 copies += 1
             elif uri.uri(False) in mapping:
@@ -345,10 +331,10 @@ def compare(source, destination):
     pending = canonical(root) != canonical(target) or source_resources != target_resources
     report = {'source': str(source['path']), 'destination': str(destination['path']),
         'source_sha256': source['hash'], 'destination_sha256': destination['hash'],
-        'couches_postgresql': sum(l.findtext('provider')=='postgres' for l in source_layers.values()),
+        'couches_spatialite': sum(l.findtext('provider')=='spatialite' for l in source_layers.values()),
         'relations': len(relation_ids(root)),
         'modifications_a_reporter': configuration_changes(root,target),
-        'environnement_preserve': ['sources et authentification', 'emprises projet et couches',
+        'environnement_preserve': ['sources locales', 'emprises projet et couches',
             'SCR', 'emprises des cartes de mise en page', 'signets, annotations et métadonnées locales'],
         'emprises_projet': {name: {'vue': node.find('mapcanvas/extent') is not None and
             {n.tag:n.text for n in node.find('mapcanvas/extent')},
@@ -371,110 +357,114 @@ def compare(source, destination):
     return SyncPlan(source,destination,root,buffer.getvalue(),report,pending)
 
 
-def installed_project(service):
-    """Décliner le projet du schéma gemapi avec le service libpq du poste SIG."""
-    from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
-                           QgsCoordinateTransformContext, QgsRectangle, QgsProviderRegistry)
-    from qgis.PyQt.QtXml import QDomDocument
-    sys.path.insert(0, str(ROOT / "plugin"))
-    from gemapi_app.session_data import installed_srid
-
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", service):
-        raise ValueError("Nom du service libpq invalide.")
-    app = QgsApplication.instance()
-    if app is None:
-        QgsApplication.setPrefixPath(os.environ.get("QGIS_PREFIX_PATH", "/usr"), True)
-        app = QgsApplication([], False)
-        app.initQgis()
-    provider = QgsProviderRegistry.instance().providerMetadata("postgres")
-    connection = provider.createConnection(f"service='{service}'", {})
-    srid = installed_srid(connection)
-    template = archive(REFERENCE)
+def convert_montagny(path):
+    """Transposer le projet de référence en conservant ses identifiants QGIS."""
+    template = archive(path)
     root = template["root"]
-    target = QgsCoordinateReferenceSystem.fromEpsgId(srid)
-    source = QgsCoordinateReferenceSystem(root.findtext("projectCrs/spatialrefsys/authid"))
-    transform = QgsCoordinateTransform(source, target, QgsCoordinateTransformContext())
-    document = QDomDocument()
-    element = document.createElement("crs")
-    document.appendChild(element)
-    target.writeXml(element, document)
-    definition = ET.fromstring(document.toString()).find("spatialrefsys")
+    root.find("./transaction").set("mode", "AutomaticGroups")
+    types = {"MultiPoint": "points", "MultiLineString": "lignes", "MultiPolygon": "polygones"}
+    children = {"mobilier", "cheminements", "vegetation"}
+    views = {"ah_sections_carte", "digues_carte", "prestations_fiches",
+             "prestations__ah", "prestations__sites_terrestres"}
 
-    def project_extent(node, keys, attributes=True, converter=transform):
-        if node is None:
-            return
-        values = [float(node.get(k) if attributes else node.findtext(k)) for k in keys]
-        if values[0] > values[2] or values[1] > values[3]:
-            return  # rectangle vide QGIS
-        rect = converter.transformBoundingBox(QgsRectangle(*values))
-        for k, val in zip(keys, (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum())):
-            if attributes:
-                node.set(k, repr(val))
-            else:
-                node.find(k).text = repr(val)
-
-    def datasource(value):
-        if not value.startswith(("dbname=", "service=")):
-            return value
-        uri = QgsDataSourceUri(value)
-        if uri.schema() != "gemapi":
-            raise ValueError("Source PostgreSQL inattendue dans le projet de référence.")
-        uri.setConnection(service, uri.database(), "", "", uri.sslMode())
-        if uri.geometryColumn():
-            uri.setSrid(str(srid))
-        return uri.uri(False)
-
-    keys = ("xmin", "ymin", "xmax", "ymax")
-    if target != source:
-        project_extent(root.find("mapcanvas/extent"), keys, False)
-        project_extent(root.find("ProjectViewSettings/DefaultViewExtent"), keys)
-        for item in map_items(root).values():
-            project_extent(item.find("Extent"), keys)
-        for layer in layers(root).values():
-            if layer.findtext("srs/spatialrefsys/authid") == source.authid():
-                project_extent(layer.find("extent"), keys, False)
-        for extent in root.iter("spatial"):
-            if extent.get("crs") == source.authid():
-                project_extent(extent, ("minx", "miny", "maxx", "maxy"))
-                extent.set("crs", target.authid())
-        for parent in root.iter():
-            old = parent.find("spatialrefsys")
-            if old is not None and old.findtext("authid") == source.authid():
-                parent.remove(old)
-                parent.append(deepcopy(definition))
-    # Le modèle de démonstration possède une métadonnée de couche héritée
-    # distincte du type réel (digues_carte). La destination est la même que
-    # celle des autres couches métier, quelle que soit son ancienne étiquette.
-    for layer in layers(root).values():
-        if layer.findtext("provider") != "postgres" or not QgsDataSourceUri(layer.findtext("datasource")).geometryColumn():
-            continue
-        metadata = layer.find("resourceMetadata")
-        if metadata is None:
-            continue
-        crs = metadata.find("crs")
-        if crs is not None:
-            crs.clear()
-            crs.append(deepcopy(definition))
-        for extent in metadata.findall("extent/spatial"):
-            previous = extent.get("crs")
-            if previous and previous != target.authid():
-                old_crs = QgsCoordinateReferenceSystem(previous)
-                old_transform = QgsCoordinateTransform(old_crs, target, QgsCoordinateTransformContext())
-                project_extent(extent, ("minx", "miny", "maxx", "maxy"), converter=old_transform)
-                extent.set("crs", target.authid())
+    def convert_uri(value):
+        source = QgsDataSourceUri(value)
+        if source.schema() != "gemapi":
+            raise ValueError(f"Source historique inattendue : {source.table()}")
+        table = source.table()
+        geom, subset = source.geometryColumn(), source.sql()
+        name = table
+        if table == "prestations_carte" or (table in children and geom):
+            from qgis.core import QgsWkbTypes
+            kind = QgsWkbTypes.displayString(source.wkbType())
+            name = f"qgis_{table}_{types[kind]}"
+        elif table in views:
+            name = "qgis_" + table
+        destination = QgsDataSourceUri()
+        destination.setDatabase("./montagny.sqlite")
+        destination.setDataSource("", name, geom, subset, "qgis_fid" if name != table else "")
+        for pragma in ("foreign_keys=ON", "recursive_triggers=ON",
+                       "ignore_check_constraints=OFF", "busy_timeout=1000"):
+            destination.setParam("pragma", pragma)
+        return destination.uri(False)
 
     for node in root.iter():
-        for key, value in node.attrib.items():
+        for key, value in list(node.attrib.items()):
             if value.startswith(("service=", "dbname=")):
-                node.set(key, datasource(value))
-        if node.tag == "datasource" and node.text:
-            node.text = datasource(node.text)
+                node.set(key, convert_uri(value))
+            elif value == "postgres":
+                node.set(key, "spatialite")
+        if node.tag == "datasource" and node.text and node.text.startswith(("service=", "dbname=")):
+            node.text = convert_uri(node.text)
+        if node.tag == "provider" and node.text == "postgres":
+            node.text = "spatialite"
+
+    for layer in layers(root).values():
+        if layer.findtext("provider") != "spatialite":
+            continue
+        table = QgsDataSourceUri(layer.findtext("datasource")).table()
+        if table.startswith("qgis_"):
+            layer.set("readOnly", "1")
+            columns = layer.find("attributetableconfig/columns")
+            if columns is not None:
+                ET.SubElement(columns, "column", name="qgis_fid", type="field", hidden="1", width="-1")
+        elif layer.get("readOnly") == "0":
+            # QGIS must use a real UUID in related forms before sending INSERT.
+            defaults = layer.find("defaults")
+            if defaults is None:
+                defaults = ET.SubElement(layer, "defaults")
+            identifier = defaults.find("default[@field='id']")
+            if identifier is None:
+                identifier = ET.SubElement(defaults, "default", field="id", applyOnUpdate="0")
+            if not identifier.get("expression"):
+                identifier.set("expression", "lower(replace(replace(uuid(),'{',''),'}',''))")
+            editable = layer.find("editable")
+            if editable is None:
+                editable = ET.SubElement(layer, "editable")
+            for name in ("id", "cree_le", "modifie_par", "date_modification", "version"):
+                flag = editable.find(f"field[@name='{name}']")
+                if flag is None:
+                    flag = ET.SubElement(editable, "field", name=name)
+                flag.set("editable", "0")
+
+        for widget in layer.findall("./fieldConfiguration/field/editWidget"):
+            if widget.get("type") == "ExternalResource":
+                relative = widget.find("./config/Option/Option[@name='RelativeStorage']")
+                if relative is not None:
+                    relative.set("value", "1")
+            if widget.get("type") == "CheckBox":
+                config = widget.find("./config/Option")
+                if config is not None:
+                    config.set("type", "Map")
+                    for name, value in (("CheckedState", "1"), ("UncheckedState", "0")):
+                        option = config.find(f"Option[@name='{name}']")
+                        if option is None:
+                            option = ET.SubElement(config, "Option", name=name)
+                        option.set("type", "int")
+                        option.set("value", value)
+
+        decimal = "surface_ha" if table == "ah_stockage" else "quantite" if table.startswith(
+            ("qgis_prestations_carte_", "qgis_prestations_fiches")) else None
+        if decimal is not None:
+            expressions = layer.find("expressionfields")
+            if expressions is None:
+                expressions = ET.SubElement(layer, "expressionfields")
+            numeric_field = decimal + "_numerique"
+            ET.SubElement(expressions, "field", name=numeric_field, expression=f'to_real("{decimal}")',
+                          type="6", typeName="double", subType="0", length="0", precision="0",
+                          comment="Champ de calcul et de tri numérique")
+            columns = layer.find("attributetableconfig/columns")
+            if columns is not None:
+                ET.SubElement(columns, "column", name=numeric_field, type="field", hidden="0", width="-1")
+
+    xml = template["xml"].split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
+    if re.search(rb"postgres|libpq|service=|gemapi_demo|authcfg=", xml, re.IGNORECASE):
+        raise ValueError("Référence au fournisseur historique après conversion.")
     buffer = BytesIO()
     with ZipFile(buffer, "w") as output:
+        output.comment = template["comment"]
         for entry, data in template["members"]:
-            if entry.filename == template["name"]:
-                data = template["xml"].split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
-            output.writestr(entry, data)
+            output.writestr(entry, xml if entry.filename == template["name"] else data)
     return buffer.getvalue()
 
 
@@ -489,31 +479,27 @@ def main():
     mode.add_argument('--verifier', action='store_true', help='Contrôler la synchronisation sans écrire.')
     parser.add_argument('--sauvegardes', type=Path, default=ROOT/'audits/synchronisation_qgis')
     parser.add_argument('--rapport', type=Path, help='Écrire explicitement le bilan JSON, sans secrets.')
-    parser.add_argument('--service', help="Détecter le CRS du schéma gemapi via ce service libpq.")
+    mode.add_argument('--convertir-montagny', type=Path, metavar='QGZ_SOURCE',
+                      help='Transposer une référence Montagny de SQLITE-02 vers SpatiaLite.')
     args = parser.parse_args()
-    if args.service and not args.generer:
-        parser.error("--service accompagne --generer")
     try:
-        if args.generer:
+        if args.generer or args.convertir_montagny:
             if args.source != REFERENCE or args.rapport:
                 parser.error('La génération utilise le projet de référence versionné.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
-            with tempfile.TemporaryDirectory() as folder:
-                template = Path(folder) / REFERENCE.name
-                shutil.copyfile(REFERENCE, template)
-                payload = installed_project(args.service) if args.service else compare(REFERENCE, template).payload
-                # Publication atomique d'un nouveau fichier dans le même répertoire.
-                with tempfile.NamedTemporaryFile(dir=args.destination.parent, delete=False) as output:
-                    staged = Path(output.name)
-                    try:
-                        output.write(payload)
-                        output.flush()
-                        os.fsync(output.fileno())
-                        output.close()
-                        os.link(staged, args.destination)
-                    finally:
-                        staged.unlink(missing_ok=True)
+            payload = (convert_montagny(args.convertir_montagny) if args.convertir_montagny
+                       else REFERENCE.read_bytes())
+            with tempfile.NamedTemporaryFile(dir=args.destination.parent, delete=False) as output:
+                staged = Path(output.name)
+                try:
+                    output.write(payload)
+                    output.flush()
+                    os.fsync(output.fileno())
+                    output.close()
+                    os.link(staged, args.destination)
+                finally:
+                    staged.unlink(missing_ok=True)
             return
         plan = compare(args.source, args.destination)
         if args.rapport and (args.rapport.suffix.lower() != '.json' or args.rapport.resolve()

@@ -1,14 +1,18 @@
 # GEMAPI-QGIS
 
-Ce dépôt fournit le plugin QGIS **GEMAPI-App 0.8.8**, le modèle patrimonial **v0.8.0** et le projet de démonstration de Montagny. QGIS Desktop 3.44 ou ultérieur se connecte directement à PostgreSQL 16+ avec PostGIS 3.3+.
+Ce dépôt fournit le plugin QGIS **GEMAPI-App 0.8.9**, le modèle patrimonial **v0.8.0** et le projet fictif de Montagny. Le plugin utilise QGIS Desktop 3.44, SQLite et SpatiaLite.
 
-1. Reconstruire la base de démonstration sur une base dédiée vide, puis attribuer les droits au compte PostgreSQL individuel. [Données et import](demo/README.md) · [Installation et rôles](model/README.md)
-2. Configurer le service libpq personnel `gemapi_demo` et ouvrir `demo/prestations_demo.qgz`. Garder le dossier `photos/` à côté du projet.
-3. Depuis la racine du clone, construire le ZIP avec `python3 plugin/tools/build_plugin.py`. Dans le gestionnaire d’extensions QGIS, installer `plugin/dist/gemapi-app-0.8.8.zip`. [Plugin et génération de projet](plugin/README.md)
+1. Construire le ZIP avec `python3 plugin/tools/build_plugin.py`, puis installer `plugin/dist/gemapi-app-0.8.9.zip` dans le gestionnaire d’extensions QGIS. [Installation et utilisation](plugin/README.md)
+2. Ouvrir `demo/prestations_demo.qgz`. Garder `montagny.sqlite` et le dossier `photos/` à côté du QGZ lors d’un déplacement. [Jeu de démonstration](demo/README.md)
+3. Déclarer l’auteur des modifications dans **Extensions → GEMAPI-App → Auteur local…**. Les prestations continuent à désigner leur technicien métier dans un champ distinct.
 
-Le modèle canonique réunit le [SQL](model/schema.sql), le [diagramme](model/schema.mmd) et le [dictionnaire](model/schema_v0.8.0.pdf). L’installateur applique aussi le complément géographique des deux contours de démonstration.
+Pour reconstruire la base de démonstration, utiliser le Python de QGIS avec le module chargeable SpatiaLite 5 et une destination neuve.
 
-La branche SpatiaLite fournit aussi Montagny en fichier autonome. Dans QGIS, ouvrir `demo/montagny.sqlite` comme base SpatiaLite et garder `demo/photos/` à côté. Depuis la racine du clone, le Python de QGIS peut reconstruire la base avec `python -m model.spatialite.generer audits/montagny.sqlite --demo`. Le projet QGZ et le plugin 0.8.8 utilisent encore PostgreSQL. [Base de démonstration](demo/montagny.sqlite) · [Dictionnaire SpatiaLite](model/spatialite/dictionnaire.md) · [Qualification et contrat d’écriture](audits/GEMAPI-QGIS-SQLITE-02.md)
+```sh
+python -m model.spatialite.generer audits/montagny.sqlite --demo
+```
+
+[Schéma SpatiaLite](model/spatialite/schema.sql) · [Dictionnaire](model/spatialite/dictionnaire.md) · [Recette et contrat d’écriture SQLite-02](audits/GEMAPI-QGIS-SQLITE-02.md) · [Portage du plugin et du QGZ](audits/GEMAPI-QGIS-SQLITE-03.md)
 
 Le lot réel `cabbalr/` et ses outils sont propres à ce dépôt. Son projet et ses exports ciblent le schéma historique `milieux`. La recette courante porte sur le projet fictif `demo/`. [Inventaire et qualification GEMAPI-QGIS-SYNC-01](audits/GEMAPI-QGIS-SYNC-01.md)
 

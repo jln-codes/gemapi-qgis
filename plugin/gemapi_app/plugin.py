@@ -6,16 +6,17 @@ from uuid import UUID
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction, QDockWidget, QSizePolicy, QTextBrowser, QToolBar
-from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
+from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
+from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, Qgis
 
 from .creation import CreationDialog
 from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
 from .perf import profiled
 from .session_data import SessionData
-from .session_data import _connection_info
+from .session_data import AUTHOR_SETTING, _connection_info, business_table, local_author, source_path
 from .permissions import prestation_permissions
+from .native_edit import NativeEditing
 
 
 _active_plugin = None
@@ -24,13 +25,13 @@ _active_plugin = None
 def resolve_map_prestation(project, layer_id, prestation_id):
     """Accept only a business UUID from this project's prestation view."""
     layer = project.mapLayer(str(layer_id))
-    if layer is None or not layer.isValid() or layer.providerType() != "postgres":
+    if layer is None or not layer.isValid() or layer.providerType() != "spatialite":
         raise ValueError("La couche de prestation n'est plus disponible.")
     uri = QgsDataSourceUri(layer.source())
-    if uri.schema() != "gemapi" or uri.table() != "prestations_carte":
-        raise ValueError("Cette action est réservée à gemapi.prestations_carte.")
-    if uri.connectionInfo(False) != _connection_info(project):
-        raise ValueError("La couche utilise une autre connexion PostgreSQL.")
+    if business_table(uri) != "prestations_carte":
+        raise ValueError("Cette action est réservée à prestations_carte.")
+    if source_path(uri, project) != _connection_info(project):
+        raise ValueError("La couche utilise une autre connexion SpatiaLite.")
     return str(UUID(str(prestation_id)))
 
 
@@ -45,7 +46,7 @@ def dispatch_map_edit(iface, layer_id, prestation_id):
     except Exception as error:
         if hasattr(iface, "messageBar"):
             message = (str(error) if isinstance(error, ValueError) else
-                       "Impossible d'ouvrir la prestation. Vérifiez la connexion PostgreSQL.")
+                       "Impossible d'ouvrir la prestation. Vérifiez la connexion SpatiaLite.")
             iface.messageBar().pushMessage("GEMAPI-App", message,
                                            level=Qgis.Warning, duration=12)
         return None
@@ -63,6 +64,7 @@ class SigMilieuxUX(QObject):
         self.menu_action = None
         self.report_action = None
         self.digue_action = None
+        self.author_action = None
         self.help_dock = None
         self.home = None
         self._home_positioner = None
@@ -76,6 +78,7 @@ class SigMilieuxUX(QObject):
         self._switching_windows = False
         self._last_functional = None
         self.session = SessionData()
+        self.native_editing = None
 
     @profiled("plugin.init_gui")
     def initGui(self):
@@ -83,6 +86,10 @@ class SigMilieuxUX(QObject):
         if self.action is not None:
             return
         _active_plugin = self
+        self.native_editing = NativeEditing(
+            lambda message: self.iface.messageBar().pushMessage("GEMAPI-App", message, level=Qgis.Critical),
+            self.session.invalidate_native, self.session.project)
+
         metadata = Path(__file__).with_name("metadata.txt").read_text(encoding="utf-8")
         version = next((line.partition("=")[2].strip() for line in metadata.splitlines()
                         if line.startswith("version=")), "inconnue")
@@ -94,6 +101,9 @@ class SigMilieuxUX(QObject):
         self.action.setToolTip("GEMAPI-App")
         self.action.setCheckable(True)
         self.action.triggered.connect(self._toggle_interface)
+        self.author_action = QAction("Auteur local…", self.iface.mainWindow())
+        self.author_action.triggered.connect(self.set_author)
+        self.iface.addPluginToMenu("GEMAPI-App", self.author_action)
         self.menu_action = QAction("GEMAPI-App", self.iface.mainWindow())
         self.menu_action.triggered.connect(self.show_dialog)
         self.iface.addPluginToMenu("GEMAPI-App", self.menu_action)
@@ -152,6 +162,8 @@ class SigMilieuxUX(QObject):
             self.help_dock = None
         if self.report_action:
             self.iface.removePluginMenu("GEMAPI-App", self.report_action)
+        if self.author_action:
+            self.iface.removePluginMenu("GEMAPI-App", self.author_action)
         if self.digue_action:
             self.iface.removePluginMenu("GEMAPI-App", self.digue_action)
         if self.menu_action:
@@ -167,7 +179,17 @@ class SigMilieuxUX(QObject):
                 self.toolbar.deleteLater()
             self.toolbar = None
         if self.session is not None:
+            if self.native_editing is not None:
+                self.native_editing.close()
+                self.native_editing = None
             self.session.close()
+
+    def set_author(self, *_):
+        author, accepted = QInputDialog.getText(
+            self.iface.mainWindow(), "Auteur local", "Nom inscrit sur les prochaines modifications",
+            text=local_author())
+        if accepted:
+            QgsSettings().setValue(AUTHOR_SETTING, author.strip())
 
     def create_digue(self, *_):
         from .digues import create
@@ -319,7 +341,7 @@ class SigMilieuxUX(QObject):
 
     def open_creation_draft(self, values, associations):
         if not prestation_permissions(self.session.connection())["insert"]:
-            raise ValueError("Droit INSERT absent sur gemapi.prestations.")
+            raise ValueError("Le fichier de la base locale est en lecture seule.")
         if self.creation is not None and self.creation._save_completed:
             if self.creation._saved_scope_generation != self.session.scope_generation:
                 self._dispose_creation()
@@ -393,10 +415,10 @@ class SigMilieuxUX(QObject):
     def show_creation(self, *_):
         try:
             if not prestation_permissions(self.session.connection())["insert"]:
-                raise ValueError("Droit INSERT absent sur gemapi.prestations.")
+                raise ValueError("Le fichier de la base locale est en lecture seule.")
         except Exception as error:
             if hasattr(self.iface, "messageBar"):
-                message = str(error) if isinstance(error, ValueError) else "Connexion PostgreSQL indisponible."
+                message = str(error) if isinstance(error, ValueError) else "Connexion SpatiaLite indisponible."
                 self.iface.messageBar().pushMessage("GEMAPI-App", message, level=Qgis.Warning, duration=12)
             return
         origin = "manager" if self.manage is not None and self.manage.isVisible() else "home"
@@ -427,7 +449,7 @@ class SigMilieuxUX(QObject):
         except Exception as error:
             self.manage.statusLabel.setText(
                 str(error) if isinstance(error, ValueError) else
-                "Impossible d'ouvrir la prestation. Vérifiez la connexion PostgreSQL.")
+                "Impossible d'ouvrir la prestation. Vérifiez la connexion SpatiaLite.")
             return None
 
     @profiled("plugin.open_prestation")
@@ -436,7 +458,7 @@ class SigMilieuxUX(QObject):
         connection = self.session.connection()
         rights = prestation_permissions(connection)
         if not rights["select"]:
-            raise ValueError("Droit SELECT absent sur gemapi.prestations.")
+            raise ValueError("La base locale est illisible.")
         if origin == "map" and not rights["update"]:
             raise ValueError("Modification non autorisée. Utilisez le formulaire QGIS pour consulter la prestation.")
         mode = "edit" if rights["update"] else "view"
@@ -461,7 +483,7 @@ class SigMilieuxUX(QObject):
         if self.creation is not None:
             if self.creation.current_prestation_id == uid:
                 if self.creation.mode == "edit" and not rights["update"]:
-                    raise ValueError("Droit UPDATE absent ; rouvrez la fiche en consultation.")
+                    raise ValueError("Le fichier est en lecture seule. Rouvrez la fiche en consultation.")
                 self._show_functional(self.creation)
                 return self.creation
             raise ValueError("Fermez la fiche de prestation ouverte avant d'en modifier une autre.")
@@ -475,7 +497,7 @@ class SigMilieuxUX(QObject):
                 f"Ouverture de la prestation :\n{traceback.format_exc()}",
                 "GEMAPI-App", Qgis.Critical)
             dialog.deleteLater()
-            message = "Impossible de charger cette prestation ou ses rattachements. Vérifiez les droits PostgreSQL."
+            message = "Impossible de charger cette prestation ou ses rattachements. Vérifiez l’accès à la base locale."
             if origin == "manager" and self.manage is not None:
                 self.manage.statusLabel.setText(message)
             raise ValueError(message)

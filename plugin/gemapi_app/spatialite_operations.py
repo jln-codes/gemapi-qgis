@@ -1,8 +1,13 @@
 """Commandes d'écriture du modèle, sur une connexion réservée à l'opération."""
 from uuid import uuid4
 
-from .connexion import transaction
-from .regles import REFS
+from .spatialite import transaction
+
+REFS = {"digues_reperes": ("riviere_id", "geom_riviere_signature"),
+        "ah_sections": ("cours_eau_id", "geom_cours_eau_signature")}
+
+
+_UNCHANGED = object()
 
 
 class Conflit(ValueError):
@@ -33,12 +38,14 @@ def insert(db, table, values):
 
 
 def section_enregistrer(db, ah_id, cours_eau_id, debut, fin, signature, *, identifiant=None,
-                        revision=0, commentaire=None):
+                        revision=0, commentaire=_UNCHANGED):
     if not signature:
         raise Conflit("Signature de prévisualisation requise")
     with transaction(db):
         values = reference(db, "ah_sections", dict(ah_id=ah_id, cours_eau_id=cours_eau_id,
-                           debut_fraction=debut, fin_fraction=fin, commentaire=commentaire), signature)
+                           debut_fraction=debut, fin_fraction=fin), signature)
+        if commentaire is not _UNCHANGED:
+            values["commentaire"] = commentaire
         if identifiant is None and revision == 0:
             identifiant = str(uuid4())
             insert(db, "ah_sections", dict(id=identifiant, **values))
@@ -92,8 +99,24 @@ def digue_supprimer(db, digue, repere, revision, modification):
         db.execute("DELETE FROM digues WHERE id=?", (digue,))
 
 
-def sections_candidates(db, ah_id):
-    return db.execute("""WITH RECURSIVE intersections AS MATERIALIZED (
+def preview_reference(db, course, start, end):
+    return db.execute("""SELECT AsWKT(ST_Line_Substring(ligne,?,?),17),signature
+                        FROM _axes WHERE id=? AND admissible""",
+                      (start,end,course)).fetchone()
+
+
+def section_supprimer(db, identifier, revision):
+    with transaction(db):
+        cursor = db.execute("DELETE FROM ah_sections WHERE id=? AND revision_validation=?",
+                            (identifier, revision))
+        if cursor.rowcount != 1:
+            raise Conflit("La section a changé. Actualisez avant de la supprimer.")
+
+
+def sections_candidates(db, ah_id, *, display=False):
+    geom = "ST_Line_Substring(ligne,min(a,b),max(a,b))"
+    projection = f"ST_Length({geom}),signature,AsWKT({geom},17)" if display else f"{geom},signature"
+    return db.execute(f"""WITH RECURSIVE intersections AS MATERIALIZED (
         SELECT a.id,a.ligne,a.signature,ST_LineMerge(ST_UnaryUnion(
             ST_CollectionExtract(ST_Intersection(s.geom,a.ligne),2))) AS morceaux
         FROM _axes a JOIN ah_stockage s ON ST_Intersects(s.geom,a.geom)=1
@@ -106,6 +129,6 @@ def sections_candidates(db, ah_id):
                   ST_Line_Locate_Point(ligne,ST_EndPoint(partie)) AS b
         FROM (SELECT *,ST_GeometryN(morceaux,n) AS partie FROM parties)
     )
-    SELECT id,min(a,b),max(a,b),ST_Line_Substring(ligne,min(a,b),max(a,b)),signature
+    SELECT id,min(a,b),max(a,b),{projection}
     FROM fractions WHERE a<>b AND ST_Equals(ST_Line_Substring(ligne,min(a,b),max(a,b)),partie)=1
     ORDER BY 1,2,3""",(ah_id,)).fetchall()

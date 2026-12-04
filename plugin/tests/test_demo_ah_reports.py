@@ -1,44 +1,42 @@
 """Rapports du patrimoine fictif de démonstration sur une base neuve du cluster de test."""
+from contextlib import closing
 import os
 from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 
-import psycopg2
-
-from local_postgis import LocalPostgres
-from test_postgres_integration import ROOT, command, install_demo
 from gemapi_app.report_data import build_report_query, prepare_rows
+from gemapi_app.spatialite import connect, transaction
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class DemoAhReports(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.cluster = LocalPostgres()
-        cls.addClassCleanup(cls.cluster.close)
-        install_demo(cls.cluster, dedicated_postgis=True)
-        host = cls.cluster.host
-        cls.db = psycopg2.connect(host=host, port=5432, dbname="demo_qualification", user="postgres",
-                                  options="-csearch_path=pg_catalog,extensions,gemapi")
-        cls.addClassCleanup(cls.db.close)
-
-    def tearDown(self):
-        self.db.rollback()
+    def setUp(self):
+        folder = TemporaryDirectory(dir=ROOT / "audits")
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "montagny.sqlite"
+        shutil.copyfile(ROOT / "demo/montagny.sqlite", path)
+        self.db = connect(path, "Recette PDF")
+        self.addCleanup(self.db.close)
 
     def indirect(self, cursor):
         # La géométrie de ce témoin croise une section dans la transaction du test.
         uid = "d6dd30f8-d2d8-54bd-bc8d-6fd0f239139a"
-        cursor.execute("""SELECT p.cours_eau_id::text, s.ah_id::text, s.id::text
+        cursor.execute("""SELECT p.cours_eau_id, s.ah_id, s.id
                            FROM prestations p JOIN ah_sections s USING(cours_eau_id)
-                           WHERE p.id=%s AND p.ah_stockage_id IS NULL AND p.ah_ouvrage_id IS NULL""", (uid,))
+                           WHERE p.id=? AND p.ah_stockage_id IS NULL AND p.ah_ouvrage_id IS NULL""", (uid,))
         river, parent, section = cursor.fetchone()
-        cursor.execute("""UPDATE prestations p SET geom=ST_Translate(p.geom,
-            ST_X(anchor)-ST_X(ST_PointOnSurface(p.geom)), ST_Y(anchor)-ST_Y(ST_PointOnSurface(p.geom)))
-            FROM (SELECT ST_LineInterpolatePoint(ST_LineMerge(geom_reference),0.5) anchor
-                  FROM ah_sections WHERE id=%s) s WHERE p.id=%s""", (section, uid))
+        cursor.execute("""UPDATE prestations AS p SET geom=ST_Translate(p.geom,
+            ST_X(anchor)-ST_X(ST_PointOnSurface(p.geom)), ST_Y(anchor)-ST_Y(ST_PointOnSurface(p.geom)),0)
+            FROM (SELECT ST_Line_Interpolate_Point(ST_LineMerge(geom_reference),0.5) anchor
+                  FROM ah_sections WHERE id=?) s WHERE p.id=?""", (section, uid))
         return uid, river, parent
 
     def test_memberships_and_snapshot(self):
-        with self.db.cursor() as q:
+        with transaction(self.db), closing(self.db.cursor()) as q:
             q.execute(build_report_query({}, include_geometry=True))
             records = prepare_rows(q.fetchall())
             self.assertEqual(len(records), len({r["id"] for r in records}))
@@ -46,7 +44,7 @@ class DemoAhReports(unittest.TestCase):
             q.execute("SELECT id,nom FROM ah ORDER BY nom")
             for uid, name in q.fetchall():
                 with self.subTest(name=name):
-                    q.execute("SELECT prestation_id::text FROM prestations__ah WHERE ah_id=%s", (uid,))
+                    q.execute("SELECT prestation_id FROM prestations__ah WHERE ah_id=?", (uid,))
                     expected = {r[0] for r in q.fetchall()}
                     q.execute(build_report_query({"ah":[str(uid)]}, include_geometry=True))
                     self.assertEqual({str(r["id"]) for r in prepare_rows(q.fetchall())}, expected)
@@ -58,15 +56,15 @@ class DemoAhReports(unittest.TestCase):
                 self.assertEqual((float(row["quantite"]), row["unite"]), (96, "m²"))
                 self.assertEqual(location(row)[0][0], row["own_wkt"])
             for family in ("ah_stockage", "ah_ouvrage"):
-                q.execute("SELECT id::text FROM " + family + " WHERE ah_id=%s", (parent,))
+                q.execute("SELECT id FROM " + family + " WHERE ah_id=?", (parent,))
                 children = [r[0] for r in q.fetchall()]
                 self.assertTrue(children)
                 q.execute(build_report_query({family: children}, include_geometry=True))
                 self.assertNotIn(uid, {str(r["id"]) for r in prepare_rows(q.fetchall())})
             q.execute("SELECT id,cours_eau_id,geom_cours_eau_signature FROM ah_sections ORDER BY id LIMIT 1")
             section, river, signature = q.fetchone()
-            q.execute("UPDATE cours_eau SET geom=ST_Translate(geom,1,0) WHERE id=%s", (river,))
-            q.execute("SELECT etat_reference,geom_cours_eau_signature FROM ah_sections_carte WHERE id=%s", (section,))
+            q.execute("UPDATE cours_eau SET geom=ST_Translate(geom,1,0,0) WHERE id=?", (river,))
+            q.execute("SELECT etat_reference,geom_cours_eau_signature FROM ah_sections_carte WHERE id=?", (section,))
             self.assertEqual(q.fetchone(), ("REFERENTIEL_MODIFIE",signature))
 
     @unittest.skipUnless(os.getenv("DEMO_AH_PDFS") == "1", "Génération PDF explicite")
@@ -78,7 +76,7 @@ class DemoAhReports(unittest.TestCase):
         app = QgsApplication.instance() or QgsApplication([], False)
         app.initQgis()
         QgsProject.instance().setFileName(str(ROOT / "demo/prestations_demo.qgz"))
-        with self.db.cursor() as q, TemporaryDirectory() as folder:
+        with transaction(self.db), closing(self.db.cursor()) as q, TemporaryDirectory(dir=ROOT / "audits") as folder:
             q.execute(build_report_query({}, include_geometry=True))
             records = prepare_rows(q.fetchall())
             self.assertEqual(len(records), 100)
@@ -91,7 +89,7 @@ class DemoAhReports(unittest.TestCase):
             (row,) = [r for r in prepare_rows(q.fetchall()) if str(r["id"]) == uid]
             detail = Path(folder) / "prestation-indirecte.pdf"
             export_detailed_report([row], str(detail), export_dpi=90, _shared_basemap=layer)
-            contents = command("pdftotext", "-layout", str(detail), "-").stdout
+            contents = subprocess.check_output(["pdftotext", "-layout", str(detail), "-"], text=True)
             self.assertIn("reconnaissance indirecte", contents)
             self.assertNotRegex(contents, r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
             self.assertEqual(len([p for p in contents.split("\f") if p.strip()]), 1)

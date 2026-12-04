@@ -25,7 +25,8 @@ ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_app", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
 ALLOWED_IMPORTS.update(('digues', 'permissions', 'prestation_focus', 'assistant', 'assistant_dialog', 'voice', 're', 'difflib', 'array', 'io', 'wave'))
-ALLOWED_IMPORTS.add('copy')
+REQUIRED_FILES.update(("spatialite.py", "spatialite_operations.py", "native_edit.py"))
+ALLOWED_IMPORTS.update(("copy", "getpass", "native_edit", "sqlite3", "spatialite", "spatialite_operations"))
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 
 
@@ -132,7 +133,10 @@ def main() -> None:
     output = write_archive(version, destination / "gemapi-app.zip" if destination else None)
     validate_archive(output)
     if destination:
-        shutil.copyfile(PROJECT_DIR.parent / "demo/prestations_demo.qgz", destination / "prestations_demo.qgz")
+        demo = PROJECT_DIR.parent / "demo"
+        for name in ("prestations_demo.qgz", "montagny.sqlite"):
+            shutil.copyfile(demo / name, destination / name)
+        shutil.copytree(demo / "photos", destination / "photos", dirs_exist_ok=True)
     print(f"Plugin QGIS valide : {PLUGIN_DIR.name} {version}")
     print(f"Archive créée : {output}")
 

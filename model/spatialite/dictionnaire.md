@@ -641,7 +641,7 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `nom` | TEXT | oui | — | TEXT |
-| `geom` | BLOB | oui | — | Geometry XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
@@ -1121,3 +1121,7 @@ Valeurs distribuées
 ### `prestations__sites_terrestres`
 
 `id`, `prestation_id`, `site_terrestre_id`.
+
+## Projections QGIS
+
+Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La table vide `_qgis_types` fournit les types géométriques aux vues par dimension. Les UUID restent les clés métier et les champs des relations.

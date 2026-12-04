@@ -1,11 +1,10 @@
 """Installer les règles répétées à partir des clés et colonnes du DDL SpatiaLite."""
 
-MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
-            "type_geometrie_postgis", "possede_geometrie", "origine_mesures")
+from plugin.gemapi_app.spatialite import MEASURES
+from plugin.gemapi_app.spatialite_operations import REFS
+
 PARENTS = {"ah_stockage": "geom", "ah_ouvrage": "geom", "mobilier": "geometry",
            "cheminements": "geometry", "vegetation": "geometry"}
-REFS = {"digues_reperes": ("riviere_id", "geom_riviere_signature"),
-        "ah_sections": ("cours_eau_id", "geom_cours_eau_signature")}
 
 
 def reject(condition, message):

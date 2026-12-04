@@ -1,11 +1,11 @@
-"""Pure Python checks for creation validation and one-statement SQL."""
+"""Validation métier des prestations avant écriture."""
 
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.record import build_insert, validate  # noqa: E402
+from gemapi_app.record import LINKS, validate  # noqa: E402
 
 
 PRESTATAIRE = "11111111-1111-1111-1111-111111111111"
@@ -25,9 +25,7 @@ class RecordTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "géométrie propre"):
             validate(REQUIRED, links)
         values = {**REQUIRED, "position": "Berge", "rive": "Gauche"}
-        query = build_insert(values, links, "POINT(0 0)")
-        self.assertIn("ah_section_id", query)
-        self.assertEqual(query.count(OBJECT), 1)
+        self.assertEqual(validate(values, links, "POINT(0 0)")[1], links)
         for other in ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "sites_terrestres", "vegetation"):
             with self.subTest(other=other), self.assertRaises(ValueError):
                 validate(values, links + [(other, OBJECT)], "POINT(0 0)")
@@ -47,24 +45,20 @@ class RecordTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "obligatoires"):
             validate(values, [("ah_stockage", OBJECT)], "POINT(0 0)")
 
-    def test_single_statement_and_escaped_text(self):
+    def test_decimal_and_deduplication(self):
         values = {**REQUIRED, "intitule": "L'étang", "quantite": "12,5"}
-        sql = build_insert(values, [("ah_stockage", OBJECT), ("ah_stockage", OBJECT)],
-                           "POINT(0 0)")
-        self.assertEqual(sql.count("INSERT INTO"), 1)
-        self.assertEqual(sql.count("22222222-2222-2222-2222-222222222222"), 1)
-        self.assertIn("L''étang", sql)
-        self.assertIn("E'12.5'::numeric", sql)
-        self.assertNotIn(";", sql)
-        self.assertTrue(sql.startswith("WITH "))
+        validated, links = validate(values, [("ah_stockage", OBJECT), ("ah_stockage", OBJECT)])
+        self.assertEqual(validated["quantite"], "12.5")
+        self.assertEqual(validated["intitule"], "L'étang")
+        self.assertEqual(links, [("ah_stockage", OBJECT)])
 
     def test_rejects_unknown_category_and_nul(self):
         values = dict(REQUIRED)
         with self.assertRaises(ValueError):
-            build_insert(values, [("inconnue", OBJECT)], "POINT(0 0)")
+            validate(values, [("inconnue", OBJECT)], "POINT(0 0)")
         values["description"] = "abc\x00def"
         with self.assertRaises(ValueError):
-            build_insert(values, [("ah_stockage", OBJECT)], "POINT(0 0)")
+            validate(values, [("ah_stockage", OBJECT)], "POINT(0 0)")
 
     def test_attachment_mappings(self):
         values = dict(REQUIRED)
@@ -80,22 +74,18 @@ class RecordTests(unittest.TestCase):
             ("troncons", "troncon_id"),
             ("ah_sections", "ah_section_id"),
         ):
-            sql = build_insert(values, [(category, OBJECT)],
-                               None if category == "vegetation" else "POINT(0 0)")
-            self.assertIn(foreign_key, sql)
-            self.assertEqual(sql.count("INSERT INTO"), 1)
+            self.assertEqual(LINKS[category], ("prestations", foreign_key))
 
     def test_category_and_position_rules(self):
         with self.assertRaisesRegex(ValueError, "Une seule catégorie"):
-            build_insert(REQUIRED, [("cours_eau", OBJECT), ("ah_stockage", OBJECT)], "POINT(0 0)")
+            validate(REQUIRED, [("cours_eau", OBJECT), ("ah_stockage", OBJECT)], "POINT(0 0)")
         with self.assertRaisesRegex(ValueError, "nécessite un cours d'eau"):
-            build_insert({**REQUIRED, "position": "Berge"},
+            validate({**REQUIRED, "position": "Berge"},
                          [("ah_stockage", OBJECT)], "POINT(0 0)")
         with self.assertRaisesRegex(ValueError, "Position inconnue"):
-            build_insert({**REQUIRED, "position": "Amont"}, [], "POINT(0 0)")
-        sql = build_insert({**REQUIRED, "position": "Crête"},
-                           [("cours_eau", OBJECT)], "POINT(0 0)")
-        self.assertIn("E'Crête'", sql)
+            validate({**REQUIRED, "position": "Amont"}, [], "POINT(0 0)")
+        values, _ = validate({**REQUIRED, "position": "Crête"}, [("cours_eau", OBJECT)], "POINT(0 0)")
+        self.assertEqual(values["position"], "Crête")
 
     def test_single_patrimony_including_zones(self):
         second = "66666666-6666-6666-6666-666666666666"
@@ -105,23 +95,21 @@ class RecordTests(unittest.TestCase):
                          None if family == "vegetation" else "POINT(0 0)")
 
     def test_vegetation_supports_reference_or_own_geometry(self):
-        self.assertIn("NULL", build_insert(REQUIRED, [("vegetation", OBJECT)]))
+        self.assertEqual(validate(REQUIRED, [("vegetation", OBJECT)])[1], [("vegetation", OBJECT)])
         for geometry in ("POINT(0 0)", "LINESTRING(0 0,1 1)",
                          "POLYGON((0 0,1 0,1 1,0 0))", "MULTIPOINT((0 0),(1 1))"):
             with self.subTest(geometry=geometry):
-                build_insert(REQUIRED, [("vegetation", OBJECT)], geometry)
+                validate(REQUIRED, [("vegetation", OBJECT)], geometry)
 
     def test_rattachement_obligatoire_et_geometrie(self):
         values = dict(REQUIRED)
         point = "Point (700000 6600000)"
         with self.assertRaisesRegex(ValueError, "rattachement patrimonial"):
-            build_insert(values, [], point)
-        mixed = build_insert(values, [("ah_stockage", OBJECT)], point, srid=3950)
-        self.assertIn("SRID=3950;Point (700000 6600000)", mixed)
-        self.assertEqual(mixed.count("INSERT INTO"), 1)
-        self.assertIn("NULL", build_insert(values, [("ah_stockage", OBJECT)]))
+            validate(values, [], point)
+        self.assertEqual(validate(values, [("ah_stockage", OBJECT)], point)[1], [("ah_stockage", OBJECT)])
+        self.assertEqual(validate(values, [("ah_stockage", OBJECT)])[1], [("ah_stockage", OBJECT)])
         with self.assertRaisesRegex(ValueError, "géométrie propre"):
-            build_insert(values, [("cours_eau", OBJECT)])
+            validate(values, [("cours_eau", OBJECT)])
 
 
 if __name__ == "__main__":

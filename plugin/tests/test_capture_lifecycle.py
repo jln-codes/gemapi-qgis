@@ -13,7 +13,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).par
 from gemapi_app.digitize import GeometryCapture
 from gemapi_app.creation import CreationDialog
 from gemapi_app.plugin import SigMilieuxUX
-from test_qgis_runtime import Interface
+from test_assistant_integration import Interface
 
 
 def mouse(x=0, y=0, button=Qt.LeftButton):
@@ -40,7 +40,9 @@ class CaptureLifecycle(unittest.TestCase):
         self.iface = Interface()
         self.canvas = self.iface.mapCanvas()
         self.canvas.setDestinationCrs(QgsCoordinateReferenceSystem('EPSG:3950'))
-        self.previous = self.canvas.mapTool()
+        self.iface.window.show()
+        self.previous = QgsMapToolPan(self.canvas)
+        self.canvas.setMapTool(self.previous)
         self.results = []
 
     def tearDown(self):

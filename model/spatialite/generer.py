@@ -7,8 +7,8 @@ import re
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from .connexion import APPLICATION_ID, VERSION, begin_context, connect, transaction
-from .operations import insert, reference
+from plugin.gemapi_app.spatialite import APPLICATION_ID, VERSION, begin_context, connect, transaction
+from plugin.gemapi_app.spatialite_operations import insert, reference
 from .regles import REFS, rules
 
 MODEL = Path(__file__).resolve().parent

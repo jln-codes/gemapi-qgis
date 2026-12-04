@@ -12,7 +12,7 @@ from zipfile import ZipFile
 import psycopg2
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT/"model"), str(ROOT/"plugin/tests")]
+sys.path[:0] = [str(ROOT/"model"), str(ROOT/"tests/model")]
 from install import install
 from local_postgis import LocalPostgres
 

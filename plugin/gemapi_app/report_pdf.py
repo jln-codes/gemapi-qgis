@@ -434,7 +434,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
                   include_maps=False, map_background="epure", progress=None,
                   export_dpi=100, export_mode="standard", map_jpeg_quality=75,
                   require_basemap=False):
-    """Export a multipage PDF; no PostgreSQL or QGIS project writes."""
+    """Export a multipage PDF; no SpatiaLite or QGIS project writes."""
     records = distinct_records(records)
     if not records:
         raise ValueError("Aucune prestation : aucun PDF n'est produit.")

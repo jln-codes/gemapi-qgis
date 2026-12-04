@@ -29,7 +29,7 @@ def sql_connection(path, provider):
     uri = QgsDataSourceUri()
     uri.setDatabase(str(path))
     address = uri.connectionInfo() if provider=="spatialite" else str(path)
-    return connect(QgsProviderRegistry.instance().providerMetadata(provider),address)
+    return connect(QgsProviderRegistry.instance().providerMetadata(provider).createConnection, address, {})
 
 
 def sql_attempt(conn, sql):

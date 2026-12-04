@@ -109,17 +109,9 @@ def report_context(records, filters):
     return "Périmètre : " + scope, organization
 
 
-def resolve_report_editor(connection, configured_login=None):
-    """Resolve the connection login against technicians, without using the record owner."""
-    login_rows = connection.executeSql("SELECT current_user::text")
-    current_role = str(login_rows[0][0]) if login_rows and login_rows[0] else ""
-    login = str(configured_login or current_role).strip()
-    if not login:
-        return "", None
-    rows = connection.executeSql(
-        "SELECT concat_ws(' ',prenom,nom) FROM gemapi.techniciens "
-        f"WHERE lower(login)=lower({literal(login)}) AND actif=true ORDER BY id LIMIT 1")
-    return login, (str(rows[0][0]).strip() if rows and rows[0][0] else None)
+def resolve_report_editor(connection):
+    """Le rédacteur du rapport est l’auteur local déclaré sur ce poste."""
+    return None, connection.actor
 
 
 def _relations_sql(include_indirect=False):
@@ -128,67 +120,67 @@ def _relations_sql(include_indirect=False):
     for key, (_, link_table, link_id, object_table) in PATRIMONY.items():
         if key == "ah_sections":
             parts.append(
-                "SELECT l.id AS prestation_id,'ah_sections'::text AS famille,o.id AS objet_id,"
+                "SELECT l.id AS prestation_id,'ah_sections' AS famille,o.id AS objet_id,"
                 f"{section_label_sql()} AS nom,o.geom_reference AS geom,true AS direct,"
-                "'ah'::text AS parent_kind,a.id AS parent_id,a.nom AS parent_nom,"
-                "ARRAY[o.id] AS section_ids FROM gemapi.prestations l "
-                "JOIN gemapi.ah_sections o ON o.id=l.ah_section_id "
-                "JOIN gemapi.cours_eau r ON r.id=o.cours_eau_id JOIN gemapi.ah a ON a.id=o.ah_id")
+                "'ah' AS parent_kind,a.id AS parent_id,a.nom AS parent_nom,"
+                "json_array(o.id) AS section_ids FROM prestations l "
+                "JOIN ah_sections o ON o.id=l.ah_section_id "
+                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id")
             # A second, non-direct metadata row represents the recorded section's
             # course. It does not create a second direct attachment or quantity.
             parts.append(
-                "SELECT l.id,'ah_sections'::text,o.id,"
-                f"{section_label_sql()},NULL::geometry,false,"
-                f"'cours_eau'::text,r.id,{label_sql('r')},ARRAY[o.id] "
-                "FROM gemapi.prestations l JOIN gemapi.ah_sections o ON o.id=l.ah_section_id "
-                "JOIN gemapi.cours_eau r ON r.id=o.cours_eau_id JOIN gemapi.ah a ON a.id=o.ah_id")
+                "SELECT l.id,'ah_sections',o.id,"
+                f"{section_label_sql()},NULL,false,"
+                f"'cours_eau',r.id,{label_sql('r')},json_array(o.id) "
+                "FROM prestations l JOIN ah_sections o ON o.id=l.ah_section_id "
+                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id")
             continue
         if key == "digues":
             parts.append(
-                "SELECT l.id AS prestation_id, 'digues'::text AS famille, d.id AS objet_id, "
+                "SELECT l.id AS prestation_id, 'digues' AS famille, d.id AS objet_id, "
                 "d.nom, dr.geom_reference AS geom, true AS direct, "
-                "'digues'::text AS parent_kind, d.id AS parent_id, "
-                "d.nom AS parent_nom, ARRAY[]::uuid[] AS section_ids FROM gemapi.prestations l "
-                "JOIN gemapi.digues d ON d.id=l.digue_id "
-                "JOIN gemapi.digues_reperes dr ON dr.digue_id=d.id"
+                "'digues' AS parent_kind, d.id AS parent_id, "
+                "d.nom AS parent_nom, '[]' AS section_ids FROM prestations l "
+                "JOIN digues d ON d.id=l.digue_id "
+                "JOIN digues_reperes dr ON dr.digue_id=d.id"
             )
             continue
         if key in ("ah_stockage", "ah_ouvrage"):
-            parent = "JOIN gemapi.ah parent ON parent.id=o.ah_id"
-            parent_cols = "'ah'::text AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
+            parent = "JOIN ah parent ON parent.id=o.ah_id"
+            parent_cols = "'ah' AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
         elif key in SITE_CHILDREN:
-            parent = "LEFT JOIN gemapi.sites_terrestres parent ON parent.id=o.site_terrestre_id"
-            parent_cols = "'site_terrestre'::text AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
+            parent = "LEFT JOIN sites_terrestres parent ON parent.id=o.site_terrestre_id"
+            parent_cols = "'site_terrestre' AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
         elif key == "sites_terrestres":
             parent = ""
-            parent_cols = "'site_terrestre'::text AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
+            parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
         elif key == "cours_eau":
             parent = ""
-            parent_cols = "'cours_eau'::text AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
+            parent_cols = "'cours_eau' AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
         else:
             parent = ""
-            parent_cols = "NULL::text AS parent_kind, NULL::uuid AS parent_id, NULL::text AS parent_nom"
+            parent_cols = "NULL AS parent_kind, NULL AS parent_id, NULL AS parent_nom"
         name = label_sql("o") if key == "cours_eau" else f"o.{TARGETS[key].name}"
         if key == "cours_eau":
-            parent_cols = f"'cours_eau'::text AS parent_kind, o.id AS parent_id, {name} AS parent_nom"
+            parent_cols = f"'cours_eau' AS parent_kind, o.id AS parent_id, {name} AS parent_nom"
         parts.append(
             f"SELECT l.id AS prestation_id, {literal(key)} AS famille, o.id AS objet_id, "
-            f"{name} AS nom, o.{TARGETS[key].geometry} AS geom, true AS direct, {parent_cols}, ARRAY[]::uuid[] AS section_ids FROM gemapi.{link_table} l "
-            f"JOIN gemapi.{object_table} o ON o.id = l.{link_id} {parent}"
+            f"{name} AS nom, o.{TARGETS[key].geometry} AS geom, true AS direct, {parent_cols}, '[]' AS section_ids FROM {link_table} l "
+            f"JOIN {object_table} o ON o.id = l.{link_id} {parent}"
         )
     if include_indirect:
         parts.append(
-            "SELECT p.id AS prestation_id, 'cours_eau'::text AS famille, "
-            f"p.cours_eau_id AS objet_id, {label_sql('c')} AS nom, NULL::geometry AS geom, false AS direct, "
-            "'ah'::text AS parent_kind, a.id AS parent_id, a.nom AS parent_nom, "
-            "array_agg(DISTINCT s.id ORDER BY s.id) AS section_ids "
-            "FROM gemapi.prestations p "
-            "JOIN gemapi.ah_sections_carte s ON s.cours_eau_id=p.cours_eau_id "
-            "JOIN gemapi.ah a ON a.id=s.ah_id "
-            "JOIN gemapi.cours_eau c ON c.id=p.cours_eau_id "
+            "SELECT p.id AS prestation_id, 'cours_eau' AS famille, "
+            f"p.cours_eau_id AS objet_id, {label_sql('c')} AS nom, NULL AS geom, false AS direct, "
+            "'ah' AS parent_kind, a.id AS parent_id, a.nom AS parent_nom, "
+            "json_group_array(DISTINCT s.id ORDER BY s.id) AS section_ids "
+            "FROM prestations p "
+            "JOIN ah_sections_carte s ON s.cours_eau_id=p.cours_eau_id "
+            "JOIN ah a ON a.id=s.ah_id "
+            "JOIN cours_eau c ON c.id=p.cours_eau_id "
             "WHERE p.cours_eau_id IS NOT NULL AND s.etat_reference='CONFORME' "
             "AND s.cours_eau_qualifie IS TRUE "
-            "AND ST_Intersects(p.geom,s.geom_reference) "
+            "AND ST_Intersects(p.geom,s.geom_reference)=1 "
             "GROUP BY p.id,p.cours_eau_id,c.id,c.nom,a.id,a.nom"
         )
     return " UNION ALL ".join(parts)
@@ -196,54 +188,54 @@ def _relations_sql(include_indirect=False):
 
 def _object_names_sql():
     return (
-        "(SELECT string_agg(r.famille || ' : ' || "
+        "(SELECT group_concat(r.famille || ' : ' || "
         "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre') AND r.parent_id<>r.objet_id "
         "THEN COALESCE(r.parent_nom,'Sans nom') || ' — ' || COALESCE(r.nom,'Sans nom') "
         "ELSE COALESCE(r.nom,'Sans nom') END, "
         "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM ("
-        "SELECT DISTINCT ON (famille,objet_id) famille,objet_id,nom,parent_kind,parent_id,parent_nom FROM relations "
+        "SELECT DISTINCT famille,objet_id,nom,parent_kind,parent_id,parent_nom FROM relations "
         "WHERE prestation_id=p.id AND direct ORDER BY famille,objet_id,nom) r)"
     )
 
 
 def filter_option_queries(include_statuses=False, include_providers=False):
     queries = {
-        "years": "SELECT DISTINCT annee FROM (SELECT EXTRACT(YEAR FROM date_debut)::int AS annee "
-                 "FROM gemapi.prestations UNION ALL SELECT generate_series("
-                 "EXTRACT(YEAR FROM p.date_debut)::int,EXTRACT(YEAR FROM p.date_fin)::int) "
-                 "FROM gemapi.prestations p JOIN gemapi.statuts_prestations s "
-                 "ON s.id=p.statut_id WHERE p.date_fin>=p.date_debut AND s.code='TERMINE') a "
-                 "ORDER BY annee DESC",
-        "technicians": "SELECT id::text,concat_ws(' ',prenom,nom) FROM gemapi.techniciens ORDER BY nom,prenom",
-        "communes": "SELECT id::text,nom FROM gemapi.communes ORDER BY nom",
-        "types": "SELECT id::text,libelle FROM gemapi.types_prestations ORDER BY libelle,id",
-        "ah": "SELECT id::text,nom FROM gemapi.ah ORDER BY nom,id",
-        "site_terrestre": "SELECT id::text,nom FROM gemapi.sites_terrestres ORDER BY nom,id",
+        "years": "WITH RECURSIVE annees(annee,fin) AS ("
+                 "SELECT CAST(strftime('%Y',p.date_debut) AS INTEGER), "
+                 "CAST(strftime('%Y',CASE WHEN s.code='TERMINE' THEN p.date_fin ELSE p.date_debut END) AS INTEGER) "
+                 "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
+                 "UNION SELECT annee+1,fin FROM annees WHERE annee<fin) "
+                 "SELECT DISTINCT annee FROM annees ORDER BY annee DESC",
+        "technicians": "SELECT id,concat_ws(' ',prenom,nom) FROM techniciens ORDER BY nom,prenom",
+        "communes": "SELECT id,nom FROM communes ORDER BY nom",
+        "types": "SELECT id,libelle FROM types_prestations ORDER BY libelle,id",
+        "ah": "SELECT id,nom FROM ah ORDER BY nom,id",
+        "site_terrestre": "SELECT id,nom FROM sites_terrestres ORDER BY nom,id",
     }
     if include_providers:
-        queries["providers"] = "SELECT id::text,nom FROM gemapi.prestataires ORDER BY nom,id"
+        queries["providers"] = "SELECT id,nom FROM prestataires ORDER BY nom,id"
     if include_statuses:
         queries["statuses"] = (
-            "SELECT id::text,libelle FROM gemapi.statuts_prestations "
+            "SELECT id,libelle FROM statuts_prestations "
             "ORDER BY CASE code WHEN 'PLANIFIE' THEN 1 WHEN 'EN_COURS' THEN 2 "
             "WHEN 'TERMINE' THEN 3 WHEN 'ANNULE' THEN 4 END"
         )
     for key, (_, _, _, table) in PATRIMONY.items():
         if key in ("ah_stockage", "ah_ouvrage"):
-            queries[key] = (f"SELECT o.id::text,a.nom || ' — ' || COALESCE(o.nom,'Sans nom') "
-                            f"FROM gemapi.{table} o JOIN gemapi.ah a ON a.id=o.ah_id ORDER BY 2,1")
+            queries[key] = (f"SELECT o.id,a.nom || ' — ' || COALESCE(o.nom,'Sans nom') "
+                            f"FROM {table} o JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "ah_sections":
-            queries[key] = (f"SELECT o.id::text,{section_label_sql()} FROM gemapi.ah_sections o "
-                            "JOIN gemapi.cours_eau r ON r.id=o.cours_eau_id "
-                            "JOIN gemapi.ah a ON a.id=o.ah_id ORDER BY 2,1")
+            queries[key] = (f"SELECT o.id,{section_label_sql()} FROM ah_sections o "
+                            "JOIN cours_eau r ON r.id=o.cours_eau_id "
+                            "JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "cours_eau":
             queries[key] = labels_query_sql()
         elif key in SITE_CHILDREN:
-            queries[key] = (f"SELECT o.id::text,s.nom || ' — ' || o.{TARGETS[key].name} FROM gemapi.{table} o "
-                            "JOIN gemapi.sites_terrestres s ON s.id=o.site_terrestre_id ORDER BY 2,1")
+            queries[key] = (f"SELECT o.id,s.nom || ' — ' || o.{TARGETS[key].name} FROM {table} o "
+                            "JOIN sites_terrestres s ON s.id=o.site_terrestre_id ORDER BY 2,1")
         else:
-            queries[key] = (f"SELECT id::text,COALESCE({TARGETS[key].name},'Sans nom') "
-                            f"FROM gemapi.{table} ORDER BY 2,1")
+            queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans nom') "
+                            f"FROM {table} ORDER BY 2,1")
     return queries
 
 
@@ -257,23 +249,23 @@ def _selection_conditions(filters, management=False):
     if filters["years"]:
         years = ", ".join(map(str, filters["years"]))
         overlap = " OR ".join(
-            f"(p.date_debut<=make_date({year},12,31) AND "
-            f"p.date_fin>=make_date({year},1,1))" for year in filters["years"])
+            f"(p.date_debut<='{year}-12-31' AND "
+            f"p.date_fin>='{year}-01-01')" for year in filters["years"])
         conditions.append(f"(({completed} AND ({overlap})) OR "
-                          f"({incomplete} AND EXTRACT(YEAR FROM p.date_debut)::int IN ({years})))")
+                          f"({incomplete} AND CAST(strftime('%Y',p.date_debut) AS INTEGER) IN ({years})))")
     for key, column in (("technicians", "p.technicien_id"), ("statuses", "p.statut_id"),
                         ("providers", "p.prestataire_id"), ("types", "p.type_prestation_id")):
         if filters[key]:
-            ids = ", ".join(literal(value, "::uuid") for value in filters[key])
+            ids = ", ".join(literal(value) for value in filters[key])
             conditions.append(f"{column} IN ({ids})")
     if filters["communes"]:
-        ids = ", ".join(literal(value, "::uuid") for value in filters["communes"])
+        ids = ", ".join(literal(value) for value in filters["communes"])
         conditions.append(
-            "EXISTS (SELECT 1 FROM gemapi.communes selected_c WHERE selected_c.id IN ("
-            + ids + ") AND ST_Intersects(selected_c.geom," + _effective_geometry_sql() + "))")
+            "EXISTS (SELECT 1 FROM communes selected_c WHERE selected_c.id IN ("
+            + ids + ") AND ST_Intersects(selected_c.geom," + _effective_geometry_sql() + ")=1)")
     for key, parent_kind in (("ah", "ah"), ("site_terrestre", "site_terrestre")):
         if filters[key]:
-            ids = ", ".join(literal(value, "::uuid") for value in filters[key])
+            ids = ", ".join(literal(value) for value in filters[key])
             conditions.append(
                 "EXISTS (SELECT 1 FROM relations chosen_r WHERE chosen_r.prestation_id=p.id "
                 f"AND chosen_r.parent_kind={literal(parent_kind)} "
@@ -288,7 +280,7 @@ def _selection_conditions(filters, management=False):
         for key in ah_children:
             if not filters[key]:
                 continue
-            ids = ", ".join(literal(value, "::uuid") for value in filters[key])
+            ids = ", ".join(literal(value) for value in filters[key])
             alternatives.append(f"(chosen_r.famille={literal(key)} AND chosen_r.objet_id IN ({ids}))")
         conditions.append("EXISTS (SELECT 1 FROM relations chosen_r WHERE "
                           "chosen_r.prestation_id=p.id AND (" + " OR ".join(alternatives) + "))")
@@ -296,7 +288,7 @@ def _selection_conditions(filters, management=False):
         if selected_ah_children and key in ah_children:
             continue
         if filters[key]:
-            ids = ", ".join(literal(value, "::uuid") for value in filters[key])
+            ids = ", ".join(literal(value) for value in filters[key])
             if key == "cours_eau":
                 predicate = (f"(chosen_r.direct AND chosen_r.famille='cours_eau' AND chosen_r.objet_id IN ({ids})) "
                              f"OR (chosen_r.parent_kind='cours_eau' AND chosen_r.parent_id IN ({ids}))")
@@ -316,25 +308,25 @@ def build_management_query(filters, search_text=""):
         raise ValueError("Recherche trop longue (200 caractères maximum).")
     if search_text:
         haystack = ("concat_ws(' ',p.intitule,tp.libelle,pr.nom,s.libelle,"
-                    "t.prenom,t.nom,to_char(p.date_debut,'DD/MM/YYYY'))")
-        conditions.append(f"strpos(lower({haystack}),lower({literal(search_text)}))>0")
+                    "t.prenom,t.nom,strftime('%d/%m/%Y',p.date_debut))")
+        conditions.append(f"instr(casefold({haystack}),casefold({literal(search_text)}))>0")
     relations = ("WITH relations AS (" + _relations_sql() + ") "
                  if any(filters[key] for key in (*PATRIMONY, "ah", "site_terrestre")) else "")
     return (
-        relations + "SELECT id,titre,version FROM (SELECT DISTINCT ON (p.id) p.id::text AS id, "
-        "COALESCE(NULLIF(btrim(p.intitule),''),tp.libelle || ' — ' || "
-        "to_char(p.date_debut,'DD/MM/YYYY')) AS titre,p.date_debut,p.xmin::text AS version "
-        "FROM gemapi.prestations p "
-        "JOIN gemapi.statuts_prestations s ON s.id=p.statut_id "
-        "JOIN gemapi.types_prestations tp ON tp.id=p.type_prestation_id "
-        "JOIN gemapi.prestataires pr ON pr.id=p.prestataire_id "
-        "LEFT JOIN gemapi.techniciens t ON t.id=p.technicien_id "
+        relations + "SELECT p.id AS id, "
+        "COALESCE(NULLIF(trim(p.intitule),''),tp.libelle || ' — ' || "
+        "strftime('%d/%m/%Y',p.date_debut)) AS titre,p.date_modification AS version "
+        "FROM prestations p "
+        "JOIN statuts_prestations s ON s.id=p.statut_id "
+        "JOIN types_prestations tp ON tp.id=p.type_prestation_id "
+        "JOIN prestataires pr ON pr.id=p.prestataire_id "
+        "LEFT JOIN techniciens t ON t.id=p.technicien_id "
         + "WHERE " + (" AND ".join(conditions) if conditions else "true") +
-        " ORDER BY p.id) matched ORDER BY date_debut DESC,id")
+        " ORDER BY p.date_debut DESC,p.id")
 
 
 def _effective_geometry_sql():
-    return "(SELECT carto.geom FROM gemapi.prestations_carte carto WHERE carto.id=p.id)"
+    return "(SELECT carto.geom FROM prestations_carte carto WHERE carto.id=p.id)"
 
 
 def build_report_query(filters, include_geometry=False, count_only=False):
@@ -342,55 +334,55 @@ def build_report_query(filters, include_geometry=False, count_only=False):
     where = " AND ".join(_selection_conditions(filters)) or "true"
     relations = "WITH relations AS (" + _relations_sql(include_indirect=True) + ") "
     if count_only:
-        return (relations + "SELECT count(DISTINCT p.id) FROM gemapi.prestations p "
-                "JOIN gemapi.statuts_prestations s ON s.id=p.statut_id WHERE " + where)
+        return (relations + "SELECT count(DISTINCT p.id) FROM prestations p "
+                "JOIN statuts_prestations s ON s.id=p.statut_id WHERE " + where)
     # Keep every recognized parent in metadata, but scope AH groups to selected
     # parents. Selecting A must not produce an unrelated B group for shared work.
     ah_scope = ("x.parent_kind<>'ah' OR x.parent_id IN (" +
-                ", ".join(literal(value, "::uuid") for value in filters["ah"]) + ")"
+                ", ".join(literal(value) for value in filters["ah"]) + ")"
                 if filters["ah"] else "true")
-    child_target = "num_nonnulls(p.mobilier_id,p.cheminement_id,p.vegetation_id)>0"
-    own_wkt = "ST_AsText(ST_Transform(p.geom,2154))" if include_geometry else "NULL::text"
+    child_target = "COALESCE(p.mobilier_id,p.cheminement_id,p.vegetation_id) IS NOT NULL"
+    own_wkt = "AsWKT(p.geom,17)" if include_geometry else "NULL"
     reference_wkt = (
-        "(SELECT COALESCE(json_agg(json_build_object('famille',r.famille,"
-        "'objet_id',r.objet_id::text,'nom',r.nom,'direct',r.direct,"
-        "'wkt',ST_AsText(ST_Transform(r.geom,2154))) ORDER BY r.famille,r.objet_id)::text,'[]') "
-        "FROM (SELECT DISTINCT ON (famille,objet_id) famille,objet_id,nom,geom,direct "
+        "(SELECT COALESCE(json_group_array(json_object('famille',r.famille,"
+        "'objet_id',r.objet_id,'nom',r.nom,'direct',json(CASE WHEN r.direct THEN 'true' ELSE 'false' END),"
+        "'wkt',AsWKT(r.geom,17)) ORDER BY r.famille,r.objet_id),'[]') "
+        "FROM (SELECT DISTINCT famille,objet_id,nom,geom,direct "
         "FROM relations WHERE prestation_id=p.id AND direct ORDER BY famille,objet_id) r)"
-        if include_geometry else "'[]'::text")
+        if include_geometry else "'[]'")
     return (
-        relations + "SELECT p.id::text,p.intitule,p.date_debut::text,p.date_fin::text,"
+        relations + "SELECT p.id,p.intitule,p.date_debut,p.date_fin,"
         "COALESCE(tp.libelle,'Non renseigné'),"
         "COALESCE(NULLIF(concat_ws(' ',t.prenom,t.nom),''),'Non renseigné'),"
         "COALESCE(pr.nom,'Non renseigné'),s.libelle,COALESCE(p.description,''),"
-        "p.quantite::text,COALESCE(p.unite,''),"
+        "p.quantite,COALESCE(p.unite,''),"
         "CASE WHEN ST_Dimension(p.geom)=1 THEN p.longueur_m END,"
         "CASE WHEN ST_Dimension(p.geom)=2 THEN p.surface_m2 END,"
         f"CASE WHEN {child_target} AND p.geom IS NULL AND p.origine_mesures='Patrimoine de rattachement' THEN p.longueur_m END,"
         f"CASE WHEN {child_target} AND p.geom IS NULL AND p.origine_mesures='Patrimoine de rattachement' THEN p.surface_m2 END,"
         "(p.geom IS NOT NULL),"
         + _object_names_sql() + ","
-        "(SELECT string_agg(COALESCE(r.nom,'Objet') || ' : ' || "
-        "CASE WHEN ST_Dimension(r.geom)=1 THEN round(ST_Length(r.geom)::numeric,1)::text || ' m' "
-        "WHEN ST_Dimension(r.geom)=2 THEN round(ST_Area(r.geom)::numeric,1)::text || ' m²' END,"
+        "(SELECT group_concat(COALESCE(r.nom,'Objet') || ' : ' || "
+        "CASE WHEN ST_Dimension(r.geom)=1 THEN round(ST_Length(r.geom),1) || ' m' "
+        "WHEN ST_Dimension(r.geom)=2 THEN round(ST_Area(r.geom),1) || ' m²' END,"
         "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM relations r "
         f"WHERE r.prestation_id=p.id AND r.direct AND NOT ({child_target})), "
         "(SELECT count(*) FROM relations r WHERE r.prestation_id=p.id AND r.direct),"
-        "(SELECT string_agg(c.nom,'; ' ORDER BY c.nom) FROM gemapi.communes c "
-        "WHERE ST_Intersects(c.geom," + _effective_geometry_sql() + ")),"
-        "(SELECT COALESCE(json_agg(json_build_object('kind',x.parent_kind,'id',"
-        "x.parent_id::text,'nom',x.parent_nom,'direct',x.direct,"
-        f"'section_ids',x.section_ids,'in_scope',({ah_scope})) "
-        "ORDER BY x.parent_kind,x.parent_id,x.direct)::text,'[]') FROM "
+        "(SELECT group_concat(c.nom,'; ' ORDER BY c.nom) FROM communes c "
+        "WHERE ST_Intersects(c.geom," + _effective_geometry_sql() + ")=1),"
+        "(SELECT COALESCE(json_group_array(json_object('kind',x.parent_kind,'id',"
+        "x.parent_id,'nom',x.parent_nom,'direct',json(CASE WHEN x.direct THEN 'true' ELSE 'false' END),"
+        f"'section_ids',json(x.section_ids),'in_scope',json(CASE WHEN {ah_scope} THEN 'true' ELSE 'false' END)) "
+        "ORDER BY x.parent_kind,x.parent_id,x.direct),'[]') FROM "
         "(SELECT DISTINCT parent_kind,parent_id,parent_nom,direct,section_ids FROM relations "
         "WHERE prestation_id=p.id AND parent_id IS NOT NULL) x),"
         "p.photo_1,p.photo_1_commentaire,p.photo_2,p.photo_2_commentaire,"
         f"{own_wkt},{reference_wkt},p.position,p.rive,"
         "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END "
-        "FROM gemapi.prestations p JOIN gemapi.statuts_prestations s ON s.id=p.statut_id "
-        "LEFT JOIN gemapi.types_prestations tp ON tp.id=p.type_prestation_id "
-        "LEFT JOIN gemapi.techniciens t ON t.id=p.technicien_id "
-        "LEFT JOIN gemapi.prestataires pr ON pr.id=p.prestataire_id "
+        "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
+        "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
+        "LEFT JOIN techniciens t ON t.id=p.technicien_id "
+        "LEFT JOIN prestataires pr ON pr.id=p.prestataire_id "
         "WHERE " + where + " ORDER BY p.date_debut,p.intitule,p.id")
 
 
@@ -398,7 +390,7 @@ def prepare_rows(raw_rows):
     records = {}
     for row in raw_rows:
         if len(row) != len(ROW_FIELDS):
-            raise ValueError("Réponse PostgreSQL inattendue pour le rapport.")
+            raise ValueError("Réponse SpatiaLite inattendue pour le rapport.")
         values = (None if value is None or
                   (hasattr(value, "isNull") and value.isNull()) else
                   value.value() if hasattr(value, "value") else value for value in row)

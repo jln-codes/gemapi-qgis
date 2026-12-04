@@ -24,7 +24,7 @@ from .report_data import (
 from .perf import ENABLED, measure, profiled
 from .filter_picker import FilterPicker
 from .pdf_runtime import select_python, worker_environment
-from .session_data import connection_from_project, connection_login
+from .session_data import connection_from_project
 from .window_geometry import initialize_window
 
 
@@ -249,14 +249,8 @@ class ReportDialog(QDialog):
         try:
             self.connection = self._connection()
             def preflight():
-                available = self.connection.executeSql(
-                    "SELECT count(*) FROM information_schema.columns "
-                    "WHERE table_schema='gemapi' AND table_name='prestations' "
-                    "AND column_name='statut_id'")
-                if int(available[0][0]) != 1:
-                    raise ValueError("La colonne statut_id est absente du schéma courant.")
                 pending = self.connection.executeSql(
-                    "SELECT count(*) FROM gemapi.prestations WHERE statut_id IS NULL "
+                    "SELECT count(*) FROM prestations WHERE statut_id IS NULL "
                     "OR type_prestation_id IS NULL OR prestataire_id IS NULL "
                     "OR date_debut IS NULL OR date_fin IS NULL OR date_fin < date_debut")
                 if int(pending[0][0]):
@@ -276,7 +270,7 @@ class ReportDialog(QDialog):
             self.other_statuses = ()
             self._loaded_scope = (self.session.scope_generation
                                   if self.session is not None else None)
-            self.statusLabel.setText("Filtres chargés depuis PostgreSQL. Lecture seule.")
+            self.statusLabel.setText("Filtres chargés depuis SpatiaLite. Lecture seule.")
         except ValueError as error:
             self.connection = None
             self.statusLabel.setText(str(error))
@@ -284,7 +278,7 @@ class ReportDialog(QDialog):
             QgsMessageLog.logMessage(f"Chargement des filtres du rapport :\n{traceback.format_exc()}", "GEMAPI-App", Qgis.Critical)
             self.connection = None
             self.statusLabel.setText(
-                "Impossible de lire les référentiels PostgreSQL avec la connexion QGIS actuelle.")
+                "Impossible de lire les référentiels SpatiaLite avec la connexion QGIS actuelle.")
 
     def _invalidate(self, *_):
         self.match_count = None
@@ -356,7 +350,7 @@ class ReportDialog(QDialog):
             return
         except Exception:
             QgsMessageLog.logMessage(f"Comptage du rapport :\n{traceback.format_exc()}", "GEMAPI-App", Qgis.Critical)
-            self.statusLabel.setText("Le comptage PostgreSQL a échoué ; vérifiez les droits SELECT.")
+            self.statusLabel.setText("Le comptage SpatiaLite a échoué ; vérifiez l’accès en lecture au fichier.")
             self.summaryLabel.setText("Effectif indisponible.")
             return
         self.match_count = count
@@ -421,7 +415,7 @@ class ReportDialog(QDialog):
             if self.session is not None:
                 self.connection = self.session.connection()
                 if self._loaded_scope != self.session.scope_generation:
-                    raise ValueError("La connexion PostgreSQL a changé ; rouvrez le rapport.")
+                    raise ValueError("La connexion SpatiaLite a changé ; rouvrez le rapport.")
             with measure("report.sql.fetch"):
                 query = build_report_query(self._filters, include_geometry=self._include_maps)
                 raw_rows = self.connection.executeSql(query)
@@ -433,15 +427,13 @@ class ReportDialog(QDialog):
             self.summaryLabel.setText(
                 f"{len(records)} prestation(s) distincte(s) correspondent à la sélection.")
             warnings = report_warnings(records, self._filters, self.other_statuses)
-            self._editor_login, self._editor_name = resolve_report_editor(
-                self.connection, connection_login(
-                    self.session.project if self.session is not None else QgsProject.instance()))
+            self._editor_login, self._editor_name = resolve_report_editor(self.connection)
             self._start_worker(records, warnings)
         except ValueError as error:
             self._finish_failure(str(error))
         except Exception:
             QgsMessageLog.logMessage(f"Lecture des prestations du rapport :\n{traceback.format_exc()}", "GEMAPI-App", Qgis.Critical)
-            self._finish_failure("La lecture PostgreSQL du rapport a échoué ; vérifiez les droits SELECT.")
+            self._finish_failure("La lecture SpatiaLite du rapport a échoué ; vérifiez l’accès en lecture au fichier.")
 
     def _python_executable(self):
         return select_python(QgsApplication.prefixPath())

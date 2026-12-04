@@ -15,9 +15,9 @@ from gemapi_app.report_data import filter_option_queries, build_report_query
 class WatercourseLabels(unittest.TestCase):
     def test_sql_exposes_business_name_without_replacement(self):
         self.assertEqual(label_sql('c'), 'c.nom')
-        self.assertEqual(labels_query_sql(), 'SELECT c.id::text,c.nom FROM gemapi.cours_eau c ORDER BY 2,1')
+        self.assertEqual(labels_query_sql(), 'SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1')
         self.assertEqual(filter_option_queries()['cours_eau'], labels_query_sql())
-        self.assertIn('cours_eau_reference_admissible', labels_query_sql(qualifications=True))
+        self.assertIn('admissible FROM _axes', labels_query_sql(qualifications=True))
         self.assertNotIn('generate_series(0,', build_report_query({}))
         self.assertEqual(location_label('La Lawe', ['ZEC Gosnay1']), 'La Lawe (ZEC Gosnay1)')
         self.assertEqual(QGIS_LABEL, '"nom"')
@@ -32,11 +32,11 @@ class WatercourseLabels(unittest.TestCase):
             self.assertEqual(len({uid for uid,_ in rows}),count)
 
     def test_projects_keep_relations_and_plain_name_expression(self):
-        for base, layers, relations in (('demo',33,71), ('cabbalr',25,66)):
+        for base, provider, layers, relations in (('demo','spatialite',33,71), ('cabbalr','postgres',25,66)):
             with ZipFile(ROOT/base/f'prestations_{base}.qgz') as z:
                 root=E.fromstring(next(z.read(n) for n in z.namelist() if n.endswith('.qgs')))
             self.assertEqual(len(root.findall('./relations/relation')),relations)
-            self.assertEqual(len(root.findall("./projectlayers/maplayer[provider='postgres']")),layers)
+            self.assertEqual(len(root.findall(f"./projectlayers/maplayer[provider='{provider}']")),layers)
             expression_fields=[field for field in root.findall('.//expressionfields/field')
                                if field.get('name')=='libelle_cours_eau']
             self.assertTrue(expression_fields)

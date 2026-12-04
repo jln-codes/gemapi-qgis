@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from qgis.core import QgsDataSourceUri
 from projet_qgis import REFERENCE, archive, canonical, compare, digest
-from test_postgres_integration import command
+from subprocess import run
 
 
 class ProjetDemo(unittest.TestCase):
@@ -16,21 +16,21 @@ class ProjetDemo(unittest.TestCase):
             first, second = (Path(tmp) / name for name in ("premier.qgz", "second.qgz"))
             script = Path(__file__).resolve().parents[1] / "tools/projet_qgis.py"
             for path in (first, second):
-                command(sys.executable, str(script), "--generer", str(path))
+                run([sys.executable, str(script), "--generer", str(path)], check=True)
             self.assertEqual(first.read_bytes(), second.read_bytes())
-            self.assertNotEqual(command(sys.executable, str(script), "--generer", str(first), check=False).returncode, 0)
+            self.assertNotEqual(run([sys.executable, str(script), "--generer", str(first)], check=False).returncode, 0)
             reference, built = archive(REFERENCE), archive(first)
             self.assertEqual(canonical(reference["root"]), canonical(built["root"]))
             self.assertEqual({e.filename: b for e,b in reference["members"] if e.filename.endswith(".db")},
                              {e.filename: b for e,b in built["members"] if e.filename.endswith(".db")})
             layers = built["root"].findall("./projectlayers/maplayer")
-            self.assertEqual(sum(l.findtext("provider")=="postgres" for l in layers), 33)
+            self.assertEqual(sum(l.findtext("provider")=="spatialite" for l in layers), 33)
             for element in built["root"].iter():
                 for value in (*element.attrib.values(),element.text or ""):
                     if value.startswith(("dbname=", "service=")):
                         uri = QgsDataSourceUri(value)
-                        self.assertEqual((uri.service(),uri.schema()), ("gemapi_demo","gemapi"))
-                        self.assertFalse(any((uri.password(),uri.username(),uri.host(),uri.database(),uri.authConfigId())))
+                        self.assertEqual(uri.database(), "./montagny.sqlite")
+                        self.assertFalse(any((uri.password(),uri.username(),uri.host(),uri.service(),uri.authConfigId())))
             # Exercer l'application d'une différence graphique et sa sauvegarde.
             from zipfile import ZipFile
             original = archive(second)

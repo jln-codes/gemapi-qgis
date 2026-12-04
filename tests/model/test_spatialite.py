@@ -12,9 +12,9 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from model.spatialite.connexion import connect, transaction
+from plugin.gemapi_app.spatialite import connect, transaction
 from model.spatialite.generer import export_sql
-from model.spatialite.operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
+from plugin.gemapi_app.spatialite_operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
 
 DEMO = ROOT/"demo/montagny.sqlite"
 
