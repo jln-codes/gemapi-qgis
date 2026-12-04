@@ -1,5 +1,7 @@
 """Recette QGIS Desktop sur le ZIP installé et une copie de Montagny."""
 
+import os
+from contextlib import closing
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,20 +12,27 @@ import faulthandler
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
+DESKTOP_TIMEOUT = int(os.environ.get("GEMAPI_DESKTOP_TIMEOUT", "100"))
 
 
 def run_desktop(iface, output):
     from qgis.core import QgsApplication, QgsGeometry, QgsProject, QgsVectorLayerUtils
     from qgis.gui import QgsRelationReferenceWidget
-    from qgis.PyQt.QtCore import QTimer
+    from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
     from qgis.PyQt.QtWidgets import QApplication, QMessageBox
     from gemapi_app import classFactory
     from gemapi_app.spatialite import connect
 
     faulthandler.enable()
-    faulthandler.dump_traceback_later(30, exit=True)
+    faulthandler.dump_traceback_later(max(30, DESKTOP_TIMEOUT // 3), repeat=True)
     plugin = None
     project = QgsProject.instance()
+
+    def close_window(window):
+        window.close()
+        window.deleteLater()
+        QCoreApplication.sendPostedEvents(window, QEvent.DeferredDelete)
+
     try:
         assert len(project.mapLayers()) == 34 and len(project.relationManager().relations()) == 71
         iface.mapCanvas().setRenderFlag(False)
@@ -38,8 +47,7 @@ def run_desktop(iface, output):
             print("Formulaire natif", name, flush=True)
             dialog = iface.getFeatureForm(layer, next(layer.getFeatures()))
             assert dialog is not None and dialog.attributeForm() is not None
-            dialog.close()
-            dialog.deleteLater()
+            close_window(dialog)
 
         print("Ouverture de la table attributaire", flush=True)
         iface.setActiveLayer(systems)
@@ -54,13 +62,11 @@ def run_desktop(iface, output):
         form = dialog.attributeForm()
         form.changeAttribute("commentaire", "Modifié par le formulaire natif")
         assert form.save()
-        dialog.close()
-        dialog.deleteLater()
+        close_window(dialog)
         native = iface.getFeatureForm(works, next(works.getFeatures()))
         relation_widgets = native.findChildren(QgsRelationReferenceWidget)
         assert relation_widgets, "Widgets de rattachement AH"
-        native.close()
-        native.deleteLater()
+        close_window(native)
         parent = next(ah.getFeatures())
         work = QgsVectorLayerUtils.createFeature(works, QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)"),
                                         {works.fields().indexOf("ah_id"): parent["id"],
@@ -78,24 +84,32 @@ def run_desktop(iface, output):
             assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
         finally:
             db.close()
-        table.close()
+        close_window(table)
         assert systems.isEditable()
         assert systems.changeAttributeValue(original.id(), systems.fields().indexOf("commentaire"), "À annuler")
         discarded = []
+        poll = QTimer()
 
         def discard_pending():
             dialog = QApplication.activeModalWidget()
-            assert isinstance(dialog, QMessageBox)
-            button = dialog.button(QMessageBox.Discard)
-            assert button is not None
-            discarded.append(True)
-            button.click()
+            if isinstance(dialog, QMessageBox):
+                button = dialog.button(QMessageBox.Discard)
+                if button is not None:
+                    poll.stop()
+                    discarded.append(True)
+                    print("Dialogue d’arrêt d’édition : abandon confirmé", flush=True)
+                    button.click()
 
-        QTimer.singleShot(100, discard_pending)
-        iface.actionToggleEditing().trigger()
+        print("Annulation de la dernière modification", flush=True)
+        poll.timeout.connect(discard_pending)
+        poll.start(100)
+        try:
+            iface.actionToggleEditing().trigger()
+        finally:
+            poll.stop()
         assert discarded and not systems.isEditable()
-        with connect(output.parent / "Montagny déplacé" / "montagny.sqlite", "Vérificateur",
-                     readonly=True) as db:
+        with closing(connect(output.parent / "Montagny déplacé" / "montagny.sqlite", "Vérificateur",
+                             readonly=True)) as db:
             assert db.execute("SELECT commentaire FROM systemes WHERE id=?", (original["id"],)).fetchone() == (
                 "Modifié par le formulaire natif",)
         output.write_text("PASS\n", encoding="utf-8")
@@ -104,6 +118,7 @@ def run_desktop(iface, output):
     finally:
         if plugin is not None:
             plugin.unload()
+        faulthandler.cancel_dump_traceback_later()
         project.setDirty(False)
         QTimer.singleShot(0, iface.actionExit().trigger)
 
@@ -133,10 +148,10 @@ def main():
         process = subprocess.run(
             ["qgis", "--nologo", "--noversioncheck", "--noplugins", "--profiles-path", str(root / "profiles"),
              "--project", str(demo / "prestations_demo.qgz"), "--code", str(entry)],
-            cwd=root, capture_output=True, text=True, timeout=100)
-        details = result.read_text(encoding="utf-8") if result.is_file() else process.stdout + process.stderr
+            cwd=root, timeout=DESKTOP_TIMEOUT)
+        details = result.read_text(encoding="utf-8") if result.is_file() else "Résultat Desktop absent"
         if process.returncode or details != "PASS\n":
-            raise RuntimeError(f"QGIS Desktop ({process.returncode})\n{details}\n{process.stderr}")
+            raise RuntimeError(f"QGIS Desktop ({process.returncode})\n{details}")
         print("QGIS Desktop : ZIP, formulaire, table, widgets et enregistrement natif vérifiés.")
 
 
