@@ -12,7 +12,7 @@ Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Pyth
 python -m model.generer audits/montagny.sqlite --demo
 ```
 
-Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont six supports qualifiés, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
+Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
 
 Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpkg/`. Pour contrôler les exports distribués avec Python et les bindings GDAL installés, exécuter les trois commandes ci-dessous. L’option omise, chaque outil réécrit uniquement les exports qu’il produit.
 
@@ -26,15 +26,13 @@ Les trois exports territoriaux sont distincts. La commune conserve son code INSE
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
-Le [rapport des corrections DEMO-HYDRO-03](recette/hydro-03/corrections.html) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](recette/hydro-03/extension.html) décrit un scénario à cinq objets par famille soumis à validation. Le [rapport DEMO-HYDRO-02](recette/rapport.html) décrit l’implantation antérieure à ces retouches. Le projet de revue peut être reconstruit avec `python3 demo/data/generer_vue_implantations.py` dans un environnement PyQGIS.
+Le [rapport des corrections DEMO-HYDRO-03](recette/hydro-03/corrections.html) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](recette/hydro-03/extension.html) décrit le scénario dispersé retenu pour DEMO-HYDRO-04. Le [rapport DEMO-HYDRO-02](recette/rapport.html) décrit l’implantation antérieure à ces retouches. Le projet de revue peut être reconstruit avec `python3 demo/data/generer_vue_implantations.py` dans un environnement PyQGIS.
 
 Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
 
 ```sh
-git show f6ffbf4:demo/montagny.sqlite > audits/temoin-f6ffbf4.sqlite
-python3 tests/model/verifier_reaffectation.py audits/temoin-f6ffbf4.sqlite demo/montagny.sqlite
-git show e84bcb5:demo/montagny.sqlite > audits/temoin-e84bcb5.sqlite
-python3 tests/model/verifier_hydro03.py audits/temoin-e84bcb5.sqlite demo/montagny.sqlite
+git show 6f619bef:demo/montagny.sqlite > audits/temoin-hydro03.sqlite
+PYTHONPATH=. python3 tests/model/verifier_hydro04.py audits/temoin-hydro03.sqlite demo/montagny.sqlite
 PYTHONPATH=. python3 tests/model/test_demo_import.py
 python3 scripts/check_public_content.py
 python3 plugin/tools/build_plugin.py --distribution audits/distribution
@@ -42,9 +40,12 @@ PYTHONPATH=. python3 tests/model/verifier_distribution.py audits/distribution
 python3 plugin/tests/test_ah_sections_desktop.py --distribution audits/distribution --transactions-seules
 ```
 
+Dans les deux projets, le groupe **Territoire** propose le contour administratif rouge au-dessus du bassin versant noir. Cocher la limite voulue pour l’afficher. Les traits de 0,9 mm laissent voir les objets à l’intérieur.
+
 ## Parcours
 
-Les deux systèmes regroupent trois digues et sept tronçons sur la Sévenne et le ruisseau de Maras. Trois aménagements ont un stockage, une section et au total quatre ouvrages. Trois sites terrestres apportent des emprises distinctes. Les prestations conservent les 100 identifiants et les quantités déclarées du jeu précédent. Les 100 désordres, dont 25 actifs, alimentent les rapports. Les 161 observations disposent chacune d’une ou deux illustrations.
+Quatre systèmes regroupent cinq digues et dix tronçons. Cinq aménagements ont chacun un stockage et une section, avec six ouvrages au total. Cinq sites terrestres offrent des exemples de bois, zone humide, friche, parc et prairie. Parmi les 100 prestations, 38 sont rattachées directement aux cours d’eau et 62 au patrimoine. [Carte et bilan de DEMO-HYDRO-04](recette/hydro-04/rapport.md)
+Les 100 désordres, dont 25 actifs, alimentent les rapports. Les 161 observations disposent chacune d’une ou deux illustrations.
 
 Dans la v0.8.0, les 100 désordres ont chacun un parent. « Affaissement de crête réparé » (`81ad283b-11cd-5436-9668-bfcda8a84de5`) conserve le tronçon de crête Tron-02 (`1024598f-8f4c-5e57-8a28-22c942f6cc5a`). Sa désignation décrit la crête et il n’a pas de géométrie propre. L’escalier de visite se situe sur ce tronçon et l’échelle de suivi sur un autre. Ces deux anciens liens du jeu fictif ont été retirés. Le dessin de Montagny conserve les identités, les observations et les photographies.
 

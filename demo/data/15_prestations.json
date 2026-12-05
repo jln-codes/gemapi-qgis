@@ -190,7 +190,7 @@
  [
   "prestations",
   {
-   "intitule": "Fauche de la prairie humide — rive droite",
+   "intitule": "Fauche de la prairie de Chasse-sur-Rhône",
    "id": "1cee411f-4ade-539a-a13c-2778514e2b99",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
@@ -199,16 +199,16 @@
    "date_fin": "2026-11-24",
    "quantite": 118,
    "unite": "m²",
-   "description": "Fauche tardive de la prairie, export des produits de coupe et maintien de bandes refuges. Secteur concerné : rive droite.",
+   "description": "Fauche tardive sur la parcelle dessinée, avec export des produits de coupe et maintien de bandes refuges.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "geom": "POLYGON ((852959.167290973 6500992.965566627, 852947.385628132 6500995.244254998, 852954.419246666 6501031.610667865, 852966.200909507 6501029.331979494, 852959.167290973 6500992.965566627))",
+   "geom": "MULTIPOLYGON (((838873.431390246 6500080.768603901, 838873.431390246 6500091.631384392, 838862.568609754 6500091.631384392, 838862.568609754 6500080.768603901, 838873.431390246 6500080.768603901)))",
    "photo_1": "photos/photo_9x16.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "site_terrestre_id": "8a96c5b0-2f90-5e4a-823e-0b2649ef1367"
   }
  ],
  [
@@ -449,53 +449,53 @@
  [
   "prestations",
   {
-   "intitule": "Élagage des arbres en bord de berge — tronçon nord",
+   "intitule": "Élagage le long de l’allée du parc",
    "id": "3daab9a5-b0e2-52b4-a228-c7f29a41e8f4",
    "type_prestation_id": "6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d",
    "prestataire_id": "1298d81f-9032-56c4-9190-e18451901145",
    "statut_id": "58554fd0-fcc2-45b6-aa19-cc4a897af3fb",
    "date_debut": "2027-03-05",
    "date_fin": "2027-03-19",
-   "quantite": 126,
+   "quantite": 1,
    "unite": "interventions",
-   "description": "Élagage des branches gênant l’écoulement, sécurisation des accès et tri des rémanents. Secteur concerné : tronçon nord.",
+   "description": "Dégager le passage des piétons sous les arbres signalés et évacuer les rémanents.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "POINT (855018.945307167 6503354.413101148)",
+   "geom": "POINT (840766.32417581 6520100.939491756)",
    "photo_1": "photos/photo_1x1.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "cheminement_id": "dc95b5df-9145-5194-ad01-66893797742c"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Élagage des arbres en bord de berge — rive gauche",
+   "intitule": "Élagage le long de l’allée du parc",
    "id": "3fc50235-bcb8-5a82-9da7-c43799f20945",
    "type_prestation_id": "6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d",
    "prestataire_id": "1298d81f-9032-56c4-9190-e18451901145",
    "statut_id": "58554fd0-fcc2-45b6-aa19-cc4a897af3fb",
    "date_debut": "2026-03-05",
    "date_fin": "2026-03-19",
-   "quantite": 78,
+   "quantite": 1,
    "unite": "interventions",
-   "description": "Élagage des branches gênant l’écoulement, sécurisation des accès et tri des rémanents. Secteur concerné : rive gauche.",
+   "description": "Dégager le passage des piétons sous les arbres signalés et évacuer les rémanents.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "POINT (852969.615521267 6500931.749360084)",
+   "geom": "POINT (840830.580757259 6520119.303688797)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "cheminement_id": "dc95b5df-9145-5194-ad01-66893797742c"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Fauche de la prairie humide — tronçon sud",
+   "intitule": "Fauche de la prairie de Chasse-sur-Rhône",
    "id": "44023266-a742-5d14-9aa5-c3a151f97b17",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
@@ -504,16 +504,16 @@
    "date_fin": "2027-11-24",
    "quantite": 166,
    "unite": "m²",
-   "description": "Fauche tardive de la prairie, export des produits de coupe et maintien de bandes refuges. Secteur concerné : tronçon sud.",
+   "description": "Fauche tardive sur la parcelle dessinée, avec export des produits de coupe et maintien de bandes refuges.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
-   "geom": "POLYGON ((855037.14935973 6503418.036961562, 855046.793725135 6503411.333785602, 855046.251231894 6503410.553259613, 855045.908002103 6503410.105857688, 855045.524286783 6503409.692653473, 855045.103475153 6503409.31729665, 855044.649284094 6503408.983102615, 855042.327209767 6503407.437264563, 855035.677395007 6503417.426256687, 855037.999469334 6503418.97209474, 855038.040517573 6503418.910434294, 855037.14935973 6503418.036961562))",
+   "geom": "MULTIPOLYGON (((838898.442049363 6500079.757944783, 838898.442049363 6500092.64204351, 838885.557950637 6500092.64204351, 838885.557950637 6500079.757944783, 838898.442049363 6500079.757944783)))",
    "photo_1": "photos/photo_3x4.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "site_terrestre_id": "8a96c5b0-2f90-5e4a-823e-0b2649ef1367"
   }
  ],
  [
@@ -638,7 +638,7 @@
  [
   "prestations",
   {
-   "intitule": "Plantation de végétaux de berge — rive gauche",
+   "intitule": "Plantation de végétaux de berge — la Chalandraise — rive gauche",
    "id": "4e4257c3-e27e-5596-ae24-ea8f83619e1b",
    "type_prestation_id": "e2659d31-52c3-5f87-884e-56eedd7e1ee9",
    "prestataire_id": "fc0f12f2-ff8c-54ac-a505-ce3617b8098d",
@@ -647,16 +647,16 @@
    "date_fin": "2026-06-19",
    "quantite": 84,
    "unite": "m",
-   "description": "Mise en place d’essences adaptées aux berges, paillage et protection des jeunes plants. Secteur concerné : rive gauche.",
-   "position": "Indéfini",
-   "rive": "Indéfinie",
+   "description": "Plantation de végétaux de berge sur le linéaire figuré du nouveau cours de référence.",
+   "position": "Berge",
+   "rive": "Gauche",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
-   "geom": "LINESTRING (848746.344955328 6499635.926558269, 848737.401167835 6499639.91237661, 848735.811496058 6499640.74685354, 848727.611496058 6499645.746853542, 848726.79603019 6499646.283972964, 848713.444490212 6499655.76191801, 848708.033620363 6499653.38351368, 848706.678871904 6499652.869911658, 848705.278297373 6499652.49907287, 848703.846896711 6499652.274968944, 848702.400000004 6499652.2, 848701.974363632 6499652.2)",
+   "geom": "LINESTRING (828106.078563889 6512942.032837843, 828106.545727475 6512941.051794312, 828109.845850904 6512938.899539902, 828117.842572018 6512937.980376555, 828118.143935906 6512937.9300762, 828118.438620725 6512937.849384342, 828126.693420588 6512935.130156152, 828159.595414628 6512930.274138962, 828184.052640243 6512927.379202051, 828184.333789536 6512927.332287644, 828184.609217408 6512927.258902536, 828184.876437482 6512927.159709198, 828185.133037478 6512927.035603079, 828185.376700985 6512926.887704526, 828185.605228375 6512926.717348667, 828185.816556656 6512926.526073357, 828186.008778103 6512926.315605302, 828186.180157468 6512926.087844464, 828186.329147657 6512925.844846912, 828186.755453084 6512925.069110808)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "b5bad951-a007-5c85-87d3-f60985bef34e"
   }
  ],
  [
@@ -829,7 +829,7 @@
  [
   "prestations",
   {
-   "intitule": "Débroussaillage des berges du fossé — secteur amont",
+   "intitule": "Débroussaillage du remblai aval",
    "id": "6a1e299c-cf35-559c-bf1c-3cee1076476f",
    "type_prestation_id": "d8737de6-7a5e-5892-afc4-b51f5e882e26",
    "prestataire_id": "b864047f-285e-579d-b11e-1b1d6f83ce9a",
@@ -838,46 +838,46 @@
    "date_fin": "2026-01-15",
    "quantite": 2,
    "unite": "interventions",
-   "description": "Coupe sélective de la végétation des berges, évacuation des rémanents et maintien des zones refuges. Secteur concerné : secteur amont.",
+   "description": "Dégager les accès au remblai aux emplacements de visite.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "POINT (852168.159567819 6501526.411076322)",
+   "geom": "POINT (828339.954780288 6512872.145800428)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "ah_ouvrage_id": "a4b4e9c5-faa5-5003-9ddd-42206508536f"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Fauche des abords du cours d’eau — abords des ouvrages",
+   "intitule": "Fauche de la crête de l’Yzeron",
    "id": "6e1d4b38-e1a0-5ec8-b964-910e6ab99be9",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
    "statut_id": "58554fd0-fcc2-45b6-aa19-cc4a897af3fb",
    "date_debut": "2028-02-05",
    "date_fin": "2028-02-19",
-   "quantite": 172,
+   "quantite": 1,
    "unite": "interventions",
-   "description": "Fauche raisonnée des abords, ramassage des produits de coupe et préservation des lisières humides. Secteur concerné : abords des ouvrages.",
+   "description": "Dégager au point signalé le passage nécessaire à la visite en crête.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
-   "geom": "POINT (845801.806893961 6497652.152272716)",
+   "geom": "POINT (840785.291670486 6514725.393728275)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "troncon_id": "98e10c99-84ac-51e1-b8a5-982cd19da890"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Élagage des boisements de rive — rive droite",
+   "intitule": "Élagage dans le stockage des Vernières",
    "id": "704e2911-7747-5ccb-b807-541a71c464de",
    "type_prestation_id": "6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d",
    "prestataire_id": "fc0f12f2-ff8c-54ac-a505-ce3617b8098d",
@@ -886,16 +886,16 @@
    "date_fin": "2026-12-24",
    "quantite": 120,
    "unite": "m²",
-   "description": "Élagage sélectif des lisières boisées, sécurisation du passage et évacuation des branches. Secteur concerné : rive droite.",
+   "description": "Reprendre les branches basses dans le périmètre de travail figuré.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "MULTIPOLYGON (((855295.609416751 6503553.22125274, 855237.092706367 6503530.791508555, 855236.685251168 6503530.625912088, 855229.371783959 6503527.481804689, 855224.632320506 6503538.506208807, 855232.000894244 6503541.674006864, 855232.111569904 6503541.720281726, 855232.630163387 6503541.931046612, 855232.741742077 6503541.975099558, 855291.441742077 6503564.475099559, 855291.698386513 6503564.5668432, 855292.905164256 6503564.967564223, 855293.165710282 6503565.047558164, 855309.991479448 6503569.798088262, 855313.252053278 6503558.249553364, 855296.557465785 6503553.536060651, 855295.609416751 6503553.22125274)), ((855426.196355542 6503590.48471175, 855422.257702236 6503590.400910616, 855421.449945083 6503590.349222884, 855420.649523275 6503590.228939032, 855410.616864302 6503588.280849914, 855409.588815251 6503588.029354352, 855407.050226198 6503587.277179816, 855406.882457769 6503587.226012171, 855396.764932608 6503584.051886629, 855396.330490738 6503583.905579736, 855368.253846908 6503573.794061156, 855367.851118092 6503573.664866517, 855351.362218442 6503569.009447006, 855348.101644611 6503580.557981904, 855364.386901682 6503585.155905667, 855392.323280894 6503595.216909366, 855392.441352753 6503595.258047066, 855392.994295081 6503595.444261333, 855393.113198506 6503595.482929748, 855403.313198506 6503598.68292975, 855403.358898089 6503598.697067017, 855403.572422507 6503598.762189766, 855403.618233389 6503598.775962249, 855406.318233389 6503599.575962252, 855406.597003401 6503599.651312946, 855407.905636261 6503599.971448796, 855408.187708903 6503600.03329918, 855418.487708903 6503602.033299177, 855418.739754405 6503602.076687454, 855419.919746873 6503602.254011507, 855420.428237142 6503602.308387219, 855421.619043506 6503602.384585963, 855421.874564375 6503602.395474601, 855425.669606933 6503602.476220186, 855435.889557106 6503603.622848743, 855437.227504037 6503591.697669582, 855426.737698319 6503590.520764549, 855426.196355542 6503590.48471175)))",
+   "geom": "MULTIPOLYGON (((842090.033417895 6509040.459521354, 842090.033417895 6509051.413972504, 842079.078966745 6509051.413972504, 842079.078966745 6509040.459521354, 842090.033417895 6509040.459521354)))",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "ah_stockage_id": "d6bf8bf6-76fa-5129-b1a3-7481a9e24e35"
   }
  ],
  [
@@ -1015,7 +1015,7 @@
  [
   "prestations",
   {
-   "intitule": "Restauration des berges érodées — secteur amont",
+   "intitule": "Restauration de la berge du Merdanson",
    "id": "7cf0ef86-4835-5af1-b2a5-93d97c546671",
    "type_prestation_id": "da65d85b-ecf1-5481-bd2a-a47cf9b14544",
    "prestataire_id": "b864047f-285e-579d-b11e-1b1d6f83ce9a",
@@ -1024,36 +1024,36 @@
    "date_fin": "2026-07-15",
    "quantite": 14,
    "unite": "m",
-   "description": "Reprise localisée des berges dégradées et remise en état des accès après intervention. Secteur concerné : secteur amont.",
+   "description": "Reprendre la protection végétale dégradée le long du tronçon de rive gauche.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "LINESTRING (852629.80288578 6502660.820471281, 852628.214045599 6502657.912326306, 852627.533222472 6502656.478511205, 852618.646157133 6502634.647242003, 852592.024798071 6502586.493901348, 852590.771678506 6502584.483081581)",
+   "geom": "LINESTRING (831033.479389938 6507369.569117366, 831035.821800134 6507371.740131693, 831039.844223159 6507379.030773428, 831040.32245494 6507379.810904364, 831040.869995426 6507380.544054641, 831041.304560219 6507381.026717671)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "troncon_id": "198e6b0f-b642-5b4b-810f-5cd4ab39d361"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Fauche des abords du cours d’eau — rive droite",
+   "intitule": "Fauche de la crête de l’Yzeron",
    "id": "7d91643a-8a89-5d00-826f-a58f120e3bfa",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
    "statut_id": "58554fd0-fcc2-45b6-aa19-cc4a897af3fb",
    "date_debut": "2026-02-10",
    "date_fin": "2026-02-24",
-   "quantite": 100,
+   "quantite": 1,
    "unite": "interventions",
-   "description": "Fauche raisonnée des abords, ramassage des produits de coupe et préservation des lisières humides. Secteur concerné : rive droite.",
+   "description": "Dégager au point signalé le passage nécessaire à la visite en crête.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "POINT (848996.421611446 6499678.057839211)",
+   "geom": "POINT (840938.681124748 6514744.546503918)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "troncon_id": "98e10c99-84ac-51e1-b8a5-982cd19da890"
   }
  ],
  [
@@ -1265,7 +1265,7 @@
  [
   "prestations",
   {
-   "intitule": "Suivi écologique du cours d’eau — abords des ouvrages",
+   "intitule": "Suivi écologique du cours d’eau — Ruisseau de Vernières",
    "id": "9335468f-875c-562b-aa20-3ab7f5709137",
    "type_prestation_id": "aae7d72e-377e-5cd8-a0fb-326d7bd03c5a",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
@@ -1274,12 +1274,12 @@
    "date_fin": "2028-08-19",
    "quantite": 184,
    "unite": "m",
-   "description": "Relevé des habitats et suivi de la végétation et des écoulements sur le tronçon concerné. Secteur concerné : abords des ouvrages.",
+   "description": "Suivi écologique du cours d’eau sur le linéaire figuré du nouveau cours de référence.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "geom": "MULTILINESTRING ((853383.332138447 6499596.89739418, 853383.3 6499596.9, 853372.7 6499598.900000002, 853368.8 6499599.4, 853356.7 6499599.700000001, 853348.8 6499600.2, 853341.4 6499600.3, 853332.1 6499600.700000001, 853316.6 6499600.799999998, 853311.9 6499600.7, 853299.9 6499600.199999999, 853290.104165651 6499599.707472015), (853257.286412631 6499596.380278934, 853245.6 6499594.900000001, 853235.9 6499593.400000002, 853218.8 6499591.699999998, 853203.1 6499590.3, 853186 6499589.900000001, 853179.6 6499588.999999998, 853164.306819088 6499587.270414064))",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "MULTILINESTRING ((841968.575654155 6509098.016169243, 841972.9 6509095.9, 841975.8 6509094.499999999, 841985.3 6509092.300000002, 841989.6 6509090.900000002, 841992.3 6509090.300000001, 841999 6509090.500000002, 842006.3 6509090.200000003, 842011 6509089.5, 842014.9 6509087.899999999, 842018.1 6509087.2, 842025.1 6509089.099999998, 842041.9 6509089.000000001, 842052.3 6509086.500000001, 842076.3 6509077.599999999, 842081 6509072.6, 842082.7 6509059.399999999, 842087.6 6509054.299999999, 842099.2 6509050.3, 842102.6 6509047.499999998, 842106 6509042.8, 842107.2 6509039.3, 842108.6 6509030.400000001, 842109.6 6509027.4, 842111.9 6509021.100000001, 842111.916623137 6509021.076123131))",
+   "cours_eau_id": "539f6326-0ef7-5d2f-bbea-ea71a80869fe"
   }
  ],
  [
@@ -1403,7 +1403,7 @@
  [
   "prestations",
   {
-   "intitule": "Fauche des abords du cours d’eau — secteur amont",
+   "intitule": "Fauche des abords de la digue de l’Yzeron",
    "id": "a93e4edf-3011-5879-9fa4-0da1189e2c62",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
@@ -1412,12 +1412,12 @@
    "date_fin": "2026-02-15",
    "quantite": 4,
    "unite": "interventions",
-   "description": "Fauche raisonnée des abords, ramassage des produits de coupe et préservation des lisières humides. Secteur concerné : secteur amont.",
-   "position": "Indéfini",
-   "rive": "Indéfinie",
+   "description": "Entretenir le point de visite pendant quatre passages de fauche.",
+   "position": "Crête",
+   "rive": "Droite",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
-   "geom": "POINT (845851.035813041 6497914.861633351)",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "POINT (840917.469123689 6514741.697551648)",
+   "digue_id": "e14d6f81-86ce-5038-8b3c-3cd7b5375933"
   }
  ],
  [
@@ -1502,21 +1502,21 @@
  [
   "prestations",
   {
-   "intitule": "Curage ponctuel des dépôts du fossé — rive gauche",
+   "intitule": "Curage ponctuel au seuil des Vernières",
    "id": "b2b2af7f-bcd4-5110-b72a-aec40adfb3a9",
    "type_prestation_id": "272003ca-7006-5f4b-b5ac-f6d84281a3e2",
    "prestataire_id": "ead882ea-af61-56c7-8f07-2c1ad85a98c2",
    "statut_id": "9ee713ca-13a1-4358-b5d8-fa79627fc256",
    "date_debut": "2026-04-05",
    "date_fin": "2026-04-19",
-   "quantite": 80,
+   "quantite": 2,
    "unite": "interventions",
-   "description": "Retrait ciblé des dépôts, évacuation des matériaux et préservation du profil hydraulique du fossé. Secteur concerné : rive gauche.",
+   "description": "Retirer les dépôts aux deux points de contrôle de l’ouvrage de régulation.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "geom": "MULTIPOINT ((853244.581781777 6499580.576139593), (853157.020964783 6499572.449137378), (853075.402359911 6499583.315590813))",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "MULTIPOINT ((842137.797975952 6508984.465397137), (842137.033926522 6508983.884167003))",
+   "ah_ouvrage_id": "e053c031-6b97-5f5f-88d2-4ba1ecbbd6d9"
   }
  ],
  [
@@ -1581,21 +1581,21 @@
  [
   "prestations",
   {
-   "intitule": "Curage ponctuel des dépôts du fossé — accès de maintenance",
+   "intitule": "Curage ponctuel au seuil des Vernières",
    "id": "b8ce3571-4425-50c1-88d6-d072c44845a8",
    "type_prestation_id": "272003ca-7006-5f4b-b5ac-f6d84281a3e2",
    "prestataire_id": "ead882ea-af61-56c7-8f07-2c1ad85a98c2",
    "statut_id": "9ee713ca-13a1-4358-b5d8-fa79627fc256",
    "date_debut": "2028-04-10",
    "date_fin": "2028-04-24",
-   "quantite": 200,
+   "quantite": 2,
    "unite": "interventions",
-   "description": "Retrait ciblé des dépôts, évacuation des matériaux et préservation du profil hydraulique du fossé. Secteur concerné : accès de maintenance.",
+   "description": "Retirer les dépôts aux deux points de contrôle de l’ouvrage de régulation.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "MULTIPOINT ((848572.667531124 6499690.452435165), (848484.873823401 6499686.840354446), (848398.458855158 6499696.800111149))",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "MULTIPOINT ((842134.719626532 6508982.384653143), (842133.868019187 6508981.94338153))",
+   "ah_ouvrage_id": "e053c031-6b97-5f5f-88d2-4ba1ecbbd6d9"
   }
  ],
  [
@@ -1680,7 +1680,7 @@
  [
   "prestations",
   {
-   "intitule": "Retrait des embâcles du cours d’eau — secteur amont",
+   "intitule": "Retrait des embâcles du cours d’eau — l'Yzeron",
    "id": "c613cabe-dee8-5706-94ca-0535bce28e43",
    "type_prestation_id": "cf98e704-4949-54b9-aa02-b65b55e8b83d",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
@@ -1689,12 +1689,12 @@
    "date_fin": "2026-05-15",
    "quantite": 10,
    "unite": "m",
-   "description": "Retrait des bois et débris gênant l’écoulement, puis contrôle de l’état des berges. Secteur concerné : secteur amont.",
+   "description": "Retrait des embâcles du cours d’eau sur le linéaire figuré du nouveau cours de référence.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "LINESTRING (849053.815345192 6499675.92424654, 849050.6 6499674.300000001, 849046.825429015 6499672.864021908)",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "LINESTRING (841009.468231194 6514764.143605518, 841015.1 6514764.899999998, 841019.336630635 6514765.732571691)",
+   "cours_eau_id": "4a87500c-fe43-564a-b184-146bf7c2776b"
   }
  ],
  [
@@ -1720,7 +1720,7 @@
  [
   "prestations",
   {
-   "intitule": "Fauche de la prairie humide — rive gauche",
+   "intitule": "Fauche de la prairie de la Chalandraise",
    "id": "c8fc60ae-2fd3-5e55-8d99-69cd8c9d1358",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
@@ -1729,12 +1729,12 @@
    "date_fin": "2026-11-19",
    "quantite": 94,
    "unite": "m²",
-   "description": "Fauche tardive de la prairie, export des produits de coupe et maintien de bandes refuges. Secteur concerné : rive gauche.",
+   "description": "Exporter les produits de fauche du secteur dessiné et conserver la végétation refuge en périphérie.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "POLYGON ((852896.994500952 6500852.979825184, 852896.07620766 6500843.674453169, 852895.762788675 6500830.715783563, 852883.766296925 6500831.00593127, 852884.085099487 6500844.187191073, 852884.11234941 6500844.631360241, 852885.284128008 6500856.505383356, 852885.365373358 6500857.061058606, 852885.498215507 6500857.606703869, 852885.681490699 6500858.137539054, 852885.913593363 6500858.648913812, 852886.192490177 6500859.136348276, 852886.515737884 6500859.595572306, 852886.880504692 6500860.022562898, 852887.283595084 6500860.413579427, 852897.170546312 6500869.144395229, 852905.113604064 6500860.149517045, 852896.994500952 6500852.979825184))",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "geom": "POLYGON ((828183.187182152 6512912.62713295, 828183.187182152 6512922.322492665, 828173.491822438 6512922.322492665, 828173.491822438 6512912.62713295, 828183.187182152 6512912.62713295))",
+   "ah_stockage_id": "3dd9be54-dc18-5b38-a705-04e89f65bbcd"
   }
  ],
  [
@@ -1760,27 +1760,27 @@
  [
   "prestations",
   {
-   "intitule": "Fauche des abords du cours d’eau — accès de maintenance",
+   "intitule": "Fauche différenciée à Chasse-sur-Rhône",
    "id": "cf5bd0d1-cbc3-5273-a496-9d3f15f46dce",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
    "statut_id": "58554fd0-fcc2-45b6-aa19-cc4a897af3fb",
    "date_debut": "2028-02-10",
    "date_fin": "2028-02-24",
-   "quantite": 196,
+   "quantite": 1,
    "unite": "interventions",
-   "description": "Fauche raisonnée des abords, ramassage des produits de coupe et préservation des lisières humides. Secteur concerné : accès de maintenance.",
+   "description": "Effectuer une intervention localisée dans la prairie en conservant une bande herbacée témoin.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "POINT (846964.554785473 6499612.346089235)",
-   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4"
+   "geom": "POINT (838837.017029478 6500041.58925453)",
+   "vegetation_id": "39cf18f2-fbf9-5fd4-ad45-83d2ad328460"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Fauche de la prairie humide — secteur amont",
+   "intitule": "Fauche de la prairie de la Chalandraise",
    "id": "d2831e76-8fef-5462-b490-ed175a9f1fff",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
@@ -1789,12 +1789,12 @@
    "date_fin": "2026-11-15",
    "quantite": 22,
    "unite": "m²",
-   "description": "Fauche tardive de la prairie, export des produits de coupe et maintien de bandes refuges. Secteur concerné : secteur amont.",
+   "description": "Exporter les produits de fauche du secteur dessiné et conserver la végétation refuge en périphérie.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "POLYGON ((855088.451570674 6503459.460448825, 855088.179402329 6503459.270398724, 855083.003911841 6503455.86547077, 855076.408513821 6503465.890475755, 855081.44529045 6503469.204144591, 855088.010612042 6503474.064187848, 855095.150346752 6503464.419283065, 855088.451570674 6503459.460448825))",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "geom": "POLYGON ((828204.684710175 6512915.129604927, 828204.684710175 6512919.820020688, 828199.994294415 6512919.820020688, 828199.994294415 6512915.129604927, 828204.684710175 6512915.129604927))",
+   "ah_stockage_id": "3dd9be54-dc18-5b38-a705-04e89f65bbcd"
   }
  ],
  [
@@ -1840,7 +1840,7 @@
  [
   "prestations",
   {
-   "intitule": "Étude des habitats de la zone humide — secteur aval",
+   "intitule": "Inventaire des habitats du parc de Lyon",
    "id": "d8a7dd48-c862-5680-930f-ba34a7a6edf5",
    "type_prestation_id": "d2fa2842-9125-5f4a-ad3f-0adffead207c",
    "prestataire_id": "1298d81f-9032-56c4-9190-e18451901145",
@@ -1849,12 +1849,12 @@
    "date_fin": "2028-09-15",
    "quantite": 66,
    "unite": "m²",
-   "description": "Diagnostic écologique et hydraulique, repérage des enjeux et propositions d’intervention. Secteur concerné : secteur aval.",
+   "description": "Recenser les strates herbacées et arborées sur la placette délimitée dans le parc.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "POLYGON ((855138.02660815 6503483.757657186, 855130.779041631 6503493.32179748, 855144.06235728 6503503.387701033, 855151.309923799 6503493.823560739, 855138.02660815 6503483.757657186))",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "geom": "MULTIPOLYGON (((840792.062019202 6520103.116921392, 840792.062019202 6520111.240959796, 840783.937980798 6520111.240959796, 840783.937980798 6520103.116921392, 840792.062019202 6520103.116921392)))",
+   "site_terrestre_id": "ec87701e-6235-5da1-9746-e6eed04e75ce"
   }
  ],
  [
@@ -1880,27 +1880,27 @@
  [
   "prestations",
   {
-   "intitule": "Fauche de la prairie humide — tronçon nord",
+   "intitule": "Fauche sélective du talus de l’Yzeron",
    "id": "dcbead72-eca0-5aca-8617-d67a68cf6afb",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
    "statut_id": "fdd48590-aace-4693-946e-80c1f4d8693f",
    "date_debut": "2027-11-05",
    "date_fin": "2027-11-19",
-   "quantite": 142,
+   "quantite": "142.0",
    "unite": "m²",
-   "description": "Fauche tardive de la prairie, export des produits de coupe et maintien de bandes refuges. Secteur concerné : tronçon nord.",
+   "description": "Entretenir la bande dessinée sur le talus sans intervenir dans le chenal.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "POLYGON ((852890.643809834 6500900.656077208, 852908.246142815 6500915.422478764, 852908.334779165 6500915.495401824, 852908.751632482 6500915.83172209, 852908.841647553 6500915.902936287, 852929.058527724 6500931.58518913, 852934.410176796 6500937.197894255, 852937.147959008 6500942.208552265, 852947.678554239 6500936.45472188, 852944.562421374 6500930.751610787, 852944.291950398 6500930.304115228, 852943.983545542 6500929.881867352, 852943.639549028 6500929.488073978, 852937.433394676 6500922.979180389, 852937.112157295 6500922.666538189, 852936.76847514 6500922.378751504, 852916.242007162 6500906.456351111, 852915.914487712 6500906.192106052, 852898.250842853 6500891.374270643, 852897.998325236 6500891.173902185, 852897.314804402 6500890.617265277, 852891.273899898 6500885.282756864, 852883.330842146 6500894.277635048, 852889.461570413 6500899.691463639, 852889.644313439 6500899.846454212, 852890.51121412 6500900.552429642, 852890.643809834 6500900.656077208))",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "geom": "POLYGON ((841305.062653408 6514823.339538466, 841305.956886049 6514819.4407761, 841271.355370056 6514811.504461406, 841270.461137414 6514815.403223772, 841305.062653408 6514823.339538466))",
+   "troncon_id": "45129c32-463a-535a-b08b-49c9c28af6a0"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Suivi écologique du cours d’eau — tronçon nord",
+   "intitule": "Suivi écologique de la Chalandraise",
    "id": "dcd46fef-9cce-5932-a568-fe5144ee7cdc",
    "type_prestation_id": "aae7d72e-377e-5cd8-a0fb-326d7bd03c5a",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
@@ -1909,12 +1909,12 @@
    "date_fin": "2027-08-19",
    "quantite": 136,
    "unite": "m",
-   "description": "Relevé des habitats et suivi de la végétation et des écoulements sur le tronçon concerné. Secteur concerné : tronçon nord.",
+   "description": "Observer les habitats aquatiques sur le parcours intérieur à la prairie d’expansion.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
-   "geom": "MULTILINESTRING ((853438.345190984 6499594.403440201, 853429.5 6499594.6, 853417.8 6499595, 853407.1 6499595.599999997, 853394.4 6499596, 853383.3 6499596.9, 853372.7 6499598.900000002, 853368.8 6499599.4, 853356.7 6499599.700000001, 853348.8 6499600.2, 853345.152552246 6499600.249289835), (853312.162819847 6499600.705591911, 853311.9 6499600.7, 853299.9 6499600.199999999, 853282 6499599.3, 853260.6 6499596.800000001, 853245.6 6499594.900000001, 853235.9 6499593.400000002, 853219.15910967 6499591.735700959))",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "MULTILINESTRING ((828082.278950262 6512946.862478088, 828091.4 6512949.300000001, 828101.2 6512945.299999999, 828104.2 6512939, 828108.8 6512936, 828117.5 6512934.999999999, 828126 6512932.199999999, 828159.2 6512927.300000002, 828183.7 6512924.4, 828189.8 6512913.300000002, 828196.5 6512904.699999999, 828200.440938466 6512904.017914495))",
+   "ah_section_id": "9f4b02cf-58f1-5940-bdf7-01d9d54d39a3"
   }
  ],
  [
@@ -1940,21 +1940,21 @@
  [
   "prestations",
   {
-   "intitule": "Fauche des abords du cours d’eau — tronçon sud",
+   "intitule": "Fauche différenciée à Chasse-sur-Rhône",
    "id": "dd79d809-ac73-5fe5-970d-eb10f33fce82",
    "type_prestation_id": "b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
    "statut_id": "58554fd0-fcc2-45b6-aa19-cc4a897af3fb",
    "date_debut": "2027-02-10",
    "date_fin": "2027-02-24",
-   "quantite": 148,
+   "quantite": 1,
    "unite": "interventions",
-   "description": "Fauche raisonnée des abords, ramassage des produits de coupe et préservation des lisières humides. Secteur concerné : tronçon sud.",
+   "description": "Effectuer une intervention localisée dans la prairie en conservant une bande herbacée témoin.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "POINT (850066.686966509 6501201.568274173)",
-   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638"
+   "geom": "POINT (838921.017029478 6500041.58925453)",
+   "vegetation_id": "39cf18f2-fbf9-5fd4-ad45-83d2ad328460"
   }
  ],
  [
@@ -1980,7 +1980,7 @@
  [
   "prestations",
   {
-   "intitule": "Restauration des berges érodées — rive droite",
+   "intitule": "Restauration des berges érodées — le Merdanson — rive droite",
    "id": "e58bb0e0-9331-5d05-8ba2-78955ba92966",
    "type_prestation_id": "da65d85b-ecf1-5481-bd2a-a47cf9b14544",
    "prestataire_id": "b864047f-285e-579d-b11e-1b1d6f83ce9a",
@@ -1989,12 +1989,12 @@
    "date_fin": "2026-07-24",
    "quantite": 110,
    "unite": "m",
-   "description": "Reprise localisée des berges dégradées et remise en état des accès après intervention. Secteur concerné : rive droite.",
-   "position": "Indéfini",
-   "rive": "Indéfinie",
+   "description": "Restauration des berges érodées sur le linéaire figuré du nouveau cours de référence.",
+   "position": "Berge",
+   "rive": "Droite",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "geom": "LINESTRING (850305.72442585 6501535.819583368, 850279.745265916 6501504.278832221)",
-   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638"
+   "geom": "LINESTRING (831048.55958539 6507367.916562832, 831051.02648643 6507372.387820968, 831057.900682764 6507379.353673252, 831066.271866608 6507383.680352544, 831105.662292612 6507400.234303726, 831105.932191611 6507400.363937181, 831118.632191611 6507407.263937181, 831118.743487266 6507407.327521224, 831142.817670966 6507421.772031441)",
+   "cours_eau_id": "02ddddf0-4a8d-55a2-b6b1-f79e66f140fe"
   }
  ],
  [
@@ -2040,7 +2040,7 @@
  [
   "prestations",
   {
-   "intitule": "Suivi écologique du cours d’eau — rive gauche",
+   "intitule": "Suivi écologique de la digue du Merdanson",
    "id": "efeb96cf-c670-5c43-b170-092501bc04c5",
    "type_prestation_id": "aae7d72e-377e-5cd8-a0fb-326d7bd03c5a",
    "prestataire_id": "4af6bff4-6d57-5dd4-bc7e-e056c3b4424d",
@@ -2049,18 +2049,18 @@
    "date_fin": "2026-08-19",
    "quantite": 88,
    "unite": "m",
-   "description": "Relevé des habitats et suivi de la végétation et des écoulements sur le tronçon concerné. Secteur concerné : rive gauche.",
-   "position": "Indéfini",
-   "rive": "Indéfinie",
+   "description": "Examiner la végétation sur le parcours de la berge protégée en rive gauche.",
+   "position": "Berge",
+   "rive": "Gauche",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "geom": "MULTILINESTRING ((853494.276679477 6499575.8752416, 853491.378687916 6499576.676002426, 853487.201449238 6499577.758990234, 853480.548618897 6499578.356039109, 853480.479596333 6499578.362405726, 853471.285333228 6499579.233441177, 853455.990403373 6499580.007868007, 853429.188965679 6499580.60345551, 853429.021646994 6499580.608174586, 853417.321646994 6499581.008174586, 853417.016184614 6499581.021958884, 853406.487636998 6499581.612344729, 853401.144190485 6499581.780642258), (853368.395632487 6499585.337255039, 853367.733538623 6499585.422138868, 853356.352999197 6499585.704301003, 853355.815693446 6499585.727956417, 853348.262929258 6499586.205979466, 853341.210828084 6499586.30127813, 853340.798405655 6499586.312931535, 853331.753927022 6499586.70194137, 853316.703762051 6499586.799039206, 853312.340361942 6499586.706200907, 853300.542936956 6499586.214641532, 853283.165015088 6499585.340891271, 853275.018244121 6499584.389165691))",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "MULTILINESTRING ((830999.234531161 6507356.821452395, 831021.444995139 6507362.780357369, 831030.091934334 6507366.42952437, 831035.821800134 6507371.740131693, 831039.844223159 6507379.030773428, 831040.32245494 6507379.810904364, 831040.869995426 6507380.544054641, 831041.482260007 6507381.224085521, 831048.982260007 6507388.82408552, 831049.757585853 6507389.531350643, 831050.602764138 6507390.153466218, 831051.508486456 6507390.683580548, 831060.408486456 6507395.28358055, 831061.125691294 6507395.618987584, 831072.279073895 6507400.306231918))",
+   "digue_id": "e61af9d5-db63-5c5c-8f43-8f712d63b2a1"
   }
  ],
  [
   "prestations",
   {
-   "intitule": "Restauration des berges érodées — abords des ouvrages",
+   "intitule": "Restauration de la berge du Merdanson",
    "id": "f07037cb-e87e-5e61-a4e7-c3384555ff15",
    "type_prestation_id": "da65d85b-ecf1-5481-bd2a-a47cf9b14544",
    "prestataire_id": "b864047f-285e-579d-b11e-1b1d6f83ce9a",
@@ -2069,12 +2069,12 @@
    "date_fin": "2028-07-19",
    "quantite": 182,
    "unite": "m",
-   "description": "Reprise localisée des berges dégradées et remise en état des accès après intervention. Secteur concerné : abords des ouvrages.",
+   "description": "Reprendre la protection végétale dégradée le long du tronçon de rive gauche.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
-   "geom": "LINESTRING (849810.924507115 6500891.052456696, 849800.22014516 6500878.0565162)",
-   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638"
+   "geom": "LINESTRING (831129.690545726 6507429.056231224, 831136.277582294 6507433.008453164, 831147.915973553 6507441.058340454, 831160.239832434 6507450.012394171, 831174.285506381 6507462.399898278, 831174.880658882 6507462.885457564, 831201.280658882 6507482.785457564, 831201.966841129 6507483.259161688, 831202.690101719 6507483.674054194, 831217.830566593 6507491.53923075, 831227.198824611 6507497.1241538, 831230.759427098 6507500.239680978, 831233.320816368 6507504.978251128, 831241.715663292 6507537.592713888, 831241.885554814 6507538.178202855, 831246.285554814 6507551.778202856, 831246.597343062 6507552.612940748, 831247.830723535 6507555.513668898)",
+   "troncon_id": "198e6b0f-b642-5b4b-810f-5cd4ab39d361"
   }
  ],
  [
@@ -2120,7 +2120,7 @@
  [
   "prestations",
   {
-   "intitule": "Retrait des embâcles du cours d’eau — rive gauche",
+   "intitule": "Retrait de bois dans la section des Vernières",
    "id": "f6fdea29-746d-56a7-b6a1-a526ca7b769d",
    "type_prestation_id": "cf98e704-4949-54b9-aa02-b65b55e8b83d",
    "prestataire_id": "105ef01b-f14d-558e-b1a9-f6e485b82821",
@@ -2129,12 +2129,12 @@
    "date_fin": "2026-05-19",
    "quantite": 82,
    "unite": "m",
-   "description": "Retrait des bois et débris gênant l’écoulement, puis contrôle de l’état des berges. Secteur concerné : rive gauche.",
+   "description": "Retirer les bois qui gênent le passage dans la section du stockage.",
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "geom": "LINESTRING (846068.942165894 6498006.876977083, 846064.564111728 6498004.730046675, 846064.063084205 6498004.49650527, 846058.863084204 6498002.196505271, 846057.349589006 6498001.629102085, 846051.549589006 6497999.829102086, 846050.314360117 6497999.506698534, 846049.054898406 6497999.298154396, 846047.781676262 6497999.205203711, 846036.870633424 6497998.907629816, 846035.952017075 6497998.870885161, 846032.261905159 6497997.918598216, 846031.992168386 6497997.801632713)",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "geom": "LINESTRING (842036.970031127 6509089.029345053, 842041.9 6509089.000000001, 842052.3 6509086.500000001, 842076.3 6509077.599999999, 842081 6509072.6, 842082.7 6509059.399999999, 842087.6 6509054.299999999, 842099.2 6509050.3, 842100.174644155 6509049.497351872)",
+   "ah_section_id": "be15a86e-82e1-5483-acfc-52e0c0b8fb87"
   }
  ],
  [

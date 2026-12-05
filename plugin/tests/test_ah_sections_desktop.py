@@ -69,7 +69,7 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
         QTimer.singleShot(0, iface.actionExit().trigger)
 
     try:
-        assert len(project.mapLayers()) == 34 and len(project.relationManager().relations()) == 71
+        assert len(project.mapLayers()) == 36 and len(project.relationManager().relations()) == 71
         iface.mapCanvas().setRenderFlag(False)
         if distributed:
             from qgis.utils import plugins
@@ -217,7 +217,40 @@ def qualify_montagny_references(iface, project, reader):
         axis.fromWkb(wkb)
         for station in (10, axis.length()-10):
             assert abs(axis.lineLocatePoint(axis.interpolate(station))-station) < 0.001
-    print("QGIS : trois repères, trois sections, support anastomosé refusé et sept axes bornés.", flush=True)
+    print("QGIS : cinq repères, cinq sections, support anastomosé refusé et dix axes bornés.", flush=True)
+
+
+def verify_browser(iface, project, demo):
+    from qgis.core import QgsDataSourceUri, QgsDirectoryItem, QgsMimeDataUtils
+    from qgis.PyQt.QtTest import QTest
+
+    model = iface.browserModel()
+    assert Path(project.homePath()).resolve() == demo
+    roots = [model.index(i, 0) for i in range(model.rowCount())]
+    assert any(isinstance(model.dataItem(idx), QgsDirectoryItem)
+               and Path(model.dataItem(idx).dirPath()).resolve() == demo for idx in roots)
+
+    def children(parent):
+        if model.canFetchMore(parent):
+            model.fetchMore(parent)
+        for _ in range(100):
+            if model.rowCount(parent):
+                break
+            QTest.qWait(50)
+        return {model.index(i, 0, parent).data(): model.index(i, 0, parent)
+                for i in range(model.rowCount(parent))}
+
+    root = model.findPath("spatialite:")
+    assert root.isValid()
+    connection, = [idx for name, idx in children(root).items() if name.startswith("GEMAPI")]
+    tables = children(connection)
+    assert {"observations", "photos", "communes"} <= tables.keys()
+    entry, = QgsMimeDataUtils.decodeUriList(model.mimeData([tables["communes"]]))
+    layer = iface.addVectorLayer(entry.uri, "Communes (explorateur)", entry.providerKey)
+    assert layer.isValid() and layer.featureCount() == 64
+    assert Path(QgsDataSourceUri(layer.source()).database()).resolve() == demo / "montagny.sqlite"
+    project.removeMapLayer(layer.id())
+    print(f"Explorateur natif : dossier déplacé, {len(tables)} entrées et ajout des 64 communes.", flush=True)
 
 
 def qualify_distribution(iface, demo):
@@ -237,16 +270,17 @@ def qualify_distribution(iface, demo):
     review = QgsProject()
     assert review.read(str(demo / "implantations.qgz"))
     review_layers = list(review.mapLayers().values())
-    assert len(review_layers) == 21
+    assert len(review_layers) == 22
     for layer in review_layers:
         assert layer.isValid() and layer.readOnly() and layer.featureCount() > 0, layer.name()
         assert Path(QgsDataSourceUri(layer.source()).database()).resolve() == path
         shape = next(layer.getFeatures()).geometry()
         assert not shape.isNull() and not shape.isEmpty(), layer.name()
     review.clear()
+    verify_browser(iface, project, demo)
     with closing(connect(path, "Contrôle", readonly=True)) as reader:
         vectors = [layer for layer in project.mapLayers().values() if isinstance(layer, QgsVectorLayer)]
-        assert len(vectors) == 33 and all(layer.isValid() for layer in vectors)
+        assert len(vectors) == 35 and all(layer.isValid() for layer in vectors)
         assert all(relation.isValid() for relation in project.relationManager().relations().values())
         views = {name for name, in reader.execute("SELECT view_name FROM views_geometry_columns WHERE read_only=1")}
         assert len(views) == 14
@@ -387,7 +421,7 @@ def main():
         if distribution:
             profile = root / "profiles/profiles/default"
             plugins = profile / "python/plugins"
-            with ZipFile(distribution / "gemapi-app-0.8.9.zip") as archive:
+            with ZipFile(distribution / "gemapi-app-0.8.10.zip") as archive:
                 archive.extractall(plugins)
             with ZipFile(distribution / "montagny-spatialite-v0.8.0.zip") as archive:
                 archive.extractall(root)

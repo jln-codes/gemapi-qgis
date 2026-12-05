@@ -32,7 +32,7 @@ class NativeProjectTests(unittest.TestCase):
         folder = TemporaryDirectory(prefix="Montagny déplacé ", dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.directory = Path(folder.name)
-        for name in ("prestations_demo.qgz", "montagny.sqlite"):
+        for name in ("prestations_demo.qgz", "implantations.qgz", "montagny.sqlite"):
             shutil.copyfile(ROOT / "demo" / name, self.directory / name)
         shutil.copytree(ROOT / "demo/photos", self.directory / "photos")
         self.path = self.directory / "montagny.sqlite"
@@ -55,7 +55,7 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.session.connection().path, self.path)
         vector_layers = [layer for layer in self.project.mapLayers().values()
                          if isinstance(layer, QgsVectorLayer)]
-        self.assertEqual(len(vector_layers), 33)
+        self.assertEqual(len(vector_layers), 35)
         self.assertTrue(self.layer("OSM Standard").isValid())
         self.assertEqual(len(self.project.relationManager().relations()), 71)
         self.assertTrue(all(relation.isValid() for relation in self.project.relationManager().relations().values()))
@@ -101,9 +101,30 @@ class NativeProjectTests(unittest.TestCase):
                 self.assertTrue(resolve_photo(reference).is_file(), reference)
         with ZipFile(self.project.fileName()) as archive:
             xml = archive.read("prestations_demo.qgs").lower()
-        self.assertEqual(xml.count(b"./montagny.sqlite"), 250)
+        self.assertEqual(xml.count(b"./montagny.sqlite"), 254)
         for residual in (b"postgres", b"libpq", b"service=", b"gemapi_demo", b"authcfg="):
             self.assertNotIn(residual, xml)
+
+    def test_territory_group_in_both_projects(self):
+        from qgis.PyQt.QtCore import Qt
+        for filename in ("prestations_demo.qgz", "implantations.qgz"):
+            project = QgsProject()
+            self.assertTrue(project.read(str(self.directory / filename)))
+            group = project.layerTreeRoot().findGroup("Territoire")
+            self.assertEqual([node.name() for node in group.children()],
+                             ["Contour administratif", "Bassin versant"])
+            for node, table, color in zip(group.children(), ("contour_administratif", "bassin_hydrographique"),
+                                          ("#de1414", "#000000")):
+                layer = node.layer()
+                self.assertFalse(node.itemVisibilityChecked())
+                self.assertTrue(layer.readOnly() and layer.isValid())
+                self.assertEqual(QgsDataSourceUri(layer.source()).table(), table)
+                self.assertEqual(layer.featureCount(), 1)
+                style = layer.renderer().symbol().symbolLayer(0)
+                self.assertEqual(style.brushStyle(), Qt.NoBrush)
+                self.assertEqual(style.strokeColor().name(), color)
+                self.assertAlmostEqual(style.strokeWidth(), 0.9)
+            project.clear()
 
     def test_native_table_and_digitized_geometry_commit_without_plugin_forms(self):
         systems, ah, works = map(self.layer, ("Systèmes d’endiguement", "ah", "ah_ouvrage"))

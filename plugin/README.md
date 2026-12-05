@@ -1,4 +1,4 @@
-# GEMAPI-App 0.8.9 pour QGIS
+# GEMAPI-App 0.8.10 pour QGIS
 
 Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_app/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
@@ -6,11 +6,13 @@ Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le
 
 Télécharger les deux archives indiquées dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
 
-Le numéro 0.8.9 est conservé depuis SQLITE-04. Si cette version est déjà installée, terminer l’édition, installer le ZIP de cette édition dans le profil voulu puis redémarrer QGIS. L’empreinte du ZIP distingue cette livraison de celle de SQLITE-04.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.8.10 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Elle examine les couches SpatiaLite valides et vérifie l’identifiant et la version GEMAPI de chaque fichier. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+
+Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
 Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs au [bilan de la complète](../audits/GEMAPI-QGIS-GIT-CLEAN-01-COMPLETE.md).
+Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs aux [empreintes de la livraison](../demo/recette/hydro-04/rapport.md).
 
 ### Assistant IA facultatif
 
@@ -31,7 +33,7 @@ par UUID.
 
 ## Projet de démonstration
 
-Ouvrir `Montagny/prestations_demo.qgz` après extraction. Dans le clone, ce projet se trouve sous `demo/`. Le projet comprend 33 couches SpatiaLite, un fond OSM et 71 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
+Ouvrir `Montagny/prestations_demo.qgz` après extraction. Dans le clone, ce projet se trouve sous `demo/`. Le projet comprend 35 couches SpatiaLite, un fond OSM et 71 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
 
 Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → GEMAPI-App → Auteur local…** permet de le modifier dans le profil QGIS.
 

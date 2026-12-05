@@ -31,7 +31,7 @@ def qgis_probe(path):
                   native.execute("SELECT spatialite_version(), geos_version(), proj4_version()").fetchone())
             if native.execute("SELECT ST_Length(ST_Line_Substring(GeomFromText('LINESTRING(0 0,100 0)',2154),0.2,0.7))").fetchone() != (50.0,):
                 raise AssertionError("Fonctions spatiales indisponibles")
-        for table, geom, count in (("troncons","geometry",7),("troncons","geometry_reperage",7),
+        for table, geom, count in (("troncons","geometry",10),("troncons","geometry_reperage",10),
                                    ("prestations","geom",100),("photos","",215)):
             uri = QgsDataSourceUri()
             uri.setDatabase(str(path))
@@ -112,7 +112,7 @@ class Montagny(unittest.TestCase):
                             ("UPDATE OR REPLACE systemes SET id=? WHERE id<>?",(key,key))):
             with self.assertRaises(sqlite3.IntegrityError):
                 self.write(stmt,params)
-        self.assertEqual(self.one("SELECT count(*) FROM digues"),3)
+        self.assertEqual(self.one("SELECT count(*) FROM digues"),5)
         with self.assertRaises(sqlite3.IntegrityError):
             self.write("INSERT OR REPLACE INTO types_prestations(categorie_id,code,libelle,actif) "
                        "SELECT id,'TEST','Test',NULL FROM prestations_categorie LIMIT 1")
@@ -136,7 +136,7 @@ class Montagny(unittest.TestCase):
                 raw.commit()
             raw.execute("DELETE FROM _ecriture")
             raw.commit()
-            self.assertEqual(self.one("SELECT count(*) FROM systemes WHERE modifie_par='native'"),2)
+            self.assertEqual(self.one("SELECT count(*) FROM systemes WHERE modifie_par='native'"),4)
             self.assertEqual(self.one("SELECT count(*) FROM _ecriture"),0)
 
     def test_installation_sql(self):
@@ -235,7 +235,7 @@ class Montagny(unittest.TestCase):
         with self.assertRaises(Conflit):
             digue_supprimer(self.db,digue,rep,1,token)
         digue_supprimer(self.db,digue,rep,2,token)
-        self.assertEqual(self.one("SELECT count(*) FROM digues"),3)
+        self.assertEqual(self.one("SELECT count(*) FROM digues"),5)
         original=self.one("SELECT AsBinary(geom_reference) FROM ah_sections WHERE id=?",(sid,))
         self.write("UPDATE cours_eau SET geom=ST_Translate(geom,1,0,0) WHERE id=?",(axis,))
         self.assertIsNone(self.one("SELECT direction FROM cours_eau WHERE id=?",(axis,)))

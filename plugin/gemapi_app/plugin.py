@@ -9,6 +9,7 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, Qgis
 
+from .browser_connection import register_project_databases
 from .creation import CreationDialog
 from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
@@ -78,6 +79,7 @@ class SigMilieuxUX(QObject):
         self._switching_windows = False
         self._last_functional = None
         self.session = SessionData()
+        self.browser_timer = None
         self.native_editing = None
 
     @profiled("plugin.init_gui")
@@ -89,6 +91,12 @@ class SigMilieuxUX(QObject):
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("GEMAPI-App", message, level=Qgis.Critical),
             self.session.invalidate_native, self.session.project)
+
+        self.browser_timer = QTimer(self.iface.mainWindow())
+        self.browser_timer.setSingleShot(True)
+        self.browser_timer.timeout.connect(self._register_browser_connections)
+        self.session.project.readProject.connect(self._schedule_browser_update)
+        self._schedule_browser_update()
 
         metadata = Path(__file__).with_name("metadata.txt").read_text(encoding="utf-8")
         version = next((line.partition("=")[2].strip() for line in metadata.splitlines()
@@ -123,11 +131,30 @@ class SigMilieuxUX(QObject):
         self.toolbar.addAction(self.action)
         self.toolbar.show()
 
+    def _schedule_browser_update(self, *args):
+        self.browser_timer.start(0)
+
+    def _register_browser_connections(self):
+        try:
+            if register_project_databases(self.session.project):
+                model = self.iface.browserModel()
+                if model:
+                    index = model.findPath("spatialite:")
+                    if index.isValid():
+                        model.refresh(index)
+        except Exception as error:
+            QgsMessageLog.logMessage(f"Connexion de l’explorateur : {error}", "GEMAPI-App", Qgis.Warning)
+
     def unload(self):
         global _active_plugin
         if self._unloading:
             return
         self._unloading = True
+        if self.browser_timer is not None:
+            self.session.project.readProject.disconnect(self._schedule_browser_update)
+            self.browser_timer.stop()
+            self.browser_timer.deleteLater()
+            self.browser_timer = None
         if self.assistant is not None:
             self.assistant.cancel_request()
             self.assistant.close()

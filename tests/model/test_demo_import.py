@@ -25,8 +25,8 @@ def check_database(cursor):
         data = rows(f"SELECT {keys}, AsBinary(geom) FROM {table} WHERE ST_SRID(geom)=2154")
         assert {tuple(row[:-1]): bytes(row[-1]) for row in data} == expected, table
 
-    for table, count in {"systemes":2, "digues":3, "digues_reperes":3, "troncons":7, "cours_eau":105,
-                         "ah":3, "ah_stockage":3, "ah_ouvrage":4, "ah_sections":3, "sites_terrestres":3,
+    for table, count in {"systemes":4, "digues":5, "digues_reperes":5, "troncons":10, "cours_eau":105,
+                         "ah":5, "ah_stockage":5, "ah_ouvrage":6, "ah_sections":5, "sites_terrestres":5,
                          "prestations":100, "desordres":100, "observations":161, "photos":215}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
@@ -68,7 +68,7 @@ def check_database(cursor):
                    SELECT count(*) FROM surfaces a JOIN surfaces b
                      ON (a.famille,a.id)<(b.famille,b.id) AND ST_Intersects(a.geom,b.geom)""") == [(0,)]
     assert rows("SELECT count(DISTINCT GeometryType(geom)),count(*) FILTER (WHERE geom IS NULL) FROM prestations") == [(6,12)]
-    assert rows("SELECT count(*) FROM cours_eau WHERE valide AND direction AND section=1 AND ST_IsSimple(geom)") == [(6,)]
+    assert rows("SELECT count(*) FROM cours_eau WHERE valide AND direction AND section=1 AND ST_IsSimple(geom)") == [(10,)]
     assert rows("SELECT count(*) FROM ah_ouvrage o JOIN ah_stockage s USING(ah_id) "
                 "WHERE ST_Distance(o.geom,ST_Boundary(s.geom)) > 0.001") == [(0,)]
     # Comparaison bilatérale, tolérance d'un micromètre sur les bornes interpolées.
@@ -80,7 +80,7 @@ def check_database(cursor):
                ST_Covers(ST_Buffer(expected,0.000001),actual),
                ST_Covers(ST_Buffer(actual,0.000001),expected),
                ST_Covers(ST_Buffer(storage,0.000001),actual) FROM slices""")
-    assert len(sections) == 3
+    assert len(sections) == 5
     for uid, kind, delta, inside, complete, stored in sections:
         assert kind == "LINESTRING" and delta < 0.000001 and (inside,complete,stored) == (1,1,1), uid
     # Toutes les formes physiques et tous les axes de bornage doivent laisser les affluents libres.
@@ -95,7 +95,9 @@ def check_database(cursor):
         identity = {r["CdOH"]: r["id"] for r in csv.DictReader(stream)}
     with (ROOT / "demo/data/supports_montagny.csv").open() as stream:
         supports = list(csv.DictReader(stream))
-    assert {r["uuid"] for r in supports} == {uid for uid, in rows("SELECT id FROM _axes WHERE admissible")}
+    with (ROOT / "demo/recette/hydro-03/scenario_objets.csv").open() as stream:
+        nouveaux = {identity[r["CdOH"]] for r in csv.DictReader(stream) if r["code"] in ("D4","D5","A4","A5")}
+    assert nouveaux | {r["uuid"] for r in supports} == {uid for uid, in rows("SELECT id FROM _axes WHERE admissible")}
     assert {r["ancien_uuid"] for r in supports}.isdisjoint(axes)
     for uid, (name, wkb) in axes.items():
         f = sources[uid]
@@ -103,7 +105,7 @@ def check_database(cursor):
         assert uid == identity[code] == str(uuid5(NAMESPACE_URL, "https://id.eaufrance.fr/CoursEau/" + code))
         assert name == f["nom"] and wkb == bytes(f.GetGeometryRef().ExportToWkb(ogr.wkbNDR))
     assert rows("SELECT count(*) FROM troncons WHERE ST_IsSimple(geometry_reperage)=1 "
-                "AND ST_Length(geometry_reperage)>0") == [(7,)]
+                "AND ST_Length(geometry_reperage)>0") == [(10,)]
     # Le signe du produit vectoriel est pris dans le sens amont–aval du support entier.
     # Un axe de bornage en rive opposée peut rester intégralement dans le territoire.
     from qgis.core import QgsGeometry, QgsPointXY
@@ -138,7 +140,7 @@ def check_database(cursor):
                                   f"ST_Line_Locate_Point(s.ligne,ST_EndPoint(r.geom_reference)) "
                                   f"FROM {table} r JOIN _axes s ON s.id=r.{field}"):
             assert abs(a-start)<1e-10 and abs(b-end)<1e-10
-    assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(60,85)]
+    assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(38,85)]
     assert rows("SELECT count(geometry) FROM desordres") == [(98,)]
     geometry = rows("SELECT f_table_name, f_geometry_column FROM geometry_columns "
                     "WHERE f_table_name NOT IN ('_qgis_types','bassin_hydrographique','contour_administratif',"

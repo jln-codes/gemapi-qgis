@@ -30,14 +30,14 @@ def check_content(package):
 
 
 def verify(distribution, folder):
-    plugin = distribution / "gemapi-app-0.8.9.zip"
+    plugin = distribution / "gemapi-app-0.8.10.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
         check_content(package)
         metadata = configparser.ConfigParser(interpolation=None)
         metadata.read_string(package.read("gemapi_app/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
-        assert metadata["general"]["version"] == "0.8.9"
+        assert metadata["general"]["version"] == "0.8.10"
     with ZipFile(distribution / "montagny-spatialite-v0.8.0.zip") as package:
         check_content(package)
         with ZipFile(BytesIO(package.read("Montagny/prestations_demo.qgz"))) as project:
@@ -45,7 +45,7 @@ def verify(distribution, folder):
             xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
         layers = xml.findall("./projectlayers/maplayer")
         vectors = [layer for layer in layers if layer.findtext("provider") == "spatialite"]
-        assert len(layers) == 34 and len(vectors) == 33
+        assert len(layers) == 36 and len(vectors) == 35
         assert all(layer.findtext("datasource").startswith("dbname='./montagny.sqlite' ") for layer in vectors)
         other, = [layer for layer in layers if layer not in vectors]
         assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")

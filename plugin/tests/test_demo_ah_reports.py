@@ -44,7 +44,10 @@ class DemoAhReports(unittest.TestCase):
             q.execute("SELECT id,nom FROM ah ORDER BY nom")
             for uid, name in q.fetchall():
                 with self.subTest(name=name):
-                    q.execute("SELECT prestation_id FROM prestations__ah WHERE ah_id=?", (uid,))
+                    q.execute("""SELECT prestation_id FROM prestations__ah WHERE ah_id=?
+                                 UNION SELECT p.id FROM prestations p JOIN ah_sections_carte s USING(cours_eau_id)
+                                 WHERE s.ah_id=? AND s.etat_reference='CONFORME' AND s.cours_eau_qualifie
+                                 AND ST_Intersects(p.geom,s.geom_reference)=1""", (uid, uid))
                     expected = {r[0] for r in q.fetchall()}
                     q.execute(build_report_query({"ah":[str(uid)]}, include_geometry=True))
                     self.assertEqual({str(r["id"]) for r in prepare_rows(q.fetchall())}, expected)

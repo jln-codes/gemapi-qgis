@@ -4,10 +4,11 @@ from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsDataSour
                        QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsProject,
                        QgsReferencedRectangle, QgsVectorLayer)
 
+from couches_territoire import ajouter_territoire
+
 DEMO = Path(__file__).resolve().parents[1]
 # Ordre du fond vers le premier plan.
 LAYERS = [
-    ("contour_administratif", "geom", "Territoire administratif", "polygon", "#f7f3e7"),
     ("cours_eau", "geom", "Réseau hydrographique réel", "line", "#4c91ba"),
     ("sites_terrestres", "geom", "Sites terrestres", "polygon", "#a6c58e"),
     ("ah_stockage", "geom", "Zones de stockage", "polygon", "#96d0be"),
@@ -62,16 +63,15 @@ def build():
             symbol = QgsLineSymbol.createSimple({"line_color":color,"line_width":"0.33"})
         else:
             symbol = QgsFillSymbol.createSimple({"color":color,"outline_color":"#666659","outline_width":"0.16"})
-            if table != "contour_administratif":
-                symbol.setOpacity(.63)
+            symbol.setOpacity(.63)
         layer.renderer().setSymbol(symbol)
         project.addMapLayer(layer)
         project.layerTreeRoot().findLayer(layer.id()).setItemVisibilityChecked(table not in
             ("prestations_carte", "desordres", "mobilier", "vegetation", "cheminements"))
-        if table == "contour_administratif":
-            extent = layer.extent()
-            extent.scale(1.09)
-            project.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(extent, crs))
+    territory = ajouter_territoire(project)
+    extent = territory.children()[0].layer().extent()
+    extent.scale(1.09)
+    project.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(extent, crs))
     if not project.write():
         raise OSError(project.error())
 

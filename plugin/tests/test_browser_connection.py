@@ -1,0 +1,79 @@
+"""Tester le fournisseur natif sur des projets de noms et de dossiers différents."""
+from contextlib import closing
+from pathlib import Path
+import shutil
+import sqlite3
+import tempfile
+import unittest
+
+from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsProviderRegistry, QgsVectorLayer
+from gemapi_app.browser_connection import register_project_databases
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class BrowserConnections(unittest.TestCase):
+    def test_connections_in_isolated_profile(self):
+        # Une instance dédiée isole les paramètres du fournisseur des profils de travail.
+        import os
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as work:
+            env = dict(os.environ, XDG_CONFIG_HOME=work, QGIS_CUSTOM_CONFIG_PATH=work,
+                       QT_QPA_PLATFORM="offscreen")
+            subprocess.run([sys.executable, __file__, work], env=env, check=True)
+
+
+def exercise(work):
+    app = QgsApplication([], False, str(work))
+    app.setOrganizationName("GEMAPI-QGIS-test")
+    app.setApplicationName("Recette-explorateur")
+    app.initQgis()
+    meta = QgsProviderRegistry.instance().providerMetadata("spatialite")
+    assert not meta.connections(False)
+    def remember(name, path):
+        uri = QgsDataSourceUri()
+        uri.setDatabase(str(path))
+        conn = meta.createConnection(uri.uri(False), {})
+        meta.saveConnection(conn, name)
+
+    def visit(path):
+        project = QgsProject()
+        project.setFileName(str(path.parent / "inventaire local.qgz"))
+        uri = QgsDataSourceUri()
+        uri.setDatabase(str(path))
+        uri.setDataSource("", "communes", "geom", "", "ROWID")
+        layer = QgsVectorLayer(uri.uri(False), "Collectivités", "spatialite")
+        assert layer.isValid()
+        project.addMapLayer(layer)
+        added = register_project_databases(project)
+        project.clear()
+        return added
+
+    def saved():
+        return {name: QgsDataSourceUri(conn.uri()).database() for name, conn in meta.connections(False).items()}
+    personal = work / "collection personnelle.sqlite"
+    shutil.copyfile(ROOT / "demo/montagny.sqlite", personal)
+    with closing(sqlite3.connect(personal)) as db:
+        db.execute("PRAGMA application_id=1")
+    remember("GEMAPI — inventaire", personal)
+    assert not visit(personal)
+    first = work / "inventaire.sqlite"
+    shutil.copyfile(ROOT / "demo/montagny.sqlite", first)
+    assert visit(first) and not visit(first)
+    second = work / "Dossier déplacé" / first.name
+    second.parent.mkdir()
+    first.rename(second)
+    assert visit(second) and not visit(second)
+    assert saved() == {"GEMAPI — inventaire": str(personal), "GEMAPI — inventaire (2)": str(first),
+                       "GEMAPI — inventaire (3)": str(second)}
+    third = work / "territoire.sqlite"
+    shutil.copyfile(second, third)
+    remember("Mes collectivités", third)
+    before = saved()
+    assert not visit(third) and saved() == before
+
+
+if __name__ == "__main__":
+    import sys
+    exercise(Path(sys.argv[1]))

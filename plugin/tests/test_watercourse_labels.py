@@ -35,7 +35,7 @@ class WatercourseLabels(unittest.TestCase):
         with ZipFile(ROOT/'demo/prestations_demo.qgz') as z:
             root=E.fromstring(next(z.read(n) for n in z.namelist() if n.endswith('.qgs')))
         self.assertEqual(len(root.findall('./relations/relation')),71)
-        self.assertEqual(len(root.findall("./projectlayers/maplayer[provider='spatialite']")),33)
+        self.assertEqual(len(root.findall("./projectlayers/maplayer[provider='spatialite']")),35)
         expression_fields=[field for field in root.findall('.//expressionfields/field')
                            if field.get('name')=='libelle_cours_eau']
         self.assertTrue(expression_fields)

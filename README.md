@@ -4,7 +4,7 @@
 
 ## Installer Montagny
 
-1. Télécharger le [ZIP de l’extension GEMAPI-App 0.8.9](dist/gemapi-app-0.8.9.zip) et la [démonstration Montagny v0.8.0](dist/montagny-spatialite-v0.8.0.zip). Les deux archives sont directement utilisables. Le rapport donne leurs empreintes SHA-256. [Bilan et empreintes de l’édition complète](audits/GEMAPI-QGIS-GIT-CLEAN-01-COMPLETE.md)
+1. Télécharger le [ZIP de l’extension GEMAPI-App 0.8.10](dist/gemapi-app-0.8.10.zip) et la [démonstration Montagny v0.8.0](dist/montagny-spatialite-v0.8.0.zip). Les deux archives sont directement utilisables. Le rapport donne leurs empreintes SHA-256. [Bilan et empreintes de DEMO-HYDRO-04](demo/recette/hydro-04/rapport.md)
 2. Dans QGIS, ouvrir **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, sélectionner le ZIP de l’extension, puis vérifier que **GEMAPI-App** est cochée dans les extensions installées.
 3. Extraire entièrement la démonstration dans un dossier local accessible en écriture. Ouvrir **Montagny/prestations_demo.qgz**. Le fichier `montagny.sqlite` et le dossier `photos/` doivent se trouver à côté du projet.
 4. Choisir **Extensions → GEMAPI-App → Auteur local…** pour définir le nom inscrit lors des modifications. Le technicien d’une prestation reste un attribut métier distinct.

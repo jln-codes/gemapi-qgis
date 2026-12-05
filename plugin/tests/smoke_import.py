@@ -17,6 +17,16 @@ class Signal:
         self.callback = None
 
 
+class Timer:
+    def __init__(self, parent):
+        self.timeout = Signal()
+
+    def setSingleShot(self, value): pass
+    def start(self, delay): pass
+    def stop(self): pass
+    def deleteLater(self): pass
+
+
 class Project:
     def __init__(self):
         self.cleared = Signal()
@@ -127,7 +137,7 @@ def main(package_root=None, package_name="gemapi_app"):
     dummy = type("Dummy", (), {})
     module("qgis")
     module("qgis.PyQt", uic=SimpleNamespace(loadUi=None))
-    module("qgis.PyQt.QtCore", QObject=dummy, QPoint=dummy, QDate=dummy, QEvent=dummy, QTimer=dummy, QUrl=dummy, QSignalBlocker=dummy,
+    module("qgis.PyQt.QtCore", QObject=dummy, QPoint=dummy, QDate=dummy, QEvent=dummy, QTimer=Timer, QUrl=dummy, QSignalBlocker=dummy,
            Qt=SimpleNamespace(UserRole=32, RightDockWidgetArea=2, ToolButtonIconOnly=0),
            pyqtSignal=lambda *args: Signal())
     module("qgis.PyQt.QtGui", QDesktopServices=dummy, QIcon=Icon, QImageReader=dummy,
