@@ -1,0 +1,101 @@
+"""Dictionnaire du schéma installé, y compris domaines, référentiels et vues."""
+import argparse
+from contextlib import closing
+from pathlib import Path
+import re
+
+from plugin.gemapi_app.spatialite import connect
+from .generer import SCHEMA
+
+
+def cell(value):
+    return str(value).replace("|","\\|").replace("\n"," ") if value is not None else "—"
+
+
+def domain(table, field, typ, geo, generated):
+    if (table,field) in geo:
+        return geo[table,field]
+    if generated:
+        return "Colonne calculée par la base"
+    if field=="storage_key" or field in ("photo_1","photo_2"):
+        return "Clé ou chemin photographique relatif, texte"
+    if field=="revision_validation":
+        return "1 à l’insertion, +1 par revalidation explicite"
+    if field=="version":
+        return "Révision entière de 1 à 9 007 199 254 740 991"
+    if field=="cree_le" or field in ("date_modification","date_validation"):
+        return "Horodatage avec décalage UTC"
+    if field=="valide_par" or field=="modifie_par":
+        return "Auteur fourni par la connexion locale"
+    if field in ("date_debut","date_fin","date_observation","date_photo"):
+        return "Date ISO AAAA-MM-JJ"
+    return typ
+
+
+def document(db):
+    ddl = SCHEMA.read_text(encoding="utf-8")
+    tables=sorted(re.findall(r"^CREATE TABLE ([a-z]\w*) ",ddl,re.M))
+    refs=set(re.findall(r"^INSERT INTO (\w+) ",ddl,re.M))
+    geometries={1:"Point",2:"LineString",3:"Polygon",4:"MultiPoint",5:"MultiLineString",6:"MultiPolygon",0:"Geometry"}
+    geo={(t,c):f"{geometries[k]} XY, EPSG:{srid}" for t,c,k,srid in db.execute(
+        "SELECT f_table_name,f_geometry_column,geometry_type,srid FROM geometry_columns")}
+    out=["# Dictionnaire SpatiaLite GEMAPI historique",
+         "Catalogue des 16 tables installées. L’identifiant d’application vaut 1195724108 et "
+         "la version physique 1. Les géométries utilisent EPSG:3950.",
+         "Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur "
+         "l’installation neuve. Les CHECK composés et les expressions générées figurent dans "
+         "le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont "
+         "dans le [schéma canonique](schema.sql). Les champs numériques à précision décimale sont "
+         "conservés sous forme de texte décimal pour éviter un arrondi binaire.",
+         "## Tables et champs"]
+    for table in tables:
+        out.append(f"### `{table}`")
+        fks={}
+        for num,_,parent,col,dest,_,on_delete,_ in db.execute(f"PRAGMA foreign_key_list({table})"):
+            fks.setdefault(col,[]).append(f"{parent}.{dest} ({on_delete})")
+        lines=["| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |",
+               "| --- | --- | --- | --- | --- |"]
+        fields=db.execute(f"PRAGMA table_xinfo({table})").fetchall()
+        for _,name,typ,required,default,pk,generated in fields:
+            kind=domain(table,name,typ,geo,generated)
+            if pk:
+                kind="Clé primaire, "+kind
+            if name in fks:
+                kind+=" → "+", ".join(fks[name])
+            lines.append(f"| `{name}` | {typ} | {'oui' if required or pk else 'non'} | {cell(default)} | {kind} |")
+        out.append("\n".join(lines))
+        keys=[]
+        for _,idx,unique,origin,_ in db.execute(f"PRAGMA index_list({table})"):
+            if unique and origin!="pk":
+                keys.append(", ".join(r[2] for r in db.execute(f'PRAGMA index_info("{idx}")')))
+        if keys:
+            out.append("Unicité supplémentaire sur "+" et ".join(f"(`{k}`)" for k in sorted(keys))+".")
+        if table in refs:
+            label="libelle" if any(r[1]=="libelle" for r in fields) else "designation"
+            out.append("Valeurs distribuées\n\n"+ "\n".join(f"- `{key}` — {cell(value).rstrip()}" for key,value in
+                       db.execute(f"SELECT id,{label} FROM {table} ORDER BY id")))
+    out.append("## Six vues métier")
+    for name in re.findall(r"^CREATE VIEW (\w+) AS",ddl,re.M):
+        if not name.startswith(("_", "qgis_")):
+            fields=", ".join(f"`{row[1]}`" for row in db.execute(f"PRAGMA table_xinfo({name})"))
+            out.extend([f"### `{name}`",fields+"."])
+    out.extend(["## Projections QGIS", "Les vues `qgis_*` ajoutent un FID entier issu du ROWID de "
+                "la table source. La table vide `_qgis_types` fournit les types géométriques aux "
+                "vues par dimension. Les UUID restent les clés métier et les champs des relations."])
+    objects = re.findall(r"^CREATE (?:UNIQUE )?(?:TABLE|INDEX|TRIGGER|VIEW) (\w+)", ddl, re.M | re.I)
+    out.append("## Objets techniques et règles installées")
+    lines = ["| Objet | Nature | Table ou vue |", "| --- | --- | --- |"]
+    for typ, name, table in db.execute("SELECT type,name,tbl_name FROM sqlite_schema ORDER BY type,name"):
+        if name in objects and (typ in ("index", "trigger") or name.startswith(("_","qgis_"))):
+            lines.append(f"| `{name}` | {typ} | `{table}` |")
+    out.append("\n".join(lines))
+    return "\n\n".join(out)+"\n"
+
+
+if __name__=="__main__":
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("database",type=Path)
+    cli.add_argument("sortie",type=Path)
+    args=cli.parse_args()
+    with closing(connect(args.database,"documentation")) as db:
+        args.sortie.write_text(document(db),encoding="utf-8")

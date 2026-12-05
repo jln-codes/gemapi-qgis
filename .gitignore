@@ -2,8 +2,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 # Archives générées ; la construction utilise uniquement plugin/dist/.
-/plugin/dist/
-/dist/
+/plugin/dist/*
+/dist/*
 /audits/*
 !/audits/LIDAR-PLUGIN-01.md
 !/audits/LIDAR-PLUGIN-02.md
@@ -25,3 +25,7 @@ __pycache__/
 # Rapports pérennes de transition.
 !/audits/GEMAPI-TRANSITION-01.md
 !/audits/LIDAR-EXTRACT-01.md
+
+!/dist/gemapi-legacy-0.8.5.zip
+!/dist/demonstration-legacy-spatialite.zip
+!/audits/GEMAPI-QGIS-GIT-CLEAN-01-LEGACY.md

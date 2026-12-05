@@ -21,33 +21,33 @@ DIKE = "55555555-5555-5555-5555-555555555555"
 
 
 class FakeConnection:
+    readonly = False
+
     def executeSql(self, query):
-        if query.startswith("SELECT has_table_privilege"):
-            return ((True, True, True, True),)
-        if "FROM milieux.ah_sections" in query:
+        if " AS titre," in query:
+            return ((STORAGE, "Prestation de contrôle", "2026-01-01"),)
+        if "FROM ah_sections" in query:
             return ()
-        if query.startswith("SELECT DISTINCT annee"):
+        if query.startswith("WITH RECURSIVE annees"):
             return ((2026,), (2027,))
-        if query.startswith("SELECT id::text,libelle FROM milieux.statuts_prestations"):
+        if query.startswith("SELECT id,libelle FROM statuts_prestations"):
             return ((STORAGE, "Terminé"),)
-        if query.startswith("SELECT id::text,nom FROM milieux.prestataires"):
+        if query.startswith("SELECT id,nom FROM prestataires"):
             return ((STORAGE, "Prestataire"),)
-        if query.startswith("SELECT id::text,concat_ws(' ',prenom,nom)"):
+        if query.startswith("SELECT id,concat_ws(' ',prenom,nom)"):
             return ((STORAGE, "Julien Dubois"),)
-        if query.startswith("SELECT id::text,nom FROM milieux.communes"):
+        if query.startswith("SELECT id,nom FROM communes"):
             return ((STORAGE, "Commune"),)
-        if "FROM milieux.ah_stockage o" in query:
+        if "FROM ah_stockage o" in query:
             return ((STORAGE, "ZEC du Bois — Stockage principal"),)
-        if "FROM milieux.ah_ouvrage o" in query:
+        if "FROM ah_ouvrage o" in query:
             return ((WORKS, "ZEC du Bois — Ouvrage de régulation"),)
-        if "FROM milieux.sites_zones o" in query:
+        if "FROM sites_zones o" in query:
             return ((ZONE, "Marais des Saules — Mare nord"),)
-        if "FROM milieux.cours_eau" in query:
+        if "FROM cours_eau" in query:
             return ((RIVER, "La Clarence"),)
-        if "FROM milieux.digues" in query:
+        if "FROM digues" in query:
             return ((DIKE, "Digue des Prés"),)
-        if "SELECT id,titre FROM" in query:
-            return ((STORAGE, "Prestation de contrôle"),)
         raise AssertionError(query)
 
 

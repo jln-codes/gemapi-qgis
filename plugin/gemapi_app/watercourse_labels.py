@@ -19,9 +19,9 @@ def label_sql(alias):
 
 
 def labels_query_sql(*, qualifications=False):
-    qualification = (",milieux.cours_eau_reference_admissible(c.geom,c.direction,c.valide)"
+    qualification = (",(SELECT admissible FROM _axes WHERE id=c.id)"
                      if qualifications else "")
-    return f"SELECT c.id::text,c.nom{qualification} FROM milieux.cours_eau c ORDER BY 2,1"
+    return f"SELECT c.id,c.nom{qualification} FROM cours_eau c ORDER BY 2,1"
 
 
 def section_label_sql(section="o", course="r", parent="a"):
@@ -32,10 +32,10 @@ def section_label_sql(section="o", course="r", parent="a"):
     """
     return (
         f"({label_sql(course)}) || ' (' || {parent}.nom || ')' || "
-        "CASE WHEN (SELECT count(*) FROM milieux.ah_sections siblings "
+        "CASE WHEN (SELECT count(*) FROM ah_sections siblings "
         f"WHERE siblings.ah_id={section}.ah_id AND siblings.cours_eau_id={section}.cours_eau_id)>1 "
-        f"THEN ' — section [' || {section}.debut_fraction::text || "
-        f"'–' || {section}.fin_fraction::text || ']' ELSE '' END"
+        f"THEN ' — section [' || {section}.debut_fraction || "
+        f"'–' || {section}.fin_fraction || ']' ELSE '' END"
     )
 
 

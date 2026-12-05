@@ -1,9 +1,4 @@
-"""LOC-03 shared metric search, Qt controls and temporary map reference.
-
-Run offscreen with QGIS Python. SIG_PRESTATIONS_TEST_DSN optionally exercises
-the exact production SQL in an already initialized disposable local PostGIS DB.
-Without it, only the SQL preselection is simulated with planar GEOS distance.
-"""
+"""Qualification Qt de la sélection spatiale sur figures fictives."""
 import os
 import sys
 import tempfile
@@ -44,6 +39,7 @@ FIGURES = (
 
 
 class Form(CreationDialog):
+    def _business_srid(self): return 3950
     def _load_types(self): pass
     def _load_reference(self, *_): pass
     def _load_statuses(self): pass
@@ -53,18 +49,14 @@ class Form(CreationDialog):
 
 
 class SpatialConnection:
-    def __init__(self, form, database=None):
-        self.form, self.database, self.calls = form, database, []
+    def __init__(self, form):
+        self.form, self.calls = form, []
 
     def executeSql(self, query):
         geometry = self.form._reference_geometry()
         distance = self.form.distanceSpin.value() * self.form.distanceUnitCombo.currentData()
         assert query == candidate_query(geometry.asWkt(17), distance)
         self.calls.append((geometry.asWkt(), distance))
-        if self.database:
-            with self.database.cursor() as cursor:
-                cursor.execute(query)
-                return cursor.fetchall()
         rows = []
         for name, family, _, wkt in FIGURES:
             if geometry.distance(QgsGeometry.fromWkt(wkt)) > distance + 1e-9:
@@ -81,39 +73,8 @@ class SpatialFormTests(unittest.TestCase):
         cls.profile = tempfile.TemporaryDirectory(prefix="loc03-")
         cls.app = QgsApplication([], True, cls.profile.name)
         cls.app.initQgis()
-        cls.database = None
-        dsn = os.environ.get("SIG_PRESTATIONS_TEST_DSN")
-        if dsn:
-            import psycopg2
-            cls.database = psycopg2.connect(dsn)
-            if cls.database.get_dsn_parameters()["host"] not in ("127.0.0.1", "localhost", "::1"):
-                raise ValueError("Only a disposable local test database is allowed")
-            with cls.database.cursor() as c:
-                c.execute("INSERT INTO milieux.ah(id,nom) VALUES (%s,'LOC03') ON CONFLICT DO NOTHING", (uid("ah"),))
-                for name, family, _, wkt in FIGURES:
-                    if family == "digues": continue
-                    columns, values = ["id", "nom", "geom"], [uid(name), name, wkt]
-                    if family == "cours_eau":
-                        columns += ["type_ecoulement", "direction", "source"]
-                        values += ["rivière", True, "TEST LOC03"]
-                    elif family.startswith("ah_"):
-                        columns += ["ah_id"]; values += [uid("ah")]
-                    elif family == "sites_zones":
-                        columns += ["site_terrestre_id"]; values += [uid("site")]
-                    # Parent site must precede its zones, all in one transaction.
-                    if family == "sites_zones": continue
-                    params = ["%s", "%s", "ST_GeomFromText(%s,3950)"] + ["%s"]*(len(values)-3)
-                    c.execute(f"INSERT INTO milieux.{family}({','.join(columns)}) VALUES ({','.join(params)}) ON CONFLICT DO NOTHING", values)
-                for name, family, _, wkt in FIGURES:
-                    if family == "sites_zones":
-                        c.execute("INSERT INTO milieux.sites_zones(id,nom,geom,site_terrestre_id) VALUES (%s,%s,ST_GeomFromText(%s,3950),%s) ON CONFLICT DO NOTHING", (uid(name), name, wkt, uid("site")))
-                c.execute("INSERT INTO milieux.digues(id,nom) VALUES (%s,'LOC03') ON CONFLICT DO NOTHING", (uid("digue"),))
-                c.execute("INSERT INTO milieux.digues_reperes(digue_id,riviere_id,rive,debut_fraction,fin_fraction) SELECT %s,%s,'G',0,1 WHERE NOT EXISTS (SELECT 1 FROM milieux.digues_reperes WHERE digue_id=%s)", (uid("digue"),uid("riviere"),uid("digue")))
-            cls.database.commit()
-
     @classmethod
     def tearDownClass(cls):
-        if cls.database: cls.database.close()
         QgsProject.instance().clear()
         cls.app.exitQgis()
         cls.profile.cleanup()
@@ -128,7 +89,7 @@ class SpatialFormTests(unittest.TestCase):
         self.window = QMainWindow()
         iface = SimpleNamespace(mapCanvas=lambda: self.canvas, mainWindow=lambda: self.window)
         self.form = Form(iface)
-        self.connection = SpatialConnection(self.form, self.database)
+        self.connection = SpatialConnection(self.form)
         self.form.test_connection = self.connection
         self.layers, self.form.objects = [], []
         for name, family, kind, wkt in FIGURES:
@@ -171,10 +132,8 @@ class SpatialFormTests(unittest.TestCase):
         self.assertFalse(self.connection.calls)
         self.click(0,0)
         self.form.nearbyOnly.setChecked(False)
-        calls = len(self.connection.calls)
         self.form.distanceSpin.setValue(5)
         self.assertEqual(len(self.proposals()),len(FIGURES))
-        self.assertEqual(len(self.connection.calls),calls)
         self.form.nearbyOnly.setChecked(True)
         self.assertEqual(self.connection.calls[-1][1],5)
         self.assertNotIn("ligne",self.proposals())

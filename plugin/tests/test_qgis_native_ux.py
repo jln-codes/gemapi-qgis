@@ -12,8 +12,8 @@ APP=QgsApplication.instance() or QgsApplication([],True)
 APP.initQgis()
 
 
-def project_nodes(env):
-    path=ROOT/env/('prestations_demo.qgz' if env=='demo' else 'prestations_cabbalr.qgz')
+def project_nodes():
+    path=ROOT/'demo/prestations_demo.qgz'
     with ZipFile(path) as z:
         return ET.fromstring(z.read(next(n for n in z.namelist() if n.endswith('.qgs'))))
 
@@ -26,13 +26,7 @@ class NativeUx(unittest.TestCase):
         self.project.clear()
 
     def test_zone_reference_labels_preserve_every_uuid(self):
-        for env in ('demo','cabbalr'):
-            with self.subTest(env=env):
-                self.check_selection(env)
-                self.project.clear()
-
-    def check_selection(self,env):
-        root=project_nodes(env);nodes=root.findall('./projectlayers/maplayer')
+        root=project_nodes();nodes=root.findall('./projectlayers/maplayer')
         fiche=next(n for n in nodes if n.findtext('layername')=='prestations_fiches')
         ref=next(n for n in nodes if n.findtext('layername')=='Zones terrestres (référence)')
         join=ref.find('./vectorjoins/join');self.assertEqual(join.get('memoryCache'),'1')

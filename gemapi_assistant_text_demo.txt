@@ -6,7 +6,7 @@ Copier le texte placé sous « PHRASE À TESTER » dans le champ de saisie de l�
 Utiliser un brouillon neuf pour chaque scénario.
 Les résultats attendus servent à vérifier l’interprétation et ne doivent pas être
 envoyés à Mistral en même temps que la phrase.
-Aucune écriture dans PostgreSQL. Les objets et UUID doivent être validés
+Aucune écriture dans la base SpatiaLite. Les objets et UUID doivent être validés
 contre le référentiel réel, sans sélection arbitraire.
 Date « non renseignée » = ne pas inventer de date.
 

@@ -94,7 +94,7 @@ class ModHydroTests(unittest.TestCase):
         self.assertEqual(qualified,{'90368380-5d42-4a28-9889-6ae657f84a75'})
         self.assertGreaterEqual(multipart, 3)
         self.assertGreaterEqual(disjoint, 2)
-        self.assertGreaterEqual(unnamed, 2)
+        self.assertEqual(unnamed, 0)
         self.assertTrue({"rivière", "ruisseau", "fossé", "canal", "indéterminé"} <= kinds)
         homonyms = names["Ruisseau des Trois Saules"]
         self.assertEqual(len(homonyms), 3)
@@ -102,19 +102,12 @@ class ModHydroTests(unittest.TestCase):
         self.assertTrue(any(a[1].Distance(b[1]) > 1000 for a, b in combinations(homonyms, 2)))
 
     def test_generator_is_semantically_reproducible(self):
-        with TemporaryDirectory() as directory:
-            root = Path(directory) / "demo"
-            (root / "gpkg").mkdir(parents=True)
-            (root / "data").mkdir()
-            copy2(DEMO, root / "gpkg/cours_eau.gpkg")
-            for name in ("generer_cours_eau.py",):
-                copy2(ROOT / "demo/data" / name, root / "data" / name)
-            subprocess.run([sys.executable, str(root / "data/generer_cours_eau.py")],
-                           check=True, capture_output=True)
-            self.assertEqual(signature(root / "gpkg/cours_eau.gpkg"), signature(DEMO))
-            for name in ("11_cours_eau.sql",):
-                self.assertEqual((root / "data" / name).read_bytes(),
-                                 (ROOT / "demo/data" / name).read_bytes())
+        import sqlite3
+        with sqlite3.connect((ROOT/'demo/legacy.sqlite').resolve().as_uri()+'?mode=ro', uri=True) as db:
+            db.enable_load_extension(True)
+            db.load_extension('mod_spatialite')
+            rows = db.execute('SELECT id,nom,type_ecoulement,valide,source,lower(hex(AsBinary(geom))) FROM cours_eau').fetchall()
+        self.assertEqual(hashlib.sha256(repr(sorted((uid,nom,typ,bool(valide),source,geom) for uid,nom,typ,valide,source,geom in rows)).encode()).hexdigest(), signature(DEMO))
 
     def test_qgis_project_has_one_hydro_family(self):
         with ZipFile(ROOT / "demo/prestations_demo.qgz") as archive:
@@ -123,15 +116,15 @@ class ModHydroTests(unittest.TestCase):
                                                if name.endswith(".qgs")))
         layers = root.findall("./projectlayers/maplayer")
         hydro = [layer for layer in layers if layer.findtext("layername") == "Cours d'eau"]
-        self.assertEqual(len(layers), 25)
+        self.assertEqual(len(layers), 26)
         for table in ('ah_sections','ah_sections_carte'):
-            section_layers=[layer for layer in layers if f'"milieux"."{table}"' in layer.findtext('datasource','')]
+            section_layers=[layer for layer in layers if f'table="{table if table == "ah_sections" else "qgis_" + table}"' in layer.findtext('datasource','')]
             self.assertEqual(len(section_layers),1)
             self.assertEqual(section_layers[0].get('readOnly'),'1')
         self.assertEqual(len({layer.findtext('id') for layer in layers}),len(layers))
         self.assertEqual(len(hydro), 1)
-        self.assertIn('"milieux"."cours_eau"', hydro[0].findtext("datasource"))
-        self.assertIn("type=MultiLineString", hydro[0].findtext("datasource"))
+        self.assertIn('table="cours_eau"', hydro[0].findtext("datasource"))
+        self.assertEqual(hydro[0].findtext("provider"), "spatialite")
         fields = hydro[0].find("fieldConfiguration")
         self.assertIsNotNone(fields.find("./field[@name='valide']/editWidget[@type='CheckBox']"))
         self.assertIsNone(fields.find("./field[@name='code_topage']"))

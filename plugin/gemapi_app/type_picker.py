@@ -1,4 +1,4 @@
-"""Two-level PostgreSQL reference picker, retaining the QComboBox value API."""
+"""Two-level SpatiaLite reference picker, retaining the QComboBox value API."""
 
 from qgis.PyQt.QtCore import Qt, QPoint
 from qgis.PyQt.QtWidgets import QComboBox, QFrame, QListWidget, QListWidgetItem, QVBoxLayout

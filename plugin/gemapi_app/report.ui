@@ -31,7 +31,7 @@
     <item><widget class="QPushButton" name="backButton"><property name="text"><string>Retour à l'accueil</string></property></widget></item>
    </layout></item>
    <item><widget class="QLabel" name="summaryLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Calcul des prestations correspondantes…</string></property></widget></item>
-   <item><widget class="QLabel" name="statusLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Lecture seule : aucun changement dans PostgreSQL.</string></property></widget></item>
+   <item><widget class="QLabel" name="statusLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Lecture seule : aucun changement dans la base locale.</string></property></widget></item>
   </layout>
  </widget>
  <resources/>

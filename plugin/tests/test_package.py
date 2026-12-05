@@ -28,7 +28,7 @@ class PackageTests(unittest.TestCase):
                 build.DIST_DIR = root / "dist"
                 archive = build.write_archive(version)
                 first = archive.read_bytes()
-                self.assertEqual(archive.name, f"gemapi-app-{version}.zip")
+                self.assertEqual(archive.name, f"gemapi-legacy-{version}.zip")
                 self.assertEqual(first, build.write_archive(version).read_bytes())
             finally:
                 build.DIST_DIR = original_dist

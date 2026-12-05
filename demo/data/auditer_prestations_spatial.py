@@ -1,136 +1,130 @@
-#!/usr/bin/env python3
-"""Audit spatial reproductible des prestations fictives du schéma courant.
-
-La connexion PostgreSQL est lue depuis les variables libpq (PGHOST, PGPORT,
-PGDATABASE, PGUSER, PGPASSWORD, PGSSLMODE). La session est forcée en lecture
-seule. Le script ne modifie ni la base ni les GeoPackages canoniques.
-"""
-
-from __future__ import annotations
+"""Diagnostic spatial de la démonstration SpatiaLite en lecture seule."""
 
 import argparse
 import csv
 import json
+import sys
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
-import psycopg2
+from contextlib import closing
+import sqlite3
 from osgeo import ogr, osr
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from plugin.gemapi_app.spatialite import connect
+
 INVENTORY_SQL = r"""
 WITH references_patrimoniales AS (
-    SELECT p.id AS prestation_id, 'cours_eau'::text AS famille,
+    SELECT p.id AS prestation_id, 'cours_eau' AS famille,
            c.id AS patrimoine_id, c.nom AS patrimoine_nom,
-           NULL::uuid AS parent_id, NULL::text AS parent_nom, c.geom
-      FROM milieux.prestations p JOIN milieux.cours_eau c ON c.id=p.cours_eau_id
+           NULL AS parent_id, NULL AS parent_nom, c.geom
+      FROM prestations p JOIN cours_eau c ON c.id=p.cours_eau_id
     UNION ALL
-    SELECT p.id, 'digue', d.id, d.nom, NULL::uuid, NULL::text, r.geom_reference
-      FROM milieux.prestations p
-      JOIN milieux.digues d ON d.id=p.digue_id
-      JOIN milieux.digues_reperes r ON r.digue_id=d.id
+    SELECT p.id, 'digue', d.id, d.nom, NULL, NULL, r.geom_reference
+      FROM prestations p
+      JOIN digues d ON d.id=p.digue_id
+      JOIN digues_reperes r ON r.digue_id=d.id
     UNION ALL
     SELECT p.id, 'ah_sections', h.id, c.nom, a.id, a.nom, h.geom_reference
-      FROM milieux.prestations p JOIN milieux.ah_sections h ON h.id=p.ah_section_id
-      JOIN milieux.cours_eau c ON c.id=h.cours_eau_id JOIN milieux.ah a ON a.id=h.ah_id
+      FROM prestations p JOIN ah_sections h ON h.id=p.ah_section_id
+      JOIN cours_eau c ON c.id=h.cours_eau_id JOIN ah a ON a.id=h.ah_id
     UNION ALL
     SELECT p.id, 'ah_stockage', s.id, s.nom, a.id, a.nom, s.geom
-      FROM milieux.prestations p
-      JOIN milieux.ah_stockage s ON s.id=p.ah_stockage_id
-      JOIN milieux.ah a ON a.id=s.ah_id
+      FROM prestations p
+      JOIN ah_stockage s ON s.id=p.ah_stockage_id
+      JOIN ah a ON a.id=s.ah_id
     UNION ALL
     SELECT p.id, 'ah_ouvrage', o.id, o.nom, a.id, a.nom, o.geom
-      FROM milieux.prestations p
-      JOIN milieux.ah_ouvrage o ON o.id=p.ah_ouvrage_id
-      JOIN milieux.ah a ON a.id=o.ah_id
+      FROM prestations p
+      JOIN ah_ouvrage o ON o.id=p.ah_ouvrage_id
+      JOIN ah a ON a.id=o.ah_id
     UNION ALL
-    SELECT p.id, 'site_terrestre', s.id, s.nom, NULL::uuid, NULL::text, s.geom
-      FROM milieux.prestations p
-      JOIN milieux.sites_terrestres s ON s.id=p.site_terrestre_id
+    SELECT p.id, 'site_terrestre', s.id, s.nom, NULL, NULL, s.geom
+      FROM prestations p
+      JOIN sites_terrestres s ON s.id=p.site_terrestre_id
     UNION ALL
-    SELECT p.id, 'site_zone', z.id, z.nom, s.id, s.nom, z.geom
-      FROM milieux.prestations p
-      JOIN milieux.sites_zones z ON z.id=p.site_zone_id
-      JOIN milieux.sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT p.id,'site_zone',z.id,z.nom,s.id,s.nom,z.geom
+      FROM prestations p JOIN sites_zones z ON z.id=p.site_zone_id
+      JOIN sites_terrestres s ON s.id=z.site_terrestre_id
 ),
 candidats AS (
-    SELECT 'cours_eau'::text famille, id patrimoine_id, nom patrimoine_nom,
-           NULL::uuid parent_id, NULL::text parent_nom, geom FROM milieux.cours_eau
+    SELECT 'cours_eau' famille, id patrimoine_id, nom patrimoine_nom,
+           NULL parent_id, NULL parent_nom, geom FROM cours_eau
     UNION ALL
-    SELECT 'digue', d.id, d.nom, NULL::uuid, NULL::text, r.geom_reference
-      FROM milieux.digues d JOIN milieux.digues_reperes r ON r.digue_id=d.id
+    SELECT 'digue', d.id, d.nom, NULL, NULL, r.geom_reference
+      FROM digues d JOIN digues_reperes r ON r.digue_id=d.id
     UNION ALL
     SELECT 'ah_sections', h.id, c.nom, a.id, a.nom, h.geom_reference
-      FROM milieux.ah_sections_carte h JOIN milieux.cours_eau c ON c.id=h.cours_eau_id
-      JOIN milieux.ah a ON a.id=h.ah_id
+      FROM ah_sections_carte h JOIN cours_eau c ON c.id=h.cours_eau_id
+      JOIN ah a ON a.id=h.ah_id
       WHERE h.etat_reference='CONFORME' AND h.cours_eau_qualifie IS TRUE
     UNION ALL
     SELECT 'ah_stockage', s.id, s.nom, a.id, a.nom, s.geom
-      FROM milieux.ah_stockage s JOIN milieux.ah a ON a.id=s.ah_id
+      FROM ah_stockage s JOIN ah a ON a.id=s.ah_id
     UNION ALL
     SELECT 'ah_ouvrage', o.id, o.nom, a.id, a.nom, o.geom
-      FROM milieux.ah_ouvrage o JOIN milieux.ah a ON a.id=o.ah_id
+      FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id
     UNION ALL
-    SELECT 'site_terrestre', id, nom, NULL::uuid, NULL::text, geom
-      FROM milieux.sites_terrestres
+    SELECT 'site_terrestre', id, nom, NULL, NULL, geom
+      FROM sites_terrestres
     UNION ALL
-    SELECT 'site_zone', z.id, z.nom, s.id, s.nom, z.geom
-      FROM milieux.sites_zones z JOIN milieux.sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT 'site_zone',z.id,z.nom,s.id,s.nom,z.geom FROM sites_zones z
+      JOIN sites_terrestres s ON s.id=z.site_terrestre_id
 ),
 base AS (
     SELECT p.*, tp.libelle AS type_prestation, r.famille,
            r.patrimoine_id, r.patrimoine_nom, r.parent_id, r.parent_nom,
            r.geom AS patrimoine_geom
-      FROM milieux.prestations p
-      JOIN milieux.types_prestations tp ON tp.id=p.type_prestation_id
+      FROM prestations p
+      JOIN types_prestations tp ON tp.id=p.type_prestation_id
       LEFT JOIN references_patrimoniales r ON r.prestation_id=p.id
+), alternatives AS (
+    SELECT b.id, c.famille, c.patrimoine_id, c.patrimoine_nom, c.parent_nom,
+           ST_Distance(b.geom,c.geom) AS distance_m,
+           AsBinary(ShortestLine(b.geom,c.geom)) AS liaison_wkb,
+           row_number() OVER (PARTITION BY b.id ORDER BY ST_Distance(b.geom,c.geom),c.famille,c.patrimoine_id) AS rang
+    FROM base b JOIN candidats c ON b.geom IS NOT NULL
+    WHERE (c.famille,c.patrimoine_id) IS NOT (b.famille,b.patrimoine_id)
 )
-SELECT b.id, b.intitule, b.type_prestation, b.famille,
+SELECT b.origine_mesures, ST_GeometryType(carte.geom) AS type_effectif, b.id, b.intitule, b.type_prestation, b.famille,
        b.patrimoine_id, b.patrimoine_nom, b.parent_id, b.parent_nom,
        CASE WHEN b.geom IS NULL THEN NULL ELSE ST_GeometryType(b.geom) END AS type_geometrie,
        b.geom IS NOT NULL AS geometrie_presente,
-       CASE WHEN b.geom IS NULL THEN NULL ELSE ST_XMin(ST_Envelope(b.geom)) END AS xmin,
-       CASE WHEN b.geom IS NULL THEN NULL ELSE ST_YMin(ST_Envelope(b.geom)) END AS ymin,
-       CASE WHEN b.geom IS NULL THEN NULL ELSE ST_XMax(ST_Envelope(b.geom)) END AS xmax,
-       CASE WHEN b.geom IS NULL THEN NULL ELSE ST_YMax(ST_Envelope(b.geom)) END AS ymax,
+       CASE WHEN b.geom IS NULL THEN NULL ELSE MbrMinX(b.geom) END AS xmin,
+       CASE WHEN b.geom IS NULL THEN NULL ELSE MbrMinY(b.geom) END AS ymin,
+       CASE WHEN b.geom IS NULL THEN NULL ELSE MbrMaxX(b.geom) END AS xmax,
+       CASE WHEN b.geom IS NULL THEN NULL ELSE MbrMaxY(b.geom) END AS ymax,
        CASE WHEN b.geom IS NULL OR b.patrimoine_geom IS NULL THEN NULL
             ELSE ST_Distance(b.geom,b.patrimoine_geom) END AS distance_patrimoine_m,
        CASE WHEN b.geom IS NULL OR b.patrimoine_geom IS NULL THEN NULL
             ELSE ST_Intersects(b.geom,b.patrimoine_geom) END AS intersecte_patrimoine,
        CASE WHEN b.geom IS NULL THEN 0 ELSE
-            (SELECT count(*) FROM candidats c WHERE ST_DWithin(b.geom,c.geom,25)) END
+            (SELECT count(*) FROM candidats c WHERE ST_Distance(b.geom,c.geom)<=25) END
             AS patrimoines_dans_25m,
        CASE WHEN b.geom IS NULL THEN 0 ELSE
-            (SELECT count(*) FROM candidats c WHERE ST_DWithin(b.geom,c.geom,50)) END
+            (SELECT count(*) FROM candidats c WHERE ST_Distance(b.geom,c.geom)<=50) END
             AS patrimoines_dans_50m,
        alt.famille AS alternative_famille, alt.patrimoine_id AS alternative_id,
        alt.patrimoine_nom AS alternative_nom, alt.parent_nom AS alternative_parent_nom,
        alt.distance_m AS alternative_distance_m,
        CASE WHEN b.geom IS NULL THEN 0 ELSE
-            count(*) OVER (PARTITION BY encode(ST_AsEWKB(b.geom),'hex')) END
+            count(*) OVER (PARTITION BY AsBinary(b.geom)) END
             AS geometries_strictement_identiques,
        ST_AsBinary(b.geom) AS prestation_wkb,
        CASE WHEN b.geom IS NULL OR b.patrimoine_geom IS NULL THEN NULL
-            ELSE ST_AsBinary(ST_ShortestLine(b.geom,b.patrimoine_geom)) END AS liaison_wkb,
+            ELSE ST_AsBinary(ShortestLine(b.geom,b.patrimoine_geom)) END AS liaison_wkb,
        alt.liaison_wkb AS alternative_liaison_wkb
-  FROM base b
-  LEFT JOIN LATERAL (
-      SELECT c.famille, c.patrimoine_id, c.patrimoine_nom, c.parent_nom,
-             ST_Distance(b.geom,c.geom) AS distance_m,
-             ST_AsBinary(ST_ShortestLine(b.geom,c.geom)) AS liaison_wkb
-        FROM candidats c
-       WHERE b.geom IS NOT NULL
-         AND (c.famille,c.patrimoine_id) IS DISTINCT FROM (b.famille,b.patrimoine_id)
-       ORDER BY ST_Distance(b.geom,c.geom), c.famille, c.patrimoine_id
-       LIMIT 1
-  ) alt ON true
+  FROM base b JOIN prestations_carte carte ON carte.id=b.id
+  LEFT JOIN alternatives alt ON alt.id=b.id AND alt.rang=1
  ORDER BY b.id;
 """
 
 
 CLUSTERS_SQL = r"""
-WITH rayons(rayon_m) AS (VALUES (5.0),(10.0),(25.0),(50.0)),
+WITH RECURSIVE rayons(rayon_m) AS (VALUES (5.0),(10.0),(25.0),(50.0)),
 affectations AS (
     SELECT r.rayon_m, p.id,
            CASE WHEN p.cours_eau_id IS NOT NULL THEN 'cours_eau'
@@ -143,21 +137,29 @@ affectations AS (
            coalesce(p.cours_eau_id,p.digue_id,p.ah_stockage_id,p.ah_ouvrage_id,
                     p.site_terrestre_id,p.site_zone_id,p.ah_section_id) AS patrimoine_id,
            p.geom,
-           ST_ClusterDBSCAN(p.geom, eps := r.rayon_m, minpoints := 2)
-               OVER (PARTITION BY r.rayon_m) AS cluster_id
-      FROM rayons r CROSS JOIN milieux.prestations p
-     WHERE p.geom IS NOT NULL
+           p.id AS origine
+      FROM rayons r CROSS JOIN prestations p WHERE p.geom IS NOT NULL
+), voisins AS (
+    SELECT a.rayon_m,a.id,b.id AS voisin FROM affectations a JOIN affectations b
+    ON a.rayon_m=b.rayon_m AND a.id<>b.id AND ST_Distance(a.geom,b.geom)<=a.rayon_m
+), parcours(rayon_m,id,origine) AS (
+    SELECT rayon_m,id,id FROM voisins
+    UNION
+    SELECT p.rayon_m,v.voisin,p.origine FROM parcours p JOIN voisins v ON v.rayon_m=p.rayon_m AND v.id=p.id
+), groupes AS (
+    SELECT rayon_m,id,min(origine) AS racine FROM parcours GROUP BY rayon_m,id
+), numeros AS (
+    SELECT *,dense_rank() OVER (PARTITION BY rayon_m ORDER BY racine)-1 AS cluster_id FROM groupes
 )
-SELECT rayon_m, cluster_id, count(*) AS nombre_prestations,
+SELECT a.rayon_m, cluster_id, count(*) AS nombre_prestations,
        count(DISTINCT patrimoine_id) AS patrimoines_distincts,
        count(DISTINCT famille) AS familles_distinctes,
-       count(*)-count(DISTINCT encode(ST_AsEWKB(geom),'hex')) AS doublons_geometrie_excedentaires,
-       array_agg(id::text ORDER BY id) AS prestation_ids,
-       array_agg(DISTINCT famille ORDER BY famille) AS familles,
-       ST_AsBinary(ST_Buffer(ST_ConvexHull(ST_Collect(geom)),greatest(rayon_m/4.0,1.0))) AS cluster_wkb
-  FROM affectations
- WHERE cluster_id IS NOT NULL
- GROUP BY rayon_m,cluster_id
+       count(*)-count(DISTINCT AsBinary(geom)) AS doublons_geometrie_excedentaires,
+       json_group_array(a.id ORDER BY a.id) AS prestation_ids,
+       json_group_array(DISTINCT famille ORDER BY famille) AS familles,
+       AsBinary(ST_Buffer(ST_ConvexHull(ST_Collect(geom)),max(a.rayon_m/4.0,1.0))) AS cluster_wkb
+  FROM affectations a JOIN numeros n USING(rayon_m,id)
+ GROUP BY a.rayon_m,cluster_id
  ORDER BY rayon_m,cluster_id;
 """
 
@@ -220,24 +222,18 @@ def set_feature(layer, values, geometry_wkb):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, default=Path("audits"))
+    parser.add_argument("--base", type=Path, default=Path(__file__).resolve().parents[1] / "legacy.sqlite")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     ogr.UseExceptions()
 
-    connection = psycopg2.connect("")
-    connection.set_session(readonly=True, autocommit=False)
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute("SET LOCAL statement_timeout='5min'")
-            cursor.execute(INVENTORY_SQL)
-            columns = [item.name for item in cursor.description]
-            inventory = [dict(zip(columns, row)) for row in cursor.fetchall()]
-            cursor.execute(CLUSTERS_SQL)
-            cluster_columns = [item.name for item in cursor.description]
-            clusters = [dict(zip(cluster_columns, row)) for row in cursor.fetchall()]
-        connection.rollback()
-    finally:
-        connection.close()
+    with closing(connect(args.base, "Audit", readonly=True)) as connection:
+        connection.row_factory = sqlite3.Row
+        inventory = [dict(row) for row in connection.execute(INVENTORY_SQL)]
+        clusters = [dict(row) for row in connection.execute(CLUSTERS_SQL)]
+        for group in clusters:
+            for field in ("familles", "prestation_ids"):
+                group[field] = json.loads(group[field])
 
     if len(inventory) != 100 or len({str(row["id"]) for row in inventory}) != 100:
         raise RuntimeError("Le jeu de démonstration doit contenir exactement 100 prestations")
@@ -262,7 +258,7 @@ def main():
     anomaly_fields = [
         "id", "intitule", "type_prestation", "famille", "patrimoine_id",
         "patrimoine_nom", "parent_id", "parent_nom", "type_geometrie",
-        "geometrie_presente", "distance_patrimoine_m", "intersecte_patrimoine",
+        "origine_mesures", "type_effectif", "geometrie_presente", "distance_patrimoine_m", "intersecte_patrimoine",
         "patrimoines_dans_25m", "patrimoines_dans_50m",
         "alternative_famille", "alternative_id", "alternative_nom",
         "alternative_parent_nom", "alternative_distance_m",
@@ -389,6 +385,8 @@ def main():
         }
     summary = {
         "prestations": len(inventory),
+        "origines_mesures": dict(Counter(row["origine_mesures"] for row in inventory)),
+        "types_effectifs": dict(Counter(row["type_effectif"] or "NULL" for row in inventory)),
         "geometries_presentes": sum(row["geometrie_presente"] for row in inventory),
         "types_geometrie": dict(Counter(row["type_geometrie"] or "NULL" for row in inventory)),
         "familles": dict(Counter(row["famille"] for row in inventory)),

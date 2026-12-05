@@ -3,6 +3,12 @@
 
 from __future__ import annotations
 
+import argparse
+import hashlib
+import sqlite3
+import sys
+from contextlib import closing
+from tempfile import TemporaryDirectory
 import configparser
 import ast
 import py_compile
@@ -16,14 +22,15 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 PLUGIN_DIR = PROJECT_DIR / "gemapi_app"
 DIST_DIR = PROJECT_DIR / "dist"
 PACKAGE_NAME = "gemapi_app"
-ARCHIVE_NAME = "gemapi-app"
-REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_cabbalr.webp", "metadata.txt", "help.md"}
+ARCHIVE_NAME = "gemapi-legacy"
+REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('digues.py', 'permissions.py', 'prestation_focus.py', 'assistant.py', 'assistant_dialog.py', 'voice.py'))
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_app", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
 ALLOWED_IMPORTS.update(('digues', 'permissions', 'prestation_focus', 'assistant', 'assistant_dialog', 'voice', 're', 'difflib', 'array', 'io', 'wave'))
-ALLOWED_IMPORTS.add('copy')
+REQUIRED_FILES.update(("spatialite.py", "spatialite_operations.py", "native_edit.py"))
+ALLOWED_IMPORTS.update(("copy", "getpass", "native_edit", "sqlite3", "spatialite", "spatialite_operations"))
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 
 
@@ -94,9 +101,9 @@ def archive_content(source: Path) -> bytes:
     return source.read_bytes()
 
 
-def write_archive(version: str) -> Path:
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
-    output = DIST_DIR / f"{ARCHIVE_NAME}-{version}.zip"
+def write_archive(version: str, output: Path | None = None) -> Path:
+    output = output or DIST_DIR / f"{ARCHIVE_NAME}-{version}.zip"
+    output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for source in archive_files():
             relative = source.relative_to(PLUGIN_DIR)
@@ -122,12 +129,68 @@ def validate_archive(output: Path) -> None:
                 raise SystemExit(f"Contenu du ZIP différent des sources : {member}")
 
 
+def build_distribution(destination: Path, version: str) -> tuple[Path, Path]:
+    """Assembler uniquement les ressources référencées par la démonstration neuve."""
+    root = PROJECT_DIR.parent
+    sys.path.insert(0, str(root))
+    try:
+        from model.generer import build
+    finally:
+        sys.path.pop(0)
+    demo = root / "demo"
+    destination.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination) as folder:
+        stage = Path(folder)
+        plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip")
+        validate_archive(plugin)
+        db_path = build(stage / "legacy.sqlite", demo=True)
+        with closing(sqlite3.connect(db_path.as_uri() + "?mode=ro", uri=True)) as db:
+            references = db.execute("""
+                                       SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
+            photos = [row[0] for row in references if row[0]]
+        files = {"prestations_demo.qgz": demo / "prestations_demo.qgz", "legacy.sqlite": db_path,
+                 "README.md": demo / "README.md"}
+        missing = {f"photos/absente_{i:02}.jpg" for i in range(1, 11)}
+        actual_missing = {ref for ref in photos if not (demo / ref).is_file()}
+        if actual_missing != missing:
+            raise ValueError(f"Photographies manquantes inattendues : {actual_missing ^ missing}")
+        for reference in photos:
+            if not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", reference):
+                raise ValueError(f"Référence photo inattendue : {reference}")
+            if reference in missing:
+                continue
+            path = demo / reference
+            if path.resolve().parent != (demo / "photos").resolve() or path.is_symlink():
+                raise ValueError(f"Photo extérieure à la démonstration : {reference}")
+            files[reference] = path
+
+        bundle = stage / "demonstration-legacy-spatialite.zip"
+        with ZipFile(bundle, "w") as archive:
+            for name, path in sorted(files.items()):
+                info = ZipInfo(f"GEMAPI-legacy/{name}", date_time=ARCHIVE_TIMESTAMP)
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+        with ZipFile(bundle) as archive:
+            if archive.testzip() or any(archive.read("GEMAPI-legacy/" + name) != path.read_bytes()
+                                        for name, path in files.items()):
+                raise ValueError("Échec du contrôle de l’archive de Montagny")
+        return plugin.replace(destination / plugin.name), bundle.replace(destination / bundle.name)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--distribution", type=Path, help="Construire les deux ZIP de distribution dans ce dossier")
+    destination = parser.parse_args().distribution
     version = validate_plugin()
-    output = write_archive(version)
-    validate_archive(output)
-    print(f"Plugin QGIS valide : {PLUGIN_DIR.name} {version}")
-    print(f"Archive créée : {output.relative_to(PROJECT_DIR.parent)}")
+    if destination:
+        outputs = build_distribution(destination.resolve(), version)
+    else:
+        output = write_archive(version)
+        validate_archive(output)
+        outputs = (output,)
+    for output in outputs:
+        print(f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output}")
 
 
 if __name__ == "__main__":

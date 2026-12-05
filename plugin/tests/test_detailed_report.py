@@ -15,7 +15,8 @@ from qgis.core import QgsApplication, QgsLayoutItemLabel, QgsLayoutItemPicture
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gemapi_app.report_data import resolve_report_editor
-from gemapi_app.session_data import connection_login
+from gemapi_app.spatialite import connect
+from contextlib import closing
 from gemapi_app.report_pdf import export_detailed_report, _restore_qgis_pdf_metadata
 
 
@@ -29,44 +30,13 @@ class DetailedReportTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.app.exitQgis()
 
-    def test_editor_uses_login_not_record_technician(self):
-        class Connection:
-            def executeSql(self, sql):
-                if sql == "SELECT current_user::text":
-                    return [["report_editor"]]
-                self.query = sql
-                return [["Alice Dupont"]]
-        connection = Connection()
-        self.assertEqual(resolve_report_editor(connection), ("report_editor", "Alice Dupont"))
-        self.assertIn("lower(login)", connection.query)
-        self.assertIn("report_editor", connection.query)
-
-    def test_editor_uses_configured_postgres_login_and_explicit_fallback(self):
-        class Connection:
-            def executeSql(self, sql):
-                if sql == "SELECT current_user::text":
-                    return [["postgres"]]
-                if "postgres.zejhfmmupakuowqoywpx" in sql:
-                    return [["Julien Dubois"]]
-                return []
-        connection = Connection()
-        self.assertEqual(resolve_report_editor(
-            connection, "postgres.zejhfmmupakuowqoywpx"),
-            ("postgres.zejhfmmupakuowqoywpx", "Julien Dubois"))
-        self.assertEqual(resolve_report_editor(connection, "autre.compte"),
-                         ("autre.compte", None))
-        self.assertEqual(resolve_report_editor(connection), ("postgres", None))
-
-    def test_connection_login_comes_from_project_uri(self):
-        class Layer:
-            def isValid(self): return True
-            def providerType(self): return "postgres"
-            def source(self):
-                return ("dbname='postgres' host=localhost user='postgres.exemple' "
-                        "key='id' srid=3950 type=Geometry table=\"milieux\".\"prestations\" (geom)")
-        class Project:
-            def mapLayers(self): return {"one": Layer()}
-        self.assertEqual(connection_login(Project()), "postgres.exemple")
+    def test_editor_uses_local_author_and_technician_directory(self):
+        path = Path(__file__).resolve().parents[2] / "demo/legacy.sqlite"
+        with closing(connect(path, "inconnu", readonly=True)) as db:
+            self.assertEqual(resolve_report_editor(db), ("inconnu", None))
+            db.actor, expected = db.execute("SELECT login,concat_ws(' ',prenom,nom) FROM techniciens "
+                                           "WHERE actif AND login IS NOT NULL LIMIT 1").fetchone()
+            self.assertEqual(resolve_report_editor(db), (db.actor, expected))
 
     def test_photo_section_is_always_built(self):
         with tempfile.TemporaryDirectory() as directory:

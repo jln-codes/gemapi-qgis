@@ -68,7 +68,7 @@ dépassé, réessayer le message. Les appels Mistral ne bloquent pas la fenêtre
 
 # Aide — GEMAPI-App
 
-Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et sites terrestres de la CABBALR, ainsi que de produire des rapports PDF selon les droits PostgreSQL du compte connecté.
+Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et sites terrestres de la démonstration historique, et de produire les rapports PDF.
 
 La description est proposée dans la même analyse : elle conserve les précisions
 métier complémentaires, sans répéter les champs structurés. Elle reste modifiable
@@ -200,7 +200,7 @@ Les couches et tables attributaires permettent de consulter les données et leur
 
 **Privilégiez le plugin pour la saisie et les modifications.** L'édition directe dans QGIS peut être limitée par les contraintes relationnelles ; certaines vues sont en lecture seule.
 
-Le plugin nécessite une connexion PostgreSQL/PostGIS. Les fichiers Shapefile et GeoPackage du serveur partagé ne constituent pas sa base de données.
+Le projet ouvre le fichier SpatiaLite local situé à côté du QGZ.
 
 
 ## Sections hydrographiques d’un AH
@@ -229,7 +229,7 @@ ou incorrecte interdit toute validation ; le plugin ne la corrige jamais.
 
 Ces confirmations sont enregistrées séparément de la fiche AH. Fermer ensuite
 la fiche ou annuler une autre édition ne les annule pas. Terminez toute session
-d’édition PostgreSQL de la même connexion avant de valider une référence : le
+d’édition du même fichier SpatiaLite avant de valider une référence : le
 plugin ne valide ni n’annule vos autres changements.
 
 ## Créer et gérer une digue

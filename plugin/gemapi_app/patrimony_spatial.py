@@ -1,7 +1,7 @@
 """Conservative longitudinal candidates for watercourses, levees and AH sections.
 
 The service has no widget dependency. It never changes a stored association.
-Distances and sampling are in metres in EPSG:3950. A watercourse is hidden
+Distances and sampling are in metres in the installed projected CRS. A watercourse is hidden
 only when every covered piece is provably nearer a levee section than any
 unprotected section. Inconclusive cases keep the watercourse visible.
 """
@@ -12,7 +12,7 @@ from uuid import UUID
 
 from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle, QgsWkbTypes
 
-from .record import LINKS, literal
+from .record import SITE_CHILDREN, TARGETS, LINKS, literal
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class ProjectionSettings:
 
 
 def candidate_query(wkt, radius_m, watercourse_id=None):
-    """Prefilter seven modes, then read complete intervals of nearby courses.
+    """Prefilter selectable modes, then read complete intervals of nearby courses.
 
     A distance hit identifies a course, never a priority. All admissible
     intervals of that course are needed to construct its uncovered complement.
@@ -38,47 +38,49 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
     radius_m = float(radius_m)
     if not isfinite(radius_m) or radius_m < 0:
         raise ValueError("Rayon de recherche invalide.")
-    target = f"ST_GeomFromText({literal(str(wkt))},3950)"
+    target = f"GeomFromText({literal(str(wkt))},3950)"
     branches = [
-        ("cours_eau", "milieux.cours_eau o", "o.geom",
-         "",
-         "ST_AsText(o.geom)", "NULL::text", "NULL::float8", "NULL::float8", "NULL::boolean"),
-        ("digues", "milieux.digues_reperes o JOIN milieux.cours_eau r ON r.id=o.riviere_id",
-         "r.geom", "AND milieux.cours_eau_reference_admissible(r.geom,r.direction,r.valide) "
-         "AND md5(encode(ST_AsEWKB(r.geom),'hex'))=o.geom_riviere_signature "
-         "AND ST_Equals(o.geom_reference,ST_LineSubstring(ST_GeometryN(r.geom,1),o.debut_fraction,o.fin_fraction))",
-         "ST_AsText(o.geom_reference)", "o.riviere_id::text",
-         "o.debut_fraction", "o.fin_fraction",
-         "md5(encode(ST_AsEWKB(r.geom),'hex'))=o.geom_riviere_signature"),
-        ("ah_sections", "milieux.ah_sections_carte o JOIN milieux.cours_eau r ON r.id=o.cours_eau_id",
-         "r.geom", "AND o.etat_reference='CONFORME' AND o.cours_eau_qualifie IS TRUE "
-         "AND o.signature_conforme IS TRUE "
-         "AND ST_Equals(o.geom_reference,ST_LineSubstring(ST_GeometryN(r.geom,1),o.debut_fraction,o.fin_fraction))",
-         "ST_AsText(o.geom_reference)", "o.cours_eau_id::text", "o.debut_fraction", "o.fin_fraction",
+        ("cours_eau", "cours_eau o", "o.geom", "", "AsWKT(o.geom,17)", "NULL", "NULL", "NULL", "NULL"),
+        ("digues", "digues_reperes o JOIN cours_eau r ON r.id=o.riviere_id JOIN _axes a ON a.id=r.id",
+         "r.geom", "AND a.admissible AND a.signature=o.geom_riviere_signature "
+         "AND ST_Equals(o.geom_reference,ST_Line_Substring(a.ligne,o.debut_fraction,o.fin_fraction))=1",
+         "AsWKT(o.geom_reference,17)", "o.riviere_id", "o.debut_fraction", "o.fin_fraction",
+         "a.signature=o.geom_riviere_signature"),
+        ("ah_sections", "ah_sections_carte o JOIN cours_eau r ON r.id=o.cours_eau_id",
+         "r.geom", "AND o.etat_reference='CONFORME' AND o.cours_eau_qualifie AND o.signature_conforme "
+         "AND ST_Equals(o.geom_reference,ST_Line_Substring(ST_GeometryN(r.geom,1),"
+         "o.debut_fraction,o.fin_fraction))=1",
+         "AsWKT(o.geom_reference,17)", "o.cours_eau_id", "o.debut_fraction", "o.fin_fraction",
          "o.signature_conforme"),
-        ("ah_stockage", "milieux.ah_stockage o", "o.geom", "", "NULL::text",
-         "NULL::text", "NULL::float8", "NULL::float8", "NULL::boolean"),
-        ("ah_ouvrage", "milieux.ah_ouvrage o", "o.geom", "", "NULL::text",
-         "NULL::text", "NULL::float8", "NULL::float8", "NULL::boolean"),
-        ("sites_zones", "milieux.sites_zones o", "o.geom", "", "NULL::text",
-         "NULL::text", "NULL::float8", "NULL::float8", "NULL::boolean"),
-        ("sites_terrestres", "milieux.sites_terrestres o", "o.geom", "", "NULL::text",
-         "NULL::text", "NULL::float8", "NULL::float8", "NULL::boolean"),
+        ("ah_stockage", "ah_stockage o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
+        ("ah_ouvrage", "ah_ouvrage o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
+        *((key, f"{key} o", f"o.{TARGETS[key].geometry}", "AND o.site_terrestre_id IS NOT NULL",
+           "NULL", "NULL", "NULL", "NULL", "NULL") for key in SITE_CHILDREN),
+        ("sites_terrestres", "sites_terrestres o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
     ]
     sql = []
     for family, source, geom, extra, geom_text, river_id, start, end, signature in branches:
+        alias, column = geom.split(".")
+        table = "cours_eau" if alias == "r" else family
         if watercourse_id is not None:
-            if family not in ("cours_eau", "digues", "ah_sections"):
+            if table != "cours_eau":
                 continue
-            river_column = "o.id" if family == "cours_eau" else "r.id"
-            extra += f" AND {river_column}={literal(str(UUID(str(watercourse_id))), '::uuid')}"
+            extra += f" AND {alias}.id={literal(str(UUID(str(watercourse_id))))}"
+        spatial_filter = (f"{alias}.rowid IN (SELECT rowid FROM SpatialIndex "
+                          f"WHERE f_table_name='{table}' AND f_geometry_column='{column}' "
+                          "AND search_frame=zone.extent)")
         object_id = "o.digue_id" if family == "digues" else "o.id"
         sql.append(
-            f"SELECT {literal(family)} AS famille,{object_id}::text AS objet_id,"
+            f"SELECT {literal(family)} AS famille,{object_id} AS objet_id,"
             f"{geom_text} AS geom_wkt,{river_id} AS riviere_id,{start} AS debut_fraction,"
-            f"{end} AS fin_fraction,{signature} AS signature_ok "
-            f"FROM {source} WHERE ST_DWithin({geom},{target},{radius_m:.9f}) {extra}")
-    return " UNION ALL ".join(sql)
+            f"{end} AS fin_fraction,{signature} AS signature_ok FROM zone CROSS JOIN {source} "
+            f"WHERE {spatial_filter} AND ST_Distance({geom},zone.target)<=zone.radius {extra}")
+    return (
+        f"WITH search(target,radius) AS (VALUES ({target},{radius_m!r})), "
+        "zone AS MATERIALIZED (SELECT target,radius,BuildMbr(MbrMinX(target)-radius,MbrMinY(target)-radius,"
+        "MbrMaxX(target)+radius,MbrMaxY(target)+radius,3950) AS extent FROM search) "
+        + " UNION ALL ".join(sql))
+
 
 
 def resolve_candidates(geometry, rows):

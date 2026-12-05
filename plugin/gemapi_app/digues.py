@@ -1,4 +1,4 @@
-"""Confirmed maintenance of digues and server calculated references."""
+"""Confirmed maintenance of digues and locally calculated references."""
 from uuid import UUID
 
 from qgis.PyQt.QtCore import Qt
@@ -8,19 +8,15 @@ from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox,
                                 QLabel, QLineEdit, QMessageBox, QPushButton)
 from qgis.core import (Qgis, QgsAction, QgsCoordinateReferenceSystem,
                        QgsCoordinateTransform, QgsDataSourceUri, QgsGeometry,
-                       QgsProject, QgsProviderRegistry, QgsWkbTypes)
+                       QgsProject, QgsWkbTypes)
 from qgis.gui import QgsRubberBand
 
-from .record import literal
+from .session_data import connection_for_layer, installed_srid, source_path, business_table
+from .spatialite_operations import digue_enregistrer, digue_supprimer, preview_reference
 from .watercourse_labels import labels_query_sql
 
 
 _dialogs = set()
-SAVE_FUNCTION = ('milieux.digue_enregistrer(uuid,uuid,integer,timestamptz,'
-                 'text,text,text,uuid,text,double precision,double precision,text)')
-DELETE_FUNCTION = 'milieux.digue_supprimer(uuid,integer,timestamptz)'
-
-
 def uid(value):
     return str(UUID(str(value)))
 
@@ -29,56 +25,30 @@ def fractions(start, end):
     start, end = float(start), float(end)
     if not 0 <= start < end <= 1:
         raise ValueError('Fractions attendues : 0 ≤ début < fin ≤ 1.')
-    return repr(start), repr(end)
-
-
-def text_literal(value):
-    # Existing optional attributes may contain an empty string. Revalidation
-    # preserves it as well as NULL, without normalising the parent's data.
-    return "E''" if isinstance(value, str) and value == '' else literal(value)
+    return start, end
 
 
 class DigueStore:
     def __init__(self, connection):
         self.connection = connection
-        ready = connection.executeSql(
-            f"SELECT to_regprocedure('{SAVE_FUNCTION}') IS NOT NULL,"
-            f"to_regprocedure('{DELETE_FUNCTION}') IS NOT NULL")[0]
-        if not all(ready):
-            raise ValueError('Cette base nécessite la mise à jour QGIS-EDIT-02 des digues. '
-                             'Aucune écriture effectuée ; contactez son administrateur.')
-        schema = connection.executeSql(
-            'SELECT n.nspname FROM pg_extension e JOIN pg_namespace n '
-            "ON n.oid=e.extnamespace WHERE e.extname='postgis'")[0][0]
-        self.postgis = '"' + str(schema).replace('"', '""') + '"'
 
-    def rows(self, query):
-        return self.connection.executeSql(query)
+    def rows(self, query, parameters=()):
+        return self.connection.executeSql(query, parameters)
 
     def permissions(self):
-        return self.rows(
-            f"SELECT has_function_privilege('{SAVE_FUNCTION}','EXECUTE') AND "
-            "has_table_privilege('milieux.digues','INSERT') AND "
-            "has_table_privilege('milieux.digues','UPDATE') AND "
-            "has_table_privilege('milieux.digues_reperes','INSERT') AND "
-            "has_table_privilege('milieux.digues_reperes','UPDATE') AND "
-            "has_table_privilege('milieux.cours_eau','UPDATE'),"
-            f"has_function_privilege('{DELETE_FUNCTION}','EXECUTE') AND "
-            "has_table_privilege('milieux.digues','DELETE') AND "
-            "has_table_privilege('milieux.digues','UPDATE') AND "
-            "has_table_privilege('milieux.digues_reperes','DELETE') AND "
-            "has_table_privilege('milieux.digues_reperes','UPDATE')")[0]
+        writable = self.connection.profile == "patrimoine" and not self.connection.readonly
+        return writable, writable
 
     def courses(self):
         return self.rows(labels_query_sql(qualifications=True))
 
     def reference(self, reference):
         rows = self.rows(
-            'SELECT d.id::text,d.nom,d.identifiant_externe,d.commentaire,'
-            'd.date_modification::text,s.riviere_id::text,s.rive,'
+            'SELECT d.id,d.nom,d.identifiant_externe,d.commentaire,'
+            'd.date_modification,s.riviere_id,s.rive,'
             's.debut_fraction,s.fin_fraction,s.revision_validation,v.etat_referentiel '
-            'FROM milieux.digues_reperes s JOIN milieux.digues d ON d.id=s.digue_id '
-            'JOIN milieux.digues_carte v ON v.id=s.id '
+            'FROM digues_reperes s JOIN digues d ON d.id=s.digue_id '
+            'JOIN digues_carte v ON v.id=s.id '
             f"WHERE s.id='{uid(reference)}'")
         if not rows:
             raise ValueError('Cette digue ou son repère n’existe plus. Actualisez la table.')
@@ -86,15 +56,10 @@ class DigueStore:
 
     def preview(self, course, start, end):
         start, end = fractions(start, end)
-        rows = self.rows(
-            f'SELECT {self.postgis}.ST_AsText({self.postgis}.ST_LineSubstring('
-            f'{self.postgis}.ST_GeometryN(geom,1),'
-            f"{start},{end})),md5(encode({self.postgis}.ST_AsEWKB(geom),'hex')) "
-            f"FROM milieux.cours_eau WHERE id='{uid(course)}' "
-            'AND milieux.cours_eau_reference_admissible(geom,direction,valide)')
+        rows = preview_reference(self.connection, uid(course), start, end)
         if not rows:
             raise ValueError('Cours d’eau non qualifié ou inexploitable. Choisissez un support qualifié.')
-        return rows[0]
+        return rows
 
     def save(self, reference, original, name, external, comment, course, bank, start, end, signature):
         if not name.strip():
@@ -102,49 +67,41 @@ class DigueStore:
         start, end = fractions(start, end)
         if bank not in ('G', 'D'):
             raise ValueError('Choisissez la rive gauche ou droite.')
-        parent = literal(uid(original[0]), '::uuid') if reference else 'NULL::uuid'
-        repere = literal(uid(reference), '::uuid') if reference else 'NULL::uuid'
-        revision = int(original[9]) if reference else 0
-        stamp = literal(original[4], '::timestamptz') if reference else 'NULL::timestamptz'
-        return self.rows(
-            f'SELECT milieux.digue_enregistrer({parent},{repere},{revision},{stamp},'
-            f'{text_literal(name)},{text_literal(external)},{text_literal(comment)},'
-            f"'{uid(course)}','{bank}',{start},{end},{literal(signature)})::text")[0][0]
+        return digue_enregistrer(
+            self.connection, nom=name, identifiant_externe=external,
+            commentaire=comment, riviere=uid(course), rive=bank, debut=start, fin=end,
+            signature=signature, digue=uid(original[0]) if reference else None,
+            repere=uid(reference) if reference else None, revision=int(original[9]) if reference else 0,
+            modification=original[4] if reference else None)
 
     def dependencies(self, parent):
-        return int(self.rows(f"SELECT count(*) FROM milieux.prestations WHERE digue_id='{uid(parent)}'")[0][0])
+        return int(self.rows(f"SELECT count(*) FROM prestations WHERE digue_id='{uid(parent)}'")[0][0])
 
     def delete(self, reference, original):
-        self.rows(f"SELECT milieux.digue_supprimer('{uid(reference)}',{int(original[9])},"
-                  f"{literal(original[4], '::timestamptz')})")
+        digue_supprimer(self.connection, uid(original[0]), uid(reference),
+                        int(original[9]), original[4])
 
 
 def store_for(layer):
-    if layer is None or layer.providerType() != 'postgres':
-        raise ValueError('La couche PostgreSQL des digues est indisponible.')
-    uri = QgsDataSourceUri(layer.source())
-    if uri.schema() != 'milieux' or uri.table() not in ('digues', 'digues_carte'):
-        raise ValueError('Choisissez une couche de digues du schéma milieux.')
-    return DigueStore(QgsProviderRegistry.instance().providerMetadata('postgres').createConnection(
-        uri.connectionInfo(False), {}))
+    return DigueStore(connection_for_layer(layer, ("digues", "digues_carte")))
 
 
 def ensure_saved(anchor, source):
     if QgsProject.instance().mapLayer(anchor.id()) is not anchor or anchor.source() != source:
         raise ValueError('Le projet, la couche ou sa connexion a changé. Rouvrez le dialogue.')
-    connection = QgsDataSourceUri(source).connectionInfo(False)
+    connection = source_path(QgsDataSourceUri(source))
     for layer in QgsProject.instance().mapLayers().values():
-        if layer.providerType() == 'postgres' and layer.isEditable() and \
-                QgsDataSourceUri(layer.source()).connectionInfo(False) == connection:
-            raise ValueError('Terminez ou annulez la session d’édition PostgreSQL avant cette opération.')
+        if layer.providerType() == 'spatialite' and layer.isEditable() and \
+                source_path(QgsDataSourceUri(layer.source())) == connection:
+            raise ValueError('Terminez ou annulez la session d’édition SpatiaLite avant cette opération.')
 
 
 def refresh(anchor):
-    connection = QgsDataSourceUri(anchor.source()).connectionInfo(False)
+    connection = source_path(QgsDataSourceUri(anchor.source()))
     for layer in QgsProject.instance().mapLayers().values():
-        if layer.providerType() == 'postgres':
+        if layer.providerType() == 'spatialite':
             uri = QgsDataSourceUri(layer.source())
-            if uri.connectionInfo(False) == connection and uri.table() in ('digues', 'digues_carte'):
+            if source_path(uri) == connection and business_table(uri) in ('digues', 'digues_carte'):
                 layer.reload()
                 layer.triggerRepaint()
 
@@ -303,9 +260,8 @@ def create(iface):
     try:
         active = iface.activeLayer()
         layers = [layer for layer in QgsProject.instance().mapLayers().values()
-                  if layer.providerType() == 'postgres' and
-                  QgsDataSourceUri(layer.source()).schema() == 'milieux' and
-                  QgsDataSourceUri(layer.source()).table() == 'digues_carte']
+                  if layer.providerType() == 'spatialite' and
+                  business_table(QgsDataSourceUri(layer.source())) == 'digues_carte']
         if active in layers:
             anchor = active
         elif len(layers) == 1:
@@ -333,7 +289,7 @@ def dispatch(iface, operation, layer_id, reference):
             store = store_for(anchor)
             original = store.reference(reference)
             if not store.permissions()[1]:
-                raise ValueError('Suppression réservée au profil Patrimoine.')
+                raise ValueError('Le fichier de la base locale est en lecture seule.')
             count = store.dependencies(original[0])
             if count:
                 raise ValueError(f'Suppression impossible : {count} prestation(s) rattachée(s) à cette digue.')

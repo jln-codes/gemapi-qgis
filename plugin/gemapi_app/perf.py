@@ -61,10 +61,10 @@ class TimedConnection:
     def __getattr__(self, name):
         return getattr(self._connection, name)
 
-    def executeSql(self, sql):
+    def executeSql(self, sql, *args):
         start = perf_counter()
         try:
-            rows = self._connection.executeSql(sql)
+            rows = self._connection.executeSql(sql, *args)
         except Exception:
             _query_result(sql, start, None, failed=True)
             raise
@@ -93,13 +93,13 @@ def cache_event(action, key, started=None, avoided_queries=0):
              f"avoided_queries={avoided_queries}")
 
 
-def connect(metadata, connection_info):
+def connect(open_connection, *args, **kwargs):
     if not ENABLED:
-        return metadata.createConnection(connection_info, {})
+        return open_connection(*args, **kwargs)
     start = perf_counter()
     connection = None
     try:
-        connection = metadata.createConnection(connection_info, {})
+        connection = open_connection(*args, **kwargs)
     finally:
         elapsed = (perf_counter() - start) * 1000
         span = _current.get()

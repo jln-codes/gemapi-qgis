@@ -79,7 +79,7 @@ Interprète le français libre quel que soit l'ordre des informations. Sépare l
 (prestation, intervention, chantier, travaux) du type métier, du patrimoine, du prestataire,
 du technicien responsable, du statut et des dates. La catégorie est celle du type,
 pas un type supplémentaire. Les référentiels de cette requête viennent de la connexion
-PostgreSQL courante : leur liste de types actifs fait autorité. Si un type y correspond
+SpatiaLite courante : leur liste de types actifs fait autorité. Si un type y correspond
 sans ambiguïté, produis son libellé exact. Si plusieurs activités sont évoquées, garde
 leur formulation complète dans type_prestation pour clarification, pas null (inchangé).
 Ne choisis pas entre homonymes ; ne déduis pas leur catégorie si elle n'est pas précisée.
@@ -425,16 +425,16 @@ def validate_proposal(proposal):
 
 # Fixed identifiers only. No part of model output enters a query.
 REFERENCE_QUERIES = {
-    "type_prestation": "SELECT t.id::text,t.libelle,c.libelle FROM milieux.types_prestations t "
-                       "JOIN milieux.prestations_categorie c ON c.id=t.categorie_id WHERE t.actif ORDER BY t.libelle,t.id",
-    "prestataire": "SELECT id::text,nom,'' FROM milieux.prestataires WHERE actif ORDER BY nom,id",
-    "technicien": "SELECT id::text,concat_ws(' ',prenom,nom),'' FROM milieux.techniciens WHERE actif ORDER BY nom,prenom,id",
-    "statut": "SELECT id::text,libelle,'' FROM milieux.statuts_prestations ORDER BY libelle,id",
+    "type_prestation": "SELECT t.id,t.libelle,c.libelle FROM types_prestations t "
+                       "JOIN prestations_categorie c ON c.id=t.categorie_id WHERE t.actif ORDER BY t.libelle,t.id",
+    "prestataire": "SELECT id,nom,'' FROM prestataires WHERE actif ORDER BY nom,id",
+    "technicien": "SELECT id,concat_ws(' ',prenom,nom),'' FROM techniciens WHERE actif ORDER BY nom,prenom,id",
+    "statut": "SELECT id,libelle,'' FROM statuts_prestations ORDER BY libelle,id",
 }
 OBJECT_QUERIES = {
-    "ah_ouvrage": "SELECT o.id::text,o.nom,a.nom FROM milieux.ah_ouvrage o JOIN milieux.ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
-    "ah_stockage": "SELECT o.id::text,o.nom,a.nom FROM milieux.ah_stockage o JOIN milieux.ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
-    "sites_zones": "SELECT o.id::text,o.nom,s.nom FROM milieux.sites_zones o JOIN milieux.sites_terrestres s ON s.id=o.site_terrestre_id ORDER BY o.nom,o.id",
+    "ah_ouvrage": "SELECT o.id,o.nom,a.nom FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
+    "ah_stockage": "SELECT o.id,o.nom,a.nom FROM ah_stockage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
+    "sites_zones": "SELECT o.id,o.nom,s.nom FROM sites_zones o JOIN sites_terrestres s ON s.id=o.site_terrestre_id ORDER BY o.nom,o.id",
 }
 
 

@@ -1,4 +1,5 @@
-demo/data/importer_base_neuve.sh text eol=lf
+demo/sql/*.sql text eol=lf
+model/*.pdf binary
 cabbalr/sql/* text eol=lf
 cabbalr/gpkg/attributs_complementaires.json text eol=lf
 

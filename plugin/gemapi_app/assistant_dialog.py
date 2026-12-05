@@ -312,7 +312,7 @@ class AssistantDialog(QDialog):
             self._append("Assistant IA", str(error))
             return
         except Exception:
-            self._append("Assistant IA", "Référentiels PostgreSQL indisponibles. Aucun message envoyé à Mistral ; le brouillon est conservé.")
+            self._append("Assistant IA", "Référentiels SpatiaLite indisponibles. Aucun message envoyé à Mistral ; le brouillon est conservé.")
             return
         self.input.clear()
         self._request_message = text
@@ -559,7 +559,7 @@ class AssistantDialog(QDialog):
             catalog = load_catalog(connection, self.draft.names.get("famille"))
             self.resolution = self.draft.resolve(catalog)
         except Exception:
-            self._append("Assistant IA", "Référentiels PostgreSQL indisponibles. Chargez le projet et vérifiez les droits SELECT.")
+            self._append("Assistant IA", "Référentiels SpatiaLite indisponibles. Chargez le projet et vérifiez l’accès en lecture au fichier.")
             return
         lines = []
         for key, label in LABELS.items():
@@ -698,7 +698,7 @@ class AssistantDialog(QDialog):
             self._fill_reference_box("patrimoine", box, catalog)
         except Exception:
             self.reference_boxes["patrimoine"].clear()
-            self._append("Assistant IA", "Objets de cette famille indisponibles. Vérifiez la connexion PostgreSQL.")
+            self._append("Assistant IA", "Objets de cette famille indisponibles. Vérifiez la connexion SpatiaLite.")
 
     def _apply_corrections(self):
         if self.resolution is None or self._reply is not None or self._voice_reply is not None or self._recording or self._review_required:
@@ -736,7 +736,7 @@ class AssistantDialog(QDialog):
                             self.reference_boxes[key].setCurrentIndex(index)
             return
         except Exception:
-            self._append("Assistant IA", "Référentiels PostgreSQL indisponibles. Aucune correction appliquée ; le brouillon est conservé.")
+            self._append("Assistant IA", "Référentiels SpatiaLite indisponibles. Aucune correction appliquée ; le brouillon est conservé.")
             return
         lines = [LABELS[key].capitalize() + " : " + self.draft.names[key] for key in (*references, *dates)]
         if self.family_box is not None:
@@ -758,7 +758,7 @@ class AssistantDialog(QDialog):
             self._append("Assistant IA", str(error))
             return
         except Exception:
-            self._append("Assistant IA", "Impossible d'ouvrir le formulaire. Vérifiez la connexion PostgreSQL et les droits.")
+            self._append("Assistant IA", "Impossible d'ouvrir le formulaire. Vérifiez la connexion SpatiaLite et les droits.")
             return
         self._append("Assistant IA", "Formulaire ouvert sans enregistrement. La conversation reste disponible.")
         self.hide()

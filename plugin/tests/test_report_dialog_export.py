@@ -24,12 +24,16 @@ class Connection:
     def __init__(self, count=1):
         self.count = count
 
+    actor = "test_report"
+
+    def execute(self, query, parameters):
+        assert "FROM techniciens" in query and parameters == (self.actor,)
+        return type("Cursor", (), {"fetchone": lambda self: None})()
+
     def executeSql(self, query):
         if "count(DISTINCT p.id)" in query:
             return [[self.count]]
-        if "current_user::text" in query:
-            return [["test_report"]]
-        if "FROM milieux.techniciens " in query:
+        if "SELECT p.id,p.intitule,p.date_debut" not in query:
             return []
         record = dict.fromkeys(ROW_FIELDS)
         record.update(id=str(uuid4()), intitule="Prestation de test",
@@ -118,9 +122,6 @@ def main():
     progress.close()
     dialog = ReportDialog(type("Interface", (), {"mainWindow": lambda self: None})())
     dialog.connection = Connection()
-    login_patch = patch("gemapi_app.report_dialog.connection_login",
-                        return_value="test_report")
-    login_patch.start()
     dialog.refresh_count()
     assert dialog.match_count == 1 and dialog.exportButton.isEnabled()
     assert dialog.connection is not None, dialog.statusLabel.text()
@@ -262,7 +263,6 @@ def main():
         assert dialog._temporary is None and dialog._process is None
         assert overwrite_confirmation.call_count >= 3
     dialog.close()
-    login_patch.stop()
     app.exitQgis()
     print("Export direct : effectif, progression, succès et nettoyage après échec OK")
 

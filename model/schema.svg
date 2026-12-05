@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="842" height="1785" preserveAspectRatio="xMinYMin meet" viewBox="0 0 842 1785" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="842" height="1785"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-1785)" style="clip-path: url(#clip)">
+		<g transform="">
+			<g transform=" matrix(1,0,0,1,0,1190)">
+				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
+				<text x="32" y="533" style="font-family: Times-Roman; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:3950  /  schéma 1  /  application 1195724108</text>
+				<rect x="32" y="448" width="778" height="60" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">_controle_reperes</text>
+				<text x="52" y="474" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">anomalie</text>
+				<path d="M 285,477 L 346,477 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 477, 340 480, 340 474" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="474" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">_ecriture_legacy.id</text>
+				<text x="585" y="474" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,948) scale(1,-1)">facultative</text>
+				<text x="52" y="459" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,918) scale(1,-1)">digue_id</text>
+				<path d="M 285,462 L 346,462 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 462, 340 465, 340 459" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="459" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,918) scale(1,-1)">digues.id</text>
+				<text x="585" y="459" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,918) scale(1,-1)">obligatoire · unique</text>
+				<rect x="32" y="393" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="422" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,844) scale(1,-1)">_ecriture_legacy</text>
+				<text x="52" y="404" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,808) scale(1,-1)">fermeture</text>
+				<path d="M 285,407 L 346,407 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 407, 340 410, 340 404" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="404" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,808) scale(1,-1)">_ecriture_legacy.id</text>
+				<text x="585" y="404" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,808) scale(1,-1)">facultative</text>
+				<rect x="32" y="338" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="367" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,734) scale(1,-1)">_qgis_types</text>
+				<text x="45" y="349" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,698) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="283" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="312" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,624) scale(1,-1)">ah</text>
+				<text x="45" y="294" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,588) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="228" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="257" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,514) scale(1,-1)">ah_ouvrage</text>
+				<text x="52" y="239" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,478) scale(1,-1)">ah_id</text>
+				<path d="M 285,242 L 346,242 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 242, 340 245, 340 239" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="239" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,478) scale(1,-1)">ah.id</text>
+				<text x="585" y="239" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,478) scale(1,-1)">obligatoire</text>
+				<rect x="32" y="158" width="778" height="60" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="202" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,404) scale(1,-1)">ah_sections</text>
+				<text x="52" y="184" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,368) scale(1,-1)">ah_id</text>
+				<path d="M 285,187 L 346,187 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 187, 340 190, 340 184" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="184" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,368) scale(1,-1)">ah.id</text>
+				<text x="585" y="184" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,368) scale(1,-1)">obligatoire</text>
+				<text x="52" y="169" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,338) scale(1,-1)">cours_eau_id</text>
+				<path d="M 285,172 L 346,172 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 172, 340 175, 340 169" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="169" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,338) scale(1,-1)">cours_eau.id</text>
+				<text x="585" y="169" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,338) scale(1,-1)">obligatoire</text>
+				<rect x="32" y="103" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="132" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,264) scale(1,-1)">ah_stockage</text>
+				<text x="52" y="114" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,228) scale(1,-1)">ah_id</text>
+				<path d="M 285,117 L 346,117 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 117, 340 120, 340 114" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="114" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,228) scale(1,-1)">ah.id</text>
+				<text x="585" y="114" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,228) scale(1,-1)">obligatoire · unique</text>
+				<rect x="32" y="48" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="77" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,154) scale(1,-1)">communes</text>
+				<text x="45" y="59" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,118) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<text x="760" y="22" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,44) scale(1,-1)">1 / 3</text>
+			</g>
+			<g transform=" matrix(1,0,0,1,0,595)">
+				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
+				<text x="32" y="533" style="font-family: Times-Roman; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:3950  /  schéma 1  /  application 1195724108</text>
+				<rect x="32" y="463" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">cours_eau</text>
+				<text x="45" y="474" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="408" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="437" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,874) scale(1,-1)">digues</text>
+				<text x="45" y="419" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,838) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="338" width="778" height="60" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="382" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,764) scale(1,-1)">digues_reperes</text>
+				<text x="52" y="364" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,728) scale(1,-1)">digue_id</text>
+				<path d="M 285,367 L 346,367 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 367, 340 370, 340 364" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="364" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,728) scale(1,-1)">digues.id</text>
+				<text x="585" y="364" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,728) scale(1,-1)">obligatoire</text>
+				<text x="52" y="349" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,698) scale(1,-1)">riviere_id</text>
+				<path d="M 285,352 L 346,352 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 352, 340 355, 340 349" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="349" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,698) scale(1,-1)">cours_eau.id</text>
+				<text x="585" y="349" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,698) scale(1,-1)">obligatoire</text>
+				<rect x="32" y="283" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="312" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,624) scale(1,-1)">prestataires</text>
+				<text x="45" y="294" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,588) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="63" width="778" height="210" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="257" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,514) scale(1,-1)">prestations</text>
+				<text x="52" y="239" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,478) scale(1,-1)">_rattachement</text>
+				<path d="M 285,242 L 346,242 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 242, 340 245, 340 239" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="239" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,478) scale(1,-1)">_ecriture_legacy.id</text>
+				<text x="585" y="239" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,478) scale(1,-1)">facultative</text>
+				<text x="52" y="224" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,448) scale(1,-1)">ah_ouvrage_id</text>
+				<path d="M 285,227 L 346,227 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 227, 340 230, 340 224" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="224" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,448) scale(1,-1)">ah_ouvrage.id</text>
+				<text x="585" y="224" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,448) scale(1,-1)">facultative</text>
+				<text x="52" y="209" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,418) scale(1,-1)">ah_section_id</text>
+				<path d="M 285,212 L 346,212 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 212, 340 215, 340 209" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="209" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,418) scale(1,-1)">ah_sections.id</text>
+				<text x="585" y="209" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,418) scale(1,-1)">facultative</text>
+				<text x="52" y="194" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,388) scale(1,-1)">ah_stockage_id</text>
+				<path d="M 285,197 L 346,197 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 197, 340 200, 340 194" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="194" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,388) scale(1,-1)">ah_stockage.id</text>
+				<text x="585" y="194" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,388) scale(1,-1)">facultative</text>
+				<text x="52" y="179" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,358) scale(1,-1)">cours_eau_id</text>
+				<path d="M 285,182 L 346,182 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 182, 340 185, 340 179" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="179" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,358) scale(1,-1)">cours_eau.id</text>
+				<text x="585" y="179" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,358) scale(1,-1)">facultative</text>
+				<text x="52" y="164" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,328) scale(1,-1)">digue_id</text>
+				<path d="M 285,167 L 346,167 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 167, 340 170, 340 164" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="164" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,328) scale(1,-1)">digues.id</text>
+				<text x="585" y="164" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,328) scale(1,-1)">facultative</text>
+				<text x="52" y="149" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,298) scale(1,-1)">prestataire_id</text>
+				<path d="M 285,152 L 346,152 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 152, 340 155, 340 149" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="149" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,298) scale(1,-1)">prestataires.id</text>
+				<text x="585" y="149" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,298) scale(1,-1)">obligatoire</text>
+				<text x="52" y="134" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,268) scale(1,-1)">site_terrestre_id</text>
+				<path d="M 285,137 L 346,137 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 137, 340 140, 340 134" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="134" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,268) scale(1,-1)">sites_terrestres.id</text>
+				<text x="585" y="134" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,268) scale(1,-1)">facultative</text>
+				<text x="52" y="119" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,238) scale(1,-1)">site_zone_id</text>
+				<path d="M 285,122 L 346,122 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 122, 340 125, 340 119" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="119" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,238) scale(1,-1)">sites_zones.id</text>
+				<text x="585" y="119" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,238) scale(1,-1)">facultative</text>
+				<text x="52" y="104" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,208) scale(1,-1)">statut_id</text>
+				<path d="M 285,107 L 346,107 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 107, 340 110, 340 104" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="104" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,208) scale(1,-1)">statuts_prestations.id</text>
+				<text x="585" y="104" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,208) scale(1,-1)">obligatoire</text>
+				<text x="52" y="89" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,178) scale(1,-1)">technicien_id</text>
+				<path d="M 285,92 L 346,92 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 92, 340 95, 340 89" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="89" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,178) scale(1,-1)">techniciens.id</text>
+				<text x="585" y="89" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,178) scale(1,-1)">obligatoire</text>
+				<text x="52" y="74" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,148) scale(1,-1)">type_prestation_id</text>
+				<path d="M 285,77 L 346,77 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 77, 340 80, 340 74" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="74" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,148) scale(1,-1)">types_prestations.id</text>
+				<text x="585" y="74" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,148) scale(1,-1)">obligatoire</text>
+				<text x="760" y="22" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,44) scale(1,-1)">2 / 3</text>
+			</g>
+			<g transform="">
+				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
+				<text x="32" y="533" style="font-family: Times-Roman; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:3950  /  schéma 1  /  application 1195724108</text>
+				<rect x="32" y="463" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">prestations_categorie</text>
+				<text x="45" y="474" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="408" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="437" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,874) scale(1,-1)">sites_terrestres</text>
+				<text x="45" y="419" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,838) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="353" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="382" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,764) scale(1,-1)">sites_zones</text>
+				<text x="52" y="364" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,728) scale(1,-1)">site_terrestre_id</text>
+				<path d="M 285,367 L 346,367 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 367, 340 370, 340 364" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="364" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,728) scale(1,-1)">sites_terrestres.id</text>
+				<text x="585" y="364" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,728) scale(1,-1)">obligatoire</text>
+				<rect x="32" y="298" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="327" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,654) scale(1,-1)">statuts_prestations</text>
+				<text x="45" y="309" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,618) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="243" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="272" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,544) scale(1,-1)">techniciens</text>
+				<text x="45" y="254" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,508) scale(1,-1)">Aucune clé étrangère sortante</text>
+				<rect x="32" y="188" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+				<text x="45" y="217" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,434) scale(1,-1)">types_prestations</text>
+				<text x="52" y="199" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,398) scale(1,-1)">categorie_id</text>
+				<path d="M 285,202 L 346,202 Z" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1;"/>
+				<polygon points="346 202, 340 205, 340 199" style="stroke: rgb(14%,48%,47%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,48%,47%); fill-rule: evenodd;"/>
+				<text x="360" y="199" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,398) scale(1,-1)">prestations_categorie.id</text>
+				<text x="585" y="199" style="font-family: Times-Roman; font-size: 9px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,398) scale(1,-1)">obligatoire</text>
+				<text x="760" y="22" style="font-family: Times-Roman; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,44) scale(1,-1)">3 / 3</text>
+			</g>
+		</g>
+	</g>
+</svg>

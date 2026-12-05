@@ -8,30 +8,18 @@ from qgis.PyQt import uic
 from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtWidgets import (QDialog, QLayout, QListWidgetItem, QSizePolicy,
                                 QComboBox, QLabel, QMessageBox)
-from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsProviderRegistry, Qgis
+from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
 
-from .record import CATEGORIES, LINKS, build_delete
+from .record import TARGETS, CATEGORIES, LINKS, delete_prestation, PrestationAbsente
+from .spatialite_operations import Conflit
 from .permissions import prestation_permissions
 from .watercourse_labels import label_sql, section_label_sql
 from .hydro_groups import build_options
 from .filter_picker import FilterPicker
-from .perf import connect, measure, profiled
-from .session_data import CACHE_ENABLED
+from .perf import measure, profiled
+from .session_data import CACHE_ENABLED, connection_from_project, source_path, business_table
 from .window_geometry import initialize_window
 from .report_data import build_management_query, filter_option_queries
-
-
-@profiled("manager.connection")
-def connection_from_project():
-    for layer in QgsProject.instance().mapLayers().values():
-        if not layer.isValid() or layer.providerType() != "postgres":
-            continue
-        uri = QgsDataSourceUri(layer.source())
-        if uri.schema() == "milieux" and uri.table() in ("prestations", "prestations_fiches", "prestations_carte"):
-            metadata = QgsProviderRegistry.instance().providerMetadata("postgres")
-            if metadata is not None:
-                return connect(metadata, uri.connectionInfo(False))
-    raise ValueError("Chargez milieux.prestations ou milieux.prestations_fiches depuis PostgreSQL.")
 
 
 @profiled("manager.sql.list")
@@ -45,37 +33,37 @@ def load_prestation(connection, prestation_id):
     """Return fields and stored links selected by one validated UUID."""
     uid = str(UUID(str(prestation_id)))
     rows = connection.executeSql(
-        "SELECT id::text, intitule, type_prestation_id::text, prestataire_id::text, "
-        "statut_id::text, date_debut::text, date_fin::text, quantite::text, unite, "
+        "SELECT id, intitule, type_prestation_id, prestataire_id, "
+        "statut_id, date_debut, date_fin, quantite, unite, "
         "description, photo_1, photo_1_commentaire, photo_2, "
-        "photo_2_commentaire, ST_AsText(geom), "
-        "(SELECT libelle FROM milieux.types_prestations WHERE id = p.type_prestation_id), "
-        "(SELECT nom FROM milieux.prestataires WHERE id = p.prestataire_id), "
-        "(SELECT libelle FROM milieux.statuts_prestations WHERE id = p.statut_id), "
-        "p.xmin::text, p.technicien_id::text, "
-        "(SELECT concat_ws(' ', prenom, nom) FROM milieux.techniciens "
+        "photo_2_commentaire, AsWKT(geom,17), "
+        "(SELECT libelle FROM types_prestations WHERE id = p.type_prestation_id), "
+        "(SELECT nom FROM prestataires WHERE id = p.prestataire_id), "
+        "(SELECT libelle FROM statuts_prestations WHERE id = p.statut_id), "
+        "p.date_modification, p.technicien_id, "
+        "(SELECT concat_ws(' ', prenom, nom) FROM techniciens "
         "WHERE id = p.technicien_id), p.position, p.rive "
-        f"FROM milieux.prestations p WHERE p.id = '{uid}'::uuid")
+        f"FROM prestations p WHERE p.id = '{uid}'")
     if len(rows) != 1 or len(rows[0]) != 23 or str(rows[0][0]) != uid:
-        raise ValueError("Prestation introuvable ou réponse PostgreSQL inattendue.")
+        raise ValueError("Prestation introuvable ou réponse SpatiaLite inattendue.")
     parts = []
     for _, table in CATEGORIES:
         link_table, foreign_key = LINKS[table]
-        predicate = f"l.id = '{uid}'::uuid"
+        predicate = f"l.id = '{uid}'"
         if table == "ah_sections":
             parts.append(
-                f"SELECT 'ah_sections' AS famille, o.id::text AS objet_id, {section_label_sql()} || "
+                f"SELECT 'ah_sections' AS famille, o.id AS objet_id, {section_label_sql()} || "
                 "CASE WHEN v.etat_reference<>'CONFORME' THEN ' — référence à revalider' ELSE '' END AS nom "
-                "FROM milieux.prestations l JOIN milieux.ah_sections o ON o.id=l.ah_section_id "
-                "JOIN milieux.ah_sections_carte v ON v.id=o.id "
-                "JOIN milieux.cours_eau r ON r.id=o.cours_eau_id JOIN milieux.ah a ON a.id=o.ah_id "
+                "FROM prestations l JOIN ah_sections o ON o.id=l.ah_section_id "
+                "JOIN ah_sections_carte v ON v.id=o.id "
+                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id "
                 f"WHERE {predicate}")
             continue
-        name = label_sql("o") if table == "cours_eau" else "COALESCE(NULLIF(btrim(o.nom), ''), 'Objet sans nom')"
+        name = label_sql("o") if table == "cours_eau" else f"COALESCE(NULLIF(trim(o.{TARGETS[table].name}), ''), 'Objet sans nom')"
         parts.append(
-            f"SELECT '{table}' AS famille, l.{foreign_key}::text AS objet_id, "
+            f"SELECT '{table}' AS famille, l.{foreign_key} AS objet_id, "
             f"{name} AS nom "
-            f"FROM milieux.{link_table} l JOIN milieux.{table} o "
+            f"FROM {link_table} l JOIN {table} o "
             f"ON o.id = l.{foreign_key} WHERE {predicate}")
     links = connection.executeSql(" UNION ALL ".join(parts) + " ORDER BY famille, nom, objet_id")
     # QGIS may expose SQL NULL as a null QVariant rather than Python None.
@@ -166,8 +154,7 @@ class ManageDialog(QDialog):
 
     def _hydro_layer(self):
         return next((layer for layer in QgsProject.instance().mapLayers().values()
-                      if layer.isValid() and layer.providerType() == "postgres" and
-                      QgsDataSourceUri(layer.source()).schema() == "milieux" and
+                      if layer.isValid() and layer.providerType() == "spatialite" and
                       QgsDataSourceUri(layer.source()).table() == "cours_eau"), None)
 
     def _family_options(self, family, query):
@@ -208,7 +195,7 @@ class ManageDialog(QDialog):
         rows = (self.session.get("family.hydro_options", loader, 0)
                 if self.session is not None and family == "cours_eau" and
                 self._hydro_layer() is not None else
-                self.session.get(f"filters.{child}", loader)
+                self.session.get(f"filters.{family}", loader)
                 if self.session is not None and family != "ah" else loader())
         if family == "cours_eau" and rows and hasattr(rows[0], "ids"):
             rows = tuple((option.ids, option.label) for option in rows)
@@ -267,7 +254,7 @@ class ManageDialog(QDialog):
                             rows = self.session.get(
                                 "reference.providers",
                                 lambda: tuple(self.connection.executeSql(
-                                    "SELECT id::text,nom,actif FROM milieux.prestataires ORDER BY nom,id")))
+                                    "SELECT id,nom,actif FROM prestataires ORDER BY nom,id")))
                         else:
                             cache_key = ("reference.statuses" if key == "statuses"
                                          else f"filters.{key}")
@@ -290,7 +277,7 @@ class ManageDialog(QDialog):
             self.resultLabel.setText("Résultats indisponibles")
             self._selection_changed()
             self.statusLabel.setText(
-                "Impossible de lire les filtres PostgreSQL. Vérifiez la couche et les droits SELECT.")
+                "Impossible de lire les filtres SpatiaLite. Vérifiez la couche et l’accès en lecture au fichier.")
             return
         if self.session is not None:
             self._loaded_scope = self.session.scope_generation
@@ -338,7 +325,7 @@ class ManageDialog(QDialog):
             self.prestationList.clear()
             self.resultLabel.setText("Résultats indisponibles")
             self._selection_changed()
-            self.statusLabel.setText("Recherche PostgreSQL impossible. Vérifiez les droits SELECT.")
+            self.statusLabel.setText("Recherche SpatiaLite impossible. Vérifiez l’accès en lecture au fichier.")
             return
         with measure("manager.qt.results"):
             self.prestationList.clear()
@@ -402,13 +389,12 @@ class ManageDialog(QDialog):
             if connection is None or (self.session is not None and
                                       (connection is not self.connection or
                                        self._loaded_scope != self.session.scope_generation)):
-                raise ValueError("La connexion PostgreSQL a changé. Actualisez la gestion.")
+                raise ValueError("La connexion SpatiaLite a changé. Actualisez la gestion.")
             if not prestation_permissions(connection)["delete"]:
-                raise ValueError("Droit DELETE absent sur milieux.prestations.")
-            query = build_delete(prestation_id, version)
+                raise ValueError("Le fichier de la base locale est en lecture seule.")
         except Exception as error:
             self.statusLabel.setText(str(error) if isinstance(error, ValueError)
-                                     else "Vérification PostgreSQL impossible.")
+                                     else "Vérification SpatiaLite impossible.")
             return
         label = item.text().strip() or "Prestation sans intitulé"
         answer = QMessageBox.question(
@@ -421,26 +407,26 @@ class ManageDialog(QDialog):
         try:
             if self.session is not None and (self.session.connection() is not connection or
                                              self._loaded_scope != self.session.scope_generation):
-                raise ValueError("La connexion PostgreSQL a changé. Actualisez la gestion.")
+                raise ValueError("La connexion SpatiaLite a changé. Actualisez la gestion.")
             if not prestation_permissions(connection)["delete"]:
-                raise ValueError("Droit DELETE absent sur milieux.prestations.")
-            connection.executeSql(query)
+                raise ValueError("Le fichier de la base locale est en lecture seule.")
+            delete_prestation(connection, prestation_id, version)
         except Exception as error:
             message = str(error)
-            if "SIG_PRESTATIONS_CONFLICT" in message:
+            if isinstance(error, Conflit):
                 message = "Cette prestation a changé depuis la sélection. Aucune suppression effectuée ; actualisez la liste."
-            elif "SIG_PRESTATIONS_NOT_FOUND" in message:
+            elif isinstance(error, PrestationAbsente):
                 message = "Cette prestation a déjà été supprimée. Actualisez la liste."
-            elif "SIG_PRESTATIONS_FORBIDDEN" in message or "permission denied" in message.lower():
-                message = "Droit DELETE absent sur milieux.prestations."
+            elif "readonly" in message.lower() or "permission denied" in message.lower():
+                message = "Le fichier de la base locale est en lecture seule."
             elif ("foreign key" in message.lower() or "clé étrangère" in message.lower()
                   or "23503" in message):
                 message = ("Suppression refusée : une autre donnée référence cette prestation. "
                            "Vérifiez ses dépendances avant de réessayer.")
             elif "check constraint" in message.lower() or "23514" in message:
-                message = "Suppression refusée par une contrainte métier PostgreSQL."
+                message = "Suppression refusée par une contrainte métier SpatiaLite."
             elif not isinstance(error, ValueError):
-                message = "PostgreSQL a refusé la suppression. Vérifiez les dépendances et les droits."
+                message = "SpatiaLite a refusé la suppression. Vérifiez les dépendances et les droits."
             self.statusLabel.setText(message)
             return
         if self.session is not None:
@@ -461,15 +447,16 @@ class ManageDialog(QDialog):
             return False
         refreshed = 0
         for layer in QgsProject.instance().mapLayers().values():
-            if not layer.isValid() or layer.providerType() != "postgres":
+            if not layer.isValid() or layer.providerType() != "spatialite":
                 continue
             uri = QgsDataSourceUri(layer.source())
-            if (uri.schema() == "milieux" and uri.table() == "prestations_carte" and
-                    uri.connectionInfo(False) == source):
+            if (business_table(uri) in ("prestations_carte", "prestations_fiches",
+                                       "prestations__ah", "prestations__sites_terrestres") and
+                    source_path(uri) == source):
                 try:
                     layer.reload()
                     layer.triggerRepaint()
                     refreshed += 1
                 except Exception:
                     return False
-        return refreshed == 3
+        return refreshed >= 3

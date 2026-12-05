@@ -1,139 +1,378 @@
--- SIG Prestations / PostgreSQL 16+ et PostGIS 3.3+ / installation NEUVE
--- Requiert l'extension postgis, quel que soit son schema d'installation.
--- Ne pas executer sur une base existante avec ces objets.
-BEGIN;
-CREATE SCHEMA IF NOT EXISTS milieux;
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_extension WHERE extname = 'postgis') THEN
-    RAISE EXCEPTION 'Extension PostGIS absente : installer postgis avant schema.sql';
-  END IF;
-END $$;
-SELECT pg_catalog.set_config(
-  'search_path',
-  pg_catalog.format('pg_catalog,%I,%I', n.nspname, 'milieux'),
-  true
-)
-FROM pg_catalog.pg_extension AS e
-JOIN pg_catalog.pg_namespace AS n ON n.oid = e.extnamespace
-WHERE e.extname = 'postgis';
-CREATE TABLE milieux.techniciens (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nom text NOT NULL, prenom text, login text UNIQUE, actif boolean NOT NULL DEFAULT true, modifie_par text, date_modification timestamptz);
-CREATE TABLE milieux.communes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), insee text NOT NULL UNIQUE, nom text NOT NULL, geom geometry(MultiPolygon,3950) NOT NULL, modifie_par text, date_modification timestamptz, CHECK(ST_IsValid(geom) AND NOT ST_IsEmpty(geom) AND ST_NDims(geom)=2));
-CREATE TABLE milieux.prestataires (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nom text NOT NULL, actif boolean NOT NULL DEFAULT true, modifie_par text, date_modification timestamptz);
-CREATE TABLE milieux.prestations_categorie (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), libelle text NOT NULL UNIQUE, ordre integer NOT NULL);
-INSERT INTO milieux.prestations_categorie (id, libelle, ordre) VALUES
-('cf2572fb-9365-5ac5-bdf4-0d66581d9aaa', 'Entretien mécanique', 1),
-('4946680e-3547-5f25-8508-2929a7f7a79e', 'Entretien manuel', 2),
-('60410105-fbdd-5890-9d20-a331b4e61e88', 'Génie écologique', 3),
-('ae1b972a-e127-5216-9660-7c66583eb893', 'Plantations', 4);
-CREATE TABLE milieux.types_prestations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), categorie_id uuid NOT NULL REFERENCES milieux.prestations_categorie(id) ON DELETE RESTRICT, code text NOT NULL UNIQUE, libelle text NOT NULL, actif boolean NOT NULL DEFAULT true, modifie_par text, date_modification timestamptz);
-CREATE TABLE milieux.statuts_prestations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code text NOT NULL UNIQUE CHECK (code IN ('PLANIFIE','EN_COURS','TERMINE','ANNULE')), libelle text NOT NULL UNIQUE, modifie_par text, date_modification timestamptz);
-INSERT INTO milieux.statuts_prestations (id, code, libelle) VALUES
- ('58554fd0-fcc2-45b6-aa19-cc4a897af3fb','PLANIFIE','Planifié'),
- ('9ee713ca-13a1-4358-b5d8-fa79627fc256','EN_COURS','En cours'),
- ('421801d8-30be-4a5a-8e18-cb2b9ac0ea37','TERMINE','Terminé'),
- ('fdd48590-aace-4693-946e-80c1f4d8693f','ANNULE','Annulé');
-CREATE TABLE milieux.ah (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nom text NOT NULL, modifie_par text, date_modification timestamptz);
-CREATE TABLE milieux.ah_stockage (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ah_id uuid NOT NULL UNIQUE REFERENCES milieux.ah(id) ON DELETE RESTRICT, nom text NOT NULL, categorie text, surface_ha numeric, geom geometry(Polygon,3950) NOT NULL, modifie_par text, date_modification timestamptz, CONSTRAINT ah_stockage_geom_contract CHECK (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_NDims(geom)=2));
-CREATE TABLE milieux.ah_ouvrage (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ah_id uuid NOT NULL REFERENCES milieux.ah(id) ON DELETE RESTRICT, nom text, geom geometry(LineString,3950) NOT NULL, modifie_par text, date_modification timestamptz, CONSTRAINT ah_ouvrage_geom_contract CHECK (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_NDims(geom)=2));
--- Contrôle de type explicite : le typmod MultiPolygon convertirait un Polygon à l'écriture.
-CREATE TABLE milieux.sites_terrestres (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nom text NOT NULL, geom geometry(Geometry,3950) NOT NULL, modifie_par text, date_modification timestamptz, CONSTRAINT sites_terrestres_geom_contract CHECK (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_NDims(geom)=2 AND ST_GeometryType(geom)='ST_MultiPolygon'));
-CREATE TABLE milieux.sites_zones (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), site_terrestre_id uuid NOT NULL REFERENCES milieux.sites_terrestres(id) ON DELETE RESTRICT, nom text NOT NULL, type_site text, surface_ha numeric, geom geometry(Geometry,3950) NOT NULL, modifie_par text, date_modification timestamptz, CONSTRAINT sites_zones_geom_contract CHECK (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_NDims(geom)=2 AND ST_GeometryType(geom) IN ('ST_MultiPoint','ST_MultiLineString','ST_MultiPolygon')));
-CREATE TABLE milieux.cours_eau (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nom text NOT NULL CONSTRAINT cours_eau_nom_non_vide CHECK (nom ~ '[^[:space:]]'), type_ecoulement text, direction boolean, section integer GENERATED ALWAYS AS (ST_NumGeometries(geom)) STORED, valide boolean GENERATED ALWAYS AS (direction IS TRUE AND ST_NumGeometries(geom)=1) STORED NOT NULL, source text NOT NULL, geom geometry(MultiLineString,3950) NOT NULL, modifie_par text, date_modification timestamptz, CHECK(ST_IsValid(geom) AND NOT ST_IsEmpty(geom) AND ST_NDims(geom)=2));
-CREATE FUNCTION milieux.cours_eau_qualification() RETURNS trigger
-LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-BEGIN
-    IF ST_AsEWKB(NEW.geom) IS DISTINCT FROM ST_AsEWKB(OLD.geom) THEN
-        NEW.direction := NULL;
-    END IF;
-    RETURN NEW;
-END $$;
-CREATE TRIGGER hydro_qual_direction BEFORE UPDATE OF geom ON milieux.cours_eau
-FOR EACH ROW EXECUTE FUNCTION milieux.cours_eau_qualification();
-CREATE TABLE milieux.prestations (cours_eau_id uuid REFERENCES milieux.cours_eau(id) ON DELETE RESTRICT, digue_id uuid, ah_stockage_id uuid REFERENCES milieux.ah_stockage(id) ON DELETE RESTRICT, ah_ouvrage_id uuid REFERENCES milieux.ah_ouvrage(id) ON DELETE RESTRICT, site_terrestre_id uuid REFERENCES milieux.sites_terrestres(id) ON DELETE RESTRICT, site_zone_id uuid REFERENCES milieux.sites_zones(id) ON DELETE RESTRICT, id uuid PRIMARY KEY DEFAULT gen_random_uuid(), intitule text, type_prestation_id uuid NOT NULL REFERENCES milieux.types_prestations(id) ON DELETE RESTRICT, prestataire_id uuid NOT NULL REFERENCES milieux.prestataires(id) ON DELETE RESTRICT, statut_id uuid NOT NULL REFERENCES milieux.statuts_prestations(id) ON DELETE RESTRICT, date_debut date NOT NULL, date_fin date NOT NULL, quantite numeric, unite text, description text, position text NOT NULL DEFAULT 'Indéfini' CONSTRAINT prestations_position_values CHECK (position IN ('Berge','Talus côté rivière / stockage','Crête','Talus côté terre','Indéfini')), rive text NOT NULL DEFAULT 'Indéfinie' CONSTRAINT prestations_rive_values CHECK (rive IN ('Gauche','Droite','Les deux','Indéfinie')), photo_1 text, photo_1_commentaire text, photo_2 text, photo_2_commentaire text, geom geometry(Geometry,3950), technicien_id uuid NOT NULL REFERENCES milieux.techniciens(id) ON DELETE RESTRICT, modifie_par text, date_modification timestamptz, CHECK(date_fin >= date_debut), CONSTRAINT prestations_geom_contract CHECK(geom IS NULL OR (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_SRID(geom)=3950 AND ST_NDims(geom)=2 AND ST_GeometryType(geom) IN ('ST_Point','ST_LineString','ST_Polygon','ST_MultiPoint','ST_MultiLineString','ST_MultiPolygon'))));
--- L'ensemble des rattachements et la position sont contrôlés sur l'état final
--- de la transaction, sans ordre de saisie imposé au formulaire QGIS.
-ALTER TABLE milieux.prestations ADD COLUMN nombre_points integer,
-ADD COLUMN longueur_m double precision,
-ADD COLUMN surface_m2 double precision,
-ADD COLUMN surface_ha double precision GENERATED ALWAYS AS(surface_m2/10000.0) STORED,
-ADD COLUMN type_geometrie text,
-ADD COLUMN type_geometrie_postgis text,
-ADD COLUMN possede_geometrie boolean NOT NULL DEFAULT false,
-ADD COLUMN origine_mesures text NOT NULL DEFAULT 'Aucune géométrie';
--- Sept modes directs ; la FK section AH est ajoutée après sa table cible.
-ALTER TABLE milieux.prestations ADD COLUMN ah_section_id uuid;
-COMMENT ON COLUMN milieux.prestations.ah_section_id IS
-'Section AH directement rattachée ; géométrie propre de la prestation obligatoire, aucun héritage de geom_reference.';
+-- Édition historique GEMAPI, 16 tables de f4b1bf9, EPSG:3950.
 
-ALTER TABLE milieux.prestations ADD CONSTRAINT prestations_direct_modes
-CHECK (num_nonnulls(cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,site_terrestre_id,site_zone_id,ah_section_id)<=1);
-ALTER TABLE milieux.prestations ADD CONSTRAINT prestations_direct_geometry
-CHECK ((cours_eau_id IS NULL AND digue_id IS NULL AND site_terrestre_id IS NULL AND ah_section_id IS NULL) OR geom IS NOT NULL);
-ALTER TABLE milieux.prestations ADD CONSTRAINT prestations_zone_geometry
-CHECK (site_zone_id IS NULL OR geom IS NULL);
-ALTER TABLE milieux.prestations ADD CONSTRAINT prestations_site_multi_geometry
-CHECK (site_terrestre_id IS NULL OR ST_GeometryType(geom) IN
-       ('ST_MultiPoint','ST_MultiLineString','ST_MultiPolygon'));
-CREATE FUNCTION milieux.assert_prestation_relations(prestation_uuid uuid) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $relations_assert$
-DECLARE p milieux.prestations%ROWTYPE;
+PRAGMA foreign_keys=ON;
+
+PRAGMA recursive_triggers=ON;
+
+PRAGMA ignore_check_constraints=OFF;
+
+SELECT InitSpatialMetadata(1,'NONE');
+
+BEGIN IMMEDIATE;
+
+SELECT InsertEpsgSrid(3950);
+
+CREATE TABLE _ecriture_legacy (
+    id INTEGER PRIMARY KEY CHECK(id=1),
+    auteur TEXT NOT NULL CHECK(trim(auteur)<>''),
+    instant TEXT NOT NULL CHECK(length(instant)=32 AND substr(instant,20,1)='.'
+        AND substr(instant,21,6) NOT GLOB '*[^0-9]*' AND substr(instant,27)='+00:00'
+        AND strftime('%Y-%m-%dT%H:%M:%S',substr(instant,1,19),'+0 seconds') IS substr(instant,1,19)),
+    fermeture INTEGER GENERATED ALWAYS AS (2) STORED REFERENCES _ecriture_legacy(id) DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+
+CREATE TABLE ah (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    nom TEXT NOT NULL,
+    modifie_par TEXT,
+    date_modification TEXT
+) STRICT;
+
+CREATE TABLE ah_ouvrage (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    ah_id TEXT NOT NULL CHECK(length(ah_id)=36 AND ah_id=lower(ah_id) AND length(replace(ah_id,'-',''))=32 AND replace(ah_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_id,9,1)||substr(ah_id,14,1)||substr(ah_id,19,1)||substr(ah_id,24,1)='----'),
+    nom TEXT,
+    geom BLOB NOT NULL CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('LINESTRING'))),
+    modifie_par TEXT,
+    date_modification TEXT,
+    FOREIGN KEY (ah_id) REFERENCES ah(id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE TABLE ah_sections (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    ah_id TEXT NOT NULL CHECK(length(ah_id)=36 AND ah_id=lower(ah_id) AND length(replace(ah_id,'-',''))=32 AND replace(ah_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_id,9,1)||substr(ah_id,14,1)||substr(ah_id,19,1)||substr(ah_id,24,1)='----'),
+    cours_eau_id TEXT NOT NULL CHECK(length(cours_eau_id)=36 AND cours_eau_id=lower(cours_eau_id) AND length(replace(cours_eau_id,'-',''))=32 AND replace(cours_eau_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(cours_eau_id,9,1)||substr(cours_eau_id,14,1)||substr(cours_eau_id,19,1)||substr(cours_eau_id,24,1)='----'),
+    debut_fraction REAL NOT NULL,
+    fin_fraction REAL NOT NULL,
+    geom_reference BLOB NOT NULL CHECK(geom_reference IS NULL OR (ST_SRID(geom_reference)=3950 AND CoordDimension(geom_reference)='XY' AND ST_IsEmpty(geom_reference)=0 AND ST_IsValid(geom_reference)=1 AND GeometryType(geom_reference) IN ('LINESTRING') AND ST_Length(geom_reference)>0)),
+    geom_cours_eau_signature TEXT NOT NULL,
+    revision_validation INTEGER DEFAULT 1 NOT NULL,
+    valide_par TEXT NOT NULL,
+    date_validation TEXT NOT NULL,
+    commentaire TEXT,
+    modifie_par TEXT,
+    date_modification TEXT,
+    FOREIGN KEY (ah_id) REFERENCES ah(id) ON DELETE RESTRICT,
+    FOREIGN KEY (cours_eau_id) REFERENCES cours_eau(id) ON DELETE RESTRICT,
+    UNIQUE (ah_id, cours_eau_id, debut_fraction, fin_fraction),
+    CHECK (debut_fraction>=0 AND debut_fraction<fin_fraction AND fin_fraction<=1),
+    CHECK (revision_validation>0)
+) STRICT;
+
+CREATE TABLE ah_stockage (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    ah_id TEXT NOT NULL CHECK(length(ah_id)=36 AND ah_id=lower(ah_id) AND length(replace(ah_id,'-',''))=32 AND replace(ah_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_id,9,1)||substr(ah_id,14,1)||substr(ah_id,19,1)||substr(ah_id,24,1)='----'),
+    nom TEXT NOT NULL,
+    categorie TEXT,
+    surface_ha TEXT CHECK(surface_ha IS NULL OR (CASE WHEN json_valid(surface_ha) THEN json_type(surface_ha) IN ('integer','real') ELSE surface_ha IN ('NaN','Infinity','-Infinity') END)),
+    geom BLOB NOT NULL CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('POLYGON'))),
+    modifie_par TEXT,
+    date_modification TEXT,
+    FOREIGN KEY (ah_id) REFERENCES ah(id) ON DELETE RESTRICT,
+    UNIQUE (ah_id)
+) STRICT;
+
+CREATE TABLE communes (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    insee TEXT NOT NULL,
+    nom TEXT NOT NULL,
+    geom BLOB NOT NULL CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('MULTIPOLYGON'))),
+    modifie_par TEXT,
+    date_modification TEXT,
+    UNIQUE (insee)
+) STRICT;
+
+CREATE TABLE cours_eau (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    nom TEXT NOT NULL,
+    type_ecoulement TEXT,
+    direction INTEGER CHECK(direction IN (0,1)),
+    section INTEGER GENERATED ALWAYS AS (ST_NumGeometries(geom)) STORED,
+    valide INTEGER GENERATED ALWAYS AS (direction IS 1 AND ST_NumGeometries(geom)=1) STORED NOT NULL CHECK(valide IN (0,1)),
+    source TEXT NOT NULL,
+    geom BLOB NOT NULL CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('MULTILINESTRING'))),
+    modifie_par TEXT,
+    date_modification TEXT,
+    CHECK (length(trim(nom,char(9)||char(10)||char(11)||char(12)||char(13)||' '))>0)
+) STRICT;
+
+CREATE TABLE digues (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    nom TEXT NOT NULL,
+    identifiant_externe TEXT,
+    commentaire TEXT,
+    modifie_par TEXT,
+    date_modification TEXT,
+    CHECK (trim(nom)<>'')
+) STRICT;
+
+CREATE TABLE digues_reperes (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    digue_id TEXT NOT NULL CHECK(length(digue_id)=36 AND digue_id=lower(digue_id) AND length(replace(digue_id,'-',''))=32 AND replace(digue_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(digue_id,9,1)||substr(digue_id,14,1)||substr(digue_id,19,1)||substr(digue_id,24,1)='----'),
+    riviere_id TEXT NOT NULL CHECK(length(riviere_id)=36 AND riviere_id=lower(riviere_id) AND length(replace(riviere_id,'-',''))=32 AND replace(riviere_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(riviere_id,9,1)||substr(riviere_id,14,1)||substr(riviere_id,19,1)||substr(riviere_id,24,1)='----'),
+    rive TEXT NOT NULL,
+    debut_fraction REAL NOT NULL,
+    fin_fraction REAL NOT NULL,
+    geom_reference BLOB NOT NULL CHECK(geom_reference IS NULL OR (ST_SRID(geom_reference)=3950 AND CoordDimension(geom_reference)='XY' AND ST_IsEmpty(geom_reference)=0 AND ST_IsValid(geom_reference)=1 AND GeometryType(geom_reference) IN ('LINESTRING') AND ST_Length(geom_reference)>0)),
+    geom_riviere_signature TEXT NOT NULL,
+    revision_validation INTEGER DEFAULT 1 NOT NULL,
+    modifie_par TEXT,
+    date_modification TEXT,
+    FOREIGN KEY (digue_id) REFERENCES digues(id) ON DELETE RESTRICT,
+    FOREIGN KEY (riviere_id) REFERENCES cours_eau(id) ON DELETE RESTRICT,
+    CHECK (rive IN ('G','D')),
+    CHECK (debut_fraction>=0 AND debut_fraction<fin_fraction AND fin_fraction<=1),
+    CHECK (revision_validation>0)
+) STRICT;
+
+CREATE TABLE prestataires (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    nom TEXT NOT NULL,
+    actif INTEGER DEFAULT true NOT NULL CHECK(actif IN (0,1)),
+    modifie_par TEXT,
+    date_modification TEXT
+) STRICT;
+
+CREATE TABLE prestations (
+    cours_eau_id TEXT CHECK(length(cours_eau_id)=36 AND cours_eau_id=lower(cours_eau_id) AND length(replace(cours_eau_id,'-',''))=32 AND replace(cours_eau_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(cours_eau_id,9,1)||substr(cours_eau_id,14,1)||substr(cours_eau_id,19,1)||substr(cours_eau_id,24,1)='----'),
+    digue_id TEXT CHECK(length(digue_id)=36 AND digue_id=lower(digue_id) AND length(replace(digue_id,'-',''))=32 AND replace(digue_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(digue_id,9,1)||substr(digue_id,14,1)||substr(digue_id,19,1)||substr(digue_id,24,1)='----'),
+    ah_stockage_id TEXT CHECK(length(ah_stockage_id)=36 AND ah_stockage_id=lower(ah_stockage_id) AND length(replace(ah_stockage_id,'-',''))=32 AND replace(ah_stockage_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_stockage_id,9,1)||substr(ah_stockage_id,14,1)||substr(ah_stockage_id,19,1)||substr(ah_stockage_id,24,1)='----'),
+    ah_ouvrage_id TEXT CHECK(length(ah_ouvrage_id)=36 AND ah_ouvrage_id=lower(ah_ouvrage_id) AND length(replace(ah_ouvrage_id,'-',''))=32 AND replace(ah_ouvrage_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_ouvrage_id,9,1)||substr(ah_ouvrage_id,14,1)||substr(ah_ouvrage_id,19,1)||substr(ah_ouvrage_id,24,1)='----'),
+    site_terrestre_id TEXT CHECK(length(site_terrestre_id)=36 AND site_terrestre_id=lower(site_terrestre_id) AND length(replace(site_terrestre_id,'-',''))=32 AND replace(site_terrestre_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(site_terrestre_id,9,1)||substr(site_terrestre_id,14,1)||substr(site_terrestre_id,19,1)||substr(site_terrestre_id,24,1)='----'),
+    site_zone_id TEXT CHECK(length(site_zone_id)=36 AND site_zone_id=lower(site_zone_id) AND length(replace(site_zone_id,'-',''))=32 AND replace(site_zone_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(site_zone_id,9,1)||substr(site_zone_id,14,1)||substr(site_zone_id,19,1)||substr(site_zone_id,24,1)='----'),
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    intitule TEXT,
+    type_prestation_id TEXT NOT NULL CHECK(length(type_prestation_id)=36 AND type_prestation_id=lower(type_prestation_id) AND length(replace(type_prestation_id,'-',''))=32 AND replace(type_prestation_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(type_prestation_id,9,1)||substr(type_prestation_id,14,1)||substr(type_prestation_id,19,1)||substr(type_prestation_id,24,1)='----'),
+    prestataire_id TEXT NOT NULL CHECK(length(prestataire_id)=36 AND prestataire_id=lower(prestataire_id) AND length(replace(prestataire_id,'-',''))=32 AND replace(prestataire_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(prestataire_id,9,1)||substr(prestataire_id,14,1)||substr(prestataire_id,19,1)||substr(prestataire_id,24,1)='----'),
+    statut_id TEXT NOT NULL CHECK(length(statut_id)=36 AND statut_id=lower(statut_id) AND length(replace(statut_id,'-',''))=32 AND replace(statut_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(statut_id,9,1)||substr(statut_id,14,1)||substr(statut_id,19,1)||substr(statut_id,24,1)='----'),
+    date_debut TEXT NOT NULL CHECK(length(date_debut)=10 AND date(date_debut,'+0 days') IS date_debut),
+    date_fin TEXT NOT NULL CHECK(length(date_fin)=10 AND date(date_fin,'+0 days') IS date_fin),
+    quantite TEXT CHECK(quantite IS NULL OR (CASE WHEN json_valid(quantite) THEN json_type(quantite) IN ('integer','real') ELSE quantite IN ('NaN','Infinity','-Infinity') END)),
+    unite TEXT,
+    description TEXT,
+    position TEXT DEFAULT 'Indéfini' NOT NULL,
+    rive TEXT DEFAULT 'Indéfinie' NOT NULL,
+    photo_1 TEXT,
+    photo_1_commentaire TEXT,
+    photo_2 TEXT,
+    photo_2_commentaire TEXT,
+    geom BLOB CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('POINT','MULTIPOINT','LINESTRING','MULTILINESTRING','POLYGON','MULTIPOLYGON'))),
+    technicien_id TEXT NOT NULL CHECK(length(technicien_id)=36 AND technicien_id=lower(technicien_id) AND length(replace(technicien_id,'-',''))=32 AND replace(technicien_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(technicien_id,9,1)||substr(technicien_id,14,1)||substr(technicien_id,19,1)||substr(technicien_id,24,1)='----'),
+    modifie_par TEXT,
+    date_modification TEXT,
+    nombre_points INTEGER,
+    longueur_m REAL,
+    surface_m2 REAL,
+    surface_ha REAL GENERATED ALWAYS AS (surface_m2/10000.0) STORED,
+    type_geometrie TEXT,
+    type_geometrie_postgis TEXT,
+    possede_geometrie INTEGER DEFAULT false NOT NULL CHECK(possede_geometrie IN (0,1)),
+    origine_mesures TEXT DEFAULT 'Aucune géométrie' NOT NULL,
+    ah_section_id TEXT CHECK(length(ah_section_id)=36 AND ah_section_id=lower(ah_section_id) AND length(replace(ah_section_id,'-',''))=32 AND replace(ah_section_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_section_id,9,1)||substr(ah_section_id,14,1)||substr(ah_section_id,19,1)||substr(ah_section_id,24,1)='----'),
+    _rattachement INTEGER GENERATED ALWAYS AS (CASE WHEN (cours_eau_id IS NOT NULL)+(digue_id IS NOT NULL)+(ah_stockage_id IS NOT NULL)+(ah_ouvrage_id IS NOT NULL)+(site_terrestre_id IS NOT NULL)+(site_zone_id IS NOT NULL)+(ah_section_id IS NOT NULL)<>1 OR ((position<>'Indéfini' OR rive<>'Indéfinie') AND NOT (cours_eau_id IS NOT NULL OR digue_id IS NOT NULL OR ah_ouvrage_id IS NOT NULL OR ah_section_id IS NOT NULL)) THEN 2 END) VIRTUAL REFERENCES _ecriture_legacy(id) DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (ah_ouvrage_id) REFERENCES ah_ouvrage(id) ON DELETE RESTRICT,
+    FOREIGN KEY (ah_section_id) REFERENCES ah_sections(id) ON DELETE RESTRICT,
+    FOREIGN KEY (ah_stockage_id) REFERENCES ah_stockage(id) ON DELETE RESTRICT,
+    FOREIGN KEY (cours_eau_id) REFERENCES cours_eau(id) ON DELETE RESTRICT,
+    FOREIGN KEY (digue_id) REFERENCES digues(id) ON DELETE RESTRICT,
+    FOREIGN KEY (prestataire_id) REFERENCES prestataires(id) ON DELETE RESTRICT,
+    FOREIGN KEY (site_terrestre_id) REFERENCES sites_terrestres(id) ON DELETE RESTRICT,
+    FOREIGN KEY (site_zone_id) REFERENCES sites_zones(id) ON DELETE RESTRICT,
+    FOREIGN KEY (statut_id) REFERENCES statuts_prestations(id) ON DELETE RESTRICT,
+    FOREIGN KEY (technicien_id) REFERENCES techniciens(id) ON DELETE RESTRICT,
+    FOREIGN KEY (type_prestation_id) REFERENCES types_prestations(id) ON DELETE RESTRICT,
+    CHECK (date_fin>=date_debut),
+    CHECK ((cours_eau_id IS NOT NULL)+(digue_id IS NOT NULL)+(ah_stockage_id IS NOT NULL)+(ah_ouvrage_id IS NOT NULL)+(site_terrestre_id IS NOT NULL)+(site_zone_id IS NOT NULL)+(ah_section_id IS NOT NULL)<=1),
+    CHECK ((cours_eau_id IS NULL AND digue_id IS NULL AND site_terrestre_id IS NULL AND ah_section_id IS NULL) OR geom IS NOT NULL),
+    CHECK (site_zone_id IS NULL OR geom IS NULL),
+    CHECK (site_terrestre_id IS NULL OR GeometryType(geom) IN ('MULTIPOINT','MULTILINESTRING','MULTIPOLYGON')),
+    CHECK (position IN ('Berge','Talus côté rivière / stockage','Crête','Talus côté terre','Indéfini')),
+    CHECK (rive IN ('Gauche','Droite','Les deux','Indéfinie'))
+) STRICT;
+
+CREATE TABLE prestations_categorie (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    libelle TEXT NOT NULL,
+    ordre INTEGER NOT NULL,
+    UNIQUE (libelle)
+) STRICT;
+
+CREATE TABLE sites_terrestres (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    nom TEXT NOT NULL,
+    geom BLOB NOT NULL CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('MULTIPOLYGON'))),
+    modifie_par TEXT,
+    date_modification TEXT
+) STRICT;
+
+CREATE TABLE sites_zones (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    site_terrestre_id TEXT NOT NULL CHECK(length(site_terrestre_id)=36 AND site_terrestre_id=lower(site_terrestre_id) AND length(replace(site_terrestre_id,'-',''))=32 AND replace(site_terrestre_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(site_terrestre_id,9,1)||substr(site_terrestre_id,14,1)||substr(site_terrestre_id,19,1)||substr(site_terrestre_id,24,1)='----'),
+    nom TEXT NOT NULL,
+    type_site TEXT,
+    surface_ha TEXT CHECK(surface_ha IS NULL OR (CASE WHEN json_valid(surface_ha) THEN json_type(surface_ha) IN ('integer','real') ELSE surface_ha IN ('NaN','Infinity','-Infinity') END)),
+    geom BLOB NOT NULL CHECK(geom IS NULL OR (ST_SRID(geom)=3950 AND CoordDimension(geom)='XY' AND ST_IsEmpty(geom)=0 AND ST_IsValid(geom)=1 AND GeometryType(geom) IN ('MULTIPOINT','MULTILINESTRING','MULTIPOLYGON'))),
+    modifie_par TEXT,
+    date_modification TEXT,
+    FOREIGN KEY (site_terrestre_id) REFERENCES sites_terrestres(id) ON DELETE RESTRICT
+) STRICT;
+
+CREATE TABLE statuts_prestations (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    code TEXT NOT NULL,
+    libelle TEXT NOT NULL,
+    modifie_par TEXT,
+    date_modification TEXT,
+    UNIQUE (code),
+    UNIQUE (libelle),
+    CHECK (code IN ('PLANIFIE','EN_COURS','TERMINE','ANNULE'))
+) STRICT;
+
+CREATE TABLE techniciens (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    nom TEXT NOT NULL,
+    prenom TEXT,
+    login TEXT,
+    actif INTEGER DEFAULT true NOT NULL CHECK(actif IN (0,1)),
+    modifie_par TEXT,
+    date_modification TEXT,
+    UNIQUE (login)
+) STRICT;
+
+CREATE TABLE types_prestations (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) NOT NULL CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    categorie_id TEXT NOT NULL CHECK(length(categorie_id)=36 AND categorie_id=lower(categorie_id) AND length(replace(categorie_id,'-',''))=32 AND replace(categorie_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(categorie_id,9,1)||substr(categorie_id,14,1)||substr(categorie_id,19,1)||substr(categorie_id,24,1)='----'),
+    code TEXT NOT NULL,
+    libelle TEXT NOT NULL,
+    actif INTEGER DEFAULT true NOT NULL CHECK(actif IN (0,1)),
+    modifie_par TEXT,
+    date_modification TEXT,
+    FOREIGN KEY (categorie_id) REFERENCES prestations_categorie(id) ON DELETE RESTRICT,
+    UNIQUE (code)
+) STRICT;
+
+SELECT RecoverGeometryColumn('ah_ouvrage','geom',3950,'LINESTRING','XY');
+
+SELECT CreateSpatialIndex('ah_ouvrage','geom');
+
+SELECT RecoverGeometryColumn('ah_sections','geom_reference',3950,'LINESTRING','XY');
+
+SELECT CreateSpatialIndex('ah_sections','geom_reference');
+
+SELECT RecoverGeometryColumn('ah_stockage','geom',3950,'POLYGON','XY');
+
+SELECT CreateSpatialIndex('ah_stockage','geom');
+
+SELECT RecoverGeometryColumn('communes','geom',3950,'MULTIPOLYGON','XY');
+
+SELECT CreateSpatialIndex('communes','geom');
+
+SELECT RecoverGeometryColumn('cours_eau','geom',3950,'MULTILINESTRING','XY');
+
+SELECT CreateSpatialIndex('cours_eau','geom');
+
+SELECT RecoverGeometryColumn('digues_reperes','geom_reference',3950,'LINESTRING','XY');
+
+SELECT CreateSpatialIndex('digues_reperes','geom_reference');
+
+SELECT RecoverGeometryColumn('prestations','geom',3950,'GEOMETRY','XY');
+
+SELECT CreateSpatialIndex('prestations','geom');
+
+SELECT RecoverGeometryColumn('sites_terrestres','geom',3950,'GEOMETRY','XY');
+
+SELECT CreateSpatialIndex('sites_terrestres','geom');
+
+SELECT RecoverGeometryColumn('sites_zones','geom',3950,'GEOMETRY','XY');
+
+SELECT CreateSpatialIndex('sites_zones','geom');
+
+CREATE INDEX idx_ah_ouvrage_ah_id ON ah_ouvrage(ah_id);
+
+CREATE INDEX idx_ah_sections_ah_id ON ah_sections(ah_id);
+
+CREATE INDEX idx_ah_sections_cours_eau_id ON ah_sections(cours_eau_id);
+
+CREATE INDEX idx_ah_stockage_ah_id ON ah_stockage(ah_id);
+
+CREATE INDEX idx_digues_reperes_digue_id ON digues_reperes(digue_id);
+
+CREATE INDEX idx_digues_reperes_riviere_id ON digues_reperes(riviere_id);
+
+CREATE INDEX idx_prestations_ah_ouvrage_id ON prestations(ah_ouvrage_id);
+
+CREATE INDEX idx_prestations_ah_section_id ON prestations(ah_section_id);
+
+CREATE INDEX idx_prestations_ah_stockage_id ON prestations(ah_stockage_id);
+
+CREATE INDEX idx_prestations_cours_eau_id ON prestations(cours_eau_id);
+
+CREATE INDEX idx_prestations_digue_id ON prestations(digue_id);
+
+CREATE INDEX idx_prestations_prestataire_id ON prestations(prestataire_id);
+
+CREATE INDEX idx_prestations_site_terrestre_id ON prestations(site_terrestre_id);
+
+CREATE INDEX idx_prestations_site_zone_id ON prestations(site_zone_id);
+
+CREATE INDEX idx_prestations_statut_id ON prestations(statut_id);
+
+CREATE INDEX idx_prestations_technicien_id ON prestations(technicien_id);
+
+CREATE INDEX idx_prestations_type_prestation_id ON prestations(type_prestation_id);
+
+CREATE INDEX idx_sites_zones_site_terrestre_id ON sites_zones(site_terrestre_id);
+
+CREATE INDEX idx_types_prestations_categorie_id ON types_prestations(categorie_id);
+
+CREATE INDEX idx_digues_reperes_riviere_rive ON digues_reperes(riviere_id,rive);
+
+CREATE TABLE _controle_reperes (
+    digue_id TEXT PRIMARY KEY REFERENCES digues(id) ON DELETE CASCADE,
+    nombre INTEGER NOT NULL,
+    anomalie INTEGER GENERATED ALWAYS AS (CASE WHEN nombre<>1 THEN 2 END) VIRTUAL
+        REFERENCES _ecriture_legacy(id) DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+
+-- Le contrôle différé suit le nombre réel de repères, même en SQL direct.
+CREATE TRIGGER controle_reperes_insertion BEFORE INSERT ON _controle_reperes
+WHEN NEW.nombre <> (SELECT count(*) FROM digues_reperes WHERE digue_id=NEW.digue_id)
 BEGIN
-    SELECT * INTO p FROM milieux.prestations WHERE id=prestation_uuid FOR UPDATE;
-    IF NOT FOUND THEN RETURN; END IF;
-    IF num_nonnulls(p.cours_eau_id,p.digue_id,p.ah_stockage_id,p.ah_ouvrage_id,p.site_terrestre_id,p.site_zone_id,p.ah_section_id)<>1 THEN
-        RAISE EXCEPTION 'Exactement un mode de rattachement patrimonial est obligatoire pour %',p.id USING ERRCODE='23514';
-    END IF;
-    IF (p.position<>'Indéfini' OR p.rive<>'Indéfinie') AND p.cours_eau_id IS NULL AND p.digue_id IS NULL AND p.ah_ouvrage_id IS NULL AND p.ah_section_id IS NULL THEN
-        RAISE EXCEPTION 'Position ou rive incompatible avec le rattachement patrimonial' USING ERRCODE='23514';
-    END IF;
-END $relations_assert$;
-REVOKE EXECUTE ON FUNCTION milieux.assert_prestation_relations(uuid) FROM PUBLIC;
-CREATE FUNCTION milieux.prestation_relations_complete() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, milieux AS $relations_trigger$
+ SELECT RAISE(ABORT,'Nombre de repères incohérent');
+END;
+
+CREATE TRIGGER controle_reperes_modification BEFORE UPDATE ON _controle_reperes
+WHEN NEW.digue_id IS NOT OLD.digue_id OR NEW.nombre <> (SELECT count(*) FROM digues_reperes WHERE digue_id=NEW.digue_id)
 BEGIN
-    IF TG_OP <> 'DELETE' THEN PERFORM milieux.assert_prestation_relations(NEW.id); END IF;
-    RETURN NULL;
-END $relations_trigger$;
-CREATE CONSTRAINT TRIGGER prestation_relations_parent AFTER INSERT OR UPDATE ON milieux.prestations
-DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION milieux.prestation_relations_complete();
--- Un site peut n'avoir aucune zone ; chaque zone conserve son parent obligatoire
--- et la FK ON DELETE RESTRICT protège un site encore référencé.
--- session_user conserve le role de connexion individuel meme apres SET ROLE.
-CREATE OR REPLACE FUNCTION milieux.stamp_modification() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+ SELECT RAISE(ABORT,'Contrôle de repères incohérent');
+END;
+
+CREATE TRIGGER controle_reperes_suppression BEFORE DELETE ON _controle_reperes
+WHEN EXISTS(SELECT 1 FROM digues WHERE id=OLD.digue_id)
 BEGIN
- NEW.modifie_par := session_user;
- NEW.date_modification := clock_timestamp();
- RETURN NEW;
-END $$;
-DO $$ DECLARE t text; BEGIN
- FOREACH t IN ARRAY ARRAY['techniciens','communes','prestataires','types_prestations','statuts_prestations','ah','ah_stockage','ah_ouvrage','sites_terrestres','sites_zones','cours_eau','prestations'] LOOP
-   EXECUTE format('CREATE TRIGGER tr_stamp_%I BEFORE INSERT OR UPDATE ON milieux.%I FOR EACH ROW EXECUTE FUNCTION milieux.stamp_modification()',t,t);
- END LOOP;
-END $$;
-DO $$ DECLARE t text; BEGIN
- FOREACH t IN ARRAY ARRAY['communes','ah_stockage','ah_ouvrage','sites_terrestres','sites_zones','cours_eau','prestations'] LOOP
-   EXECUTE format('CREATE INDEX %I ON milieux.%I USING gist(geom)',t||'_geom_idx',t);
- END LOOP;
-END $$;
-CREATE INDEX prestations_ah_section_id_idx ON milieux.prestations(ah_section_id);
-CREATE INDEX prestations_cours_eau_id_idx ON milieux.prestations(cours_eau_id);
-CREATE INDEX prestations_digue_id_idx ON milieux.prestations(digue_id);
-CREATE INDEX prestations_ah_stockage_id_idx ON milieux.prestations(ah_stockage_id);
-CREATE INDEX prestations_ah_ouvrage_id_idx ON milieux.prestations(ah_ouvrage_id);
-CREATE INDEX prestations_site_terrestre_id_idx ON milieux.prestations(site_terrestre_id);
-CREATE INDEX prestations_site_zone_id_idx ON milieux.prestations(site_zone_id);
-CREATE INDEX prestations_prestataire_idx ON milieux.prestations(prestataire_id);
-CREATE INDEX prestations_type_idx ON milieux.prestations(type_prestation_id);
-CREATE INDEX prestations_statut_idx ON milieux.prestations(statut_id);
-CREATE INDEX prestations_technicien_idx ON milieux.prestations(technicien_id);
--- MESURES-07 : colonnes canoniques déclarées avant les vues qui les exposent.
--- Le calcul et les triggers sont définis plus bas, après leurs dépendances.
--- Géométrie cartographique : zone imposée, géométrie propre prioritaire pour
--- les AH, sinon géométrie du stockage/ouvrage. Aucun héritage n'est recopié
--- dans prestations.geom et la quantité déclarée reste indépendante.
-CREATE VIEW milieux.prestations_carte
-WITH (security_invoker = true) AS
+ SELECT RAISE(ABORT,'Digue encore présente');
+END;
+
+CREATE TRIGGER controle_digue AFTER INSERT ON digues BEGIN
+ INSERT INTO _controle_reperes(digue_id,nombre) VALUES(NEW.id,0);
+END;
+
+CREATE TRIGGER compte_repere_INSERT AFTER INSERT ON digues_reperes BEGIN
+ UPDATE _controle_reperes SET nombre=nombre+1 WHERE digue_id=NEW.digue_id;
+END;
+
+CREATE TRIGGER compte_repere_DELETE AFTER DELETE ON digues_reperes BEGIN
+ UPDATE _controle_reperes SET nombre=nombre-1 WHERE digue_id=OLD.digue_id;
+END;
+
+CREATE VIEW _axes AS
+SELECT id, nom, geom, ST_GeometryN(geom,1) AS ligne,
+       MD5Checksum(lower(AsEWKB(geom))) AS signature,
+       coalesce(direction=1 AND valide=1 AND ST_IsSimple(ST_GeometryN(geom,1))=1
+           AND ST_IsClosed(ST_GeometryN(geom,1))=0 AND ST_Length(geom)>0,0) AS admissible
+FROM cours_eau;
+
+CREATE VIEW prestations_carte AS
 SELECT
     p.id,
     p.intitule,
@@ -154,7 +393,7 @@ SELECT
         WHEN p.ah_stockage_id IS NOT NULL THEN COALESCE(p.geom, s.geom)
         WHEN p.ah_ouvrage_id IS NOT NULL THEN COALESCE(p.geom, o.geom)
         ELSE p.geom
-    END::geometry(Geometry,3950) AS geom,
+    END AS geom,
     p.date_modification,
     p.modifie_par,
     p.technicien_id,
@@ -175,22 +414,19 @@ SELECT
     p.possede_geometrie,
     p.origine_mesures,
     p.ah_section_id
-FROM milieux.prestations p
-LEFT JOIN milieux.sites_zones z ON z.id=p.site_zone_id
-LEFT JOIN milieux.ah_stockage s ON s.id=p.ah_stockage_id
-LEFT JOIN milieux.ah_ouvrage o ON o.id=p.ah_ouvrage_id;
--- Vue tabulaire QGIS : une fiche par prestation, sans jointure N:N.
--- Les huit mesures sont celles enregistrées dans prestations, sans recalcul.
--- Les deux nouveaux champs sont ajoutés en fin pour préserver les positions.
-CREATE VIEW milieux.prestations_fiches
-WITH (security_invoker = true) AS
+FROM prestations p
+LEFT JOIN sites_zones z ON z.id=p.site_zone_id
+LEFT JOIN ah_stockage s ON s.id=p.ah_stockage_id
+LEFT JOIN ah_ouvrage o ON o.id=p.ah_ouvrage_id;
+
+CREATE VIEW prestations_fiches AS
 SELECT
     p.id,
     p.intitule,
     tp.libelle AS type_prestation,
     pr.nom AS prestataire,
     s.libelle AS statut,
-    NULLIF(concat_ws(' ', NULLIF(btrim(t.prenom), ''), NULLIF(btrim(t.nom), '')), '') AS technicien,
+    NULLIF(trim(coalesce(trim(t.prenom),'')||' '||coalesce(trim(t.nom),'')), '') AS technicien,
     p.date_debut,
     p.date_fin,
     p.quantite,
@@ -218,539 +454,929 @@ SELECT
     p.nombre_points,
     p.origine_mesures,
     p.ah_section_id
-FROM milieux.prestations AS p
-JOIN milieux.types_prestations AS tp ON tp.id = p.type_prestation_id
-JOIN milieux.prestataires AS pr ON pr.id = p.prestataire_id
-JOIN milieux.statuts_prestations AS s ON s.id = p.statut_id
-JOIN milieux.techniciens AS t ON t.id = p.technicien_id;
+FROM prestations AS p
+JOIN types_prestations AS tp ON tp.id = p.type_prestation_id
+JOIN prestataires AS pr ON pr.id = p.prestataire_id
+JOIN statuts_prestations AS s ON s.id = p.statut_id
+JOIN techniciens AS t ON t.id = p.technicien_id;
 
--- Digues et repères du modèle courant.
-CREATE TABLE milieux.digues (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    nom text NOT NULL CHECK (btrim(nom) <> ''),
-    identifiant_externe text,
-    commentaire text,
-    modifie_par text,
-    date_modification timestamptz
-);
+CREATE VIEW prestations__ah AS
+SELECT lower(substr(h,1,8)||'-'||substr(h,9,4)||'-'||substr(h,13,4)||'-'||substr(h,17,4)||'-'||substr(h,21)) AS id,
+       prestation_id, ah_id
+FROM (SELECT links.*,MD5Checksum('prestations__ah:' || links.prestation_id || ':' || links.ah_id) AS h FROM (
+    SELECT l.id AS prestation_id, s.ah_id
+    FROM prestations AS l
+    JOIN ah_stockage AS s ON s.id = l.ah_stockage_id
+    UNION
+    SELECT l.id AS prestation_id, o.ah_id
+    FROM prestations AS l
+    JOIN ah_ouvrage AS o ON o.id = l.ah_ouvrage_id
+    UNION
+    SELECT l.id AS prestation_id, s.ah_id
+    FROM prestations AS l
+    JOIN ah_sections AS s ON s.id = l.ah_section_id
+) AS links);
 
--- Les fractions portent sur l'orientation actuelle de la rivière. La
--- géométrie copiée demeure inchangée si le référentiel est redessiné.
-CREATE TABLE milieux.digues_reperes (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    digue_id uuid NOT NULL REFERENCES milieux.digues(id) ON DELETE RESTRICT,
-    riviere_id uuid NOT NULL REFERENCES milieux.cours_eau(id) ON DELETE RESTRICT,
-    rive text NOT NULL CHECK (rive IN ('G', 'D')),
-    debut_fraction double precision NOT NULL CHECK (debut_fraction BETWEEN 0 AND 1),
-    fin_fraction double precision NOT NULL CHECK (fin_fraction BETWEEN 0 AND 1),
-    geom_reference geometry(LineString, 3950) NOT NULL,
-    geom_riviere_signature text NOT NULL,
-    revision_validation integer NOT NULL DEFAULT 1 CHECK (revision_validation > 0),
-    modifie_par text,
-    date_modification timestamptz,
-    CONSTRAINT digues_reperes_digue_unique UNIQUE (digue_id) DEFERRABLE INITIALLY DEFERRED,
-    CONSTRAINT digues_reperes_ordre CHECK (debut_fraction < fin_fraction),
-    CONSTRAINT digues_reperes_geom_valide CHECK (
-        ST_IsValid(geom_reference) AND NOT ST_IsEmpty(geom_reference)
-        AND ST_Length(geom_reference) > 0
-    )
-);
-CREATE INDEX digues_reperes_digue_idx ON milieux.digues_reperes(digue_id);
-CREATE INDEX digues_reperes_riviere_rive_idx
-    ON milieux.digues_reperes(riviere_id, rive);
-CREATE INDEX digues_reperes_geom_gix
-    ON milieux.digues_reperes USING gist(geom_reference);
+CREATE VIEW prestations__sites_terrestres AS
+SELECT lower(substr(h,1,8)||'-'||substr(h,9,4)||'-'||substr(h,13,4)||'-'||substr(h,17,4)||'-'||substr(h,21)) AS id,
+       prestation_id, site_terrestre_id
+FROM (SELECT links.*,MD5Checksum('prestations__sites_terrestres:' || links.prestation_id || ':' || links.site_terrestre_id) AS h FROM (
+    SELECT id AS prestation_id, site_terrestre_id FROM prestations WHERE site_terrestre_id IS NOT NULL
+    UNION
+    SELECT p.id AS prestation_id, z.site_terrestre_id
+    FROM prestations AS p
+    JOIN sites_zones AS z ON z.id = p.site_zone_id
+) AS links);
 
-CREATE FUNCTION milieux.assert_digue_repere(digue_uuid uuid) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, milieux AS $$
-BEGIN
-    -- Le verrou du parent sérialise les changements de repère concurrents.
-    PERFORM 1 FROM milieux.digues WHERE id = digue_uuid FOR UPDATE;
-    IF FOUND AND NOT EXISTS (
-        SELECT 1 FROM milieux.digues_reperes WHERE digue_id = digue_uuid
-    ) THEN
-        RAISE EXCEPTION 'Digue % sans repère', digue_uuid USING ERRCODE = '23514';
-    END IF;
-END $$;
-REVOKE EXECUTE ON FUNCTION milieux.assert_digue_repere(uuid) FROM PUBLIC;
-CREATE FUNCTION milieux.digue_repere_complete() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, milieux AS $$
-BEGIN
-    IF TG_TABLE_NAME = 'digues' THEN
-        IF TG_OP <> 'DELETE' THEN PERFORM milieux.assert_digue_repere(NEW.id); END IF;
-    ELSE
-        IF TG_OP <> 'INSERT' THEN PERFORM milieux.assert_digue_repere(OLD.digue_id); END IF;
-        IF TG_OP <> 'DELETE' THEN PERFORM milieux.assert_digue_repere(NEW.digue_id); END IF;
-    END IF;
-    RETURN NULL;
-END $$;
-CREATE CONSTRAINT TRIGGER digue_repere_parent AFTER INSERT OR UPDATE ON milieux.digues
-DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION milieux.digue_repere_complete();
-CREATE CONSTRAINT TRIGGER digue_repere_child AFTER INSERT OR UPDATE OR DELETE ON milieux.digues_reperes
-DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION milieux.digue_repere_complete();
-
-ALTER TABLE milieux.prestations ADD CONSTRAINT prestations_digue_id_fkey FOREIGN KEY (digue_id) REFERENCES milieux.digues(id) ON DELETE RESTRICT;
--- Fonction pure : aucune lecture de table, aucune qualification implicite.
-CREATE FUNCTION milieux.cours_eau_reference_admissible(p_geom geometry, p_direction boolean, p_valide boolean)
-RETURNS boolean LANGUAGE sql IMMUTABLE PARALLEL SAFE
-SET search_path FROM CURRENT AS $admissible$
-    SELECT CASE WHEN p_direction IS TRUE AND p_valide IS TRUE AND p_geom IS NOT NULL
-                     AND ST_GeometryType(p_geom)='ST_MultiLineString'
-                     AND ST_NumGeometries(p_geom)=1 THEN
-        ST_SRID(p_geom)=3950 AND ST_NDims(p_geom)=2 AND NOT ST_IsEmpty(p_geom)
-        AND ST_IsValid(p_geom) AND ST_IsSimple(ST_GeometryN(p_geom,1))
-        AND NOT ST_IsClosed(ST_GeometryN(p_geom,1)) AND ST_Length(p_geom)>0
-    ELSE false END
-$admissible$;
-
-CREATE FUNCTION milieux.digues_reperes_prepare() RETURNS trigger
-LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-DECLARE
-    r_geom geometry;
-    r_line geometry;
-    r_direction boolean;
-    r_valide boolean;
-BEGIN
-    IF TG_OP = 'UPDATE' THEN
-        IF (NEW.id,NEW.digue_id) IS DISTINCT FROM (OLD.id,OLD.digue_id) THEN
-            RAISE EXCEPTION 'UUID du repère et identité de la digue immuables' USING ERRCODE='23514';
-        END IF;
-        IF NEW.revision_validation IS NOT DISTINCT FROM OLD.revision_validation THEN
-            IF (NEW.riviere_id,NEW.rive,NEW.debut_fraction,NEW.fin_fraction,NEW.geom_riviere_signature)
-                IS DISTINCT FROM
-               (OLD.riviere_id,OLD.rive,OLD.debut_fraction,OLD.fin_fraction,OLD.geom_riviere_signature)
-               OR ST_AsEWKB(NEW.geom_reference) IS DISTINCT FROM ST_AsEWKB(OLD.geom_reference) THEN
-                RAISE EXCEPTION 'Référence figée : augmenter revision_validation de 1 pour revalider'
-                    USING ERRCODE='23514';
-            END IF;
-            RETURN NEW;
-        END IF;
-        IF NEW.revision_validation IS DISTINCT FROM OLD.revision_validation+1 THEN
-            RAISE EXCEPTION 'Revalidation : la révision doit augmenter exactement de 1' USING ERRCODE='23514';
-        END IF;
-    ELSIF NEW.revision_validation IS DISTINCT FROM 1 THEN
-        RAISE EXCEPTION 'Première validation : révision 1 obligatoire' USING ERRCODE='23514';
-    END IF;
-    IF NEW.debut_fraction IS NULL OR NEW.fin_fraction IS NULL
-       OR NOT (NEW.debut_fraction>=0 AND NEW.debut_fraction<NEW.fin_fraction AND NEW.fin_fraction<=1) THEN
-        RAISE EXCEPTION 'Fractions attendues : 0 <= début < fin <= 1' USING ERRCODE='23514';
-    END IF;
-
-    -- FOR SHARE empêche une correction concurrente du tracé entre la lecture
-    -- et l'enregistrement de l'instantané dans cette transaction.
-    SELECT geom,direction,valide INTO r_geom,r_direction,r_valide FROM milieux.cours_eau
-      WHERE id = NEW.riviere_id FOR SHARE;
-    IF r_geom IS NULL THEN
-        RAISE EXCEPTION 'Rivière de référence introuvable';
-    END IF;
-    IF NOT milieux.cours_eau_reference_admissible(r_geom,r_direction,r_valide) THEN
-        RAISE EXCEPTION 'Cours d eau non admissible : direction et valide TRUE, ligne unique simple ouverte et positive requises'
-            USING ERRCODE='23514';
-    END IF;
-    r_line := ST_GeometryN(r_geom,1);
-
-    NEW.geom_reference := ST_LineSubstring(
-        r_line, NEW.debut_fraction, NEW.fin_fraction);
-    NEW.geom_riviere_signature := md5(encode(ST_AsEWKB(r_geom), 'hex'));
-    RETURN NEW;
-END $$;
-CREATE TRIGGER digues_reperes_prepare_trg
-BEFORE INSERT OR UPDATE ON milieux.digues_reperes
-FOR EACH ROW EXECUTE FUNCTION milieux.digues_reperes_prepare();
-CREATE TRIGGER tr_stamp_digues
-BEFORE INSERT OR UPDATE ON milieux.digues
-FOR EACH ROW EXECUTE FUNCTION milieux.stamp_modification();
-CREATE TRIGGER tr_stamp_digues_reperes
-BEFORE INSERT OR UPDATE ON milieux.digues_reperes
-FOR EACH ROW EXECUTE FUNCTION milieux.stamp_modification();
-
--- Parcours explicites : droits du compte connecté, aucune élévation.
--- Le jeton parent évite aussi d'écraser une modification native de ses attributs.
-CREATE FUNCTION milieux.digue_enregistrer(
-    p_digue uuid, p_repere uuid, p_revision integer, p_parent_modification timestamptz,
-    p_nom text, p_identifiant text, p_commentaire text,
-    p_riviere uuid, p_rive text, p_debut double precision, p_fin double precision,
-    p_signature text
-) RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path FROM CURRENT AS $save$
-DECLARE
-    d milieux.digues%ROWTYPE;
-    s milieux.digues_reperes%ROWTYPE;
-    r milieux.cours_eau%ROWTYPE;
-BEGIN
-    SELECT * INTO r FROM milieux.cours_eau WHERE id=p_riviere FOR SHARE;
-    IF NOT FOUND OR NOT milieux.cours_eau_reference_admissible(r.geom,r.direction,r.valide) THEN
-        RAISE EXCEPTION 'Cours d eau non admissible : prévisualisez un support qualifié' USING ERRCODE='23514';
-    END IF;
-    IF p_signature IS NULL OR p_signature IS DISTINCT FROM md5(encode(ST_AsEWKB(r.geom),'hex')) THEN
-        RAISE EXCEPTION 'Le cours d eau a changé : prévisualisez à nouveau avant de confirmer' USING ERRCODE='40001';
-    END IF;
-    IF p_digue IS NULL THEN
-        IF p_repere IS NOT NULL OR p_revision IS DISTINCT FROM 0 THEN
-            RAISE EXCEPTION 'Nouvelle digue : identité ou révision incorrecte' USING ERRCODE='23514';
-        END IF;
-        INSERT INTO milieux.digues(nom,identifiant_externe,commentaire)
-        VALUES (p_nom,p_identifiant,p_commentaire) RETURNING * INTO d;
-        INSERT INTO milieux.digues_reperes(digue_id,riviere_id,rive,debut_fraction,fin_fraction)
-        VALUES (d.id,p_riviere,p_rive,p_debut,p_fin) RETURNING id INTO p_repere;
-    ELSE
-        SELECT * INTO d FROM milieux.digues WHERE id=p_digue FOR UPDATE;
-        IF NOT FOUND OR d.date_modification IS DISTINCT FROM p_parent_modification THEN
-            RAISE EXCEPTION 'La digue a changé : rechargez la fiche' USING ERRCODE='40001';
-        END IF;
-        SELECT * INTO s FROM milieux.digues_reperes WHERE digue_id=p_digue FOR UPDATE;
-        IF NOT FOUND OR s.id IS DISTINCT FROM p_repere OR s.revision_validation IS DISTINCT FROM p_revision THEN
-            RAISE EXCEPTION 'Le repère a changé : rechargez la fiche' USING ERRCODE='40001';
-        END IF;
-        UPDATE milieux.digues SET nom=p_nom,identifiant_externe=p_identifiant,commentaire=p_commentaire
-        WHERE id=p_digue AND (nom,identifiant_externe,commentaire)
-            IS DISTINCT FROM (p_nom,p_identifiant,p_commentaire);
-        UPDATE milieux.digues_reperes SET riviere_id=p_riviere,rive=p_rive,
-            debut_fraction=p_debut,fin_fraction=p_fin,revision_validation=revision_validation+1 WHERE id=p_repere;
-    END IF;
-    RETURN p_repere;
-END $save$;
-
-CREATE FUNCTION milieux.digue_supprimer(p_repere uuid,p_revision integer,p_parent_modification timestamptz)
-RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path FROM CURRENT AS $delete$
-DECLARE
-    d milieux.digues%ROWTYPE;
-    s milieux.digues_reperes%ROWTYPE;
-    nombre bigint;
-BEGIN
-    -- Verrou du parent avant le repère, comme à l'enregistrement. Le verrou
-    -- empêche aussi un rattachement FK concurrent pendant le contrôle.
-    SELECT d0.* INTO d FROM milieux.digues d0 JOIN milieux.digues_reperes s0
-        ON s0.digue_id=d0.id WHERE s0.id=p_repere FOR UPDATE OF d0;
-    IF NOT FOUND OR d.date_modification IS DISTINCT FROM p_parent_modification THEN
-        RAISE EXCEPTION 'La digue a changé : rechargez la fiche' USING ERRCODE='40001';
-    END IF;
-    SELECT * INTO s FROM milieux.digues_reperes WHERE id=p_repere AND digue_id=d.id FOR UPDATE;
-    IF NOT FOUND OR s.revision_validation IS DISTINCT FROM p_revision THEN
-        RAISE EXCEPTION 'Le repère a changé : rechargez la fiche' USING ERRCODE='40001';
-    END IF;
-    SELECT count(*) INTO nombre FROM milieux.prestations WHERE digue_id=d.id;
-    IF nombre>0 THEN
-        RAISE EXCEPTION 'Suppression impossible : % prestation(s) rattachée(s) à cette digue. Aucun objet supprimé.',nombre
-            USING ERRCODE='23503';
-    END IF;
-    DELETE FROM milieux.digues_reperes WHERE id=p_repere;
-    DELETE FROM milieux.digues WHERE id=d.id;
-END $delete$;
-REVOKE ALL ON FUNCTION milieux.digue_enregistrer(uuid,uuid,integer,timestamptz,text,text,text,uuid,text,double precision,double precision,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION milieux.digue_supprimer(uuid,integer,timestamptz) FROM PUBLIC;
-COMMENT ON COLUMN milieux.digues_reperes.revision_validation IS
-'Validation explicite : 1 à la création, puis +1, y compris à fractions identiques. UUID et parent immuables.';
-
--- Couche géographique de consultation ; la géométrie affichée est l'instantané.
-CREATE VIEW milieux.digues_carte
-WITH (security_invoker = true) AS
+CREATE VIEW digues_carte AS
 SELECT s.id, s.digue_id, d.nom AS digue_nom, s.riviere_id, r.nom AS riviere_nom,
        s.rive, s.debut_fraction, s.fin_fraction,
        s.geom_reference AS geom,
        CASE
-           WHEN md5(encode(ST_AsEWKB(r.geom), 'hex'))
+           WHEN r.signature
                 IS DISTINCT FROM s.geom_riviere_signature
            THEN 'REFERENTIEL_MODIFIE'
-           WHEN NOT milieux.cours_eau_reference_admissible(r.geom,r.direction,r.valide)
+           WHEN NOT r.admissible
            THEN 'COURS_EAU_NON_QUALIFIE'
            ELSE 'CONFORME'
        END AS etat_referentiel
-FROM milieux.digues_reperes AS s
-JOIN milieux.digues AS d ON d.id = s.digue_id
-JOIN milieux.cours_eau AS r ON r.id = s.riviere_id;
--- DIG-01 END
+FROM digues_reperes AS s
+JOIN digues AS d ON d.id = s.digue_id
+JOIN _axes AS r ON r.id = s.riviere_id;
 
--- Référencement hydrographique AH : décisions explicites, instantanés figés.
-CREATE TABLE milieux.ah_sections (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    ah_id uuid NOT NULL REFERENCES milieux.ah(id) ON DELETE RESTRICT,
-    cours_eau_id uuid NOT NULL REFERENCES milieux.cours_eau(id) ON DELETE RESTRICT,
-    debut_fraction double precision NOT NULL,
-    fin_fraction double precision NOT NULL,
-    geom_reference geometry(LineString,3950) NOT NULL,
-    geom_cours_eau_signature text NOT NULL,
-    revision_validation integer NOT NULL DEFAULT 1 CHECK (revision_validation > 0),
-    valide_par text NOT NULL,
-    date_validation timestamptz NOT NULL,
-    commentaire text,
-    modifie_par text,
-    date_modification timestamptz,
-    CONSTRAINT ah_sections_intervalle CHECK (
-        debut_fraction >= 0 AND debut_fraction < fin_fraction AND fin_fraction <= 1),
-    CONSTRAINT ah_sections_intervalle_unique UNIQUE (ah_id,cours_eau_id,debut_fraction,fin_fraction),
-    CONSTRAINT ah_sections_geom_contract CHECK (
-        NOT ST_IsEmpty(geom_reference) AND ST_IsValid(geom_reference)
-        AND ST_NDims(geom_reference)=2 AND ST_Length(geom_reference)>0)
-);
-ALTER TABLE milieux.prestations ADD CONSTRAINT prestations_ah_section_id_fkey
-FOREIGN KEY (ah_section_id) REFERENCES milieux.ah_sections(id) ON DELETE RESTRICT;
-
-CREATE INDEX ah_sections_cours_eau_idx ON milieux.ah_sections(cours_eau_id);
-CREATE INDEX ah_sections_geom_idx ON milieux.ah_sections USING gist(geom_reference);
-
-CREATE FUNCTION milieux.ah_sections_prepare() RETURNS trigger
-LANGUAGE plpgsql SET search_path FROM CURRENT AS $prepare$
-DECLARE
-    r_geom geometry;
-    r_direction boolean;
-    r_valide boolean;
-BEGIN
-    IF TG_OP='UPDATE' THEN
-        IF NEW.id IS DISTINCT FROM OLD.id THEN
-            RAISE EXCEPTION 'UUID de section immuable' USING ERRCODE='23514';
-        END IF;
-        IF NEW.revision_validation IS NOT DISTINCT FROM OLD.revision_validation THEN
-            IF (NEW.ah_id,NEW.cours_eau_id,NEW.debut_fraction,NEW.fin_fraction,
-                NEW.geom_cours_eau_signature,NEW.valide_par,NEW.date_validation)
-                 IS DISTINCT FROM
-               (OLD.ah_id,OLD.cours_eau_id,OLD.debut_fraction,OLD.fin_fraction,
-                OLD.geom_cours_eau_signature,OLD.valide_par,OLD.date_validation)
-               OR ST_AsEWKB(NEW.geom_reference) IS DISTINCT FROM ST_AsEWKB(OLD.geom_reference) THEN
-                RAISE EXCEPTION 'Référence figée : augmenter revision_validation de 1 pour revalider'
-                    USING ERRCODE='23514';
-            END IF;
-            RETURN NEW;
-        END IF;
-        IF NEW.revision_validation IS DISTINCT FROM OLD.revision_validation+1 THEN
-            RAISE EXCEPTION 'Revalidation : la révision doit augmenter exactement de 1' USING ERRCODE='23514';
-        END IF;
-    ELSIF NEW.revision_validation IS DISTINCT FROM 1 THEN
-        RAISE EXCEPTION 'Première validation : révision 1 obligatoire' USING ERRCODE='23514';
-    END IF;
-    IF NEW.debut_fraction IS NULL OR NEW.fin_fraction IS NULL
-       OR NOT (NEW.debut_fraction>=0 AND NEW.debut_fraction<NEW.fin_fraction AND NEW.fin_fraction<=1) THEN
-        RAISE EXCEPTION 'Fractions attendues : 0 <= début < fin <= 1' USING ERRCODE='23514';
-    END IF;
-    IF NOT EXISTS(SELECT FROM milieux.ah WHERE id=NEW.ah_id) THEN
-        RAISE EXCEPTION 'Parent AH introuvable' USING ERRCODE='23503';
-    END IF;
-    -- Verrou partagé jusqu'à la fin de transaction : empêche un tracé ou une
-    -- qualification concurrents entre lecture et enregistrement de l'instantané.
-    SELECT geom,direction,valide INTO r_geom,r_direction,r_valide FROM milieux.cours_eau
-        WHERE id=NEW.cours_eau_id FOR SHARE;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Cours d eau de référence introuvable' USING ERRCODE='23503';
-    END IF;
-    IF NOT milieux.cours_eau_reference_admissible(r_geom,r_direction,r_valide) THEN
-        RAISE EXCEPTION 'Cours d eau non admissible : direction et valide TRUE, ligne unique simple ouverte et positive requises'
-            USING ERRCODE='23514';
-    END IF;
-    NEW.geom_reference := ST_LineSubstring(ST_GeometryN(r_geom,1),NEW.debut_fraction,NEW.fin_fraction);
-    NEW.geom_cours_eau_signature := md5(encode(ST_AsEWKB(r_geom),'hex'));
-    NEW.valide_par := session_user;
-    NEW.date_validation := clock_timestamp();
-    RETURN NEW;
-END $prepare$;
-CREATE TRIGGER ah_sections_prepare_trg BEFORE INSERT OR UPDATE ON milieux.ah_sections
-FOR EACH ROW EXECUTE FUNCTION milieux.ah_sections_prepare();
-CREATE TRIGGER tr_stamp_ah_sections BEFORE INSERT OR UPDATE ON milieux.ah_sections
-FOR EACH ROW EXECUTE FUNCTION milieux.stamp_modification();
-
-CREATE VIEW milieux.ah_sections_carte WITH (security_invoker=true) AS
+CREATE VIEW ah_sections_carte AS
 SELECT s.id,s.ah_id,s.cours_eau_id,s.debut_fraction,s.fin_fraction,s.geom_reference,
        s.geom_cours_eau_signature,s.revision_validation,s.valide_par,s.date_validation,
        s.commentaire,s.modifie_par,s.date_modification, s.geom_reference AS geom,
-       md5(encode(ST_AsEWKB(r.geom),'hex'))=s.geom_cours_eau_signature AS signature_conforme,
-       milieux.cours_eau_reference_admissible(r.geom,r.direction,r.valide) AS cours_eau_qualifie,
-       CASE WHEN md5(encode(ST_AsEWKB(r.geom),'hex')) IS DISTINCT FROM s.geom_cours_eau_signature
+       r.signature=s.geom_cours_eau_signature AS signature_conforme,
+       r.admissible AS cours_eau_qualifie,
+       CASE WHEN r.signature IS DISTINCT FROM s.geom_cours_eau_signature
                 THEN 'REFERENTIEL_MODIFIE'
-            WHEN NOT milieux.cours_eau_reference_admissible(r.geom,r.direction,r.valide)
+            WHEN NOT r.admissible
                 THEN 'COURS_EAU_NON_QUALIFIE'
             ELSE 'CONFORME' END AS etat_reference
-FROM milieux.ah_sections s JOIN milieux.cours_eau r ON r.id=s.cours_eau_id;
+FROM ah_sections s JOIN _axes r ON r.id=s.cours_eau_id;
 
--- L'admissibilité est vérifiée à l'écriture, sous verrous partagés.
--- Une ancienne association obsolète reste consultable et éditable sans réaffectation.
-CREATE FUNCTION milieux.prestations_section_admissible() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $section_check$
-DECLARE section_row milieux.ah_sections%ROWTYPE; reference_row milieux.cours_eau%ROWTYPE;
-BEGIN
-    IF NEW.ah_section_id IS NULL THEN RETURN NEW; END IF;
-    IF TG_OP='UPDATE' THEN
-        IF NEW.ah_section_id IS NOT DISTINCT FROM OLD.ah_section_id
-           AND ST_AsEWKB(NEW.geom) IS NOT DISTINCT FROM ST_AsEWKB(OLD.geom) THEN RETURN NEW; END IF;
-    END IF;
-    SELECT * INTO section_row FROM milieux.ah_sections WHERE id=NEW.ah_section_id FOR SHARE;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Section AH introuvable' USING ERRCODE='23503';
-    END IF;
-    SELECT * INTO reference_row FROM milieux.cours_eau WHERE id=section_row.cours_eau_id FOR SHARE;
-    IF NOT milieux.cours_eau_reference_admissible(reference_row.geom,reference_row.direction,reference_row.valide)
-       OR md5(encode(ST_AsEWKB(reference_row.geom),'hex')) IS DISTINCT FROM section_row.geom_cours_eau_signature
-       OR NOT ST_Equals(section_row.geom_reference,ST_LineSubstring(ST_GeometryN(reference_row.geom,1),
-                                              section_row.debut_fraction,section_row.fin_fraction)) THEN
-        RAISE EXCEPTION 'Section AH non conforme ou cours d eau non qualifié : revalidation nécessaire'
-            USING ERRCODE='23514';
-    END IF;
-    RETURN NEW;
-END $section_check$;
-REVOKE ALL ON FUNCTION milieux.prestations_section_admissible() FROM PUBLIC;
-CREATE TRIGGER prestations_section_admissible_trg BEFORE INSERT OR UPDATE ON milieux.prestations
-FOR EACH ROW EXECUTE FUNCTION milieux.prestations_section_admissible();
+CREATE VIEW _mesures AS
+WITH support AS (
+    SELECT c.id, c.geom, GeometryType(c.geom) AS type,
+           (c.geom IS NOT NULL AND ST_IsEmpty(c.geom)=0) AS presente,
+           p.geom IS NOT NULL AS propre
+    FROM prestations_carte c JOIN prestations p ON p.id=c.id
+)
+SELECT id,
+    CASE WHEN type IN ('POINT','MULTIPOINT') THEN ST_NPoints(geom) END AS nombre_points,
+    CASE WHEN type IN ('LINESTRING','MULTILINESTRING') THEN ST_Length(geom) END AS longueur_m,
+    CASE WHEN type IN ('POLYGON','MULTIPOLYGON') THEN ST_Area(geom) END AS surface_m2,
+    CASE WHEN type IN ('POINT','MULTIPOINT') THEN 'Point'
+         WHEN type IN ('LINESTRING','MULTILINESTRING') THEN 'Ligne'
+         WHEN type IN ('POLYGON','MULTIPOLYGON') THEN 'Polygone' END AS type_geometrie,
+    CASE type WHEN 'POINT' THEN 'ST_Point' WHEN 'MULTIPOINT' THEN 'ST_MultiPoint'
+        WHEN 'LINESTRING' THEN 'ST_LineString' WHEN 'MULTILINESTRING' THEN 'ST_MultiLineString'
+        WHEN 'POLYGON' THEN 'ST_Polygon' WHEN 'MULTIPOLYGON' THEN 'ST_MultiPolygon'
+        WHEN 'GEOMETRYCOLLECTION' THEN 'ST_GeometryCollection' END AS type_geometrie_postgis,
+    presente AS possede_geometrie, CASE WHEN NOT presente THEN 'Aucune géométrie'
+        WHEN propre THEN 'Prestation' ELSE 'Patrimoine de rattachement' END AS origine_mesures
+FROM support;
 
--- Propositions en lecture seule depuis l'unique stockage facultatif du parent.
--- Aucun INSERT ni validation métier : accepter exige une écriture explicite.
-CREATE FUNCTION milieux.ah_sections_candidates(p_ah_id uuid)
-RETURNS TABLE (cours_eau_id uuid, debut_fraction double precision, fin_fraction double precision,
-               geom_reference geometry, geom_cours_eau_signature text)
-LANGUAGE sql STABLE SET search_path FROM CURRENT AS $candidates$
-    WITH supports AS MATERIALIZED (
-        SELECT r.id,r.geom,ST_GeometryN(r.geom,1) AS ligne,s.geom AS stockage_geom
-        FROM milieux.ah_stockage s JOIN milieux.cours_eau r ON ST_Intersects(s.geom,r.geom)
-        WHERE s.ah_id=p_ah_id AND milieux.cours_eau_reference_admissible(r.geom,r.direction,r.valide)
-    ), parties AS (
-        SELECT r.id,r.geom,r.ligne,p.geom AS partie
-        FROM supports r CROSS JOIN LATERAL ST_Dump(ST_LineMerge(ST_UnaryUnion(
-            ST_CollectionExtract(ST_Intersection(r.stockage_geom,r.ligne),2)))) p
-        WHERE NOT ST_IsEmpty(p.geom) AND ST_Length(p.geom)>0
-    ), fractions AS (
-        SELECT id,geom,ligne,partie,
-               LEAST(ST_LineLocatePoint(ligne,ST_StartPoint(partie)),
-                     ST_LineLocatePoint(ligne,ST_EndPoint(partie))) AS debut,
-               GREATEST(ST_LineLocatePoint(ligne,ST_StartPoint(partie)),
-                        ST_LineLocatePoint(ligne,ST_EndPoint(partie))) AS fin
-        FROM parties
-    )
-    SELECT id,debut,fin,ST_LineSubstring(ligne,debut,fin),md5(encode(ST_AsEWKB(geom),'hex'))
-    FROM fractions WHERE debut<fin AND ST_Equals(ST_LineSubstring(ligne,debut,fin),partie)
-    ORDER BY id,debut,fin
-$candidates$;
-COMMENT ON TABLE milieux.ah_sections IS
-'Sections du parent AH définies par fractions manuelles sur un cours d eau qualifié. Géométrie calculée et figée, revalidation explicite ; aucune dépendance au stockage.';
-COMMENT ON COLUMN milieux.ah_sections.revision_validation IS
-'1 à la création ; augmenter exactement de 1 pour accepter une nouvelle référence, même avec les mêmes fractions. Aucun recalcul sur modification du cours d eau.';
-COMMENT ON FUNCTION milieux.ah_sections_candidates(uuid) IS
-'Propositions spatiales en lecture seule sur cours d eau qualifiés ; aucune décision métier enregistrée.';
--- Fin du référencement hydrographique AH.
+CREATE TABLE _qgis_types (
+    points BLOB,
+    lignes BLOB,
+    polygones BLOB,
+    CHECK (0)
+) STRICT;
 
--- Liaisons de consultation consolidées pour les formulaires QGIS des parents.
--- L'identifiant technique stable permet de charger chaque vue sans géométrie
--- avec une clé simple ; les couples métier restent les deux UUID exposés.
-CREATE VIEW milieux.prestations__ah
-WITH (security_invoker = true) AS
-SELECT md5('prestations__ah:' || links.prestation_id::text || ':' || links.ah_id::text)::uuid AS id,
-       links.prestation_id, links.ah_id
-FROM (
-    SELECT l.id AS prestation_id, s.ah_id
-    FROM milieux.prestations AS l
-    JOIN milieux.ah_stockage AS s ON s.id = l.ah_stockage_id
-    UNION
-    SELECT l.id AS prestation_id, o.ah_id
-    FROM milieux.prestations AS l
-    JOIN milieux.ah_ouvrage AS o ON o.id = l.ah_ouvrage_id
-    UNION
-    SELECT l.id AS prestation_id, s.ah_id
-    FROM milieux.prestations AS l
-    JOIN milieux.ah_sections AS s ON s.id = l.ah_section_id
-) AS links;
+SELECT RecoverGeometryColumn('_qgis_types','points',3950,'MULTIPOINT','XY');
 
-CREATE VIEW milieux.prestations__sites_terrestres
-WITH (security_invoker = true) AS
-SELECT md5('prestations__sites_terrestres:' || links.prestation_id::text || ':' || links.site_terrestre_id::text)::uuid AS id,
-       links.prestation_id, links.site_terrestre_id
-FROM (
-    SELECT id AS prestation_id, site_terrestre_id FROM milieux.prestations WHERE site_terrestre_id IS NOT NULL
-    UNION
-    SELECT p.id AS prestation_id, z.site_terrestre_id
-    FROM milieux.prestations AS p
-    JOIN milieux.sites_zones AS z ON z.id = p.site_zone_id
-) AS links;
+SELECT RecoverGeometryColumn('_qgis_types','lignes',3950,'MULTILINESTRING','XY');
 
--- Mesures enregistrées : géométrie propre prioritaire, sinon patrimoine.
--- La quantité déclarée reste indépendante. Actualiser la fiche après sauvegarde.
-SELECT pg_catalog.set_config('search_path',pg_catalog.format('pg_catalog,%I,milieux,pg_temp',n.nspname),true)
-FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid=e.extnamespace
-WHERE e.extname='postgis';
-CREATE FUNCTION milieux.mesures07_resoudre(
-    propre geometry,cours uuid,digue uuid,stockage uuid,ouvrage uuid,site uuid,zone uuid,
-    OUT nombre_points integer,OUT longueur_m double precision,
-    OUT surface_m2 double precision,OUT surface_ha double precision,
-    OUT type_geometrie text,OUT type_geometrie_postgis text,
-    OUT possede_geometrie boolean,OUT origine_mesures text
-) RETURNS record LANGUAGE plpgsql VOLATILE SECURITY INVOKER
-SET search_path FROM CURRENT AS $resolve$
-DECLARE g geometry;
-BEGIN
-    IF propre IS NOT NULL THEN g:=propre;
-    ELSIF cours IS NOT NULL THEN SELECT geom INTO g FROM milieux.cours_eau WHERE id=cours;
-    ELSIF digue IS NOT NULL THEN SELECT geom_reference INTO g FROM milieux.digues_reperes WHERE digue_id=digue;
-    ELSIF stockage IS NOT NULL THEN SELECT geom INTO g FROM milieux.ah_stockage WHERE id=stockage;
-    ELSIF ouvrage IS NOT NULL THEN SELECT geom INTO g FROM milieux.ah_ouvrage WHERE id=ouvrage;
-    ELSIF site IS NOT NULL THEN SELECT geom INTO g FROM milieux.sites_terrestres WHERE id=site;
-    ELSIF zone IS NOT NULL THEN SELECT geom INTO g FROM milieux.sites_zones WHERE id=zone;
-    END IF;
-    possede_geometrie:=g IS NOT NULL AND NOT ST_IsEmpty(g);
-    origine_mesures:=CASE WHEN NOT possede_geometrie THEN 'Aucune géométrie'
-        WHEN propre IS NOT NULL THEN 'Prestation' ELSE 'Patrimoine de rattachement' END;
-    IF NOT possede_geometrie THEN RETURN; END IF;
-    type_geometrie_postgis:=ST_GeometryType(g);
-    CASE type_geometrie_postgis
-        WHEN 'ST_Point','ST_MultiPoint' THEN type_geometrie:='Point';nombre_points:=ST_NPoints(g);
-        WHEN 'ST_LineString','ST_MultiLineString' THEN type_geometrie:='Ligne';longueur_m:=ST_Length(g);
-        WHEN 'ST_Polygon','ST_MultiPolygon' THEN type_geometrie:='Polygone';surface_m2:=ST_Area(g);surface_ha:=surface_m2/10000.0;
-        ELSE NULL;
-    END CASE;
-END $resolve$;
-REVOKE ALL ON FUNCTION milieux.mesures07_resoudre(geometry,uuid,uuid,uuid,uuid,uuid,uuid) FROM PUBLIC;
+SELECT RecoverGeometryColumn('_qgis_types','polygones',3950,'MULTIPOLYGON','XY');
 
-CREATE FUNCTION milieux.mesures07_preparer() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $prepare$
-DECLARE m record;
-BEGIN
-    IF TG_OP='UPDATE' THEN
-        -- Ce trigger est appelé après tr_stamp_prestations (ordre alphabétique).
-        -- Les mises à jour de seules mesures ne modifient pas la traçabilité métier.
-        IF (to_jsonb(NEW)-ARRAY['nombre_points','longueur_m','surface_m2','surface_ha','type_geometrie','type_geometrie_postgis','possede_geometrie','origine_mesures','modifie_par','date_modification']) IS NOT DISTINCT FROM (to_jsonb(OLD)-ARRAY['nombre_points','longueur_m','surface_m2','surface_ha','type_geometrie','type_geometrie_postgis','possede_geometrie','origine_mesures','modifie_par','date_modification']) AND NOT (ROW(NEW.nombre_points,NEW.longueur_m,NEW.surface_m2,NEW.type_geometrie,NEW.type_geometrie_postgis,NEW.possede_geometrie,NEW.origine_mesures) IS NOT DISTINCT FROM ROW(OLD.nombre_points,OLD.longueur_m,OLD.surface_m2,OLD.type_geometrie,OLD.type_geometrie_postgis,OLD.possede_geometrie,OLD.origine_mesures)) THEN
-            NEW.modifie_par:=OLD.modifie_par;
-            NEW.date_modification:=OLD.date_modification;
-        END IF;
-        IF ST_AsEWKB(NEW.geom) IS NOT DISTINCT FROM ST_AsEWKB(OLD.geom)
-           AND ROW(NEW.cours_eau_id,NEW.digue_id,NEW.ah_stockage_id,NEW.ah_ouvrage_id,NEW.site_terrestre_id,NEW.site_zone_id,NEW.ah_section_id) IS NOT DISTINCT FROM ROW(OLD.cours_eau_id,OLD.digue_id,OLD.ah_stockage_id,OLD.ah_ouvrage_id,OLD.site_terrestre_id,OLD.site_zone_id,OLD.ah_section_id) AND ROW(NEW.nombre_points,NEW.longueur_m,NEW.surface_m2,NEW.type_geometrie,NEW.type_geometrie_postgis,NEW.possede_geometrie,NEW.origine_mesures) IS NOT DISTINCT FROM ROW(OLD.nombre_points,OLD.longueur_m,OLD.surface_m2,OLD.type_geometrie,OLD.type_geometrie_postgis,OLD.possede_geometrie,OLD.origine_mesures) THEN RETURN NEW; END IF;
-    END IF;
-    -- FOR SHARE requiert UPDATE sur le parent : le trigger seul, non appelable
-    -- directement, porte cette capacité. Aucun GRANT d'édition de parent au rôle Prestations.
-    IF NEW.geom IS NULL THEN
-        IF NEW.ah_stockage_id IS NOT NULL THEN PERFORM 1 FROM milieux.ah_stockage WHERE id=NEW.ah_stockage_id FOR SHARE;
-        ELSIF NEW.ah_ouvrage_id IS NOT NULL THEN PERFORM 1 FROM milieux.ah_ouvrage WHERE id=NEW.ah_ouvrage_id FOR SHARE;
-        ELSIF NEW.site_zone_id IS NOT NULL THEN PERFORM 1 FROM milieux.sites_zones WHERE id=NEW.site_zone_id FOR SHARE;
-        END IF;
-    END IF;
-    SELECT * INTO m FROM milieux.mesures07_resoudre(NEW.geom,NEW.cours_eau_id,NEW.digue_id,
-        NEW.ah_stockage_id,NEW.ah_ouvrage_id,NEW.site_terrestre_id,NEW.site_zone_id);
-    NEW.nombre_points:=m.nombre_points;
-    NEW.longueur_m:=m.longueur_m;
-    NEW.surface_m2:=m.surface_m2;
-    NEW.type_geometrie:=m.type_geometrie;
-    NEW.type_geometrie_postgis:=m.type_geometrie_postgis;
-    NEW.possede_geometrie:=m.possede_geometrie;
-    NEW.origine_mesures:=m.origine_mesures;
-    RETURN NEW;
-END $prepare$;
-REVOKE ALL ON FUNCTION milieux.mesures07_preparer() FROM PUBLIC;
-CREATE TRIGGER zz_mesures07_preparer BEFORE INSERT OR UPDATE ON milieux.prestations
-FOR EACH ROW EXECUTE FUNCTION milieux.mesures07_preparer();
+CREATE VIEW qgis_digues_carte AS
+SELECT v.*,b.rowid AS qgis_fid
+FROM digues_carte v JOIN digues_reperes b ON b.id=v.id;
 
+CREATE VIEW qgis_ah_sections_carte AS
+SELECT v.*,b.rowid AS qgis_fid
+FROM ah_sections_carte v JOIN ah_sections b ON b.id=v.id;
 
+CREATE VIEW qgis_prestations_fiches AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations_fiches v JOIN prestations p ON p.id=v.id;
 
--- Seules ces trois familles autorisent une prestation sans géométrie propre.
-CREATE FUNCTION milieux.mesures07_parent() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
-SET search_path FROM CURRENT AS $parent$
-BEGIN
-    IF TG_TABLE_NAME='ah_stockage' THEN
-        UPDATE milieux.prestations SET origine_mesures=NULL WHERE geom IS NULL AND ah_stockage_id=NEW.id;
-    ELSIF TG_TABLE_NAME='ah_ouvrage' THEN
-        UPDATE milieux.prestations SET origine_mesures=NULL WHERE geom IS NULL AND ah_ouvrage_id=NEW.id;
-    ELSIF TG_TABLE_NAME='sites_zones' THEN
-        UPDATE milieux.prestations SET origine_mesures=NULL WHERE geom IS NULL AND site_zone_id=NEW.id;
-    END IF;
-    RETURN NULL;
-END $parent$;
-REVOKE ALL ON FUNCTION milieux.mesures07_parent() FROM PUBLIC;
-CREATE TRIGGER mesures07_dependants AFTER UPDATE OF geom ON milieux.ah_stockage FOR EACH ROW
-WHEN(ST_AsEWKB(OLD.geom) IS DISTINCT FROM ST_AsEWKB(NEW.geom)) EXECUTE FUNCTION milieux.mesures07_parent();
-CREATE TRIGGER mesures07_dependants AFTER UPDATE OF geom ON milieux.ah_ouvrage FOR EACH ROW
-WHEN(ST_AsEWKB(OLD.geom) IS DISTINCT FROM ST_AsEWKB(NEW.geom)) EXECUTE FUNCTION milieux.mesures07_parent();
-CREATE TRIGGER mesures07_dependants AFTER UPDATE OF geom ON milieux.sites_zones FOR EACH ROW
-WHEN(ST_AsEWKB(OLD.geom) IS DISTINCT FROM ST_AsEWKB(NEW.geom)) EXECUTE FUNCTION milieux.mesures07_parent();
+CREATE VIEW qgis_prestations__ah AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations__ah v JOIN prestations p ON p.id=v.prestation_id;
+
+CREATE VIEW qgis_prestations__sites_terrestres AS
+SELECT v.*,p.rowid AS qgis_fid
+FROM prestations__sites_terrestres v JOIN prestations p ON p.id=v.prestation_id;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_digues_carte','geom','qgis_fid','digues_reperes','geom_reference',1);
+
+INSERT INTO views_geometry_columns VALUES ('qgis_ah_sections_carte','geom','qgis_fid','ah_sections','geom_reference',1);
+
+CREATE VIEW qgis_prestations_carte_points AS SELECT v.*,p.rowid AS qgis_fid FROM prestations_carte v JOIN prestations p ON v.id=p.id WHERE ST_Dimension(v.geom)=0;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_prestations_carte_points','geom','qgis_fid','_qgis_types','points',1);
+
+CREATE VIEW qgis_sites_zones_points AS SELECT *,rowid AS qgis_fid FROM sites_zones WHERE ST_Dimension(geom)=0;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_sites_zones_points','geom','qgis_fid','_qgis_types','points',1);
+
+CREATE VIEW qgis_prestations_carte_lignes AS SELECT v.*,p.rowid AS qgis_fid FROM prestations_carte v JOIN prestations p ON v.id=p.id WHERE ST_Dimension(v.geom)=1;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_prestations_carte_lignes','geom','qgis_fid','_qgis_types','lignes',1);
+
+CREATE VIEW qgis_sites_zones_lignes AS SELECT *,rowid AS qgis_fid FROM sites_zones WHERE ST_Dimension(geom)=1;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_sites_zones_lignes','geom','qgis_fid','_qgis_types','lignes',1);
+
+CREATE VIEW qgis_prestations_carte_polygones AS SELECT v.*,p.rowid AS qgis_fid FROM prestations_carte v JOIN prestations p ON v.id=p.id WHERE ST_Dimension(v.geom)=2;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_prestations_carte_polygones','geom','qgis_fid','_qgis_types','polygones',1);
+
+CREATE VIEW qgis_sites_zones_polygones AS SELECT *,rowid AS qgis_fid FROM sites_zones WHERE ST_Dimension(geom)=2;
+
+INSERT INTO views_geometry_columns VALUES ('qgis_sites_zones_polygones','geom','qgis_fid','_qgis_types','polygones',1);
+
+CREATE VIEW qgis_zones_libelles AS
+WITH libelles AS (SELECT z.*,z.rowid AS qgis_fid,coalesce(z.nom,'Zone sans nom') || ' — ' || coalesce(s.nom,'Site sans nom') AS base
+ FROM sites_zones z LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id)
+SELECT *,base || CASE WHEN count(*) OVER(PARTITION BY base)>1 THEN ' [' ||
+ CASE WHEN count(*) OVER(PARTITION BY base,substr(id,1,8))>1 THEN id ELSE substr(id,1,8) END || ']' ELSE '' END AS libelle_selection_sql FROM libelles;
+
+INSERT INTO prestations_categorie (id,libelle,ordre) VALUES ('4946680e-3547-5f25-8508-2929a7f7a79e','Entretien manuel',2);
+
+INSERT INTO prestations_categorie (id,libelle,ordre) VALUES ('60410105-fbdd-5890-9d20-a331b4e61e88','Génie écologique',3);
+
+INSERT INTO prestations_categorie (id,libelle,ordre) VALUES ('ae1b972a-e127-5216-9660-7c66583eb893','Plantations',4);
+
+INSERT INTO prestations_categorie (id,libelle,ordre) VALUES ('cf2572fb-9365-5ac5-bdf4-0d66581d9aaa','Entretien mécanique',1);
+
+INSERT INTO statuts_prestations (id,code,libelle) VALUES ('421801d8-30be-4a5a-8e18-cb2b9ac0ea37','TERMINE','Terminé');
+
+INSERT INTO statuts_prestations (id,code,libelle) VALUES ('58554fd0-fcc2-45b6-aa19-cc4a897af3fb','PLANIFIE','Planifié');
+
+INSERT INTO statuts_prestations (id,code,libelle) VALUES ('9ee713ca-13a1-4358-b5d8-fa79627fc256','EN_COURS','En cours');
+
+INSERT INTO statuts_prestations (id,code,libelle) VALUES ('fdd48590-aace-4693-946e-80c1f4d8693f','ANNULE','Annulé');
+
+CREATE TRIGGER garde_ah_INSERT BEFORE INSERT ON ah BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah.rowid') WHERE EXISTS(SELECT 1 FROM ah WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah.id') WHERE EXISTS(SELECT 1 FROM ah WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_ah_UPDATE BEFORE UPDATE ON ah BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah.rowid') WHERE EXISTS(SELECT 1 FROM ah WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah.id') WHERE EXISTS(SELECT 1 FROM ah WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_ah_DELETE BEFORE DELETE ON ah BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_ah BEFORE UPDATE OF modifie_par,date_modification ON ah BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_ah_INSERT AFTER INSERT ON ah BEGIN
+UPDATE ah SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_ah_UPDATE AFTER UPDATE OF id,nom ON ah BEGIN
+UPDATE ah SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_ah_ouvrage_INSERT BEFORE INSERT ON ah_ouvrage BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah_ouvrage') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah_ouvrage.rowid') WHERE EXISTS(SELECT 1 FROM ah_ouvrage WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_ouvrage.id') WHERE EXISTS(SELECT 1 FROM ah_ouvrage WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_ah_ouvrage_UPDATE BEFORE UPDATE ON ah_ouvrage BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah_ouvrage') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah_ouvrage.rowid') WHERE EXISTS(SELECT 1 FROM ah_ouvrage WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_ouvrage.id') WHERE EXISTS(SELECT 1 FROM ah_ouvrage WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_ah_ouvrage_DELETE BEFORE DELETE ON ah_ouvrage BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_ah_ouvrage BEFORE UPDATE OF modifie_par,date_modification ON ah_ouvrage BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_ah_ouvrage_INSERT AFTER INSERT ON ah_ouvrage BEGIN
+UPDATE ah_ouvrage SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_ah_ouvrage_UPDATE AFTER UPDATE OF id,ah_id,nom,geom ON ah_ouvrage BEGIN
+UPDATE ah_ouvrage SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_ah_sections_INSERT BEFORE INSERT ON ah_sections BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah_sections') WHERE NEW.id IS NULL OR NEW.revision_validation IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah_sections.rowid') WHERE EXISTS(SELECT 1 FROM ah_sections WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_sections.ah_id') WHERE EXISTS(SELECT 1 FROM ah_sections WHERE ah_id=NEW.ah_id AND cours_eau_id=NEW.cours_eau_id AND debut_fraction=NEW.debut_fraction AND fin_fraction=NEW.fin_fraction);
+SELECT RAISE(ABORT,'Collision interdite ah_sections.id') WHERE EXISTS(SELECT 1 FROM ah_sections WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_ah_sections_UPDATE BEFORE UPDATE ON ah_sections BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah_sections') WHERE NEW.id IS NULL OR NEW.revision_validation IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah_sections.rowid') WHERE EXISTS(SELECT 1 FROM ah_sections WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_sections.ah_id') WHERE EXISTS(SELECT 1 FROM ah_sections WHERE ah_id=NEW.ah_id AND cours_eau_id=NEW.cours_eau_id AND debut_fraction=NEW.debut_fraction AND fin_fraction=NEW.fin_fraction AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_sections.id') WHERE EXISTS(SELECT 1 FROM ah_sections WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_ah_sections_DELETE BEFORE DELETE ON ah_sections BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_ah_sections BEFORE UPDATE OF modifie_par,date_modification ON ah_sections BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_ah_sections_INSERT AFTER INSERT ON ah_sections BEGIN
+UPDATE ah_sections SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_ah_sections_UPDATE AFTER UPDATE OF id,ah_id,cours_eau_id,debut_fraction,fin_fraction,geom_reference,geom_cours_eau_signature,revision_validation,valide_par,date_validation,commentaire ON ah_sections BEGIN
+UPDATE ah_sections SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_ah_stockage_INSERT BEFORE INSERT ON ah_stockage BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah_stockage') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah_stockage.rowid') WHERE EXISTS(SELECT 1 FROM ah_stockage WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_stockage.ah_id') WHERE EXISTS(SELECT 1 FROM ah_stockage WHERE ah_id=NEW.ah_id);
+SELECT RAISE(ABORT,'Collision interdite ah_stockage.id') WHERE EXISTS(SELECT 1 FROM ah_stockage WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_ah_stockage_UPDATE BEFORE UPDATE ON ah_stockage BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur ah_stockage') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite ah_stockage.rowid') WHERE EXISTS(SELECT 1 FROM ah_stockage WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_stockage.ah_id') WHERE EXISTS(SELECT 1 FROM ah_stockage WHERE ah_id=NEW.ah_id AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite ah_stockage.id') WHERE EXISTS(SELECT 1 FROM ah_stockage WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_ah_stockage_DELETE BEFORE DELETE ON ah_stockage BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_ah_stockage BEFORE UPDATE OF modifie_par,date_modification ON ah_stockage BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_ah_stockage_INSERT AFTER INSERT ON ah_stockage BEGIN
+UPDATE ah_stockage SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_ah_stockage_UPDATE AFTER UPDATE OF id,ah_id,nom,categorie,surface_ha,geom ON ah_stockage BEGIN
+UPDATE ah_stockage SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_communes_INSERT BEFORE INSERT ON communes BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur communes') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite communes.rowid') WHERE EXISTS(SELECT 1 FROM communes WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite communes.insee') WHERE EXISTS(SELECT 1 FROM communes WHERE insee=NEW.insee);
+SELECT RAISE(ABORT,'Collision interdite communes.id') WHERE EXISTS(SELECT 1 FROM communes WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_communes_UPDATE BEFORE UPDATE ON communes BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur communes') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite communes.rowid') WHERE EXISTS(SELECT 1 FROM communes WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite communes.insee') WHERE EXISTS(SELECT 1 FROM communes WHERE insee=NEW.insee AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite communes.id') WHERE EXISTS(SELECT 1 FROM communes WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_communes_DELETE BEFORE DELETE ON communes BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_communes BEFORE UPDATE OF modifie_par,date_modification ON communes BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_communes_INSERT AFTER INSERT ON communes BEGIN
+UPDATE communes SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_communes_UPDATE AFTER UPDATE OF id,insee,nom,geom ON communes BEGIN
+UPDATE communes SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_cours_eau_INSERT BEFORE INSERT ON cours_eau BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur cours_eau') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite cours_eau.rowid') WHERE EXISTS(SELECT 1 FROM cours_eau WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite cours_eau.id') WHERE EXISTS(SELECT 1 FROM cours_eau WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_cours_eau_UPDATE BEFORE UPDATE ON cours_eau BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur cours_eau') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite cours_eau.rowid') WHERE EXISTS(SELECT 1 FROM cours_eau WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite cours_eau.id') WHERE EXISTS(SELECT 1 FROM cours_eau WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_cours_eau_DELETE BEFORE DELETE ON cours_eau BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_cours_eau BEFORE UPDATE OF modifie_par,date_modification ON cours_eau BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_cours_eau_INSERT AFTER INSERT ON cours_eau BEGIN
+UPDATE cours_eau SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_cours_eau_UPDATE AFTER UPDATE OF id,nom,type_ecoulement,direction,source,geom ON cours_eau BEGIN
+UPDATE cours_eau SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_digues_INSERT BEFORE INSERT ON digues BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur digues') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite digues.rowid') WHERE EXISTS(SELECT 1 FROM digues WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite digues.id') WHERE EXISTS(SELECT 1 FROM digues WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_digues_UPDATE BEFORE UPDATE ON digues BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur digues') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite digues.rowid') WHERE EXISTS(SELECT 1 FROM digues WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite digues.id') WHERE EXISTS(SELECT 1 FROM digues WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_digues_DELETE BEFORE DELETE ON digues BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_digues BEFORE UPDATE OF modifie_par,date_modification ON digues BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_digues_INSERT AFTER INSERT ON digues BEGIN
+UPDATE digues SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_digues_UPDATE AFTER UPDATE OF id,nom,identifiant_externe,commentaire ON digues BEGIN
+UPDATE digues SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_digues_reperes_INSERT BEFORE INSERT ON digues_reperes BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur digues_reperes') WHERE NEW.id IS NULL OR NEW.revision_validation IS NULL;
+SELECT RAISE(ABORT,'Collision interdite digues_reperes.rowid') WHERE EXISTS(SELECT 1 FROM digues_reperes WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite digues_reperes.id') WHERE EXISTS(SELECT 1 FROM digues_reperes WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_digues_reperes_UPDATE BEFORE UPDATE ON digues_reperes BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur digues_reperes') WHERE NEW.id IS NULL OR NEW.revision_validation IS NULL;
+SELECT RAISE(ABORT,'Collision interdite digues_reperes.rowid') WHERE EXISTS(SELECT 1 FROM digues_reperes WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite digues_reperes.id') WHERE EXISTS(SELECT 1 FROM digues_reperes WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_digues_reperes_DELETE BEFORE DELETE ON digues_reperes BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_digues_reperes BEFORE UPDATE OF modifie_par,date_modification ON digues_reperes BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_digues_reperes_INSERT AFTER INSERT ON digues_reperes BEGIN
+UPDATE digues_reperes SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_digues_reperes_UPDATE AFTER UPDATE OF id,digue_id,riviere_id,rive,debut_fraction,fin_fraction,geom_reference,geom_riviere_signature,revision_validation ON digues_reperes BEGIN
+UPDATE digues_reperes SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_prestataires_INSERT BEFORE INSERT ON prestataires BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestataires') WHERE NEW.id IS NULL OR NEW.actif IS NULL;
+SELECT RAISE(ABORT,'Collision interdite prestataires.rowid') WHERE EXISTS(SELECT 1 FROM prestataires WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestataires.id') WHERE EXISTS(SELECT 1 FROM prestataires WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_prestataires_UPDATE BEFORE UPDATE ON prestataires BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestataires') WHERE NEW.id IS NULL OR NEW.actif IS NULL;
+SELECT RAISE(ABORT,'Collision interdite prestataires.rowid') WHERE EXISTS(SELECT 1 FROM prestataires WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestataires.id') WHERE EXISTS(SELECT 1 FROM prestataires WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_prestataires_DELETE BEFORE DELETE ON prestataires BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_prestataires BEFORE UPDATE OF modifie_par,date_modification ON prestataires BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_prestataires_INSERT AFTER INSERT ON prestataires BEGIN
+UPDATE prestataires SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_prestataires_UPDATE AFTER UPDATE OF id,nom,actif ON prestataires BEGIN
+UPDATE prestataires SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_prestations_INSERT BEFORE INSERT ON prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestations') WHERE NEW.id IS NULL OR NEW.position IS NULL OR NEW.rive IS NULL OR NEW.possede_geometrie IS NULL OR NEW.origine_mesures IS NULL;
+SELECT RAISE(ABORT,'Collision interdite prestations.rowid') WHERE EXISTS(SELECT 1 FROM prestations WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestations.id') WHERE EXISTS(SELECT 1 FROM prestations WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_prestations_UPDATE BEFORE UPDATE ON prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestations') WHERE NEW.id IS NULL OR NEW.position IS NULL OR NEW.rive IS NULL OR NEW.possede_geometrie IS NULL OR NEW.origine_mesures IS NULL;
+SELECT RAISE(ABORT,'Collision interdite prestations.rowid') WHERE EXISTS(SELECT 1 FROM prestations WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestations.id') WHERE EXISTS(SELECT 1 FROM prestations WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_prestations_DELETE BEFORE DELETE ON prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_prestations BEFORE UPDATE OF modifie_par,date_modification ON prestations BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_prestations_INSERT AFTER INSERT ON prestations BEGIN
+UPDATE prestations SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_prestations_UPDATE AFTER UPDATE OF cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,site_terrestre_id,site_zone_id,id,intitule,type_prestation_id,prestataire_id,statut_id,date_debut,date_fin,quantite,unite,description,position,rive,photo_1,photo_1_commentaire,photo_2,photo_2_commentaire,geom,technicien_id,ah_section_id ON prestations BEGIN
+UPDATE prestations SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_prestations_categorie_INSERT BEFORE INSERT ON prestations_categorie BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestations_categorie') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite prestations_categorie.rowid') WHERE EXISTS(SELECT 1 FROM prestations_categorie WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestations_categorie.libelle') WHERE EXISTS(SELECT 1 FROM prestations_categorie WHERE libelle=NEW.libelle);
+SELECT RAISE(ABORT,'Collision interdite prestations_categorie.id') WHERE EXISTS(SELECT 1 FROM prestations_categorie WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_prestations_categorie_UPDATE BEFORE UPDATE ON prestations_categorie BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestations_categorie') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite prestations_categorie.rowid') WHERE EXISTS(SELECT 1 FROM prestations_categorie WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestations_categorie.libelle') WHERE EXISTS(SELECT 1 FROM prestations_categorie WHERE libelle=NEW.libelle AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite prestations_categorie.id') WHERE EXISTS(SELECT 1 FROM prestations_categorie WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_prestations_categorie_DELETE BEFORE DELETE ON prestations_categorie BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER garde_sites_terrestres_INSERT BEFORE INSERT ON sites_terrestres BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur sites_terrestres') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite sites_terrestres.rowid') WHERE EXISTS(SELECT 1 FROM sites_terrestres WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite sites_terrestres.id') WHERE EXISTS(SELECT 1 FROM sites_terrestres WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_sites_terrestres_UPDATE BEFORE UPDATE ON sites_terrestres BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur sites_terrestres') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite sites_terrestres.rowid') WHERE EXISTS(SELECT 1 FROM sites_terrestres WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite sites_terrestres.id') WHERE EXISTS(SELECT 1 FROM sites_terrestres WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_sites_terrestres_DELETE BEFORE DELETE ON sites_terrestres BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_sites_terrestres BEFORE UPDATE OF modifie_par,date_modification ON sites_terrestres BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_sites_terrestres_INSERT AFTER INSERT ON sites_terrestres BEGIN
+UPDATE sites_terrestres SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_sites_terrestres_UPDATE AFTER UPDATE OF id,nom,geom ON sites_terrestres BEGIN
+UPDATE sites_terrestres SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_sites_zones_INSERT BEFORE INSERT ON sites_zones BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur sites_zones') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite sites_zones.rowid') WHERE EXISTS(SELECT 1 FROM sites_zones WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite sites_zones.id') WHERE EXISTS(SELECT 1 FROM sites_zones WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_sites_zones_UPDATE BEFORE UPDATE ON sites_zones BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur sites_zones') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite sites_zones.rowid') WHERE EXISTS(SELECT 1 FROM sites_zones WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite sites_zones.id') WHERE EXISTS(SELECT 1 FROM sites_zones WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_sites_zones_DELETE BEFORE DELETE ON sites_zones BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_sites_zones BEFORE UPDATE OF modifie_par,date_modification ON sites_zones BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_sites_zones_INSERT AFTER INSERT ON sites_zones BEGIN
+UPDATE sites_zones SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_sites_zones_UPDATE AFTER UPDATE OF id,site_terrestre_id,nom,type_site,surface_ha,geom ON sites_zones BEGIN
+UPDATE sites_zones SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_statuts_prestations_INSERT BEFORE INSERT ON statuts_prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur statuts_prestations') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.rowid') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.libelle') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE libelle=NEW.libelle);
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.code') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE code=NEW.code);
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.id') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_statuts_prestations_UPDATE BEFORE UPDATE ON statuts_prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur statuts_prestations') WHERE NEW.id IS NULL;
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.rowid') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.libelle') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE libelle=NEW.libelle AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.code') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE code=NEW.code AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite statuts_prestations.id') WHERE EXISTS(SELECT 1 FROM statuts_prestations WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_statuts_prestations_DELETE BEFORE DELETE ON statuts_prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_statuts_prestations BEFORE UPDATE OF modifie_par,date_modification ON statuts_prestations BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_statuts_prestations_INSERT AFTER INSERT ON statuts_prestations BEGIN
+UPDATE statuts_prestations SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_statuts_prestations_UPDATE AFTER UPDATE OF id,code,libelle ON statuts_prestations BEGIN
+UPDATE statuts_prestations SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_techniciens_INSERT BEFORE INSERT ON techniciens BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur techniciens') WHERE NEW.id IS NULL OR NEW.actif IS NULL;
+SELECT RAISE(ABORT,'Collision interdite techniciens.rowid') WHERE EXISTS(SELECT 1 FROM techniciens WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite techniciens.login') WHERE EXISTS(SELECT 1 FROM techniciens WHERE login=NEW.login);
+SELECT RAISE(ABORT,'Collision interdite techniciens.id') WHERE EXISTS(SELECT 1 FROM techniciens WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_techniciens_UPDATE BEFORE UPDATE ON techniciens BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur techniciens') WHERE NEW.id IS NULL OR NEW.actif IS NULL;
+SELECT RAISE(ABORT,'Collision interdite techniciens.rowid') WHERE EXISTS(SELECT 1 FROM techniciens WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite techniciens.login') WHERE EXISTS(SELECT 1 FROM techniciens WHERE login=NEW.login AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite techniciens.id') WHERE EXISTS(SELECT 1 FROM techniciens WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_techniciens_DELETE BEFORE DELETE ON techniciens BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_techniciens BEFORE UPDATE OF modifie_par,date_modification ON techniciens BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_techniciens_INSERT AFTER INSERT ON techniciens BEGIN
+UPDATE techniciens SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_techniciens_UPDATE AFTER UPDATE OF id,nom,prenom,login,actif ON techniciens BEGIN
+UPDATE techniciens SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER garde_types_prestations_INSERT BEFORE INSERT ON types_prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur types_prestations') WHERE NEW.id IS NULL OR NEW.actif IS NULL;
+SELECT RAISE(ABORT,'Collision interdite types_prestations.rowid') WHERE EXISTS(SELECT 1 FROM types_prestations WHERE rowid=NEW.rowid);
+SELECT RAISE(ABORT,'Collision interdite types_prestations.code') WHERE EXISTS(SELECT 1 FROM types_prestations WHERE code=NEW.code);
+SELECT RAISE(ABORT,'Collision interdite types_prestations.id') WHERE EXISTS(SELECT 1 FROM types_prestations WHERE id=NEW.id);
+END;
+
+CREATE TRIGGER garde_types_prestations_UPDATE BEFORE UPDATE ON types_prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'NULL explicite interdit sur types_prestations') WHERE NEW.id IS NULL OR NEW.actif IS NULL;
+SELECT RAISE(ABORT,'Collision interdite types_prestations.rowid') WHERE EXISTS(SELECT 1 FROM types_prestations WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite types_prestations.code') WHERE EXISTS(SELECT 1 FROM types_prestations WHERE code=NEW.code AND rowid<>OLD.rowid);
+SELECT RAISE(ABORT,'Collision interdite types_prestations.id') WHERE EXISTS(SELECT 1 FROM types_prestations WHERE id=NEW.id AND rowid<>OLD.rowid);
+END;
+
+CREATE TRIGGER garde_types_prestations_DELETE BEFORE DELETE ON types_prestations BEGIN
+SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture_legacy WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
+        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
+        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+END;
+
+CREATE TRIGGER attribution_types_prestations BEFORE UPDATE OF modifie_par,date_modification ON types_prestations BEGIN
+SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture_legacy) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END));
+END;
+
+CREATE TRIGGER auteur_types_prestations_INSERT AFTER INSERT ON types_prestations BEGIN
+UPDATE types_prestations SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=(SELECT instant FROM _ecriture_legacy) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER auteur_types_prestations_UPDATE AFTER UPDATE OF id,categorie_id,code,libelle,actif ON types_prestations BEGIN
+UPDATE types_prestations SET modifie_par=(SELECT auteur FROM _ecriture_legacy),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture_legacy)>OLD.date_modification THEN (SELECT instant FROM _ecriture_legacy)
+        WHEN substr(OLD.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER premiere_digues_reperes BEFORE INSERT ON digues_reperes BEGIN
+SELECT RAISE(ABORT,'Première révision attendue') WHERE NEW.revision_validation<>1;
+SELECT RAISE(ABORT,'Axe inadmissible ou instantané incorrect') WHERE NOT EXISTS(SELECT 1 FROM _axes a WHERE a.id=NEW.riviere_id AND a.admissible
+          AND NEW.geom_riviere_signature=a.signature AND AsBinary(NEW.geom_reference)=AsBinary(
+          ST_Line_Substring(a.ligne,NEW.debut_fraction,NEW.fin_fraction)));
+END;
+
+CREATE TRIGGER figer_digues_reperes BEFORE UPDATE ON digues_reperes BEGIN
+SELECT RAISE(ABORT,'Identité immuable') WHERE NEW.id<>OLD.id OR NEW.digue_id<>OLD.digue_id;
+SELECT RAISE(ABORT,'Référence figée') WHERE NEW.revision_validation=OLD.revision_validation AND (NEW.riviere_id IS NOT OLD.riviere_id OR NEW.debut_fraction IS NOT OLD.debut_fraction OR NEW.fin_fraction IS NOT OLD.fin_fraction OR NEW.geom_reference IS NOT OLD.geom_reference OR NEW.geom_riviere_signature IS NOT OLD.geom_riviere_signature OR NEW.rive IS NOT OLD.rive);
+SELECT RAISE(ABORT,'Incrément de révision invalide') WHERE NEW.revision_validation NOT IN (OLD.revision_validation, OLD.revision_validation+1);
+END;
+
+CREATE TRIGGER revalider_digues_reperes BEFORE UPDATE ON digues_reperes WHEN NEW.revision_validation<>OLD.revision_validation BEGIN
+SELECT RAISE(ABORT,'Axe inadmissible ou instantané incorrect') WHERE NOT EXISTS(SELECT 1 FROM _axes a WHERE a.id=NEW.riviere_id AND a.admissible
+          AND NEW.geom_riviere_signature=a.signature AND AsBinary(NEW.geom_reference)=AsBinary(
+          ST_Line_Substring(a.ligne,NEW.debut_fraction,NEW.fin_fraction)));
+END;
+
+CREATE TRIGGER premiere_ah_sections BEFORE INSERT ON ah_sections BEGIN
+SELECT RAISE(ABORT,'Première révision attendue') WHERE NEW.revision_validation<>1;
+SELECT RAISE(ABORT,'Axe inadmissible ou instantané incorrect') WHERE NOT EXISTS(SELECT 1 FROM _axes a WHERE a.id=NEW.cours_eau_id AND a.admissible
+          AND NEW.geom_cours_eau_signature=a.signature AND AsBinary(NEW.geom_reference)=AsBinary(
+          ST_Line_Substring(a.ligne,NEW.debut_fraction,NEW.fin_fraction)));
+SELECT RAISE(ABORT,'Validateur ou date de validation incorrects') WHERE NEW.valide_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR NEW.date_validation IS NOT (SELECT instant FROM _ecriture_legacy);
+END;
+
+CREATE TRIGGER figer_ah_sections BEFORE UPDATE ON ah_sections BEGIN
+SELECT RAISE(ABORT,'Identité immuable') WHERE NEW.id<>OLD.id;
+SELECT RAISE(ABORT,'Référence figée') WHERE NEW.revision_validation=OLD.revision_validation AND (NEW.cours_eau_id IS NOT OLD.cours_eau_id OR NEW.debut_fraction IS NOT OLD.debut_fraction OR NEW.fin_fraction IS NOT OLD.fin_fraction OR NEW.geom_reference IS NOT OLD.geom_reference OR NEW.geom_cours_eau_signature IS NOT OLD.geom_cours_eau_signature OR NEW.ah_id IS NOT OLD.ah_id OR NEW.valide_par IS NOT OLD.valide_par OR NEW.date_validation IS NOT OLD.date_validation);
+SELECT RAISE(ABORT,'Incrément de révision invalide') WHERE NEW.revision_validation NOT IN (OLD.revision_validation, OLD.revision_validation+1);
+END;
+
+CREATE TRIGGER revalider_ah_sections BEFORE UPDATE ON ah_sections WHEN NEW.revision_validation<>OLD.revision_validation BEGIN
+SELECT RAISE(ABORT,'Axe inadmissible ou instantané incorrect') WHERE NOT EXISTS(SELECT 1 FROM _axes a WHERE a.id=NEW.cours_eau_id AND a.admissible
+          AND NEW.geom_cours_eau_signature=a.signature AND AsBinary(NEW.geom_reference)=AsBinary(
+          ST_Line_Substring(a.ligne,NEW.debut_fraction,NEW.fin_fraction)));
+SELECT RAISE(ABORT,'Validateur ou date de validation incorrects') WHERE NEW.valide_par IS NOT (SELECT auteur FROM _ecriture_legacy) OR NEW.date_validation IS NOT (SELECT instant FROM _ecriture_legacy);
+END;
+
+CREATE TRIGGER orientation AFTER UPDATE OF geom ON cours_eau WHEN AsBinary(OLD.geom) IS NOT AsBinary(NEW.geom) BEGIN
+UPDATE cours_eau SET direction=NULL WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER section_prestation_insert BEFORE INSERT ON prestations BEGIN
+SELECT RAISE(ABORT,'Section AH à revalider') WHERE NEW.ah_section_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM ah_sections s JOIN _axes a ON a.id=s.cours_eau_id
+        WHERE s.id=NEW.ah_section_id AND a.admissible AND s.geom_cours_eau_signature=a.signature
+        AND ST_Equals(s.geom_reference,ST_Line_Substring(a.ligne,s.debut_fraction,s.fin_fraction))=1);
+END;
+
+CREATE TRIGGER section_prestation_update BEFORE UPDATE OF ah_section_id,geom ON prestations WHEN OLD.ah_section_id IS NOT NEW.ah_section_id OR OLD.geom IS NOT NEW.geom BEGIN
+SELECT RAISE(ABORT,'Section AH à revalider') WHERE NEW.ah_section_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM ah_sections s JOIN _axes a ON a.id=s.cours_eau_id
+        WHERE s.id=NEW.ah_section_id AND a.admissible AND s.geom_cours_eau_signature=a.signature
+        AND ST_Equals(s.geom_reference,ST_Line_Substring(a.ligne,s.debut_fraction,s.fin_fraction))=1);
+END;
+
+CREATE TRIGGER mesures_coherentes BEFORE UPDATE OF nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures ON prestations BEGIN
+SELECT RAISE(ABORT,'Les mesures sont calculées par la base') WHERE (NEW.nombre_points,NEW.longueur_m,NEW.surface_m2,NEW.type_geometrie,NEW.type_geometrie_postgis,NEW.possede_geometrie,NEW.origine_mesures) IS NOT (SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures FROM _mesures WHERE id=OLD.id);
+END;
+
+CREATE TRIGGER mesures_insert AFTER INSERT ON prestations BEGIN
+UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures)=(SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures FROM _mesures
+                WHERE _mesures.id=prestations.id) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER mesures_update AFTER UPDATE OF geom,cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,site_terrestre_id,site_zone_id,ah_section_id ON prestations BEGIN
+UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures)=(SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures FROM _mesures WHERE id=prestations.id) WHERE id=NEW.id;
+END;
+
+CREATE TRIGGER mesures_ah_stockage AFTER UPDATE OF geom ON ah_stockage WHEN AsBinary(OLD.geom) IS NOT AsBinary(NEW.geom) BEGIN
+UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures)=(SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures FROM _mesures WHERE id=prestations.id) WHERE geom IS NULL AND ah_stockage_id=NEW.id;
+END;
+
+CREATE TRIGGER mesures_ah_ouvrage AFTER UPDATE OF geom ON ah_ouvrage WHEN AsBinary(OLD.geom) IS NOT AsBinary(NEW.geom) BEGIN
+UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures)=(SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures FROM _mesures WHERE id=prestations.id) WHERE geom IS NULL AND ah_ouvrage_id=NEW.id;
+END;
+
+CREATE TRIGGER mesures_sites_zones AFTER UPDATE OF geom ON sites_zones WHEN AsBinary(OLD.geom) IS NOT AsBinary(NEW.geom) BEGIN
+UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures)=(SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis,possede_geometrie,origine_mesures FROM _mesures WHERE id=prestations.id) WHERE geom IS NULL AND site_zone_id=NEW.id;
+END;
+
+PRAGMA application_id=1195724108;
+
+PRAGMA user_version=1;
 
 COMMIT;

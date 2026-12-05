@@ -36,21 +36,39 @@ class Connection:
         self.form = None
         self.wkt = LINE
         self.srid = 3950
-    def executeSql(self, query):
-        self.queries.append(query)
-        if query.startswith('SELECT has_table_privilege'):
-            return [(True, True, True, True)]
-        if query.startswith('SELECT ST_AsText(geom),ST_SRID(geom)'):
+    readonly = False
+    actor = "Test local"
+    clock = staticmethod(lambda: "2026-01-01T00:00:00.000000+00:00")
+
+    def executeSql(self, query, parameters=()):
+        self.queries.append((query, parameters))
+        if query == 'SELECT DISTINCT srid FROM geometry_columns':
+            return [(3950,)]
+        if query.startswith('SELECT AsWKT(geom,17),ST_SRID(geom)'):
             return [] if self.wkt is None else [(self.wkt, self.srid)]
-        if query.startswith('WITH new_prestation') or query.startswith('DO $sig_prestations$'):
+        return []
+
+    def execute(self, query, parameters=()):
+        from gemapi_app.record import LINKS
+        from gemapi_app.spatialite_operations import Conflit
+        if query.startswith('SELECT date_modification'):
+            values = [OBJECT if family == "ah_ouvrage" else None for family in LINKS]
+            version = None if self.error == 'SIG_PRESTATIONS_CONFLICT' else str(self.version)
+            return SimpleNamespace(fetchone=lambda: (version, *values))
+        if query.startswith(('INSERT INTO prestations', 'UPDATE prestations')):
+            if self.error == 'SIG_PRESTATIONS_CONFLICT':
+                raise Conflit()
             if self.error:
                 raise RuntimeError(self.error)
             self.writes.append(query)
             self.version += 1
             if self.form is not None:
                 self.title = self.form.intituleEdit.text()
-            return [(SAVED, '0')] if query.startswith('WITH new_prestation') else []
-        return []
+        if query.startswith('SELECT GeomFromText'):
+            return SimpleNamespace(fetchone=lambda: (b"spatialite",))
+
+    def commit(self): pass
+    def rollback(self): pass
 
 
 class Interface:
@@ -89,6 +107,7 @@ class FocusTests(unittest.TestCase):
         self.stack = ExitStack()
         self.iface = Interface()
         self.db = Connection()
+        self.stack.enter_context(patch('gemapi_app.record.uuid4', return_value=SAVED))
         self.plugin = classFactory(self.iface)
         self.plugin.initGui()
         self.stack.enter_context(patch.object(self.plugin.session, 'connection', return_value=self.db))
@@ -149,8 +168,8 @@ class FocusTests(unittest.TestCase):
                 bounds = QgsGeometry.fromWkt(geometry).boundingBox()
                 self.assertTrue(self.iface.canvas.extent().contains(bounds))
                 self.assertGreater(self.iface.canvas.extent().width(), 0)
-                self.assertIn('FROM milieux.prestations_carte', self.db.queries[-1])
-                self.assertIn(SAVED, self.db.queries[-1])
+                self.assertIn('FROM prestations_carte', self.db.queries[-1][0])
+                self.assertIn(SAVED, self.db.queries[-1][1])
         self.assertFalse(self.db.writes)
 
     def test_transform_crs_and_preserve_extent_on_unavailable_geometry(self):
@@ -316,7 +335,7 @@ class FocusTests(unittest.TestCase):
                 self.assertFalse(form.isVisible())
                 self.assertTrue(self.plugin.home.isVisible())
                 self.assertTrue(self.iface.canvas.extent().contains(QgsGeometry.fromWkt(LINE).boundingBox()))
-                self.assertIn('FROM milieux.prestations_carte', self.db.queries[-1])
+                self.assertIn('FROM prestations_carte', self.db.queries[-1][0])
         self.assertEqual(len(self.db.writes), 7)
 
     def test_cancel_returns_to_correct_previous_window(self):
@@ -340,16 +359,16 @@ class FocusTests(unittest.TestCase):
 
 
     def test_only_current_connection_and_affected_layers_are_refreshed(self):
-        def layer(table, host='connection-a', schema='milieux'):
+        def layer(table, database='connection-a'):
             uri = QgsDataSourceUri()
-            uri.setConnection(host, '5432', 'test', 'user_test', '')
-            uri.setDataSource(schema, table, 'geom', '', 'id')
-            return SimpleNamespace(isValid=lambda: True, providerType=lambda: 'postgres',
+            uri.setDatabase(str(Path.cwd() / database))
+            uri.setDataSource('', table, 'geom')
+            return SimpleNamespace(isValid=lambda: True, providerType=lambda: 'spatialite',
                                    source=lambda: uri.uri(False), reload=Mock(), triggerRepaint=Mock())
         anchor = layer('prestations')
         selected = [anchor, layer('prestations_fiches'), layer('prestations_carte'), layer('ah_ouvrage')]
         untouched = [layer('techniciens'), layer('ah_stockage'), layer('prestations', 'connection-b'),
-                     layer('prestations', schema='other')]
+                     layer('other_table')]
         self.plugin.show_creation()
         form = self.plugin.creation
         with patch.object(form, '_canonical_layer', return_value=anchor), patch('gemapi_app.creation.QgsProject') as project:
