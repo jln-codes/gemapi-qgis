@@ -1,6 +1,6 @@
 # GEMAPI-QGIS-SQLITE-04 — Qualification multi-versions sous Linux
 
-La recette porte sur le plugin 0.8.9, le modèle v0.8.0 et le projet Montagny de `39f95e69432f388d92caa2881fe3dbc9883243e2`. Le témoin PostgreSQL est `032b288`. Les étapes précédentes ont qualifié le socle PostgreSQL, comparé les moteurs, transposé le modèle, puis porté le plugin et le projet. [SYNC-01](GEMAPI-QGIS-SYNC-01.md) · [SQLITE-01](GEMAPI-QGIS-SQLITE-01.md) · [SQLITE-02](GEMAPI-QGIS-SQLITE-02.md) · [SQLITE-03](GEMAPI-QGIS-SQLITE-03.md)
+La recette porte sur le plugin 0.8.9, le modèle v0.8.0 et le projet Montagny de `39f95e69432f388d92caa2881fe3dbc9883243e2`. Le témoin PostgreSQL est `032b288`. Les étapes précédentes ont qualifié le socle PostgreSQL, comparé les moteurs, transposé le modèle, puis porté le plugin et le projet. SYNC-01 (rapport historique externalisé) · SQLITE-01 (rapport historique externalisé) · [SQLITE-02](GEMAPI-QGIS-SQLITE-02.md) · SQLITE-03 (rapport historique externalisé)
 
 ## Environnements disponibles
 

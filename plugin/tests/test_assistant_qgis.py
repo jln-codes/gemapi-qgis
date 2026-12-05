@@ -403,16 +403,16 @@ class QtAssistantTests(unittest.TestCase):
 
     def test_grouped_uncertain_choices_and_missing_end_date_no_automatic_acceptance(self):
         catalog = copy.deepcopy(CATALOG)
-        catalog['technicien'] = [(uid(30), 'Benoît Quentin', ''), (uid(32), 'Benoît Cantine', '')]
-        catalog['patrimoine'] = [(uid(31), 'Talus ZEC Ourton', 'AH de test')]
-        extracted = {**FULL, 'technicien': 'Benoît Cantin', 'patrimoine': 'Talus ZEC Hurton', 'date_fin': None}
+        catalog['technicien'] = [(uid(30), 'Benoît Démo', ''), (uid(32), 'Benoît Démotte', '')]
+        catalog['patrimoine'] = [(uid(31), 'Talus ZEC Clairval', 'AH de test')]
+        extracted = {**FULL, 'technicien': 'Benoît Démot', 'patrimoine': 'Talus ZEC Clerval', 'date_fin': None}
         extracted['correspondances'] = {
-            'technicien': {'source': 'Benoît Cantin', 'nature': 'approximative', 'candidats': ['Benoît Quentin']},
-            'patrimoine': {'source': 'Talus ZEC Hurton', 'nature': 'approximative', 'candidats': ['Talus ZEC Ourton — AH de test']},
+            'technicien': {'source': 'Benoît Démot', 'nature': 'approximative', 'candidats': ['Benoît Démo']},
+            'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'approximative', 'candidats': ['Talus ZEC Clairval — AH de test']},
             'prestataire': None,
         }
         with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
-            self.send(PHRASE.replace('Jean Dubois', 'Benoît Cantin').replace('Rivière du Buissons', 'Talus ZEC Hurton'), response(**extracted)).complete()
+            self.send(PHRASE.replace('Jean Dubois', 'Benoît Démot').replace('Rivière du Buissons', 'Talus ZEC Clerval'), response(**extracted)).complete()
             self.app.processEvents()
             self.assertEqual(set(self.dialog.reference_boxes), {'technicien', 'patrimoine'})
             self.assertEqual(set(self.dialog.date_edits), {'date_fin'})
@@ -436,8 +436,8 @@ class QtAssistantTests(unittest.TestCase):
             self.dialog.apply_button.click()
             self.assertTrue(self.dialog.open_button.isEnabled())
             self.assertFalse(self.dialog.apply_button.isVisible())
-            self.assertEqual(self.dialog.draft.names['technicien'], 'Benoît Quentin')
-            self.assertEqual(self.dialog.draft.names['patrimoine'], 'Talus ZEC Ourton — AH de test')
+            self.assertEqual(self.dialog.draft.names['technicien'], 'Benoît Démo')
+            self.assertEqual(self.dialog.draft.names['patrimoine'], 'Talus ZEC Clairval — AH de test')
             self.assertEqual(self.dialog.resolution['values']['date_fin'], '2026-11-12')
             for key in ('type_prestation', 'prestataire', 'statut', 'date_debut'):
                 self.assertEqual(self.dialog.draft.names[key], before[key])
@@ -477,19 +477,19 @@ class QtAssistantTests(unittest.TestCase):
     def test_unique_mistral_phonetic_names_auto_resolve_all_families_in_one_request(self):
         for family in ('ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation'):
             catalog = copy.deepcopy(CATALOG)
-            catalog['technicien'] = [(uid(30), 'Benoît Quentin', '')]
-            catalog['patrimoine'] = [(uid(31), 'Talus ZEC Ourton', 'Parent de test')]
+            catalog['technicien'] = [(uid(30), 'Benoît Démo', '')]
+            catalog['patrimoine'] = [(uid(31), 'Talus ZEC Clairval', 'Parent de test')]
             catalog['patrimoines'] = {family: catalog['patrimoine']}
-            fields = {**FULL, 'famille': family, 'technicien': 'Benoît Quentin',
-                      'patrimoine': 'Talus ZEC Ourton — Parent de test', 'date_fin': None,
+            fields = {**FULL, 'famille': family, 'technicien': 'Benoît Démo',
+                      'patrimoine': 'Talus ZEC Clairval — Parent de test', 'date_fin': None,
                       'correspondances': {
-                          'technicien': {'source': 'Benoît Cantin', 'nature': 'phonetique_complete', 'candidats': ['Benoît Quentin']},
+                          'technicien': {'source': 'Benoît Démot', 'nature': 'phonetique_complete', 'candidats': ['Benoît Démo']},
                           'prestataire': {'source': 'Véollia', 'nature': 'phonetique_complete', 'candidats': ['Veolia']},
-                          'patrimoine': {'source': 'Talus ZEC Hurton', 'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Ourton — Parent de test']}}}
+                          'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Clairval — Parent de test']}}}
             self.dialog.draft = Draft()
             self.manager.reset_mock()
             with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
-                self.send('Intervention sur Talus ZEC Hurton, par Véollia, suivi Benoît Cantin.', response(**fields)).complete()
+                self.send('Intervention sur Talus ZEC Clerval, par Véollia, suivi Benoît Démot.', response(**fields)).complete()
                 self.assertEqual(self.dialog.reference_boxes, {})
                 self.assertEqual(set(self.dialog.date_edits), {'date_fin'})
                 self.assertFalse(self.dialog.open_button.isEnabled())
@@ -587,15 +587,15 @@ class QtAssistantTests(unittest.TestCase):
 
     def test_changed_catalogue_exposes_new_uncertainty_and_retains_staged_date(self):
         catalog = copy.deepcopy(CATALOG)
-        catalog['technicien'] = [(uid(30), 'Benoît Quentin', '')]
-        metadata = {'technicien': {'source': 'Benoît Cantin', 'candidats': ['Benoît Quentin'],
+        catalog['technicien'] = [(uid(30), 'Benoît Démo', '')]
+        metadata = {'technicien': {'source': 'Benoît Démot', 'candidats': ['Benoît Démo'],
                                   'nature': 'phonetique_complete'}, 'prestataire': None, 'patrimoine': None}
-        fields = {**FULL, 'technicien': 'Benoît Quentin', 'date_fin': None, 'correspondances': metadata}
+        fields = {**FULL, 'technicien': 'Benoît Démo', 'date_fin': None, 'correspondances': metadata}
         with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
-            self.send(PHRASE.replace('Jean Dubois', 'Benoît Cantin'), response(**fields)).complete()
+            self.send(PHRASE.replace('Jean Dubois', 'Benoît Démot'), response(**fields)).complete()
             self.assertEqual(self.dialog.reference_boxes, {})
             self.dialog.date_edits['date_fin'].setText('12/11/2026')
-            catalog['technicien'].append((uid(32), 'Benoît Quantin', ''))
+            catalog['technicien'].append((uid(32), 'Benoît Démaud', ''))
             self.dialog.apply_button.click()
             self.assertIn('technicien', self.dialog.reference_boxes)
             self.assertEqual(self.dialog.date_edits['date_fin'].text(), '12/11/2026')

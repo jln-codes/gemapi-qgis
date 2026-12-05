@@ -30,7 +30,7 @@ def main():
         records.append({
             "id": str(index), "intitule": f"Essai {index:02d}", "date_debut": None,
             "date_fin": None, "type": "Test", "technician": "Technicien",
-            "provider": "Prestataire", "communes": "Béthune", "objects": "",
+            "provider": "Prestataire", "communes": "Montagné", "objects": "",
             "own_length": None, "own_area": None, "has_geometry": True,
             "reference_measures": None, "quantite": None, "unite": "",
             "description": "Essai de pagination", "photo_1": "", "photo_2": "",

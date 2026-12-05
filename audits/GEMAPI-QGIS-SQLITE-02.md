@@ -2,7 +2,7 @@
 
 Le fichier de Montagny contient les 48 tables du modèle qualifié, les six vues et les données fictives. Sous Linux, la comparaison ligne à ligne avec PostgreSQL passe pour les 1 005 lignes des tables et les 234 lignes des vues. Les 408 géométries non nulles comparées ont le même WKB. Le modèle et les calculs fonctionnent localement avec SQLite et SpatiaLite. La qualification d’exécution sur Windows et les décisions de la dernière section restent ouvertes.
 
-La branche part de `7910dbf`. La comparaison utilise le socle PostgreSQL `032b288`, son installation Montagny en Lambert-93 et ses sept lots fictifs. Le plugin 0.8.8 et le QGZ historique continuent d’utiliser leur connexion PostgreSQL. [Étude SQLITE-01](GEMAPI-QGIS-SQLITE-01.md) · [Inventaire détaillé du témoin](../experiments/sqlite01/inventaire.tsv)
+La branche part de `7910dbf`. La comparaison utilise le socle PostgreSQL `032b288`, son installation Montagny en Lambert-93 et ses sept lots fictifs. Le plugin 0.8.8 et le QGZ historique continuent d’utiliser leur connexion PostgreSQL. Étude SQLITE-01 (rapport historique externalisé) · [Inventaire détaillé du témoin](../experiments/sqlite01/inventaire.tsv)
 
 ## Utiliser et reconstruire Montagny
 

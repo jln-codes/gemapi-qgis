@@ -35,7 +35,7 @@ class Connection:
                       type="Test", technician="Technicien", provider="Prestataire",
                       statut="Planifié", description="Description", unite="",
                       has_geometry=True, objects="", reference_count=0,
-                      communes="Béthune", parents="[]",
+                      communes="Montagné", parents="[]",
                       own_wkt="POINT(700000 6600000)",
                       reference_geometries="[]", position="Indéfini")
         return [[str(uuid4()) if field == "id" else record[field]

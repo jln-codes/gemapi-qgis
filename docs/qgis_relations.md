@@ -18,4 +18,4 @@ Les widgets **RelationReference** et les éléments **Relation d’éditeur d’
 
 Le projet utilise les groupes de transactions SpatiaLite. Dans les tables modifiables, utiliser l’édition native avec le plugin GEMAPI-App actif. Le contexte d’auteur est ouvert sur la transaction de QGIS. Les vues de consultation conservent leurs actions de formulaire. Le traitement d’un repère de digue ou d’une section AH vérifie la révision et la signature de son support.
 
-Pour déplacer la démonstration, copier le QGZ, le fichier SQLite et `photos/` ensemble. Les tests de portabilité, de validité des relations et d’édition native sont décrits dans le rapport de recette. [Recette SQLITE-03](../audits/GEMAPI-QGIS-SQLITE-03.md)
+Pour déplacer la démonstration, copier le QGZ, le fichier SQLite et `photos/` ensemble. Les tests de portabilité, de validité des relations et d’édition native sont décrits dans le rapport de recette. Recette SQLITE-03 (rapport historique externalisé)

@@ -1,4 +1,4 @@
-"""Eight verbatim user trials; simulated JSON and read-only current Demo references."""
+"""Eight fictitious dictation trials with simulated JSON and a static test catalogue."""
 import copy
 import json
 from pathlib import Path
@@ -12,18 +12,18 @@ from test_assistant import proposal, response, CATALOG, FULL, COMPLETE_PHRASE
 
 ROOT = Path(__file__).resolve().parents[2]
 TRIALS = (
-    ("Je voudrais créer une intervention de débroussaillage sur le remblai 1, Zec Nav. Paysages et Milieux a effectué les travaux le 11 novembre 2026 et a terminé les travaux le 12 novembre 2026, sous la responsabilité de Jean Dupont. Le chantier est donc Terminé. Les broussailles empêchaient de circuler facilement le long du remblai.",
-     'ah_ouvrage', 'Remblai1 ZEC Nave', 'Débroussaillage', 'Paysages et Milieux', 'Jean Dupont', 'Terminé',
-     '2026-11-11', '2026-11-12', 'a terminé les travaux le 12 novembre 2026', 'achevement', 'remblai 1, Zec Nav'),
-    ("Sur le remblai 2, ZEC Clarence, la régie technique des milieux réalise un chantier d'élagage du 19 au 21 novembre 2026. David Petit est le responsable. Le statut est en cours. Plusieurs branches mortes menacent de tomber sur le passage.",
-     'ah_ouvrage', 'Remblai2 ZEC Clarence', 'Élagage', 'Régie technique des milieux', 'David Petit', 'En cours',
-     '2026-11-19', '2026-11-21', 'du 19 au 21 novembre 2026', 'previsionnelle', 'remblai 2, ZEC Clarence'),
+    ("Je voudrais créer une intervention de débroussaillage sur le remblai 1, Zec Nori. Paysages et Milieux a effectué les travaux le 11 novembre 2026 et a terminé les travaux le 12 novembre 2026, sous la responsabilité de Jean Dupont. Le chantier est donc Terminé. Les broussailles empêchaient de circuler facilement le long du remblai.",
+     'ah_ouvrage', 'Remblai1 ZEC Noria', 'Débroussaillage', 'Paysages et Milieux', 'Jean Dupont', 'Terminé',
+     '2026-11-11', '2026-11-12', 'a terminé les travaux le 12 novembre 2026', 'achevement', 'remblai 1, Zec Nori'),
+    ("Sur le remblai 2, ZEC Clairière, la régie technique des milieux réalise un chantier d'élagage du 19 au 21 novembre 2026. David Petit est le responsable. Le statut est en cours. Plusieurs branches mortes menacent de tomber sur le passage.",
+     'ah_ouvrage', 'Remblai2 ZEC Clairière', 'Élagage', 'Régie technique des milieux', 'David Petit', 'En cours',
+     '2026-11-19', '2026-11-21', 'du 19 au 21 novembre 2026', 'previsionnelle', 'remblai 2, ZEC Clairière'),
     ("Travaux hydrauliques du bassin est intervenu les 8 et 9 octobre 2026 sur le remblai RC Bois des Aulnes pour retirer les embâcles. Eric Martin suivait le chantier, maintenant terminé. Les branches accumulées gênaient les accès d'entretien.",
      'ah_ouvrage', 'Remblai RC Bois des Aulnes', "Retrait d'embâcles", 'Travaux hydrauliques du bassin', 'Eric Martin', 'Terminé',
      '2026-10-08', '2026-10-09', 'les 8 et 9 octobre 2026', 'periode', 'remblai RC Bois des Aulnes'),
-    ("Programmer une prestation de curage du bassin ZEC NAV entre le 5 et le 12 décembre 2026. Entreprise Rivage Nord, technicien Julien Dubois. Statut planifié. Des dépôts de vase sont visibles dans le fond du bassin et doivent être évacués.",
-     'ah_stockage', 'Bassin ZEC Nave', 'Curage', 'Entreprise Rivage Nord', 'Julien Dubois', 'Planifié',
-     '2026-12-05', '2026-12-12', 'entre le 5 et le 12 décembre 2026', 'previsionnelle', 'bassin ZEC NAV'),
+    ("Programmer une prestation de curage du bassin ZEC NORI entre le 5 et le 12 décembre 2026. Entreprise Rivage Nord, technicien Julien Dubois. Statut planifié. Des dépôts de vase sont visibles dans le fond du bassin et doivent être évacués.",
+     'ah_stockage', 'Bassin ZEC Noria', 'Curage', 'Entreprise Rivage Nord', 'Julien Dubois', 'Planifié',
+     '2026-12-05', '2026-12-12', 'entre le 5 et le 12 décembre 2026', 'previsionnelle', 'bassin ZEC NORI'),
     ("La société Atelier des eaux a fait une fauche sur le bassin RC Prévert du 11/09/2026 au 12/09/2026. David Petit était chargé du suivi. C'est Terminé. L'herbe était particulièrement haute près de l'entrée.",
      'ah_stockage', 'Bassin RC Pré Vert', 'Fauche', 'Atelier des Eaux', 'David Petit', 'Terminé',
      '2026-09-11', '2026-09-12', 'du 11/09/2026 au 12/09/2026', 'periode', 'bassin RC Prévert'),
@@ -89,7 +89,7 @@ class EntityResolutionTests(unittest.TestCase):
     def test_parent_linking_words_and_spacing_are_identity_not_approximation(self):
         for index, source in ((6, "fourré humide · zone naturelle du secteur 01, dans l'espace naturel du Bois des Aulnes"),
                               (7, 'haie · haie du secteur 06, dans le bois du Petit Marais'),
-                              (1, 'remblai 2, ZEC Clarence'), (4, 'bassin RC Prévert')):
+                              (1, 'remblai 2, ZEC Clairière'), (4, 'bassin RC Prévert')):
             with self.subTest(source=source):
                 draft, result = self.resolved_trial(index, source)
                 self.assertIn('patrimoine', result['verified'])

@@ -7,7 +7,6 @@ __pycache__/
 !/dist/gemapi-app-0.8.9.zip
 !/dist/montagny-spatialite-v0.8.0.zip
 /audits/*
-!/audits/LIDAR-PLUGIN-01.md
 !/audits/LIDAR-PLUGIN-02.md
 !/audits/LIDAR-PLUGIN-03.md
 !/audits/LIDAR-PLUGIN-04.md
@@ -25,13 +24,14 @@ __pycache__/
 /MISTRAL_API_KEY.txt
 
 # Rapports pérennes de transition.
-!/audits/GEMAPI-TRANSITION-01.md
 !/audits/LIDAR-EXTRACT-01.md
-!/audits/GEMAPI-QGIS-SYNC-01.md
-!/audits/GEMAPI-QGIS-SQLITE-01.md
 !/audits/GEMAPI-QGIS-SQLITE-02.md
-!/audits/GEMAPI-QGIS-SQLITE-03.md
 !/audits/GEMAPI-QGIS-SQLITE-04.md
-!/audits/GEMAPI-QGIS-DIST-01.md
 !/audits/GEMAPI-QGIS-GIT-CLEAN-01-COMPLETE.md
-!/audits/GEMAPI-QGIS-GIT-CLEAN-01-GIT.md
+
+# Données et configurations institutionnelles privées.
+/cabbalr/
+/cabbalr-data/
+/CABBALR*
+/gemapi_assistant_text_cabbalr.*
+/**/logo_cabbalr.*

@@ -19,8 +19,8 @@ Pour reconstruire la base de démonstration, utiliser le Python de QGIS avec le 
 python -m model.generer audits/montagny.sqlite --demo
 ```
 
-[Documentation du modèle et diagrammes](model/README.md) · [Dictionnaire](model/dictionnaire.md) · [Recette et contrat d’écriture SQLite-02](audits/GEMAPI-QGIS-SQLITE-02.md) · [Portage du plugin et du QGZ](audits/GEMAPI-QGIS-SQLITE-03.md)
-
-Le lot réel `cabbalr/` et ses outils sont propres à ce dépôt. Son projet et ses exports ciblent le schéma historique `milieux`. La recette courante porte sur le projet fictif `demo/`. [Inventaire et qualification GEMAPI-QGIS-SYNC-01](audits/GEMAPI-QGIS-SYNC-01.md)
+[Documentation du modèle et diagrammes](model/README.md) · [Dictionnaire](model/dictionnaire.md) · [Recette et contrat d’écriture SQLite-02](audits/GEMAPI-QGIS-SQLITE-02.md)
 
 Les licences et attributions du socle, du plugin et des données territoriales accompagnent leurs sources. [Licence du socle](LICENSE) · [Notices](NOTICE) · [Licence du plugin](plugin/gemapi_app/LICENSE) · [Sources géographiques](demo/data/SOURCES.md)
+
+Les sources professionnelles et configurations institutionnelles se préparent dans un espace privé distinct. Le clone et la démonstration utilisent uniquement les ressources publiques livrées. Avant commit ou distribution, exécuter `python3 scripts/check_public_content.py` et `python3 tests/test_public_content.py`.

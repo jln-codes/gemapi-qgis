@@ -126,13 +126,13 @@
     "ah_ouvrage": [
       [
         "e4e7bf25-3eff-067c-9a5e-7ec155a68be5",
-        "Remblai1 ZEC Nave",
-        "ZEC de la Nave"
+        "Remblai1 ZEC Noria",
+        "ZEC de la Noria"
       ],
       [
         "c8a71c91-5734-4192-a178-e32e9bf105f7",
-        "Remblai2 ZEC Nave",
-        "ZEC de la Nave"
+        "Remblai2 ZEC Noria",
+        "ZEC de la Noria"
       ],
       [
         "105e1779-6ed4-0c38-d125-0a9902a5cc83",
@@ -146,13 +146,13 @@
       ],
       [
         "6a5a63b7-6ab2-f129-2392-ee03afaa85a6",
-        "Remblai1 ZEC Clarence",
-        "ZEC de la Clarence"
+        "Remblai1 ZEC Clairière",
+        "ZEC de la Clairière"
       ],
       [
         "2bc2d3fc-6609-22ba-0ceb-a5388adb25e7",
-        "Remblai2 ZEC Clarence",
-        "ZEC de la Clarence"
+        "Remblai2 ZEC Clairière",
+        "ZEC de la Clairière"
       ],
       [
         "32661c9c-968e-254c-d1f7-dd671f9fb918",
@@ -161,8 +161,8 @@
       ],
       [
         "a454b12a-6a40-2188-0249-b83433cc4690",
-        "Remblai ZEC Lawe",
-        "ZEC de la Lawe"
+        "Remblai ZEC Lisière",
+        "ZEC de la Lisière"
       ],
       [
         "b7894244-5465-f108-0f01-f9a58bc99f84",
@@ -193,8 +193,8 @@
     "ah_stockage": [
       [
         "2d788dee-8281-55e2-89be-241272db69de",
-        "Bassin ZEC Nave",
-        "ZEC de la Nave"
+        "Bassin ZEC Noria",
+        "ZEC de la Noria"
       ],
       [
         "19880be4-f81e-58a8-be6a-4b09b031fd31",
@@ -203,8 +203,8 @@
       ],
       [
         "66213ce6-bcbb-5e23-b5a2-5fe58a8ebf5f",
-        "Bassin ZEC Clarence",
-        "ZEC de la Clarence"
+        "Bassin ZEC Clairière",
+        "ZEC de la Clairière"
       ],
       [
         "2284b9d1-9bfe-5a0f-96d0-e715f1db7aef",
@@ -213,8 +213,8 @@
       ],
       [
         "840056c0-00f2-51fc-a2b4-920172690498",
-        "Bassin ZEC Lawe",
-        "ZEC de la Lawe"
+        "Bassin ZEC Lisière",
+        "ZEC de la Lisière"
       ],
       [
         "ad1033ad-0cb4-5221-8fb1-48cc75bda601",
@@ -291,7 +291,7 @@
       [
         "5dc5dccc-73af-59d8-9b30-52b0a81186b3",
         "Prairie humide · Zone naturelle du secteur 12",
-        "Prairies humides de la Nave"
+        "Prairies humides de la Noria"
       ],
       [
         "cc982ca1-04b4-525e-afbc-9814390e54bd",

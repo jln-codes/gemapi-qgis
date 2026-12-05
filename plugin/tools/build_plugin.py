@@ -117,6 +117,11 @@ def write_archive(version: str, output: Path | None = None) -> Path:
 
 def validate_archive(output: Path) -> None:
     """Check the ZIP that will actually be installed, not just the source tree."""
+    import runpy
+    checker = runpy.run_path(str(PROJECT_DIR.parent / "scripts/check_public_content.py"))
+    checker["inspect"](str(output), output.read_bytes())
+    if checker["errors"]:
+        raise ValueError("\n".join(checker["errors"]))
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise SystemExit("Le ZIP du plugin est corrompu")
@@ -165,6 +170,11 @@ def build_distribution(destination: Path, version: str) -> tuple[Path, Path]:
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
                 archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+        import runpy
+        checker = runpy.run_path(str(PROJECT_DIR.parent / "scripts/check_public_content.py"))
+        checker["inspect"](str(bundle), bundle.read_bytes())
+        if checker["errors"]:
+            raise ValueError("\n".join(checker["errors"]))
         with ZipFile(bundle) as archive:
             if archive.testzip() or any(archive.read("Montagny/" + name) != path.read_bytes()
                                         for name, path in files.items()):

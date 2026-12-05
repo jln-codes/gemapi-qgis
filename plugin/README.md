@@ -49,13 +49,13 @@ print(QgsApplication.instance().maxConcurrentConnectionsPerPool())
 
 Le contrôle doit afficher `16`. Redémarrer QGIS dans ce profil pour que les nouveaux pools utilisent cette valeur, puis ouvrir le QGZ extrait. Ce paramètre concerne les fournisseurs du profil. Pour restaurer le défaut sur ce profil dédié, exécuter `QgsSettings().remove("core/connection-pool-maximum-concurrent-connections")` puis redémarrer.
 
-Avec ce réglage, les 36 formulaires successifs ont pu être ouverts et fermés. Lors d’un essai, QGIS a ensuite quitté sur erreur. La relecture a confirmé l’intégrité de la base et la conservation des modifications enregistrées. Terminer l’édition et enregistrer les changements voulus avant de quitter. [Résultats et limites de la recette](../audits/GEMAPI-QGIS-DIST-01.md)
+Avec ce réglage, les 36 formulaires successifs ont pu être ouverts et fermés. Lors d’un essai, QGIS a ensuite quitté sur erreur. La relecture a confirmé l’intégrité de la base et la conservation des modifications enregistrées. Terminer l’édition et enregistrer les changements voulus avant de quitter. Résultats et limites de la recette (rapport historique externalisé)
 
 ### Sauvegarde, déplacement et édition
 
 Terminer ou abandonner les éditions en cours, fermer le projet et les applications utilisant la base, puis copier **tout le dossier Montagny**, avec sa base, son projet et ses photos. Ouvrir le QGZ à son nouvel emplacement et contrôler une fiche avec photo. Conserver les nouvelles photos sous `photos/` pour que leurs chemins restent relatifs. Pour restaurer une sauvegarde, l’extraire dans un dossier distinct. Le réglage d’auteur et le chemin privé de la clé IA appartiennent au profil QGIS du poste.
 
-Les vues cartographiques typées restent en lecture seule. Utiliser les fiches et tables métier pour écrire. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe. Les vérifications de persistance et les limites observées sont consignées dans le [rapport DIST-01](../audits/GEMAPI-QGIS-DIST-01.md).
+Les vues cartographiques typées restent en lecture seule. Utiliser les fiches et tables métier pour écrire. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe. Les vérifications de persistance et les limites observées sont consignées dans le rapport DIST-01 (rapport historique externalisé).
 
 Pour produire une seconde copie du projet dans le dossier contenant sa base et ses photos, utiliser une destination neuve.
 

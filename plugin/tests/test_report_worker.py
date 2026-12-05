@@ -23,7 +23,7 @@ def main():
         "id": "00000000-0000-4000-8000-000000000001", "intitule": "Essai d’export",
         "date_debut": "2027-01-01", "date_fin": "2027-01-15",
         "type": "Test", "statut": "Planifié",
-        "technician": "Technicien", "provider": "Prestataire", "communes": "Béthune",
+        "technician": "Technicien", "provider": "Prestataire", "communes": "Montagné",
         "objects": "Stockage AH : Bois A",
         "own_length": None, "own_area": None,
         "has_geometry": True, "reference_measures": None, "quantite": "7",
@@ -77,7 +77,7 @@ def main():
             visible = subprocess.check_output(["pdftotext", "-layout", str(output), "-"]).decode()
             visible = visible.replace("ﬁ", "fi")
             for value in ("Registre cartographique des prestations",
-                          "Béthune", "© IGN - Géoplateforme (Plan Épuré)",
+                          "Montagné", "© IGN - Géoplateforme (Plan Épuré)",
                           "Planifié", "7 arbres"):
                 assert value in visible, value
             assert "Essai d’export" in visible
