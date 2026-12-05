@@ -15,14 +15,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Vérifier la lignée et le lot historique
+      - name: Vérifier la lignée et le contenu public
         env:
           TARGET: ${{ github.base_ref || github.ref_name }}
           SOURCE: ${{ github.head_ref }}
           REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -eu
-          git diff --exit-code archive/legacy-postgresql "$REVISION" -- cabbalr CABBALR_ACCES.md 'gemapi_assistant_text_cabbalr.*'
+          python3 scripts/check_public_content.py
+          python3 tests/test_public_content.py
           git rev-list archive/sirs-final --not archive/legacy-postgresql > "$RUNNER_TEMP/sirs"
           git rev-list "$REVISION" > "$RUNNER_TEMP/edition"
           if grep -Fxf "$RUNNER_TEMP/sirs" "$RUNNER_TEMP/edition"; then exit 1; fi

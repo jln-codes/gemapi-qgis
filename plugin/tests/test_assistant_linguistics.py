@@ -2,8 +2,8 @@
 
 Ordinary tests never call an API or a database. Optional real extraction only:
     /usr/bin/python3 plugin/tests/test_assistant_linguistics.py --live --limit 12
-The live mode sends the bench's explicit test catalogue, never reads CABBALR and
-never opens a form or writes a prestation. UUIDs below are fictitious test IDs.
+The live mode sends only the bench's fictitious test catalogue.
+UUIDs below are fictitious test IDs.
 """
 
 import argparse
@@ -24,24 +24,24 @@ CATALOG = {
     'type_prestation': [(uid(101), 'Débroussaillage', 'Entretien mécanique'),
                         (uid(102), 'Fauche', 'Entretien mécanique'),
                         (uid(103), 'Élagage', 'Entretien manuel')],
-    'prestataire': [(uid(201), 'Noeux Environnement', ''), (uid(202), 'Veolia', '')],
-    'technicien': [(uid(301), 'Benoît Quentin', ''), (uid(302), 'Pierre Martin', '')],
+    'prestataire': [(uid(201), 'Coeur Démo', ''), (uid(202), 'Veolia', '')],
+    'technicien': [(uid(301), 'Benoît Démo', ''), (uid(302), 'Pierre Martin', '')],
     'statut': [(uid(401), 'Terminé', ''), (uid(402), 'En cours', ''), (uid(403), 'Planifié', '')],
-    'patrimoine': [(uid(501), 'Talus ZEC Ourton', 'AH de test'),
+    'patrimoine': [(uid(501), 'Talus ZEC Clairval', 'AH de test'),
                    (uid(502), 'Stockage Démo', 'AH de test'), (uid(503), 'Zone Démo', 'Site de test')],
 }
 CATALOG['patrimoines'] = {'ah_ouvrage': [CATALOG['patrimoine'][0]],
                            'ah_stockage': [CATALOG['patrimoine'][1]],
                            'sites_zones': [CATALOG['patrimoine'][2]]}
 
-BASE = {'famille': 'ah_ouvrage', 'patrimoine': 'Talus ZEC Ourton', 'type_prestation': 'Débroussaillage',
-        'prestataire': 'Noeux Environnement', 'technicien': 'Benoît Quentin', 'statut': 'Terminé',
+BASE = {'famille': 'ah_ouvrage', 'patrimoine': 'Talus ZEC Clairval', 'type_prestation': 'Débroussaillage',
+        'prestataire': 'Coeur Démo', 'technicien': 'Benoît Démo', 'statut': 'Terminé',
         'date_debut': '2026-11-11'}
 CONTEXT = {key: value for key, value in BASE.items() if key != 'type_prestation'}
 REPORTED_EXCHANGE = (
-    "Je veux créer une intervention de débroussaillage sur l'ouvrage hydraulique Talus ZEC Ourton. "
-    "C'était le 11 novembre 2026, l'entreprise Noeux Environnement est intervenue et le suivi "
-    "était assuré par Benoît Quentin. Le chantier est terminé.")
+    "Je veux créer une intervention de débroussaillage sur l'ouvrage hydraulique Talus ZEC Clairval. "
+    "C'était le 11 novembre 2026, l'entreprise Coeur Démo est intervenue et le suivi "
+    "était assuré par Benoît Démo. Le chantier est terminé.")
 
 
 def case(name, text, fields, *, prior=None, local_type=None, expected_type='Débroussaillage',
@@ -54,21 +54,21 @@ def case(name, text, fields, *, prior=None, local_type=None, expected_type='Déb
 HOMONYMS = copy.deepcopy(CATALOG)
 HOMONYMS['type_prestation'].append((uid(104), 'Débroussaillage', 'Autre catégorie'))
 OBJECT_HOMONYMS = copy.deepcopy(CATALOG)
-OBJECT_HOMONYMS['patrimoine'].append((uid(504), 'Talus ZEC Ourton', 'Autre AH de test'))
+OBJECT_HOMONYMS['patrimoine'].append((uid(504), 'Talus ZEC Clairval', 'Autre AH de test'))
 CASES = [
-    case('cabbalr_reported', REPORTED_EXCHANGE, BASE, local_type='intervention de débroussaillage'),
-    case('prestation', 'Créer une prestation de débroussaillage sur Talus ZEC Ourton.',
-         {'type_prestation': 'Débroussaillage', 'patrimoine': 'Talus ZEC Ourton'}, prior=CONTEXT,
+    case('fictitious_reported', REPORTED_EXCHANGE, BASE, local_type='intervention de débroussaillage'),
+    case('prestation', 'Créer une prestation de débroussaillage sur Talus ZEC Clairval.',
+         {'type_prestation': 'Débroussaillage', 'patrimoine': 'Talus ZEC Clairval'}, prior=CONTEXT,
          local_type='prestation de débroussaillage'),
-    case('fragmented', 'Une intervention sur Talus ZEC Ourton. Débroussaillage.',
-         {'type_prestation': 'Débroussaillage', 'patrimoine': 'Talus ZEC Ourton'}, prior=CONTEXT),
+    case('fragmented', 'Une intervention sur Talus ZEC Clairval. Débroussaillage.',
+         {'type_prestation': 'Débroussaillage', 'patrimoine': 'Talus ZEC Clairval'}, prior=CONTEXT),
     case('travaux_pronoun', 'Veolia a réalisé des travaux de débroussaillage sur cet ouvrage.',
          {'type_prestation': 'Débroussaillage', 'prestataire': 'Veolia'}, prior=CONTEXT,
          local_type='travaux de débroussaillage'),
     case('chantier', 'Le chantier de débroussaillage est terminé.',
          {'type_prestation': 'Débroussaillage', 'statut': 'Terminé'}, prior=CONTEXT,
          local_type='chantier de débroussaillage'),
-    case('fauche', 'Des travaux de fauche sur Talus ZEC Ourton.',
+    case('fauche', 'Des travaux de fauche sur Talus ZEC Clairval.',
          {'type_prestation': 'Fauche'}, prior=CONTEXT, local_type='travaux de fauche', expected_type='Fauche'),
     case('elagage', "Une prestation d'élagage sur cet ouvrage.",
          {'type_prestation': 'Élagage'}, prior=CONTEXT, local_type="prestation d'élagage", expected_type='Élagage'),
@@ -78,15 +78,15 @@ CASES = [
          {**BASE, 'date_debut': '2026-09-11'}),
     case('ah_ouvrage', REPORTED_EXCHANGE.replace('ouvrage hydraulique', 'AH ouvrage'), BASE),
     case('a_h_ouvrage', REPORTED_EXCHANGE.replace('ouvrage hydraulique', 'A H ouvrage'), BASE),
-    case('provider_first', "Noeux Environnement est intervenue le 11 novembre 2026. Benoît Quentin assurait "
-         "le suivi. Débroussaillage terminé sur l'ouvrage hydraulique Talus ZEC Ourton.", BASE),
-    case('date_first', "Le 11 novembre 2026, sur l'ouvrage hydraulique Talus ZEC Ourton : suivi Benoît Quentin, "
-         "entreprise Noeux Environnement. Travaux de débroussaillage terminés.", BASE,
+    case('provider_first', "Coeur Démo est intervenue le 11 novembre 2026. Benoît Démo assurait "
+         "le suivi. Débroussaillage terminé sur l'ouvrage hydraulique Talus ZEC Clairval.", BASE),
+    case('date_first', "Le 11 novembre 2026, sur l'ouvrage hydraulique Talus ZEC Clairval : suivi Benoît Démo, "
+         "entreprise Coeur Démo. Travaux de débroussaillage terminés.", BASE,
          local_type='travaux de débroussaillage terminés'),
-    case('telegraphic', "Talus ZEC Ourton, ouvrage hydraulique. Débroussaillage. Noeux Environnement. "
-         "Benoît Quentin. Terminé. Début 11/11/2026.", BASE),
+    case('telegraphic', "Talus ZEC Clairval, ouvrage hydraulique. Débroussaillage. Coeur Démo. "
+         "Benoît Démo. Terminé. Début 11/11/2026.", BASE),
     case('no_accents', REPORTED_EXCHANGE.replace('débroussaillage', 'debroussaillage').replace('Benoît', 'Benoit'), BASE),
-    case('ligature', REPORTED_EXCHANGE.replace('Noeux', 'Nœux'), BASE),
+    case('ligature', REPORTED_EXCHANGE.replace('Coeur', 'Cœur'), BASE),
     case('uppercase', REPORTED_EXCHANGE.upper(), BASE, local_type='INTERVENTION DE DÉBROUSSAILLAGE'),
     case('punctuation', 'Une intervention : débroussaillage !', {'type_prestation': 'Débroussaillage'},
          prior=CONTEXT, local_type='une intervention : débroussaillage !'),
@@ -108,8 +108,8 @@ CASES = [
     case('type_homonyms', 'Créer une prestation de débroussaillage sur cet ouvrage.',
          {'type_prestation': 'Débroussaillage', 'categorie': None}, prior=CONTEXT,
          expected_type=None, pending='type_prestation', catalog=HOMONYMS),
-    case('object_homonyms', "Débroussaillage sur l'ouvrage hydraulique Talus ZEC Ourton.",
-         {'type_prestation': 'Débroussaillage', 'famille': 'ah_ouvrage', 'patrimoine': 'Talus ZEC Ourton'},
+    case('object_homonyms', "Débroussaillage sur l'ouvrage hydraulique Talus ZEC Clairval.",
+         {'type_prestation': 'Débroussaillage', 'famille': 'ah_ouvrage', 'patrimoine': 'Talus ZEC Clairval'},
          prior=CONTEXT, pending='patrimoine', catalog=OBJECT_HOMONYMS),
     case('technician_correction', 'Non, le suivi était assuré par Pierre Martin.',
          {'technicien': 'Pierre Martin'}, prior=BASE),
@@ -131,8 +131,8 @@ DESCRIPTION_CASES = [
          "L'accès était impraticable pour l'engin. Les déchets ont été évacués.",
          {**BASE, 'description': "Près de la buse, en rive droite au pied du mur. Les ronces bloquaient "
           "l'accès, impraticable pour l'engin. Les déchets ont été évacués."}),
-    case('description_desordonnee', "Au pied du mur, des déchets évacués. Noeux Environnement est intervenue. "
-         "Benoît Quentin assurait le suivi. Sur l'ouvrage hydraulique Talus ZEC Ourton, "
+    case('description_desordonnee', "Au pied du mur, des déchets évacués. Coeur Démo est intervenue. "
+         "Benoît Démo assurait le suivi. Sur l'ouvrage hydraulique Talus ZEC Clairval, "
          "le 11 novembre 2026, chantier de débroussaillage terminé. Accès difficile à la buse.",
          {**BASE, 'description': "Déchets évacués au pied du mur. Accès difficile à la buse."}),
     case('description_repetitions', REPORTED_EXCHANGE +
@@ -150,7 +150,7 @@ def description_errors(item, extracted):
     if item['name'] == 'description_champs_seuls':
         return [] if not description.strip() else ['description_non_vide']
     text = normalized(description)
-    forbidden = ('talus', 'ourton', 'noeux', 'benoit', 'quentin', '2026', 'novembre',
+    forbidden = ('talus', 'clairval', 'coeur', 'benoit', 'demo', '2026', 'novembre',
                  'debroussaillage', 'termine', 'manuellement', 'securise')
     errors = ['description_redondante_ou_inventee'] if any(word in text for word in forbidden) else []
     required = {'description_riche': ('buse', 'rive droite', 'mur', 'ronces', 'engin', 'dechets', 'evacu'),
@@ -166,14 +166,14 @@ def description_errors(item, extracted):
 
 
 # Exact test catalogues, no database access and no local phonetic engine.
-NAMES_TEXT = REPORTED_EXCHANGE.replace('Benoît Quentin', 'Benoît Cantin').replace(
-    'Talus ZEC Ourton', 'Talus ZEC Hurton')
-NAMES_FIELDS = {**BASE, 'patrimoine': 'Talus ZEC Ourton — AH de test'}
+NAMES_TEXT = REPORTED_EXCHANGE.replace('Benoît Démo', 'Benoît Démot').replace(
+    'Talus ZEC Clairval', 'Talus ZEC Clerval')
+NAMES_FIELDS = {**BASE, 'patrimoine': 'Talus ZEC Clairval — AH de test'}
 NAMES_MATCHES = {
-    'technicien': {'source': 'Benoît Cantin', 'nature': 'phonetique_complete', 'candidats': ['Benoît Quentin']},
-    'prestataire': {'source': 'Noeux Environnement', 'nature': 'exacte', 'candidats': ['Noeux Environnement']},
-    'patrimoine': {'source': 'Talus ZEC Hurton', 'nature': 'phonetique_complete',
-                   'candidats': ['Talus ZEC Ourton — AH de test']}}
+    'technicien': {'source': 'Benoît Démot', 'nature': 'phonetique_complete', 'candidats': ['Benoît Démo']},
+    'prestataire': {'source': 'Coeur Démo', 'nature': 'exacte', 'candidats': ['Coeur Démo']},
+    'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'phonetique_complete',
+                   'candidats': ['Talus ZEC Clairval — AH de test']}}
 
 
 def name_case(name, text, fields=None, matches=None, catalog=None, pending=()):
@@ -189,47 +189,47 @@ def name_case(name, text, fields=None, matches=None, catalog=None, pending=()):
 
 NAME_CASES = [name_case('voix_noms_complets_uniques', NAMES_TEXT)]
 exact_catalog = copy.deepcopy(CATALOG)
-exact_catalog['technicien'].append((uid(304), 'Benoît Cantin', ''))
+exact_catalog['technicien'].append((uid(304), 'Benoît Démot', ''))
 NAME_CASES.append(name_case('priorite_exacte', NAMES_TEXT,
-    {'technicien': 'Benoît Cantin'},
-    {'technicien': {'source': 'Benoît Cantin', 'nature': 'exacte', 'candidats': ['Benoît Cantin']}}, exact_catalog))
-NAME_CASES.append(name_case('priorite_normalisee', NAMES_TEXT.replace('Benoît Cantin', 'BENOIT QUENTIN'),
-    matches={'technicien': {'source': 'BENOIT QUENTIN', 'nature': 'exacte', 'candidats': ['Benoît Quentin']}}))
+    {'technicien': 'Benoît Démot'},
+    {'technicien': {'source': 'Benoît Démot', 'nature': 'exacte', 'candidats': ['Benoît Démot']}}, exact_catalog))
+NAME_CASES.append(name_case('priorite_normalisee', NAMES_TEXT.replace('Benoît Démot', 'BENOIT DEMO'),
+    matches={'technicien': {'source': 'BENOIT DEMO', 'nature': 'exacte', 'candidats': ['Benoît Démo']}}))
 ambiguous_catalog = copy.deepcopy(CATALOG)
-ambiguous_catalog['technicien'].append((uid(305), 'Benoît Quantin', ''))
-NAME_CASES.append(name_case('homophones_techniciens', NAMES_TEXT, {'technicien': 'Benoît Cantin'},
-    {'technicien': {'source': 'Benoît Cantin', 'nature': 'ambigue',
-                    'candidats': ['Benoît Quentin', 'Benoît Quantin']}}, ambiguous_catalog, ('technicien',)))
-NAME_CASES.append(name_case('prenom_seul', NAMES_TEXT.replace('Benoît Cantin', 'Benoît'), {'technicien': 'Benoît'},
-    {'technicien': {'source': 'Benoît', 'nature': 'approximative', 'candidats': ['Benoît Quentin']}}, pending=('technicien',)))
+ambiguous_catalog['technicien'].append((uid(305), 'Benoît Démaud', ''))
+NAME_CASES.append(name_case('homophones_techniciens', NAMES_TEXT, {'technicien': 'Benoît Démot'},
+    {'technicien': {'source': 'Benoît Démot', 'nature': 'ambigue',
+                    'candidats': ['Benoît Démo', 'Benoît Démaud']}}, ambiguous_catalog, ('technicien',)))
+NAME_CASES.append(name_case('prenom_seul', NAMES_TEXT.replace('Benoît Démot', 'Benoît'), {'technicien': 'Benoît'},
+    {'technicien': {'source': 'Benoît', 'nature': 'approximative', 'candidats': ['Benoît Démo']}}, pending=('technicien',)))
 stock_catalog = copy.deepcopy(CATALOG)
-stock_catalog['patrimoine'] = [(uid(506), 'Bassin Ourton', 'AH de test')]
+stock_catalog['patrimoine'] = [(uid(506), 'Bassin Clairval', 'AH de test')]
 stock_catalog['patrimoines']['ah_stockage'] = stock_catalog['patrimoine']
-NAME_CASES.append(name_case('stockage_ah_parent', NAMES_TEXT.replace('ouvrage hydraulique Talus ZEC Hurton',
-    'stockage hydraulique Bassin Hurton'), {'famille': 'ah_stockage', 'patrimoine': 'Bassin Ourton — AH de test'},
-    {'patrimoine': {'source': 'Bassin Hurton', 'nature': 'phonetique_complete',
-                    'candidats': ['Bassin Ourton — AH de test']}}, stock_catalog))
+NAME_CASES.append(name_case('stockage_ah_parent', NAMES_TEXT.replace('ouvrage hydraulique Talus ZEC Clerval',
+    'stockage hydraulique Bassin Clerval'), {'famille': 'ah_stockage', 'patrimoine': 'Bassin Clairval — AH de test'},
+    {'patrimoine': {'source': 'Bassin Clerval', 'nature': 'phonetique_complete',
+                    'candidats': ['Bassin Clairval — AH de test']}}, stock_catalog))
 zone_catalog = copy.deepcopy(CATALOG)
-zone_catalog['patrimoine'] = [(uid(507), 'Prairie Ourton', 'Site Nord'), (uid(508), 'Prairie Ourton', 'Site Sud')]
+zone_catalog['patrimoine'] = [(uid(507), 'Prairie Clairval', 'Site Nord'), (uid(508), 'Prairie Clairval', 'Site Sud')]
 zone_catalog['patrimoines']['sites_zones'] = zone_catalog['patrimoine']
-NAME_CASES.append(name_case('zone_site_parent', NAMES_TEXT.replace('ouvrage hydraulique Talus ZEC Hurton',
-    'zone terrestre Prairie Hurton du site Site Nord'), {'famille': 'sites_zones', 'patrimoine': 'Prairie Ourton — Site Nord'},
-    {'patrimoine': {'source': 'Prairie Hurton', 'nature': 'phonetique_complete',
-                    'candidats': ['Prairie Ourton — Site Nord']}}, zone_catalog))
+NAME_CASES.append(name_case('zone_site_parent', NAMES_TEXT.replace('ouvrage hydraulique Talus ZEC Clerval',
+    'zone terrestre Prairie Clerval du site Site Nord'), {'famille': 'sites_zones', 'patrimoine': 'Prairie Clairval — Site Nord'},
+    {'patrimoine': {'source': 'Prairie Clerval', 'nature': 'phonetique_complete',
+                    'candidats': ['Prairie Clairval — Site Nord']}}, zone_catalog))
 parent_catalog = copy.deepcopy(CATALOG)
-parent_catalog['patrimoine'] = [CATALOG['patrimoine'][0], (uid(509), 'Talus ZEC Ourton', 'AH du Sud')]
+parent_catalog['patrimoine'] = [CATALOG['patrimoine'][0], (uid(509), 'Talus ZEC Clairval', 'AH du Sud')]
 parent_catalog['patrimoines']['ah_ouvrage'] = parent_catalog['patrimoine']
-NAME_CASES.append(name_case('patrimoine_parent_non_precise', NAMES_TEXT, {'patrimoine': 'Talus ZEC Hurton'},
-    {'patrimoine': {'source': 'Talus ZEC Hurton', 'nature': 'ambigue',
-                    'candidats': ['Talus ZEC Ourton — AH de test', 'Talus ZEC Ourton — AH du Sud']}},
+NAME_CASES.append(name_case('patrimoine_parent_non_precise', NAMES_TEXT, {'patrimoine': 'Talus ZEC Clerval'},
+    {'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'ambigue',
+                    'candidats': ['Talus ZEC Clairval — AH de test', 'Talus ZEC Clairval — AH du Sud']}},
     parent_catalog, ('patrimoine',)))
 
 company_catalog = copy.deepcopy(CATALOG)
 company_catalog['prestataire'].append((uid(210), "Eaux d'Artois", ''))
-NAME_CASES.append(name_case('raison_sociale_phonetique_complete', NAMES_TEXT.replace('Noeux Environnement', "Ô d'Artois"),
+NAME_CASES.append(name_case('raison_sociale_phonetique_complete', NAMES_TEXT.replace('Coeur Démo', "Ô d'Artois"),
     {'prestataire': "Eaux d'Artois"},
     {'prestataire': {'source': "Ô d'Artois", 'nature': 'phonetique_complete', 'candidats': ["Eaux d'Artois"]}}, company_catalog))
-NAME_CASES.append(name_case('raison_sociale_approximative', NAMES_TEXT.replace('Noeux Environnement', 'Véollia'),
+NAME_CASES.append(name_case('raison_sociale_approximative', NAMES_TEXT.replace('Coeur Démo', 'Véollia'),
     {'prestataire': 'Veolia'}, {'prestataire': {'source': 'Véollia', 'nature': 'approximative', 'candidats': ['Veolia']}},
     pending=('prestataire',)))
 
@@ -385,10 +385,10 @@ class ProperNameTests(unittest.TestCase):
 
     def test_compact_spelling_collisions_never_select_first_candidate(self):
         catalog = copy.deepcopy(CATALOG)
-        catalog['technicien'].append((uid(310), 'BenoîtQuentin', ''))
-        text = NAMES_TEXT.replace('Benoît Cantin', 'Benoît Quen tin')
+        catalog['technicien'].append((uid(310), 'BenoîtDémo', ''))
+        text = NAMES_TEXT.replace('Benoît Démot', 'Benoît Dé mo')
         fields = {**NAMES_FIELDS, 'correspondances':copy.deepcopy(NAMES_MATCHES)}
-        fields['correspondances']['technicien']['source'] = 'Benoît Quen tin'
+        fields['correspondances']['technicien']['source'] = 'Benoît Dé mo'
         result = self.resolve_name(text, fields, catalog)
         self.assertNotIn('technicien', result['verified'])
         self.assertEqual({r[0] for r in result['pending']['technicien']}, {uid(301),uid(310)})
@@ -397,7 +397,7 @@ class ProperNameTests(unittest.TestCase):
         # Fictional unit fixture: no nominative exception in production Python.
         catalog = copy.deepcopy(CATALOG)
         catalog['prestataire'].append((uid(211), 'Jardins et Rivières', ''))
-        text = NAMES_TEXT.replace('Noeux Environnement', 'Jardin et rivière')
+        text = NAMES_TEXT.replace('Coeur Démo', 'Jardin et rivière')
         fields = {**NAMES_FIELDS, 'prestataire':'Jardins et Rivières',
                   'correspondances':copy.deepcopy(NAMES_MATCHES)}
         fields['correspondances']['prestataire'] = {'source':'Jardin et rivière',

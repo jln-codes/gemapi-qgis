@@ -22,7 +22,7 @@ def main():
         "id": "00000000-0000-4000-8000-000000000001",
         "intitule": "Essai", "date_debut": "2027-01-01", "date_fin": "2027-01-15",
         "type": "Étude", "statut": "Planifié", "technician": "Technicien",
-        "provider": "Prestataire", "communes": "Béthune", "objects": "—",
+        "provider": "Prestataire", "communes": "Montagné", "objects": "—",
         "own_length": None, "own_area": None, "has_geometry": True,
         "reference_measures": None, "quantite": None, "unite": None,
         "photo_1": "", "photo_2": "", "own_wkt": "POINT(700000 6600000)",
@@ -42,7 +42,7 @@ def main():
                 assert path.stat().st_size > 1000
                 if shutil.which("pdftotext"):
                     extracted = subprocess.check_output(["pdftotext", str(path), "-"])
-                    assert ("Béthune".encode() in extracted) == (mode != "rasterized")
+                    assert ("Montagné".encode() in extracted) == (mode != "rasterized")
             missing = root / "missing.pdf"
             try:
                 export_report([record], {"groups": ()}, "Essai", [], str(missing),

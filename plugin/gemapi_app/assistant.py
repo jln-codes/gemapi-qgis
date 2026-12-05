@@ -109,8 +109,8 @@ source, énumère d'abord TOUS les candidats plausibles, puis détermine nature.
 Plusieurs candidats plausibles imposent ambigue, jamais phonetique_complete.
 Compare tous les noms du référentiel avant de conclure à l'unicité. Deux graphies
 différentes peuvent être homophones : garde tous ces candidats dans ambigue.
-Par exemple, si « Benoît Quentin » ET « Benoît Quantin » figurent dans les données,
-« Benoît Cantin » ne permet pas de choisir entre eux ; ne privilégie pas la graphie
+Exemple fictif : si « Benoît Démo » ET « Benoît Démaud » figurent dans les données,
+« Benoît Démot » ne permet pas de choisir entre eux ; ne privilégie pas la graphie
 la plus proche. Cet exemple ne crée aucune valeur absente des données fournies.
 Les variantes graphiques d'une même prononciation complète ne sont pas, à elles
 seules, un rapprochement approximatif. Compare aussi la raison sociale entière.
@@ -122,9 +122,9 @@ Ne liste que les candidats plausibles sur le nom entier ; pour un technicien,
 un prénom différent ne devient pas plausible parce que son patronyme est courant.
 Une équivalence phonétique complète et unique peut être acceptée automatiquement
 par Python, après vérification ; une approximation ou ambiguïté exige un choix.
-Exemples, si ces valeurs existent et sont uniques : « Benoît Cantin » →
-« Benoît Quentin », phonetique_complete ; « Talus ZEC Hurton » →
-« Talus ZEC Ourton », phonetique_complete. Un prénom seul ne prouve jamais
+Exemples, si ces valeurs existent et sont uniques : « Benoît Démot » →
+« Benoît Démo », phonetique_complete ; « Talus ZEC Clerval » →
+« Talus ZEC Clairval », phonetique_complete. Un prénom seul ne prouve jamais
 une correspondance complète. N'invente aucun candidat.
 Dans les champs métier, donne le candidat canonique unique, ou conserve la
 formulation utilisateur en cas d'ambiguïté/absence. Une correction sans nouveau

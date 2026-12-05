@@ -19,7 +19,7 @@ class WatercourseLabels(unittest.TestCase):
         self.assertEqual(filter_option_queries()['cours_eau'], labels_query_sql())
         self.assertIn('admissible FROM _axes', labels_query_sql(qualifications=True))
         self.assertNotIn('generate_series(0,', build_report_query({}))
-        self.assertEqual(location_label('La Lawe', ['ZEC Gosnay1']), 'La Lawe (ZEC Gosnay1)')
+        self.assertEqual(location_label('La Lisière', ['ZEC Clairval1']), 'La Lisière (ZEC Clairval1)')
         self.assertEqual(QGIS_LABEL, '"nom"')
 
     def test_sources_only_contain_named_watercourses(self):

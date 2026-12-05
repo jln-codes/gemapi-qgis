@@ -88,8 +88,8 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(result["values"]["statut_id"], uid(5))
         self.assertEqual(result["associations"], [("ah_ouvrage", uid(6))])
 
-    def test_reported_cabbalr_exchange_with_fictitious_references(self):
-        # Reproduce the reported extraction defect, without copying CABBALR data.
+    def test_reported_exchange_with_fictitious_references(self):
+        # Reproduce the extraction defect with the fictitious test catalogue.
         for wording in ("prestation de", "intervention de", "chantier de", "travaux de"):
             with self.subTest(wording=wording):
                 message = PHRASE.replace("prestation de débroussaillage", wording + " débroussaillage")
@@ -210,8 +210,8 @@ class AssistantTests(unittest.TestCase):
 
     def name_catalog(self):
         catalog = copy.deepcopy(CATALOG)
-        catalog['technicien'] = [(uid(30), 'Benoît Quentin', '')]
-        catalog['patrimoine'] = [(uid(31), 'Talus ZEC Ourton', 'AH de test')]
+        catalog['technicien'] = [(uid(30), 'Benoît Démo', '')]
+        catalog['patrimoine'] = [(uid(31), 'Talus ZEC Clairval', 'AH de test')]
         catalog['patrimoines'] = {'ah_ouvrage': catalog['patrimoine'], 'ah_stockage': [], 'sites_zones': []}
         return catalog
 
@@ -222,8 +222,8 @@ class AssistantTests(unittest.TestCase):
         metadata.update(copy.deepcopy(matches))
         for key, match in metadata.items():
             if match is not None:
-                match.setdefault('source', {'technicien': 'Benoît Cantin', 'prestataire': 'Véollia',
-                                            'patrimoine': 'Talus ZEC Hurton'}[key])
+                match.setdefault('source', {'technicien': 'Benoît Démot', 'prestataire': 'Véollia',
+                                            'patrimoine': 'Talus ZEC Clerval'}[key])
         source = COMPLETE_PHRASE + ' ' + ' '.join(match['source'] for match in metadata.values() if match)
         if fields.get('patrimoine', '').endswith(' — AH de test'):
             source += ' dans AH de test'
@@ -237,8 +237,8 @@ class AssistantTests(unittest.TestCase):
         for family in ('ah_ouvrage', 'ah_stockage', 'sites_zones'):
             catalog['patrimoines'] = {key: [] for key in ('ah_ouvrage', 'ah_stockage', 'sites_zones')}
             catalog['patrimoines'][family] = catalog['patrimoine']
-            fields = {'famille': family, 'technicien': 'Benoît Quentin',
-                      'patrimoine': 'Talus ZEC Ourton — AH de test', 'prestataire': 'Veolia'}
+            fields = {'famille': family, 'technicien': 'Benoît Démo',
+                      'patrimoine': 'Talus ZEC Clairval — AH de test', 'prestataire': 'Veolia'}
             matches = {key: {'nature': 'phonetique_complete', 'candidats': [fields[key]]}
                        for key in ('technicien', 'prestataire', 'patrimoine')}
             draft = self.named_draft(catalog, fields, matches)
@@ -250,10 +250,10 @@ class AssistantTests(unittest.TestCase):
 
     def test_approximate_and_ambiguous_model_matches_require_grouped_choice(self):
         catalog = self.name_catalog()
-        catalog['technicien'].append((uid(32), 'Benoît Quantin', ''))
-        for nature, names in (('approximative', ['Benoît Quentin']),
-                              ('ambigue', ['Benoît Quantin', 'Benoît Quentin'])):
-            draft = self.named_draft(catalog, {'technicien': 'Benoît Quentin', 'date_fin': None},
+        catalog['technicien'].append((uid(32), 'Benoît Démaud', ''))
+        for nature, names in (('approximative', ['Benoît Démo']),
+                              ('ambigue', ['Benoît Démaud', 'Benoît Démo'])):
+            draft = self.named_draft(catalog, {'technicien': 'Benoît Démo', 'date_fin': None},
                                      {'technicien': {'nature': nature, 'candidats': names}})
             result = draft.resolve(catalog)
             self.assertIsNone(result['values'])
@@ -265,12 +265,12 @@ class AssistantTests(unittest.TestCase):
 
     def test_invented_candidates_and_missing_or_truncated_context_never_auto_validate(self):
         catalog = self.name_catalog()
-        for names in (['Benoît Inventé'], ['Benoît Quentin', 'Benoît Inventé']):
-            draft = self.named_draft(catalog, {'technicien': 'Benoît Quentin'},
+        for names in (['Benoît Inventé'], ['Benoît Démo', 'Benoît Inventé']):
+            draft = self.named_draft(catalog, {'technicien': 'Benoît Démo'},
                                      {'technicien': {'nature': 'phonetique_complete', 'candidats': names}})
             self.assertIsNone(draft.resolve(catalog)['values'])
-        fields = {'technicien': 'Benoît Quentin'}
-        match = {'technicien': {'nature': 'phonetique_complete', 'candidats': ['Benoît Quentin']}}
+        fields = {'technicien': 'Benoît Démo'}
+        match = {'technicien': {'nature': 'phonetique_complete', 'candidats': ['Benoît Démo']}}
         draft = self.named_draft(catalog, fields, match)
         current = copy.deepcopy(catalog)
         current['technicien'].append((uid(33), 'Autre technicien', ''))
@@ -279,19 +279,19 @@ class AssistantTests(unittest.TestCase):
         draft = self.named_draft(catalog, fields, match)
         self.assertIsNotNone(draft.resolve(catalog)['values'])  # All names are now supplied, never truncated.
         invalid = {key: None for key in ('technicien', 'prestataire', 'patrimoine')}
-        invalid['technicien'] = {'source': 'Benoît Cantin', 'nature': 'phonetique_complete', 'candidats': [uid(30)]}
+        invalid['technicien'] = {'source': 'Benoît Démot', 'nature': 'phonetique_complete', 'candidats': [uid(30)]}
         with self.assertRaises(ValueError):
             draft.apply(proposal(correspondances=invalid))
 
     def test_parent_context_and_family_prevent_homonym_auto_selection(self):
         catalog = self.name_catalog()
-        catalog['patrimoine'].append((uid(34), 'Talus ZEC Ourton', 'AH du Sud'))
+        catalog['patrimoine'].append((uid(34), 'Talus ZEC Clairval', 'AH du Sud'))
         # Both parents are present in the request; a bare place name is insufficient.
-        draft = self.named_draft(catalog, {'patrimoine': 'Talus ZEC Ourton'},
-                                 {'patrimoine': {'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Ourton']}})
+        draft = self.named_draft(catalog, {'patrimoine': 'Talus ZEC Clairval'},
+                                 {'patrimoine': {'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Clairval']}})
         self.assertIsNone(draft.resolve(catalog)['values'])
-        draft = self.named_draft(catalog, {'patrimoine': 'Talus ZEC Ourton — AH de test'},
-                                 {'patrimoine': {'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Ourton — AH de test']}})
+        draft = self.named_draft(catalog, {'patrimoine': 'Talus ZEC Clairval — AH de test'},
+                                 {'patrimoine': {'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Clairval — AH de test']}})
         self.assertEqual(draft.resolve(catalog)['associations'], [('ah_ouvrage', uid(31))])
         wrong_family = copy.deepcopy(catalog)
         wrong_family['patrimoine'] = []
@@ -299,9 +299,9 @@ class AssistantTests(unittest.TestCase):
 
     def test_exact_and_normalized_sources_override_conflicting_phonetic_proposals(self):
         catalog = self.name_catalog()
-        catalog['technicien'].append((uid(32), 'Benoît Cantin', ''))
-        for source, expected in (('Benoît Cantin', uid(32)), ('BENOIT QUENTIN', uid(30))):
-            suggested = 'Benoît Quentin' if expected == uid(32) else 'Benoît Cantin'
+        catalog['technicien'].append((uid(32), 'Benoît Démot', ''))
+        for source, expected in (('Benoît Démot', uid(32)), ('BENOIT DEMO', uid(30))):
+            suggested = 'Benoît Démo' if expected == uid(32) else 'Benoît Démot'
             draft = self.named_draft(catalog, {'technicien': suggested},
                     {'technicien': {'source': source, 'nature': 'phonetique_complete', 'candidats': [suggested]}})
             result = draft.resolve(catalog)
@@ -310,18 +310,18 @@ class AssistantTests(unittest.TestCase):
 
     def test_model_source_must_be_copied_and_partial_names_never_prove_complete_phonetics(self):
         catalog = self.name_catalog()
-        for source in ('Benoît', 'Quentin'):
-            draft = self.named_draft(catalog, {'technicien': 'Benoît Quentin'},
-                    {'technicien': {'source': source, 'nature': 'phonetique_complete', 'candidats': ['Benoît Quentin']}})
+        for source in ('Benoît', 'Démo'):
+            draft = self.named_draft(catalog, {'technicien': 'Benoît Démo'},
+                    {'technicien': {'source': source, 'nature': 'phonetique_complete', 'candidats': ['Benoît Démo']}})
             self.assertIsNone(draft.resolve(catalog)['values'])
-        draft = self.named_draft(catalog, {'patrimoine': 'Talus ZEC Ourton — AH de test'},
-                {'patrimoine': {'source': 'Hurton', 'nature': 'phonetique_complete',
-                               'candidats': ['Talus ZEC Ourton — AH de test']}})
+        draft = self.named_draft(catalog, {'patrimoine': 'Talus ZEC Clairval — AH de test'},
+                {'patrimoine': {'source': 'Clerval', 'nature': 'phonetique_complete',
+                               'candidats': ['Talus ZEC Clairval — AH de test']}})
         self.assertIsNone(draft.resolve(catalog)['values'])
         before = copy.deepcopy(vars(draft))
-        metadata = {'technicien': {'source': 'Benoît Inventé', 'nature': 'exacte', 'candidats': ['Benoît Quentin']},
+        metadata = {'technicien': {'source': 'Benoît Inventé', 'nature': 'exacte', 'candidats': ['Benoît Démo']},
                     'prestataire': None, 'patrimoine': None}
-        draft.apply(proposal(technicien='Benoît Quentin', correspondances=metadata), user_message='Autre demande.')
+        draft.apply(proposal(technicien='Benoît Démo', correspondances=metadata), user_message='Autre demande.')
         self.assertIn('technicien', draft.reference_diagnostics)
         self.assertNotIn('technicien', draft.resolve(catalog)['verified'])
         for field in ('date_debut', 'date_fin', 'patrimoine', 'description'):
@@ -331,26 +331,26 @@ class AssistantTests(unittest.TestCase):
         for family in ('ah_ouvrage', 'ah_stockage', 'sites_zones'):
             catalog = self.name_catalog()
             catalog['prestataire'].append((uid(70), 'Véollia', ''))
-            catalog['patrimoine'].append((uid(71), 'Talus ZEC Hurton', 'AH de test'))
+            catalog['patrimoine'].append((uid(71), 'Talus ZEC Clerval', 'AH de test'))
             catalog['patrimoines'] = {family: catalog['patrimoine']}
             draft = self.named_draft(catalog, {'famille': family, 'prestataire': 'Veolia',
-                    'patrimoine': 'Talus ZEC Ourton — AH de test'}, {
+                    'patrimoine': 'Talus ZEC Clairval — AH de test'}, {
                     'prestataire': {'source': 'Véollia', 'nature': 'phonetique_complete', 'candidats': ['Veolia']},
-                    'patrimoine': {'source': 'Talus ZEC Hurton', 'nature': 'phonetique_complete',
-                                  'candidats': ['Talus ZEC Ourton — AH de test']}})
+                    'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'phonetique_complete',
+                                  'candidats': ['Talus ZEC Clairval — AH de test']}})
             result = draft.resolve(catalog)
             self.assertEqual(result['values']['prestataire_id'], uid(70))
             self.assertEqual(result['associations'], [(family, uid(71))])
 
     def test_source_normalization_does_not_hide_accent_homonyms(self):
         catalog = self.name_catalog()
-        catalog['technicien'].append((uid(72), 'Benoit Quentin', ''))
+        catalog['technicien'].append((uid(72), 'Benoit Démo', ''))
         draft = Draft()
-        message = COMPLETE_PHRASE + ' Suivi : Benoit Quentin.'
+        message = COMPLETE_PHRASE + ' Suivi : Benoit Démo.'
         context = json.loads(request_payload(draft, message, catalog)['messages'][1]['content'])['referentiels']
-        metadata = {'technicien': {'source': 'Benoît Quentin', 'nature': 'phonetique_complete',
-                                  'candidats': ['Benoît Quentin']}, 'prestataire': None, 'patrimoine': None}
-        draft.apply(proposal(**{**FULL, 'patrimoine': 'Talus ZEC Ourton', 'technicien': 'Benoît Quentin',
+        metadata = {'technicien': {'source': 'Benoît Démo', 'nature': 'phonetique_complete',
+                                  'candidats': ['Benoît Démo']}, 'prestataire': None, 'patrimoine': None}
+        draft.apply(proposal(**{**FULL, 'patrimoine': 'Talus ZEC Clairval', 'technicien': 'Benoît Démo',
                                 'correspondances': metadata}), user_message=message, reference_context=context)
         result = draft.resolve(catalog)
         self.assertNotIn('technicien', result['verified'])
@@ -366,13 +366,13 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(set(catalog['patrimoines']), {'ah_ouvrage', 'ah_stockage', 'sites_zones'})
         self.assertEqual(len(queries), 7)
         self.assertTrue(all(query.startswith('SELECT ') for query in queries))
-        payload = request_payload(Draft(), 'Une intervention sur Hurton.', catalog)
+        payload = request_payload(Draft(), 'Une intervention sur Clerval.', catalog)
         context = json.loads(payload['messages'][1]['content'])['referentiels']
         self.assertEqual({row['famille'] for row in context['patrimoines']}, set(catalog['patrimoines']))
         self.assertNotIn(uid(1), json.dumps(payload))
 
     def test_grouped_review_is_atomic_and_rejects_unknown_or_expired_identifiers(self):
-        draft = self.full(technicien='Benoît Cantin', date_fin=None, description='Accès difficile.')
+        draft = self.full(technicien='Benoît Démot', date_fin=None, description='Accès difficile.')
         before = copy.deepcopy(vars(draft))
         for references, dates in (({'technicien': uid(999)}, {'date_fin': '12/11/2026'}),
                                   ({'technicien': uid(4)}, {'date_fin': ''}),

@@ -20,4 +20,4 @@ Parmi 85 champs photo renseignés, 75 renvoient à cinq JPEG fictifs et dix à d
 | 4e95deaf-0aaf-5227-8e78-fde150092e16 | photo_2 | photos/absente_09.jpg |
 | 569609f4-22fd-5136-8aa4-8df7e416ffd8 | photo_2 | photos/absente_10.jpg |
 
-Les lecteurs réseau et les photographies réelles sont exclus de la distribution. Le tag historique conserve les références originales.
+Les lecteurs réseau et les photographies réelles sont exclus de la distribution. Les références originales sont conservées exclusivement dans la sauvegarde historique privée.

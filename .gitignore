@@ -5,7 +5,6 @@ __pycache__/
 /plugin/dist/*
 /dist/*
 /audits/*
-!/audits/LIDAR-PLUGIN-01.md
 !/audits/LIDAR-PLUGIN-02.md
 !/audits/LIDAR-PLUGIN-03.md
 !/audits/LIDAR-PLUGIN-04.md
@@ -23,9 +22,15 @@ __pycache__/
 /MISTRAL_API_KEY.txt
 
 # Rapports pérennes de transition.
-!/audits/GEMAPI-TRANSITION-01.md
 !/audits/LIDAR-EXTRACT-01.md
 
 !/dist/gemapi-legacy-0.8.5.zip
 !/dist/demonstration-legacy-spatialite.zip
 !/audits/GEMAPI-QGIS-GIT-CLEAN-01-LEGACY.md
+
+# Données et configurations institutionnelles privées.
+/cabbalr/
+/cabbalr-data/
+/CABBALR*
+/gemapi_assistant_text_cabbalr.*
+/**/logo_cabbalr.*

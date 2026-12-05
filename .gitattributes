@@ -1,7 +1,5 @@
 demo/sql/*.sql text eol=lf
 model/*.pdf binary
-cabbalr/sql/* text eol=lf
-cabbalr/gpkg/attributs_complementaires.json text eol=lf
 
 # Unified diff context lines require a leading space, including empty lines.
 audits/PERF-QGIS-06/*.patch whitespace=-blank-at-eol
