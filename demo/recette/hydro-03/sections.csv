@@ -1,0 +1,4 @@
+ah,ah_uuid,stockage_uuid,section_uuid,cours_eau,debut_fraction,fin_fraction,avant_m,apres_m,intersection_m,hausdorff_m,omission_hors_tolerance_m,exterieur_hors_tolerance_m
+RC du Pré des Saules,d2d53b23-fb49-3e5b-a152-85458ad2e5ca,19880be4-f81e-58a8-be6a-4b09b031fd31,bf9304f0-cc53-56e9-bad8-1dc06fc71db5,l'Abérau,0.0856478453591658,0.6903720188720704,122.051,2315.733,2315.733,0.0,0.0,0.0
+ZEC de la Rosière,98842239-86a0-f10f-6354-f223390380e7,21a868f8-c213-56dd-91ce-a7edbc7b6dad,b0e238a8-89ae-541e-aa22-6d1449c6ae15,Béal du Rival,0.03909400941730889,0.2169994902572085,282.591,454.188,454.188,1.1641532182693481e-10,0.0,0.0
+ZEC des Trois Saules,dee106a1-b5f7-e495-85f6-6e9a83b370af,9eb9f189-eb55-5329-a3ac-81db1476d746,e61cca58-359c-5f85-9685-5221287cbfa8,Béal de Servanay,0.28105038758625017,0.4188243963816796,213.22,497.73,497.73,1.1641532182693481e-10,0.0,0.0

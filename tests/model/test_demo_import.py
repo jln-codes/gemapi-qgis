@@ -71,6 +71,22 @@ def check_database(cursor):
     assert rows("SELECT count(*) FROM cours_eau WHERE valide AND direction AND section=1 AND ST_IsSimple(geom)") == [(6,)]
     assert rows("SELECT count(*) FROM ah_ouvrage o JOIN ah_stockage s USING(ah_id) "
                 "WHERE ST_Distance(o.geom,ST_Boundary(s.geom)) > 0.001") == [(0,)]
+    # Comparaison bilatérale, tolérance d'un micromètre sur les bornes interpolées.
+    sections = rows("""WITH slices AS (
+        SELECT s.id, s.geom_reference AS actual, z.geom AS storage,
+               ST_LineMerge(ST_CollectionExtract(ST_Intersection(z.geom, a.ligne), 2)) AS expected
+        FROM ah_sections s JOIN ah_stockage z ON z.ah_id=s.ah_id JOIN _axes a ON a.id=s.cours_eau_id)
+        SELECT id, GeometryType(expected), abs(ST_Length(actual)-ST_Length(expected)),
+               ST_Covers(ST_Buffer(expected,0.000001),actual),
+               ST_Covers(ST_Buffer(actual,0.000001),expected),
+               ST_Covers(ST_Buffer(storage,0.000001),actual) FROM slices""")
+    assert len(sections) == 3
+    for uid, kind, delta, inside, complete, stored in sections:
+        assert kind == "LINESTRING" and delta < 0.000001 and (inside,complete,stored) == (1,1,1), uid
+    # Toutes les formes physiques et tous les axes de bornage doivent laisser les affluents libres.
+    assert not rows("""SELECT t.id,c.nom FROM troncons t JOIN digues_reperes r USING(digue_id)
+                       JOIN cours_eau c ON c.id<>r.riviere_id WHERE ST_Intersects(t.geometry,c.geom)
+                       OR ST_Intersects(t.geometry_reperage,c.geom)""")
     ds = ogr.Open(str(ROOT / "demo/gpkg/cours_eau.gpkg"), 0)
     sources = {f["id"]: f for f in ds.GetLayerByName("cours_eau")}
     axes = {str(uid): (name, bytes(wkb)) for uid, name, wkb in rows("SELECT id, nom, AsBinary(geom) FROM cours_eau")}

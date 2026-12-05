@@ -176,6 +176,12 @@ def qualify_montagny_references(iface, project, reader):
     from gemapi_app.digues import DigueDialog
     from gemapi_app.ah_sections import ReferenceDialog
 
+    def snapshots():
+        queries = (("ah_sections", "geom_cours_eau_signature"), ("digues_reperes", "geom_riviere_signature"))
+        return {table: reader.execute(f"SELECT id,debut_fraction,fin_fraction,{signature},AsBinary(geom_reference) "
+                                      f"FROM {table} ORDER BY id").fetchall() for table,signature in queries}
+
+    initial = snapshots()
     anchor, = project.mapLayersByName("digues")
     rejected, = reader.execute("SELECT id FROM cours_eau WHERE ST_NumGeometries(geom)>1 LIMIT 1").fetchone()
     for ref, course, bank in reader.execute("SELECT id,riviere_id,rive FROM digues_reperes").fetchall():
@@ -203,6 +209,8 @@ def qualify_montagny_references(iface, project, reader):
         dialog.save()
         assert dialog.result() == QDialog.Accepted, dialog.status.text()
         assert reader.execute("SELECT revision_validation FROM ah_sections WHERE id=?", (ref,)).fetchone() == (revision+1,)
+
+    assert snapshots() == initial, "Fractions, signatures ou clichés modifiés par la revalidation QGIS"
 
     for wkb, in reader.execute("SELECT AsBinary(geometry_reperage) FROM troncons"):
         axis = QgsGeometry()

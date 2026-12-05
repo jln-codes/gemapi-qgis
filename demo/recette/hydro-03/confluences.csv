@@ -1,0 +1,14 @@
+digue,rive_digue,support,cours_rencontre,rive_arrivee,sommet_du_cours_rencontre,abscisse_m,x,y,repere_avant_m,repere_apres_m,distance_physique_embouchure_m,distance_physique_affluent_m,barre_avant,barre_apres,CdOH_rencontre,z_premier_m,z_dernier_m,profil_5_points
+Digue des Prés,G,la Sévenne,Ruisseau de Maras,D,fin,1665.948,852395.5,6499672.3999999985,0.0,611.986,611.158,611.158,False,False,06C0000002000803517,322.0,214.84,décroissant
+Digue des Prés,G,la Sévenne,Torrent Béal de Mons,G,fin,2200.077,851901.1,6499726.9,0.0,119.065,120.717,119.442,True,False,06C0000002000803526,225.89,212.51,décroissant
+Digue des Prés,G,la Sévenne,Ruisseau de Joux,D,fin,2473.143,851637.9000000001,6499727.2,0.0,0.0,9.064,9.064,False,False,06C0000002000803519,290.15,212.65,décroissant
+Digue des Prés,G,la Sévenne,Béal de Servanay,D,fin,4348.828,849846.8,6499727.2,0.0,0.0,6.019,6.019,False,False,06C0000002000803521,309.57,206.4,décroissant
+Digue des Prés,G,la Sévenne,Béal du Rival,D,fin,7732.903,846958.8,6498983.599999998,2232.01,2232.01,2230.525,2097.615,False,False,06C0000002000804335,282.45,192.84,décroissant
+Digue des Prés,G,la Sévenne,l'Abérau,G,fin,8486.93,846595.4,6498446.300000001,2774.394,2774.394,2771.219,1239.811,False,False,06C0000002000804337,253.04,189.78,décroissant
+Digue des Prés — section aval,D,la Sévenne,Ruisseau de Maras,D,fin,1665.948,852395.5,6499672.3999999985,4229.526,4229.526,4228.585,4228.585,False,False,06C0000002000803517,322.0,214.84,décroissant
+Digue des Prés — section aval,D,la Sévenne,Torrent Béal de Mons,G,fin,2200.077,851901.1,6499726.9,3735.27,3735.27,3734.205,3716.827,False,False,06C0000002000803526,225.89,212.51,décroissant
+Digue des Prés — section aval,D,la Sévenne,Ruisseau de Joux,D,fin,2473.143,851637.9000000001,6499727.2,3472.087,3472.087,3471.015,3471.015,False,False,06C0000002000803519,290.15,212.65,décroissant
+Digue des Prés — section aval,D,la Sévenne,Béal de Servanay,D,fin,4348.828,849846.8,6499727.2,1681.198,1681.198,1680.037,1673.295,False,False,06C0000002000803521,309.57,206.4,décroissant
+Digue des Prés — section aval,D,la Sévenne,Béal du Rival,D,fin,7732.903,846958.8,6498983.599999998,0.0,109.617,111.628,104.038,True,False,06C0000002000804335,282.45,192.84,décroissant
+Digue des Prés — section aval,D,la Sévenne,l'Abérau,G,fin,8486.93,846595.4,6498446.300000001,0.0,756.916,759.608,652.69,False,False,06C0000002000804337,253.04,189.78,décroissant
+Digue des Saules,G,Ruisseau de Maras,la Sévenne,,intérieur,6449.004,852395.5,6499672.3999999985,1502.704,1502.704,1503.536,1399.234,False,False,06C0000002000803518,220.7,168.0,décroissant

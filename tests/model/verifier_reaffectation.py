@@ -44,7 +44,7 @@ def compare(before_path, after_path):
         # Les distances sont propres à ce dessin de référence et peuvent évoluer lors des retouches.
         geom = dict(after.execute("SELECT f_table_name,f_geometry_column FROM geometry_columns "
                                   "WHERE f_geometry_column <> 'geometry_reperage'"))
-        for row in records("recette/parents.csv"):
+        for row in records("recette/hydro-03/parents.csv"):
             parent = row["parent"]
             table = row["table"]
             parent_table, parent_key, parent_geom = (("digues_carte", "digue_id", "geom") if parent == "digues"

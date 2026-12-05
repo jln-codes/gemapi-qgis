@@ -26,13 +26,15 @@ Les trois exports territoriaux sont distincts. La commune conserve son code INSE
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
-Le [rapport de recette et ses cartes](recette/rapport.html) documente la version soumise à examen. Le projet de revue peut être reconstruit avec `python3 demo/data/generer_vue_implantations.py` dans un environnement PyQGIS.
+Le [rapport des corrections DEMO-HYDRO-03](recette/hydro-03/corrections.html) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](recette/hydro-03/extension.html) décrit un scénario à cinq objets par famille soumis à validation. Le [rapport DEMO-HYDRO-02](recette/rapport.html) décrit l’implantation antérieure à ces retouches. Le projet de revue peut être reconstruit avec `python3 demo/data/generer_vue_implantations.py` dans un environnement PyQGIS.
 
 Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
 
 ```sh
 git show f6ffbf4:demo/montagny.sqlite > audits/temoin-f6ffbf4.sqlite
 python3 tests/model/verifier_reaffectation.py audits/temoin-f6ffbf4.sqlite demo/montagny.sqlite
+git show e84bcb5:demo/montagny.sqlite > audits/temoin-e84bcb5.sqlite
+python3 tests/model/verifier_hydro03.py audits/temoin-e84bcb5.sqlite demo/montagny.sqlite
 PYTHONPATH=. python3 tests/model/test_demo_import.py
 python3 scripts/check_public_content.py
 python3 plugin/tools/build_plugin.py --distribution audits/distribution

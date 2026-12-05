@@ -1,0 +1,51 @@
+table,uuid,objet,type,longueur_avant_m,longueur_apres_m,surface_avant_m2,surface_apres_m2,recul_m
+digues,0b603afc-4782-5b91-a191-1e679fcce037,Digue des Prés,LineString,3915.54,2819.23,,,1677.026
+digues_reperes,70643eb8-d9d8-52eb-a2c3-e72116e2b5cb,,LineString,3915.54,2819.23,,,1677.026
+digues,bf9fb1cd-2beb-5361-bd1f-c8d098ddc9a9,Digue des Prés — section aval,LineString,3356.177,1541.324,,,1981.242
+digues_reperes,992a41a4-3eb4-58f9-beab-42f31da8b48e,,LineString,3356.177,1541.324,,,1981.242
+ah_sections,bf9304f0-cc53-56e9-bad8-1dc06fc71db5,,LineString,122.051,2315.733,,,1481.449
+ah_sections,b0e238a8-89ae-541e-aa22-6d1449c6ae15,,LineString,282.591,454.188,,,3771.038
+ah_sections,e61cca58-359c-5f85-9685-5221287cbfa8,,LineString,213.22,497.73,,,3740.431
+troncons,f41c613e-9039-5ab7-85a9-6e3d6d5042d9,Tron-01,LineString,1305.163,942.35,,,1668.497
+troncons,1024598f-8f4c-5e57-8a28-22c942f6cc5a,Tron-02,LineString,1302.561,932.996,,,2239.154
+troncons,fed94aec-fcb8-5963-a467-d8022bbd6b13,Tron-03,Polygon,,,7820.859,5653.063,2924.385
+troncons,d8029de6-0926-5c84-a3f0-5d7764db7b83,Tron-04,LineString,1125.087,519.336,,,2556.57
+troncons,283b5b3c-6d7d-5881-8765-5f56e681cf8b,Tron-05,Polygon,,,4487.584,2067.314,2272.825
+troncons,24abd174-e7ba-567b-bdb1-ead66f10827e,Tron-06,Polygon,,,6662.203,3051.61,1986.805
+ouvrages_particuliers,6fde92b1-c157-5c08-874f-ee65acaa302b,Escalier de visite,Point,,,,,2673.769
+equipements_mesure,e43d23b2-5cc1-500c-a324-364729938bd2,Échelle de suivi,Point,,,,,1920.546
+ouvrages_hydrauliques,fa31f0ec-1a72-58e0-a7cb-ecc4851f7f1d,Vanne de régulation,Point,,,,,3309.711
+mobilier,54d3c974-2e17-5218-b865-b5f311eabf18,Panneaux du point d’observation,MultiPoint,,,,,2446.597
+vegetation,21b20688-2f42-5c93-be99-b9dd66c92f77,Boisement,MultiPolygon,,,29.101,26.703,2081.183
+prestations,00221c14-259e-51c7-94b6-4c3cbc66fb9d,Plantation de végétaux de berge — abords des ouvrages,LineString,160.0,160.0,,,1868.575
+desordres,e72ebf5e-6083-595a-b23d-05d549c987d8,Érosion de berge · 007,Point,,,,,2673.769
+desordres,c2c7d83b-5e52-552d-a2b9-e9b875e41914,Fissuration longitudinale · 008,Point,,,,,2353.606
+desordres,4d162d61-c336-5acc-8f26-0491d5c07cae,Érosion de berge · 013,Point,,,,,3370.704
+desordres,41e3a0a9-07cd-5428-a102-3cc960f26b9d,Érosion de berge · 019,Point,,,,,2649.065
+desordres,59d7947c-7288-5886-95d4-1f95cbddabad,Fissuration longitudinale · 020,Point,,,,,2801.88
+desordres,56e64e74-000d-5b59-9d1a-ee9d6964d52b,Érosion de berge · 025,Point,,,,,2446.281
+desordres,1c12008f-6339-583d-bac0-19ceaa99f557,Fissuration longitudinale · 026,Point,,,,,2573.669
+desordres,9162ff07-afb2-57f8-9ae9-da9e69f6f028,Érosion de berge · 031,Point,,,,,2162.01
+desordres,60baf198-daf4-5b73-b3ae-451ff89596b3,Fissuration longitudinale · 038,Point,,,,,2158.287
+desordres,5b035fa5-6092-5104-ac81-5b4f8e2d5308,Érosion de berge · 043,Point,,,,,1920.546
+desordres,23df7a00-d8ed-5a89-b6ac-c6c3df763121,Fissuration longitudinale · 044,Point,,,,,2141.615
+desordres,3af6fcf0-6097-525d-8611-24ed8c8b2784,Érosion de berge · 049,Point,,,,,2482.355
+desordres,660c6ae1-27e6-51cb-8da1-66e2d06d31ff,Érosion de berge · 055,Point,,,,,3378.294
+desordres,8b863d74-1a7e-5186-9cff-cefe78bd3278,Fissuration longitudinale · 056,Point,,,,,3106.266
+desordres,e25657d0-01fa-5c15-a7d7-be0c164826fb,Érosion de berge · 061,Point,,,,,2712.433
+desordres,ea1775dd-136e-5906-9482-b0e07c23fe9c,Fissuration longitudinale · 062,Point,,,,,2440.928
+desordres,47db82c1-7eee-5d59-acee-d14ba1af269d,Érosion de berge · 067,Point,,,,,2454.314
+desordres,1dc2e91b-3a6f-5339-8346-f88b6752c6a3,Érosion de berge · 073,Point,,,,,2084.856
+desordres,3a764cf5-f9b1-523a-939a-2c3ff6390d02,Fissuration longitudinale · 074,Point,,,,,2578.202
+desordres,25a40202-1678-5e38-afc7-84ab196396a0,Fissuration longitudinale · 080,Point,,,,,2650.041
+desordres,b144c4e9-3d2f-5858-90df-40e938564fdf,Érosion de berge · 085,Point,,,,,1787.248
+desordres,c6775e11-790c-5970-a5cd-99e7c038d9bc,Érosion de berge · 091,Point,,,,,2794.312
+desordres,b82327c7-d754-579c-be3e-0252298c7eaa,Fissuration longitudinale · 092,Point,,,,,1912.637
+desordres,d259d389-20e9-52af-9ed1-46073c6b0421,Érosion de berge · 097,Point,,,,,3374.982
+desordres,e7e38902-8636-5929-bb53-67bea67e9560,Fissuration longitudinale · 098,Point,,,,,2278.97
+troncons.geometry_reperage,f41c613e-9039-5ab7-85a9-6e3d6d5042d9,,LineString,1305.163,942.35,,,1668.497
+troncons.geometry_reperage,1024598f-8f4c-5e57-8a28-22c942f6cc5a,,LineString,1302.561,932.996,,,2239.154
+troncons.geometry_reperage,fed94aec-fcb8-5963-a467-d8022bbd6b13,,LineString,1303.494,942.189,,,2927.021
+troncons.geometry_reperage,d8029de6-0926-5c84-a3f0-5d7764db7b83,,LineString,1125.087,519.336,,,2556.57
+troncons.geometry_reperage,283b5b3c-6d7d-5881-8765-5f56e681cf8b,,LineString,1122.205,516.871,,,2273.934
+troncons.geometry_reperage,24abd174-e7ba-567b-bdb1-ead66f10827e,,LineString,1110.691,508.917,,,1989.588
