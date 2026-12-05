@@ -34,3 +34,4 @@ __pycache__/
 !/audits/GEMAPI-QGIS-SQLITE-04.md
 !/audits/GEMAPI-QGIS-DIST-01.md
 !/audits/GEMAPI-QGIS-GIT-CLEAN-01-COMPLETE.md
+!/audits/GEMAPI-QGIS-GIT-CLEAN-01-GIT.md
