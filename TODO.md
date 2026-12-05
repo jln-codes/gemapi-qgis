@@ -3,7 +3,6 @@
 ## Stabilisation avant démonstration
 - [ ] **Gel fonctionnel** : aucun nouveau chantier ; corriger uniquement les anomalies bloquantes.
 - [ ] Corriger `digitize.py` : `CaptureTool` reçoit encore des événements après destruction de `_snap_marker` (`AttributeError: NoneType.hide`) ; tester fin, annulation et retour à l'outil QGIS précédent.
-- [ ] Vérifier le plugin installé, les projets Démo/CABBALR après migration et l'activation du QGZ CABBALR **sans filtre des cours d'eau anonymes**.
 
 ## Après démonstration
 - [ ] **NULLABLE** — AH ouvrage ne devrait pas etre nullable. verifier autres. ah_section geometrie devrait etre facultatif
@@ -15,4 +14,4 @@
 - [ ] **PDF / fonds IGN** — Profiler les rapports longs et les erreurs IGN Épuré intermittentes ; comparer IGN classique/Épuré/orthophoto à paramètres égaux avant tout changement de fond par défaut.
 - [ ] **Référentiels** — Autoriser le profil Patrimoine à gérer les cinq référentiels métier, avec chargement à la demande ; communes réservées à l'administration SIG.
 - [ ] **Rationalisation QGIS** — Étudier les autres couches non spatiales et réaliser le benchmark final après simplification.
-- [ ] **Compatibilité (en dernier)** — Qualifier plugin, QGZ, capture et PDF sous QGIS **3.44 APT natif**, **3.40 Docker** et **3.34 Docker**, puis compléter la recette Windows ; viser un seul ZIP.
+- [ ] Qualifier sur un poste Windows réel le plugin, les formulaires, la capture, les photos et les rapports PDF.

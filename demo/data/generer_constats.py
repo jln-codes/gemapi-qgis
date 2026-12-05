@@ -2,15 +2,12 @@
 import argparse
 from io import BytesIO
 from pathlib import Path
-import re
+import sqlite3
+from contextlib import closing
 
 from PIL import Image, ImageDraw
 
 DEMO = Path(__file__).resolve().parents[1]
-ROW = re.compile(r"INSERT INTO gemapi.photos .*?VALUES \('[0-9a-f-]+','([0-9a-f-]+)','([0-9-]+)'::date,"
-                 r"'[^']+','photos/(constat-[0-9a-f-]+-([12]).jpg)',true\);")
-
-
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--verifier", action="store_true")
@@ -20,7 +17,10 @@ def main():
     if len(originals) != 5:
         raise ValueError("Cinq illustrations sources attendues.")
     order = {}
-    captures = ROW.findall((DEMO / "sql/16_suivi.sql").read_text())
+    with closing(sqlite3.connect((DEMO / "montagny.sqlite").resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        captures = [(observation, day, Path(key).name, Path(key).stem.rsplit("-", 1)[1])
+                    for observation, day, key in db.execute(
+                        "SELECT observation_id,date_photo,storage_key FROM photos ORDER BY rowid")]
     if len(captures) != 215 or len({r[2] for r in captures}) != len(captures):
         raise ValueError("215 références photographiques distinctes attendues.")
     for observation, day, filename, number in captures:

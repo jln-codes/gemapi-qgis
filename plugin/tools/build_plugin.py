@@ -134,7 +134,7 @@ def build_distribution(destination: Path, version: str) -> tuple[Path, Path]:
     root = PROJECT_DIR.parent
     sys.path.insert(0, str(root))
     try:
-        from model.spatialite.generer import build
+        from model.generer import build
     finally:
         sys.path.pop(0)
     demo = root / "demo"

@@ -3,7 +3,7 @@ import argparse
 from uuid import UUID
 
 from osgeo import ogr
-from generer_territoires import DEMO, SEARCH_PATH, literal
+from generer_territoires import DEMO, FIXTURE_TIME, literal
 
 
 def export():
@@ -15,7 +15,7 @@ def export():
     features = {UUID(f["id"]): f for f in layer}
     if len(features) != 6:
         raise ValueError("Identifiant hydrographique en double.")
-    lines = ["-- Réseau entièrement fictif de Montagny. EPSG:2154.", "BEGIN;", SEARCH_PATH]
+    lines = ["-- Réseau entièrement fictif de Montagny. EPSG:2154."]
     for uid, f in sorted(features.items()):
         geom = f.GetGeometryRef()
         if (geom.GetGeometryType() != ogr.wkbMultiLineString or geom.GetGeometryCount() != 1 or
@@ -28,10 +28,10 @@ def export():
             if line.GetPoint_2D(line.GetPointCount() - 1) not in parent.GetPoints():
                 raise ValueError(f"Confluence fictive discontinue : {uid}")
         wkb = geom.ExportToWkb(ogr.wkbNDR).hex()
-        lines.append("INSERT INTO gemapi.cours_eau (id,nom,type_ecoulement,direction,source,geom) VALUES "
-                     f"('{uid}',{literal(f['nom'])},{literal(f['type_ecoulement'])},true,{literal(f['source'])},"
-                     f"ST_GeomFromWKB(decode('{wkb}','hex'),2154));")
-    return "\n".join([*lines, "COMMIT;", ""])
+        lines.append("INSERT INTO cours_eau (id,nom,type_ecoulement,direction,source,geom,cree_le) VALUES "
+                     f"('{uid}',{literal(f['nom'])},{literal(f['type_ecoulement'])},1,{literal(f['source'])},"
+                     f"GeomFromWKB(X'{wkb}',2154),{literal(FIXTURE_TIME)});")
+    return "\n".join([*lines, ""])
 
 
 if __name__ == "__main__":

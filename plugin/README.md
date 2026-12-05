@@ -6,11 +6,11 @@ Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le
 
 Télécharger les deux archives indiquées dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
 
-Le numéro 0.8.9 est conservé depuis SQLITE-04. Si cette version est déjà installée, terminer l’édition, installer le ZIP DIST-01 dans le profil voulu puis redémarrer QGIS. L’empreinte du ZIP distingue cette livraison de celle de SQLITE-04.
+Le numéro 0.8.9 est conservé depuis SQLITE-04. Si cette version est déjà installée, terminer l’édition, installer le ZIP de cette édition dans le profil voulu puis redémarrer QGIS. L’empreinte du ZIP distingue cette livraison de celle de SQLITE-04.
 
-Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. PostgreSQL, libpq, FastAPI et Docker ne participent pas au parcours métier.
+Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs au [rapport de distribution](../audits/GEMAPI-QGIS-DIST-01.md).
+Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs au [bilan de la complète](../audits/GEMAPI-QGIS-GIT-CLEAN-01-COMPLETE.md).
 
 ### Assistant IA facultatif
 

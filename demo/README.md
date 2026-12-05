@@ -9,7 +9,7 @@ Extraire l’[archive autonome de Montagny](../dist/montagny-spatialite-v0.8.0.z
 Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Python de QGIS.
 
 ```sh
-python -m model.spatialite.generer audits/montagny.sqlite --demo
+python -m model.generer audits/montagny.sqlite --demo
 ```
 
 Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, six axes, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)

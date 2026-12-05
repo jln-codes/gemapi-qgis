@@ -241,7 +241,7 @@ la rive et les fractions. **Prévisualiser sur la carte**, examiner le tracé, p
 Dans la table ou la fiche `digues_carte`, les actions **Modifier le repère…**,
 **Revalider le repère…** et **Supprimer la digue…** s'utilisent sans activer le
 crayon. Revalider exige une nouvelle prévisualisation et conserve les fractions.
-Le compte Patrimoine est requis pour écrire. Une prestation rattachée bloque la
+La base locale doit être accessible en écriture. Une prestation rattachée bloque la
 suppression. Fermer ou annuler le dialogue ne produit aucune écriture.
 
 La version 0.8.8 du plugin utilise le modèle GEMAPI v0.8.0. Dans le groupe Digues du projet, la table Systèmes d’endiguement ouvre la liste des digues rattachées.

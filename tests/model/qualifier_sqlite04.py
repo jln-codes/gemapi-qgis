@@ -22,7 +22,7 @@ from gemapi_app.patrimony_spatial import candidate_query
 from gemapi_app.report_data import build_report_query
 from gemapi_app.session_data import local_author
 from gemapi_app.spatialite import connect, transaction
-from model.spatialite.generer import build
+from model.generer import build
 
 ROOT = Path(__file__).resolve().parents[2]
 DEMO = ROOT / 'demo'
@@ -44,7 +44,7 @@ def measure(action):
 
 def compare_fixture(path, distributed):
     """Comparer le catalogue et les valeurs des 48 tables, y compris les BLOB géométriques."""
-    schema = (ROOT / 'model/spatialite/schema.sql').read_text(encoding='utf-8')
+    schema = (ROOT / 'model/schema.sql').read_text(encoding='utf-8')
     tables = re.findall(r'^CREATE TABLE ([a-z]\w*) ', schema, re.M)
     assert len(tables) == 48
     with closing(sqlite3.connect(':memory:', uri=True)) as db:

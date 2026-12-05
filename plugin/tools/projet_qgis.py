@@ -357,117 +357,6 @@ def compare(source, destination):
     return SyncPlan(source,destination,root,buffer.getvalue(),report,pending)
 
 
-def convert_montagny(path):
-    """Transposer le projet de référence en conservant ses identifiants QGIS."""
-    template = archive(path)
-    root = template["root"]
-    root.find("./transaction").set("mode", "AutomaticGroups")
-    types = {"MultiPoint": "points", "MultiLineString": "lignes", "MultiPolygon": "polygones"}
-    children = {"mobilier", "cheminements", "vegetation"}
-    views = {"ah_sections_carte", "digues_carte", "prestations_fiches",
-             "prestations__ah", "prestations__sites_terrestres"}
-
-    def convert_uri(value):
-        source = QgsDataSourceUri(value)
-        if source.schema() != "gemapi":
-            raise ValueError(f"Source historique inattendue : {source.table()}")
-        table = source.table()
-        geom, subset = source.geometryColumn(), source.sql()
-        name = table
-        if table == "prestations_carte" or (table in children and geom):
-            from qgis.core import QgsWkbTypes
-            kind = QgsWkbTypes.displayString(source.wkbType())
-            name = f"qgis_{table}_{types[kind]}"
-        elif table in views:
-            name = "qgis_" + table
-        destination = QgsDataSourceUri()
-        destination.setDatabase("./montagny.sqlite")
-        destination.setDataSource("", name, geom, subset, "qgis_fid" if name != table else "")
-        for pragma in ("foreign_keys=ON", "recursive_triggers=ON",
-                       "ignore_check_constraints=OFF", "busy_timeout=1000"):
-            destination.setParam("pragma", pragma)
-        return destination.uri(False)
-
-    for node in root.iter():
-        for key, value in list(node.attrib.items()):
-            if value.startswith(("service=", "dbname=")):
-                node.set(key, convert_uri(value))
-            elif value == "postgres":
-                node.set(key, "spatialite")
-        if node.tag == "datasource" and node.text and node.text.startswith(("service=", "dbname=")):
-            node.text = convert_uri(node.text)
-        if node.tag == "provider" and node.text == "postgres":
-            node.text = "spatialite"
-
-    for layer in layers(root).values():
-        if layer.findtext("provider") != "spatialite":
-            continue
-        table = QgsDataSourceUri(layer.findtext("datasource")).table()
-        if table.startswith("qgis_"):
-            layer.set("readOnly", "1")
-            columns = layer.find("attributetableconfig/columns")
-            if columns is not None:
-                ET.SubElement(columns, "column", name="qgis_fid", type="field", hidden="1", width="-1")
-        elif layer.get("readOnly") == "0":
-            # QGIS must use a real UUID in related forms before sending INSERT.
-            defaults = layer.find("defaults")
-            if defaults is None:
-                defaults = ET.SubElement(layer, "defaults")
-            identifier = defaults.find("default[@field='id']")
-            if identifier is None:
-                identifier = ET.SubElement(defaults, "default", field="id", applyOnUpdate="0")
-            if not identifier.get("expression"):
-                identifier.set("expression", "lower(replace(replace(uuid(),'{',''),'}',''))")
-            editable = layer.find("editable")
-            if editable is None:
-                editable = ET.SubElement(layer, "editable")
-            for name in ("id", "cree_le", "modifie_par", "date_modification", "version"):
-                flag = editable.find(f"field[@name='{name}']")
-                if flag is None:
-                    flag = ET.SubElement(editable, "field", name=name)
-                flag.set("editable", "0")
-
-        for widget in layer.findall("./fieldConfiguration/field/editWidget"):
-            if widget.get("type") == "ExternalResource":
-                relative = widget.find("./config/Option/Option[@name='RelativeStorage']")
-                if relative is not None:
-                    relative.set("value", "1")
-            if widget.get("type") == "CheckBox":
-                config = widget.find("./config/Option")
-                if config is not None:
-                    config.set("type", "Map")
-                    for name, value in (("CheckedState", "1"), ("UncheckedState", "0")):
-                        option = config.find(f"Option[@name='{name}']")
-                        if option is None:
-                            option = ET.SubElement(config, "Option", name=name)
-                        option.set("type", "int")
-                        option.set("value", value)
-
-        decimal = "surface_ha" if table == "ah_stockage" else "quantite" if table.startswith(
-            ("qgis_prestations_carte_", "qgis_prestations_fiches")) else None
-        if decimal is not None:
-            expressions = layer.find("expressionfields")
-            if expressions is None:
-                expressions = ET.SubElement(layer, "expressionfields")
-            numeric_field = decimal + "_numerique"
-            ET.SubElement(expressions, "field", name=numeric_field, expression=f'to_real("{decimal}")',
-                          type="6", typeName="double", subType="0", length="0", precision="0",
-                          comment="Champ de calcul et de tri numérique")
-            columns = layer.find("attributetableconfig/columns")
-            if columns is not None:
-                ET.SubElement(columns, "column", name=numeric_field, type="field", hidden="0", width="-1")
-
-    xml = template["xml"].split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
-    if re.search(rb"postgres|libpq|service=|gemapi_demo|authcfg=", xml, re.IGNORECASE):
-        raise ValueError("Référence au fournisseur historique après conversion.")
-    buffer = BytesIO()
-    with ZipFile(buffer, "w") as output:
-        output.comment = template["comment"]
-        for entry, data in template["members"]:
-            output.writestr(entry, xml if entry.filename == template["name"] else data)
-    return buffer.getvalue()
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
@@ -479,17 +368,14 @@ def main():
     mode.add_argument('--verifier', action='store_true', help='Contrôler la synchronisation sans écrire.')
     parser.add_argument('--sauvegardes', type=Path, default=ROOT/'audits/synchronisation_qgis')
     parser.add_argument('--rapport', type=Path, help='Écrire explicitement le bilan JSON, sans secrets.')
-    mode.add_argument('--convertir-montagny', type=Path, metavar='QGZ_SOURCE',
-                      help='Transposer une référence Montagny de SQLITE-02 vers SpatiaLite.')
     args = parser.parse_args()
     try:
-        if args.generer or args.convertir_montagny:
+        if args.generer:
             if args.source != REFERENCE or args.rapport:
                 parser.error('La génération utilise le projet de référence versionné.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
-            payload = (convert_montagny(args.convertir_montagny) if args.convertir_montagny
-                       else REFERENCE.read_bytes())
+            payload = REFERENCE.read_bytes()
             with tempfile.NamedTemporaryFile(dir=args.destination.parent, delete=False) as output:
                 staged = Path(output.name)
                 try:

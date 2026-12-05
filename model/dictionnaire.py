@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from plugin.gemapi_app.spatialite import connect
-from .generer import MODEL, SCHEMA
+from .generer import SCHEMA
 
 
 def cell(value):
@@ -35,7 +35,7 @@ def domain(table, field, typ, geo, generated):
 def document(db):
     ddl = SCHEMA.read_text(encoding="utf-8")
     tables=sorted(re.findall(r"^CREATE TABLE ([a-z]\w*) ",ddl,re.M))
-    refs=set(re.findall(r"INSERT INTO gemapi\.(\w+) ",(MODEL.parent/"schema.sql").read_text(encoding="utf-8")))
+    refs=set(re.findall(r"^INSERT INTO (\w+) ",ddl,re.M))
     geometries={1:"Point",2:"LineString",3:"Polygon",4:"MultiPoint",5:"MultiLineString",6:"MultiPolygon",0:"Geometry"}
     geo={(t,c):f"{geometries[k]} XY, EPSG:{srid}" for t,c,k,srid in db.execute(
         "SELECT f_table_name,f_geometry_column,geometry_type,srid FROM geometry_columns")}
@@ -47,7 +47,7 @@ def document(db):
          "Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur "
          "l’installation neuve. Les CHECK composés et les expressions générées figurent dans "
          "le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont "
-         "dans [regles.py](regles.py). Les deux champs numériques à précision décimale sont "
+         "dans le [schéma canonique](schema.sql). Les deux champs numériques à précision décimale sont "
          "conservés sous forme de texte décimal pour éviter un arrondi binaire.",
          "## Tables et champs"]
     for table in tables:
@@ -84,6 +84,13 @@ def document(db):
     out.extend(["## Projections QGIS", "Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de "
                 "la table source. La table vide `_qgis_types` fournit les types géométriques aux "
                 "vues par dimension. Les UUID restent les clés métier et les champs des relations."])
+    objects = re.findall(r"^CREATE (?:UNIQUE )?(?:TABLE|INDEX|TRIGGER|VIEW) (\w+)", ddl, re.M | re.I)
+    out.append("## Objets techniques et règles installées")
+    lines = ["| Objet | Nature | Table ou vue |", "| --- | --- | --- |"]
+    for typ, name, table in db.execute("SELECT type,name,tbl_name FROM sqlite_schema ORDER BY type,name"):
+        if name in objects and (typ in ("index", "trigger") or name.startswith(("_","qgis_"))):
+            lines.append(f"| `{name}` | {typ} | `{table}` |")
+    out.append("\n".join(lines))
     return "\n\n".join(out)+"\n"
 
 

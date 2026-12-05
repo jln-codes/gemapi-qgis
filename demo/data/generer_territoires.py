@@ -1,26 +1,23 @@
 """Exporter le lot territorial versionné de Montagny."""
 import argparse
 from pathlib import Path
-import sys
 from uuid import NAMESPACE_URL, uuid5
 
 DEMO = Path(__file__).resolve().parents[1]
 from osgeo import ogr
 
-sys.path.insert(0, str(DEMO.parent))
-from model.install import literal
+FIXTURE_TIME = "2026-01-01T00:00:00.000000+00:00"
+
+
+def literal(value):
+    return "'" + str(value).replace("'", "''") + "'"
+
 
 SOURCES = (
     ("communes", "communes", "communes", "03_communes.sql", 64),
     ("territoire_administratif", "administratif", "contour_administratif", "06_contour_administratif.sql", 1),
     ("bassin_versant", "bassin", "bassin_hydrographique", "07_bassin_hydrographique.sql", 1),
 )
-SEARCH_PATH = (
-    "SELECT pg_catalog.set_config('search_path', pg_catalog.format('pg_catalog,%I,%I', n.nspname, 'gemapi'), true) "
-    "FROM pg_catalog.pg_extension AS e JOIN pg_catalog.pg_namespace AS n ON n.oid=e.extnamespace WHERE e.extname='postgis';"
-)
-
-
 def exports():
     ogr.UseExceptions()
     for name, ensemble, table, filename, count in SOURCES:
@@ -37,18 +34,17 @@ def exports():
                 raise ValueError(f"Géométrie inattendue dans {name}, entité {feature.GetFID()}")
             code, label = (feature["insee"], feature["nom"]) if ensemble == "communes" else ("", "")
             features.append((code, label, polygon.ExportToWkb(ogr.wkbNDR).hex()))
-        lines = [f"-- Source : {path.name}. © les contributeurs d'OpenStreetMap sous licence ODbL.",
-                 "BEGIN;", SEARCH_PATH]
+        lines = [f"-- Source : {path.name}. © les contributeurs d'OpenStreetMap sous licence ODbL."]
         for code, label, wkb in sorted(features):
-            geom = f"ST_Multi(ST_GeomFromWKB(decode('{wkb}','hex'),2154))"
+            geom = f"GeomFromWKB(X'{wkb}',2154)"
             if ensemble == "communes":
                 uid = uuid5(NAMESPACE_URL, "gemapi.dev/demo/montagny/insee/" + code)
-                columns = "id,insee,nom,geom"
-                values = f"'{uid}',{literal(code)},{literal(label)},{geom}"
+                columns = "id,insee,nom,geom,cree_le"
+                values = f"'{uid}',{literal(code)},{literal(label)},{geom},{literal(FIXTURE_TIME)}"
             else:
                 columns, values = "id,geom", f"1,{geom}"
-            lines.append(f"INSERT INTO gemapi.{table} ({columns}) VALUES ({values});")
-        yield DEMO / "sql" / filename, "\n".join([*lines, "COMMIT;", ""])
+            lines.append(f"INSERT INTO {table} ({columns}) VALUES ({values});")
+        yield DEMO / "sql" / filename, "\n".join([*lines, ""])
 
 
 def main():
