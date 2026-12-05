@@ -23,3 +23,5 @@ Le sens amont–aval est une convention du scénario, inscrite dans l’attribut
 ## Patrimoine fictif et photographies
 
 Les sources de formes, les interventions et les cinq illustrations JPEG proviennent du jeu de démonstration de gemapi-app-sirs à `90bf36947be1`, repris dans gemapi-dev. La sélection a été faite sur le jeu de `c33280d`. Les emprises retenues ont subi une transformation CC50 vers Lambert-93 puis une translation vers le nouveau support. Les ouvrages d’un même stockage conservent le même déplacement. Les tronçons sont redécoupés sur les repères des digues. Les positions des constats sont distribuées le long des supports linéaires ou dans les polygones parents. Les petites vues photographiques sont des dérivés illustratifs des cinq images sources avec une légende de scénario. Aucun cliché de terrain ni chemin réseau de la collectivité.
+
+Les six prestataires fictifs possèdent des UUID propres au scénario, déterministes à partir de leur nom et de l’espace de nommage de la démonstration. Leurs rattachements sont inclus dans les lots SQL natifs.

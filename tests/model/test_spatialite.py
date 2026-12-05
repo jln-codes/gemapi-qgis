@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
@@ -71,6 +71,9 @@ class Montagny(unittest.TestCase):
             return self.db.execute(sql,params)
 
     def test_connexion(self):
+        for identifier, name in self.db.execute("SELECT id,nom FROM prestataires"):
+            self.assertEqual(identifier, str(uuid5(NAMESPACE_URL,
+                "https://example.invalid/gemapi-qgis/demo/prestataire/" + name)))
         self.assertEqual(self.one("PRAGMA foreign_keys"),1)
         self.assertEqual(self.one("PRAGMA integrity_check"),"ok")
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(),[])

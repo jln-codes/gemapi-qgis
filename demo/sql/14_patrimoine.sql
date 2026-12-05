@@ -3,12 +3,12 @@ INSERT INTO techniciens (id,nom,prenom,login,actif,cree_le) VALUES ('0526cfb1-21
 INSERT INTO techniciens (id,nom,prenom,login,actif,cree_le) VALUES ('8a0a60f2-fba1-52e1-b308-1fdfe78733c3','Petit','David',NULL,1,'2026-01-01T00:00:00.000000+00:00');
 INSERT INTO techniciens (id,nom,prenom,login,actif,cree_le) VALUES ('e1e06f19-2e5b-5837-9ddf-331cb7871f3f','Dubois','Julien',NULL,1,'2026-01-01T00:00:00.000000+00:00');
 INSERT INTO techniciens (id,nom,prenom,login,actif,cree_le) VALUES ('fb34f330-dfe3-5175-b0d7-1a36ff9d712d','Martin','Eric',NULL,1,'2026-01-01T00:00:00.000000+00:00');
-INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('0b6985fb-89fa-574e-b40e-34a6468107a3','Paysages et Milieux',1,'2026-01-01T00:00:00.000000+00:00');
-INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('4aea38bb-5efa-554a-8788-622366e162aa','Régie technique des milieux',1,'2026-01-01T00:00:00.000000+00:00');
-INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('521e1a33-56ca-50cc-850e-56855e3c0b22','Entreprise Rivage Nord',1,'2026-01-01T00:00:00.000000+00:00');
-INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('697daa7f-3a79-5296-bce0-75c0c0a5618a','Écologie Terrain',1,'2026-01-01T00:00:00.000000+00:00');
-INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('97f52698-ee36-504d-8c0d-31937769128a','Atelier des Eaux',1,'2026-01-01T00:00:00.000000+00:00');
-INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('c3db9c46-44d0-5b05-bba3-7063d24a52a3','Travaux hydrauliques du bassin',1,'2026-01-01T00:00:00.000000+00:00');
+INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('1298d81f-9032-56c4-9190-e18451901145','Paysages et Milieux',1,'2026-01-01T00:00:00.000000+00:00');
+INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('ead882ea-af61-56c7-8f07-2c1ad85a98c2','Régie technique des milieux',1,'2026-01-01T00:00:00.000000+00:00');
+INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('b864047f-285e-579d-b11e-1b1d6f83ce9a','Entreprise Rivage Nord',1,'2026-01-01T00:00:00.000000+00:00');
+INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('105ef01b-f14d-558e-b1a9-f6e485b82821','Écologie Terrain',1,'2026-01-01T00:00:00.000000+00:00');
+INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('4af6bff4-6d57-5dd4-bc7e-e056c3b4424d','Atelier des Eaux',1,'2026-01-01T00:00:00.000000+00:00');
+INSERT INTO prestataires (id,nom,actif,cree_le) VALUES ('fc0f12f2-ff8c-54ac-a505-ce3617b8098d','Travaux hydrauliques du bassin',1,'2026-01-01T00:00:00.000000+00:00');
 INSERT INTO systemes (id,libelle,commentaire,designation,classement,population_protegee,niveau_protection,valid,cree_le) VALUES ('162c4869-a992-4ae2-8d95-32388a74076d','SE des Prés',NULL,NULL,NULL,NULL,NULL,0,'2026-01-01T00:00:00.000000+00:00');
 INSERT INTO systemes (id,libelle,commentaire,designation,classement,population_protegee,niveau_protection,valid,cree_le) VALUES ('cc364ffe-5975-4c6c-b726-669aa8f24307','SE des Saules',NULL,NULL,NULL,NULL,NULL,0,'2026-01-01T00:00:00.000000+00:00');
 INSERT INTO digues (id,systeme_endiguement_id,nom,identifiant_externe,commentaire,cree_le) VALUES ('0b603afc-4782-5b91-a191-1e679fcce037','162c4869-a992-4ae2-8d95-32388a74076d','Digue des Prés',NULL,NULL,'2026-01-01T00:00:00.000000+00:00');
