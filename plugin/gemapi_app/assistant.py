@@ -316,17 +316,17 @@ def configured_key_path(settings):
         if previous and Path(previous).expanduser().is_file():
             settings.setValue(KEY_PATH_SETTING, previous)
             return previous
-    # A removed experimental checkout must not shadow the standard checkout key.
     return ""
 
 
-def read_api_key(configured_path="", repository_root=None):
-    """Explicit profile setting, environment path, then this checkout only; never cwd."""
+def read_api_key(configured_path=""):
+    """Read the private file selected for this profile or supplied by its environment."""
     explicit = (configured_path or os.environ.get("GEMAPI_APP_MISTRAL_KEY_PATH", "") or
                 os.environ.get("SIG_PRESTATIONS_MISTRAL_KEY_PATH", "") or
                 os.environ.get("DYSTOPIC_MISTRAL_KEY_PATH", ""))
-    path = (Path(explicit).expanduser() if explicit else
-            (repository_root or Path(__file__).resolve().parents[2]) / "MISTRAL_API_KEY.txt")
+    if not explicit:
+        raise ValueError("Clé Mistral absente. Choisissez le fichier de clé local.")
+    path = Path(explicit).expanduser()
     try:
         key = path.read_text(encoding="utf-8-sig").strip()
     except (OSError, ValueError):

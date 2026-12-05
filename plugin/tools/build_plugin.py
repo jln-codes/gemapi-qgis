@@ -4,7 +4,11 @@
 from __future__ import annotations
 
 import argparse
-import shutil
+import hashlib
+import sqlite3
+import sys
+from contextlib import closing
+from tempfile import TemporaryDirectory
 import configparser
 import ast
 import py_compile
@@ -125,20 +129,62 @@ def validate_archive(output: Path) -> None:
                 raise SystemExit(f"Contenu du ZIP différent des sources : {member}")
 
 
+def build_distribution(destination: Path, version: str) -> tuple[Path, Path]:
+    """Assembler uniquement les ressources référencées par la démonstration neuve."""
+    root = PROJECT_DIR.parent
+    sys.path.insert(0, str(root))
+    try:
+        from model.spatialite.generer import build
+    finally:
+        sys.path.pop(0)
+    demo = root / "demo"
+    destination.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination) as folder:
+        stage = Path(folder)
+        plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip")
+        validate_archive(plugin)
+        db_path = build(stage / "montagny.sqlite", demo=True)
+        with closing(sqlite3.connect(db_path.as_uri() + "?mode=ro", uri=True)) as db:
+            references = db.execute("""SELECT storage_key FROM photos UNION
+                                       SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
+            photos = [row[0] for row in references if row[0]]
+        files = {"prestations_demo.qgz": demo / "prestations_demo.qgz", "montagny.sqlite": db_path,
+                 "LICENSE": root / "LICENSE", "NOTICE": root / "NOTICE", "SOURCES.md": demo / "data/SOURCES.md"}
+        for reference in photos:
+            if not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", reference):
+                raise ValueError(f"Référence photo inattendue : {reference}")
+            path = demo / reference
+            if path.resolve().parent != (demo / "photos").resolve() or path.is_symlink():
+                raise ValueError(f"Photo extérieure à la démonstration : {reference}")
+            files[reference] = path
+
+        bundle = stage / "montagny-spatialite-v0.8.0.zip"
+        with ZipFile(bundle, "w") as archive:
+            for name, path in sorted(files.items()):
+                info = ZipInfo(f"Montagny/{name}", date_time=ARCHIVE_TIMESTAMP)
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+        with ZipFile(bundle) as archive:
+            if archive.testzip() or any(archive.read("Montagny/" + name) != path.read_bytes()
+                                        for name, path in files.items()):
+                raise ValueError("Échec du contrôle de l’archive de Montagny")
+        return plugin.replace(destination / plugin.name), bundle.replace(destination / bundle.name)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distribution", type=Path, help="Dossier de construction du ZIP et du QGZ publics")
+    parser.add_argument("--distribution", type=Path, help="Construire les deux ZIP de distribution dans ce dossier")
     destination = parser.parse_args().distribution
     version = validate_plugin()
-    output = write_archive(version, destination / "gemapi-app.zip" if destination else None)
-    validate_archive(output)
     if destination:
-        demo = PROJECT_DIR.parent / "demo"
-        for name in ("prestations_demo.qgz", "montagny.sqlite"):
-            shutil.copyfile(demo / name, destination / name)
-        shutil.copytree(demo / "photos", destination / "photos", dirs_exist_ok=True)
-    print(f"Plugin QGIS valide : {PLUGIN_DIR.name} {version}")
-    print(f"Archive créée : {output}")
+        outputs = build_distribution(destination.resolve(), version)
+    else:
+        output = write_archive(version)
+        validate_archive(output)
+        outputs = (output,)
+    for output in outputs:
+        print(f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output}")
 
 
 if __name__ == "__main__":

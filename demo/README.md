@@ -4,7 +4,7 @@ Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modè
 
 ## Ouvrir et reconstruire Montagny
 
-Ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Copier les trois éléments ensemble pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
+Extraire l’[archive autonome de Montagny](../dist/montagny-spatialite-v0.8.0.zip), puis ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Copier les trois éléments ensemble pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
 
 Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Python de QGIS.
 

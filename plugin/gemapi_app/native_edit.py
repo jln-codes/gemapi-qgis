@@ -14,6 +14,7 @@ class NativeEditing:
         self.invalidate = invalidate
         self._callbacks = {}
         self._saving = None
+        self._group = None
         self.project.layersAdded.connect(self._add)
         self.project.layersWillBeRemoved["QStringList"].connect(self._removed)
         self._add(self.project.mapLayers().values())
@@ -45,6 +46,7 @@ class NativeEditing:
                 signal.disconnect(callback)
 
     def close(self):
+        self._watch_group(None)
         self._removed(tuple(self._callbacks))
         self.project.layersAdded.disconnect(self._add)
         self.project.layersWillBeRemoved["QStringList"].disconnect(self._removed)
@@ -60,10 +62,31 @@ class NativeEditing:
             return None
         return layer.dataProvider().transaction()
 
+    def _watch_group(self, group):
+        if group is self._group:
+            return
+        if self._group is not None:
+            self._group.commitError.disconnect(self._commit_refused)
+            self._group.destroyed.disconnect(self._group_destroyed)
+        self._group = group
+        if group is not None:
+            group.commitError.connect(self._commit_refused)
+            group.destroyed.connect(self._group_destroyed)
+
+    def _group_destroyed(self):
+        self._group = None
+        self._saving = None
+
+    def _commit_refused(self, error):
+        self._saving = None
+        self.notify("Enregistrement du groupe refusé. Vérifiez les modifications encore présentes "
+                    "avant de corriger et de réessayer, ou abandonnez la session. " + error)
+
     def _begin(self, layer):
         tx = self._transaction(layer)
         if tx is None:
             return
+        self._watch_group(self.project.transactionGroup(layer.providerType(), tx.connectionString()))
         try:
             actor = literal(local_author())
             success, error = tx.executeSql(f"""

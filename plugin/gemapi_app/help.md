@@ -212,7 +212,7 @@ le bouton de zoom les localise sans décaler leur géométrie.
 **Rechercher des sections proposées…** ouvre une couche temporaire et la table
 QGIS des candidats. Les actions de chaque ligne permettent de localiser, accepter
 ou refuser la proposition. Aucune intersection n’est enregistrée par la recherche.
-**Enregistrer la référence sur le serveur** confirme explicitement l’acceptation.
+**Enregistrer la référence dans la base locale** confirme explicitement l’acceptation.
 Annuler cette fenêtre n’écrit rien ; refuser ne retire que la proposition temporaire.
 
 Depuis la fiche AH, **Créer une section manuelle…** permet de choisir le cours

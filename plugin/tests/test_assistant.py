@@ -576,16 +576,17 @@ class AssistantTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
             root = Path(directory)
             with self.assertRaisesRegex(ValueError, "absente"):
-                read_api_key(repository_root=root)
+                read_api_key()
             local = root / "MISTRAL_API_KEY.txt"
             local.write_text("", encoding="utf-8")
             with self.assertRaises(ValueError):
-                read_api_key(repository_root=root)
+                read_api_key(str(local))
             local.write_text("fake-test-key\n", encoding="utf-8")
-            self.assertEqual(read_api_key(repository_root=root), "fake-test-key")
+            with self.assertRaisesRegex(ValueError, "absente"):
+                read_api_key()
             self.assertEqual(read_api_key(str(local)), "fake-test-key")
             with patch.dict(os.environ, {"DYSTOPIC_MISTRAL_KEY_PATH": str(local)}):
-                self.assertEqual(read_api_key(repository_root=root / "installed"), "fake-test-key")
+                self.assertEqual(read_api_key(), "fake-test-key")
             for content in ('MISTRAL_API_KEY=fake-test-key', 'MISTRAL_API_KEY="fake-test-key"',
                             "export MISTRAL_API_KEY='fake-test-key'", '"fake-test-key"'):
                 local.write_text(content, encoding='utf-8')

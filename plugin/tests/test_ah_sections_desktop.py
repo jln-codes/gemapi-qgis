@@ -1,6 +1,8 @@
 """Recette QGIS Desktop sur le ZIP installé et une copie de Montagny."""
 
+import argparse
 import os
+import time
 from contextlib import closing
 from pathlib import Path
 import shutil
@@ -12,10 +14,17 @@ import faulthandler
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-DESKTOP_TIMEOUT = int(os.environ.get("GEMAPI_DESKTOP_TIMEOUT", "100"))
 
 
-def run_desktop(iface, output):
+def first_feature(layer):
+    features = layer.getFeatures()
+    try:
+        return next(features)
+    finally:
+        features.close()
+
+
+def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=False, transactions_only=False):
     from qgis.core import QgsApplication, QgsGeometry, QgsProject, QgsVectorLayerUtils
     from qgis.gui import QgsRelationReferenceWidget
     from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
@@ -24,7 +33,7 @@ def run_desktop(iface, output):
     from gemapi_app.spatialite import connect
 
     faulthandler.enable()
-    faulthandler.dump_traceback_later(max(30, DESKTOP_TIMEOUT // 3), repeat=True)
+    faulthandler.dump_traceback_later(max(30, int(os.environ["GEMAPI_DESKTOP_TIMEOUT"]) // 3), repeat=True)
     plugin = None
     project = QgsProject.instance()
 
@@ -33,19 +42,55 @@ def run_desktop(iface, output):
         window.deleteLater()
         QCoreApplication.sendPostedEvents(window, QEvent.DeferredDelete)
 
+    def finish(details):
+        output.write_text(details, encoding="utf-8")
+        if details != "PASS\n":
+            print(details, flush=True)
+        if plugin is not None and not distributed:
+            plugin.unload()
+        faulthandler.cancel_dump_traceback_later()
+        project.setDirty(False)
+        # QGIS classe les fichiers du répertoire temporaire de recette comme
+        # des couches temporaires et demande confirmation à la fermeture.
+        close_prompt = QTimer(iface.mainWindow())
+
+        def confirm_temporary_layers():
+            dialog = QApplication.activeModalWidget()
+            if not isinstance(dialog, QMessageBox):
+                return
+            title = QCoreApplication.translate("QgisApp", "Close Project")
+            if dialog.windowTitle() == title and dialog.standardButtons() == (QMessageBox.Yes | QMessageBox.Cancel):
+                close_prompt.stop()
+                print("Fermeture de la copie temporaire", dialog.text(), flush=True)
+                dialog.button(QMessageBox.Yes).click()
+
+        close_prompt.timeout.connect(confirm_temporary_layers)
+        close_prompt.start(150)
+        QTimer.singleShot(0, iface.actionExit().trigger)
+
     try:
         assert len(project.mapLayers()) == 34 and len(project.relationManager().relations()) == 71
         iface.mapCanvas().setRenderFlag(False)
-        plugin = classFactory(iface)
-        plugin.initGui()
-        assert Path(sys.modules["gemapi_app"].__file__).is_relative_to(output.parent / "plugins")
+        if distributed:
+            from qgis.utils import plugins
+            plugin = plugins["gemapi_app"]
+            print("Connexions par pool", QgsApplication.instance().maxConcurrentConnectionsPerPool(), flush=True)
+            installed = Path(QgsApplication.qgisSettingsDirPath()) / "python/plugins"
+        else:
+            plugin = classFactory(iface)
+            plugin.initGui()
+            installed = output.parent / "plugins"
+        assert Path(sys.modules["gemapi_app"].__file__).resolve().is_relative_to(installed.resolve())
+        if forms_only:
+            QTimer.singleShot(0, lambda: qualify_forms(iface, finish, form_layers))
+            return
         systems = project.mapLayersByName("Systèmes d’endiguement")[0]
         works = project.mapLayersByName("ah_ouvrage")[0]
         ah = project.mapLayersByName("ah")[0]
         for name in ("ah_sections_carte", "ah_ouvrage", "prestations-points", "prestations_fiches"):
             layer = project.mapLayersByName(name)[0]
             print("Formulaire natif", name, flush=True)
-            dialog = iface.getFeatureForm(layer, next(layer.getFeatures()))
+            dialog = iface.getFeatureForm(layer, first_feature(layer))
             assert dialog is not None and dialog.attributeForm() is not None
             close_window(dialog)
 
@@ -56,18 +101,18 @@ def run_desktop(iface, output):
         print("Bascule en édition", flush=True)
         iface.actionToggleEditing().trigger()
         assert systems.isEditable() and works.isEditable()
-        original = next(systems.getFeatures())
+        original = first_feature(systems)
         print("Formulaire éditable", flush=True)
         dialog = iface.getFeatureForm(systems, original)
         form = dialog.attributeForm()
         form.changeAttribute("commentaire", "Modifié par le formulaire natif")
         assert form.save()
         close_window(dialog)
-        native = iface.getFeatureForm(works, next(works.getFeatures()))
+        native = iface.getFeatureForm(works, first_feature(works))
         relation_widgets = native.findChildren(QgsRelationReferenceWidget)
         assert relation_widgets, "Widgets de rattachement AH"
         close_window(native)
-        parent = next(ah.getFeatures())
+        parent = first_feature(ah)
         work = QgsVectorLayerUtils.createFeature(works, QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)"),
                                         {works.fields().indexOf("ah_id"): parent["id"],
                                          works.fields().indexOf("nom"): "Ouvrage natif Desktop"})
@@ -112,43 +157,213 @@ def run_desktop(iface, output):
                              readonly=True)) as db:
             assert db.execute("SELECT commentaire FROM systemes WHERE id=?", (original["id"],)).fetchone() == (
                 "Modifié par le formulaire natif",)
-        output.write_text("PASS\n", encoding="utf-8")
+        if distributed:
+            qualify_distribution(iface, output.parent / "Montagny déplacé")
+            if transactions_only:
+                finish("PASS\n")
+                return
+            QTimer.singleShot(0, lambda: qualify_forms(iface, finish, form_layers))
+        else:
+            finish("PASS\n")
     except Exception:
-        output.write_text(traceback.format_exc(), encoding="utf-8")
-    finally:
-        if plugin is not None:
-            plugin.unload()
-        faulthandler.cancel_dump_traceback_later()
-        project.setDirty(False)
-        QTimer.singleShot(0, iface.actionExit().trigger)
+        finish(traceback.format_exc())
+
+
+def qualify_distribution(iface, demo):
+    from qgis.core import Qgis, QgsDataSourceUri, QgsFeatureRequest, QgsProject, QgsVectorLayer, QgsVectorLayerUtils
+    from qgis.gui import QgsMessageBarItem
+    from qgis.PyQt import sip
+    from qgis.PyQt.QtCore import QTimer
+    from qgis.PyQt.QtWidgets import QApplication, QMessageBox
+    from gemapi_app.photo_paths import resolve_photo
+    from gemapi_app.spatialite import connect
+
+    project = QgsProject.instance()
+    digues, = project.mapLayersByName("digues")
+    systems, = project.mapLayersByName("Systèmes d’endiguement")
+    parent = first_feature(systems)
+    path = demo / "montagny.sqlite"
+    with closing(connect(path, "Contrôle", readonly=True)) as reader:
+        vectors = [layer for layer in project.mapLayers().values() if isinstance(layer, QgsVectorLayer)]
+        assert len(vectors) == 33 and all(layer.isValid() for layer in vectors)
+        assert all(relation.isValid() for relation in project.relationManager().relations().values())
+        views = {name for name, in reader.execute("SELECT view_name FROM views_geometry_columns WHERE read_only=1")}
+        assert len(views) == 14
+        for layer in vectors:
+            uri = QgsDataSourceUri(layer.source())
+            assert layer.providerType() == "spatialite" and Path(uri.database()).resolve() == path
+            if uri.table() in views:
+                assert layer.readOnly() and not layer.startEditing(), layer.name()
+        photos = reader.execute("SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations")
+        for key, in photos:
+            if key:
+                assert resolve_photo(key) == demo / key and (demo / key).is_file()
+        bar = iface.messageBar()
+        alerts = []
+
+        def observe(widget):
+            item = sip.cast(widget, QgsMessageBarItem)
+            alerts.append((item.level(), item.title(), item.text()))
+
+        def close_error():
+            box = QApplication.activeModalWidget()
+            if isinstance(box, QMessageBox) and box.standardButtons() == QMessageBox.Ok:
+                print("Dialogue QGIS", box.windowTitle(), box.text(), flush=True)
+                box.accept()
+
+        bar.widgetAdded.connect(observe)
+        timer = QTimer()
+        timer.timeout.connect(close_error)
+        timer.start(100)
+        try:
+            iface.setActiveLayer(digues)
+            assert digues.startEditing()
+            errors = []
+            tx = digues.dataProvider().transaction()
+            group = project.transactionGroup(digues.providerType(), tx.connectionString())
+            group.commitError.connect(errors.append)
+            for abandon in (False, True):
+                bar.clearWidgets()
+                errors.clear()
+                invalid = QgsVectorLayerUtils.createFeature(digues, attributes={
+                    digues.fields().indexOf("nom"): "Digue DIST sans repère",
+                    digues.fields().indexOf("systeme_endiguement_id"): parent["id"],
+                })
+                assert digues.addFeature(invalid)
+                alerts.clear()
+                iface.actionSaveActiveLayerEdits().trigger()
+                QApplication.processEvents()
+                print("Messages après refus", alerts, flush=True)
+                assert len(errors) == 1, errors
+                visible = bar.currentItem()
+                assert visible is not None and visible.isVisible()
+                print("Message affiché", visible.title(), visible.text(), flush=True)
+                assert visible.title() == "GEMAPI-App" and visible.level() == Qgis.Critical
+                assert "groupe refusé" in visible.text() and errors[0].strip() in visible.text()
+                assert any(level == Qgis.Critical and title == "GEMAPI-App" and "groupe refusé" in text
+                           for level, title, text in alerts)
+                assert not any(level == Qgis.Success for level, title, text in alerts), alerts
+                assert digues.isEditable() and systems.isEditable()
+                assert reader.execute("SELECT count(*) FROM digues WHERE id=?", (invalid["id"],)).fetchone() == (0,)
+                pending = list(digues.getFeatures(QgsFeatureRequest().setFilterFid(invalid.id())))
+                print("Digue refusée encore visible dans le tampon", bool(pending), flush=True)
+                if abandon:
+                    assert digues.rollBack()
+                    assert not digues.isEditable()
+                else:
+                    if pending:
+                        assert pending[0]["id"] == invalid["id"] and digues.deleteFeature(invalid.id())
+                    assert systems.changeAttributeValue(parent.id(), systems.fields().indexOf("commentaire"), "Réessai DIST")
+                    iface.actionSaveActiveLayerEdits().trigger()
+                stored = reader.execute("SELECT commentaire,modifie_par FROM systemes WHERE id=?", (parent["id"],)).fetchone()
+                assert stored == ("Réessai DIST", reader.execute("SELECT modifie_par FROM ah_ouvrage WHERE nom=?",
+                                                                 ("Ouvrage natif Desktop",)).fetchone()[0]), stored
+                assert reader.execute("SELECT count(*) FROM digues WHERE id=?", (invalid["id"],)).fetchone() == (0,)
+                assert reader.execute("PRAGMA foreign_key_check").fetchall() == []
+                assert reader.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
+        finally:
+            timer.stop()
+            bar.widgetAdded.disconnect(observe)
+            if digues.isEditable():
+                digues.rollBack()
+
+
+def qualify_forms(iface, finish, form_layers):
+    """Séparer les ouvertures et fermetures par de vrais retours à la boucle Desktop."""
+    from qgis.core import QgsProject
+    from qgis.PyQt.QtCore import Qt, QTimer
+
+    start = time.monotonic()
+    layers = form_layers or ("ah_ouvrage", "prestations-points", "prestations_fiches")
+    names = [layers[index % len(layers)] for index in range(36)]
+    forms = iter(enumerate(names, 1))
+
+    def close_form(form):
+        try:
+            assert form.isVisible()
+            assert form.close()
+        except Exception:
+            finish(traceback.format_exc())
+
+    def next_form():
+        try:
+            item = next(forms, None)
+            if item is None:
+                print(f"{len(names)} formulaires ouverts et fermés en {time.monotonic()-start:.1f} s", flush=True)
+                finish("PASS\n")
+                return
+            index, name = item
+            print(f"Formulaire {index}/{len(names)} {name}", flush=True)
+            layer, = QgsProject.instance().mapLayersByName(name)
+            feature = first_feature(layer)
+            form = iface.getFeatureForm(layer, feature)
+            assert form.attributeForm()
+            form.setAttribute(Qt.WA_DeleteOnClose)
+            form.destroyed.connect(lambda: QTimer.singleShot(200, next_form))
+            form.open()
+            QTimer.singleShot(1700, lambda: close_form(form))
+        except Exception:
+            finish(traceback.format_exc())
+
+    next_form()
 
 
 def main():
-    sys.path.insert(0, str(ROOT / "plugin/tools"))
-    from build_plugin import validate_archive, validate_plugin, write_archive
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--distribution", type=Path, help="Recetter les deux ZIP de DIST-01")
+    parser.add_argument("--formulaires", nargs="+", help="Couches à alterner pour les 36 ouvertures")
+    scenarios = parser.add_mutually_exclusive_group()
+    scenarios.add_argument("--transactions-seules", action="store_true", help="Terminer après le réessai et l’abandon")
+    scenarios.add_argument("--formulaires-seuls", action="store_true", help="Mesurer les formulaires avant toute édition")
+    parser.add_argument("--connexions", type=int, help="Tester une taille de pool explicite sur le seul profil jetable")
+    args = parser.parse_args()
+    distribution = args.distribution
 
-    with TemporaryDirectory(prefix="qgis-desktop-", dir=ROOT / "audits") as folder:
+    with TemporaryDirectory(prefix="qgis-desktop-", dir=None if distribution else ROOT / "audits") as folder:
         root = Path(folder)
         demo = root / "Montagny déplacé"
-        shutil.copytree(ROOT / "demo", demo, ignore=shutil.ignore_patterns("sql", "gpkg", "data"))
-        archive = write_archive(validate_plugin(), root / "gemapi-app.zip")
-        validate_archive(archive)
-        with ZipFile(archive) as plugin:
-            plugin.extractall(root / "plugins")
+        if distribution:
+            profile = root / "profiles/profiles/default"
+            plugins = profile / "python/plugins"
+            with ZipFile(distribution / "gemapi-app-0.8.9.zip") as archive:
+                archive.extractall(plugins)
+            with ZipFile(distribution / "montagny-spatialite-v0.8.0.zip") as archive:
+                archive.extractall(root)
+            (root / "Montagny").rename(demo)
+            (profile / "QGIS").mkdir(parents=True)
+            settings = "[PythonPlugins]\ngemapi_app=true\n"
+            if args.connexions:
+                settings += f"[core]\nconnection-pool-maximum-concurrent-connections={args.connexions}\n"
+            (profile / "QGIS/QGIS3.ini").write_text(settings, encoding="utf-8")
+        else:
+            sys.path.insert(0, str(ROOT / "plugin/tools"))
+            from build_plugin import validate_archive, validate_plugin, write_archive
+            shutil.copytree(ROOT / "demo", demo, ignore=shutil.ignore_patterns("sql", "gpkg", "data"))
+            archive = write_archive(validate_plugin(), root / "gemapi-app.zip")
+            validate_archive(archive)
+            with ZipFile(archive) as package:
+                package.extractall(root / "plugins")
+        shutil.copyfile(__file__, root / "qualification_desktop.py")
         result = root / "résultat.txt"
         entry = root / "qualification.py"
+        module_paths = [str(root)] if distribution else [str(root), str(root / "plugins")]
         entry.write_text(
             "import sys\n"
-            f"sys.path[:0] = [{str(root / 'plugins')!r}, {str(Path(__file__).parent)!r}]\n"
+            f"sys.path[:0] = {module_paths!r}\n"
             "from pathlib import Path\n"
             "from qgis.PyQt.QtCore import QTimer\n"
             "from qgis.utils import iface\n"
-            "from test_ah_sections_desktop import run_desktop\n"
-            f"QTimer.singleShot(0, lambda: run_desktop(iface, Path({str(result)!r})))\n", encoding="utf-8")
+            "from qualification_desktop import run_desktop\n"
+            f"QTimer.singleShot(0, lambda: run_desktop(iface, Path({str(result)!r}), {bool(distribution)!r}, {args.formulaires!r}, {args.formulaires_seuls!r}, {args.transactions_seules!r}))\n", encoding="utf-8")
+        environment = os.environ.copy()
+        timeout = int(environment.setdefault("GEMAPI_DESKTOP_TIMEOUT", "1600" if distribution else "100"))
+        for key in ("PYTHONPATH", "QGIS_CUSTOM_CONFIG_PATH", "QGIS_PLUGINPATH",
+                    "SIG_PRESTATIONS_PHOTOS_DIR", "SIG_PRESTATIONS_PROJECT_FILE"):
+            environment.pop(key, None)
         process = subprocess.run(
-            ["qgis", "--nologo", "--noversioncheck", "--noplugins", "--profiles-path", str(root / "profiles"),
+            ["qgis", "--nologo", "--noversioncheck", *([] if distribution else ["--noplugins"]), "--profiles-path", str(root / "profiles"),
              "--project", str(demo / "prestations_demo.qgz"), "--code", str(entry)],
-            cwd=root, timeout=DESKTOP_TIMEOUT)
+            cwd=root, env=environment, timeout=timeout)
         details = result.read_text(encoding="utf-8") if result.is_file() else "Résultat Desktop absent"
         if process.returncode or details != "PASS\n":
             raise RuntimeError(f"QGIS Desktop ({process.returncode})\n{details}")

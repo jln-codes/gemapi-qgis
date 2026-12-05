@@ -248,13 +248,13 @@ class ReferenceDialog(QDialog):
         self.preview_button.setObjectName('previewSectionButton')
         self.preview_button.clicked.connect(self.preview)
         layout.addRow(self.preview_button)
-        notice=QLabel('Enregistrer constitue une décision explicite et définitive sur le serveur. '
+        notice=QLabel('Enregistrer constitue une décision explicite et définitive dans la base locale. '
                      'Annuler ferme cette fenêtre sans enregistrer. Cette opération est indépendante '
                      'de la fermeture de la fiche AH.')
         notice.setWordWrap(True)
         layout.addRow(notice)
         self.buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
-        self.buttons.button(QDialogButtonBox.Save).setText('Enregistrer la référence sur le serveur')
+        self.buttons.button(QDialogButtonBox.Save).setText('Enregistrer la référence dans la base locale')
         self.buttons.button(QDialogButtonBox.Save).setObjectName('saveSectionButton')
         self.buttons.accepted.connect(self.save)
         self.buttons.rejected.connect(self.reject)
@@ -323,7 +323,7 @@ class ReferenceDialog(QDialog):
                 layer.updateExtents()
                 layer.reload()
                 layer.triggerRepaint()
-            self.iface.messageBar().pushMessage('Sections AH','Référence enregistrée sur le serveur.',level=Qgis.Success,duration=8)
+            self.iface.messageBar().pushMessage('Sections AH','Référence enregistrée dans la base locale.',level=Qgis.Success,duration=8)
             self.accept()
         except Exception as exc:
             self.status.setText(f'Référence non enregistrée : {exc}')

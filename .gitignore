@@ -1,9 +1,11 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-# Archives générées ; la construction utilise uniquement plugin/dist/.
+# Archive locale de développement et livrables qualifiés.
 /plugin/dist/
-/dist/
+/dist/*
+!/dist/gemapi-app-0.8.9.zip
+!/dist/montagny-spatialite-v0.8.0.zip
 /audits/*
 !/audits/LIDAR-PLUGIN-01.md
 !/audits/LIDAR-PLUGIN-02.md
@@ -30,3 +32,4 @@ __pycache__/
 !/audits/GEMAPI-QGIS-SQLITE-02.md
 !/audits/GEMAPI-QGIS-SQLITE-03.md
 !/audits/GEMAPI-QGIS-SQLITE-04.md
+!/audits/GEMAPI-QGIS-DIST-01.md

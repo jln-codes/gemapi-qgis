@@ -4,18 +4,17 @@ Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le
 
 ## Installation et dépendances
 
-Depuis la racine du dépôt, exécuter `python3 plugin/tools/build_plugin.py`, puis installer
-`plugin/dist/gemapi-app-0.8.9.zip` dans **Extensions > Installer/Gérer les
-extensions > Installer depuis un ZIP**. Le plugin n'ajoute aucune dépendance
-Python externe. Il utilise PyQGIS, Qt via qgis.PyQt, le module SQLite chargeable SpatiaLite 5, les liaisons GDAL de QGIS et la bibliothèque standard. Le script
-contrôle les fonctions requises et vérifie que chaque fichier du ZIP correspond
-aux sources, sans transformation de namespace.
+Télécharger les deux archives indiquées dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
 
-Après installation, redémarrer QGIS et consulter **Vue > Panneaux > Messages du
-journal**, rubrique **GEMAPI-App** : le plugin affiche sa version et le chemin
-du fichier `plugin.py` réellement chargé. Sous Windows, vérifier le profil actif
-dans `%APPDATA%\QGIS\QGIS3\profiles\` ; un ZIP présent dans `plugin/dist/` ne
-met pas à jour automatiquement l'extension déjà installée.
+Le numéro 0.8.9 est conservé depuis SQLITE-04. Si cette version est déjà installée, terminer l’édition, installer le ZIP DIST-01 dans le profil voulu puis redémarrer QGIS. L’empreinte du ZIP distingue cette livraison de celle de SQLITE-04.
+
+Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. PostgreSQL, libpq, FastAPI et Docker ne participent pas au parcours métier.
+
+Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs au [rapport de distribution](../audits/GEMAPI-QGIS-DIST-01.md).
+
+### Assistant IA facultatif
+
+Dans le panneau **Assistant IA**, choisir **Fichier de clé Mistral…** et sélectionner un fichier texte privé lisible par l’utilisateur, conservé en dehors de Montagny. Le profil enregistre le chemin. La variable d’environnement `GEMAPI_APP_MISTRAL_KEY_PATH` peut aussi désigner ce fichier. La saisie dans les formulaires locaux fonctionne indépendamment du service IA. L’envoi dans l’assistant contacte Mistral et lui transmet le texte de la demande et le contexte documenté dans l’aide. [Aide embarquée](gemapi_app/help.md)
 
 Le moteur PDF utilise la plateforme Qt native sous Windows et `offscreen` sous
 Linux. Il choisit une police réellement visible par son processus et écrit dans
@@ -32,11 +31,31 @@ par UUID.
 
 ## Projet de démonstration
 
-Ouvrir `demo/prestations_demo.qgz` avec `demo/montagny.sqlite` et `demo/photos/` dans le même dossier. Le projet comprend 33 couches SpatiaLite, un fond OSM et 71 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
+Ouvrir `Montagny/prestations_demo.qgz` après extraction. Dans le clone, ce projet se trouve sous `demo/`. Le projet comprend 33 couches SpatiaLite, un fond OSM et 71 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
 
 Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → GEMAPI-App → Auteur local…** permet de le modifier dans le profil QGIS.
 
 Les tables éditables utilisent les transactions automatiques groupées de QGIS. On peut enregistrer et annuler depuis les outils natifs, avec le plugin actif pour fournir le contexte d’auteur sur la transaction. Terminer l’édition native avant une commande du plugin qui écrit sur le même fichier. Les prestations cartographiques et les couches par dimension des enfants de site sont des vues de consultation. Les actions de carte ouvrent la fiche métier correspondante.
+
+### Formulaires natifs successifs sous Linux
+
+QGIS 3.44.15 utilise par défaut quatre connexions simultanées par pool. Pendant la recette Montagny, la fenêtre QGIS a pu se bloquer à l’ouverture du formulaire natif suivant. Pour utiliser le réglage de la recette d’endurance, créer un **profil QGIS dédié** dans **Préférences → Profils utilisateurs**, y installer le ZIP, puis saisir ces lignes dans la **console Python de QGIS** avant d’ouvrir Montagny.
+
+```python
+from qgis.core import QgsApplication, QgsSettings
+QgsSettings().setValue("core/connection-pool-maximum-concurrent-connections", 16)
+print(QgsApplication.instance().maxConcurrentConnectionsPerPool())
+```
+
+Le contrôle doit afficher `16`. Redémarrer QGIS dans ce profil pour que les nouveaux pools utilisent cette valeur, puis ouvrir le QGZ extrait. Ce paramètre concerne les fournisseurs du profil. Pour restaurer le défaut sur ce profil dédié, exécuter `QgsSettings().remove("core/connection-pool-maximum-concurrent-connections")` puis redémarrer.
+
+Avec ce réglage, les 36 formulaires successifs ont pu être ouverts et fermés. Lors d’un essai, QGIS a ensuite quitté sur erreur. La relecture a confirmé l’intégrité de la base et la conservation des modifications enregistrées. Terminer l’édition et enregistrer les changements voulus avant de quitter. [Résultats et limites de la recette](../audits/GEMAPI-QGIS-DIST-01.md)
+
+### Sauvegarde, déplacement et édition
+
+Terminer ou abandonner les éditions en cours, fermer le projet et les applications utilisant la base, puis copier **tout le dossier Montagny**, avec sa base, son projet et ses photos. Ouvrir le QGZ à son nouvel emplacement et contrôler une fiche avec photo. Conserver les nouvelles photos sous `photos/` pour que leurs chemins restent relatifs. Pour restaurer une sauvegarde, l’extraire dans un dossier distinct. Le réglage d’auteur et le chemin privé de la clé IA appartiennent au profil QGIS du poste.
+
+Les vues cartographiques typées restent en lecture seule. Utiliser les fiches et tables métier pour écrire. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe. Les vérifications de persistance et les limites observées sont consignées dans le [rapport DIST-01](../audits/GEMAPI-QGIS-DIST-01.md).
 
 Pour produire une seconde copie du projet dans le dossier contenant sa base et ses photos, utiliser une destination neuve.
 

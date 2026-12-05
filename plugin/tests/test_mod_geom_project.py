@@ -178,6 +178,8 @@ class NativeProjectTests(unittest.TestCase):
         print(f"Commit de couche avec FK différée en échec : résultat QGIS {reported}")
         self.app.processEvents()
         self.assertTrue(digues.isEditable())
+        self.assertEqual(len(self.messages), 1, self.messages)
+        self.assertIn("Enregistrement du groupe refusé", self.messages[0])
         self.assertEqual(self.db.execute("SELECT count(*) FROM digues WHERE id=?",
                                          (deferred["id"],)).fetchone(), (0,))
         self.assertTrue(digues.rollBack())
