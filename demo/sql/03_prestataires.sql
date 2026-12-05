@@ -1,6 +1,6 @@
-INSERT INTO prestataires (id,nom,actif) VALUES ('0b6985fb-89fa-574e-b40e-34a6468107a3','Paysages et Milieux',1);
-INSERT INTO prestataires (id,nom,actif) VALUES ('4aea38bb-5efa-554a-8788-622366e162aa','Régie technique des milieux',1);
-INSERT INTO prestataires (id,nom,actif) VALUES ('521e1a33-56ca-50cc-850e-56855e3c0b22','Entreprise Rivage Nord',1);
-INSERT INTO prestataires (id,nom,actif) VALUES ('697daa7f-3a79-5296-bce0-75c0c0a5618a','Écologie Terrain',1);
-INSERT INTO prestataires (id,nom,actif) VALUES ('97f52698-ee36-504d-8c0d-31937769128a','Atelier des Eaux',1);
-INSERT INTO prestataires (id,nom,actif) VALUES ('c3db9c46-44d0-5b05-bba3-7063d24a52a3','Travaux hydrauliques du bassin',1);
+INSERT INTO prestataires (id,nom,actif) VALUES ('1298d81f-9032-56c4-9190-e18451901145','Paysages et Milieux',1);
+INSERT INTO prestataires (id,nom,actif) VALUES ('ead882ea-af61-56c7-8f07-2c1ad85a98c2','Régie technique des milieux',1);
+INSERT INTO prestataires (id,nom,actif) VALUES ('b864047f-285e-579d-b11e-1b1d6f83ce9a','Entreprise Rivage Nord',1);
+INSERT INTO prestataires (id,nom,actif) VALUES ('105ef01b-f14d-558e-b1a9-f6e485b82821','Écologie Terrain',1);
+INSERT INTO prestataires (id,nom,actif) VALUES ('4af6bff4-6d57-5dd4-bc7e-e056c3b4424d','Atelier des Eaux',1);
+INSERT INTO prestataires (id,nom,actif) VALUES ('fc0f12f2-ff8c-54ac-a505-ce3617b8098d','Travaux hydrauliques du bassin',1);

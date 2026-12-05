@@ -21,3 +21,5 @@ Parmi 85 champs photo renseignés, 75 renvoient à cinq JPEG fictifs et dix à d
 | 569609f4-22fd-5136-8aa4-8df7e416ffd8 | photo_2 | photos/absente_10.jpg |
 
 Les lecteurs réseau et les photographies réelles sont exclus de la distribution. Les références originales sont conservées exclusivement dans la sauvegarde historique privée.
+
+Les six prestataires fictifs utilisent des UUID déterministes propres à la démonstration ; leurs rattachements sont reconstruits depuis les lots SQL natifs.

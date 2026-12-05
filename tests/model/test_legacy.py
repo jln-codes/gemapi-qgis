@@ -6,7 +6,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'plugin'))
@@ -26,6 +26,9 @@ class ModeleHistorique(unittest.TestCase):
         self.addCleanup(self.db.close)
 
     def test_identite_catalogue(self):
+        for identifier, name in self.db.execute("SELECT id,nom FROM prestataires"):
+            self.assertEqual(identifier, str(uuid5(NAMESPACE_URL,
+                "https://example.invalid/gemapi-qgis/demo/prestataire/" + name)))
         self.assertEqual(self.db.execute('PRAGMA application_id').fetchone()[0], APPLICATION_ID)
         self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 1)
         self.assertEqual(self.db.execute('SELECT DISTINCT srid FROM geometry_columns').fetchall(), [(3950,)])
