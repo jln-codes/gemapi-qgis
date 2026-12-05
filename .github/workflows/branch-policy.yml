@@ -23,13 +23,19 @@ jobs:
         run: |
           set -eu
           git diff --exit-code archive/legacy-postgresql "$REVISION" -- cabbalr CABBALR_ACCES.md 'gemapi_assistant_text_cabbalr.*'
-          if git merge-base --is-ancestor archive/sirs-final "$REVISION"; then exit 1; fi
+          git rev-list archive/sirs-final --not archive/legacy-postgresql > "$RUNNER_TEMP/sirs"
+          git rev-list "$REVISION" > "$RUNNER_TEMP/edition"
+          if grep -Fxf "$RUNNER_TEMP/sirs" "$RUNNER_TEMP/edition"; then exit 1; fi
           case "$TARGET" in
             main)
+              git merge-base --is-ancestor archive/complete-dist-01 "$REVISION"
               test -z "$SOURCE" || test "$SOURCE" = development
               git merge-base --is-ancestor "$REVISION" origin/development
               ;;
-            development) test "$SOURCE" != legacy ;;
+            development)
+              test "$SOURCE" != legacy
+              git merge-base --is-ancestor archive/complete-dist-01 "$REVISION"
+              ;;
             legacy)
               git merge-base --is-ancestor archive/legacy-postgresql "$REVISION"
               if git merge-base --is-ancestor archive/complete-dist-01 "$REVISION"; then exit 1; fi

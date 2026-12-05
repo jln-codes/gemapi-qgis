@@ -6,6 +6,7 @@ import platform
 import re
 import shutil
 import sqlite3
+import sys
 import time
 from contextlib import closing
 from pathlib import Path
@@ -16,6 +17,9 @@ from osgeo import gdal
 from qgis.core import Qgis, QgsApplication, QgsProject
 from qgis.PyQt.QtCore import qVersion
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "plugin")]
+
 from gemapi_app.management import list_prestations
 from gemapi_app.native_edit import NativeEditing
 from gemapi_app.patrimony_spatial import candidate_query
@@ -24,7 +28,6 @@ from gemapi_app.session_data import local_author
 from gemapi_app.spatialite import connect, transaction
 from model.generer import build
 
-ROOT = Path(__file__).resolve().parents[2]
 DEMO = ROOT / 'demo'
 
 

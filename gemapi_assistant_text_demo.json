@@ -7,7 +7,7 @@
       "Soumettre text directement au flux d'interprétation Mistral / assistant (sans reconnaissance vocale).",
       "Chaque cas commence avec un brouillon neuf; tester les reprises de brouillon séparément.",
       "Les expected_dates ne sont que les bornes explicitement données dans la phrase; null signifie date absente, ne pas l'inventer.",
-      "Ne pas inférer l'identité UUID à partir de cette fixture : vérifier contre le référentiel PostgreSQL de l'environnement correspondant.",
+      "Ne pas inférer l'identité UUID à partir de cette fixture : vérifier contre le référentiel SpatiaLite de l’édition correspondante.",
       "Ne jamais écrire de prestation ni modifier une base pour tester l'extraction.",
       "Distinguer la réponse JSON brute de Mistral, l'application locale du patch et la résolution des références.",
       "En cas d'ambiguïté métier, conserver les champs indépendants et demander une confirmation plutôt que sélectionner arbitrairement un UUID."
