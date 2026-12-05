@@ -169,6 +169,49 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
         finish(traceback.format_exc())
 
 
+def qualify_montagny_references(iface, project, reader):
+    """Exercer les dialogues sur la copie déplacée de la distribution."""
+    from qgis.core import QgsGeometry
+    from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
+    from gemapi_app.digues import DigueDialog
+    from gemapi_app.ah_sections import ReferenceDialog
+
+    anchor, = project.mapLayersByName("digues")
+    rejected, = reader.execute("SELECT id FROM cours_eau WHERE ST_NumGeometries(geom)>1 LIMIT 1").fetchone()
+    for ref, course, bank in reader.execute("SELECT id,riviere_id,rive FROM digues_reperes").fetchall():
+        dialog = DigueDialog(iface, anchor, ref)
+        dialog.show()
+        assert dialog.bank.currentData() == bank
+        dialog.course.setCurrentIndex(dialog.course.findData(rejected))
+        dialog.preview()
+        assert dialog.signature is None and not dialog.buttons.button(QDialogButtonBox.Save).isEnabled()
+        dialog.course.setCurrentIndex(dialog.course.findData(course))
+        dialog.preview()
+        assert dialog.signature and dialog.band, dialog.status.text()
+        dialog.save()
+        assert dialog.result() == QDialog.Accepted, dialog.status.text()
+        assert reader.execute("SELECT revision_validation FROM digues_reperes WHERE id=?", (ref,)).fetchone() == (2,)
+
+    anchor, = project.mapLayersByName("ah")
+    sections = reader.execute("SELECT id,ah_id,cours_eau_id,debut_fraction,fin_fraction,revision_validation "
+                              "FROM ah_sections").fetchall()
+    for ref, parent, course, start, end, revision in sections:
+        dialog = ReferenceDialog(iface, anchor, parent, course, "", start, end, reference=ref, revision=revision)
+        dialog.show()
+        dialog.preview()
+        assert dialog.preview_layer and dialog.signature, dialog.status.text()
+        dialog.save()
+        assert dialog.result() == QDialog.Accepted, dialog.status.text()
+        assert reader.execute("SELECT revision_validation FROM ah_sections WHERE id=?", (ref,)).fetchone() == (revision+1,)
+
+    for wkb, in reader.execute("SELECT AsBinary(geometry_reperage) FROM troncons"):
+        axis = QgsGeometry()
+        axis.fromWkb(wkb)
+        for station in (10, axis.length()-10):
+            assert abs(axis.lineLocatePoint(axis.interpolate(station))-station) < 0.001
+    print("QGIS : trois repères, trois sections, support anastomosé refusé et sept axes bornés.", flush=True)
+
+
 def qualify_distribution(iface, demo):
     from qgis.core import Qgis, QgsDataSourceUri, QgsFeatureRequest, QgsProject, QgsVectorLayer, QgsVectorLayerUtils
     from qgis.gui import QgsMessageBarItem
@@ -183,6 +226,16 @@ def qualify_distribution(iface, demo):
     systems, = project.mapLayersByName("Systèmes d’endiguement")
     parent = first_feature(systems)
     path = demo / "montagny.sqlite"
+    review = QgsProject()
+    assert review.read(str(demo / "implantations.qgz"))
+    review_layers = list(review.mapLayers().values())
+    assert len(review_layers) == 21
+    for layer in review_layers:
+        assert layer.isValid() and layer.readOnly() and layer.featureCount() > 0, layer.name()
+        assert Path(QgsDataSourceUri(layer.source()).database()).resolve() == path
+        shape = next(layer.getFeatures()).geometry()
+        assert not shape.isNull() and not shape.isEmpty(), layer.name()
+    review.clear()
     with closing(connect(path, "Contrôle", readonly=True)) as reader:
         vectors = [layer for layer in project.mapLayers().values() if isinstance(layer, QgsVectorLayer)]
         assert len(vectors) == 33 and all(layer.isValid() for layer in vectors)
@@ -198,6 +251,7 @@ def qualify_distribution(iface, demo):
         for key, in photos:
             if key:
                 assert resolve_photo(key) == demo / key and (demo / key).is_file()
+        qualify_montagny_references(iface, project, reader)
         bar = iface.messageBar()
         alerts = []
 

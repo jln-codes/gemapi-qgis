@@ -153,7 +153,7 @@ def build_distribution(destination: Path, version: str) -> tuple[Path, Path]:
             references = db.execute("""SELECT storage_key FROM photos UNION
                                        SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
             photos = [row[0] for row in references if row[0]]
-        files = {"prestations_demo.qgz": demo / "prestations_demo.qgz", "montagny.sqlite": db_path,
+        files = {"implantations.qgz": demo / "implantations.qgz", "prestations_demo.qgz": demo / "prestations_demo.qgz", "montagny.sqlite": db_path,
                  "LICENSE": root / "LICENSE", "NOTICE": root / "NOTICE", "SOURCES.md": demo / "data/SOURCES.md"}
         for reference in photos:
             if not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", reference):

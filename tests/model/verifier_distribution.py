@@ -65,7 +65,8 @@ def verify(distribution, folder):
                                                   "SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations") if row[0]}
             assert len(photos) == 220
             assert db.execute("SELECT count(*) FROM photos").fetchone() == (215,)
-            sources = {"prestations_demo.qgz": ROOT / "demo/prestations_demo.qgz", "SOURCES.md": ROOT / "demo/data/SOURCES.md",
+            sources = {"implantations.qgz": ROOT / "demo/implantations.qgz",
+                       "prestations_demo.qgz": ROOT / "demo/prestations_demo.qgz", "SOURCES.md": ROOT / "demo/data/SOURCES.md",
                        "NOTICE": ROOT / "NOTICE", "LICENSE": ROOT / "LICENSE"}
             assert all(re.fullmatch(r"photos/[A-Za-z0-9_-]+[.]jpg", name) for name in photos)
             sources.update({name: ROOT / "demo" / name for name in photos})

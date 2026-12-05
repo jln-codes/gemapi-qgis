@@ -1,4 +1,6 @@
 """Contrôler la démonstration reconstruite et ses sources avec SpatiaLite."""
+import csv
+from uuid import NAMESPACE_URL, uuid5
 from pathlib import Path
 
 from osgeo import ogr
@@ -23,7 +25,7 @@ def check_database(cursor):
         data = rows(f"SELECT {keys}, AsBinary(geom) FROM {table} WHERE ST_SRID(geom)=2154")
         assert {tuple(row[:-1]): bytes(row[-1]) for row in data} == expected, table
 
-    for table, count in {"systemes":2, "digues":3, "digues_reperes":3, "troncons":7, "cours_eau":6,
+    for table, count in {"systemes":2, "digues":3, "digues_reperes":3, "troncons":7, "cours_eau":105,
                          "ah":3, "ah_stockage":3, "ah_ouvrage":4, "ah_sections":3, "sites_terrestres":3,
                          "prestations":100, "desordres":100, "observations":161, "photos":215}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
@@ -73,14 +75,63 @@ def check_database(cursor):
     sources = {f["id"]: f for f in ds.GetLayerByName("cours_eau")}
     axes = {str(uid): (name, bytes(wkb)) for uid, name, wkb in rows("SELECT id, nom, AsBinary(geom) FROM cours_eau")}
     assert set(axes) == set(sources)
-    assert sum(f["collecteur_id"] is None for f in sources.values()) == 1
+    with (ROOT / "demo/data/cours_eau_identites.csv").open() as stream:
+        identity = {r["CdOH"]: r["id"] for r in csv.DictReader(stream)}
+    with (ROOT / "demo/data/supports_montagny.csv").open() as stream:
+        supports = list(csv.DictReader(stream))
+    assert {r["uuid"] for r in supports} == {uid for uid, in rows("SELECT id FROM _axes WHERE admissible")}
+    assert {r["ancien_uuid"] for r in supports}.isdisjoint(axes)
     for uid, (name, wkb) in axes.items():
         f = sources[uid]
+        code = f["CdOH"]
+        assert uid == identity[code] == str(uuid5(NAMESPACE_URL, "https://id.eaufrance.fr/CoursEau/" + code))
         assert name == f["nom"] and wkb == bytes(f.GetGeometryRef().ExportToWkb(ogr.wkbNDR))
-        if f["collecteur_id"]:
-            child = f.GetGeometryRef().GetGeometryRef(0)
-            parent = sources[f["collecteur_id"]].GetGeometryRef().GetGeometryRef(0)
-            assert child.GetPoint_2D(child.GetPointCount()-1) in parent.GetPoints()
+    assert rows("SELECT count(*) FROM troncons WHERE ST_IsSimple(geometry_reperage)=1 "
+                "AND ST_Length(geometry_reperage)>0") == [(7,)]
+    # Le signe du produit vectoriel est pris dans le sens amont–aval du support entier.
+    # Un axe de bornage en rive opposée peut rester intégralement dans le territoire.
+    from qgis.core import QgsGeometry, QgsPointXY
+    for bank, river_wkb, axis_wkb in rows("SELECT r.rive, AsBinary(a.ligne), AsBinary(t.geometry_reperage) "
+                                          "FROM troncons t JOIN digues_reperes r USING(digue_id) "
+                                          "JOIN _axes a ON a.id=r.riviere_id"):
+        river = QgsGeometry()
+        river.fromWkb(river_wkb)
+        axis = QgsGeometry()
+        axis.fromWkb(axis_wkb)
+        for fraction in (0.15, 0.35, 0.55, 0.75, 0.9):
+            point = axis.interpolate(axis.length()*fraction)
+            station = river.lineLocatePoint(point)
+            start = river.interpolate(station-0.05).asPoint()
+            end = river.interpolate(station+0.05).asPoint()
+            p = point.asPoint()
+            cross = (end.x()-start.x())*(p.y()-start.y())-(end.y()-start.y())*(p.x()-start.x())
+            assert cross > 0 if bank == "G" else cross < 0
+    for name, work_wkb, river_wkb in rows("SELECT p.intitule,AsBinary(p.geom),AsBinary(c.geom) "
+                                          "FROM prestations p JOIN cours_eau c ON c.id=p.cours_eau_id "
+                                          "WHERE p.intitule LIKE '%rive droite' OR p.intitule LIKE '%rive gauche'"):
+        work = QgsGeometry()
+        work.fromWkb(work_wkb)
+        river = QgsGeometry()
+        river.fromWkb(river_wkb)
+        sides = {river.closestSegmentWithContext(QgsPointXY(p))[3] for p in work.vertices()}
+        assert sides == ({-1} if name.endswith("rive gauche") else {1}), (name, sides)
+    for table in ("digues_reperes", "ah_sections"):
+        field = "riviere_id" if table == "digues_reperes" else "cours_eau_id"
+        for a,b,start,end in rows(f"SELECT r.debut_fraction,r.fin_fraction,"
+                                  f"ST_Line_Locate_Point(s.ligne,ST_StartPoint(r.geom_reference)),"
+                                  f"ST_Line_Locate_Point(s.ligne,ST_EndPoint(r.geom_reference)) "
+                                  f"FROM {table} r JOIN _axes s ON s.id=r.{field}"):
+            assert abs(a-start)<1e-10 and abs(b-end)<1e-10
+    assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(60,85)]
+    assert rows("SELECT count(geometry) FROM desordres") == [(98,)]
+    geometry = rows("SELECT f_table_name, f_geometry_column FROM geometry_columns "
+                    "WHERE f_table_name NOT IN ('_qgis_types','bassin_hydrographique','contour_administratif',"
+                    "'communes','cours_eau') UNION ALL SELECT view_name,view_geometry FROM views_geometry_columns")
+    for table, field in geometry:
+        assert rows(f'SELECT count(*) FROM "{table}" t CROSS JOIN contour_administratif c '
+                    f'WHERE t."{field}" IS NOT NULL AND '
+                    f'(ST_Covers(c.geom,t."{field}") IS NOT 1 OR ST_IsValid(t."{field}") IS NOT 1)') == [(0,)], table
+
 
 
 def test_montagny():

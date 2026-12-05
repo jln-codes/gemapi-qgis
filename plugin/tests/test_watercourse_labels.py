@@ -26,7 +26,7 @@ class WatercourseLabels(unittest.TestCase):
         path=ROOT/'demo'/'gpkg/cours_eau.gpkg'
         with sqlite3.connect(path.resolve().as_uri()+'?mode=ro&immutable=1',uri=True) as db:
             rows=db.execute('SELECT id,nom FROM cours_eau').fetchall()
-        self.assertEqual(len(rows),6)
+        self.assertEqual(len(rows),105)
         self.assertTrue(all(name and name.strip() for _,name in rows))
         self.assertEqual(len({uid for uid,_ in rows}),len(rows))
 

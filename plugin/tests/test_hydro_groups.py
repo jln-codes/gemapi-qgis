@@ -32,9 +32,9 @@ class HydroGroupTests(unittest.TestCase):
     def test_montagny_names_and_identity(self):
         before = {str(f["id"]): bytes(f.geometry().asWkb()) for f in self.demo.getFeatures()}
         options = build_options(self.demo.getFeatures())
-        self.assertEqual(len(options), 6)
+        self.assertEqual(len(before), 105)
         self.assertEqual({uid for option in options for uid in option.ids}, set(before))
-        self.assertEqual(sum("serpentine" in option.search for option in options), 1)
+        self.assertEqual(sum("maras" in option.search for option in options), 1)
         self.assertEqual(before, {str(f["id"]): bytes(f.geometry().asWkb())
                                   for f in self.demo.getFeatures()})
 

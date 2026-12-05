@@ -1,0 +1,341 @@
+table,colonne,uuid,objet,ensemble,type_avant,longueur_avant_m,surface_avant_m2,type_apres,longueur_apres_m,surface_apres_m2,recul_administratif_m
+ah_ouvrage,geom,105e1779-6ed4-0c38-d125-0a9902a5cc83,Remblai1 RC Pré des Saules,RC du Pré des Saules,LineString,1416.14,,LineString,1416.14,,2298.385
+ah_ouvrage,geom,2ecb9aec-9850-2c8f-01ec-bb963dae7eb8,Remblai2 RC Pré des Saules,RC du Pré des Saules,LineString,1416.126,,LineString,1416.126,,1344.738
+ah_ouvrage,geom,e69ec7ac-db96-b528-925c-d0c92b2f62b2,Remblai ZEC Rosière,ZEC de la Rosière,LineString,500.683,,LineString,500.683,,3735.433
+ah_ouvrage,geom,d5baa6a7-840b-c110-34cd-cf5682d3f168,Remblai ZEC Trois Saules,ZEC des Trois Saules,LineString,500.696,,LineString,500.696,,3855.912
+ah_sections,geom_reference,bf9304f0-cc53-56e9-bad8-1dc06fc71db5,bf9304f0-cc53-56e9-bad8-1dc06fc71db5,RC du Pré des Saules,LineString,122.051,,LineString,122.051,,1986.658
+ah_sections,geom_reference,b0e238a8-89ae-541e-aa22-6d1449c6ae15,b0e238a8-89ae-541e-aa22-6d1449c6ae15,ZEC de la Rosière,LineString,282.591,,LineString,282.591,,3844.833
+ah_sections,geom_reference,e61cca58-359c-5f85-9685-5221287cbfa8,e61cca58-359c-5f85-9685-5221287cbfa8,ZEC des Trois Saules,LineString,213.22,,LineString,213.22,,3780.451
+ah_stockage,geom,19880be4-f81e-58a8-be6a-4b09b031fd31,Bassin RC Pré des Saules,RC du Pré des Saules,Polygon,,2005428.095,Polygon,,2005428.095,1344.738
+ah_stockage,geom,21a868f8-c213-56dd-91ce-a7edbc7b6dad,Bassin ZEC Rosière,ZEC de la Rosière,Polygon,,100273.281,Polygon,,100273.281,3735.433
+ah_stockage,geom,9eb9f189-eb55-5329-a3ac-81db1476d746,Bassin ZEC Trois Saules,ZEC des Trois Saules,Polygon,,100278.369,Polygon,,100278.369,3676.272
+cheminements,geometry,234bb599-1ce9-51d9-a16b-31f422c20413,Emprise de voie d’entretien,Friche écologique des Quatre Vents,MultiPolygon,,31928.147,MultiPolygon,,576.778,4402.012
+cheminements,geometry,433f073b-5ab1-5800-bbf1-0e4529b2116e,Emprise de voie d’entretien,RC du Pré des Saules,MultiPolygon,,485664.8,MultiPolygon,,640.0,2167.339
+cheminements,geometry,ae352db6-bb31-5761-a3b6-42100fb1bad8,Emprise de voie d’entretien,RC du Pré des Saules,MultiPolygon,,31928.147,MultiPolygon,,639.976,2619.712
+cheminements,geometry,2db460ae-b3b0-5b22-ba3a-66d2c7a12956,Emprise de voie d’entretien,ZEC des Trois Saules,MultiPolygon,,485664.8,MultiPolygon,,307.037,3805.279
+cheminements,geometry,dfaae562-ea0a-5ca8-95d7-054bf5e8c292,Emprise de voie d’entretien,SE des Saules,MultiPolygon,,31928.147,MultiPolygon,,24.432,1480.173
+desordres,geometry,517511b3-c094-58af-8599-302052d7b7f5,Affaissement localisé · 003,RC du Pré des Saules,Point,,,Point,,,2025.284
+desordres,geometry,e77c461e-47e6-58eb-86a1-8a18a1778b3b,Piétinement du talus · 004,RC du Pré des Saules,Point,,,Point,,,1904.154
+desordres,geometry,4076ca58-e963-5a0b-8e91-b5c3821010b3,Ravinement après pluie · 005,Bois de la Grande Rosière,Point,,,Point,,,3125.038
+desordres,geometry,396cc7af-cf9a-5abd-afa0-816dca6cd251,Corps étranger en crête · 006,RC du Pré des Saules,Point,,,Point,,,2677.756
+desordres,geometry,e72ebf5e-6083-595a-b23d-05d549c987d8,Érosion de berge · 007,SE des Prés,Point,,,Point,,,2271.799
+desordres,geometry,c2c7d83b-5e52-552d-a2b9-e9b875e41914,Fissuration longitudinale · 008,SE des Prés,Point,,,Point,,,1680.465
+desordres,geometry,fb91fe21-69d9-5016-987b-78eaedaf3135,Affaissement localisé · 009,ZEC de la Rosière,Point,,,Point,,,3957.15
+desordres,geometry,eb9900ac-762c-5199-a25c-f0126b4407ea,Piétinement du talus · 010,ZEC de la Rosière,Point,,,Point,,,3981.868
+desordres,geometry,3396fb3a-22b2-53af-8e8e-21946de480e7,Ravinement après pluie · 011,Zone humide du Pré des Joncs,Point,,,Point,,,5245.639
+desordres,geometry,d0e08aa1-dffa-5ca0-8935-5b7e7e5af03b,Corps étranger en crête · 012,RC du Pré des Saules,Point,,,Point,,,1436.996
+desordres,geometry,4d162d61-c336-5acc-8f26-0491d5c07cae,Érosion de berge · 013,SE des Prés,Point,,,Point,,,3320.276
+desordres,geometry,3d82a2a7-53ee-5420-8bf3-a07a53c7b2ac,Fissuration longitudinale · 014,SE des Saules,Point,,,Point,,,1783.363
+desordres,geometry,ba52a7e6-a6ce-5b9e-a322-ab6d4ab39da8,Affaissement localisé · 015,ZEC des Trois Saules,Point,,,Point,,,3819.49
+desordres,geometry,b2c2be75-3856-5d47-8a46-ae0fa23afffd,Piétinement du talus · 016,ZEC des Trois Saules,Point,,,Point,,,3825.262
+desordres,geometry,0f0af689-e4bf-5e2f-87e3-c4f2c4ad5a55,Ravinement après pluie · 017,Friche écologique des Quatre Vents,Point,,,Point,,,4449.358
+desordres,geometry,b626292e-577d-5569-918c-1d66a6d6fdea,Corps étranger en crête · 018,ZEC de la Rosière,Point,,,Point,,,3854.752
+desordres,geometry,41e3a0a9-07cd-5428-a102-3cc960f26b9d,Érosion de berge · 019,SE des Prés,Point,,,Point,,,2468.335
+desordres,geometry,59d7947c-7288-5886-95d4-1f95cbddabad,Fissuration longitudinale · 020,SE des Prés,Point,,,Point,,,2483.405
+desordres,geometry,a220520b-fb5a-5084-9bee-a726d2946318,Affaissement localisé · 021,RC du Pré des Saules,Point,,,Point,,,2048.312
+desordres,geometry,5c6784b3-3cf2-58b3-a113-c19f16d1b04e,Piétinement du talus · 022,RC du Pré des Saules,Point,,,Point,,,2524.852
+desordres,geometry,a6d0fbd3-3d70-5a73-b386-28e10d4055d1,Ravinement après pluie · 023,Bois de la Grande Rosière,Point,,,Point,,,3043.789
+desordres,geometry,a94e1203-1e6a-5dd9-a62f-37d87966a642,Corps étranger en crête · 024,ZEC des Trois Saules,Point,,,Point,,,3967.836
+desordres,geometry,56e64e74-000d-5b59-9d1a-ee9d6964d52b,Érosion de berge · 025,SE des Prés,Point,,,Point,,,1850.426
+desordres,geometry,1c12008f-6339-583d-bac0-19ceaa99f557,Fissuration longitudinale · 026,SE des Prés,Point,,,Point,,,2286.699
+desordres,geometry,7d25e478-7e2e-583b-a303-eb00c658d408,Affaissement localisé · 027,ZEC de la Rosière,Point,,,Point,,,4035.296
+desordres,geometry,51a1e154-7bd0-5e50-8812-93bd5963f5dc,Piétinement du talus · 028,ZEC de la Rosière,Point,,,Point,,,3882.269
+desordres,geometry,d6fa73fc-c142-5868-9482-7ead0d9a602d,Ravinement après pluie · 029,Zone humide du Pré des Joncs,Point,,,Point,,,5537.852
+desordres,geometry,9e43af24-61a4-5cbb-9bc8-bd124581a2ac,Corps étranger en crête · 030,RC du Pré des Saules,Point,,,Point,,,2837.757
+desordres,geometry,9162ff07-afb2-57f8-9ae9-da9e69f6f028,Érosion de berge · 031,SE des Prés,Point,,,Point,,,1275.387
+desordres,geometry,1a247aef-9e75-53d2-8b78-c365a6adf70a,Fissuration longitudinale · 032,SE des Saules,Point,,,Point,,,1385.354
+desordres,geometry,94ca312c-7977-5d16-b83c-f63133bc0774,Affaissement localisé · 033,ZEC des Trois Saules,Point,,,Point,,,3799.803
+desordres,geometry,866eabbe-c35b-529b-8571-1af12d05e000,Piétinement du talus · 034,ZEC des Trois Saules,Point,,,Point,,,3807.871
+desordres,geometry,af1b3169-821a-5373-9ffb-44f0646d8943,Ravinement après pluie · 035,Friche écologique des Quatre Vents,Point,,,Point,,,4448.734
+desordres,geometry,8b580ed8-9ef3-5cea-9f7c-bd82078defc3,Corps étranger en crête · 036,RC du Pré des Saules,Point,,,Point,,,1365.234
+desordres,geometry,c1f33ab3-b70e-5926-b17e-c32326cde70b,Érosion de berge · 037,SE des Saules,Point,,,Point,,,1451.657
+desordres,geometry,60baf198-daf4-5b73-b3ae-451ff89596b3,Fissuration longitudinale · 038,SE des Prés,Point,,,Point,,,1717.278
+desordres,geometry,613d4931-669c-5718-8522-d5af26536ceb,Affaissement localisé · 039,RC du Pré des Saules,Point,,,Point,,,2009.404
+desordres,geometry,1708f81d-8807-597f-8167-5e68ab03a325,Piétinement du talus · 040,RC du Pré des Saules,Point,,,Point,,,2195.787
+desordres,geometry,6010b6aa-5305-5b2e-8470-a7c841b21cb2,Ravinement après pluie · 041,Bois de la Grande Rosière,Point,,,Point,,,3130.274
+desordres,geometry,fa1465bb-20eb-56ca-9d5d-48023039dc87,Corps étranger en crête · 042,ZEC de la Rosière,Point,,,Point,,,3980.528
+desordres,geometry,5b035fa5-6092-5104-ac81-5b4f8e2d5308,Érosion de berge · 043,SE des Prés,Point,,,Point,,,1616.327
+desordres,geometry,23df7a00-d8ed-5a89-b6ac-c6c3df763121,Fissuration longitudinale · 044,SE des Prés,Point,,,Point,,,1239.494
+desordres,geometry,a9328296-90a9-5015-9be3-5dc28fa2ab22,Affaissement localisé · 045,ZEC de la Rosière,Point,,,Point,,,3906.959
+desordres,geometry,c98e025b-17ab-59cc-b160-13f38ae412fc,Piétinement du talus · 046,ZEC de la Rosière,Point,,,Point,,,4066.119
+desordres,geometry,ea182688-64c8-5492-a0cc-c7c180d60c1d,Ravinement après pluie · 047,Zone humide du Pré des Joncs,Point,,,Point,,,5032.703
+desordres,geometry,c9760eee-5063-5e8d-a1de-173dda4ebcea,Corps étranger en crête · 048,ZEC des Trois Saules,Point,,,Point,,,3937.167
+desordres,geometry,3af6fcf0-6097-525d-8611-24ed8c8b2784,Érosion de berge · 049,SE des Prés,Point,,,Point,,,1952.33
+desordres,geometry,6780040e-fe40-596a-ae75-0db0459bdaf2,Fissuration longitudinale · 050,SE des Saules,Point,,,Point,,,1551.48
+desordres,geometry,dbeca997-da95-5923-8615-17135726b425,Affaissement localisé · 051,ZEC des Trois Saules,Point,,,Point,,,3832.107
+desordres,geometry,c64b3100-6b0a-52f2-9f72-82ecc66f0f09,Piétinement du talus · 052,ZEC des Trois Saules,Point,,,Point,,,3839.589
+desordres,geometry,a3fbb79f-0cac-5d4e-9f1c-1307c633a5f0,Ravinement après pluie · 053,Friche écologique des Quatre Vents,Point,,,Point,,,4352.177
+desordres,geometry,3e04bc98-0835-5d64-b61f-0269891c0249,Corps étranger en crête · 054,RC du Pré des Saules,Point,,,Point,,,2502.362
+desordres,geometry,660c6ae1-27e6-51cb-8da1-66e2d06d31ff,Érosion de berge · 055,SE des Prés,Point,,,Point,,,3304.641
+desordres,geometry,8b863d74-1a7e-5186-9cff-cefe78bd3278,Fissuration longitudinale · 056,SE des Prés,Point,,,Point,,,2950.71
+desordres,geometry,e1564f2c-e835-54c4-b879-01cf9815f3e3,Affaissement localisé · 057,RC du Pré des Saules,Point,,,Point,,,2033.811
+desordres,geometry,e4ed614e-ccbc-54a0-bdca-dfed2b329794,Piétinement du talus · 058,RC du Pré des Saules,Point,,,Point,,,2071.305
+desordres,geometry,29d95b54-9615-5812-8c51-26b2811f96ef,Ravinement après pluie · 059,Bois de la Grande Rosière,Point,,,Point,,,3126.053
+desordres,geometry,05e6987c-88b6-502f-abcd-149493b56a48,Corps étranger en crête · 060,RC du Pré des Saules,Point,,,Point,,,1570.234
+desordres,geometry,e25657d0-01fa-5c15-a7d7-be0c164826fb,Érosion de berge · 061,SE des Prés,Point,,,Point,,,2624.621
+desordres,geometry,ea1775dd-136e-5906-9482-b0e07c23fe9c,Fissuration longitudinale · 062,SE des Prés,Point,,,Point,,,1940.778
+desordres,geometry,be77954a-8a7c-5818-8871-f119b8307062,Affaissement localisé · 063,ZEC de la Rosière,Point,,,Point,,,3986.335
+desordres,geometry,ac94c93b-76b4-5073-9333-03fe730327a8,Piétinement du talus · 064,ZEC de la Rosière,Point,,,Point,,,3952.753
+desordres,geometry,4c2d60ca-ceda-5eaf-993f-4a7234c6d3ca,Ravinement après pluie · 065,Zone humide du Pré des Joncs,Point,,,Point,,,5444.785
+desordres,geometry,dcb9fd10-aa18-5d93-956d-c92814935ace,Corps étranger en crête · 066,ZEC de la Rosière,Point,,,Point,,,3790.132
+desordres,geometry,47db82c1-7eee-5d59-acee-d14ba1af269d,Érosion de berge · 067,SE des Prés,Point,,,Point,,,1870.19
+desordres,geometry,73ff333e-952f-5e18-860d-a874e6a6d695,Fissuration longitudinale · 068,SE des Saules,Point,,,Point,,,1534.909
+desordres,geometry,fc74c791-9286-53da-aeac-99f59cc54ff7,Affaissement localisé · 069,ZEC des Trois Saules,Point,,,Point,,,3811.864
+desordres,geometry,ac60d443-42b2-5c16-825b-b828e5828dbd,Piétinement du talus · 070,ZEC des Trois Saules,Point,,,Point,,,3813.684
+desordres,geometry,6f1abcdb-d267-581c-9415-ddfb9af0d02e,Ravinement après pluie · 071,Friche écologique des Quatre Vents,Point,,,Point,,,4434.78
+desordres,geometry,b12d520e-82ff-5f01-a07f-a1a228540b72,Corps étranger en crête · 072,ZEC des Trois Saules,Point,,,Point,,,3967.88
+desordres,geometry,1dc2e91b-3a6f-5339-8346-f88b6752c6a3,Érosion de berge · 073,SE des Prés,Point,,,Point,,,1126.001
+desordres,geometry,3a764cf5-f9b1-523a-939a-2c3ff6390d02,Fissuration longitudinale · 074,SE des Prés,Point,,,Point,,,2100.546
+desordres,geometry,7ea93b72-a7d9-5b13-8648-cc4c6e1e2784,Affaissement localisé · 075,RC du Pré des Saules,Point,,,Point,,,2056.399
+desordres,geometry,317ea217-c14e-5985-bf3b-8f451d4004c1,Piétinement du talus · 076,RC du Pré des Saules,Point,,,Point,,,2728.821
+desordres,geometry,e29f7e3f-7b78-5b02-8ed9-2bdc3b16eea0,Ravinement après pluie · 077,Bois de la Grande Rosière,Point,,,Point,,,3004.763
+desordres,geometry,6984e19b-d93d-5f08-b8a8-85f90a40a434,Corps étranger en crête · 078,RC du Pré des Saules,Point,,,Point,,,2743.116
+desordres,geometry,5fa1d1c3-4aae-53ea-9f6b-bdbf9c2ec5cb,Érosion de berge · 079,SE des Saules,Point,,,Point,,,1756.074
+desordres,geometry,25a40202-1678-5e38-afc7-84ab196396a0,Fissuration longitudinale · 080,SE des Prés,Point,,,Point,,,2466.147
+desordres,geometry,558a565f-3b9e-5cc7-9c5a-ccba34b1539f,Affaissement localisé · 081,ZEC de la Rosière,Point,,,Point,,,4066.266
+desordres,geometry,b5b3add7-f19e-58d7-ac38-b572b34c6362,Piétinement du talus · 082,ZEC de la Rosière,Point,,,Point,,,3822.164
+desordres,geometry,43a98d3d-6707-5b21-bde5-96a89788ff1c,Ravinement après pluie · 083,Zone humide du Pré des Joncs,Point,,,Point,,,5830.999
+desordres,geometry,08a18d8d-255b-5671-8b00-bb2de90f0cfe,Corps étranger en crête · 084,RC du Pré des Saules,Point,,,Point,,,1371.541
+desordres,geometry,b144c4e9-3d2f-5858-90df-40e938564fdf,Érosion de berge · 085,SE des Prés,Point,,,Point,,,1434.856
+desordres,geometry,76d17493-8d58-5366-bee7-6ccbe2853318,Fissuration longitudinale · 086,SE des Saules,Point,,,Point,,,1075.846
+desordres,geometry,9a1fa82b-32bd-582a-8810-5d59621b6e78,Affaissement localisé · 087,ZEC des Trois Saules,Point,,,Point,,,3792.522
+desordres,geometry,1d3e96b9-5cd4-51a8-8a10-4aca01c81a2e,Piétinement du talus · 088,ZEC des Trois Saules,Point,,,Point,,,3842.536
+desordres,geometry,3b62d195-e525-560f-92c0-e4ed9754dced,Ravinement après pluie · 089,Friche écologique des Quatre Vents,Point,,,Point,,,4518.547
+desordres,geometry,3aa62868-8d9a-5e3e-8eb6-ec6f5ef97806,Corps étranger en crête · 090,ZEC de la Rosière,Point,,,Point,,,3900.58
+desordres,geometry,c6775e11-790c-5970-a5cd-99e7c038d9bc,Érosion de berge · 091,SE des Prés,Point,,,Point,,,2477.102
+desordres,geometry,b82327c7-d754-579c-be3e-0252298c7eaa,Fissuration longitudinale · 092,SE des Prés,Point,,,Point,,,1628.688
+desordres,geometry,4486a31b-dd4b-5c1f-917f-32aeac4d9f88,Affaissement localisé · 093,RC du Pré des Saules,Point,,,Point,,,2019.614
+desordres,geometry,d57bb079-f2fe-5ef2-bdb5-e4bfc7e7fc46,Piétinement du talus · 094,RC du Pré des Saules,Point,,,Point,,,1849.105
+desordres,geometry,4a076097-8253-5703-aff2-c94bd81315a3,Ravinement après pluie · 095,Bois de la Grande Rosière,Point,,,Point,,,3127.782
+desordres,geometry,85749f86-b927-5e17-a613-8da7439fd445,Corps étranger en crête · 096,ZEC des Trois Saules,Point,,,Point,,,3960.898
+desordres,geometry,d259d389-20e9-52af-9ed1-46073c6b0421,Érosion de berge · 097,SE des Prés,Point,,,Point,,,3252.105
+desordres,geometry,e7e38902-8636-5929-bb53-67bea67e9560,Fissuration longitudinale · 098,SE des Prés,Point,,,Point,,,1552.38
+desordres,geometry,4e5165b1-a0a3-55b2-80cf-e2388622309c,Affaissement localisé · 099,ZEC de la Rosière,Point,,,Point,,,3938.193
+desordres,geometry,72aa119f-82ce-5da6-8f44-85b8fc3c1f65,Piétinement du talus · 100,ZEC de la Rosière,Point,,,Point,,,4044.051
+digues_reperes,geom_reference,70643eb8-d9d8-52eb-a2c3-e72116e2b5cb,70643eb8-d9d8-52eb-a2c3-e72116e2b5cb,SE des Prés,LineString,3915.54,,LineString,3915.54,,1065.438
+digues_reperes,geom_reference,992a41a4-3eb4-58f9-beab-42f31da8b48e,992a41a4-3eb4-58f9-beab-42f31da8b48e,SE des Prés,LineString,3356.177,,LineString,3356.177,,1030.355
+digues_reperes,geom_reference,3c0aa586-9b51-596a-9598-ab5120af9ff3,3c0aa586-9b51-596a-9598-ab5120af9ff3,SE des Saules,LineString,3800.799,,LineString,3800.799,,437.138
+equipements_mesure,geometry,e43d23b2-5cc1-500c-a324-364729938bd2,Échelle de suivi,SE des Prés,Point,,,Point,,,1616.327
+mobilier,geometry,04bfcb97-f9d8-5b3a-afd4-ffc9a5eccbbf,Panneaux du point d’observation,Bois de la Grande Rosière,MultiPoint,,,MultiPoint,,,3148.027
+mobilier,geometry,102757e4-f8ce-5047-b2bb-18a6e8447056,Panneaux du point d’observation,ZEC de la Rosière,MultiPoint,,,MultiPoint,,,3978.495
+mobilier,geometry,33d95a89-1a23-5373-98e3-254503578a6b,Panneaux du point d’observation,ZEC de la Rosière,MultiPoint,,,MultiPoint,,,3805.288
+mobilier,geometry,b8ea52c6-e308-5dcf-8f25-fc587bf5744f,Panneaux du point d’observation,RC du Pré des Saules,MultiPoint,,,MultiPoint,,,2012.892
+mobilier,geometry,54d3c974-2e17-5218-b865-b5f311eabf18,Panneaux du point d’observation,SE des Prés,MultiPoint,,,MultiPoint,,,1851.266
+ouvrages_hydrauliques,geometry,fa31f0ec-1a72-58e0-a7cb-ecc4851f7f1d,Vanne de régulation,SE des Prés,Point,,,Point,,,3172.532
+ouvrages_particuliers,geometry,6fde92b1-c157-5c08-874f-ee65acaa302b,Escalier de visite,SE des Prés,Point,,,Point,,,2271.799
+prestations,geom,00221c14-259e-51c7-94b6-4c3cbc66fb9d,Plantation de végétaux de berge — abords des ouvrages,SE des Prés,LineString,140.2,,LineString,160.0,,1610.116
+prestations,geom,01701f16-3e81-5e87-be3a-4b7f862089de,Restauration des berges érodées — tronçon nord,ZEC de la Rosière,LineString,94.701,,LineString,101.733,,3906.793
+prestations,geom,01e8b796-c4f1-5a17-af3b-7144e423c061,Curage ponctuel des dépôts du fossé — abords des ouvrages,La Serpentine,MultiPoint,,,MultiPoint,,,1108.465
+prestations,geom,063cb53e-ac17-5f09-a4ed-4084a15768ca,Restauration des berges érodées — secteur aval,RC du Pré des Saules,LineString,99.028,,LineString,160.0,,2621.139
+prestations,geom,06fbb16d-a0fc-504e-b001-80b09c7a995c,Curage ponctuel des dépôts du fossé — secteur central,Bois de la Grande Rosière,MultiPoint,,,MultiPoint,,,3146.815
+prestations,geom,086b163c-a435-5d35-8c62-b387be6c36f6,Curage ponctuel des dépôts du fossé — tronçon nord,La Serpentine,MultiPoint,,,MultiPoint,,,2969.373
+prestations,geom,08777d15-aca3-5d26-9823-d45df4d373b5,Suivi écologique du cours d’eau — tronçon sud,La Serpentine,MultiLineString,280.354,,MultiLineString,187.0,,2869.65
+prestations,geom,107d8337-2cfc-5774-adb1-a1ff1017ae98,Élagage des arbres en bord de berge — abords des ouvrages,Ruisseau des Joncs,Point,,,Point,,,2178.655
+prestations,geom,1cee411f-4ade-539a-a13c-2778514e2b99,Fauche de la prairie humide — rive droite,Le Courant des Saules,Polygon,,1181.59,Polygon,,444.484,1251.061
+prestations,geom,1dbc3719-ed33-5429-8622-cc2072b02669,Suivi écologique du cours d’eau — secteur aval,Zone humide du Pré des Joncs,MultiLineString,180.766,,MultiLineString,136.0,,5159.372
+prestations,geom,24bffdc6-1a45-5f83-bee1-ffade557a254,Élagage des arbres en bord de berge — abords des ouvrages,Le Courant des Saules,Point,,,Point,,,1452.571
+prestations,geom,25188e05-e760-539d-8595-c41aac89fec7,Étude des habitats de la zone humide — secteur central,Ruisseau du Pré Neuf,Polygon,,243.593,Polygon,,143.965,2083.648
+prestations,geom,283e847e-c30c-5f61-8d92-66a3c2c82b98,Fauche des abords du cours d’eau — tronçon nord,La Petite Rive,Point,,,Point,,,2663.483
+prestations,geom,2b9e91fd-915e-5f2a-a6f6-f88e7dfefd56,Débroussaillage des berges du fossé — secteur central,La Petite Rive,Point,,,Point,,,3815.961
+prestations,geom,32c196e6-5719-5e42-9611-300886624d87,Débroussaillage de la zone humide — secteur aval,RC du Pré des Saules,Polygon,,4703.418,Polygon,,1920.0,2214.648
+prestations,geom,36d32b7c-1ba7-504c-b30d-d11ba069c587,Plantation de végétaux de berge — secteur amont,Ruisseau des Joncs,LineString,140.199,,LineString,73.33,,2145.16
+prestations,geom,3b2530c2-e58e-5643-9fc8-40820c90eaf9,Curage ponctuel des dépôts du fossé — rive droite,La Serpentine,MultiPoint,,,MultiPoint,,,682.081
+prestations,geom,3b2c6ac1-cdd2-53fb-9c89-5e9e535ce193,Curage ponctuel des dépôts du fossé — secteur aval,Zone humide du Pré des Joncs,MultiPoint,,,MultiPoint,,,5681.254
+prestations,geom,3daab9a5-b0e2-52b4-a228-c7f29a41e8f4,Élagage des arbres en bord de berge — tronçon nord,Le Courant des Saules,Point,,,Point,,,407.579
+prestations,geom,3fc50235-bcb8-5a82-9da7-c43799f20945,Élagage des arbres en bord de berge — rive gauche,Le Courant des Saules,Point,,,Point,,,1248.668
+prestations,geom,44023266-a742-5d14-9aa5-c3a151f97b17,Fauche de la prairie humide — tronçon sud,Le Courant des Saules,Polygon,,1245.529,Polygon,,45.035,345.263
+prestations,geom,4493a8a2-cddb-5458-aed0-87d638049aff,Débroussaillage de la zone humide — secteur central,ZEC de la Rosière,Polygon,,14750.61,Polygon,,1920.0,3942.82
+prestations,geom,449f07b8-0fa5-5066-9806-ff82dcb576b5,Élagage des arbres en bord de berge — secteur amont,Ruisseau des Marais,Point,,,Point,,,3819.015
+prestations,geom,493ce959-3160-59b6-9e7b-260edae29f4d,Élagage des arbres en bord de berge — secteur central,RC du Pré des Saules,Point,,,Point,,,2837.757
+prestations,geom,4a079ac0-64e4-566d-8670-4d5f03d84d68,Restauration des berges érodées — tronçon sud,Ruisseau des Marais,LineString,104.485,,LineString,21.724,,3785.279
+prestations,geom,4e4257c3-e27e-5596-ae24-ea8f83619e1b,Plantation de végétaux de berge — rive gauche,La Serpentine,LineString,140.198,,LineString,50.673,,2946.305
+prestations,geom,4e95deaf-0aaf-5227-8e78-fde150092e16,Élagage des abords du stockage — tronçon nord,RC du Pré des Saules,MultiPolygon,,20987.372,MultiPolygon,,1574.4,2479.555
+prestations,geom,569609f4-22fd-5136-8aa4-8df7e416ffd8,Fauche des abords du cours d’eau — rive gauche,Le Courant des Saules,Point,,,Point,,,1366.584
+prestations,geom,5cc0405b-3092-5d5e-aa8c-26711949cdcb,Plantation de végétaux de berge — rive droite,Ruisseau du Pré Neuf,LineString,140.197,,LineString,40.361,,2188.076
+prestations,geom,6162a8f0-e55b-5c63-8a2e-ac544f9279eb,Débroussaillage des berges du fossé — secteur aval,La Petite Rive,Point,,,Point,,,2781.964
+prestations,geom,62436a03-c93c-5aa7-a134-34a888d70d27,Suivi écologique du cours d’eau — secteur amont,La Serpentine,MultiLineString,280.351,,MultiLineString,187.0,,593.408
+prestations,geom,65308d98-f9fe-5ff3-97dc-834491be2768,Élagage des arbres en bord de berge — secteur aval,ZEC de la Rosière,Point,,,Point,,,3854.752
+prestations,geom,6a1e299c-cf35-559c-bf1c-3cee1076476f,Débroussaillage des berges du fossé — secteur amont,Ruisseau des Joncs,Point,,,Point,,,2115.314
+prestations,geom,6e1d4b38-e1a0-5ec8-b964-910e6ab99be9,Fauche des abords du cours d’eau — abords des ouvrages,La Serpentine,Point,,,Point,,,928.158
+prestations,geom,704e2911-7747-5ccb-b807-541a71c464de,Élagage des boisements de rive — rive droite,Le Courant des Saules,MultiPolygon,,4782.267,MultiPolygon,,2164.79,119.581
+prestations,geom,75fa5fa8-36b0-5a48-9cda-e43b1c304354,Élagage des boisements de rive — secteur central,Bois de la Grande Rosière,MultiPolygon,,33317.269,MultiPolygon,,1574.4,3057.982
+prestations,geom,78150678-48d3-5462-83c8-d91219dadf2c,Élagage des abords du stockage — tronçon sud,RC du Pré des Saules,MultiPolygon,,20987.399,MultiPolygon,,1574.4,1876.977
+prestations,geom,7896aa15-feba-5a78-b04c-b46306cdb996,Suivi écologique du cours d’eau — rive droite,La Serpentine,MultiLineString,280.35,,MultiLineString,187.0,,1024.039
+prestations,geom,79b4d2c9-33fb-5103-992e-a4a97b5f3926,Retrait des embâcles du cours d’eau — rive droite,La Petite Rive,LineString,63.909,,LineString,40.516,,3696.195
+prestations,geom,79ccd34e-2a6c-58c8-9406-222e64628ff5,Fauche des abords du cours d’eau — abords des ouvrages,Ruisseau des Marais,Point,,,Point,,,3843.154
+prestations,geom,7cf0ef86-4835-5af1-b2a5-93d97c546671,Restauration des berges érodées — secteur amont,Ruisseau des Joncs,LineString,189.455,,LineString,85.863,,2270.021
+prestations,geom,7d91643a-8a89-5d00-826f-a58f120e3bfa,Fauche des abords du cours d’eau — rive droite,La Serpentine,Point,,,Point,,,3124.035
+prestations,geom,7dc55cfb-2189-5d39-94e5-d139f1aef46f,Retrait des embâcles du cours d’eau — abords des ouvrages,Le Courant des Saules,LineString,52.912,,LineString,40.005,,1357.553
+prestations,geom,7e8069ef-9a3a-54ba-bf93-d3671f7bdce3,Étude des habitats de la zone humide — rive droite,RC du Pré des Saules,Polygon,,11135.964,Polygon,,1920.0,2182.312
+prestations,geom,82a7246b-dde2-5d74-8e1f-0b7fe8970fed,Curage ponctuel des dépôts du fossé — tronçon sud,La Serpentine,MultiPoint,,,MultiPoint,,,2921.483
+prestations,geom,87555d60-a05c-51be-9ad8-8cbdac67d023,Plantation de végétaux de berge — secteur central,RC du Pré des Saules,LineString,51.577,,LineString,160.0,,2582.102
+prestations,geom,88774652-a086-5bd8-b494-008a6c4c710e,Restauration des berges érodées — rive gauche,La Petite Rive,LineString,189.455,,LineString,29.695,,2890.253
+prestations,geom,8b8db904-add5-50f1-b58a-5cef3062613f,Fauche des abords du cours d’eau — secteur aval,RC du Pré des Saules,Point,,,Point,,,1996.922
+prestations,geom,9335468f-875c-562b-aa20-3ab7f5709137,Suivi écologique du cours d’eau — abords des ouvrages,La Serpentine,MultiLineString,280.352,,MultiLineString,187.0,,545.006
+prestations,geom,a12b93e3-383e-5b6c-9352-bea631c4523b,Fauche de la prairie humide — secteur central,RC du Pré des Saules,Polygon,,1436.025,Polygon,,1920.0,1396.381
+prestations,geom,a6aff397-928c-5a8d-ae9b-76ff4d2e1f29,Étude des habitats de la zone humide — tronçon nord,RC du Pré des Saules,Polygon,,8643.954,Polygon,,1920.0,2278.358
+prestations,geom,a855ebb0-1a97-5480-8a9a-1838423097cd,Élagage des arbres en bord de berge — accès de maintenance,Ruisseau des Joncs,Point,,,Point,,,2089.473
+prestations,geom,a8d7b24f-3507-59f6-ab46-cd18c23647b2,Étude des habitats de la zone humide — rive gauche,RC du Pré des Saules,Polygon,,19275.561,Polygon,,1920.0,1707.192
+prestations,geom,a93e4edf-3011-5879-9fa4-0da1189e2c62,Fauche des abords du cours d’eau — secteur amont,La Serpentine,Point,,,Point,,,1173.293
+prestations,geom,abc60f70-9d00-56de-a062-24619ec44779,Curage ponctuel des dépôts du fossé — abords des ouvrages,La Serpentine,MultiPoint,,,MultiPoint,,,2911.572
+prestations,geom,ae3191df-e6a5-51d7-92b3-2cfca45e3d7e,Suivi écologique du cours d’eau — secteur central,Zone humide du Pré des Joncs,MultiLineString,107.795,,MultiLineString,136.0,,4925.783
+prestations,geom,b15798a1-0c04-5244-a976-9d134574876f,Plantation de végétaux de berge — tronçon nord,Ruisseau du Pré Neuf,LineString,140.196,,LineString,14.659,,1459.87
+prestations,geom,b2b2af7f-bcd4-5110-b72a-aec40adfb3a9,Curage ponctuel des dépôts du fossé — rive gauche,La Serpentine,MultiPoint,,,MultiPoint,,,665.761
+prestations,geom,b4cf0ad7-6508-5276-a361-4bcf44303cca,Restauration des berges érodées — secteur central,RC du Pré des Saules,LineString,53.048,,LineString,160.0,,2449.992
+prestations,geom,b7a18c47-95f1-503c-ab87-8c451b258685,Fauche des abords du cours d’eau — secteur central,RC du Pré des Saules,Point,,,Point,,,2058.383
+prestations,geom,b8ce3571-4425-50c1-88d6-d072c44845a8,Curage ponctuel des dépôts du fossé — accès de maintenance,La Serpentine,MultiPoint,,,MultiPoint,,,2849.134
+prestations,geom,bb093a0d-6072-5f00-af96-6719ad1b9681,Plantation de végétaux de berge — tronçon sud,Ruisseau des Joncs,LineString,140.195,,LineString,94.136,,2127.741
+prestations,geom,bd444c85-1fd1-5a34-9d4e-c0ac81381cf1,Plantation de végétaux de berge — secteur aval,ZEC de la Rosière,LineString,61.83,,LineString,160.0,,3795.746
+prestations,geom,c340732e-1b1b-5f7c-9abb-111dae9f4d75,Étude des habitats de la zone humide — secteur amont,RC du Pré des Saules,Polygon,,1337.505,Polygon,,1920.0,2412.305
+prestations,geom,c613cabe-dee8-5706-94ca-0535bce28e43,Retrait des embâcles du cours d’eau — secteur amont,La Serpentine,LineString,25.821,,LineString,7.641,,3148.341
+prestations,geom,c6895a94-4c0e-5555-a612-776fce42a2d3,Étude des habitats de la zone humide — tronçon sud,RC du Pré des Saules,Polygon,,3345.154,Polygon,,1920.0,1748.513
+prestations,geom,c8fc60ae-2fd3-5e55-8d99-69cd8c9d1358,Fauche de la prairie humide — rive gauche,Le Courant des Saules,Polygon,,1134.227,Polygon,,458.994,1318.345
+prestations,geom,cd3d311f-9c57-5c71-9ecb-49481b02e718,Élagage des arbres en bord de berge — rive droite,Ruisseau du Pré Neuf,Point,,,Point,,,2221.335
+prestations,geom,cf5bd0d1-cbc3-5273-a496-9d3f15f46dce,Fauche des abords du cours d’eau — accès de maintenance,La Petite Rive,Point,,,Point,,,2535.249
+prestations,geom,d2831e76-8fef-5462-b490-ed175a9f1fff,Fauche de la prairie humide — secteur amont,Le Courant des Saules,Polygon,,1819.453,Polygon,,174.354,270.892
+prestations,geom,d46d1568-e6ae-5980-ba2f-5a6a141cf3b5,Retrait des embâcles du cours d’eau — secteur central,Ruisseau des Joncs,LineString,24.29,,LineString,12.728,,2150.596
+prestations,geom,d6dd30f8-d2d8-54bd-bc8d-6fd0f239139a,Élagage des boisements de rive — rive gauche,Ruisseau du Pré Neuf,MultiPolygon,,1856.723,MultiPolygon,,2164.798,1312.932
+prestations,geom,d8a7dd48-c862-5680-930f-ba34a7a6edf5,Étude des habitats de la zone humide — secteur aval,Le Courant des Saules,Polygon,,233.256,Polygon,,199.997,213.626
+prestations,geom,d978370d-2e2d-5fcc-933f-d89df32bd70e,Élagage des boisements de rive — secteur aval,Friche écologique des Quatre Vents,MultiPolygon,,10694.979,MultiPolygon,,1418.873,4325.533
+prestations,geom,dcbead72-eca0-5aca-8617-d67a68cf6afb,Fauche de la prairie humide — tronçon nord,Le Courant des Saules,Polygon,,791.938,Polygon,,895.062,1270.364
+prestations,geom,dcd46fef-9cce-5932-a568-fe5144ee7cdc,Suivi écologique du cours d’eau — tronçon nord,La Serpentine,MultiLineString,280.356,,MultiLineString,187.0,,493.556
+prestations,geom,dcec24f4-d50e-5ada-9300-aff772a9fc45,Fauche de la prairie humide — secteur aval,RC du Pré des Saules,Polygon,,644.374,Polygon,,1920.0,1347.173
+prestations,geom,dd79d809-ac73-5fe5-970d-eb10f33fce82,Fauche des abords du cours d’eau — tronçon sud,Ruisseau des Marais,Point,,,Point,,,3844.703
+prestations,geom,e0a179e2-eaaa-5417-ba45-9ef889bd21d6,Curage ponctuel des dépôts du fossé — secteur amont,Ruisseau des Joncs,MultiPoint,,,MultiPoint,,,1962.296
+prestations,geom,e58bb0e0-9331-5d05-8ba2-78955ba92966,Restauration des berges érodées — rive droite,Ruisseau des Marais,LineString,189.455,,LineString,40.862,,3947.729
+prestations,geom,e5d988b2-15c2-58bd-817c-a31690a630bc,Retrait des embâcles du cours d’eau — secteur aval,Le Courant des Saules,LineString,23.953,,LineString,7.077,,1482.766
+prestations,geom,e93b0ec3-7021-5f4f-adc6-1853bf64bf0a,Élagage des boisements de rive — secteur amont,SE des Saules,MultiPolygon,,20987.291,MultiPolygon,,1572.703,1722.811
+prestations,geom,efeb96cf-c670-5c43-b170-092501bc04c5,Suivi écologique du cours d’eau — rive gauche,La Serpentine,MultiLineString,280.358,,MultiLineString,187.0,,434.874
+prestations,geom,f07037cb-e87e-5e61-a4e7-c3384555ff15,Restauration des berges érodées — abords des ouvrages,Ruisseau des Marais,LineString,140.203,,LineString,16.837,,3770.685
+prestations,geom,f2b7834a-143e-5d33-bfdb-b31b44211d9b,Élagage des arbres en bord de berge — tronçon sud,Ruisseau des Marais,Point,,,Point,,,3839.32
+prestations,geom,f3ed1f04-a852-541f-af31-d53ad7a7457b,Retrait des embâcles du cours d’eau — tronçon nord,Ruisseau des Joncs,LineString,52.688,,LineString,41.914,,2288.038
+prestations,geom,f6fdea29-746d-56a7-b6a1-a526ca7b769d,Retrait des embâcles du cours d’eau — rive gauche,La Serpentine,LineString,82.961,,LineString,38.573,,1126.053
+prestations,geom,f72f3756-181c-5dd5-be70-94aa05c352b1,Retrait des embâcles du cours d’eau — tronçon sud,Le Courant des Saules,LineString,76.344,,LineString,60.634,,156.091
+sites_terrestres,geom,0a633343-f3a8-1328-4450-1a6f0060eeb7,Bois de la Grande Rosière,Bois de la Grande Rosière,MultiPolygon,,245718.271,MultiPolygon,,245718.271,2877.245
+sites_terrestres,geom,05446c45-bafe-4260-61dc-06a83477dfc1,Zone humide du Pré des Joncs,Zone humide du Pré des Joncs,MultiPolygon,,1755050.13,MultiPolygon,,1755050.13,4445.577
+sites_terrestres,geom,36044374-b91d-e253-59d6-3a237be2375d,Friche écologique des Quatre Vents,Friche écologique des Quatre Vents,MultiPolygon,,120324.407,MultiPolygon,,120324.407,4190.217
+troncons,geometry,f41c613e-9039-5ab7-85a9-6e3d6d5042d9,Tron-01,SE des Prés,LineString,1305.18,,LineString,1305.163,,1063.02
+troncons,geometry,1024598f-8f4c-5e57-8a28-22c942f6cc5a,Tron-02,SE des Prés,LineString,1305.18,,LineString,1302.561,,1755.241
+troncons,geometry,fed94aec-fcb8-5963-a467-d8022bbd6b13,Tron-03,SE des Prés,LineString,1305.18,,Polygon,,7820.859,2686.126
+troncons,geometry,d8029de6-0926-5c84-a3f0-5d7764db7b83,Tron-04,SE des Prés,LineString,1118.726,,LineString,1125.087,,2210.326
+troncons,geometry,283b5b3c-6d7d-5881-8765-5f56e681cf8b,Tron-05,SE des Prés,LineString,1118.726,,Polygon,,4487.584,1526.677
+troncons,geometry,24abd174-e7ba-567b-bdb1-ead66f10827e,Tron-06,SE des Prés,LineString,1118.726,,Polygon,,6662.203,1037.306
+troncons,geometry,e61e3cf4-07e9-5137-8473-a74ae9f8f442,Tron-07,SE des Saules,LineString,3800.799,,Polygon,,37942.976,431.588
+troncons,geometry_reperage,f41c613e-9039-5ab7-85a9-6e3d6d5042d9,Tron-01,SE des Prés,,,,LineString,1305.163,,1063.02
+troncons,geometry_reperage,1024598f-8f4c-5e57-8a28-22c942f6cc5a,Tron-02,SE des Prés,,,,LineString,1302.561,,1755.241
+troncons,geometry_reperage,fed94aec-fcb8-5963-a467-d8022bbd6b13,Tron-03,SE des Prés,,,,LineString,1303.494,,2688.09
+troncons,geometry_reperage,d8029de6-0926-5c84-a3f0-5d7764db7b83,Tron-04,SE des Prés,,,,LineString,1125.087,,2210.326
+troncons,geometry_reperage,283b5b3c-6d7d-5881-8765-5f56e681cf8b,Tron-05,SE des Prés,,,,LineString,1122.205,,1527.248
+troncons,geometry_reperage,24abd174-e7ba-567b-bdb1-ead66f10827e,Tron-06,SE des Prés,,,,LineString,1110.691,,1040.306
+troncons,geometry_reperage,e61e3cf4-07e9-5137-8473-a74ae9f8f442,Tron-07,SE des Saules,,,,LineString,3795.743,,433.526
+vegetation,geometry,01d3583e-9708-5404-8512-092779b87fde,Roselière,Zone humide du Pré des Joncs,MultiPolygon,,42778.803,MultiPolygon,,1920.0,5145.91
+vegetation,geometry,07115a09-9b63-5cf0-a6a3-169c19669cbf,Fourré humide,ZEC des Trois Saules,MultiPolygon,,322552.208,MultiPolygon,,1920.0,3869.315
+vegetation,geometry,0ffdbbf2-1dd5-567d-884b-65a24bd27d7d,Prairie,ZEC des Trois Saules,MultiPolygon,,78331.238,MultiPolygon,,1919.935,3952.119
+vegetation,geometry,1c9d8376-72fa-595c-b103-b23378397d26,Haie,ZEC de la Rosière,MultiLineString,1535.228,,MultiLineString,86.473,,3906.793
+vegetation,geometry,21b20688-2f42-5c93-be99-b9dd66c92f77,Boisement,SE des Prés,MultiPolygon,,88623.168,MultiPolygon,,29.101,1122.94
+digues_carte,geom,70643eb8-d9d8-52eb-a2c3-e72116e2b5cb,70643eb8-d9d8-52eb-a2c3-e72116e2b5cb,SE des Prés,LineString,3915.54,,LineString,3915.54,,1065.438
+digues_carte,geom,992a41a4-3eb4-58f9-beab-42f31da8b48e,992a41a4-3eb4-58f9-beab-42f31da8b48e,SE des Prés,LineString,3356.177,,LineString,3356.177,,1030.355
+digues_carte,geom,3c0aa586-9b51-596a-9598-ab5120af9ff3,3c0aa586-9b51-596a-9598-ab5120af9ff3,SE des Saules,LineString,3800.799,,LineString,3800.799,,437.138
+ah_sections_carte,geom,bf9304f0-cc53-56e9-bad8-1dc06fc71db5,bf9304f0-cc53-56e9-bad8-1dc06fc71db5,RC du Pré des Saules,LineString,122.051,,LineString,122.051,,1986.658
+ah_sections_carte,geom,b0e238a8-89ae-541e-aa22-6d1449c6ae15,b0e238a8-89ae-541e-aa22-6d1449c6ae15,ZEC de la Rosière,LineString,282.591,,LineString,282.591,,3844.833
+ah_sections_carte,geom,e61cca58-359c-5f85-9685-5221287cbfa8,e61cca58-359c-5f85-9685-5221287cbfa8,ZEC des Trois Saules,LineString,213.22,,LineString,213.22,,3780.451
+prestations_carte,geom,00221c14-259e-51c7-94b6-4c3cbc66fb9d,Plantation de végétaux de berge — abords des ouvrages,SE des Prés,LineString,140.2,,LineString,160.0,,1610.116
+prestations_carte,geom,01701f16-3e81-5e87-be3a-4b7f862089de,Restauration des berges érodées — tronçon nord,ZEC de la Rosière,LineString,94.701,,LineString,101.733,,3906.793
+prestations_carte,geom,01e8b796-c4f1-5a17-af3b-7144e423c061,Curage ponctuel des dépôts du fossé — abords des ouvrages,La Serpentine,MultiPoint,,,MultiPoint,,,1108.465
+prestations_carte,geom,063cb53e-ac17-5f09-a4ed-4084a15768ca,Restauration des berges érodées — secteur aval,RC du Pré des Saules,LineString,99.028,,LineString,160.0,,2621.139
+prestations_carte,geom,06fbb16d-a0fc-504e-b001-80b09c7a995c,Curage ponctuel des dépôts du fossé — secteur central,Bois de la Grande Rosière,MultiPoint,,,MultiPoint,,,3146.815
+prestations_carte,geom,086b163c-a435-5d35-8c62-b387be6c36f6,Curage ponctuel des dépôts du fossé — tronçon nord,La Serpentine,MultiPoint,,,MultiPoint,,,2969.373
+prestations_carte,geom,08777d15-aca3-5d26-9823-d45df4d373b5,Suivi écologique du cours d’eau — tronçon sud,La Serpentine,MultiLineString,280.354,,MultiLineString,187.0,,2869.65
+prestations_carte,geom,107d8337-2cfc-5774-adb1-a1ff1017ae98,Élagage des arbres en bord de berge — abords des ouvrages,Ruisseau des Joncs,Point,,,Point,,,2178.655
+prestations_carte,geom,1cee411f-4ade-539a-a13c-2778514e2b99,Fauche de la prairie humide — rive droite,Le Courant des Saules,Polygon,,1181.59,Polygon,,444.484,1251.061
+prestations_carte,geom,1dbc3719-ed33-5429-8622-cc2072b02669,Suivi écologique du cours d’eau — secteur aval,Zone humide du Pré des Joncs,MultiLineString,180.766,,MultiLineString,136.0,,5159.372
+prestations_carte,geom,24bffdc6-1a45-5f83-bee1-ffade557a254,Élagage des arbres en bord de berge — abords des ouvrages,Le Courant des Saules,Point,,,Point,,,1452.571
+prestations_carte,geom,25188e05-e760-539d-8595-c41aac89fec7,Étude des habitats de la zone humide — secteur central,Ruisseau du Pré Neuf,Polygon,,243.593,Polygon,,143.965,2083.648
+prestations_carte,geom,283e847e-c30c-5f61-8d92-66a3c2c82b98,Fauche des abords du cours d’eau — tronçon nord,La Petite Rive,Point,,,Point,,,2663.483
+prestations_carte,geom,2b9e91fd-915e-5f2a-a6f6-f88e7dfefd56,Débroussaillage des berges du fossé — secteur central,La Petite Rive,Point,,,Point,,,3815.961
+prestations_carte,geom,32c196e6-5719-5e42-9611-300886624d87,Débroussaillage de la zone humide — secteur aval,RC du Pré des Saules,Polygon,,4703.418,Polygon,,1920.0,2214.648
+prestations_carte,geom,36d32b7c-1ba7-504c-b30d-d11ba069c587,Plantation de végétaux de berge — secteur amont,Ruisseau des Joncs,LineString,140.199,,LineString,73.33,,2145.16
+prestations_carte,geom,3b2530c2-e58e-5643-9fc8-40820c90eaf9,Curage ponctuel des dépôts du fossé — rive droite,La Serpentine,MultiPoint,,,MultiPoint,,,682.081
+prestations_carte,geom,3b2c6ac1-cdd2-53fb-9c89-5e9e535ce193,Curage ponctuel des dépôts du fossé — secteur aval,Zone humide du Pré des Joncs,MultiPoint,,,MultiPoint,,,5681.254
+prestations_carte,geom,3d0aa2cb-9b82-50b1-9214-73534984ce6d,Débroussaillage de la zone humide — secteur amont,Bois de la Grande Rosière,MultiPoint,,,MultiPoint,,,3148.027
+prestations_carte,geom,3daab9a5-b0e2-52b4-a228-c7f29a41e8f4,Élagage des arbres en bord de berge — tronçon nord,Le Courant des Saules,Point,,,Point,,,407.579
+prestations_carte,geom,3fc50235-bcb8-5a82-9da7-c43799f20945,Élagage des arbres en bord de berge — rive gauche,Le Courant des Saules,Point,,,Point,,,1248.668
+prestations_carte,geom,44023266-a742-5d14-9aa5-c3a151f97b17,Fauche de la prairie humide — tronçon sud,Le Courant des Saules,Polygon,,1245.529,Polygon,,45.035,345.263
+prestations_carte,geom,4493a8a2-cddb-5458-aed0-87d638049aff,Débroussaillage de la zone humide — secteur central,ZEC de la Rosière,Polygon,,14750.61,Polygon,,1920.0,3942.82
+prestations_carte,geom,449f07b8-0fa5-5066-9806-ff82dcb576b5,Élagage des arbres en bord de berge — secteur amont,Ruisseau des Marais,Point,,,Point,,,3819.015
+prestations_carte,geom,454f4772-bd6b-51f0-81b9-2cd5a01351f2,Débroussaillage des berges du fossé — abords des ouvrages,RC du Pré des Saules,MultiPolygon,,485664.8,MultiPolygon,,640.0,2167.339
+prestations_carte,geom,493ce959-3160-59b6-9e7b-260edae29f4d,Élagage des arbres en bord de berge — secteur central,RC du Pré des Saules,Point,,,Point,,,2837.757
+prestations_carte,geom,4a079ac0-64e4-566d-8670-4d5f03d84d68,Restauration des berges érodées — tronçon sud,Ruisseau des Marais,LineString,104.485,,LineString,21.724,,3785.279
+prestations_carte,geom,4e4257c3-e27e-5596-ae24-ea8f83619e1b,Plantation de végétaux de berge — rive gauche,La Serpentine,LineString,140.198,,LineString,50.673,,2946.305
+prestations_carte,geom,4e95deaf-0aaf-5227-8e78-fde150092e16,Élagage des abords du stockage — tronçon nord,RC du Pré des Saules,MultiPolygon,,20987.372,MultiPolygon,,1574.4,2479.555
+prestations_carte,geom,569609f4-22fd-5136-8aa4-8df7e416ffd8,Fauche des abords du cours d’eau — rive gauche,Le Courant des Saules,Point,,,Point,,,1366.584
+prestations_carte,geom,5cc0405b-3092-5d5e-aa8c-26711949cdcb,Plantation de végétaux de berge — rive droite,Ruisseau du Pré Neuf,LineString,140.197,,LineString,40.361,,2188.076
+prestations_carte,geom,60a6c622-d646-5791-8f88-49e4e2b1c54b,Débroussaillage des berges du fossé — tronçon nord,ZEC des Trois Saules,MultiPolygon,,78331.238,MultiPolygon,,1919.935,3952.119
+prestations_carte,geom,6162a8f0-e55b-5c63-8a2e-ac544f9279eb,Débroussaillage des berges du fossé — secteur aval,La Petite Rive,Point,,,Point,,,2781.964
+prestations_carte,geom,62436a03-c93c-5aa7-a134-34a888d70d27,Suivi écologique du cours d’eau — secteur amont,La Serpentine,MultiLineString,280.351,,MultiLineString,187.0,,593.408
+prestations_carte,geom,65308d98-f9fe-5ff3-97dc-834491be2768,Élagage des arbres en bord de berge — secteur aval,ZEC de la Rosière,Point,,,Point,,,3854.752
+prestations_carte,geom,6a1e299c-cf35-559c-bf1c-3cee1076476f,Débroussaillage des berges du fossé — secteur amont,Ruisseau des Joncs,Point,,,Point,,,2115.314
+prestations_carte,geom,6e1d4b38-e1a0-5ec8-b964-910e6ab99be9,Fauche des abords du cours d’eau — abords des ouvrages,La Serpentine,Point,,,Point,,,928.158
+prestations_carte,geom,704e2911-7747-5ccb-b807-541a71c464de,Élagage des boisements de rive — rive droite,Le Courant des Saules,MultiPolygon,,4782.267,MultiPolygon,,2164.79,119.581
+prestations_carte,geom,75fa5fa8-36b0-5a48-9cda-e43b1c304354,Élagage des boisements de rive — secteur central,Bois de la Grande Rosière,MultiPolygon,,33317.269,MultiPolygon,,1574.4,3057.982
+prestations_carte,geom,78150678-48d3-5462-83c8-d91219dadf2c,Élagage des abords du stockage — tronçon sud,RC du Pré des Saules,MultiPolygon,,20987.399,MultiPolygon,,1574.4,1876.977
+prestations_carte,geom,7896aa15-feba-5a78-b04c-b46306cdb996,Suivi écologique du cours d’eau — rive droite,La Serpentine,MultiLineString,280.35,,MultiLineString,187.0,,1024.039
+prestations_carte,geom,79b4d2c9-33fb-5103-992e-a4a97b5f3926,Retrait des embâcles du cours d’eau — rive droite,La Petite Rive,LineString,63.909,,LineString,40.516,,3696.195
+prestations_carte,geom,79ccd34e-2a6c-58c8-9406-222e64628ff5,Fauche des abords du cours d’eau — abords des ouvrages,Ruisseau des Marais,Point,,,Point,,,3843.154
+prestations_carte,geom,7cf0ef86-4835-5af1-b2a5-93d97c546671,Restauration des berges érodées — secteur amont,Ruisseau des Joncs,LineString,189.455,,LineString,85.863,,2270.021
+prestations_carte,geom,7d91643a-8a89-5d00-826f-a58f120e3bfa,Fauche des abords du cours d’eau — rive droite,La Serpentine,Point,,,Point,,,3124.035
+prestations_carte,geom,7dc55cfb-2189-5d39-94e5-d139f1aef46f,Retrait des embâcles du cours d’eau — abords des ouvrages,Le Courant des Saules,LineString,52.912,,LineString,40.005,,1357.553
+prestations_carte,geom,7e8069ef-9a3a-54ba-bf93-d3671f7bdce3,Étude des habitats de la zone humide — rive droite,RC du Pré des Saules,Polygon,,11135.964,Polygon,,1920.0,2182.312
+prestations_carte,geom,7f0dd352-476a-5b0b-9518-099296df3d4b,Débroussaillage de la zone humide — rive gauche,ZEC de la Rosière,MultiLineString,1535.228,,MultiLineString,86.473,,3906.793
+prestations_carte,geom,810f2f86-df40-5389-8a81-572c52bae0f5,Débroussaillage des berges du fossé — rive droite,SE des Prés,MultiPolygon,,88623.168,MultiPolygon,,29.101,1122.94
+prestations_carte,geom,82a7246b-dde2-5d74-8e1f-0b7fe8970fed,Curage ponctuel des dépôts du fossé — tronçon sud,La Serpentine,MultiPoint,,,MultiPoint,,,2921.483
+prestations_carte,geom,87555d60-a05c-51be-9ad8-8cbdac67d023,Plantation de végétaux de berge — secteur central,RC du Pré des Saules,LineString,51.577,,LineString,160.0,,2582.102
+prestations_carte,geom,88774652-a086-5bd8-b494-008a6c4c710e,Restauration des berges érodées — rive gauche,La Petite Rive,LineString,189.455,,LineString,29.695,,2890.253
+prestations_carte,geom,8b36ab40-2f75-5a11-a4af-83dcced846be,Débroussaillage des berges du fossé — rive gauche,Zone humide du Pré des Joncs,MultiPolygon,,42778.803,MultiPolygon,,1920.0,5145.91
+prestations_carte,geom,8b8db904-add5-50f1-b58a-5cef3062613f,Fauche des abords du cours d’eau — secteur aval,RC du Pré des Saules,Point,,,Point,,,1996.922
+prestations_carte,geom,8e904660-31d5-5160-a894-9bdb08da2278,Débroussaillage des berges du fossé — accès de maintenance,ZEC des Trois Saules,MultiPolygon,,322552.208,MultiPolygon,,1920.0,3869.315
+prestations_carte,geom,9335468f-875c-562b-aa20-3ab7f5709137,Suivi écologique du cours d’eau — abords des ouvrages,La Serpentine,MultiLineString,280.352,,MultiLineString,187.0,,545.006
+prestations_carte,geom,95851a76-ea21-5a25-9c76-8be0aad4004a,Débroussaillage des berges du fossé — abords des ouvrages,ZEC des Trois Saules,MultiPolygon,,78331.238,MultiPolygon,,1919.935,3952.119
+prestations_carte,geom,97668893-eee1-5eb1-b788-a11617eb7552,Débroussaillage de la zone humide — rive droite,ZEC des Trois Saules,MultiPolygon,,322552.208,MultiPolygon,,1920.0,3869.315
+prestations_carte,geom,a12b93e3-383e-5b6c-9352-bea631c4523b,Fauche de la prairie humide — secteur central,RC du Pré des Saules,Polygon,,1436.025,Polygon,,1920.0,1396.381
+prestations_carte,geom,a6aff397-928c-5a8d-ae9b-76ff4d2e1f29,Étude des habitats de la zone humide — tronçon nord,RC du Pré des Saules,Polygon,,8643.954,Polygon,,1920.0,2278.358
+prestations_carte,geom,a855ebb0-1a97-5480-8a9a-1838423097cd,Élagage des arbres en bord de berge — accès de maintenance,Ruisseau des Joncs,Point,,,Point,,,2089.473
+prestations_carte,geom,a8d7b24f-3507-59f6-ab46-cd18c23647b2,Étude des habitats de la zone humide — rive gauche,RC du Pré des Saules,Polygon,,19275.561,Polygon,,1920.0,1707.192
+prestations_carte,geom,a93e4edf-3011-5879-9fa4-0da1189e2c62,Fauche des abords du cours d’eau — secteur amont,La Serpentine,Point,,,Point,,,1173.293
+prestations_carte,geom,a98738cf-9e4e-5639-8bd2-a4da37f7bb39,Débroussaillage des berges du fossé — tronçon sud,SE des Prés,MultiPolygon,,88623.168,MultiPolygon,,29.101,1122.94
+prestations_carte,geom,abc60f70-9d00-56de-a062-24619ec44779,Curage ponctuel des dépôts du fossé — abords des ouvrages,La Serpentine,MultiPoint,,,MultiPoint,,,2911.572
+prestations_carte,geom,ae3191df-e6a5-51d7-92b3-2cfca45e3d7e,Suivi écologique du cours d’eau — secteur central,Zone humide du Pré des Joncs,MultiLineString,107.795,,MultiLineString,136.0,,4925.783
+prestations_carte,geom,b15798a1-0c04-5244-a976-9d134574876f,Plantation de végétaux de berge — tronçon nord,Ruisseau du Pré Neuf,LineString,140.196,,LineString,14.659,,1459.87
+prestations_carte,geom,b2b2af7f-bcd4-5110-b72a-aec40adfb3a9,Curage ponctuel des dépôts du fossé — rive gauche,La Serpentine,MultiPoint,,,MultiPoint,,,665.761
+prestations_carte,geom,b4cf0ad7-6508-5276-a361-4bcf44303cca,Restauration des berges érodées — secteur central,RC du Pré des Saules,LineString,53.048,,LineString,160.0,,2449.992
+prestations_carte,geom,b7a18c47-95f1-503c-ab87-8c451b258685,Fauche des abords du cours d’eau — secteur central,RC du Pré des Saules,Point,,,Point,,,2058.383
+prestations_carte,geom,b8c1cd4f-6b09-5a0f-aaf4-6012400a4c5c,Débroussaillage de la zone humide — tronçon sud,ZEC des Trois Saules,MultiPolygon,,322552.208,MultiPolygon,,1920.0,3869.315
+prestations_carte,geom,b8ce3571-4425-50c1-88d6-d072c44845a8,Curage ponctuel des dépôts du fossé — accès de maintenance,La Serpentine,MultiPoint,,,MultiPoint,,,2849.134
+prestations_carte,geom,bb093a0d-6072-5f00-af96-6719ad1b9681,Plantation de végétaux de berge — tronçon sud,Ruisseau des Joncs,LineString,140.195,,LineString,94.136,,2127.741
+prestations_carte,geom,bd444c85-1fd1-5a34-9d4e-c0ac81381cf1,Plantation de végétaux de berge — secteur aval,ZEC de la Rosière,LineString,61.83,,LineString,160.0,,3795.746
+prestations_carte,geom,bd96d3be-e9d7-5637-91a3-a681243805d7,Débroussaillage de la zone humide — tronçon nord,ZEC des Trois Saules,MultiPolygon,,322552.208,MultiPolygon,,1920.0,3869.315
+prestations_carte,geom,c340732e-1b1b-5f7c-9abb-111dae9f4d75,Étude des habitats de la zone humide — secteur amont,RC du Pré des Saules,Polygon,,1337.505,Polygon,,1920.0,2412.305
+prestations_carte,geom,c613cabe-dee8-5706-94ca-0535bce28e43,Retrait des embâcles du cours d’eau — secteur amont,La Serpentine,LineString,25.821,,LineString,7.641,,3148.341
+prestations_carte,geom,c6895a94-4c0e-5555-a612-776fce42a2d3,Étude des habitats de la zone humide — tronçon sud,RC du Pré des Saules,Polygon,,3345.154,Polygon,,1920.0,1748.513
+prestations_carte,geom,c8fc60ae-2fd3-5e55-8d99-69cd8c9d1358,Fauche de la prairie humide — rive gauche,Le Courant des Saules,Polygon,,1134.227,Polygon,,458.994,1318.345
+prestations_carte,geom,cd3d311f-9c57-5c71-9ecb-49481b02e718,Élagage des arbres en bord de berge — rive droite,Ruisseau du Pré Neuf,Point,,,Point,,,2221.335
+prestations_carte,geom,cf5bd0d1-cbc3-5273-a496-9d3f15f46dce,Fauche des abords du cours d’eau — accès de maintenance,La Petite Rive,Point,,,Point,,,2535.249
+prestations_carte,geom,d2831e76-8fef-5462-b490-ed175a9f1fff,Fauche de la prairie humide — secteur amont,Le Courant des Saules,Polygon,,1819.453,Polygon,,174.354,270.892
+prestations_carte,geom,d46d1568-e6ae-5980-ba2f-5a6a141cf3b5,Retrait des embâcles du cours d’eau — secteur central,Ruisseau des Joncs,LineString,24.29,,LineString,12.728,,2150.596
+prestations_carte,geom,d6dd30f8-d2d8-54bd-bc8d-6fd0f239139a,Élagage des boisements de rive — rive gauche,Ruisseau du Pré Neuf,MultiPolygon,,1856.723,MultiPolygon,,2164.798,1312.932
+prestations_carte,geom,d8a7dd48-c862-5680-930f-ba34a7a6edf5,Étude des habitats de la zone humide — secteur aval,Le Courant des Saules,Polygon,,233.256,Polygon,,199.997,213.626
+prestations_carte,geom,d978370d-2e2d-5fcc-933f-d89df32bd70e,Élagage des boisements de rive — secteur aval,Friche écologique des Quatre Vents,MultiPolygon,,10694.979,MultiPolygon,,1418.873,4325.533
+prestations_carte,geom,dcbead72-eca0-5aca-8617-d67a68cf6afb,Fauche de la prairie humide — tronçon nord,Le Courant des Saules,Polygon,,791.938,Polygon,,895.062,1270.364
+prestations_carte,geom,dcd46fef-9cce-5932-a568-fe5144ee7cdc,Suivi écologique du cours d’eau — tronçon nord,La Serpentine,MultiLineString,280.356,,MultiLineString,187.0,,493.556
+prestations_carte,geom,dcec24f4-d50e-5ada-9300-aff772a9fc45,Fauche de la prairie humide — secteur aval,RC du Pré des Saules,Polygon,,644.374,Polygon,,1920.0,1347.173
+prestations_carte,geom,dd79d809-ac73-5fe5-970d-eb10f33fce82,Fauche des abords du cours d’eau — tronçon sud,Ruisseau des Marais,Point,,,Point,,,3844.703
+prestations_carte,geom,e0a179e2-eaaa-5417-ba45-9ef889bd21d6,Curage ponctuel des dépôts du fossé — secteur amont,Ruisseau des Joncs,MultiPoint,,,MultiPoint,,,1962.296
+prestations_carte,geom,e58bb0e0-9331-5d05-8ba2-78955ba92966,Restauration des berges érodées — rive droite,Ruisseau des Marais,LineString,189.455,,LineString,40.862,,3947.729
+prestations_carte,geom,e5d988b2-15c2-58bd-817c-a31690a630bc,Retrait des embâcles du cours d’eau — secteur aval,Le Courant des Saules,LineString,23.953,,LineString,7.077,,1482.766
+prestations_carte,geom,e93b0ec3-7021-5f4f-adc6-1853bf64bf0a,Élagage des boisements de rive — secteur amont,SE des Saules,MultiPolygon,,20987.291,MultiPolygon,,1572.703,1722.811
+prestations_carte,geom,efeb96cf-c670-5c43-b170-092501bc04c5,Suivi écologique du cours d’eau — rive gauche,La Serpentine,MultiLineString,280.358,,MultiLineString,187.0,,434.874
+prestations_carte,geom,f07037cb-e87e-5e61-a4e7-c3384555ff15,Restauration des berges érodées — abords des ouvrages,Ruisseau des Marais,LineString,140.203,,LineString,16.837,,3770.685
+prestations_carte,geom,f2b7834a-143e-5d33-bfdb-b31b44211d9b,Élagage des arbres en bord de berge — tronçon sud,Ruisseau des Marais,Point,,,Point,,,3839.32
+prestations_carte,geom,f3ed1f04-a852-541f-af31-d53ad7a7457b,Retrait des embâcles du cours d’eau — tronçon nord,Ruisseau des Joncs,LineString,52.688,,LineString,41.914,,2288.038
+prestations_carte,geom,f6fdea29-746d-56a7-b6a1-a526ca7b769d,Retrait des embâcles du cours d’eau — rive gauche,La Serpentine,LineString,82.961,,LineString,38.573,,1126.053
+prestations_carte,geom,f72f3756-181c-5dd5-be70-94aa05c352b1,Retrait des embâcles du cours d’eau — tronçon sud,Le Courant des Saules,LineString,76.344,,LineString,60.634,,156.091

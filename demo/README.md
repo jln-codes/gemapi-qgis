@@ -1,10 +1,10 @@
 # Jeu de données de démonstration GEMAPI
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.8.0, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les cours d’eau, les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.8.0, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
-Extraire l’[archive autonome de Montagny](../dist/montagny-spatialite-v0.8.0.zip), puis ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Copier les trois éléments ensemble pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
+Extraire l’[archive autonome de Montagny](../dist/montagny-spatialite-v0.8.0.zip), puis ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Le projet complémentaire `implantations.qgz` présente le contour, le réseau, les axes de repérage, les surfaces et le suivi par famille. Ses couches de consultation lisent la même base. Copier tout le dossier pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
 
 Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Python de QGIS.
 
@@ -12,24 +12,39 @@ Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Pyth
 python -m model.generer audits/montagny.sqlite --demo
 ```
 
-Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, six axes, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
+Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont six supports qualifiés, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
 
-Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpkg/`. Pour contrôler les exports distribués avec Python et les bindings GDAL installés, exécuter les deux commandes ci-dessous. L’option omise, chaque outil réécrit uniquement les exports qu’il produit.
+Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpkg/`. Pour contrôler les exports distribués avec Python et les bindings GDAL installés, exécuter les trois commandes ci-dessous. L’option omise, chaque outil réécrit uniquement les exports qu’il produit.
 
 ```sh
 /usr/bin/python3 demo/data/generer_territoires.py --verifier
 /usr/bin/python3 demo/data/generer_cours_eau.py --verifier
+/usr/bin/python3 demo/data/generer_patrimoine.py --verifier
 ```
 
 Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le générateur SpatiaLite calcule les mesures et les repères à l’installation.
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
+Le [rapport de recette et ses cartes](recette/rapport.html) documente la version soumise à examen. Le projet de revue peut être reconstruit avec `python3 demo/data/generer_vue_implantations.py` dans un environnement PyQGIS.
+
+Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
+
+```sh
+git show f6ffbf4:demo/montagny.sqlite > audits/temoin-f6ffbf4.sqlite
+python3 tests/model/verifier_reaffectation.py audits/temoin-f6ffbf4.sqlite demo/montagny.sqlite
+PYTHONPATH=. python3 tests/model/test_demo_import.py
+python3 scripts/check_public_content.py
+python3 plugin/tools/build_plugin.py --distribution audits/distribution
+PYTHONPATH=. python3 tests/model/verifier_distribution.py audits/distribution
+python3 plugin/tests/test_ah_sections_desktop.py --distribution audits/distribution --transactions-seules
+```
+
 ## Parcours
 
-Les deux systèmes regroupent trois digues et sept tronçons sur la Serpentine et le Courant des Saules. Trois aménagements ont un stockage, une section et au total quatre ouvrages. Trois sites terrestres apportent des emprises distinctes. Les prestations conservent les 100 identifiants et les quantités déclarées du jeu précédent. Les 100 désordres, dont 25 actifs, alimentent les rapports. Les 161 observations disposent chacune d’une ou deux illustrations.
+Les deux systèmes regroupent trois digues et sept tronçons sur la Sévenne et le ruisseau de Maras. Trois aménagements ont un stockage, une section et au total quatre ouvrages. Trois sites terrestres apportent des emprises distinctes. Les prestations conservent les 100 identifiants et les quantités déclarées du jeu précédent. Les 100 désordres, dont 25 actifs, alimentent les rapports. Les 161 observations disposent chacune d’une ou deux illustrations.
 
-Dans la v0.8.0, les 100 désordres ont chacun un parent. « Affaissement de crête réparé » (`81ad283b-11cd-5436-9668-bfcda8a84de5`) conserve le tronçon de crête Tron-02 (`1024598f-8f4c-5e57-8a28-22c942f6cc5a`). Sa désignation décrit la crête et il n’a pas de géométrie propre. L’escalier de visite se situe sur ce tronçon et l’échelle de suivi sur un autre. Ces deux anciens liens du jeu fictif ont été retirés. Les UUID, géométries, observations et photos sont conservés.
+Dans la v0.8.0, les 100 désordres ont chacun un parent. « Affaissement de crête réparé » (`81ad283b-11cd-5436-9668-bfcda8a84de5`) conserve le tronçon de crête Tron-02 (`1024598f-8f4c-5e57-8a28-22c942f6cc5a`). Sa désignation décrit la crête et il n’a pas de géométrie propre. L’escalier de visite se situe sur ce tronçon et l’échelle de suivi sur un autre. Ces deux anciens liens du jeu fictif ont été retirés. Le dessin de Montagny conserve les identités, les observations et les photographies.
 
 La vérification locale reconstruit le modèle, compare les résultats, teste la concurrence et ouvre les couches et les photos dans une copie déplacée.
 
