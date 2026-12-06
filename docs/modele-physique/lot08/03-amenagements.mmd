@@ -1,0 +1,10 @@
+flowchart TB
+    ah["Aménagement hydraulique"] -->|"0 à n"| ah_ouvrage["Ouvrage AH"]
+    ah -->|"0 à n"| ah_stockage["Stockage AH"]
+    ah -->|"0 à n"| ah_sections["Section AH"]
+    cours_eau["Cours d’eau"] --> ah_sections
+    ah_ouvrage --> parties_physiques["Parties physiques"]
+    ah_sections --> parties_physiques
+    ah_ouvrage --> g6["Structures · ouvrages hydrauliques · équipements de mesure<br/>ouvrages particuliers · cheminements · végétation"]
+    ah_stockage --> g6
+    ah_sections --> g6

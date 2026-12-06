@@ -1,0 +1,8 @@
+flowchart LR
+    g0["Digue · ouvrage AH · section AH"] --> parties_physiques["Parties physiques"]
+    g2["Digue · ouvrage AH · stockage AH · section AH"] --> structures_constitutives["Structures constitutives"]
+    types_partie_physique["7 types de partie"] --> parties_physiques
+    types_structure["12 types constructifs"] --> structures_constitutives
+    materiaux_structure["25 matériaux"] -->|"0 ou 1 principal"| structures_constitutives
+    fonctions_structure["Fonctions"] --> structures_constitutives
+    positions["Positions"] --> structures_constitutives

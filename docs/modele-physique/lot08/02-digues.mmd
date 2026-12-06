@@ -1,0 +1,9 @@
+flowchart LR
+    systemes["Système d’endiguement"] -->|"0 à n"| digues["Digue"]
+    digues -->|"0 ou 1"| digues_reperes["Repère hydrographique"]
+    cours_eau["Cours d’eau"] --> digues_reperes
+    digues --> parties_physiques["Parties physiques"]
+    digues --> structures_constitutives["Structures constitutives"]
+    digues --> g6["Ouvrages hydrauliques · équipements de mesure<br/>ouvrages particuliers · cheminements · végétation"]
+    digues --> g7["Désordres · visites directes · prestations"]
+    digues -->|"découpage facultatif"| troncons_virtuels["Tronçons virtuels"]

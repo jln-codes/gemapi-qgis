@@ -1,0 +1,8 @@
+flowchart TB
+    g0["Digue · ouvrage AH · stockage AH · section AH · site<br/>partie · structure · ouvrage hydraulique · ouvrage particulier<br/>équipement de mesure · cheminement · végétation"] --> desordres["Désordre"]
+    g0 -->|"visite directe"| observations["Observation"]
+    g0 --> prestations["Prestation"]
+    desordres -->|"constat"| observations
+    observations --> photos["Photos de la visite"]
+    cours_eau["Cours d’eau"] --> prestations
+    prestations --- contenu["Sur la fiche : géométrie figée, mesures, photos 1 et 2"]

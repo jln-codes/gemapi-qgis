@@ -1,0 +1,14 @@
+flowchart TB
+    systemes["Système d’endiguement"] --> digues["Digue"]
+    ah["Aménagement hydraulique"] --> ah_ouvrage["Ouvrage AH"]
+    ah --> ah_stockage["Stockage AH"]
+    ah --> ah_sections["Section AH"]
+    cours_eau["Cours d’eau"] --> ah_sections
+    digues --> parties_physiques["Parties physiques"]
+    ah_ouvrage --> parties_physiques
+    ah_sections --> parties_physiques
+    digues --> g8["Structures · ouvrages hydrauliques · équipements de mesure<br/>ouvrages particuliers · cheminements · végétation"]
+    ah_ouvrage --> g8
+    ah_stockage --> g8
+    ah_sections --> g8
+    sites_terrestres["Site terrestre"] --> g10["Ouvrages particuliers · cheminements · végétation"]

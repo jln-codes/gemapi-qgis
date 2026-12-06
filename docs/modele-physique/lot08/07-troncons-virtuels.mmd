@@ -1,0 +1,5 @@
+flowchart LR
+    digues["Digue"] -->|"0 à n"| troncons_virtuels["Tronçons virtuels"]
+    troncons_virtuels -.->|"début et fin en mètres sur le tracé orienté"| ligne[/"Ligne calculée"/]
+    ligne -.-> bilan[/"Bilan courant par événement distinct"/]
+    emprise["Emprise enregistrée de la prestation"] -.-> bilan
