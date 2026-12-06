@@ -1,6 +1,9 @@
 """Rejeu de l’exemple chiffré du contrat 08B et de la convention des bornes."""
 from contextlib import closing
 from pathlib import Path
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from uuid import uuid4
@@ -48,3 +51,26 @@ class Bilans(unittest.TestCase):
                 other, sectors = cut([(0,100),(900,1000)])
                 self.assertEqual(summary,other)
                 self.assertEqual(sectors,[(0,0,0),(1,1,0)])
+
+                precision = "2.500000000000000000000000000001"
+                with transaction(db):
+                    db.execute(sql, (digue, "POINT(1700000 5200000)", precision, "kg"))
+                single, = sector_balances(reader)
+                self.assertEqual(single["quantites"]["kg"], precision)
+
+                with transaction(db):
+                    for amount in ("3.2e-29", "-0.200000000000000000000000000003"):
+                        db.execute(sql, (digue, "POINT(1700000 5200000)", amount, "kg"))
+                combined, = sector_balances(reader)
+                expected = "2.300000000000000000000000000030"
+                self.assertEqual(combined["quantites"]["kg"], expected)
+                self.assertEqual(combined["quantites"]["m"], "320")
+                # Le processus d’export utilisé par le panneau conserve tous les chiffres et l’unité.
+                payload = Path(folder) / "secteurs.json"
+                payload.write_text(json.dumps({"report_kind": "sectors", "records": [combined]}))
+                output = Path(folder) / "secteurs.pdf"
+                worker = Path(__file__).resolve().parents[1] / "gemapi_app/report_worker.py"
+                subprocess.run([sys.executable, str(worker), str(payload), str(output)], check=True,
+                               stdout=subprocess.PIPE)
+                text = subprocess.check_output(["pdftotext", "-layout", str(output), "-"], text=True)
+                self.assertIn(expected + " kg", text)

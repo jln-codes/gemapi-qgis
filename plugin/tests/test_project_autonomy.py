@@ -330,12 +330,16 @@ def main():
     for name in ("test_project_autonomy.py", "test_storage_crs_desktop.py", "check_project_900.py", "linux_desktop.py"):
         shutil.copyfile(tests / name, work / name)
     shutil.copyfile(args.zip, work / "extension.zip")
+    copy_reference_800(work, tests.parents[1])
+    sandbox_desktop(work, Path(__file__).name, tests.parents[1])
+
+
+def copy_reference_800(work, repository):
     reference = work / "reference-800.sqlite"
     with reference.open("xb") as target:
         subprocess.run(["git", "show", "d66cabe:dist/montagny.sqlite"], stdout=target,
-                       cwd=tests.parents[1], check=True)
+                       cwd=repository, check=True)
     assert digest(reference).hex() == "d3a2316231c0ca2c6347433dbc677c092eae39e482fd0af9b1571536eb94df7e"
-    sandbox_desktop(work, Path(__file__).name, tests.parents[1])
 
 
 def sandbox_desktop(work, script, repository):

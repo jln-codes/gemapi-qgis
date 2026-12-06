@@ -140,6 +140,13 @@ def main_test(iface, repository):
         layer = QgsVectorLayer(uri.uri(False), db.stem, "spatialite")
         project.addMapLayer(layer)
         return layer
+    legacy_file = ROOT / "reference-800.sqlite"
+    legacy_before = hashlib.sha256(legacy_file.read_bytes()).digest()
+    legacy_layer = add_db(legacy_file)
+    panel(plugin, START)
+    wait(lambda: "Ancien modèle GEMAPI 800" in plugin.home.contextLabel.text())
+    project.removeMapLayer(legacy_layer)
+    assert hashlib.sha256(legacy_file.read_bytes()).digest() == legacy_before
     invalid = add_db(incompatible)
     panel(plugin, START)
     assert plugin.home.contextLabel.text()
@@ -520,7 +527,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "--inside":
         inside(sys.argv[2])
     else:
-        from test_project_autonomy import sandbox_desktop
+        from test_project_autonomy import copy_reference_800, sandbox_desktop
         archive, work = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
         work.mkdir(parents=True)
         (work / "home").mkdir()
@@ -529,6 +536,7 @@ if __name__ == "__main__":
         elif sys.argv[3:] == ["--sortie"]:
             (work / "sortie-seule").touch()
         shutil.copyfile(archive, work / "extension.zip")
+        copy_reference_800(work, Path(__file__).resolve().parents[2])
         shutil.copyfile(__file__, work / Path(__file__).name)
         for name in ("check_project_900.py", "linux_desktop.py"):
             shutil.copyfile(Path(__file__).with_name(name), work / name)

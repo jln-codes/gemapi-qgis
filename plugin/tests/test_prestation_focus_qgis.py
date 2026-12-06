@@ -7,9 +7,10 @@ from time import perf_counter
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from qgis.testing import start_app
 from qgis.PyQt.QtCore import QDate, QEvent
 from qgis.PyQt.QtWidgets import QDialog, QMainWindow, QMessageBox
-from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsDataSourceUri,
+from qgis.core import (QgsCoordinateReferenceSystem, QgsDataSourceUri,
                        QgsGeometry, QgsRectangle)
 from qgis.gui import QgsMapCanvas
 
@@ -103,10 +104,7 @@ class Manager(QDialog):
 class FocusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QgsApplication([], True)
-        cls.app.initQgis()
-    @classmethod
-    def tearDownClass(cls): cls.app.exitQgis()
+        cls.app = start_app()
 
     def setUp(self):
         self.stack = ExitStack()

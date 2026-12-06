@@ -1,5 +1,5 @@
 """Visites et bilans analytiques 08B, calculés à la demande."""
-from decimal import Decimal
+from decimal import Decimal, Inexact, MAX_EMAX, MIN_EMIN, localcontext
 from html import escape
 
 from .linked_objects import SUPPORTS
@@ -40,6 +40,27 @@ def visits(db):
     return [dict(zip(fields, row)) for row in db.executeSql(sql)]
 
 
+def _quantity_total(amounts):
+    """Aligner les décimales de l’unité et réserver les chiffres de retenue."""
+    nonzero = [amount for amount in amounts if amount]
+    if not nonzero:
+        return "0"
+    if len(nonzero) == 1:
+        return str(nonzero[0])
+    highest = max(amount.adjusted() for amount in nonzero)
+    lowest = min(amount.as_tuple().exponent for amount in nonzero)
+    precision = highest - lowest + 1 + len(str(len(nonzero)))
+    # Une notation exponentielle SQLite très compacte peut représenter un écart
+    # de milliards de chiffres. Garder la somme exacte sous forme d’expression
+    # évite de matérialiser tous les zéros dans le document.
+    if precision > 10000:
+        return " + ".join(f"({amount})" for amount in nonzero)
+    with localcontext() as ctx:
+        ctx.prec, ctx.Emin, ctx.Emax = precision, MIN_EMIN, MAX_EMAX
+        ctx.traps[Inexact] = True
+        return str(sum(nonzero[1:], nonzero[0]))
+
+
 def sector_balances(db):
     """Le total de digue est établi avant tout croisement avec les secteurs."""
     links = ["SELECT id,digue_id FROM prestations WHERE digue_id IS NOT NULL"]
@@ -65,11 +86,11 @@ def sector_balances(db):
             amount = Decimal(str(quantity))
             if amount.is_finite():
                 amounts = row["quantites"]
-                amounts[unit] = amounts.get(unit, Decimal(0)) + amount
+                amounts.setdefault(unit, []).append(amount)
             else:
                 row["quantites_non_finies"].append(f"{quantity} {unit}")
     for row in result.values():
-        row["quantites"] = {unit: str(value) for unit, value in sorted(row["quantites"].items())}
+        row["quantites"] = {unit: _quantity_total(values) for unit, values in sorted(row["quantites"].items())}
     sql = linked + """
         , decoupage AS (
             SELECT s.*,s.fin_m=ST_Length(d.geom) AS terminal

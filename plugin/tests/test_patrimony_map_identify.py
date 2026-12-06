@@ -1,16 +1,16 @@
 """Sélecteur spatial Qt sur géométries mémoire, y compris les objets autonomes."""
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import NAMESPACE_URL, uuid5
 
+from qgis.testing import start_app
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QEvent, Qt
 from qgis.PyQt.QtGui import QKeyEvent
 from qgis.PyQt.QtWidgets import QMainWindow
-from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsFeature,
+from qgis.core import (QgsCoordinateReferenceSystem, QgsFeature,
                        QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorLayer)
 from qgis.gui import QgsMapCanvas, QgsMapToolPan
 
@@ -70,15 +70,11 @@ class SpatialConnection:
 class SpatialFormTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.profile = tempfile.TemporaryDirectory(prefix="loc03-")
-        cls.app = QgsApplication([], True, cls.profile.name)
-        cls.app.initQgis()
+        cls.app = start_app()
 
     @classmethod
     def tearDownClass(cls):
         QgsProject.instance().clear()
-        cls.app.exitQgis()
-        cls.profile.cleanup()
 
     def setUp(self):
         self.canvas = QgsMapCanvas()
