@@ -10,7 +10,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:3",
    "valid": 1,
    "geometry": null,
-   "troncon_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
+   "partie_physique_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
   }
  ],
  [
@@ -35,7 +35,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": null,
-   "troncon_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
+   "partie_physique_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
   }
  ],
  [
@@ -193,7 +193,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (850348.742599069 6499863.297388191)",
-   "troncon_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
+   "partie_physique_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
   }
  ],
  [
@@ -376,7 +376,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (849356.347240049 6499718.422072995)",
-   "troncon_id": "fed94aec-fcb8-5963-a467-d8022bbd6b13"
+   "partie_physique_id": "fed94aec-fcb8-5963-a467-d8022bbd6b13"
   }
  ],
  [
@@ -559,7 +559,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (847868.584621386 6499666.602573799)",
-   "troncon_id": "d8029de6-0926-5c84-a3f0-5d7764db7b83"
+   "partie_physique_id": "d8029de6-0926-5c84-a3f0-5d7764db7b83"
   }
  ],
  [
@@ -742,7 +742,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (847432.287695972 6499531.396457957)",
-   "troncon_id": "283b5b3c-6d7d-5881-8765-5f56e681cf8b"
+   "partie_physique_id": "283b5b3c-6d7d-5881-8765-5f56e681cf8b"
   }
  ],
  [
@@ -925,7 +925,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (847243.973091499 6499254.453072497)",
-   "troncon_id": "24abd174-e7ba-567b-bdb1-ead66f10827e"
+   "partie_physique_id": "24abd174-e7ba-567b-bdb1-ead66f10827e"
   }
  ],
  [
@@ -1108,7 +1108,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (853891.881910696 6502926.274120182)",
-   "troncon_id": "e61e3cf4-07e9-5137-8473-a74ae9f8f442"
+   "partie_physique_id": "e61e3cf4-07e9-5137-8473-a74ae9f8f442"
   }
  ],
  [
@@ -1291,7 +1291,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (851244.900852815 6499680.140181247)",
-   "troncon_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
+   "partie_physique_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
   }
  ],
  [
@@ -1474,7 +1474,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (850618.823844603 6499876.34594019)",
-   "troncon_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
+   "partie_physique_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
   }
  ],
  [
@@ -1657,7 +1657,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (849368.445733098 6499718.411727039)",
-   "troncon_id": "fed94aec-fcb8-5963-a467-d8022bbd6b13"
+   "partie_physique_id": "fed94aec-fcb8-5963-a467-d8022bbd6b13"
   }
  ],
  [
@@ -1840,7 +1840,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (848013.245862998 6499693.240032132)",
-   "troncon_id": "d8029de6-0926-5c84-a3f0-5d7764db7b83"
+   "partie_physique_id": "d8029de6-0926-5c84-a3f0-5d7764db7b83"
   }
  ],
  [
@@ -2023,7 +2023,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (847439.236015893 6499538.906527555)",
-   "troncon_id": "283b5b3c-6d7d-5881-8765-5f56e681cf8b"
+   "partie_physique_id": "283b5b3c-6d7d-5881-8765-5f56e681cf8b"
   }
  ],
  [
@@ -2206,7 +2206,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (847138.038524982 6499174.651787585)",
-   "troncon_id": "24abd174-e7ba-567b-bdb1-ead66f10827e"
+   "partie_physique_id": "24abd174-e7ba-567b-bdb1-ead66f10827e"
   }
  ],
  [
@@ -2389,7 +2389,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (853124.310172604 6502398.468792945)",
-   "troncon_id": "e61e3cf4-07e9-5137-8473-a74ae9f8f442"
+   "partie_physique_id": "e61e3cf4-07e9-5137-8473-a74ae9f8f442"
   }
  ],
  [
@@ -2572,7 +2572,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (851515.561665643 6499697.83475183)",
-   "troncon_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
+   "partie_physique_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
   }
  ],
  [
@@ -2755,7 +2755,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (850182.239793506 6499848.771164558)",
-   "troncon_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
+   "partie_physique_id": "1024598f-8f4c-5e57-8a28-22c942f6cc5a"
   }
  ],
  [
@@ -2938,7 +2938,7 @@
    "categorie_desordre_id": "RefCategorieDesordre:1",
    "valid": 1,
    "geometry": "POINT (849407.7716445 6499713.35861508)",
-   "troncon_id": "fed94aec-fcb8-5963-a467-d8022bbd6b13"
+   "partie_physique_id": "fed94aec-fcb8-5963-a467-d8022bbd6b13"
   }
  ],
  [
@@ -3056,7 +3056,7 @@
    "designation": "Inspection de routine",
    "date_observation": "2026-04-10",
    "valid": 1,
-   "troncon_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
+   "partie_physique_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
   }
  ],
  [
@@ -3096,7 +3096,7 @@
    "designation": "Inspection de routine",
    "date_observation": "2026-04-10",
    "valid": 1,
-   "mobilier_id": "04bfcb97-f9d8-5b3a-afd4-ffc9a5eccbbf"
+   "ouvrage_particulier_id": "04bfcb97-f9d8-5b3a-afd4-ffc9a5eccbbf"
   }
  ],
  [
@@ -3116,7 +3116,7 @@
    "designation": "Inspection de routine",
    "date_observation": "2026-04-10",
    "valid": 1,
-   "ouvrage_particulier_id": "6fde92b1-c157-5c08-874f-ee65acaa302b"
+   "cheminement_id": "6fde92b1-c157-5c08-874f-ee65acaa302b"
   }
  ],
  [

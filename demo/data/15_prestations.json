@@ -18,9 +18,11 @@
    "geom": "LINESTRING (851324.443177171 6499673.501920794, 851323.688950083 6499673.392777781, 851322.775559445 6499673.307839244, 851321.858267175 6499673.316318933, 851320.946602888 6499673.418128756, 851310.478690589 6499675.131059858, 851297.016831513 6499675.703904925, 851292.216364769 6499675.801873634, 851291.220963745 6499675.877563477, 851263.28739342 6499679.56878527, 851254.675565607 6499680.576552353, 851244.201385935 6499680.108955047, 851243.447366497 6499680.106911008, 851242.69582224 6499680.167990625, 851197.39582224 6499685.767990626, 851196.410932551 6499685.945812592, 851187.610932551 6499688.045812591, 851187.597494305 6499688.04903035, 851166.149061058 6499693.202225351)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "troncon_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9",
    "photo_2": "photos/absente-test-pdf-00221c14-259e-51c7-94b6-4c3cbc66fb9d-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "partie_physique_id": "f41c613e-9039-5ab7-85a9-6e3d6d5042d9"
   }
  ],
  [
@@ -44,7 +46,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15"
+   "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -68,7 +72,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_1x1.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -92,7 +98,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83"
+   "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -116,7 +124,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7"
+   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -140,7 +150,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
    "photo_2": "photos/absente-test-pdf-086b163c-a435-5d35-8c62-b387be6c36f6-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -164,7 +176,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -188,7 +202,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_1x1.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -212,7 +228,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "site_terrestre_id": "8a96c5b0-2f90-5e4a-823e-0b2649ef1367"
+   "site_terrestre_id": "8a96c5b0-2f90-5e4a-823e-0b2649ef1367",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -236,7 +254,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1"
+   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -260,7 +280,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd",
    "photo_2": "photos/absente-test-pdf-24bffdc6-1a45-5f83-bee1-ffade557a254-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -284,7 +306,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357"
+   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -308,7 +332,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_1x1.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4"
+   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -332,7 +358,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4"
+   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -356,7 +384,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -380,7 +410,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
    "photo_2": "photos/absente-test-pdf-36d32b7c-1ba7-504c-b30d-d11ba069c587-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -404,7 +436,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -428,7 +462,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_1x1.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1"
+   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -451,7 +487,10 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "mobilier_id": "04bfcb97-f9d8-5b3a-afd4-ffc9a5eccbbf"
+   "geom": "MULTIPOINT ((835290.461550888 6507055.584262293), (835229.380296466 6507074.691338425), (835168.299042045 6507093.798414556))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "ouvrage_particulier_id": "04bfcb97-f9d8-5b3a-afd4-ffc9a5eccbbf"
   }
  ],
  [
@@ -475,7 +514,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cheminement_id": "dc95b5df-9145-5194-ad01-66893797742c"
+   "cheminement_id": "dc95b5df-9145-5194-ad01-66893797742c",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -499,7 +540,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cheminement_id": "dc95b5df-9145-5194-ad01-66893797742c",
    "photo_2": "photos/absente-test-pdf-3fc50235-bcb8-5a82-9da7-c43799f20945-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -523,7 +566,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "site_terrestre_id": "8a96c5b0-2f90-5e4a-823e-0b2649ef1367"
+   "site_terrestre_id": "8a96c5b0-2f90-5e4a-823e-0b2649ef1367",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -547,7 +592,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_1x1.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad"
+   "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -571,7 +618,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638"
+   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -594,7 +643,10 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_3x4.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cheminement_id": "433f073b-5ab1-5800-bbf1-0e4529b2116e"
+   "cheminement_id": "433f073b-5ab1-5800-bbf1-0e4529b2116e",
+   "geom": "MULTIPOLYGON (((848501.16233935 6498861.325704716, 848661.125050112 6498857.871552764, 848661.038696313 6498853.872484995, 848501.075985551 6498857.326636948, 848501.16233935 6498861.325704716)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -618,7 +670,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83"
+   "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -642,7 +696,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638"
+   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -666,7 +722,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "b5bad951-a007-5c85-87d3-f60985bef34e"
+   "cours_eau_id": "b5bad951-a007-5c85-87d3-f60985bef34e",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -690,7 +748,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -714,7 +774,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -738,7 +800,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357"
+   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -761,7 +825,10 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "vegetation_id": "0ffdbbf2-1dd5-567d-884b-65a24bd27d7d"
+   "vegetation_id": "0ffdbbf2-1dd5-567d-884b-65a24bd27d7d",
+   "geom": "MULTIPOLYGON (((850308.643732282 6501690.105957955, 850308.864712761 6501661.661829695, 850296.865074882 6501661.568605334, 850296.636395514 6501691.003718012, 850296.667008824 6501691.657441513, 850296.768637705 6501692.303942217, 850296.94007308 6501692.935528713, 850337.963249377 6501816.8873615, 850349.355532123 6501813.116964459, 850308.643732282 6501690.105957955)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -785,7 +852,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4"
+   "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -809,7 +878,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -833,7 +904,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_ouvrage_id": "e69ec7ac-db96-b528-925c-d0c92b2f62b2"
+   "ah_ouvrage_id": "e69ec7ac-db96-b528-925c-d0c92b2f62b2",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -857,7 +930,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_ouvrage_id": "a4b4e9c5-faa5-5003-9ddd-42206508536f"
+   "ah_ouvrage_id": "a4b4e9c5-faa5-5003-9ddd-42206508536f",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -881,7 +956,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "troncon_id": "98e10c99-84ac-51e1-b8a5-982cd19da890"
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "partie_physique_id": "98e10c99-84ac-51e1-b8a5-982cd19da890"
   }
  ],
  [
@@ -905,7 +982,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_stockage_id": "d6bf8bf6-76fa-5129-b1a3-7481a9e24e35"
+   "ah_stockage_id": "d6bf8bf6-76fa-5129-b1a3-7481a9e24e35",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -929,7 +1008,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7"
+   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -953,7 +1034,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "photo_2": "photos/photo_4x3.jpg",
    "photo_2_commentaire": "Illustration fictive",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -977,7 +1060,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
    "photo_2": "photos/absente-test-pdf-7896aa15-feba-5a78-b04c-b46306cdb996-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1001,7 +1086,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4",
    "photo_2": "photos/absente-test-pdf-79b4d2c9-33fb-5103-992e-a4a97b5f3926-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1025,7 +1112,9 @@
    "photo_1_commentaire": "Illustration fictive",
    "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638",
    "photo_2": "photos/absente-test-pdf-79ccd34e-2a6c-58c8-9406-222e64628ff5-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1047,9 +1136,11 @@
    "geom": "LINESTRING (831033.479389938 6507369.569117366, 831035.821800134 6507371.740131693, 831039.844223159 6507379.030773428, 831040.32245494 6507379.810904364, 831040.869995426 6507380.544054641, 831041.304560219 6507381.026717671)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "troncon_id": "198e6b0f-b642-5b4b-810f-5cd4ab39d361",
    "photo_2": "photos/absente-test-pdf-7cf0ef86-4835-5af1-b2a5-93d97c546671-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "partie_physique_id": "198e6b0f-b642-5b4b-810f-5cd4ab39d361"
   }
  ],
  [
@@ -1071,9 +1162,11 @@
    "geom": "POINT (840938.681124748 6514744.546503918)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "troncon_id": "98e10c99-84ac-51e1-b8a5-982cd19da890",
    "photo_2": "photos/absente-test-pdf-7d91643a-8a89-5d00-826f-a58f120e3bfa-2.jpg",
-   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_2_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "partie_physique_id": "98e10c99-84ac-51e1-b8a5-982cd19da890"
   }
  ],
  [
@@ -1095,7 +1188,9 @@
    "geom": "LINESTRING (852874.724854395 6500788.043018254, 852873.757579311 6500748.049913824)",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1117,7 +1212,9 @@
    "geom": "POLYGON ((848710.507701094 6498719.962661123, 848870.470411856 6498716.508509169, 848870.211350459 6498704.511305862, 848710.248639697 6498707.965457816, 848710.507701094 6498719.962661123))",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1138,7 +1235,10 @@
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "vegetation_id": "1c9d8376-72fa-595c-b103-b23378397d26"
+   "vegetation_id": "1c9d8376-72fa-595c-b103-b23378397d26",
+   "geom": "MULTILINESTRING ((846867.12052848 6501079.794260309, 846868.5 6501075.900000001, 846872.3 6501065.9, 846885.004171594 6501040.491656811), (846891.102070414 6501026.536463958, 846892.4 6501022.8, 846893.6 6501012.600000001, 846893.778523402 6500983.589947167))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1159,7 +1259,10 @@
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "vegetation_id": "21b20688-2f42-5c93-be99-b9dd66c92f77"
+   "vegetation_id": "21b20688-2f42-5c93-be99-b9dd66c92f77",
+   "geom": "MULTIPOLYGON (((847133.955490882 6499174.014866355, 847134.3080289 6499174.629660701, 847134.458891938 6499174.866355792, 847134.944203956 6499175.554491122, 847135.027773392 6499175.667287364, 847136.80819559 6499177.956401618, 847141.544308894 6499174.272757936, 847139.806991312 6499172.039063903, 847139.443118104 6499171.523119518, 847139.160469135 6499171.030205336, 847133.955490882 6499174.014866355)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1181,7 +1284,9 @@
    "geom": "MULTIPOINT ((848766.134218315 6499646.930352961), (848685.253043143 6499667.89158521), (848598.610217736 6499680.418342545))",
    "photo_1": "photos/photo_4x3.jpg",
    "photo_1_commentaire": "Illustration fictive",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1203,7 +1308,9 @@
    "geom": "LINESTRING (849438.902340312 6498677.240391813, 849278.93962955 6498680.694543766)",
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
    "photo_1": "photos/absente-test-pdf-87555d60-a05c-51be-9ad8-8cbdac67d023-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1225,7 +1332,9 @@
    "geom": "LINESTRING (846986.684621388 6500001.079262194, 846986.528610075 6499998.388067053, 846988.429422812 6499971.456069724)",
    "cours_eau_id": "ec7ac864-f2b5-5f34-8df9-922b282b7ce4",
    "photo_1": "photos/absente-test-pdf-88774652-a086-5bd8-b494-008a6c4c710e-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1246,7 +1355,10 @@
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "vegetation_id": "01d3583e-9708-5404-8512-092779b87fde",
    "photo_1": "photos/absente-test-pdf-8b36ab40-2f75-5a11-a4af-83dcced846be-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "geom": "MULTIPOLYGON (((835741.334747195 6511789.863682234, 835836.979368092 6511661.597917146, 835827.35943571 6511654.424570578, 835731.714814813 6511782.690335666, 835741.334747195 6511789.863682234)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1268,7 +1380,9 @@
    "geom": "POINT (848442.921926638 6498688.716257115)",
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
    "photo_1": "photos/absente-test-pdf-8b8db904-add5-50f1-b58a-5cef3062613f-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1289,7 +1403,10 @@
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "vegetation_id": "07115a09-9b63-5cf0-a6a3-169c19669cbf",
    "photo_1": "photos/absente-test-pdf-8e904660-31d5-5160-a894-9bdb08da2278-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "geom": "MULTIPOLYGON (((850351.467246901 6501661.052346136, 850420.43968516 6501805.422712766, 850431.267462657 6501800.249779897, 850362.295024398 6501655.879413268, 850351.467246901 6501661.052346136)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1311,7 +1428,9 @@
    "geom": "MULTILINESTRING ((841968.575654155 6509098.016169243, 841972.9 6509095.9, 841975.8 6509094.499999999, 841985.3 6509092.300000002, 841989.6 6509090.900000002, 841992.3 6509090.300000001, 841999 6509090.500000002, 842006.3 6509090.200000003, 842011 6509089.5, 842014.9 6509087.899999999, 842018.1 6509087.2, 842025.1 6509089.099999998, 842041.9 6509089.000000001, 842052.3 6509086.500000001, 842076.3 6509077.599999999, 842081 6509072.6, 842082.7 6509059.399999999, 842087.6 6509054.299999999, 842099.2 6509050.3, 842102.6 6509047.499999998, 842106 6509042.8, 842107.2 6509039.3, 842108.6 6509030.400000001, 842109.6 6509027.4, 842111.9 6509021.100000001, 842111.916623137 6509021.076123131))",
    "cours_eau_id": "539f6326-0ef7-5d2f-bbea-ea71a80869fe",
    "photo_1": "photos/absente-test-pdf-9335468f-875c-562b-aa20-3ab7f5709137-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1332,7 +1451,10 @@
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "vegetation_id": "0ffdbbf2-1dd5-567d-884b-65a24bd27d7d",
    "photo_1": "photos/absente-test-pdf-95851a76-ea21-5a25-9c76-8be0aad4004a-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "geom": "MULTIPOLYGON (((850308.643732282 6501690.105957955, 850308.864712761 6501661.661829695, 850296.865074882 6501661.568605334, 850296.636395514 6501691.003718012, 850296.667008824 6501691.657441513, 850296.768637705 6501692.303942217, 850296.94007308 6501692.935528713, 850337.963249377 6501816.8873615, 850349.355532123 6501813.116964459, 850308.643732282 6501690.105957955)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1353,7 +1475,10 @@
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "vegetation_id": "07115a09-9b63-5cf0-a6a3-169c19669cbf",
    "photo_1": "photos/absente-test-pdf-97668893-eee1-5eb1-b788-a11617eb7552-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "geom": "MULTIPOLYGON (((850351.467246901 6501661.052346136, 850420.43968516 6501805.422712766, 850431.267462657 6501800.249779897, 850362.295024398 6501655.879413268, 850351.467246901 6501661.052346136)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1375,7 +1500,9 @@
    "geom": "POLYGON ((848359.182401485 6498065.70201885, 848355.323831674 6498054.339297389, 848203.820878855 6498105.786894876, 848207.679448667 6498117.149616338, 848359.182401485 6498065.70201885))",
    "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8",
    "photo_1": "photos/absente-test-pdf-a12b93e3-383e-5b6c-9352-bea631c4523b-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1397,7 +1524,9 @@
    "geom": "POLYGON ((848945.069498624 6498619.380759288, 849105.032209386 6498615.926607335, 849104.77314799 6498603.929404028, 848944.810437228 6498607.38355598, 848945.069498624 6498619.380759288))",
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
    "photo_1": "photos/absente-test-pdf-a6aff397-928c-5a8d-ae9b-76ff4d2e1f29-1.jpg",
-   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible."
+   "photo_1_commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1417,7 +1546,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "POINT (852262.025749883 6501737.730306749)",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1437,7 +1568,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "POLYGON ((848000.26842456 6498634.659507315, 848160.231135321 6498631.205355362, 848159.972073925 6498619.208152055, 848000.009363163 6498622.662304007, 848000.26842456 6498634.659507315))",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1457,7 +1590,9 @@
    "rive": "Droite",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "geom": "POINT (840917.469123689 6514741.697551648)",
-   "digue_id": "e14d6f81-86ce-5038-8b3c-3cd7b5375933"
+   "digue_id": "e14d6f81-86ce-5038-8b3c-3cd7b5375933",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1476,7 +1611,10 @@
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "vegetation_id": "21b20688-2f42-5c93-be99-b9dd66c92f77"
+   "vegetation_id": "21b20688-2f42-5c93-be99-b9dd66c92f77",
+   "geom": "MULTIPOLYGON (((847133.955490882 6499174.014866355, 847134.3080289 6499174.629660701, 847134.458891938 6499174.866355792, 847134.944203956 6499175.554491122, 847135.027773392 6499175.667287364, 847136.80819559 6499177.956401618, 847141.544308894 6499174.272757936, 847139.806991312 6499172.039063903, 847139.443118104 6499171.523119518, 847139.160469135 6499171.030205336, 847133.955490882 6499174.014866355)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1496,7 +1634,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "MULTIPOINT ((848726.06359834 6499663.972754265), (848641.61164183 6499676.31598371), (848556.192855696 6499691.096052008))",
-   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254"
+   "cours_eau_id": "5687c133-2ca9-54c3-9fe8-f83a8beb6254",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1516,7 +1656,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "MULTILINESTRING ((835428.259293505 6511753.020145517, 835387.610329624 6511807.533095679), (835373.263636489 6511826.772960442, 835332.614672608 6511881.285910604))",
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1"
+   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1536,7 +1678,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "LINESTRING (847550.809167618 6498530.8493939, 847547.359505607 6498528.576360793, 847539.158434854 6498521.974789653)",
-   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357"
+   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1556,7 +1700,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "MULTIPOINT ((842137.797975952 6508984.465397137), (842137.033926522 6508983.884167003))",
-   "ah_ouvrage_id": "e053c031-6b97-5f5f-88d2-4ba1ecbbd6d9"
+   "ah_ouvrage_id": "e053c031-6b97-5f5f-88d2-4ba1ecbbd6d9",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1576,7 +1722,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "LINESTRING (848735.22215226 6499167.893551027, 848576.488846386 6499147.800328136)",
-   "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83"
+   "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1596,7 +1744,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "POINT (848666.720864209 6498579.116513334)",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1615,7 +1765,10 @@
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
-   "vegetation_id": "07115a09-9b63-5cf0-a6a3-169c19669cbf"
+   "vegetation_id": "07115a09-9b63-5cf0-a6a3-169c19669cbf",
+   "geom": "MULTIPOLYGON (((850351.467246901 6501661.052346136, 850420.43968516 6501805.422712766, 850431.267462657 6501800.249779897, 850362.295024398 6501655.879413268, 850351.467246901 6501661.052346136)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1635,7 +1788,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "MULTIPOINT ((842134.719626532 6508982.384653143), (842133.868019187 6508981.94338153))",
-   "ah_ouvrage_id": "e053c031-6b97-5f5f-88d2-4ba1ecbbd6d9"
+   "ah_ouvrage_id": "e053c031-6b97-5f5f-88d2-4ba1ecbbd6d9",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1655,7 +1810,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "LINESTRING (852768.898194065 6502871.882910002, 852765.461335267 6502859.85390421, 852765.069846106 6502858.682119695, 852764.576576004 6502857.549411735, 852757.876576004 6502843.849411735, 852757.611455621 6502843.334562244, 852749.30840618 6502827.998341512, 852739.899446456 6502807.8631677, 852732.974838675 6502785.23925831)",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1675,7 +1832,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "LINESTRING (846911.791524797 6500873.704443918, 846840.727848729 6501017.056995146)",
-   "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad"
+   "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1694,7 +1853,10 @@
    "position": "Indéfini",
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
-   "vegetation_id": "07115a09-9b63-5cf0-a6a3-169c19669cbf"
+   "vegetation_id": "07115a09-9b63-5cf0-a6a3-169c19669cbf",
+   "geom": "MULTIPOLYGON (((850351.467246901 6501661.052346136, 850420.43968516 6501805.422712766, 850431.267462657 6501800.249779897, 850362.295024398 6501655.879413268, 850351.467246901 6501661.052346136)))",
+   "origine_mesures": "Patrimoine de rattachement",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1714,7 +1876,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "POLYGON ((849177.213339766 6498546.47347335, 849337.176050528 6498543.019321398, 849336.916989131 6498531.022118091, 849176.954278369 6498534.476270043, 849177.213339766 6498546.47347335))",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1734,7 +1898,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "LINESTRING (841009.468231194 6514764.143605518, 841015.1 6514764.899999998, 841019.336630635 6514765.732571691)",
-   "cours_eau_id": "4a87500c-fe43-564a-b184-146bf7c2776b"
+   "cours_eau_id": "4a87500c-fe43-564a-b184-146bf7c2776b",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1754,7 +1920,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "POLYGON ((848212.949915285 6498559.487722147, 848372.912626047 6498556.033570195, 848372.65356465 6498544.036366887, 848212.690853888 6498547.49051884, 848212.949915285 6498559.487722147))",
-   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31"
+   "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1774,7 +1942,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "POLYGON ((828183.187182152 6512912.62713295, 828183.187182152 6512922.322492665, 828173.491822438 6512922.322492665, 828173.491822438 6512912.62713295, 828183.187182152 6512912.62713295))",
-   "ah_stockage_id": "3dd9be54-dc18-5b38-a705-04e89f65bbcd"
+   "ah_stockage_id": "3dd9be54-dc18-5b38-a705-04e89f65bbcd",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1794,7 +1964,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "POINT (849051.598997228 6498382.963150134)",
-   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357"
+   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1814,7 +1986,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "POINT (838837.017029478 6500041.58925453)",
-   "vegetation_id": "39cf18f2-fbf9-5fd4-ad45-83d2ad328460"
+   "vegetation_id": "39cf18f2-fbf9-5fd4-ad45-83d2ad328460",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1834,7 +2008,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "POLYGON ((828204.684710175 6512915.129604927, 828204.684710175 6512919.820020688, 828199.994294415 6512919.820020688, 828199.994294415 6512915.129604927, 828204.684710175 6512915.129604927))",
-   "ah_stockage_id": "3dd9be54-dc18-5b38-a705-04e89f65bbcd"
+   "ah_stockage_id": "3dd9be54-dc18-5b38-a705-04e89f65bbcd",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1854,7 +2030,9 @@
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "geom": "LINESTRING (852270.068686071 6501930.565496566, 852269 6501924.4, 852272 6501919.599999999, 852272.617970979 6501919.076068082)",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1874,7 +2052,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "MULTIPOLYGON (((847023.785345335 6498392.409013728, 847023.642483253 6498392.395761087, 847022.97514947 6498392.341894836, 847022.832011362 6498392.332061942, 847022.274042009 6498392.30042985, 847021.594835188 6498404.281192684, 847022.081176673 6498404.308764088, 847022.605489953 6498404.351085923, 847047.052063195 6498406.914033118, 847047.294255834 6498406.934474374, 847111.482132789 6498411.044597287, 847112.248954711 6498399.069123011, 847048.18238114 6498394.966767482, 847023.785345335 6498392.409013728)), ((847200.343775071 6498405.217831554, 847200.07969911 6498405.184503453, 847198.84450196 6498405.056376838, 847198.579207714 6498405.034793532, 847151.687514826 6498402.265223078, 847150.979990198 6498414.244346957, 847197.73879654 6498417.006068716, 847198.709178299 6498417.106726113, 847215.050475656 6498419.538466794, 847215.331619164 6498419.573540646, 847240.534209619 6498422.114978338, 847241.738187645 6498410.175529569, 847216.676583116 6498407.648308946, 847200.343775071 6498405.217831554)))",
-   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357"
+   "cours_eau_id": "1fdf1d73-5cd8-5603-9ffd-63b01a2f8357",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1894,7 +2074,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "MULTIPOLYGON (((840792.062019202 6520103.116921392, 840792.062019202 6520111.240959796, 840783.937980798 6520111.240959796, 840783.937980798 6520103.116921392, 840792.062019202 6520103.116921392)))",
-   "site_terrestre_id": "ec87701e-6235-5da1-9746-e6eed04e75ce"
+   "site_terrestre_id": "ec87701e-6235-5da1-9746-e6eed04e75ce",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1914,7 +2096,9 @@
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "geom": "MULTIPOLYGON (((837066.045948416 6507664.001940771, 837066.133037863 6507652.002256799, 837007.014869221 6507651.573198116, 837006.927779775 6507663.572882089, 837066.045948416 6507664.001940771)), ((837151.118434997 6507664.619366679, 837151.205524444 6507652.619682707, 837092.087355803 6507652.190624025, 837092.000266356 6507664.190307997, 837151.118434997 6507664.619366679)))",
-   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d"
+   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1934,7 +2118,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "POLYGON ((841305.062653408 6514823.339538466, 841305.956886049 6514819.4407761, 841271.355370056 6514811.504461406, 841270.461137414 6514815.403223772, 841305.062653408 6514823.339538466))",
-   "troncon_id": "45129c32-463a-535a-b08b-49c9c28af6a0"
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "partie_physique_id": "45129c32-463a-535a-b08b-49c9c28af6a0"
   }
  ],
  [
@@ -1954,7 +2140,9 @@
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "geom": "MULTILINESTRING ((828082.278950262 6512946.862478088, 828091.4 6512949.300000001, 828101.2 6512945.299999999, 828104.2 6512939, 828108.8 6512936, 828117.5 6512934.999999999, 828126 6512932.199999999, 828159.2 6512927.300000002, 828183.7 6512924.4, 828189.8 6512913.300000002, 828196.5 6512904.699999999, 828200.440938466 6512904.017914495))",
-   "ah_section_id": "9f4b02cf-58f1-5940-bdf7-01d9d54d39a3"
+   "ah_section_id": "9f4b02cf-58f1-5940-bdf7-01d9d54d39a3",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1974,7 +2162,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "POLYGON ((847989.634682692 6498228.122913757, 847981.869736065 6498218.973837089, 847859.882047155 6498322.506458782, 847867.646993782 6498331.65553545, 847989.634682692 6498228.122913757))",
-   "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8"
+   "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -1994,7 +2184,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "POINT (838921.017029478 6500041.58925453)",
-   "vegetation_id": "39cf18f2-fbf9-5fd4-ad45-83d2ad328460"
+   "vegetation_id": "39cf18f2-fbf9-5fd4-ad45-83d2ad328460",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2014,7 +2206,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "MULTIPOINT ((851933.231626032 6500158.84723168), (851884.775306764 6500088.176380381), (851828.820842172 6500020.618450443))",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2034,7 +2228,9 @@
    "rive": "Droite",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "LINESTRING (831048.55958539 6507367.916562832, 831051.02648643 6507372.387820968, 831057.900682764 6507379.353673252, 831066.271866608 6507383.680352544, 831105.662292612 6507400.234303726, 831105.932191611 6507400.363937181, 831118.632191611 6507407.263937181, 831118.743487266 6507407.327521224, 831142.817670966 6507421.772031441)",
-   "cours_eau_id": "02ddddf0-4a8d-55a2-b6b1-f79e66f140fe"
+   "cours_eau_id": "02ddddf0-4a8d-55a2-b6b1-f79e66f140fe",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2054,7 +2250,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "LINESTRING (852768.868492764 6500542.341930819, 852767.9 6500536.800000001, 852767.460993977 6500535.417131029)",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2074,7 +2272,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "MULTIPOLYGON (((853151.293104573 6502473.71930719, 853151.31801838 6502473.649548529, 853150.898489327 6502473.499716724, 853149.663010164 6502470.80813712, 853149.397598452 6502461.430256647, 853149.352911615 6502460.849771162, 853149.252174756 6502460.276349505, 853149.096336369 6502459.715390764, 853148.886863762 6502459.172176683, 853148.625729237 6502458.651821928, 853148.315391523 6502458.159225932, 853146.215391523 6502455.159225933, 853145.851730576 6502454.690812264, 853145.443606726 6502454.260584913, 853144.995006669 6502453.872746494, 853144.510312489 6502453.531085548, 853141.510312489 6502451.631085547, 853141.091544712 6502451.38894755, 853140.654632108 6502451.18133099, 853133.683084353 6502448.206803951, 853131.247087722 6502446.560860281, 853127.530148098 6502441.793481195, 853119.287750757 6502426.735255284, 853108.761484328 6502432.497001119, 853117.236866785 6502447.980872917, 853117.486221384 6502448.395758484, 853117.768208404 6502448.789193447, 853122.368208404 6502454.689193448, 853122.780043861 6502455.163889884, 853123.239272256 6502455.592905539, 853123.740855531 6502455.971533812, 853127.440855531 6502458.471533814, 853127.930043567 6502458.76909386, 853128.445367892 6502459.018669012, 853135.49935329 6502462.028369445, 853137.074033444 6502463.025666877, 853137.453279971 6502463.567447629, 853137.702401548 6502472.369743355, 853137.749701408 6502472.970679357, 853137.85705984 6502473.563836606, 853138.023393234 6502474.143228147, 853138.247022726 6502474.703005965, 853141.047022726 6502480.803005963, 853141.323179825 6502481.333238019, 853141.650732507 6502481.833356023, 853142.026428821 6502482.298394792, 853142.446538847 6502482.72373741, 853142.906891722 6502483.105161069, 853143.402917053 6502483.438878985, 853143.929690291 6502483.721577999, 853144.48198162 6502483.95045147, 853147.28198162 6502484.950451469, 853147.950598974 6502485.146290863, 853148.637410837 6502485.263302406, 853148.980320443 6502485.301403474, 853150.29287192 6502473.488440303, 853151.293104573 6502473.71930719)), ((853226.939728166 6502490.449835506, 853226.543985941 6502490.21684337, 853226.131582916 6502490.014801322, 853216.431582916 6502485.714801327, 853215.736337013 6502485.456731441, 853211.436337013 6502484.156731437, 853210.733338466 6502483.989652158, 853210.015352998 6502483.908293024, 853206.215352998 6502483.708293024, 853205.603291014 6502483.707340843, 853204.994316624 6502483.768749068, 853204.394766895 6502483.891878678, 853203.810880821 6502484.075448369, 853200.49693066 6502485.306344144, 853196.667393091 6502486.447057462, 853183.10059367 6502487.180397972, 853181.512534981 6502486.987906009, 853178.351957806 6502485.198461579, 853172.439682008 6502495.640922729, 853176.643862101 6502498.021230576, 853177.172411302 6502498.286967571, 853177.724560739 6502498.499362033, 853178.294942592 6502498.656349134, 853178.878011794 6502498.756402693, 853182.178011794 6502499.156402693, 853182.700170456 6502499.196671424, 853183.223851548 6502499.191253641, 853198.023851548 6502498.391253641, 853198.725456464 6502498.311720482, 853199.41285952 6502498.150314103, 853204.11285952 6502496.750314102, 853204.489119178 6502496.624551632, 853206.824882194 6502495.756982512, 853208.659113332 6502495.853520993, 853211.908050434 6502496.835757795, 853220.847659188 6502500.798677134, 853231.060271834 6502507.350164494, 853231.811976412 6502507.759829543, 853234.07214636 6502508.789780404, 853239.048193535 6502497.870121321, 853237.178526078 6502497.01812096, 853226.939728166 6502490.449835506)))",
-   "digue_id": "ba6083cb-d831-5c29-9bdb-3db5c97b4433"
+   "digue_id": "ba6083cb-d831-5c29-9bdb-3db5c97b4433",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2094,7 +2294,9 @@
    "rive": "Gauche",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "MULTILINESTRING ((830999.234531161 6507356.821452395, 831021.444995139 6507362.780357369, 831030.091934334 6507366.42952437, 831035.821800134 6507371.740131693, 831039.844223159 6507379.030773428, 831040.32245494 6507379.810904364, 831040.869995426 6507380.544054641, 831041.482260007 6507381.224085521, 831048.982260007 6507388.82408552, 831049.757585853 6507389.531350643, 831050.602764138 6507390.153466218, 831051.508486456 6507390.683580548, 831060.408486456 6507395.28358055, 831061.125691294 6507395.618987584, 831072.279073895 6507400.306231918))",
-   "digue_id": "e61af9d5-db63-5c5c-8f43-8f712d63b2a1"
+   "digue_id": "e61af9d5-db63-5c5c-8f43-8f712d63b2a1",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2114,7 +2316,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "LINESTRING (831129.690545726 6507429.056231224, 831136.277582294 6507433.008453164, 831147.915973553 6507441.058340454, 831160.239832434 6507450.012394171, 831174.285506381 6507462.399898278, 831174.880658882 6507462.885457564, 831201.280658882 6507482.785457564, 831201.966841129 6507483.259161688, 831202.690101719 6507483.674054194, 831217.830566593 6507491.53923075, 831227.198824611 6507497.1241538, 831230.759427098 6507500.239680978, 831233.320816368 6507504.978251128, 831241.715663292 6507537.592713888, 831241.885554814 6507538.178202855, 831246.285554814 6507551.778202856, 831246.597343062 6507552.612940748, 831247.830723535 6507555.513668898)",
-   "troncon_id": "198e6b0f-b642-5b4b-810f-5cd4ab39d361"
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00",
+   "partie_physique_id": "198e6b0f-b642-5b4b-810f-5cd4ab39d361"
   }
  ],
  [
@@ -2134,7 +2338,9 @@
    "rive": "Indéfinie",
    "technicien_id": "8a0a60f2-fba1-52e1-b308-1fdfe78733c3",
    "geom": "POINT (850672.77224847 6502476.250551373)",
-   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638"
+   "cours_eau_id": "28c9df29-aa0c-5c9b-b0b3-08dfeabc3638",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2154,7 +2360,9 @@
    "rive": "Indéfinie",
    "technicien_id": "fb34f330-dfe3-5175-b0d7-1a36ff9d712d",
    "geom": "LINESTRING (851933.683725909 6501159.313411472, 851926.7 6501146.999999999, 851928.2 6501139.199999999, 851930.9 6501131.000000002, 851932.2 6501123.2, 851931.292574763 6501120.054259177)",
-   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412"
+   "cours_eau_id": "0e380dec-1cf7-511e-871e-0e0b73b69412",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2174,7 +2382,9 @@
    "rive": "Indéfinie",
    "technicien_id": "0526cfb1-210a-523e-a7f4-caa810e49cda",
    "geom": "LINESTRING (842036.970031127 6509089.029345053, 842041.9 6509089.000000001, 842052.3 6509086.500000001, 842076.3 6509077.599999999, 842081 6509072.6, 842082.7 6509059.399999999, 842087.6 6509054.299999999, 842099.2 6509050.3, 842100.174644155 6509049.497351872)",
-   "ah_section_id": "be15a86e-82e1-5483-acfc-52e0c0b8fb87"
+   "ah_section_id": "be15a86e-82e1-5483-acfc-52e0c0b8fb87",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ],
  [
@@ -2194,7 +2404,9 @@
    "rive": "Indéfinie",
    "technicien_id": "e1e06f19-2e5b-5837-9ddf-331cb7871f3f",
    "geom": "LINESTRING (855246.017977143 6503525.645050864, 855239.9 6503523.3, 855218.5 6503514.099999999, 855216.5 6503513.4, 855202 6503509.700000002, 855197.2 6503507.900000002, 855190 6503505.400000001, 855189.079088009 6503505.139895088)",
-   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd"
+   "cours_eau_id": "c6333af1-9a6d-57b8-bfdd-73ba82ada9fd",
+   "origine_mesures": "Prestation",
+   "capture_le": "2026-12-06T22:57:04.095026+00:00"
   }
  ]
 ]

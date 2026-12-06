@@ -50,7 +50,8 @@ def section_fractions(rows):
 
 def insert(table, record):
     fields = {key: value(key, item) for key, item in record.items()}
-    fields["cree_le"] = literal(FIXTURE_TIME)
+    if table != "troncons_virtuels":
+        fields["cree_le"] = literal(FIXTURE_TIME)
     if table in ("digues_reperes", "ah_sections"):
         is_digue = table == "digues_reperes"
         axis = fields["riviere_id" if is_digue else "cours_eau_id"]

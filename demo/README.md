@@ -14,7 +14,7 @@ Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable 
 
 La commande installe les sept lots SQL dans une base neuve. Elle vérifie les sources des couches dans cette base, assemble le projet, copie les cinq JPEG sources et les notices, construit le ZIP de l’extension et contrôle le contenu du dossier. Les sorties sont préparées dans un dossier temporaire voisin. Pour une recette indépendante, utiliser par exemple `--distribution audits/montagny-neuf`.
 
-Le modèle éditable `projet/montagny.qgs.in` décrit les 36 couches, les 71 relations, les formulaires, la présentation et les actions. Le générateur remplace `@BASE_RELATIVE@` dans les références du projet et de ses widgets. La ressource native `projet/styles.db` contient la bibliothèque de styles QGIS. Ces deux sources suffisent pour assembler le QGZ.
+Le modèle éditable `projet/montagny.qgs.in` décrit les couches et relations 08B, les formulaires, la présentation et les actions. Le générateur remplace `@BASE_RELATIVE@` dans les références du projet et de ses widgets. La ressource native `projet/styles.db` contient la bibliothèque de styles QGIS. Ces deux sources suffisent pour assembler le QGZ.
 
 Pour transmettre la démonstration sous la forme d’un téléchargement unique, créer l’archive à la demande depuis le dossier construit. Elle contient également le ZIP installable de l’extension.
 
@@ -54,17 +54,7 @@ Dans le projet, le groupe **Territoire** propose le contour administratif rouge 
 
 ## Parcours
 
-Quatre systèmes regroupent cinq digues et dix tronçons. Cinq aménagements ont chacun un stockage et une section, avec six ouvrages au total. Cinq sites terrestres offrent des exemples de bois, zone humide, friche, parc et prairie. Parmi les 100 prestations, 38 sont rattachées directement aux cours d’eau et 62 au patrimoine. [Carte et bilan de DEMO-HYDRO-04](../docs/historique/montagny/hydro-04/rapport.md)
-Les 100 désordres, dont 25 actifs, alimentent les rapports. Les 161 observations disposent chacune d’une ou deux illustrations.
-
-Dans la v0.8.0, les 100 désordres ont chacun un parent. « Affaissement de crête réparé » (`81ad283b-11cd-5436-9668-bfcda8a84de5`) conserve le tronçon de crête Tron-02 (`1024598f-8f4c-5e57-8a28-22c942f6cc5a`). Sa désignation décrit la crête et il n’a pas de géométrie propre. L’escalier de visite se situe sur ce tronçon et l’échelle de suivi sur un autre. Ces deux anciens liens du jeu fictif ont été retirés. Le dessin de Montagny conserve les identités, les observations et les photographies.
-
-La vérification locale reconstruit le modèle, compare les résultats, teste la concurrence et ouvre les couches et les photos dans une copie déplacée.
-
-```sh
-python tests/model/test_spatialite.py -v
-QT_QPA_PLATFORM=offscreen python -m pytest -q plugin/tests/test_mod_geom_project.py
-```
+Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq sites terrestres illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. Trois structures constitutives et cinq tronçons virtuels présentent les familles de la version 0.9.0. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis. [Reconstruction et comparaison avec INIT-06](../docs/reconstruction-montagny-900.md)
 
 ## Photographies et cas de recette PDF
 
