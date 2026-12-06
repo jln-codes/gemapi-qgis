@@ -10,12 +10,13 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from uuid import UUID
 
-from .record import SITE_CHILDREN, TARGETS, validate
+from .linked_objects import PARENT_JOINS, PARENT_NAME
+from .record import LINKED_OBJECTS, TARGETS, validate
 
 ENDPOINT = "https://api.mistral.ai/v1/chat/completions"
 MODEL = "mistral-small-latest"
 
-ALLOWED_FAMILIES = ("ah_ouvrage", "ah_stockage", *SITE_CHILDREN)
+ALLOWED_FAMILIES = ("ah_ouvrage", "ah_stockage", *LINKED_OBJECTS)
 FAMILIES = ALLOWED_FAMILIES + ("cours_eau", "digues", "ah_sections", "sites_terrestres", "inconnue")
 LABELS = {
     "famille": "famille patrimoniale", "patrimoine": "objet patrimonial",
@@ -132,7 +133,7 @@ formulation utilisateur en cas d'ambiguïté/absence. Une correction sans nouvea
 nom laisse l'entrée correspondances de ce champ à null, pour la conserver.
 
 Familles : ah_ouvrage pour ouvrage hydraulique, AH ouvrage ou A H ouvrage ;
-ah_stockage pour stockage hydraulique ; mobilier, cheminements ou vegetation pour un enfant direct de site terrestre.
+ah_stockage pour stockage hydraulique ; mobilier, cheminements ou vegetation pour un objet lié à un site terrestre, un tronçon, un ouvrage AH, un stockage AH ou une section AH.
 Identifie aussi cours_eau, digues, ah_sections et sites_terrestres pour signaler leur
 exclusion, ou inconnue. Un seul objet est autorisé : plusieurs_objets=true si plusieurs
 sont demandés, false uniquement après correction explicite. geometrie_demandee=true
@@ -435,9 +436,9 @@ REFERENCE_QUERIES = {
 OBJECT_QUERIES = {
     "ah_ouvrage": "SELECT o.id,o.nom,a.nom FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
     "ah_stockage": "SELECT o.id,o.nom,a.nom FROM ah_stockage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
-    **{key: (f"SELECT o.id,o.{TARGETS[key].name},s.nom FROM {key} o "
-             "JOIN sites_terrestres s ON s.id=o.site_terrestre_id "
-             f"ORDER BY o.{TARGETS[key].name},o.id") for key in SITE_CHILDREN},
+    **{key: (f"SELECT o.id,o.{TARGETS[key].name},{PARENT_NAME} FROM {key} o "
+             f"{PARENT_JOINS} "
+             f"ORDER BY o.{TARGETS[key].name},o.id") for key in LINKED_OBJECTS},
 }
 
 
@@ -946,9 +947,9 @@ class Draft:
         issues, pending, verified = [], {}, {}
         family = self.names.get("famille")
         if not family:
-            issues.append("Précisez la famille : ouvrage hydraulique, stockage hydraulique ou enfant de site (mobilier, cheminement, végétation).")
+            issues.append("Précisez la famille : ouvrage hydraulique, stockage hydraulique ou objet lié (mobilier, cheminement, végétation).")
         elif family not in ALLOWED_FAMILIES:
-            issues.append("Famille hors périmètre : choisissez un ouvrage AH, un stockage AH ou un enfant direct de site.")
+            issues.append("Famille hors périmètre : choisissez un ouvrage AH, un stockage AH ou un objet lié.")
         if self.names.get("plusieurs_objets"):
             issues.append("Choisissez un seul objet patrimonial.")
         if self.names.get("geometrie_demandee"):

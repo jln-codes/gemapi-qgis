@@ -116,7 +116,8 @@ class NativeProjectTests(unittest.TestCase):
                                       ("#de1414", "#000000")):
             layer = node.layer()
             self.assertFalse(node.itemVisibilityChecked())
-            self.assertTrue(layer.readOnly() and layer.isValid())
+            self.assertTrue(layer.isValid())
+            self.assertFalse(layer.readOnly())
             self.assertEqual(QgsDataSourceUri(layer.source()).table(), table)
             self.assertEqual(layer.featureCount(), 1)
             style = layer.renderer().symbol().symbolLayer(0)

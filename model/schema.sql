@@ -1119,15 +1119,15 @@ WHERE ST_Dimension(v.geom)=0;
 
 CREATE VIEW qgis_mobilier_points AS
 SELECT *,rowid AS qgis_fid FROM mobilier
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+WHERE ST_Dimension(geometry)=0;
 
 CREATE VIEW qgis_cheminements_points AS
 SELECT *,rowid AS qgis_fid FROM cheminements
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+WHERE ST_Dimension(geometry)=0;
 
 CREATE VIEW qgis_vegetation_points AS
 SELECT *,rowid AS qgis_fid FROM vegetation
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+WHERE ST_Dimension(geometry)=0;
 
 CREATE VIEW qgis_prestations_carte_lignes AS
 SELECT v.*,p.rowid AS qgis_fid
@@ -1136,15 +1136,15 @@ WHERE ST_Dimension(v.geom)=1;
 
 CREATE VIEW qgis_mobilier_lignes AS
 SELECT *,rowid AS qgis_fid FROM mobilier
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=1;
+WHERE ST_Dimension(geometry)=1;
 
 CREATE VIEW qgis_cheminements_lignes AS
 SELECT *,rowid AS qgis_fid FROM cheminements
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=1;
+WHERE ST_Dimension(geometry)=1;
 
 CREATE VIEW qgis_vegetation_lignes AS
 SELECT *,rowid AS qgis_fid FROM vegetation
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=1;
+WHERE ST_Dimension(geometry)=1;
 
 CREATE VIEW qgis_prestations_carte_polygones AS
 SELECT v.*,p.rowid AS qgis_fid
@@ -1153,15 +1153,15 @@ WHERE ST_Dimension(v.geom)=2;
 
 CREATE VIEW qgis_mobilier_polygones AS
 SELECT *,rowid AS qgis_fid FROM mobilier
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=2;
+WHERE ST_Dimension(geometry)=2;
 
 CREATE VIEW qgis_cheminements_polygones AS
 SELECT *,rowid AS qgis_fid FROM cheminements
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=2;
+WHERE ST_Dimension(geometry)=2;
 
 CREATE VIEW qgis_vegetation_polygones AS
 SELECT *,rowid AS qgis_fid FROM vegetation
-WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=2;
+WHERE ST_Dimension(geometry)=2;
 
 INSERT INTO views_geometry_columns VALUES
 ('qgis_prestations_carte_points','geom','qgis_fid','_qgis_types','points',1),

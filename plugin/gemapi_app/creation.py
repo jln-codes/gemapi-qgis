@@ -46,7 +46,8 @@ from .digitize import (GeometryCapture, KINDS, append_geometry_part, geometry_fr
 from .hydro_groups import build_options, search_key
 from .watercourse_labels import section_label_sql, location_label
 from .patrimony_spatial import candidate_query, resolve_candidates
-from .record import SITE_CHILDREN, TARGETS, CATEGORIES, LINKS, POSITIONS, RIVES, insert_prestation, update_prestation, PrestationAbsente, validate
+from .linked_objects import parent_query
+from .record import LINKED_OBJECTS, TARGETS, CATEGORIES, LINKS, POSITIONS, RIVES, insert_prestation, update_prestation, PrestationAbsente, validate
 from .spatialite_operations import Conflit
 from .photo_paths import reference_for, resolve_photo
 from .management import load_prestation
@@ -247,7 +248,7 @@ class CreationDialog(QDialog):
             "Sur la carte : clic pour un point, clic droit pour terminer une ligne "
             "ou un polygone. Ajoutez une partie pour une géométrie multiple ; "
             "Échap annule le dessin en cours.")
-        geometry_help = QLabel("La géométrie propre est obligatoire pour les cours d'eau, les digues, les sections AH et les sites terrestres, facultative pour les stockages et ouvrages AH et pour les enfants des sites. Sans dessin, la carte localise la prestation sur son patrimoine.")
+        geometry_help = QLabel("La géométrie propre est obligatoire pour les cours d'eau, les digues, les sections AH et les sites terrestres, facultative pour les stockages et ouvrages AH et pour les objets liés. Sans dessin, la carte localise la prestation sur son patrimoine.")
         geometry_help.setWordWrap(True)
         self.geometryLayout.insertWidget(0, geometry_help)
         patrimony_help = QLabel("Sélectionnez directement un patrimoine ou dessinez une géométrie"
@@ -409,7 +410,7 @@ class CreationDialog(QDialog):
             self.geometryStatusLabel.setText("Numérisation d'une partie en cours" + previous)
         elif self._geometry_error():
             self.geometryStatusLabel.setText(self._geometry_error())
-        elif not present and any(family in SITE_CHILDREN for family, _ in self._associations()):
+        elif not present and any(family in LINKED_OBJECTS for family, _ in self._associations()):
             self.geometryStatusLabel.setText("Localisation : géométrie du patrimoine — aucune géométrie propre.")
         elif not present:
             self.geometryStatusLabel.setText("Aucune géométrie dessinée — facultative selon le patrimoine.")
@@ -651,7 +652,7 @@ class CreationDialog(QDialog):
         self._object_layers[table] = layer
         return layer
 
-    def _site_child_layers(self, table):
+    def _linked_object_layers(self, table):
         # A SpatiaLite geometry column can contain all six simple/multi types.
         # Read each dimension even when the project's visible layers are filtered.
         target = TARGETS[table]
@@ -671,7 +672,7 @@ class CreationDialog(QDialog):
         layers = []
         for dimension, kind in enumerate((QgsWkbTypes.MultiPoint, QgsWkbTypes.MultiLineString,
                                           QgsWkbTypes.MultiPolygon)):
-            subset = f"site_terrestre_id IS NOT NULL AND ST_Dimension({target.geometry})={dimension}"
+            subset = f"ST_Dimension({target.geometry})={dimension}"
             if (subset, kind) in available:
                 layers.append(available[subset, kind])
                 continue
@@ -811,15 +812,12 @@ class CreationDialog(QDialog):
                 f"SELECT id,nom FROM {table}")
             return {str(uid): str(name) for uid, name in rows}
 
-        parents = {}
-        for table in ("ah", "sites_terrestres"):
-            try:
-                parents[table] = parent_names(table)
-            except Exception:
-                parents[table] = {}
-                QgsMessageLog.logMessage(
-                    f"Noms parents {table} indisponibles :\n{traceback.format_exc()}",
-                    "GEMAPI-App", Qgis.Warning)
+        try:
+            ah_names = parent_names("ah")
+        except Exception:
+            ah_names = {}
+            QgsMessageLog.logMessage(f"Noms des AH indisponibles :\n{traceback.format_exc()}",
+                                     "GEMAPI-App", Qgis.Warning)
         try:
             courses = {uid: option.label for option in self._hydro_options() for uid in option.ids}
         except Exception:
@@ -833,8 +831,9 @@ class CreationDialog(QDialog):
         except Exception:
             QgsMessageLog.logMessage("Libellés des sections AH indisponibles.", "GEMAPI-App", Qgis.Warning)
         self._location_details = {}
+        self._linked_parents = {}
         failed = []
-        for table in ("digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", *SITE_CHILDREN):
+        for table in ("digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", *LINKED_OBJECTS):
             try:
                 family_objects = []
                 if table == "cours_eau":
@@ -850,10 +849,13 @@ class CreationDialog(QDialog):
                     self.objects.extend(family_objects)
                     _patrimony_trace(f"Chargement {table} : {len(family_objects)} objets")
                     continue
-                layers = (self._site_child_layers(table) if table in SITE_CHILDREN
+                layers = (self._linked_object_layers(table) if table in LINKED_OBJECTS
                           else [self._object_layer(table)])
                 if not layers or any(layer is None for layer in layers):
                     raise ValueError(f"Couche {table} indisponible.")
+                if table in LINKED_OBJECTS:
+                    for child_id, kind, parent_id, label in self._connection().executeSql(parent_query(table)):
+                        self._linked_parents[table, str(child_id)] = (kind, str(parent_id), label)
                 for layer in layers:
                     for feature in layer.getFeatures():
                         if table == "ah_sections":
@@ -879,12 +881,12 @@ class CreationDialog(QDialog):
                             if table in ("ah_stockage", "ah_ouvrage"):
                                 parent = str(feature['ah_id'])
                                 self._location_details[table, object_id] = '\nObjet AH : ' + label
-                                name = parents['ah'].get(parent, 'AH')
+                                name = ah_names.get(parent, 'AH')
                                 kind = 'Stockage AH' if table == 'ah_stockage' else 'Ouvrage AH'
                                 label = f"{name} — {kind} : {label}"
-                            elif table in SITE_CHILDREN:
-                                label = (f"{parents['sites_terrestres'].get(str(feature['site_terrestre_id']), 'Site')}"
-                                         f" — {TARGETS[table].label} : {label}")
+                            elif table in LINKED_OBJECTS:
+                                parent = self._linked_parents[table, object_id]
+                                label = f"{parent[2]} — {TARGETS[table].label} : {label}"
                         family_objects.append((table, (object_id,), label,
                                                (feature.id(),), search_key(label), layer))
                 self.objects.extend(family_objects)
@@ -1016,8 +1018,10 @@ class CreationDialog(QDialog):
                         continue
                     feature = layer.getFeature(fid)
                     if feature.hasGeometry() and reference.intersects(feature.geometry()):
-                        carriers.add(("site", str(feature["site_terrestre_id"])) if family in SITE_CHILDREN
-                                     else ("site", oid) if family=="sites_terrestres" else (family, oid))
+                        if family in LINKED_OBJECTS:
+                            carriers.add(self._linked_parents[family, oid][:2])
+                        else:
+                            carriers.add(("site_terrestre" if family == "sites_terrestres" else family, oid))
             conflict |= len(carriers)>1
             self.spatialWarning.setText(
                 "La référence de recherche peut concerner plusieurs objets patrimoniaux, mais un seul "
@@ -1206,7 +1210,7 @@ class CreationDialog(QDialog):
         option_by_id = {uid: option for option in hydro_options for uid in option.ids}
         hydro_links = {}
         object_labels = {(table, uid): label for table, ids, label, _, _, _ in self.objects
-                         if table in ('digues', 'ah_stockage', 'ah_ouvrage', 'ah_sections', *SITE_CHILDREN) for uid in ids}
+                         if table in ('digues', 'ah_stockage', 'ah_ouvrage', 'ah_sections', *LINKED_OBJECTS) for uid in ids}
         for table, object_id, label in links:
             table, object_id = str(table), str(object_id)
             if table not in labels:
@@ -1391,7 +1395,7 @@ class CreationDialog(QDialog):
             if self._assistant_draft:
                 from .assistant import ALLOWED_FAMILIES
                 if geometry_wkt is not None or any(table not in ALLOWED_FAMILIES for table, _ in associations):
-                    raise ValueError("Assistant IA exige un ouvrage AH, stockage AH ou enfant de site avec une géométrie propre NULL.")
+                    raise ValueError("Assistant IA exige un ouvrage AH, stockage AH ou objet lié avec une géométrie propre NULL.")
             connection = self._connection()
         except ValueError as error:
             self.statusLabel.setText(str(error))

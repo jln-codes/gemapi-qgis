@@ -58,7 +58,7 @@ de l'assistant arrêtent l'ancienne réponse. Aucun audio n'est écrit sur disqu
 Sans clé, réseau ou sortie audio utilisable, continuer au clavier : le brouillon
 et le formulaire restent disponibles. Une réponse vocale ne sauvegarde jamais la prestation.
 
-Seuls les ouvrages hydrauliques, stockages hydrauliques et enfants directs de sites (mobilier, cheminements et végétation) sont acceptés,
+Seuls les ouvrages hydrauliques, stockages hydrauliques et objets liés (mobilier, cheminements et végétation) sont acceptés,
 avec un seul objet et une géométrie propre `NULL`. Aucun champ obligatoire n'est déduit
 arbitrairement. Les messages et noms complets des référentiels actifs et des trois
 familles patrimoniales, avec leurs parents AH/sites, sont transmis à Mistral.

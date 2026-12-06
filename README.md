@@ -6,7 +6,7 @@
 
 1. Copier le dossier `dist/` complet et ouvrir [prestations_demo.qgz](dist/prestations_demo.qgz) dans QGIS. Garder la base et les photos à côté du projet.
 2. Dans **Explorateur → Dossier du projet**, développer **montagny.sqlite** pour parcourir les données locales. Pour une entrée dédiée au profil, utiliser **SpatiaLite → Nouvelle connexion…** et choisir cette même base. [Guide fourni avec la démonstration](dist/LISEZ-MOI.txt)
-3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.8.11.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](docs/historique/montagny/hydro-05/rapport.md)
+3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.8.12.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](docs/historique/montagny/hydro-05/rapport.md)
 
 Pour les ouvertures successives de formulaires natifs sous Linux, consulter le [réglage du profil Montagny](plugin/README.md#formulaires-natifs-successifs-sous-linux). La recette a révélé un blocage avec la limite QGIS par défaut de quatre connexions.
 
@@ -17,6 +17,8 @@ Pour reconstruire toute la distribution depuis la racine du clone, avec le Pytho
 ```sh
 /usr/bin/python3 plugin/tools/build_plugin.py --distribution dist
 ```
+
+[Recette INIT-02](docs/recette-init02.md) · [Architecture des projets et prochains lots](docs/architecture-projets.md)
 
 [Documentation du modèle et diagrammes](model/README.md) · [Dictionnaire](model/dictionnaire.md) · [Recette et contrat d’écriture SQLite-02](audits/GEMAPI-QGIS-SQLITE-02.md)
 

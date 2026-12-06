@@ -8,7 +8,8 @@ import json
 from uuid import UUID
 
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
-from .record import SITE_CHILDREN, TARGETS, literal
+from .linked_objects import PARENT_ID, PARENT_JOINS, PARENT_KIND, PARENT_NAME
+from .record import LINKED_OBJECTS, TARGETS, literal
 
 
 PATRIMONY = {key: (target.label, "prestations", target.fk, key)
@@ -89,7 +90,7 @@ def report_context(records, filters):
             ("ah_sections", "section AH sélectionnée", "sections AH sélectionnées"),
             ("cours_eau", "cours d'eau sélectionné", "cours d'eau sélectionnés"),
             ("digues", "digue sélectionnée", "digues sélectionnées"),
-            *((key, TARGETS[key].label + " sélectionné(e)", "objets sélectionnés") for key in SITE_CHILDREN)):
+            *((key, TARGETS[key].label + " sélectionné(e)", "objets sélectionnés") for key in LINKED_OBJECTS)):
         if selected[key]:
             restrictions.append(singular if len(selected[key]) == 1 else plural)
     if completion == "all" and not restrictions:
@@ -148,9 +149,9 @@ def _relations_sql(include_indirect=False):
         if key in ("ah_stockage", "ah_ouvrage"):
             parent = "JOIN ah parent ON parent.id=o.ah_id"
             parent_cols = "'ah' AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
-        elif key in SITE_CHILDREN:
-            parent = "LEFT JOIN sites_terrestres parent ON parent.id=o.site_terrestre_id"
-            parent_cols = "'site_terrestre' AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
+        elif key in LINKED_OBJECTS:
+            parent = PARENT_JOINS
+            parent_cols = f"{PARENT_KIND} AS parent_kind, {PARENT_ID} AS parent_id, {PARENT_NAME} AS parent_nom"
         elif key == "sites_terrestres":
             parent = ""
             parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
@@ -189,7 +190,7 @@ def _relations_sql(include_indirect=False):
 def _object_names_sql():
     return (
         "(SELECT group_concat(r.famille || ' : ' || "
-        "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre') AND r.parent_id<>r.objet_id "
+        "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre','troncons','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
         "THEN COALESCE(r.parent_nom,'Sans nom') || ' — ' || COALESCE(r.nom,'Sans nom') "
         "ELSE COALESCE(r.nom,'Sans nom') END, "
         "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM ("
@@ -230,9 +231,9 @@ def filter_option_queries(include_statuses=False, include_providers=False):
                             "JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "cours_eau":
             queries[key] = labels_query_sql()
-        elif key in SITE_CHILDREN:
-            queries[key] = (f"SELECT o.id,s.nom || ' — ' || o.{TARGETS[key].name} FROM {table} o "
-                            "JOIN sites_terrestres s ON s.id=o.site_terrestre_id ORDER BY 2,1")
+        elif key in LINKED_OBJECTS:
+            queries[key] = (f"SELECT o.id,{PARENT_NAME} || ' — ' || o.{TARGETS[key].name} FROM {table} o "
+                            f"{PARENT_JOINS} ORDER BY 2,1")
         else:
             queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans nom') "
                             f"FROM {table} ORDER BY 2,1")
@@ -281,7 +282,8 @@ def _selection_conditions(filters, management=False):
             if not filters[key]:
                 continue
             ids = ", ".join(literal(value) for value in filters[key])
-            alternatives.append(f"(chosen_r.famille={literal(key)} AND chosen_r.objet_id IN ({ids}))")
+            alternatives.append(f"(chosen_r.direct AND ((chosen_r.famille={literal(key)} AND chosen_r.objet_id IN ({ids})) "
+                                f"OR (chosen_r.parent_kind={literal(key)} AND chosen_r.parent_id IN ({ids}))))")
         conditions.append("EXISTS (SELECT 1 FROM relations chosen_r WHERE "
                           "chosen_r.prestation_id=p.id AND (" + " OR ".join(alternatives) + "))")
     for key in PATRIMONY:
@@ -293,7 +295,8 @@ def _selection_conditions(filters, management=False):
                 predicate = (f"(chosen_r.direct AND chosen_r.famille='cours_eau' AND chosen_r.objet_id IN ({ids})) "
                              f"OR (chosen_r.parent_kind='cours_eau' AND chosen_r.parent_id IN ({ids}))")
             else:
-                predicate = f"chosen_r.direct AND chosen_r.famille={literal(key)} AND chosen_r.objet_id IN ({ids})"
+                predicate = (f"chosen_r.direct AND ((chosen_r.famille={literal(key)} AND chosen_r.objet_id IN ({ids})) "
+                             f"OR (chosen_r.parent_kind={literal(key)} AND chosen_r.parent_id IN ({ids})))")
             conditions.append(
                 "EXISTS (SELECT 1 FROM relations chosen_r WHERE chosen_r.prestation_id=p.id "
                 f"AND ({predicate}))")
@@ -436,7 +439,7 @@ def direct_attachment_label(record):
     family, separator, name = value.partition(" : ")
     labels = {"cours_eau": "cours d’eau", "digues": "digue",
               "ah_stockage": "stockage AH", "ah_ouvrage": "ouvrage AH", "ah_sections": "section AH",
-              "sites_terrestres": "site terrestre", **{key: TARGETS[key].label.lower() for key in (*SITE_CHILDREN, "troncons")}}
+              "sites_terrestres": "site terrestre", **{key: TARGETS[key].label.lower() for key in (*LINKED_OBJECTS, "troncons")}}
     return f"{name} ({labels[family]})" if separator and family in labels else value
 
 
@@ -487,7 +490,7 @@ def measure_lines(record, include_quantity=True):
         lines.append("Réf. patrimoniale : " + str(record["reference_measures"]))
     elif not record.get("has_geometry") and not child_measure:
         zone = next((r for r in record.get("reference_geometries") or []
-                     if r.get("famille") in SITE_CHILDREN and r.get("direct", True)), None)
+                     if r.get("famille") in LINKED_OBJECTS and r.get("direct", True)), None)
         if zone:
             point = str(zone.get("wkt") or "").upper().startswith(("POINT", "MULTIPOINT"))
             lines.append("Géométrie ponctuelle du patrimoine" if point else "Géométrie du patrimoine")

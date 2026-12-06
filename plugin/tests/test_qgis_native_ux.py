@@ -33,7 +33,7 @@ class NativeUx(unittest.TestCase):
                 target = sources[relation.get('referencedLayer')]
                 self.assertEqual(target.get('readOnly'), '1')
                 self.assertIn(f'table="{family}"', target.findtext('datasource'))
-                self.assertIn('site_terrestre_id IS NOT NULL', target.findtext('datasource'))
+                self.assertNotIn('site_terrestre_id IS NOT NULL', target.findtext('datasource'))
 
         self.assertEqual(checked, 12)
 

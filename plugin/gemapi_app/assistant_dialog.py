@@ -164,7 +164,7 @@ class AssistantDialog(QDialog):
         self._sync_speech_controls()
         initialize_window(self, "assistant", parent)
         self._append("Assistant IA", "Décrivez une prestation sur un ouvrage hydraulique, un stockage hydraulique "
-                     "ou un enfant direct de site (mobilier, cheminement, végétation). Vos messages et les noms du brouillon sont transmis à Mistral. "
+                     "ou un objet lié (mobilier, cheminement, végétation). Vos messages et les noms du brouillon sont transmis à Mistral. "
                      "Les noms complets des référentiels et des familles patrimoniales autorisées avec leurs parents sont aussi transmis ; les UUID et géométries restent locaux. Vérifiez ensuite le formulaire et cliquez "
                      "vous-même sur Enregistrer. La conversation reste disponible pendant cette session.")
 

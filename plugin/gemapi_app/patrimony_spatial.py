@@ -12,7 +12,7 @@ from uuid import UUID
 
 from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle, QgsWkbTypes
 
-from .record import SITE_CHILDREN, TARGETS, LINKS, literal
+from .record import LINKED_OBJECTS, TARGETS, LINKS, literal
 
 
 @dataclass(frozen=True)
@@ -54,8 +54,8 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
          "o.signature_conforme"),
         ("ah_stockage", "ah_stockage o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
         ("ah_ouvrage", "ah_ouvrage o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
-        *((key, f"{key} o", f"o.{TARGETS[key].geometry}", "AND o.site_terrestre_id IS NOT NULL",
-           "NULL", "NULL", "NULL", "NULL", "NULL") for key in SITE_CHILDREN),
+        *((key, f"{key} o", f"o.{TARGETS[key].geometry}", "",
+           "NULL", "NULL", "NULL", "NULL", "NULL") for key in LINKED_OBJECTS),
         ("sites_terrestres", "sites_terrestres o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
     ]
     sql = []

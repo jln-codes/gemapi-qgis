@@ -29,7 +29,7 @@ TARGETS = {
     "cheminements": Target("Cheminement", "cheminement_id", "designation", "geometry"),
     "vegetation": Target("Végétation", "vegetation_id", "designation", "geometry"),
 }
-SITE_CHILDREN = ("mobilier", "cheminements", "vegetation")
+LINKED_OBJECTS = ("mobilier", "cheminements", "vegetation")
 LINKS = {table: ("prestations", target.fk) for table, target in TARGETS.items()}
 CATEGORIES = tuple((target.label, table) for table, target in TARGETS.items())
 POSITIONS = (

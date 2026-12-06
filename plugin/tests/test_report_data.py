@@ -39,7 +39,8 @@ class ReportDataTests(unittest.TestCase):
         self.assertNotIn("p.statut,", query)
         self.assertIn("JOIN statuts_prestations s", query)
         self.assertIn("strftime('%Y',p.date_debut)", query)
-        self.assertIn("AND chosen_r.famille='ah_stockage'", query)
+        self.assertIn("chosen_r.famille='ah_stockage'", query)
+        self.assertIn("chosen_r.parent_kind='ah_stockage'", query)
         self.assertIn("AND chosen_r.famille='cours_eau'", query)
         self.assertIn("OR", query)
         self.assertIn("p.date_debut<='2024-12-31'", query)
@@ -110,7 +111,8 @@ class ReportDataTests(unittest.TestCase):
             {"years": [2027], "ah_stockage": [ID1, ID2], "statuses": [ID1],
              "communes": [ID2]}, "L'étang")
         self.assertIn("WITH relations AS", query)
-        self.assertIn("AND chosen_r.famille='ah_stockage'", query)
+        self.assertIn("chosen_r.famille='ah_stockage'", query)
+        self.assertIn("chosen_r.parent_kind='ah_stockage'", query)
         self.assertIn("selected_c.id IN", query)
         self.assertIn("p.statut_id IN", query)
         self.assertIn("'L''étang'", query)
@@ -123,11 +125,12 @@ class ReportDataTests(unittest.TestCase):
         filters = {"ah_stockage": [ID1], "ah_ouvrage": [ID2], "years": [2027]}
         query = build_management_query(filters)
         self.assertIn("chosen_r.famille='ah_stockage'", query)
-        self.assertIn("OR (chosen_r.famille='ah_ouvrage'", query)
+        self.assertIn("chosen_r.parent_kind='ah_ouvrage'", query)
+        self.assertEqual(query.count("EXISTS (SELECT 1 FROM relations chosen_r"), 1)
         self.assertIn("strftime('%Y',p.date_debut)", query)
         self.assertIn("p.date_modification AS version", query)
         report_query = build_report_query(filters)
-        self.assertNotIn("OR (chosen_r.famille='ah_ouvrage'", report_query)
+        self.assertEqual(report_query.count("EXISTS (SELECT 1 FROM relations chosen_r"), 2)
 
     def test_provider_filter_is_optional_multiselect_and_combines_with_status(self):
         self.assertNotIn("providers", filter_option_queries())

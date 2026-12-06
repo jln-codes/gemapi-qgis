@@ -28,3 +28,9 @@ l’enregistrement automatique des connexions aux bases GEMAPI compatibles.
 
 Les licences et crédits figurent dans NOTICE et SOURCES.md. Le ZIP de
 l’extension contient sa propre licence et le texte de la GPL.
+
+Pour expérimenter sur un exemplaire indépendant de Montagny, extrayez de
+nouveau l’archive de livraison dans un dossier neuf. Dans un projet ouvert,
+« Enregistrer sous » sur le QGZ seul peut conserver la même base. Pour
+sauvegarder un projet autonome, fermez le projet et tous les accès à la base,
+puis copiez ensemble son QGZ, sa base et son dossier photos.

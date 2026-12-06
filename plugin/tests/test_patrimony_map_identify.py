@@ -92,12 +92,15 @@ class SpatialFormTests(unittest.TestCase):
         self.connection = SpatialConnection(self.form)
         self.form.test_connection = self.connection
         self.layers, self.form.objects = [], []
+        self.form._linked_parents = {}
         for name, family, kind, wkt in FIGURES:
             layer = QgsVectorLayer(f"{kind}?crs=EPSG:3950&field=site_terrestre_id:string", name, "memory")
             f = QgsFeature(layer.fields()); f.setAttributes([uid("site")])
             f.setGeometry(QgsGeometry.fromWkt(wkt))
             ok, features = layer.dataProvider().addFeatures([f]); assert ok
             self.layers.append(layer)
+            if family in ("mobilier", "cheminements", "vegetation"):
+                self.form._linked_parents[family, uid(name)] = ("site_terrestre", uid("site"), "Site")
             self.form.objects.append((family,(uid(name),),name,(features[0].id(),),search_key(name),layer))
         self.form._filter_objects()
 
