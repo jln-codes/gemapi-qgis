@@ -69,6 +69,13 @@ def check_failures(directory, source):
     with closing(sqlite3.connect(unrelated)) as db:
         db.execute("CREATE TABLE exemple(id)")
     assert service.inspect_source(unrelated).kind == "foreign"
+    original_800 = SANDBOX / "reference-800.sqlite"
+    before = digest(original_800)
+    legacy = service.inspect_source(original_800)
+    assert legacy.kind == "incompatible" and "Ancien modèle GEMAPI 800" in legacy.reason
+    expect(ValueError, service.create_associated_project, original_800)
+    expect(ValueError, connect, original_800, "Recette d’écriture refusée")
+    assert digest(original_800) == before
     invalid = directory / "incompatible.sqlite"
     shutil.copyfile(source, invalid)
     with closing(sqlite3.connect(invalid)) as db:
@@ -76,6 +83,11 @@ def check_failures(directory, source):
     assert service.inspect_source(invalid).kind == "incompatible"
     with closing(sqlite3.connect(invalid)) as db:
         db.execute("PRAGMA user_version=800")
+    legacy = service.inspect_source(invalid)
+    assert legacy.kind == "incompatible" and "Ancien modèle GEMAPI 800" in legacy.reason
+    expect(ValueError, service.create_associated_project, invalid)
+    with closing(sqlite3.connect(invalid)) as db:
+        db.execute("PRAGMA user_version=900")
         db.execute("DROP TRIGGER auteur_techniciens_UPDATE")
     assert service.inspect_source(invalid).kind == "incompatible"
     expect(ValueError, service.create_associated_project, invalid)
@@ -129,18 +141,21 @@ def construction():
         geographic = QgsCoordinateReferenceSystem("EPSG:4326")
         domain = QgsCoordinateTransform(geographic, project.crs(), project).transformBoundingBox(project.crs().bounds())
         assert project.viewSettings().defaultViewExtent().toString(3) == domain.toString(3)
-        assert len(project.mapLayers()) == 36 and all(v.isValid() for v in project.mapLayers().values())
-        assert len(project.relationManager().relations()) == 71
-        assert all(r.isValid() for r in project.relationManager().relations().values())
+        from check_project_900 import check_project
+        check_project(project)
         project.clear()
         with closing(connect(database, "Recette indépendante", readonly=True)) as db:
+            assert db.execute("PRAGMA user_version").fetchone() == (900,)
             assert db.execute("SELECT DISTINCT srid FROM geometry_columns").fetchall() == [(srid,)]
             indexed = db.execute("SELECT f_table_name,f_geometry_column FROM geometry_columns WHERE spatial_index_enabled=1").fetchall()
-            assert len(indexed) == 17
+            assert len(indexed) == 18
+            for table, field in indexed:
+                index = f"idx_{table}_{field}"
+                assert db.execute("SELECT 1 FROM sqlite_schema WHERE name=? AND type='table'", (index,)).fetchone()
             assert db.execute("SELECT count(*) FROM types_prestations").fetchone()[0] > 0
             assert all(db.execute(f'SELECT count(*) FROM "{table}"').fetchone() == (0,) for table in
                        ("cours_eau", "sites_terrestres", "prestations", "ah", "digues", "photos", "observations"))
-        print(f"EPSG:{srid} : base vierge, 36 couches et 71 relations valides", flush=True)
+        print(f"EPSG:{srid} : base vierge, couches et relations 08B valides", flush=True)
     errors = SANDBOX / "Erreurs"
     errors.mkdir()
     check_failures(errors, database)
@@ -246,6 +261,8 @@ service.create_project("Inachevé", sys.argv[2])
 
 
 def inside(repository):
+    from linux_desktop import named_temporary_files
+    named_temporary_files()
     profiles = SANDBOX / "profil"
     profile = profiles / "profiles/default"
     with ZipFile(SANDBOX / "extension.zip") as archive:
@@ -253,7 +270,19 @@ def inside(repository):
     (profile / "QGIS").mkdir()
     (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_app=true\n")
     check_abrupt_exit(profile / "python/plugins", SANDBOX / "Arrêt brutal")
-    for srid in (0, *SCENARIOS):
+    scenarios = (0, *SCENARIOS)
+    requested = SANDBOX / "parcours"
+    if requested.exists():
+        srid = int(requested.read_text())
+        scenarios = (srid,)
+        code = ("from qgis.core import QgsApplication; import sys; "
+                "q=QgsApplication([],False); q.setPrefixPath('/usr',True); q.initQgis(); "
+                "sys.path.insert(0,sys.argv[1]); from gemapi_app.project_service import create_project; "
+                "create_project(sys.argv[2],sys.argv[3],int(sys.argv[4]))")
+        (SANDBOX / "Vierges").mkdir()
+        subprocess.run([sys.executable, "-c", code, str(profile / "python/plugins"), f"Rivière d'été {srid}",
+                        str(SANDBOX / "Vierges"), str(srid)], check=True)
+    for srid in scenarios:
         entry = SANDBOX / "entree.py"
         entry.write_text("import sys\nfrom qgis.utils import iface\nfrom qgis.PyQt.QtCore import QTimer\n"
                          "sys.path.insert(0,'/recette')\nfrom test_project_autonomy import run\n"
@@ -268,7 +297,7 @@ def inside(repository):
         try:
             with subprocess.Popen(args) as desktop:
                 try:
-                    desktop.wait(timeout=360)
+                    desktop.wait(timeout=1200 if srid == 0 else 600)
                 except subprocess.TimeoutExpired:
                     subprocess.run(["xwininfo", "-root", "-tree"], check=False)
                     desktop.kill()
@@ -279,7 +308,7 @@ def inside(repository):
             if result.is_file() and result.read_text() != "OK":
                 raise RuntimeError(result.read_text())
         assert result.read_text() == "OK"
-    with ZipFile(SANDBOX / "Projets-vierges-INIT-05.zip", "x", ZIP_DEFLATED) as archive:
+    with ZipFile(SANDBOX / "Projets-vierges-900.zip", "x", ZIP_DEFLATED) as archive:
         for path in sorted((SANDBOX / "Vierges").rglob("*")):
             if path.is_file() or path.name == "photos":
                 assert not path.name.endswith(("-journal", "-wal", "-shm"))
@@ -290,14 +319,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--parcours", type=int, choices=SCENARIOS, help="Rejouer les écritures sur un seul SCR")
     args = parser.parse_args()
     work = args.destination.resolve()
     work.mkdir(parents=True)
+    if args.parcours:
+        (work / "parcours").write_text(str(args.parcours))
     (work / "home").mkdir()
     tests = Path(__file__).resolve().parent
-    for name in ("test_project_autonomy.py", "test_storage_crs_desktop.py"):
+    for name in ("test_project_autonomy.py", "test_storage_crs_desktop.py", "check_project_900.py", "linux_desktop.py"):
         shutil.copyfile(tests / name, work / name)
     shutil.copyfile(args.zip, work / "extension.zip")
+    reference = work / "reference-800.sqlite"
+    with reference.open("xb") as target:
+        subprocess.run(["git", "show", "d66cabe:dist/montagny.sqlite"], stdout=target,
+                       cwd=tests.parents[1], check=True)
+    assert digest(reference).hex() == "d3a2316231c0ca2c6347433dbc677c092eae39e482fd0af9b1571536eb94df7e"
     sandbox_desktop(work, Path(__file__).name, tests.parents[1])
 
 
@@ -309,6 +346,7 @@ def sandbox_desktop(work, script, repository):
                     "--bind", str(work), "/recette", "--chdir", "/recette", "--clearenv",
                     "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/recette/home",
                     "--setenv", "LANG", "C.UTF-8", "--setenv", "QT_QUICK_BACKEND", "software",
+                    "--setenv", "OPENBLAS_NUM_THREADS", "1", "--setenv", "OMP_NUM_THREADS", "1",
                     "xvfb-run", "-a", "/usr/bin/python3", f"/recette/{script}",
                     "--inside", str(repository)], check=True)
 

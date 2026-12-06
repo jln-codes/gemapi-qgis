@@ -114,7 +114,7 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
             assert actual == srid
             near(area,120000,.01)
 
-        for table, kind, vertices in (("mobilier","point",points[1:2]), ("cheminements","line",points[::2]),
+        for table, kind, vertices in (("ouvrages_particuliers","point",points[1:2]), ("cheminements","line",points[::2]),
                                       ("vegetation","polygon",points)):
             form = plugin.open_linked(table)
             form.name.setText(table)
@@ -178,9 +178,9 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
             near(end,x+400)
             near(size,300)
         with transaction(db):
-            db.execute("INSERT INTO troncons(type_troncon_id,digue_id,geometry_reperage) "
-                       "SELECT 'BERGE',digue_id,geom_reference FROM digues_reperes")
-        axis_wkt, = row("SELECT AsText(geometry_reperage) FROM troncons")
+            db.execute("INSERT INTO parties_physiques(type_partie_id,digue_id,geometry_reperage) "
+                       "SELECT 'TALUS',digue_id,geom_reference FROM digues_reperes")
+        axis_wkt, = row("SELECT AsText(geometry_reperage) FROM parties_physiques")
         station = QgsGeometry.fromWkt(f"POINT({x+250} {y+25})")
         near(projected_fraction(QgsGeometry.fromWkt(axis_wkt),station),.5)
         # Revalider sur un second tracé en conservant le cliché jusqu’à confirmation.

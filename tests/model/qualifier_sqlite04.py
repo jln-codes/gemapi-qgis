@@ -46,10 +46,10 @@ def measure(action):
 
 
 def compare_fixture(path, distributed):
-    """Comparer le catalogue et les valeurs des 48 tables, y compris les BLOB géométriques."""
+    """Comparer le catalogue et les valeurs de toutes les tables du modèle, y compris les BLOB géométriques."""
     schema = (ROOT / 'model/schema.sql').read_text(encoding='utf-8')
-    tables = re.findall(r'^CREATE TABLE ([a-z]\w*) ', schema, re.M)
-    assert len(tables) == 48
+    tables = re.findall(r'^CREATE TABLE (\w+) ', schema, re.M)
+    assert len(tables) == 49 and {'_ecriture', '_qgis_types'} <= set(tables)
     with closing(sqlite3.connect(':memory:', uri=True)) as db:
         db.enable_load_extension(True)
         db.load_extension('mod_spatialite')

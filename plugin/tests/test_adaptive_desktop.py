@@ -107,8 +107,8 @@ def main_test(iface, repository):
         path = directory / name / (name + ".qgz")
         assert Path(project.fileName()) == path, iface.messageBar().currentItem().text()
         assert project.crs().postgisSrid() == srid
-        assert len(project.mapLayers()) == 36 and all(v.isValid() for v in project.mapLayers().values())
-        assert len(project.relationManager().relations()) == 71 and all(r.isValid() for r in project.relationManager().relations().values())
+        from check_project_900 import check_project
+        check_project(project)
         panel(plugin, BUSINESS)
         created.append(path)
         open_native(iface, ordinary)
@@ -116,7 +116,7 @@ def main_test(iface, repository):
     QTimer.singleShot(100, fill)
     plugin.home.newBaseButton.click()
     assert Path(project.fileName()) == ordinary
-    print("Création par le panneau en 2154, 3946 et 3950, 36 couches et 71 relations. Collision préservée.", flush=True)
+    print("Création par le panneau en 2154, 3946 et 3950, couches et relations 08B. Collision préservée.", flush=True)
 
     def select(path):
         with patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")):
@@ -357,12 +357,12 @@ def demo_forms(iface):
     database = Path(current.fileName()).parent / "montagny.sqlite"
     with closing(connect(database, "Recette indépendante", readonly=True)) as reader:
         check_photo_reports(reader)
-        furniture, title = reader.execute("SELECT id,designation FROM mobilier LIMIT 1").fetchone()
+        furniture, title = reader.execute("SELECT id,designation FROM ouvrages_particuliers LIMIT 1").fetchone()
         prestation, = reader.execute("SELECT id FROM prestations WHERE photo_1 LIKE 'photos/photo_%' LIMIT 1").fetchone()
-        linked = plugin.open_linked("mobilier", furniture)
+        linked = plugin.open_linked("ouvrages_particuliers", furniture)
         linked.name.setText(title + " · essai")
         linked.save()
-        assert reader.execute("SELECT designation FROM mobilier WHERE id=?", (furniture,)).fetchone() == (title + " · essai",)
+        assert reader.execute("SELECT designation FROM ouvrages_particuliers WHERE id=?", (furniture,)).fetchone() == (title + " · essai",)
         form = plugin.open_prestation(prestation, origin="map")
         preview = form.photo1Preview.pixmap()
         assert preview and not preview.isNull()
@@ -457,35 +457,6 @@ def run(role, repository):
     QTimer.singleShot(0, iface.actionExit().trigger)
 
 
-def named_temporary_files():
-    # Certains noyaux refusent linkat(/proc/self/fd/N) pour un inode O_TMPFILE
-    # dans le namespace Bubblewrap. Qt prend son chemin mkstemp si le système
-    # annonce dès openat que les fichiers anonymes sont indisponibles.
-    import ctypes as c
-    import errno
-    from qgis.PyQt.QtCore import QTemporaryFile
-    probe = QTemporaryFile()
-    if probe.open() and probe.fileName():
-        return
-    class Argument(c.Structure):
-        _fields_ = [("arg", c.c_uint), ("op", c.c_uint), ("mask", c.c_uint64), ("value", c.c_uint64)]
-    lib = c.CDLL("libseccomp.so.2")
-    lib.seccomp_init.restype = c.c_void_p
-    ctx = c.c_void_p(lib.seccomp_init(0x7fff0000))  # SCMP_ACT_ALLOW
-    bit = os.O_TMPFILE & ~os.O_DIRECTORY
-    try:
-        for name, argument in ((b"openat", 2), (b"open", 1)):
-            syscall = lib.seccomp_syscall_resolve_name(name)
-            if syscall >= 0:
-                assert lib.seccomp_rule_add_array(ctx, 0x50000 | errno.EOPNOTSUPP, syscall, 1,
-                                                  c.byref(Argument(argument, 7, bit, bit))) == 0
-        assert lib.seccomp_load(ctx) == 0
-    finally:
-        lib.seccomp_release(ctx)
-    probe = QTemporaryFile()
-    assert probe.open() and probe.fileName()
-
-
 def test_open_files():
     from tempfile import TemporaryDirectory
     with TemporaryDirectory(dir=ROOT) as folder:
@@ -515,6 +486,7 @@ def test_open_files():
 
 
 def inside(repository):
+    from linux_desktop import named_temporary_files
     named_temporary_files()
     if (ROOT / "fiches-seules").exists():
         desktop = launch("fiches", repository)
@@ -558,4 +530,6 @@ if __name__ == "__main__":
             (work / "sortie-seule").touch()
         shutil.copyfile(archive, work / "extension.zip")
         shutil.copyfile(__file__, work / Path(__file__).name)
+        for name in ("check_project_900.py", "linux_desktop.py"):
+            shutil.copyfile(Path(__file__).with_name(name), work / name)
         sandbox_desktop(work, Path(__file__).name, Path(__file__).resolve().parents[2])

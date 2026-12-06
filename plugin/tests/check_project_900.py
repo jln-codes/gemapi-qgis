@@ -1,0 +1,27 @@
+"""Contrôle du catalogue réellement chargé par QGIS depuis le ZIP installé."""
+from xml.etree import ElementTree
+
+from qgis.core import QgsDataSourceUri
+
+from gemapi_app.project_resources import resource_path
+
+
+def check_project(project):
+    template = ElementTree.parse(resource_path("project.qgs.in"))
+    layers = project.mapLayers()
+    assert set(layers) == {layer.findtext("id") for layer in template.findall("projectlayers/maplayer")}
+    assert all(layer.isValid() for layer in layers.values()), [layer.name() for layer in layers.values() if not layer.isValid()]
+    components = {"parties_physiques", "structures_constitutives", "ouvrages_hydrauliques",
+                  "ouvrages_particuliers", "equipements_mesure", "cheminements", "vegetation"}
+    sources = {QgsDataSourceUri(layer.source()).table() for layer in layers.values()
+               if layer.providerType() == "spatialite"}
+    required = components | {"contour_administratif", "bassin_hydrographique", "digues", "digues_reperes",
+                             "ah_sections", "desordres", "observations", "photos", "qgis_prestations_fiches",
+                             "troncons_virtuels", "qgis_troncons_virtuels_carte"}
+    required.update(f"qgis_{table}_{geometry}" for table in components for geometry in ("points", "lignes", "polygones"))
+    assert required <= sources, sorted(required - sources)
+    assert {"troncons", "mobilier"}.isdisjoint(sources)
+    relations = project.relationManager().relations()
+    assert relations and set(relations) == {relation.get("id") for relation in template.findall("relations/relation")}
+    assert all(relation.isValid() for relation in relations.values()), [k for k, v in relations.items() if not v.isValid()]
+    return len(layers), len(relations)

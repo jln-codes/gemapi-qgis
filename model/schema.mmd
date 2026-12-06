@@ -57,7 +57,7 @@ erDiagram
         TEXT modifie_par
         TEXT date_modification
     }
-    ah ||--o| ah_stockage : "ah_id"
+    ah ||--o{ ah_stockage : "ah_id"
     bassin_hydrographique {
         INTEGER id PK
         BLOB geom
@@ -76,7 +76,6 @@ erDiagram
         TEXT date_debut
         TEXT date_fin
         BLOB geometry
-        TEXT troncon_id FK
         TEXT ah_ouvrage_id FK
         TEXT site_terrestre_id FK
         TEXT ah_stockage_id FK
@@ -86,12 +85,13 @@ erDiagram
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
+        TEXT digue_id FK
     }
     ah_ouvrage |o--o{ cheminements : "ah_ouvrage_id"
     ah_sections |o--o{ cheminements : "ah_section_id"
     ah_stockage |o--o{ cheminements : "ah_stockage_id"
+    digues |o--o{ cheminements : "digue_id"
     sites_terrestres |o--o{ cheminements : "site_terrestre_id"
-    troncons |o--o{ cheminements : "troncon_id"
     types_cheminement ||--o{ cheminements : "type_cheminement_id"
     communes {
         TEXT id PK
@@ -129,7 +129,7 @@ erDiagram
         TEXT equipement_mesure_id FK
         TEXT ouvrage_hydraulique_id FK
         TEXT ouvrage_particulier_id FK
-        TEXT troncon_id FK
+        TEXT partie_physique_id FK
         TEXT digue_id FK
         TEXT ah_ouvrage_id FK
         TEXT ah_section_id FK
@@ -150,11 +150,11 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT mobilier_id FK
         TEXT cheminement_id FK
         TEXT vegetation_id FK
         TEXT modifie_par
         TEXT date_modification
+        TEXT structure_id FK
     }
     ah_ouvrage |o--o{ desordres : "ah_ouvrage_id"
     ah_sections |o--o{ desordres : "ah_section_id"
@@ -164,13 +164,13 @@ erDiagram
     cotes |o--o{ desordres : "cote_id"
     digues |o--o{ desordres : "digue_id"
     equipements_mesure |o--o{ desordres : "equipement_mesure_id"
-    mobilier |o--o{ desordres : "mobilier_id"
     ouvrages_hydrauliques |o--o{ desordres : "ouvrage_hydraulique_id"
     ouvrages_particuliers |o--o{ desordres : "ouvrage_particulier_id"
+    parties_physiques |o--o{ desordres : "partie_physique_id"
     positions |o--o{ desordres : "position_id"
     sites_terrestres |o--o{ desordres : "site_terrestre_id"
     sources_information |o--o{ desordres : "source_id"
-    troncons |o--o{ desordres : "troncon_id"
+    structures_constitutives |o--o{ desordres : "structure_id"
     types_desordre |o--o{ desordres : "type_desordre_id"
     vegetation |o--o{ desordres : "vegetation_id"
     digues {
@@ -182,8 +182,9 @@ erDiagram
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
+        BLOB geom
+        TEXT source_trace
     }
-    digues_reperes ||--o| digues : "id"
     systemes ||--o{ digues : "systeme_endiguement_id"
     digues_reperes {
         TEXT id PK
@@ -214,17 +215,23 @@ erDiagram
         REAL dimension_horizontale
         REAL dimension_verticale
         BLOB geometry
-        TEXT troncon_id FK
         INTEGER valid
         INTEGER version
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
+        TEXT digue_id FK
+        TEXT ah_ouvrage_id FK
+        TEXT ah_stockage_id FK
+        TEXT ah_section_id FK
     }
+    ah_ouvrage |o--o{ equipements_mesure : "ah_ouvrage_id"
+    ah_sections |o--o{ equipements_mesure : "ah_section_id"
+    ah_stockage |o--o{ equipements_mesure : "ah_stockage_id"
     cotes |o--o{ equipements_mesure : "cote_id"
+    digues |o--o{ equipements_mesure : "digue_id"
     positions |o--o{ equipements_mesure : "position_id"
     sources_information |o--o{ equipements_mesure : "source_id"
-    troncons |o--o{ equipements_mesure : "troncon_id"
     types_equipement_mesure ||--o{ equipements_mesure : "type_id"
     familles_vegetation {
         TEXT id PK
@@ -244,45 +251,13 @@ erDiagram
         TEXT libelle
         TEXT designation
     }
-    mobilier {
-        TEXT id PK
-        TEXT designation
-        TEXT type_id FK
-        TEXT commentaire
-        TEXT date_debut
-        TEXT date_fin
-        BLOB geometry
-        TEXT troncon_id FK
-        TEXT ah_ouvrage_id FK
-        TEXT site_terrestre_id FK
-        TEXT ah_stockage_id FK
-        TEXT ah_section_id FK
-        INTEGER valid
-        INTEGER version
-        TEXT cree_le
-        TEXT modifie_par
-        TEXT date_modification
-    }
-    ah_ouvrage |o--o{ mobilier : "ah_ouvrage_id"
-    ah_sections |o--o{ mobilier : "ah_section_id"
-    ah_stockage |o--o{ mobilier : "ah_stockage_id"
-    sites_terrestres |o--o{ mobilier : "site_terrestre_id"
-    troncons |o--o{ mobilier : "troncon_id"
-    types_mobilier ||--o{ mobilier : "type_id"
-    natures_structure {
-        TEXT id PK
-        TEXT code
-        TEXT libelle
-        TEXT designation
-    }
     observations {
         TEXT id PK
         TEXT desordre_id FK
-        TEXT troncon_id FK
+        TEXT partie_physique_id FK
         TEXT ouvrage_hydraulique_id FK
         TEXT equipement_mesure_id FK
         TEXT cheminement_id FK
-        TEXT mobilier_id FK
         TEXT vegetation_id FK
         TEXT ouvrage_particulier_id FK
         TEXT urgence_id FK
@@ -302,19 +277,22 @@ erDiagram
         TEXT ah_section_id FK
         TEXT site_terrestre_id FK
         TEXT observateur
+        TEXT digue_id FK
+        TEXT structure_id FK
     }
     ah_ouvrage |o--o{ observations : "ah_ouvrage_id"
     ah_sections |o--o{ observations : "ah_section_id"
     ah_stockage |o--o{ observations : "ah_stockage_id"
     cheminements |o--o{ observations : "cheminement_id"
     desordres |o--o{ observations : "desordre_id"
+    digues |o--o{ observations : "digue_id"
     equipements_mesure |o--o{ observations : "equipement_mesure_id"
-    mobilier |o--o{ observations : "mobilier_id"
     ouvrages_hydrauliques |o--o{ observations : "ouvrage_hydraulique_id"
     ouvrages_particuliers |o--o{ observations : "ouvrage_particulier_id"
+    parties_physiques |o--o{ observations : "partie_physique_id"
     sites_terrestres |o--o{ observations : "site_terrestre_id"
+    structures_constitutives |o--o{ observations : "structure_id"
     suites_apporter |o--o{ observations : "suite_apporter_id"
-    troncons |o--o{ observations : "troncon_id"
     urgences |o--o{ observations : "urgence_id"
     vegetation |o--o{ observations : "vegetation_id"
     ouvrages_hydrauliques {
@@ -325,7 +303,6 @@ erDiagram
         TEXT date_debut
         TEXT date_fin
         BLOB geometry
-        TEXT troncon_id FK
         TEXT ah_ouvrage_id FK
         TEXT ah_stockage_id FK
         INTEGER valid
@@ -336,30 +313,14 @@ erDiagram
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
+        TEXT digue_id FK
+        TEXT ah_section_id FK
     }
     ah_ouvrage |o--o{ ouvrages_hydrauliques : "ah_ouvrage_id"
+    ah_sections |o--o{ ouvrages_hydrauliques : "ah_section_id"
     ah_stockage |o--o{ ouvrages_hydrauliques : "ah_stockage_id"
-    troncons |o--o{ ouvrages_hydrauliques : "troncon_id"
+    digues |o--o{ ouvrages_hydrauliques : "digue_id"
     types_ouvrage_hydraulique |o--o{ ouvrages_hydrauliques : "type_id"
-    ouvrages_hydrauliques__objets_lies {
-        TEXT id PK
-        TEXT ouvrage_hydraulique_id FK
-        TEXT cheminement_id FK
-        TEXT autre_ouvrage_hydraulique_id FK
-        TEXT ouvrage_particulier_id FK
-        TEXT equipement_mesure_id FK
-        TEXT berge_id FK
-        TEXT berge_id_type FK
-        TEXT digue_id FK
-    }
-    ouvrages_hydrauliques |o--o{ ouvrages_hydrauliques__objets_lies : "autre_ouvrage_hydraulique_id"
-    troncons |o--o{ ouvrages_hydrauliques__objets_lies : "berge_id"
-    troncons |o--o{ ouvrages_hydrauliques__objets_lies : "berge_id_type"
-    cheminements |o--o{ ouvrages_hydrauliques__objets_lies : "cheminement_id"
-    digues |o--o{ ouvrages_hydrauliques__objets_lies : "digue_id"
-    equipements_mesure |o--o{ ouvrages_hydrauliques__objets_lies : "equipement_mesure_id"
-    ouvrages_hydrauliques ||--o{ ouvrages_hydrauliques__objets_lies : "ouvrage_hydraulique_id"
-    ouvrages_particuliers |o--o{ ouvrages_hydrauliques__objets_lies : "ouvrage_particulier_id"
     ouvrages_particuliers {
         TEXT id PK
         TEXT designation
@@ -367,16 +328,56 @@ erDiagram
         TEXT date_debut
         TEXT date_fin
         BLOB geometry
-        TEXT troncon_id FK
         INTEGER valid
         INTEGER version
         TEXT type_id FK
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
+        TEXT digue_id FK
+        TEXT ah_ouvrage_id FK
+        TEXT ah_stockage_id FK
+        TEXT ah_section_id FK
+        TEXT site_terrestre_id FK
     }
-    troncons |o--o{ ouvrages_particuliers : "troncon_id"
+    ah_ouvrage |o--o{ ouvrages_particuliers : "ah_ouvrage_id"
+    ah_sections |o--o{ ouvrages_particuliers : "ah_section_id"
+    ah_stockage |o--o{ ouvrages_particuliers : "ah_stockage_id"
+    digues |o--o{ ouvrages_particuliers : "digue_id"
+    sites_terrestres |o--o{ ouvrages_particuliers : "site_terrestre_id"
     types_ouvrage_particulier |o--o{ ouvrages_particuliers : "type_id"
+    parties_physiques {
+        TEXT id PK
+        TEXT type_partie_id FK
+        TEXT digue_id FK
+        TEXT date_debut
+        TEXT date_fin
+        TEXT commentaire
+        TEXT designation
+        TEXT type_rive_id FK
+        TEXT typologie_troncon_id FK
+        BLOB geometry
+        BLOB geometry_reperage
+        INTEGER valid
+        INTEGER version
+        TEXT source_id FK
+        TEXT cote_id FK
+        TEXT position_id FK
+        TEXT cree_le
+        TEXT modifie_par
+        TEXT date_modification
+        TEXT ah_ouvrage_id FK
+        TEXT ah_section_id FK
+    }
+    ah_ouvrage |o--o{ parties_physiques : "ah_ouvrage_id"
+    ah_sections |o--o{ parties_physiques : "ah_section_id"
+    cotes |o--o{ parties_physiques : "cote_id"
+    digues |o--o{ parties_physiques : "digue_id"
+    positions |o--o{ parties_physiques : "position_id"
+    sources_information |o--o{ parties_physiques : "source_id"
+    types_partie_physique ||--o{ parties_physiques : "type_partie_id"
+    rives |o--o{ parties_physiques : "type_rive_id"
+    typologies_troncon |o--o{ parties_physiques : "typologie_troncon_id"
     photos {
         TEXT id PK
         TEXT observation_id FK
@@ -412,8 +413,7 @@ erDiagram
         TEXT ah_stockage_id FK
         TEXT ah_ouvrage_id FK
         TEXT site_terrestre_id FK
-        TEXT troncon_id FK
-        TEXT mobilier_id FK
+        TEXT partie_physique_id FK
         TEXT cheminement_id FK
         TEXT vegetation_id FK
         TEXT id PK
@@ -444,9 +444,13 @@ erDiagram
         REAL surface_ha
         TEXT type_geometrie
         TEXT type_geometrie_postgis
-        INTEGER possede_geometrie
         TEXT origine_mesures
         TEXT ah_section_id FK
+        TEXT structure_id FK
+        TEXT ouvrage_particulier_id FK
+        TEXT ouvrage_hydraulique_id FK
+        TEXT equipement_mesure_id FK
+        TEXT capture_le
     }
     ah_ouvrage |o--o{ prestations : "ah_ouvrage_id"
     ah_sections |o--o{ prestations : "ah_section_id"
@@ -455,12 +459,15 @@ erDiagram
     prestations |o--o{ prestations : "controle_rattachement"
     cours_eau |o--o{ prestations : "cours_eau_id"
     digues |o--o{ prestations : "digue_id"
-    mobilier |o--o{ prestations : "mobilier_id"
+    equipements_mesure |o--o{ prestations : "equipement_mesure_id"
+    ouvrages_hydrauliques |o--o{ prestations : "ouvrage_hydraulique_id"
+    ouvrages_particuliers |o--o{ prestations : "ouvrage_particulier_id"
+    parties_physiques |o--o{ prestations : "partie_physique_id"
     prestataires ||--o{ prestations : "prestataire_id"
     sites_terrestres |o--o{ prestations : "site_terrestre_id"
     statuts_prestations ||--o{ prestations : "statut_id"
+    structures_constitutives |o--o{ prestations : "structure_id"
     techniciens ||--o{ prestations : "technicien_id"
-    troncons |o--o{ prestations : "troncon_id"
     types_prestations ||--o{ prestations : "type_prestation_id"
     vegetation |o--o{ prestations : "vegetation_id"
     prestations_categorie {
@@ -495,6 +502,39 @@ erDiagram
         TEXT modifie_par
         TEXT date_modification
     }
+    structures_constitutives {
+        TEXT id PK
+        TEXT designation
+        TEXT commentaire
+        TEXT date_debut
+        TEXT date_fin
+        TEXT fonction_id FK
+        TEXT materiau_id FK
+        TEXT position_id FK
+        TEXT cote_id FK
+        TEXT source_id FK
+        INTEGER valid
+        INTEGER version
+        TEXT cree_le
+        TEXT modifie_par
+        TEXT date_modification
+        TEXT type_structure_id FK
+        BLOB geometry
+        TEXT digue_id FK
+        TEXT ah_ouvrage_id FK
+        TEXT ah_stockage_id FK
+        TEXT ah_section_id FK
+    }
+    ah_ouvrage |o--o{ structures_constitutives : "ah_ouvrage_id"
+    ah_sections |o--o{ structures_constitutives : "ah_section_id"
+    ah_stockage |o--o{ structures_constitutives : "ah_stockage_id"
+    cotes |o--o{ structures_constitutives : "cote_id"
+    digues |o--o{ structures_constitutives : "digue_id"
+    fonctions_structure |o--o{ structures_constitutives : "fonction_id"
+    materiaux_structure |o--o{ structures_constitutives : "materiau_id"
+    positions |o--o{ structures_constitutives : "position_id"
+    sources_information |o--o{ structures_constitutives : "source_id"
+    types_structure ||--o{ structures_constitutives : "type_structure_id"
     suites_apporter {
         TEXT id PK
         TEXT designation
@@ -525,53 +565,13 @@ erDiagram
         TEXT modifie_par
         TEXT date_modification
     }
-    troncons {
+    troncons_virtuels {
         TEXT id PK
-        TEXT type_troncon_id FK
         TEXT digue_id FK
-        TEXT date_debut
-        TEXT date_fin
-        TEXT commentaire
-        TEXT designation
-        TEXT type_rive_id FK
-        TEXT typologie_troncon_id FK
-        BLOB geometry
-        BLOB geometry_reperage
-        INTEGER valid
-        INTEGER version
-        TEXT source_id FK
-        TEXT cote_id FK
-        TEXT position_id FK
-        TEXT fonction_id FK
-        TEXT fonction_haut_id FK
-        TEXT fonction_bas_id FK
-        TEXT nature_id FK
-        TEXT nature_haut_id FK
-        TEXT nature_bas_id FK
-        TEXT materiau_id FK
-        TEXT materiau_haut_id FK
-        TEXT materiau_bas_id FK
-        INTEGER num_couche
-        TEXT cree_le
-        TEXT modifie_par
-        TEXT date_modification
+        REAL debut_m
+        REAL fin_m
     }
-    cotes |o--o{ troncons : "cote_id"
-    digues ||--o{ troncons : "digue_id"
-    fonctions_structure |o--o{ troncons : "fonction_bas_id"
-    fonctions_structure |o--o{ troncons : "fonction_haut_id"
-    fonctions_structure |o--o{ troncons : "fonction_id"
-    materiaux_structure |o--o{ troncons : "materiau_bas_id"
-    materiaux_structure |o--o{ troncons : "materiau_haut_id"
-    materiaux_structure |o--o{ troncons : "materiau_id"
-    natures_structure |o--o{ troncons : "nature_bas_id"
-    natures_structure |o--o{ troncons : "nature_haut_id"
-    natures_structure |o--o{ troncons : "nature_id"
-    positions |o--o{ troncons : "position_id"
-    sources_information |o--o{ troncons : "source_id"
-    rives |o--o{ troncons : "type_rive_id"
-    types_troncon ||--o{ troncons : "type_troncon_id"
-    typologies_troncon |o--o{ troncons : "typologie_troncon_id"
+    digues ||--o{ troncons_virtuels : "digue_id"
     types_cheminement {
         TEXT id PK
         TEXT code
@@ -592,12 +592,6 @@ erDiagram
         TEXT abrege
         TEXT libelle
     }
-    types_mobilier {
-        TEXT id PK
-        TEXT code
-        TEXT abrege
-        TEXT libelle
-    }
     types_ouvrage_hydraulique {
         TEXT id PK
         TEXT code
@@ -605,6 +599,12 @@ erDiagram
         TEXT libelle
     }
     types_ouvrage_particulier {
+        TEXT id PK
+        TEXT code
+        TEXT libelle
+        TEXT designation
+    }
+    types_partie_physique {
         TEXT id PK
         TEXT code
         TEXT libelle
@@ -620,7 +620,7 @@ erDiagram
         TEXT date_modification
     }
     prestations_categorie ||--o{ types_prestations : "categorie_id"
-    types_troncon {
+    types_structure {
         TEXT id PK
         TEXT code
         TEXT libelle
@@ -646,7 +646,6 @@ erDiagram
         TEXT date_debut
         TEXT date_fin
         BLOB geometry
-        TEXT troncon_id FK
         TEXT ah_ouvrage_id FK
         TEXT site_terrestre_id FK
         TEXT ah_stockage_id FK
@@ -656,10 +655,11 @@ erDiagram
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
+        TEXT digue_id FK
     }
     ah_ouvrage |o--o{ vegetation : "ah_ouvrage_id"
     ah_sections |o--o{ vegetation : "ah_section_id"
     ah_stockage |o--o{ vegetation : "ah_stockage_id"
+    digues |o--o{ vegetation : "digue_id"
     familles_vegetation ||--o{ vegetation : "famille_vegetation"
     sites_terrestres |o--o{ vegetation : "site_terrestre_id"
-    troncons |o--o{ vegetation : "troncon_id"

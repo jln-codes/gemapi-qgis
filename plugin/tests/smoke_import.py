@@ -159,7 +159,7 @@ def main(package_root=None, package_name="gemapi_app"):
     module("qgis.PyQt.QtGui", QDesktopServices=dummy, QIcon=Icon, QImageReader=dummy,
            QPixmap=dummy, QColor=dummy, QCursor=dummy, QGuiApplication=dummy)
     module("qgis.PyQt.QtWidgets", QAction=Action, QToolBar=Toolbar, QPushButton=dummy, QDialog=dummy, QFileDialog=dummy,
-           QGroupBox=dummy, QFormLayout=dummy, QHBoxLayout=dummy, QToolButton=dummy, QLabel=dummy, QLayout=dummy,
+           QScrollArea=dummy, QWidget=dummy, QGroupBox=dummy, QFormLayout=dummy, QHBoxLayout=dummy, QToolButton=dummy, QLabel=dummy, QLayout=dummy,
            QListWidgetItem=dummy, QMessageBox=dummy, QInputDialog=dummy, QSizePolicy=dummy,
            QAbstractItemView=dummy, QLineEdit=dummy, QComboBox=dummy,
            QListWidget=dummy, QVBoxLayout=dummy, QDockWidget=dummy, QTextBrowser=dummy,
@@ -183,7 +183,9 @@ def main(package_root=None, package_name="gemapi_app"):
     filter_option_queries = report_data.filter_option_queries
 
     options = filter_option_queries(include_statuses=True, include_providers=True)
-    assert set(("ah_stockage", "ah_ouvrage", "cours_eau", "mobilier", "cheminements", "vegetation")) <= set(options)
+    assert set(("ah_stockage", "ah_ouvrage", "ah_sections", "digues", "cours_eau", "sites_terrestres",
+                "parties_physiques", "structures_constitutives", "ouvrages_particuliers",
+                "ouvrages_hydrauliques", "equipements_mesure", "cheminements", "vegetation")) <= set(options)
     assert "type_ecoulement" not in options["cours_eau"]
     assert options["cours_eau"] == "SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1"
     assert "FROM prestations" in build_management_query({})

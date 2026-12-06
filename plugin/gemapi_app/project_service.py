@@ -148,6 +148,10 @@ def inspect_source(path, *, find_projects=True):
         version, = db.execute("PRAGMA user_version").fetchone()
     if identity != APPLICATION_ID:
         return ProjectSource("foreign", path)
+    if version == 800:
+        return ProjectSource("incompatible", path, reason=(
+            "Ancien modèle GEMAPI 800. Pour consulter ou éditer cette base, utilisez la version 0.8.16 "
+            "de l’extension. Le modèle 900 requiert une nouvelle base. Aucune migration automatique."))
     if version != VERSION:
         return ProjectSource("incompatible", path, reason=f"Version GEMAPI {version}, attendue {VERSION}.")
     try:

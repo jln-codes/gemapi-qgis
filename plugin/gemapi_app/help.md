@@ -70,10 +70,7 @@ de l'assistant arrêtent l'ancienne réponse. Aucun audio n'est écrit sur disqu
 Sans clé, réseau ou sortie audio utilisable, continuer au clavier : le brouillon
 et le formulaire restent disponibles. Une réponse vocale ne sauvegarde jamais la prestation.
 
-Seuls les ouvrages hydrauliques, stockages hydrauliques et objets liés (mobilier, cheminements et végétation) sont acceptés,
-avec un seul objet et une géométrie propre `NULL`. Aucun champ obligatoire n'est déduit
-arbitrairement. Les messages et noms complets des référentiels actifs et des trois
-familles patrimoniales, avec leurs parents AH/sites, sont transmis à Mistral.
+Le brouillon propose une seule cible patrimoniale parmi les familles du modèle. La prestation enregistrée conserve la géométrie dessinée ou récupérée sur cette cible. Les messages et les libellés nécessaires des référentiels et du patrimoine sont transmis à Mistral.
 Les UUID, secrets et géométries restent locaux. Sélectionner le fichier privé avec **Fichier de clé Mistral…**
 après installation ; la clé reste hors du plugin et de son ZIP. En cas d'échec ou de délai
 dépassé, réessayer le message. Les appels Mistral ne bloquent pas la fenêtre.
@@ -99,7 +96,7 @@ Assistant IA et Aide.
 Une seule fenêtre fonctionnelle est visible à la fois. Fermer une fiche non
 sauvegardée revient à son écran d’origine après confirmation si nécessaire.
 Après une sauvegarde réussie, le formulaire est masqué : la carte se centre sur
-la géométrie effective (y compris celle héritée du patrimoine) et l’accueil
+l’emprise enregistrée de la prestation et l’accueil
 réapparaît. Sans géométrie exploitable, l’emprise est conservée et un message
 non bloquant l’indique. Le plugin, la connexion et les caches restent chargés.
 Créer une prestation démarre une nouvelle saisie ; une fiche d’édition est
@@ -111,11 +108,7 @@ relue à sa réouverture pour respecter le contrôle de version.
 
 Dessinez un point, une ligne ou un polygone. Les géométries multiples (multipoints, multilignes, multipolygones) sont également autorisées.
 
-La géométrie est :
-
-- **Obligatoire** pour les cours d'eau, digues, sections AH et sites terrestres parents.
-- **Recommandée** pour les aménagements hydrauliques.
-- **Facultative** pour le mobilier, les cheminements et la végétation. La carte utilise la géométrie du patrimoine lorsque celle de la prestation est vide.
+Chaque prestation enregistre une emprise obligatoire avec sa provenance et sa date de capture. Vous pouvez dessiner une emprise propre ou récupérer la géométrie disponible du patrimoine choisi. Une cible sans géométrie nécessite un dessin. La forme et ses mesures restent figées lors des modifications ultérieures du patrimoine. Une correction explicite de la forme ou une nouvelle capture concerne la prestation sélectionnée.
 
 Le plugin assure le tracé Point, Ligne, Polygone et multipartie. L'accrochage
 aux sommets et segments relève de la configuration native du projet QGIS : il
@@ -127,13 +120,9 @@ de localisation du plugin fonctionnent séparément de cet accrochage.
 
 Chaque prestation doit être rattachée à **un seul objet patrimonial**.
 
-- **Cours d'eau et digues :** rattachement direct à l'objet concerné.
-- **Aménagements hydrauliques (AH) :** rattachement direct à une section précise, un stockage ou un ouvrage, et non à l'AH parent. Une section nécessite une géométrie propre d'intervention ; sa référence complète n'est jamais copiée.
-- **Sites terrestres :** rattachement au site parent ou à un mobilier, un cheminement ou une végétation du site. Si plusieurs enfants sont concernées, choisissez le site parent.
+Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, un stockage AH, une section AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, équipements de mesure, cheminements et végétation. Un tronçon virtuel sert à l’analyse des prestations sur la digue.
 
-Pour un site parent, le plugin enregistre le dessin en MultiPoint, MultiLineString
-ou MultiPolygon, même avec une seule partie. La mesure cartographiée couvre
-toutes les parties, y compris hors du site. La quantité déclarée reste distincte.
+La mesure cartographiée porte sur la forme capturée. La quantité déclarée et son unité figurent séparément.
 
 Le filtre **Distance** utilise le rayon configuré (500 m au départ). Il s'active
 automatiquement après un dessin ou un clic avec **Activer la sélection sur la carte**.
@@ -186,10 +175,7 @@ ses référentiels et les fichiers photographiques sont conservés.
 
 ## Produire un rapport
 
-Deux formats sont disponibles :
-
-- **Fiches de prestations** : fiches détaillées avec carte et photographies.
-- **Rapport synthétique** : récapitulatif avec filtres et regroupements personnalisables.
+Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre de visites inclut les observations directes et celles rattachées à un désordre. Le bilan par secteur utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux secteurs compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
 
 Dans un rapport du parent **AH**, une prestation rattachée à un cours d’eau
 peut apparaître avec une mention de **reconnaissance indirecte** : sa géométrie
@@ -256,13 +242,17 @@ crayon. Revalider exige une nouvelle prévisualisation et conserve les fractions
 La base locale doit être accessible en écriture. Une prestation rattachée bloque la
 suppression. Fermer ou annuler le dialogue ne produit aucune écriture.
 
-La version 0.8.8 du plugin utilise le modèle GEMAPI v0.8.0. Dans le groupe Digues du projet, la table Systèmes d’endiguement ouvre la liste des digues rattachées.
+La digue peut également posséder son tracé physique propre. Les secteurs analytiques se mesurent en mètres sur ce tracé. Le repère hydrographique est conservé séparément.
 
-### Mobilier, cheminements et végétation
+### Parties, structures et autres composants du patrimoine
 
-Dans **Extensions → GEMAPI-App → Créer un objet lié…**, choisissez la famille, le type et le parent. Un site terrestre, un tronçon, un ouvrage AH, un stockage AH ou une section AH doit déjà exister. Renseignez la désignation et dessinez un point, une ligne ou un polygone. Un clic droit termine la ligne ou le polygone. **Ajouter une partie** complète le dessin dans la même famille géométrique. **Redessiner** remplace toute la géométrie du brouillon.
+Dans **Extensions → GEMAPI-App → Créer un objet lié…**, choisissez la famille, son type et son support. La liste présente les supports admis pour la famille. Un ouvrage particulier ou un équipement de mesure peut être autonome. Les parties physiques disposent d’un axe de repérage facultatif. Les chemins et la végétation requièrent un dessin. Un clic droit termine la ligne ou le polygone. **Ajouter une partie** complète le dessin dans la même famille géométrique. **Redessiner** remplace la géométrie du brouillon.
 
 Pour consulter ou modifier un objet, utilisez **Ouvrir la fiche de l’objet lié…** sur l’entité identifiée ou sélectionnez sa ligne dans un catalogue puis utilisez **Extensions → GEMAPI-App → Ouvrir l’objet lié sélectionné…**. Le bouton **Enregistrer** valide les modifications dans la base. Vous pouvez changer uniquement des attributs ou le parent tout en conservant la géométrie. **Supprimer…** demande confirmation. Une prestation ou une autre relation existante peut empêcher la suppression.
+
+## Versions du modèle
+
+L’extension 0.9.0 utilise le modèle SQLite 900. Une base 800 reste utilisable avec la version 0.8.16 de l’extension. Lorsqu’une base 800 est détectée, le panneau affiche le motif d’incompatibilité et les commandes de démarrage.
 
 ## Construction d’un projet vierge
 

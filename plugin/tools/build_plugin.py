@@ -34,8 +34,8 @@ ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_app", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
 ALLOWED_IMPORTS.update(('digues', 'permissions', 'prestation_focus', 'assistant', 'assistant_dialog', 'voice', 're', 'difflib', 'array', 'io', 'wave'))
-REQUIRED_FILES.update(("crs.py", "linked_dialog.py", "linked_objects.py", "browser_connection.py", "spatialite.py", "spatialite_operations.py", "native_edit.py"))
-ALLOWED_IMPORTS.update(("crs", "__future__", "types", "argparse", "linked_dialog", "linked_objects", "browser_connection", "copy", "getpass", "native_edit", "sqlite3", "spatialite", "spatialite_operations"))
+REQUIRED_FILES.update(("suivi.py", "report_analytics.py", "secteurs.py", "crs.py", "linked_dialog.py", "linked_objects.py", "browser_connection.py", "spatialite.py", "spatialite_operations.py", "native_edit.py"))
+ALLOWED_IMPORTS.update(("suivi", "html", "report_analytics", "secteurs", "crs", "__future__", "types", "argparse", "linked_dialog", "linked_objects", "browser_connection", "copy", "getpass", "native_edit", "sqlite3", "spatialite", "spatialite_operations"))
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 
 
@@ -55,11 +55,7 @@ ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "d
                         "demo_storage", "subprocess", "fcntl", "signal", "stat", "lzma", "tarfile"))
 
 
-def demo_payload(directory):
-    if directory is None:
-        with TemporaryDirectory() as temp:
-            build_demo(Path(temp))
-            return demo_payload(Path(temp))
+def canonical_demo_tar(directory):
     data = BytesIO()
     names = {"montagny.sqlite", "prestations_demo.qgz", *photo_names(directory / "montagny.sqlite")}
     with tarfile.open(fileobj=data, mode="w", format=tarfile.USTAR_FORMAT) as archive:
@@ -69,7 +65,15 @@ def demo_payload(directory):
             entry.size = source.stat().st_size
             with source.open("rb") as stream:
                 archive.addfile(entry, stream)
-    payload = lzma.compress(data.getvalue(), format=lzma.FORMAT_XZ, preset=6)
+    return data.getvalue()
+
+
+def demo_payload(directory):
+    if directory is None:
+        with TemporaryDirectory() as temp:
+            build_demo(Path(temp))
+            return demo_payload(Path(temp))
+    payload = lzma.compress(canonical_demo_tar(directory), format=lzma.FORMAT_XZ, preset=6)
     verify_demo(payload)
     return payload
 
@@ -125,6 +129,8 @@ def validate_plugin() -> str:
         raise SystemExit("Icône QGIS absente des métadonnées")
 
     for source in sorted(PLUGIN_DIR.glob("*.py")):
+        if source.name not in REQUIRED_FILES:
+            raise SystemExit(f"Module de l’extension absent du manifeste du ZIP : {source.name}")
         validate_python(source)
 
     report_tree = ast.parse((PLUGIN_DIR / "report_data.py").read_text(encoding="utf-8"))

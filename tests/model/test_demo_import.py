@@ -9,10 +9,11 @@ from plugin.gemapi_app.spatialite import connect
 
 from test_demo_topologie import ROOT, territories
 
-PARENTS = ("site_terrestre", "ah_stockage", "ah_ouvrage", "ah_section", "troncon")
-TARGETS = (*PARENTS, "cours_eau", "digue", "vegetation", "mobilier", "cheminement")
-OBSERVATIONS = (*PARENTS, "ouvrage_particulier", "ouvrage_hydraulique", "equipement_mesure",
-                "vegetation", "mobilier", "cheminement", "desordre")
+PARENTS = ("site_terrestre", "ah_stockage", "ah_ouvrage", "ah_section", "digue")
+PATRIMOINE = (*PARENTS, "partie_physique", "structure", "ouvrage_particulier", "ouvrage_hydraulique",
+              "equipement_mesure", "vegetation", "cheminement")
+TARGETS = (*PATRIMOINE, "cours_eau")
+OBSERVATIONS = (*PATRIMOINE, "desordre")
 
 
 def check_database(cursor):
@@ -25,21 +26,26 @@ def check_database(cursor):
         data = rows(f"SELECT {keys}, AsBinary(geom) FROM {table} WHERE ST_SRID(geom)=2154")
         assert {tuple(row[:-1]): bytes(row[-1]) for row in data} == expected, table
 
-    for table, count in {"systemes":4, "digues":5, "digues_reperes":5, "troncons":10, "cours_eau":105,
+    for table, count in {"systemes":4, "digues":5, "digues_reperes":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
                          "ah":5, "ah_stockage":5, "ah_ouvrage":6, "ah_sections":5, "sites_terrestres":5,
                          "prestations":100, "desordres":100, "observations":161, "photos":5}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
-    for table, targets in (("vegetation", PARENTS), ("mobilier", PARENTS), ("cheminements", PARENTS),
+    for table, targets in (("vegetation", PARENTS), ("ouvrages_particuliers", PARENTS), ("cheminements", PARENTS),
                            ("observations", OBSERVATIONS), ("prestations", TARGETS)):
         columns = [name + "_id" for name in targets]
         checks = ",".join(f"count({col})" for col in columns)
-        assert min(rows(f"SELECT {checks} FROM {table}")[0]) > 0, table
+        # Les structures introduites pour 08B n’ont aucun suivi historique à inventer.
+        counts = dict(zip(targets, rows(f"SELECT {checks} FROM {table}")[0]))
+        if table == "prestations":
+            assert counts["cours_eau"] == 38 and counts["structure"] == 0
+        if table == "observations":
+            assert counts["desordre"] and counts["ouvrage_particulier"]
         count = "+".join(f"({col} IS NOT NULL)" for col in columns)
         assert rows(f"SELECT count(*) FROM {table} WHERE {count}<>1") == [(0,)], table
 
     assert rows("SELECT count(*) FROM desordres WHERE date_fin IS NULL") == [(25,)]
-    count = "+".join(f"({name}_id IS NOT NULL)" for name in (*OBSERVATIONS[:-1], "digue"))
+    count = "+".join(f"({name}_id IS NOT NULL)" for name in PATRIMOINE)
     assert rows(f"SELECT count(*) FROM desordres WHERE {count}<>1") == [(0,)]
     assert rows("SELECT min(n),max(n) FROM (SELECT count(o.id) n FROM desordres d LEFT JOIN observations o "
                 "ON o.desordre_id=d.id GROUP BY d.id) x") == [(1, 2)]
@@ -62,7 +68,7 @@ def check_database(cursor):
         field = "etat_referentiel" if table == "digues_carte" else "etat_reference"
         assert rows(f"SELECT DISTINCT {field} FROM {table}") == [("CONFORME",)]
     for table, geom in (("digues_carte","geom"), ("sites_terrestres","geom"), ("ah_stockage","geom"),
-                        ("prestations_carte","geom"), ("troncons","geometry"), ("ah_ouvrage","geom")):
+                        ("prestations_carte","geom"), ("parties_physiques","geometry"), ("ah_ouvrage","geom")):
         assert rows(f"SELECT count(*) FROM {table} t CROSS JOIN contour_administratif c "
                     f"WHERE ST_Covers(c.geom,t.{geom})<>1 OR ST_IsValid(t.{geom})<>1") == [(0,)], table
     assert rows("""WITH surfaces AS (
@@ -70,7 +76,7 @@ def check_database(cursor):
                       UNION ALL SELECT 'site', id, geom FROM sites_terrestres)
                    SELECT count(*) FROM surfaces a JOIN surfaces b
                      ON (a.famille,a.id)<(b.famille,b.id) AND ST_Intersects(a.geom,b.geom)""") == [(0,)]
-    assert rows("SELECT count(DISTINCT GeometryType(geom)),count(*) FILTER (WHERE geom IS NULL) FROM prestations") == [(6,12)]
+    assert rows("SELECT count(DISTINCT GeometryType(geom)),count(*) FILTER (WHERE geom IS NULL) FROM prestations") == [(6,0)]
     assert rows("SELECT count(*) FROM cours_eau WHERE valide AND direction AND section=1 AND ST_IsSimple(geom)") == [(10,)]
     assert rows("SELECT count(*) FROM ah_ouvrage o JOIN ah_stockage s USING(ah_id) "
                 "WHERE ST_Distance(o.geom,ST_Boundary(s.geom)) > 0.001") == [(0,)]
@@ -87,7 +93,7 @@ def check_database(cursor):
     for uid, kind, delta, inside, complete, stored in sections:
         assert kind == "LINESTRING" and delta < 0.000001 and (inside,complete,stored) == (1,1,1), uid
     # Toutes les formes physiques et tous les axes de bornage doivent laisser les affluents libres.
-    assert not rows("""SELECT t.id,c.nom FROM troncons t JOIN digues_reperes r USING(digue_id)
+    assert not rows("""SELECT t.id,c.nom FROM parties_physiques t JOIN digues_reperes r USING(digue_id)
                        JOIN cours_eau c ON c.id<>r.riviere_id WHERE ST_Intersects(t.geometry,c.geom)
                        OR ST_Intersects(t.geometry_reperage,c.geom)""")
     ds = ogr.Open(str(ROOT / "demo/gpkg/cours_eau.gpkg"), 0)
@@ -107,13 +113,13 @@ def check_database(cursor):
         code = f["CdOH"]
         assert uid == identity[code] == str(uuid5(NAMESPACE_URL, "https://id.eaufrance.fr/CoursEau/" + code))
         assert name == f["nom"] and wkb == bytes(f.GetGeometryRef().ExportToWkb(ogr.wkbNDR))
-    assert rows("SELECT count(*) FROM troncons WHERE ST_IsSimple(geometry_reperage)=1 "
+    assert rows("SELECT count(*) FROM parties_physiques WHERE ST_IsSimple(geometry_reperage)=1 "
                 "AND ST_Length(geometry_reperage)>0") == [(10,)]
     # Le signe du produit vectoriel est pris dans le sens amont–aval du support entier.
     # Un axe de bornage en rive opposée peut rester intégralement dans le territoire.
     from qgis.core import QgsGeometry, QgsPointXY
     for bank, river_wkb, axis_wkb in rows("SELECT r.rive, AsBinary(a.ligne), AsBinary(t.geometry_reperage) "
-                                          "FROM troncons t JOIN digues_reperes r USING(digue_id) "
+                                          "FROM parties_physiques t JOIN digues_reperes r USING(digue_id) "
                                           "JOIN _axes a ON a.id=r.riviere_id"):
         river = QgsGeometry()
         river.fromWkb(river_wkb)

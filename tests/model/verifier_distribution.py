@@ -39,13 +39,15 @@ def verify(distribution, folder, reference):
         metadata = configparser.ConfigParser(interpolation=None)
         metadata.read_string(package.read("gemapi_app/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
-        assert metadata["general"]["version"] == "0.8.16"
+        assert metadata["general"]["version"] == version
     with ZipFile(distribution / "prestations_demo.qgz") as project:
         check_content(project)
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
     layers = xml.findall("./projectlayers/maplayer")
     vectors = [layer for layer in layers if layer.findtext("provider") == "spatialite"]
-    assert len(layers) == 36 and len(vectors) == 35
+    template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
+    assert {layer.findtext("id") for layer in layers} == {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
+    assert {r.get("id") for r in xml.findall("relations/relation")} == {r.get("id") for r in template.findall("relations/relation")}
     assert all(layer.findtext("datasource").startswith("dbname='./montagny.sqlite' ") for layer in vectors)
     other, = [layer for layer in layers if layer not in vectors]
     assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")
@@ -87,9 +89,12 @@ def verify(distribution, folder, reference):
         for name, source in sources.items():
             assert (demo / name).read_bytes() == source.read_bytes(), name
         assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
-        assert db.execute("SELECT count(*) FROM views_geometry_columns WHERE read_only=1").fetchone() == (14,)
+        views = dict(db.execute("SELECT view_name,read_only FROM views_geometry_columns"))
+        assert views and all(views.values())
+        for name in views:
+            assert db.execute("SELECT 1 FROM sqlite_schema WHERE name=? AND type='view'", (name,)).fetchone()
         geometry = db.execute("SELECT f_table_name,f_geometry_column,srid,coord_dimension,spatial_index_enabled FROM geometry_columns").fetchall()
-        assert len(geometry) == 22
+        assert len(geometry) == 23
         for table, field, srid, dimension, _ in geometry:
             assert srid == 2154 and dimension == 2
             assert not db.execute(f'SELECT 1 FROM "{table}" WHERE "{field}" IS NOT NULL AND '
@@ -102,13 +107,13 @@ def verify(distribution, folder, reference):
         for table, field, _, _, indexed in geometry:
             if indexed:
                 assert db.execute("SELECT CheckSpatialIndex(?,?)", (table, field)).fetchone() == (1,), (table, field)
-    print(f"48 tables, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
-          f"14 vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
+    print(f"Modèle 900, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+          f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--reference", type=Path, help="Base témoin pour les 48 tables et le catalogue")
+    parser.add_argument("--reference", type=Path, help="Base témoin pour les 49 tables et le catalogue")
     args = parser.parse_args()
     with TemporaryDirectory(dir=ROOT / "audits") as folder:
         verify(args.distribution, Path(folder), args.reference)

@@ -53,7 +53,7 @@ def check_presentation(project_path, database):
 def qualify(directory):
     refs = re.findall(r"^INSERT INTO (\w+) ", SCHEMA.read_text(), re.M)
     refs = sorted(set(refs) - {"views_geometry_columns"})
-    assert len(refs) == 22
+    assert len(refs) == 21
     directory.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=directory) as tmp:
         path = Path(tmp) / "invalide.sqlite"
@@ -82,14 +82,14 @@ def qualify(directory):
             assert db.execute("SELECT srid,lower(auth_name),auth_srid FROM spatial_ref_sys").fetchall() == [(srid,"epsg",srid)]
             geometry = db.execute("SELECT f_table_name,f_geometry_column,geometry_type,coord_dimension,spatial_index_enabled "
                                   "FROM geometry_columns ORDER BY 1,2").fetchall()
-            assert len(geometry) == 22
+            assert len(geometry) == 23
             for table, field, _, dimension, indexed in geometry:
                 assert dimension == 2 and not db.execute(f'SELECT 1 FROM "{table}" LIMIT 1').fetchone()
                 if indexed:
                     assert db.execute("SELECT CheckSpatialIndex(?,?)",(table,field)).fetchone() == (1,)
-            assert sum(g[-1] for g in geometry) == 17
+            assert sum(g[-1] for g in geometry) == 18
             views = db.execute("SELECT * FROM views_geometry_columns ORDER BY view_name").fetchall()
-            assert len(views) == 14 and all(v[-1] for v in views)
+            assert len(views) == 30 and all(v[-1] for v in views)
             reference_rows = {t: db.execute(f'SELECT * FROM "{t}" ORDER BY 1').fetchall() for t in refs}
             catalogue = db.execute("SELECT type,name FROM sqlite_schema ORDER BY type,name").fetchall()
             state = (geometry, views, reference_rows, catalogue)
@@ -111,14 +111,14 @@ def qualify(directory):
         check_presentation(project,path)
         qgs = QgsProject.instance()
         assert qgs.read(str(project.resolve())) and qgs.crs().authid() == f"EPSG:{srid}"
-        assert len(qgs.mapLayers()) == 36 and all(l.isValid() for l in qgs.mapLayers().values())
+        assert len(qgs.mapLayers()) == 80 and all(l.isValid() for l in qgs.mapLayers().values())
         for layer in qgs.mapLayers().values():
             if layer.providerType() == "spatialite" and QgsDataSourceUri(layer.source()).geometryColumn():
                 assert layer.crs().postgisSrid() == srid, layer.name()
-        assert len(qgs.relationManager().relations()) == 71 and all(r.isValid() for r in qgs.relationManager().relations().values())
+        assert len(qgs.relationManager().relations()) == 179 and all(r.isValid() for r in qgs.relationManager().relations().values())
         assert qgs.viewSettings().defaultViewExtent().crs() == qgs.crs()
         qgs.clear()
-        print(f"EPSG:{srid} · {len(refs)} référentiels · 22 géométries · 17 index · 14 vues · 36 couches · 71 relations · intégrité OK",flush=True)
+        print(f"EPSG:{srid} · {len(refs)} référentiels · 23 géométries · 18 index · 30 vues · 80 couches · 179 relations · intégrité OK",flush=True)
 
 
 if __name__ == "__main__":

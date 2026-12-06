@@ -8366,10 +8366,16 @@ def my_form_open(dialog, layer, feature):
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi"/><Option type="bool" name="AllowNULL" value="true"/><Option type="bool" name="ReadOnly" value="true"/></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
+          <editWidget type="DateTime">
             <config>
               <Option type="Map">
-                <Option name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerId" value="ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerName" value="Ouvrages particuliers (catalogue)" type="QString"/><Option name="ReferencedLayerProviderKey" value="spatialite" type="QString"/><Option name="ReferencedLayerDataSource" value="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ouvrages_particuliers&quot;" type="QString"/><Option name="AllowAddFeatures" value="false" type="bool"/><Option name="ReadOnly" value="true" type="bool"/></Option>
+                <Option name="allow_null" value="true" type="bool"/>
+                <Option name="calendar_popup" value="true" type="bool"/>
+                <Option name="display_format" value="dd/MM/yyyy HH:mm:ss" type="QString"/>
+                <Option name="field_format" value="yyyy-MM-dd" type="QString"/>
+                <Option name="field_format_overwrite" value="false" type="bool"/>
+                <Option name="field_iso_format" value="true" type="bool"/>
+              </Option>
             </config>
           </editWidget>
         </field>
@@ -8414,7 +8420,7 @@ def my_form_open(dialog, layer, feature):
         <alias name="AH ouvrage" index="3" field="ah_ouvrage_id"/>
         <alias name="Site terrestre" index="4" field="site_terrestre_id"/>
         <alias name="Ouvrages particuliers" index="39" field="ouvrage_particulier_id"/>
-      <alias name="Capture le" index="42" field="capture_le"/>
+      <alias name="Date de capture de l’emprise" index="42" field="capture_le"/>
       <alias name="Equipement mesure id" index="41" field="equipement_mesure_id"/>
       <alias name="Ouvrage hydraulique id" index="40" field="ouvrage_hydraulique_id"/>
       <alias name="Structure id" index="38" field="structure_id"/>
@@ -8619,11 +8625,6 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
             </labelStyle>
           </attributeEditorField>
-        <attributeEditorField name="capture_le" index="42" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
-            </labelStyle>
-          </attributeEditorField>
         <attributeEditorField name="equipement_mesure_id" index="41" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
@@ -8785,7 +8786,12 @@ def my_form_open(dialog, layer, feature):
             </attributeEditorField>
           </attributeEditorContainer>
         </attributeEditorContainer>
-      <attributeEditorContainer name="Mesures enregistrées (hors quantité déclarée)" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression=""><attributeEditorField name="nombre_points" index="30" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="longueur_m" index="31" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_m2" index="32" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_ha" index="33" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie" index="34" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie_postgis" index="35" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="36" showLabel="1" horizontalStretch="0" verticalStretch="0"/></attributeEditorContainer></attributeEditorForm>
+      <attributeEditorContainer name="Mesures enregistrées (hors quantité déclarée)" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression=""><attributeEditorField name="nombre_points" index="30" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="longueur_m" index="31" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_m2" index="32" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_ha" index="33" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie" index="34" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie_postgis" index="35" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="36" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="capture_le" index="42" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
+              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
+            </labelStyle>
+          </attributeEditorField>
+        </attributeEditorContainer></attributeEditorForm>
       <editable>
         <field name="ah_ouvrage_id" editable="1"/>
         <field name="ah_stockage_id" editable="1"/>
@@ -10035,10 +10041,16 @@ def my_form_open(dialog, layer, feature):
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi"/><Option type="bool" name="AllowNULL" value="true"/><Option type="bool" name="ReadOnly" value="true"/></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
+          <editWidget type="DateTime">
             <config>
               <Option type="Map">
-                <Option name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerId" value="ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerName" value="Ouvrages particuliers (catalogue)" type="QString"/><Option name="ReferencedLayerProviderKey" value="spatialite" type="QString"/><Option name="ReferencedLayerDataSource" value="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ouvrages_particuliers&quot;" type="QString"/><Option name="AllowAddFeatures" value="false" type="bool"/><Option name="ReadOnly" value="true" type="bool"/></Option>
+                <Option name="allow_null" value="true" type="bool"/>
+                <Option name="calendar_popup" value="true" type="bool"/>
+                <Option name="display_format" value="dd/MM/yyyy HH:mm:ss" type="QString"/>
+                <Option name="field_format" value="yyyy-MM-dd" type="QString"/>
+                <Option name="field_format_overwrite" value="false" type="bool"/>
+                <Option name="field_iso_format" value="true" type="bool"/>
+              </Option>
             </config>
           </editWidget>
         </field>
@@ -10083,7 +10095,7 @@ def my_form_open(dialog, layer, feature):
         <alias name="AH ouvrage" index="3" field="ah_ouvrage_id"/>
         <alias name="Site terrestre" index="4" field="site_terrestre_id"/>
         <alias name="Ouvrages particuliers" index="39" field="ouvrage_particulier_id"/>
-      <alias name="Capture le" index="42" field="capture_le"/>
+      <alias name="Date de capture de l’emprise" index="42" field="capture_le"/>
       <alias name="Equipement mesure id" index="41" field="equipement_mesure_id"/>
       <alias name="Ouvrage hydraulique id" index="40" field="ouvrage_hydraulique_id"/>
       <alias name="Structure id" index="38" field="structure_id"/>
@@ -10288,11 +10300,6 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
             </labelStyle>
           </attributeEditorField>
-        <attributeEditorField name="capture_le" index="42" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
-            </labelStyle>
-          </attributeEditorField>
         <attributeEditorField name="equipement_mesure_id" index="41" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
@@ -10454,7 +10461,12 @@ def my_form_open(dialog, layer, feature):
             </attributeEditorField>
           </attributeEditorContainer>
         </attributeEditorContainer>
-      <attributeEditorContainer name="Mesures enregistrées (hors quantité déclarée)" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression=""><attributeEditorField name="nombre_points" index="30" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="longueur_m" index="31" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_m2" index="32" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_ha" index="33" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie" index="34" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie_postgis" index="35" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="36" showLabel="1" horizontalStretch="0" verticalStretch="0"/></attributeEditorContainer></attributeEditorForm>
+      <attributeEditorContainer name="Mesures enregistrées (hors quantité déclarée)" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression=""><attributeEditorField name="nombre_points" index="30" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="longueur_m" index="31" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_m2" index="32" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_ha" index="33" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie" index="34" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie_postgis" index="35" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="36" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="capture_le" index="42" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
+              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
+            </labelStyle>
+          </attributeEditorField>
+        </attributeEditorContainer></attributeEditorForm>
       <editable>
         <field name="ah_ouvrage_id" editable="1"/>
         <field name="ah_stockage_id" editable="1"/>
@@ -11856,10 +11868,16 @@ def my_form_open(dialog, layer, feature):
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi"/><Option type="bool" name="AllowNULL" value="true"/><Option type="bool" name="ReadOnly" value="true"/></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
+          <editWidget type="DateTime">
             <config>
               <Option type="Map">
-                <Option name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerId" value="ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerName" value="Ouvrages particuliers (catalogue)" type="QString"/><Option name="ReferencedLayerProviderKey" value="spatialite" type="QString"/><Option name="ReferencedLayerDataSource" value="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ouvrages_particuliers&quot;" type="QString"/><Option name="AllowAddFeatures" value="false" type="bool"/><Option name="ReadOnly" value="true" type="bool"/></Option>
+                <Option name="allow_null" value="true" type="bool"/>
+                <Option name="calendar_popup" value="true" type="bool"/>
+                <Option name="display_format" value="dd/MM/yyyy HH:mm:ss" type="QString"/>
+                <Option name="field_format" value="yyyy-MM-dd" type="QString"/>
+                <Option name="field_format_overwrite" value="false" type="bool"/>
+                <Option name="field_iso_format" value="true" type="bool"/>
+              </Option>
             </config>
           </editWidget>
         </field>
@@ -11904,7 +11922,7 @@ def my_form_open(dialog, layer, feature):
         <alias name="AH ouvrage" index="3" field="ah_ouvrage_id"/>
         <alias name="Site terrestre" index="4" field="site_terrestre_id"/>
         <alias name="Ouvrages particuliers" index="39" field="ouvrage_particulier_id"/>
-      <alias name="Capture le" index="42" field="capture_le"/>
+      <alias name="Date de capture de l’emprise" index="42" field="capture_le"/>
       <alias name="Equipement mesure id" index="41" field="equipement_mesure_id"/>
       <alias name="Ouvrage hydraulique id" index="40" field="ouvrage_hydraulique_id"/>
       <alias name="Structure id" index="38" field="structure_id"/>
@@ -12139,11 +12157,6 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
             </labelStyle>
           </attributeEditorField>
-        <attributeEditorField name="capture_le" index="42" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
-            </labelStyle>
-          </attributeEditorField>
         <attributeEditorField name="equipement_mesure_id" index="41" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
@@ -12305,7 +12318,12 @@ def my_form_open(dialog, layer, feature):
             </attributeEditorField>
           </attributeEditorContainer>
         </attributeEditorContainer>
-      <attributeEditorContainer name="Mesures enregistrées (hors quantité déclarée)" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression=""><attributeEditorField name="nombre_points" index="30" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="longueur_m" index="31" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_m2" index="32" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_ha" index="33" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie" index="34" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie_postgis" index="35" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="36" showLabel="1" horizontalStretch="0" verticalStretch="0"/></attributeEditorContainer></attributeEditorForm>
+      <attributeEditorContainer name="Mesures enregistrées (hors quantité déclarée)" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression=""><attributeEditorField name="nombre_points" index="30" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="longueur_m" index="31" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_m2" index="32" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="surface_ha" index="33" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie" index="34" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="type_geometrie_postgis" index="35" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="36" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="capture_le" index="42" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
+              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>
+            </labelStyle>
+          </attributeEditorField>
+        </attributeEditorContainer></attributeEditorForm>
       <editable>
         <field name="ah_ouvrage_id" editable="1"/>
         <field name="ah_stockage_id" editable="1"/>
@@ -12948,10 +12966,16 @@ def my_form_open(dialog, layer, feature):
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi"/><Option type="bool" name="AllowNULL" value="true"/><Option type="bool" name="ReadOnly" value="true"/></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
+          <editWidget type="DateTime">
             <config>
               <Option type="Map">
-                <Option name="Relation" value="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerId" value="ouvrages_particuliers_catalogue_gemapi" type="QString"/><Option name="ReferencedLayerName" value="Ouvrages particuliers (catalogue)" type="QString"/><Option name="ReferencedLayerProviderKey" value="spatialite" type="QString"/><Option name="ReferencedLayerDataSource" value="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ouvrages_particuliers&quot;" type="QString"/><Option name="AllowAddFeatures" value="false" type="bool"/><Option name="ReadOnly" value="true" type="bool"/></Option>
+                <Option name="allow_null" value="true" type="bool"/>
+                <Option name="calendar_popup" value="true" type="bool"/>
+                <Option name="display_format" value="dd/MM/yyyy HH:mm:ss" type="QString"/>
+                <Option name="field_format" value="yyyy-MM-dd" type="QString"/>
+                <Option name="field_format_overwrite" value="false" type="bool"/>
+                <Option name="field_iso_format" value="true" type="bool"/>
+              </Option>
             </config>
           </editWidget>
         </field>
@@ -13005,7 +13029,7 @@ def my_form_open(dialog, layer, feature):
         <alias name="AH ouvrage" index="31" field="ah_ouvrage_id"/>
         <alias name="Site terrestre" index="32" field="site_terrestre_id"/>
         <alias name="Ouvrages particuliers" index="35" field="ouvrage_particulier_id"/>
-      <alias name="Capture le" index="38" field="capture_le"/>
+      <alias name="Date de capture de l’emprise" index="38" field="capture_le"/>
       <alias name="Equipement mesure id" index="37" field="equipement_mesure_id"/>
       <alias name="Ouvrage hydraulique id" index="36" field="ouvrage_hydraulique_id"/>
       <alias name="Structure id" index="34" field="structure_id"/>
@@ -13306,11 +13330,6 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0"/>
             </labelStyle>
           </attributeEditorField>
-        <attributeEditorField name="capture_le" index="38" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0"/>
-            </labelStyle>
-          </attributeEditorField>
         <attributeEditorField name="equipement_mesure_id" index="37" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0"/>
@@ -13455,7 +13474,12 @@ def my_form_open(dialog, layer, feature):
                 <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0"/>
               </labelStyle>
             </attributeEditorField>
-          <attributeEditorField name="nombre_points" index="41" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="42" showLabel="1" horizontalStretch="0" verticalStretch="0"/></attributeEditorContainer>
+          <attributeEditorField name="nombre_points" index="41" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="origine_mesures" index="42" showLabel="1" horizontalStretch="0" verticalStretch="0"/><attributeEditorField name="capture_le" index="38" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
+              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0"/>
+            </labelStyle>
+          </attributeEditorField>
+        </attributeEditorContainer>
           <attributeEditorContainer name="Quantification" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0"/>

@@ -1,10 +1,27 @@
-# Dictionnaire SpatiaLite GEMAPI v0.8.0
+# Dictionnaire SpatiaLite GEMAPI · modèle 900
 
-Catalogue des 48 tables installées. L’identifiant d’application vaut 1195724097 et la version physique 800. Les 445 champs métier sont complétés par la clé technique virtuelle de validation différée des prestations. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
+Catalogue des 49 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
 Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). Les deux champs numériques à précision décimale sont conservés sous forme de texte décimal pour éviter un arrondi binaire.
 
 ## Tables et champs
+
+### `_ecriture`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `id` | INTEGER | oui | — | Clé primaire, INTEGER |
+| `auteur` | TEXT | oui | — | TEXT |
+| `instant` | TEXT | oui | — | TEXT |
+| `fermeture` | INTEGER | non | — | Colonne calculée par la base → _ecriture.id (NO ACTION) |
+
+### `_qgis_types`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
 
 ### `ah`
 
@@ -63,8 +80,6 @@ Unicité supplémentaire sur (`ah_id, cours_eau_id, debut_fraction, fin_fraction
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
-Unicité supplémentaire sur (`ah_id`).
-
 ### `bassin_hydrographique`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
@@ -102,7 +117,6 @@ Valeurs distribuées
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geometry` | BLOB | oui | — | Geometry XY, EPSG:2154 |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -112,6 +126,7 @@ Valeurs distribuées
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 
 ### `communes`
 
@@ -178,7 +193,7 @@ Valeurs distribuées
 | `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
 | `ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
 | `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
+| `partie_physique_id` | TEXT | non | — | TEXT → parties_physiques.id (RESTRICT) |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
@@ -199,17 +214,17 @@ Valeurs distribuées
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `mobilier_id` | TEXT | non | — | TEXT → mobilier.id (RESTRICT) |
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 
 ### `digues`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT → digues_reperes.digue_id (NO ACTION) |
+| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `systeme_endiguement_id` | TEXT | oui | — | TEXT → systemes.id (RESTRICT) |
 | `nom` | TEXT | oui | — | TEXT |
 | `identifiant_externe` | TEXT | non | — | TEXT |
@@ -217,6 +232,8 @@ Valeurs distribuées
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `geom` | BLOB | non | — | LineString XY, EPSG:2154 |
+| `source_trace` | TEXT | non | — | TEXT |
 
 ### `digues_reperes`
 
@@ -253,12 +270,15 @@ Unicité supplémentaire sur (`digue_id`).
 | `dimension_horizontale` | REAL | non | — | REAL |
 | `dimension_verticale` | REAL | non | — | REAL |
 | `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
+| `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
+| `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
+| `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 
 ### `familles_vegetation`
 
@@ -316,104 +336,31 @@ Unicité supplémentaire sur (`code`).
 
 Valeurs distribuées
 
+- `ROC` — Roche
 - `RefMateriau:1` — Terre végétale
-- `RefMateriau:10` — Remblais
-- `RefMateriau:11` — Roche déversée
-- `RefMateriau:12` — Roche appareillée
+- `RefMateriau:10` — Remblai
 - `RefMateriau:13` — Roche bétonnée
-- `RefMateriau:14` — Lit naturel du fossé
-- `RefMateriau:15` — Tout Venant Brut
-- `RefMateriau:16` — Concassé 0.80 mm
-- `RefMateriau:17` — Déchets de carrière en 0/400mm
-- `RefMateriau:18` — Moellons
-- `RefMateriau:19` — Plaques de béton jointives
-- `RefMateriau:2` — Graviers (concassé 0.33 mm)
+- `RefMateriau:15` — Tout-venant
+- `RefMateriau:16` — Concassé
+- `RefMateriau:17` — Déchets de carrière
 - `RefMateriau:21` — Pavés
-- `RefMateriau:22` — Sables
-- `RefMateriau:23` — Limons
-- `RefMateriau:24` — Limons et sables
-- `RefMateriau:25` — Silts
+- `RefMateriau:22` — Sable
+- `RefMateriau:23` — Limon
 - `RefMateriau:26` — Géomembrane
 - `RefMateriau:27` — Géotextile
-- `RefMateriau:28` — Dé bétonné
-- `RefMateriau:29` — Galets 0/100 mm
-- `RefMateriau:3` — Pierres Maçonnées
-- `RefMateriau:30` — Panneaux JK
+- `RefMateriau:29` — Galets
+- `RefMateriau:3` — Pierres maçonnées
 - `RefMateriau:31` — Fraisat recyclé
-- `RefMateriau:32` — Grillage
-- `RefMateriau:33` — Tuyau drain
-- `RefMateriau:34` — Schiste 0/100 mm
+- `RefMateriau:34` — Schiste
 - `RefMateriau:35` — Bentonite-ciment
-- `RefMateriau:36` — Végétalisé, enherbé
-- `RefMateriau:37` — Végétalisé, arbustif
-- `RefMateriau:38` — Végétalisé, boisé
 - `RefMateriau:39` — Argile
-- `RefMateriau:4` — Pierres Sèches
-- `RefMateriau:40` — Matériau drainant
+- `RefMateriau:4` — Pierres sèches
 - `RefMateriau:5` — Béton
 - `RefMateriau:6` — Bois
-- `RefMateriau:7` — Revêtement végétalisé
+- `RefMateriau:7` — Végétalisé
 - `RefMateriau:8` — Acier
 - `RefMateriau:9` — Enrobé
 - `RefMateriau:99` — Indéfini
-
-### `mobilier`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `designation` | TEXT | oui | — | TEXT |
-| `type_id` | TEXT | oui | — | TEXT → types_mobilier.id (RESTRICT) |
-| `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | Geometry XY, EPSG:2154 |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
-| `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
-| `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
-| `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
-| `valid` | INTEGER | oui | false | INTEGER |
-| `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
-| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
-| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-
-### `natures_structure`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | — | Clé primaire, TEXT |
-| `code` | TEXT | non | — | TEXT |
-| `libelle` | TEXT | oui | — | TEXT |
-| `designation` | TEXT | non | — | TEXT |
-
-Unicité supplémentaire sur (`code`).
-
-Valeurs distribuées
-
-- `RefNature:1` — Absence de revêtement
-- `RefNature:10` — Ouvrage parafouille
-- `RefNature:11` — Fossé (ou contre-fossé) côté terre en pied de digue
-- `RefNature:12` — Fondation meuble
-- `RefNature:13` — Fondation rocheuse
-- `RefNature:14` — Zone urbanisée
-- `RefNature:15` — Corps de digue
-- `RefNature:16` — Perré
-- `RefNature:17` — Remblai
-- `RefNature:18` — Paroi étanche
-- `RefNature:19` — Zone de dissipation (déversoir)
-- `RefNature:2` — Revêtement
-- `RefNature:20` — Seuil (déversoir)
-- `RefNature:21` — Dispositif fusible (déversoir)
-- `RefNature:3` — Palplanche
-- `RefNature:4` — Pieux
-- `RefNature:5` — Ouvrage de revanche
-- `RefNature:6` — Mur de soutènement
-- `RefNature:7` — Déversoir
-- `RefNature:8` — Gabion
-- `RefNature:9` — Enrochement
-- `RefNature:99` — Indéfini
 
 ### `observations`
 
@@ -421,11 +368,10 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `desordre_id` | TEXT | non | — | TEXT → desordres.id (RESTRICT) |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
+| `partie_physique_id` | TEXT | non | — | TEXT → parties_physiques.id (RESTRICT) |
 | `ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
 | `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
-| `mobilier_id` | TEXT | non | — | TEXT → mobilier.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
 | `urgence_id` | TEXT | non | — | TEXT → urgences.id (RESTRICT) |
@@ -445,6 +391,8 @@ Valeurs distribuées
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `observateur` | TEXT | non | — | TEXT |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
+| `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 
 ### `ouvrages_hydrauliques`
 
@@ -457,7 +405,6 @@ Valeurs distribuées
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `valid` | INTEGER | non | — | INTEGER |
@@ -468,20 +415,8 @@ Valeurs distribuées
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-
-### `ouvrages_hydrauliques__objets_lies`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `ouvrage_hydraulique_id` | TEXT | oui | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
-| `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
-| `autre_ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
-| `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
-| `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
-| `berge_id` | TEXT | non | — | TEXT → troncons.id (NO ACTION) |
-| `berge_id_type` | TEXT | non | — | Colonne calculée par la base → troncons.type_troncon_id (NO ACTION) |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
+| `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 
 ### `ouvrages_particuliers`
 
@@ -493,13 +428,43 @@ Valeurs distribuées
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_particulier.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
+| `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
+| `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
+| `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
+| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+
+### `parties_physiques`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
+| `type_partie_id` | TEXT | oui | — | TEXT → types_partie_physique.id (RESTRICT) |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
+| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `commentaire` | TEXT | non | — | TEXT |
+| `designation` | TEXT | non | — | TEXT |
+| `type_rive_id` | TEXT | non | — | TEXT → rives.id (RESTRICT) |
+| `typologie_troncon_id` | TEXT | non | — | TEXT → typologies_troncon.id (RESTRICT) |
+| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geometry_reperage` | BLOB | non | — | LineString XY, EPSG:2154 |
+| `valid` | INTEGER | oui | false | INTEGER |
+| `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
+| `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
+| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
+| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
+| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
+| `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 
 ### `photos`
 
@@ -566,8 +531,7 @@ Valeurs distribuées
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
-| `mobilier_id` | TEXT | non | — | TEXT → mobilier.id (RESTRICT) |
+| `partie_physique_id` | TEXT | non | — | TEXT → parties_physiques.id (RESTRICT) |
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
@@ -586,7 +550,7 @@ Valeurs distribuées
 | `photo_1_commentaire` | TEXT | non | — | TEXT |
 | `photo_2` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
 | `photo_2_commentaire` | TEXT | non | — | TEXT |
-| `geom` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | Geometry XY, EPSG:2154 |
 | `technicien_id` | TEXT | oui | — | TEXT → techniciens.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -598,9 +562,13 @@ Valeurs distribuées
 | `surface_ha` | REAL | non | — | Colonne calculée par la base |
 | `type_geometrie` | TEXT | non | — | TEXT |
 | `type_geometrie_postgis` | TEXT | non | — | TEXT |
-| `possede_geometrie` | INTEGER | oui | false | INTEGER |
-| `origine_mesures` | TEXT | oui | 'Aucune géométrie' | TEXT |
+| `origine_mesures` | TEXT | oui | — | TEXT |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
+| `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
+| `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
+| `ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
+| `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
+| `capture_le` | TEXT | oui | — | TEXT |
 
 ### `prestations_categorie`
 
@@ -683,6 +651,32 @@ Valeurs distribuées
 - `9ee713ca-13a1-4358-b5d8-fa79627fc256` — En cours
 - `fdd48590-aace-4693-946e-80c1f4d8693f` — Annulé
 
+### `structures_constitutives`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
+| `designation` | TEXT | non | — | TEXT |
+| `commentaire` | TEXT | non | — | TEXT |
+| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `fonction_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
+| `materiau_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
+| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
+| `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
+| `valid` | INTEGER | oui | false | INTEGER |
+| `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
+| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `type_structure_id` | TEXT | oui | — | TEXT → types_structure.id (RESTRICT) |
+| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
+| `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
+| `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
+| `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
+
 ### `suites_apporter`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
@@ -735,41 +729,16 @@ Valeurs distribuées
 
 Unicité supplémentaire sur (`login`).
 
-### `troncons`
+### `troncons_virtuels`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `type_troncon_id` | TEXT | oui | — | TEXT → types_troncon.id (RESTRICT) |
 | `digue_id` | TEXT | oui | — | TEXT → digues.id (RESTRICT) |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `commentaire` | TEXT | non | — | TEXT |
-| `designation` | TEXT | non | — | TEXT |
-| `type_rive_id` | TEXT | non | — | TEXT → rives.id (RESTRICT) |
-| `typologie_troncon_id` | TEXT | non | — | TEXT → typologies_troncon.id (RESTRICT) |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
-| `geometry_reperage` | BLOB | non | — | LineString XY, EPSG:2154 |
-| `valid` | INTEGER | oui | false | INTEGER |
-| `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
-| `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
-| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
-| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
-| `fonction_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
-| `fonction_haut_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
-| `fonction_bas_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
-| `nature_id` | TEXT | non | — | TEXT → natures_structure.id (RESTRICT) |
-| `nature_haut_id` | TEXT | non | — | TEXT → natures_structure.id (RESTRICT) |
-| `nature_bas_id` | TEXT | non | — | TEXT → natures_structure.id (RESTRICT) |
-| `materiau_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
-| `materiau_haut_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
-| `materiau_bas_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
-| `num_couche` | INTEGER | non | — | INTEGER |
-| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
-| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `debut_m` | REAL | oui | — | REAL |
+| `fin_m` | REAL | oui | — | REAL |
 
-Unicité supplémentaire sur (`id, type_troncon_id`).
+Unicité supplémentaire sur (`digue_id, debut_m`).
 
 ### `types_cheminement`
 
@@ -784,14 +753,13 @@ Unicité supplémentaire sur (`abrege`) et (`code`).
 
 Valeurs distribuées
 
-- `AUT` — Autre cheminement
 - `CAC` — Chemin d'accès technique
 - `CAL` — Cale
 - `CHE` — Voie sur digue
-- `ESC` — Escalier d'accès
-- `IND` — Cheminement indéfini
+- `ESC` — Escaliers
+- `IND` — Indéfini
 - `PAS` — Passage à gué
-- `PNT` — Pont
+- `PNT` — Pont / passerelle
 - `RAM` — Rampe
 - `TUN` — Tunnel
 - `VAC` — Voie d'accès
@@ -903,32 +871,6 @@ Valeurs distribuées
 - `RDN` — Repère de nivellement
 - `STA` — Station de mesure
 
-### `types_mobilier`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | — | Clé primaire, TEXT |
-| `code` | TEXT | oui | — | TEXT |
-| `abrege` | TEXT | oui | — | TEXT |
-| `libelle` | TEXT | oui | — | TEXT |
-
-Unicité supplémentaire sur (`abrege`) et (`code`).
-
-Valeurs distribuées
-
-- `AUT` — Autre mobilier
-- `BAR` — Barrière / chaîne
-- `BOR` — Borne de voirie
-- `CLO` — Clôture
-- `IND` — Mobilier indéfini
-- `MOU` — Monument
-- `MRE` — Mobilier récréatif
-- `OBS` — Ouvrage d’obstruction du passage
-- `PAN` — Panneau
-- `PON` — Ponton
-- `POR` — Portail
-- `SOB` — Socle
-
 ### `types_ouvrage_hydraulique`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
@@ -942,20 +884,21 @@ Unicité supplémentaire sur (`abrege`) et (`code`).
 
 Valeurs distribuées
 
-- `AUT` — Autre ouvrage hydraulique
 - `BBN` — Barbacane
 - `CLA` — Clapet
 - `DEV` — Déversoir
-- `DVS` — Déversoir de sécurité
+- `DIF` — Dispositif fusible
 - `EXR` — Exutoire
 - `FOD` — Fosse de décantation
-- `IND` — Ouvrage hydraulique indéfini
-- `OUVRAGE_HYDRAULIQUE` — Ouvrage hydraulique
+- `FOS` — Fossé ou contre-fossé
+- `IND` — Indéfini
 - `PAF` — Porte à flot
 - `PAS` — Passe à poissons
 - `PDL` — Plage de dépôt
 - `POS` — Poste de refoulement
 - `PRISE_D_EAU` — Prise d'eau
+- `RVH` — Ouvrage de revanche
+- `SEU` — Seuil de déversoir
 - `SIH` — Siphon
 - `SLT` — Seuil de lit
 - `STP` — Station de pompage
@@ -963,6 +906,7 @@ Valeurs distribuées
 - `TVI` — Tour de vidange
 - `VAN` — Vanne
 - `VBT` — Ouverture batardable
+- `ZDP` — Zone de dissipation
 
 ### `types_ouvrage_particulier`
 
@@ -977,22 +921,40 @@ Unicité supplémentaire sur (`code`).
 
 Valeurs distribuées
 
-- `RefOuvrageParticulier:10` — Ouvrage indéfini
-- `RefOuvrageParticulier:11` — Monument (calvaire, monument aux morts, statue, ...)
+- `BAR` — Barrière / chaîne
+- `BOR` — Borne de voirie
+- `OBS` — Ouvrage d'obstruction du passage
+- `POR` — Portail
 - `RefOuvrageParticulier:12` — Borne PK
 - `RefOuvrageParticulier:14` — Socle en béton
 - `RefOuvrageParticulier:15` — Borne réseau d'eau
-- `RefOuvrageParticulier:17` — Passe à poissons
-- `RefOuvrageParticulier:19` — Ouvrage d'alimentation de CIC
-- `RefOuvrageParticulier:2` — Bâtiment encastré ou très proche de la digue
-- `RefOuvrageParticulier:20` — Mobilier à usage récréatif
-- `RefOuvrageParticulier:21` — Panneau d'alerte
-- `RefOuvrageParticulier:3` — Escalier
-- `RefOuvrageParticulier:4` — Cave encastrée dans la digue
-- `RefOuvrageParticulier:6` — Clôture privée (mur barbelé, grillage) encastrée dans la digue
-- `RefOuvrageParticulier:7` — Ponton pour embarcation
-- `RefOuvrageParticulier:8` — Panneau d'information divers (EDF...)
+- `RefOuvrageParticulier:2` — Bâtiment ou construction
+- `RefOuvrageParticulier:20` — Mobilier récréatif
+- `RefOuvrageParticulier:6` — Clôture
+- `RefOuvrageParticulier:7` — Ponton
+- `RefOuvrageParticulier:8` — Panneau
 - `RefOuvrageParticulier:99` — Indéfini
+
+### `types_partie_physique`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `id` | TEXT | oui | — | Clé primaire, TEXT |
+| `code` | TEXT | non | — | TEXT |
+| `libelle` | TEXT | oui | — | TEXT |
+| `designation` | TEXT | non | — | TEXT |
+
+Unicité supplémentaire sur (`code`).
+
+Valeurs distribuées
+
+- `BERGE` — Berge
+- `CRETE` — Crête
+- `FRANC_BORD` — Franc-bord
+- `INDETERMINE` — Indéterminé
+- `LIT` — Lit
+- `RISBERME` — Risberme
+- `TALUS` — Talus
 
 ### `types_prestations`
 
@@ -1020,7 +982,7 @@ Valeurs distribuées
 - `da65d85b-ecf1-5481-bd2a-a47cf9b14544` — Restauration écologique
 - `e2659d31-52c3-5f87-884e-56eedd7e1ee9` — Plantation
 
-### `types_troncon`
+### `types_structure`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
@@ -1033,13 +995,18 @@ Unicité supplémentaire sur (`code`).
 
 Valeurs distribuées
 
-- `BERGE` — Berge
-- `CRETE` — Crête
-- `FRANC_BORD` — Franc-bord
-- `INDETERMINE` — Indéterminé
-- `RISBERME` — Risberme
-- `TALUS` — Talus
-- `TALUS_RISBERME` — Talus de risberme
+- `RefNature:10` — Ouvrage parafouille
+- `RefNature:12` — Fondation meuble
+- `RefNature:13` — Fondation rocheuse
+- `RefNature:16` — Perré
+- `RefNature:18` — Paroi étanche
+- `RefNature:2` — Revêtement
+- `RefNature:3` — Palplanches
+- `RefNature:4` — Pieux
+- `RefNature:6` — Mur de soutènement
+- `RefNature:8` — Gabions
+- `RefNature:9` — Enrochement
+- `RefNature:99` — Indéfini
 
 ### `typologies_troncon`
 
@@ -1085,7 +1052,6 @@ Valeurs distribuées
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geometry` | BLOB | oui | — | Geometry XY, EPSG:2154 |
-| `troncon_id` | TEXT | non | — | TEXT → troncons.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -1095,16 +1061,17 @@ Valeurs distribuées
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 
-## Six vues métier
+## Vues métier
 
 ### `prestations_carte`
 
-`id`, `intitule`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `geom`, `date_modification`, `modifie_par`, `technicien_id`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `troncon_id`, `mobilier_id`, `cheminement_id`, `vegetation_id`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `possede_geometrie`, `origine_mesures`, `ah_section_id`.
+`cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `intitule`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `position`, `rive`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `geom`, `technicien_id`, `cree_le`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
 
 ### `prestations_fiches`
 
-`id`, `intitule`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `possede_geometrie`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `troncon_id`, `mobilier_id`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+`id`, `intitule`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
 
 ### `digues_carte`
 
@@ -1124,62 +1091,83 @@ Valeurs distribuées
 
 ## Projections QGIS
 
-Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La table vide `_qgis_types` fournit les types géométriques aux vues par dimension. Les UUID restent les clés métier et les champs des relations.
+Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La table vide `_qgis_types` fournit les types géométriques aux vues par dimension. Les UUID restent les clés métier et les champs des relations.
 
 ## Objets techniques et règles installées
 
 | Objet | Nature | Table ou vue |
 | --- | --- | --- |
 | `ah_sections_cours_eau_idx` | index | `ah_sections` |
+| `ah_stockage_ah_id_idx` | index | `ah_stockage` |
 | `cheminements_ah_ouvrage_id_idx` | index | `cheminements` |
 | `cheminements_ah_section_id_idx` | index | `cheminements` |
 | `cheminements_ah_stockage_id_idx` | index | `cheminements` |
+| `cheminements_digue_id_idx` | index | `cheminements` |
 | `cheminements_site_terrestre_id_idx` | index | `cheminements` |
-| `cheminements_troncon_id_idx` | index | `cheminements` |
+| `cheminements_type_cheminement_id_idx` | index | `cheminements` |
 | `desordres_ah_ouvrage_id_idx` | index | `desordres` |
 | `desordres_ah_section_id_idx` | index | `desordres` |
 | `desordres_ah_stockage_id_idx` | index | `desordres` |
+| `desordres_categorie_desordre_id_idx` | index | `desordres` |
 | `desordres_cheminement_id_idx` | index | `desordres` |
+| `desordres_cote_id_idx` | index | `desordres` |
 | `desordres_digue_id_idx` | index | `desordres` |
 | `desordres_equipement_mesure_id_idx` | index | `desordres` |
-| `desordres_mobilier_id_idx` | index | `desordres` |
 | `desordres_ouvrage_hydraulique_id_idx` | index | `desordres` |
 | `desordres_ouvrage_particulier_id_idx` | index | `desordres` |
+| `desordres_partie_physique_id_idx` | index | `desordres` |
+| `desordres_position_id_idx` | index | `desordres` |
 | `desordres_site_terrestre_id_idx` | index | `desordres` |
-| `desordres_troncon_id_idx` | index | `desordres` |
+| `desordres_source_id_idx` | index | `desordres` |
+| `desordres_structure_id_idx` | index | `desordres` |
+| `desordres_type_desordre_id_idx` | index | `desordres` |
 | `desordres_vegetation_id_idx` | index | `desordres` |
 | `digues_reperes_digue_idx` | index | `digues_reperes` |
 | `digues_reperes_riviere_rive_idx` | index | `digues_reperes` |
 | `digues_systeme_endiguement_idx` | index | `digues` |
-| `equipements_mesure_troncon_id_idx` | index | `equipements_mesure` |
-| `mobilier_ah_ouvrage_id_idx` | index | `mobilier` |
-| `mobilier_ah_section_id_idx` | index | `mobilier` |
-| `mobilier_ah_stockage_id_idx` | index | `mobilier` |
-| `mobilier_site_terrestre_id_idx` | index | `mobilier` |
-| `mobilier_troncon_id_idx` | index | `mobilier` |
+| `equipements_mesure_ah_ouvrage_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_ah_section_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_ah_stockage_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_cote_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_digue_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_position_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_source_id_idx` | index | `equipements_mesure` |
+| `equipements_mesure_type_id_idx` | index | `equipements_mesure` |
 | `observations_ah_ouvrage_id_idx` | index | `observations` |
 | `observations_ah_section_id_idx` | index | `observations` |
 | `observations_ah_stockage_id_idx` | index | `observations` |
 | `observations_cheminement_id_idx` | index | `observations` |
 | `observations_desordre_id_idx` | index | `observations` |
+| `observations_digue_id_idx` | index | `observations` |
 | `observations_equipement_mesure_id_idx` | index | `observations` |
-| `observations_mobilier_id_idx` | index | `observations` |
 | `observations_ouvrage_hydraulique_id_idx` | index | `observations` |
 | `observations_ouvrage_particulier_id_idx` | index | `observations` |
+| `observations_partie_physique_id_idx` | index | `observations` |
 | `observations_site_terrestre_id_idx` | index | `observations` |
-| `observations_troncon_id_idx` | index | `observations` |
+| `observations_structure_id_idx` | index | `observations` |
+| `observations_suite_apporter_id_idx` | index | `observations` |
+| `observations_urgence_id_idx` | index | `observations` |
 | `observations_vegetation_id_idx` | index | `observations` |
-| `ouvrages_hydrauliques__objets__autre_ouvrage_hydraulique_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
-| `ouvrages_hydrauliques__objets_lies_berge_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
-| `ouvrages_hydrauliques__objets_lies_cheminement_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
-| `ouvrages_hydrauliques__objets_lies_digue_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
-| `ouvrages_hydrauliques__objets_lies_equipement_mesure_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
-| `ouvrages_hydrauliques__objets_lies_ouvrage_hydraulique_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
-| `ouvrages_hydrauliques__objets_lies_ouvrage_particulier_id_idx` | index | `ouvrages_hydrauliques__objets_lies` |
 | `ouvrages_hydrauliques_ah_ouvrage_id_idx` | index | `ouvrages_hydrauliques` |
+| `ouvrages_hydrauliques_ah_section_id_idx` | index | `ouvrages_hydrauliques` |
 | `ouvrages_hydrauliques_ah_stockage_id_idx` | index | `ouvrages_hydrauliques` |
-| `ouvrages_hydrauliques_troncon_id_idx` | index | `ouvrages_hydrauliques` |
-| `ouvrages_particuliers_troncon_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_hydrauliques_digue_id_idx` | index | `ouvrages_hydrauliques` |
+| `ouvrages_hydrauliques_type_id_idx` | index | `ouvrages_hydrauliques` |
+| `ouvrages_particuliers_ah_ouvrage_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_particuliers_ah_section_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_particuliers_ah_stockage_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_particuliers_digue_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_particuliers_site_terrestre_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_particuliers_type_id_idx` | index | `ouvrages_particuliers` |
+| `parties_physiques_ah_ouvrage_id_idx` | index | `parties_physiques` |
+| `parties_physiques_ah_section_id_idx` | index | `parties_physiques` |
+| `parties_physiques_cote_id_idx` | index | `parties_physiques` |
+| `parties_physiques_digue_id_idx` | index | `parties_physiques` |
+| `parties_physiques_position_id_idx` | index | `parties_physiques` |
+| `parties_physiques_source_id_idx` | index | `parties_physiques` |
+| `parties_physiques_type_partie_id_idx` | index | `parties_physiques` |
+| `parties_physiques_type_rive_id_idx` | index | `parties_physiques` |
+| `parties_physiques_typologie_troncon_id_idx` | index | `parties_physiques` |
 | `photos_observation_id_idx` | index | `photos` |
 | `prestations_ah_ouvrage_id_idx` | index | `prestations` |
 | `prestations_ah_section_id_idx` | index | `prestations` |
@@ -1187,20 +1175,33 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `prestations_cheminement_id_idx` | index | `prestations` |
 | `prestations_cours_eau_id_idx` | index | `prestations` |
 | `prestations_digue_id_idx` | index | `prestations` |
-| `prestations_mobilier_id_idx` | index | `prestations` |
+| `prestations_equipement_mesure_id_idx` | index | `prestations` |
+| `prestations_ouvrage_hydraulique_id_idx` | index | `prestations` |
+| `prestations_ouvrage_particulier_id_idx` | index | `prestations` |
+| `prestations_partie_physique_id_idx` | index | `prestations` |
 | `prestations_prestataire_idx` | index | `prestations` |
 | `prestations_site_terrestre_id_idx` | index | `prestations` |
 | `prestations_statut_idx` | index | `prestations` |
+| `prestations_structure_id_idx` | index | `prestations` |
 | `prestations_technicien_idx` | index | `prestations` |
-| `prestations_troncon_id_idx` | index | `prestations` |
 | `prestations_type_idx` | index | `prestations` |
 | `prestations_vegetation_id_idx` | index | `prestations` |
-| `troncons_digue_id_idx` | index | `troncons` |
+| `structures_constitutives_ah_ouvrage_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_ah_section_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_ah_stockage_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_cote_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_digue_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_fonction_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_materiau_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_position_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_source_id_idx` | index | `structures_constitutives` |
+| `structures_constitutives_type_structure_id_idx` | index | `structures_constitutives` |
 | `vegetation_ah_ouvrage_id_idx` | index | `vegetation` |
 | `vegetation_ah_section_id_idx` | index | `vegetation` |
 | `vegetation_ah_stockage_id_idx` | index | `vegetation` |
+| `vegetation_digue_id_idx` | index | `vegetation` |
+| `vegetation_famille_vegetation_idx` | index | `vegetation` |
 | `vegetation_site_terrestre_id_idx` | index | `vegetation` |
-| `vegetation_troncon_id_idx` | index | `vegetation` |
 | `_ecriture` | table | `_ecriture` |
 | `_qgis_types` | table | `_qgis_types` |
 | `attribution_ah` | trigger | `ah` |
@@ -1214,18 +1215,18 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `attribution_digues` | trigger | `digues` |
 | `attribution_digues_reperes` | trigger | `digues_reperes` |
 | `attribution_equipements_mesure` | trigger | `equipements_mesure` |
-| `attribution_mobilier` | trigger | `mobilier` |
 | `attribution_observations` | trigger | `observations` |
 | `attribution_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
 | `attribution_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
+| `attribution_parties_physiques` | trigger | `parties_physiques` |
 | `attribution_photos` | trigger | `photos` |
 | `attribution_prestataires` | trigger | `prestataires` |
 | `attribution_prestations` | trigger | `prestations` |
 | `attribution_sites_terrestres` | trigger | `sites_terrestres` |
 | `attribution_statuts_prestations` | trigger | `statuts_prestations` |
+| `attribution_structures_constitutives` | trigger | `structures_constitutives` |
 | `attribution_systemes` | trigger | `systemes` |
 | `attribution_techniciens` | trigger | `techniciens` |
-| `attribution_troncons` | trigger | `troncons` |
 | `attribution_types_prestations` | trigger | `types_prestations` |
 | `attribution_vegetation` | trigger | `vegetation` |
 | `auteur_ah_INSERT` | trigger | `ah` |
@@ -1250,14 +1251,14 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `auteur_digues_reperes_UPDATE` | trigger | `digues_reperes` |
 | `auteur_equipements_mesure_INSERT` | trigger | `equipements_mesure` |
 | `auteur_equipements_mesure_UPDATE` | trigger | `equipements_mesure` |
-| `auteur_mobilier_INSERT` | trigger | `mobilier` |
-| `auteur_mobilier_UPDATE` | trigger | `mobilier` |
 | `auteur_observations_INSERT` | trigger | `observations` |
 | `auteur_observations_UPDATE` | trigger | `observations` |
 | `auteur_ouvrages_hydrauliques_INSERT` | trigger | `ouvrages_hydrauliques` |
 | `auteur_ouvrages_hydrauliques_UPDATE` | trigger | `ouvrages_hydrauliques` |
 | `auteur_ouvrages_particuliers_INSERT` | trigger | `ouvrages_particuliers` |
 | `auteur_ouvrages_particuliers_UPDATE` | trigger | `ouvrages_particuliers` |
+| `auteur_parties_physiques_INSERT` | trigger | `parties_physiques` |
+| `auteur_parties_physiques_UPDATE` | trigger | `parties_physiques` |
 | `auteur_photos_INSERT` | trigger | `photos` |
 | `auteur_photos_UPDATE` | trigger | `photos` |
 | `auteur_prestataires_INSERT` | trigger | `prestataires` |
@@ -1268,12 +1269,12 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `auteur_sites_terrestres_UPDATE` | trigger | `sites_terrestres` |
 | `auteur_statuts_prestations_INSERT` | trigger | `statuts_prestations` |
 | `auteur_statuts_prestations_UPDATE` | trigger | `statuts_prestations` |
+| `auteur_structures_constitutives_INSERT` | trigger | `structures_constitutives` |
+| `auteur_structures_constitutives_UPDATE` | trigger | `structures_constitutives` |
 | `auteur_systemes_INSERT` | trigger | `systemes` |
 | `auteur_systemes_UPDATE` | trigger | `systemes` |
 | `auteur_techniciens_INSERT` | trigger | `techniciens` |
 | `auteur_techniciens_UPDATE` | trigger | `techniciens` |
-| `auteur_troncons_INSERT` | trigger | `troncons` |
-| `auteur_troncons_UPDATE` | trigger | `troncons` |
 | `auteur_types_prestations_INSERT` | trigger | `types_prestations` |
 | `auteur_types_prestations_UPDATE` | trigger | `types_prestations` |
 | `auteur_vegetation_INSERT` | trigger | `vegetation` |
@@ -1289,17 +1290,17 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `creation_digues` | trigger | `digues` |
 | `creation_digues_reperes` | trigger | `digues_reperes` |
 | `creation_equipements_mesure` | trigger | `equipements_mesure` |
-| `creation_mobilier` | trigger | `mobilier` |
 | `creation_observations` | trigger | `observations` |
 | `creation_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
 | `creation_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
+| `creation_parties_physiques` | trigger | `parties_physiques` |
 | `creation_photos` | trigger | `photos` |
 | `creation_prestataires` | trigger | `prestataires` |
 | `creation_prestations` | trigger | `prestations` |
 | `creation_sites_terrestres` | trigger | `sites_terrestres` |
+| `creation_structures_constitutives` | trigger | `structures_constitutives` |
 | `creation_systemes` | trigger | `systemes` |
 | `creation_techniciens` | trigger | `techniciens` |
-| `creation_troncons` | trigger | `troncons` |
 | `creation_vegetation` | trigger | `vegetation` |
 | `figer_ah_sections` | trigger | `ah_sections` |
 | `figer_digues_reperes` | trigger | `digues_reperes` |
@@ -1357,24 +1358,18 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `garde_materiaux_structure_DELETE` | trigger | `materiaux_structure` |
 | `garde_materiaux_structure_INSERT` | trigger | `materiaux_structure` |
 | `garde_materiaux_structure_UPDATE` | trigger | `materiaux_structure` |
-| `garde_mobilier_DELETE` | trigger | `mobilier` |
-| `garde_mobilier_INSERT` | trigger | `mobilier` |
-| `garde_mobilier_UPDATE` | trigger | `mobilier` |
-| `garde_natures_structure_DELETE` | trigger | `natures_structure` |
-| `garde_natures_structure_INSERT` | trigger | `natures_structure` |
-| `garde_natures_structure_UPDATE` | trigger | `natures_structure` |
 | `garde_observations_DELETE` | trigger | `observations` |
 | `garde_observations_INSERT` | trigger | `observations` |
 | `garde_observations_UPDATE` | trigger | `observations` |
 | `garde_ouvrages_hydrauliques_DELETE` | trigger | `ouvrages_hydrauliques` |
 | `garde_ouvrages_hydrauliques_INSERT` | trigger | `ouvrages_hydrauliques` |
 | `garde_ouvrages_hydrauliques_UPDATE` | trigger | `ouvrages_hydrauliques` |
-| `garde_ouvrages_hydrauliques__objets_lies_DELETE` | trigger | `ouvrages_hydrauliques__objets_lies` |
-| `garde_ouvrages_hydrauliques__objets_lies_INSERT` | trigger | `ouvrages_hydrauliques__objets_lies` |
-| `garde_ouvrages_hydrauliques__objets_lies_UPDATE` | trigger | `ouvrages_hydrauliques__objets_lies` |
 | `garde_ouvrages_particuliers_DELETE` | trigger | `ouvrages_particuliers` |
 | `garde_ouvrages_particuliers_INSERT` | trigger | `ouvrages_particuliers` |
 | `garde_ouvrages_particuliers_UPDATE` | trigger | `ouvrages_particuliers` |
+| `garde_parties_physiques_DELETE` | trigger | `parties_physiques` |
+| `garde_parties_physiques_INSERT` | trigger | `parties_physiques` |
+| `garde_parties_physiques_UPDATE` | trigger | `parties_physiques` |
 | `garde_photos_DELETE` | trigger | `photos` |
 | `garde_photos_INSERT` | trigger | `photos` |
 | `garde_photos_UPDATE` | trigger | `photos` |
@@ -1402,6 +1397,9 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `garde_statuts_prestations_DELETE` | trigger | `statuts_prestations` |
 | `garde_statuts_prestations_INSERT` | trigger | `statuts_prestations` |
 | `garde_statuts_prestations_UPDATE` | trigger | `statuts_prestations` |
+| `garde_structures_constitutives_DELETE` | trigger | `structures_constitutives` |
+| `garde_structures_constitutives_INSERT` | trigger | `structures_constitutives` |
+| `garde_structures_constitutives_UPDATE` | trigger | `structures_constitutives` |
 | `garde_suites_apporter_DELETE` | trigger | `suites_apporter` |
 | `garde_suites_apporter_INSERT` | trigger | `suites_apporter` |
 | `garde_suites_apporter_UPDATE` | trigger | `suites_apporter` |
@@ -1411,9 +1409,9 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `garde_techniciens_DELETE` | trigger | `techniciens` |
 | `garde_techniciens_INSERT` | trigger | `techniciens` |
 | `garde_techniciens_UPDATE` | trigger | `techniciens` |
-| `garde_troncons_DELETE` | trigger | `troncons` |
-| `garde_troncons_INSERT` | trigger | `troncons` |
-| `garde_troncons_UPDATE` | trigger | `troncons` |
+| `garde_troncons_virtuels_DELETE` | trigger | `troncons_virtuels` |
+| `garde_troncons_virtuels_INSERT` | trigger | `troncons_virtuels` |
+| `garde_troncons_virtuels_UPDATE` | trigger | `troncons_virtuels` |
 | `garde_types_cheminement_DELETE` | trigger | `types_cheminement` |
 | `garde_types_cheminement_INSERT` | trigger | `types_cheminement` |
 | `garde_types_cheminement_UPDATE` | trigger | `types_cheminement` |
@@ -1423,21 +1421,21 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `garde_types_equipement_mesure_DELETE` | trigger | `types_equipement_mesure` |
 | `garde_types_equipement_mesure_INSERT` | trigger | `types_equipement_mesure` |
 | `garde_types_equipement_mesure_UPDATE` | trigger | `types_equipement_mesure` |
-| `garde_types_mobilier_DELETE` | trigger | `types_mobilier` |
-| `garde_types_mobilier_INSERT` | trigger | `types_mobilier` |
-| `garde_types_mobilier_UPDATE` | trigger | `types_mobilier` |
 | `garde_types_ouvrage_hydraulique_DELETE` | trigger | `types_ouvrage_hydraulique` |
 | `garde_types_ouvrage_hydraulique_INSERT` | trigger | `types_ouvrage_hydraulique` |
 | `garde_types_ouvrage_hydraulique_UPDATE` | trigger | `types_ouvrage_hydraulique` |
 | `garde_types_ouvrage_particulier_DELETE` | trigger | `types_ouvrage_particulier` |
 | `garde_types_ouvrage_particulier_INSERT` | trigger | `types_ouvrage_particulier` |
 | `garde_types_ouvrage_particulier_UPDATE` | trigger | `types_ouvrage_particulier` |
+| `garde_types_partie_physique_DELETE` | trigger | `types_partie_physique` |
+| `garde_types_partie_physique_INSERT` | trigger | `types_partie_physique` |
+| `garde_types_partie_physique_UPDATE` | trigger | `types_partie_physique` |
 | `garde_types_prestations_DELETE` | trigger | `types_prestations` |
 | `garde_types_prestations_INSERT` | trigger | `types_prestations` |
 | `garde_types_prestations_UPDATE` | trigger | `types_prestations` |
-| `garde_types_troncon_DELETE` | trigger | `types_troncon` |
-| `garde_types_troncon_INSERT` | trigger | `types_troncon` |
-| `garde_types_troncon_UPDATE` | trigger | `types_troncon` |
+| `garde_types_structure_DELETE` | trigger | `types_structure` |
+| `garde_types_structure_INSERT` | trigger | `types_structure` |
+| `garde_types_structure_UPDATE` | trigger | `types_structure` |
 | `garde_typologies_troncon_DELETE` | trigger | `typologies_troncon` |
 | `garde_typologies_troncon_INSERT` | trigger | `typologies_troncon` |
 | `garde_typologies_troncon_UPDATE` | trigger | `typologies_troncon` |
@@ -1447,47 +1445,63 @@ Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La
 | `garde_vegetation_DELETE` | trigger | `vegetation` |
 | `garde_vegetation_INSERT` | trigger | `vegetation` |
 | `garde_vegetation_UPDATE` | trigger | `vegetation` |
-| `mesures_ah_ouvrage` | trigger | `ah_ouvrage` |
-| `mesures_ah_stockage` | trigger | `ah_stockage` |
-| `mesures_cheminements` | trigger | `cheminements` |
 | `mesures_coherentes` | trigger | `prestations` |
 | `mesures_insert` | trigger | `prestations` |
-| `mesures_mobilier` | trigger | `mobilier` |
 | `mesures_update` | trigger | `prestations` |
-| `mesures_vegetation` | trigger | `vegetation` |
 | `orientation` | trigger | `cours_eau` |
 | `premiere_ah_sections` | trigger | `ah_sections` |
 | `premiere_digues_reperes` | trigger | `digues_reperes` |
 | `revalider_ah_sections` | trigger | `ah_sections` |
 | `revalider_digues_reperes` | trigger | `digues_reperes` |
+| `revalider_secteurs` | trigger | `digues` |
 | `revision_cheminements` | trigger | `cheminements` |
 | `revision_desordres` | trigger | `desordres` |
 | `revision_equipements_mesure` | trigger | `equipements_mesure` |
-| `revision_mobilier` | trigger | `mobilier` |
 | `revision_observations` | trigger | `observations` |
 | `revision_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
+| `revision_parties_physiques` | trigger | `parties_physiques` |
 | `revision_photos` | trigger | `photos` |
+| `revision_structures_constitutives` | trigger | `structures_constitutives` |
 | `revision_systemes` | trigger | `systemes` |
-| `revision_troncons` | trigger | `troncons` |
 | `revision_vegetation` | trigger | `vegetation` |
 | `section_prestation_insert` | trigger | `prestations` |
 | `section_prestation_update` | trigger | `prestations` |
+| `verifier_emprise_insert` | trigger | `prestations` |
+| `verifier_emprise_update` | trigger | `prestations` |
+| `verifier_secteurs` | trigger | `_ecriture` |
 | `_axes` | view | `_axes` |
+| `_emprises_rattachement` | view | `_emprises_rattachement` |
 | `_mesures` | view | `_mesures` |
 | `qgis_ah_sections_carte` | view | `qgis_ah_sections_carte` |
 | `qgis_cheminements_lignes` | view | `qgis_cheminements_lignes` |
 | `qgis_cheminements_points` | view | `qgis_cheminements_points` |
 | `qgis_cheminements_polygones` | view | `qgis_cheminements_polygones` |
+| `qgis_desordres_lignes` | view | `qgis_desordres_lignes` |
+| `qgis_desordres_points` | view | `qgis_desordres_points` |
+| `qgis_desordres_polygones` | view | `qgis_desordres_polygones` |
 | `qgis_digues_carte` | view | `qgis_digues_carte` |
-| `qgis_mobilier_lignes` | view | `qgis_mobilier_lignes` |
-| `qgis_mobilier_points` | view | `qgis_mobilier_points` |
-| `qgis_mobilier_polygones` | view | `qgis_mobilier_polygones` |
+| `qgis_equipements_mesure_lignes` | view | `qgis_equipements_mesure_lignes` |
+| `qgis_equipements_mesure_points` | view | `qgis_equipements_mesure_points` |
+| `qgis_equipements_mesure_polygones` | view | `qgis_equipements_mesure_polygones` |
+| `qgis_ouvrages_hydrauliques_lignes` | view | `qgis_ouvrages_hydrauliques_lignes` |
+| `qgis_ouvrages_hydrauliques_points` | view | `qgis_ouvrages_hydrauliques_points` |
+| `qgis_ouvrages_hydrauliques_polygones` | view | `qgis_ouvrages_hydrauliques_polygones` |
+| `qgis_ouvrages_particuliers_lignes` | view | `qgis_ouvrages_particuliers_lignes` |
+| `qgis_ouvrages_particuliers_points` | view | `qgis_ouvrages_particuliers_points` |
+| `qgis_ouvrages_particuliers_polygones` | view | `qgis_ouvrages_particuliers_polygones` |
+| `qgis_parties_physiques_lignes` | view | `qgis_parties_physiques_lignes` |
+| `qgis_parties_physiques_points` | view | `qgis_parties_physiques_points` |
+| `qgis_parties_physiques_polygones` | view | `qgis_parties_physiques_polygones` |
 | `qgis_prestations__ah` | view | `qgis_prestations__ah` |
 | `qgis_prestations__sites_terrestres` | view | `qgis_prestations__sites_terrestres` |
 | `qgis_prestations_carte_lignes` | view | `qgis_prestations_carte_lignes` |
 | `qgis_prestations_carte_points` | view | `qgis_prestations_carte_points` |
 | `qgis_prestations_carte_polygones` | view | `qgis_prestations_carte_polygones` |
 | `qgis_prestations_fiches` | view | `qgis_prestations_fiches` |
+| `qgis_structures_constitutives_lignes` | view | `qgis_structures_constitutives_lignes` |
+| `qgis_structures_constitutives_points` | view | `qgis_structures_constitutives_points` |
+| `qgis_structures_constitutives_polygones` | view | `qgis_structures_constitutives_polygones` |
+| `qgis_troncons_virtuels_carte` | view | `qgis_troncons_virtuels_carte` |
 | `qgis_vegetation_lignes` | view | `qgis_vegetation_lignes` |
 | `qgis_vegetation_points` | view | `qgis_vegetation_points` |
 | `qgis_vegetation_polygones` | view | `qgis_vegetation_polygones` |

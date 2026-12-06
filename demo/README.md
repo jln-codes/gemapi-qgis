@@ -1,6 +1,6 @@
 # Jeu de données de démonstration GEMAPI
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.8.0, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.9.0, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
@@ -41,8 +41,8 @@ Le [rapport des corrections DEMO-HYDRO-03](../docs/historique/montagny/hydro-03/
 Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
 
 ```sh
-git show 6f619bef:demo/montagny.sqlite > audits/temoin-hydro03.sqlite
-PYTHONPATH=. python3 tests/model/verifier_hydro04.py audits/temoin-hydro03.sqlite dist/montagny.sqlite
+git show d66cabe:dist/montagny.sqlite > audits/temoin-init06.sqlite
+/usr/bin/python3 tests/model/test_montagny_900.py audits/temoin-init06.sqlite dist/montagny.sqlite dist/photos
 PYTHONPATH=. python3 tests/model/test_demo_import.py
 python3 scripts/check_public_content.py
 python3 plugin/tools/build_plugin.py --distribution audits/distribution
