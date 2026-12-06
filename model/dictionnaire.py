@@ -34,15 +34,16 @@ def domain(table, field, typ, geo, generated):
 
 def document(db):
     ddl = SCHEMA.read_text(encoding="utf-8")
-    tables=sorted(re.findall(r"^CREATE TABLE ([a-z]\w*) ",ddl,re.M))
+    tables=sorted(re.findall(r"^CREATE TABLE (\w+) ",ddl,re.M))
     refs=set(re.findall(r"^INSERT INTO (\w+) ",ddl,re.M))
     geometries={1:"Point",2:"LineString",3:"Polygon",4:"MultiPoint",5:"MultiLineString",6:"MultiPolygon",0:"Geometry"}
     geo={(t,c):f"{geometries[k]} XY, EPSG:{srid}" for t,c,k,srid in db.execute(
         "SELECT f_table_name,f_geometry_column,geometry_type,srid FROM geometry_columns")}
-    out=["# Dictionnaire SpatiaLite GEMAPI v0.8.0",
-         "Catalogue des 48 tables installées. L’identifiant d’application vaut 1195724097 et "
-         "la version physique 800. Les 445 champs métier sont complétés par la clé technique "
-         "virtuelle de validation différée des prestations. Les identités UUID sont du texte "
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    app_id = db.execute("PRAGMA application_id").fetchone()[0]
+    out=[f"# Dictionnaire SpatiaLite GEMAPI · modèle {version}",
+         f"Catalogue des {len(tables)} tables installées. Identifiant d’application {app_id}. "
+         "Les identités UUID sont du texte "
          "canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.",
          "Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur "
          "l’installation neuve. Les CHECK composés et les expressions générées figurent dans "
@@ -76,12 +77,12 @@ def document(db):
             label="libelle" if any(r[1]=="libelle" for r in fields) else "designation"
             out.append("Valeurs distribuées\n\n"+ "\n".join(f"- `{key}` — {cell(value).rstrip()}" for key,value in
                        db.execute(f"SELECT id,{label} FROM {table} ORDER BY id")))
-    out.append("## Six vues métier")
+    out.append("## Vues métier")
     for name in re.findall(r"^CREATE VIEW (\w+) AS",ddl,re.M):
         if not name.startswith(("_", "qgis_")):
             fields=", ".join(f"`{row[1]}`" for row in db.execute(f"PRAGMA table_xinfo({name})"))
             out.extend([f"### `{name}`",fields+"."])
-    out.extend(["## Projections QGIS", "Les 17 vues `qgis_*` ajoutent un FID entier issu du ROWID de "
+    out.extend(["## Projections QGIS", "Les vues `qgis_*` ajoutent un FID entier issu du ROWID de "
                 "la table source. La table vide `_qgis_types` fournit les types géométriques aux "
                 "vues par dimension. Les UUID restent les clés métier et les champs des relations."])
     objects = re.findall(r"^CREATE (?:UNIQUE )?(?:TABLE|INDEX|TRIGGER|VIEW) (\w+)", ddl, re.M | re.I)
@@ -99,5 +100,5 @@ if __name__=="__main__":
     cli.add_argument("database",type=Path)
     cli.add_argument("sortie",type=Path)
     args=cli.parse_args()
-    with closing(connect(args.database,"documentation")) as db:
+    with closing(connect(args.database,"documentation",readonly=True)) as db:
         args.sortie.write_text(document(db),encoding="utf-8")

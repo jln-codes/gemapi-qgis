@@ -7,9 +7,9 @@ import sqlite3
 from .crs import qualified_business_crs
 
 APPLICATION_ID = 1195724097
-VERSION = 800
+VERSION = 900
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
-            "type_geometrie_postgis", "possede_geometrie", "origine_mesures")
+            "type_geometrie_postgis")
 
 
 # La colonne des prestations existe aussi dans une base de patrimoine vide.
@@ -68,7 +68,7 @@ def connect(path, actor, *, create=False, readonly=False, clock=utc_now, timeout
                 raise ValueError("Installation neuve requise")
         elif (db.execute("PRAGMA application_id").fetchone()[0],
               db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION):
-            raise ValueError("Ce fichier ne porte pas la version GEMAPI v0.8.0 attendue")
+            raise ValueError(f"Base GEMAPI de version SQLite {VERSION} attendue")
         if not create:
             installed_srid(db)
             protect(db)

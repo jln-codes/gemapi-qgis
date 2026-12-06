@@ -11,11 +11,11 @@ from zipfile import ZipFile
 
 from qgis.core import QgsDataSourceUri
 
-from model.generer import SCHEMA, statements
-from plugin.gemapi_app.record import LINKED_OBJECTS
-from plugin.gemapi_app.spatialite import APPLICATION_ID, VERSION
+from plugin.gemapi_app.spatialite import APPLICATION_ID
 from plugin.tools.projet_qgis import archive
 
+VERSION_INIT02 = 800
+LINKED_OBJECTS = ("mobilier", "cheminements", "vegetation")
 LIMITS = {"contour_administratif", "bassin_hydrographique"}
 DIMENSIONS = {f"qgis_{table}_{name}": dimension for table in LINKED_OBJECTS
               for dimension, name in enumerate(("points", "lignes", "polygones"))}
@@ -24,18 +24,18 @@ PRAGMAS = ["foreign_keys=ON", "recursive_triggers=ON", "ignore_check_constraints
 
 
 def upgrade_views(path):
-    definitions = {}
-    for sql in statements(SCHEMA):
-        words = sql.strip().split()
-        if words[:2] == ["CREATE", "VIEW"] and words[2] in DIMENSIONS:
-            definitions[words[2]] = sql.strip().rstrip(";")
-    if set(definitions) != set(DIMENSIONS):
-        raise ValueError("Définitions canoniques des vues incomplètes")
+    # Le correctif historique s’applique uniquement aux neuf vues du modèle 800.
+    definitions = {
+        f"qgis_{table}_{name}": f"CREATE VIEW qgis_{table}_{name} AS SELECT *,rowid AS qgis_fid "
+                                f"FROM {table} WHERE ST_Dimension(geometry)={dimension}"
+        for table in LINKED_OBJECTS
+        for dimension, name in enumerate(("points", "lignes", "polygones"))
+    }
     with closing(sqlite3.connect(path)) as db:
         db.enable_load_extension(True)
         db.load_extension("mod_spatialite")
         db.enable_load_extension(False)
-        if (db.execute("PRAGMA application_id").fetchone()[0], db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION):
+        if (db.execute("PRAGMA application_id").fetchone()[0], db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION_INIT02):
             raise ValueError("Édition ou version GEMAPI incompatible")
         db.execute("PRAGMA foreign_keys=ON")
         with db:
@@ -62,10 +62,7 @@ def upgrade_views(path):
 def upgrade_project(project):
     source = archive(project)
     root = source['root']
-    template = ET.parse(SCHEMA.parent.parent / 'demo/projet/montagny.qgs.in')
-    example = next(layer for layer in template.findall('projectlayers/maplayer')
-                   if layer.findtext('layername') == 'Mobilier (catalogue)')
-    preview = example.findtext('previewExpression')
+    preview = '"designation" || \' — \' || CASE WHEN "site_terrestre_id" IS NOT NULL THEN coalesce(attribute(get_feature(\'sites_terrestres\',\'id\',"site_terrestre_id"),\'nom\'),"site_terrestre_id") WHEN "troncon_id" IS NOT NULL THEN \'Tronçon \' || "troncon_id" WHEN "ah_ouvrage_id" IS NOT NULL THEN \'Ouvrage AH \' || "ah_ouvrage_id" WHEN "ah_stockage_id" IS NOT NULL THEN \'Stockage AH \' || "ah_stockage_id" ELSE \'Section AH \' || "ah_section_id" END'
     paths, tables = set(), set()
     for layer in root.findall('projectlayers/maplayer'):
         if layer.findtext('provider') != 'spatialite':
