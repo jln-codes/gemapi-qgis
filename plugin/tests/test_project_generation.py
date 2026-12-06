@@ -37,6 +37,8 @@ class ProjetDemo(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             first, second = (Path(tmp) / name for name in ("premier.qgz", "second.qgz"))
             script = Path(__file__).resolve().parents[1] / "tools/projet_qgis.py"
+            from shutil import copyfile
+            copyfile(REFERENCE.with_name("montagny.sqlite"), Path(tmp) / "montagny.sqlite")
             for path in (first, second):
                 run([sys.executable, str(script), "--generer", str(path)], check=True)
             self.assertEqual(first.read_bytes(), second.read_bytes())

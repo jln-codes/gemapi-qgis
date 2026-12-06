@@ -28,7 +28,7 @@ from gemapi_app.session_data import local_author
 from gemapi_app.spatialite import connect, transaction
 from model.generer import build
 
-DEMO = ROOT / 'demo'
+DEMO = ROOT / 'dist'
 
 
 def digest(path):

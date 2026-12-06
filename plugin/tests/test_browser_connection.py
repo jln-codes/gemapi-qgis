@@ -53,13 +53,13 @@ def exercise(work):
     def saved():
         return {name: QgsDataSourceUri(conn.uri()).database() for name, conn in meta.connections(False).items()}
     personal = work / "collection personnelle.sqlite"
-    shutil.copyfile(ROOT / "demo/montagny.sqlite", personal)
+    shutil.copyfile(ROOT / "dist/montagny.sqlite", personal)
     with closing(sqlite3.connect(personal)) as db:
         db.execute("PRAGMA application_id=1")
     remember("GEMAPI — inventaire", personal)
     assert not visit(personal)
     first = work / "inventaire.sqlite"
-    shutil.copyfile(ROOT / "demo/montagny.sqlite", first)
+    shutil.copyfile(ROOT / "dist/montagny.sqlite", first)
     assert visit(first) == visit(first) == ["GEMAPI — inventaire (2)"]
     second = work / "Dossier déplacé" / first.name
     second.parent.mkdir()

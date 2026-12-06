@@ -16,7 +16,7 @@ from plugin.gemapi_app.spatialite import connect, transaction
 from model.generer import export_sql
 from plugin.gemapi_app.spatialite_operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
 
-DEMO = ROOT/"demo/montagny.sqlite"
+DEMO = ROOT/"dist/montagny.sqlite"
 
 
 def qgis_probe(path):

@@ -29,7 +29,13 @@ def inspect(label, content):
         errors.append(label + " : marqueur institutionnel")
 
 
-def main():
+def check_source_layout(root):
+    for path in (root / "demo").rglob("*"):
+        if path.suffix.lower() in {".sqlite", ".sqlite3", ".qgz", ".db"} and path != root / "demo/projet/styles.db":
+            errors.append(str(path.relative_to(root)) + " : produit fini dans les sources")
+
+
+def check_repository():
     tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
     for name in sorted(set(filter(None, tracked.decode().split("\0")))):
         path = ROOT / name
@@ -43,8 +49,22 @@ def main():
             errors.append(name + " : chemin privé")
         if name not in POLICY:
             inspect(name, path.read_bytes())
-    for name in sys.argv[1:]:
-        inspect(str(name), Path(name).read_bytes())
+
+
+def main():
+    check_source_layout(ROOT)
+    if not sys.argv[1:] or (ROOT / ".git").exists():
+        check_repository()
+    for arg in sys.argv[1:]:
+        root = Path(arg)
+        if not root.exists() or root.is_symlink():
+            errors.append(str(root) + " : entrée absente ou lien")
+            continue
+        for path in (root.rglob("*") if root.is_dir() else [root]):
+            if path.is_symlink() or PRIVATE.search(path.name.encode()):
+                errors.append(str(path) + " : lien ou nom interdit")
+            elif path.is_file():
+                inspect(str(path), path.read_bytes())
     if errors:
         raise SystemExit("\n".join(errors))
     print("Contenu public contrôlé.")

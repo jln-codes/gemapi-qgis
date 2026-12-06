@@ -4,9 +4,9 @@ Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le
 
 ## Installation et dépendances
 
-Télécharger les deux archives indiquées dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
+Copier le dossier de distribution indiqué dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
 
-**Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../demo/LIRE-MOI.txt)
+**Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../dist/LISEZ-MOI.txt)
 
 Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.8.11 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle examine les couches SpatiaLite valides et vérifie l’identifiant et la version GEMAPI de chaque fichier. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
@@ -14,7 +14,7 @@ Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comm
 
 Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs aux [empreintes de la livraison](../demo/recette/hydro-05/rapport.md).
+La [procédure de construction](../demo/README.md) produit le projet, la base, les photographies, les notices et le ZIP installable dans `dist/`.
 
 ### Assistant IA facultatif
 
@@ -35,7 +35,7 @@ par UUID.
 
 ## Projet de démonstration
 
-Ouvrir `Montagny/prestations_demo.qgz` après extraction. Dans le clone, ce projet se trouve sous `demo/`. Le projet comprend 35 couches SpatiaLite, un fond OSM et 71 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
+Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 35 couches SpatiaLite, un fond OSM et 71 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
 
 Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → GEMAPI-App → Auteur local…** permet de le modifier dans le profil QGIS.
 
@@ -53,24 +53,25 @@ print(QgsApplication.instance().maxConcurrentConnectionsPerPool())
 
 Le contrôle doit afficher `16`. Redémarrer QGIS dans ce profil pour que les nouveaux pools utilisent cette valeur, puis ouvrir le QGZ extrait. Ce paramètre concerne les fournisseurs du profil. Pour restaurer le défaut sur ce profil dédié, exécuter `QgsSettings().remove("core/connection-pool-maximum-concurrent-connections")` puis redémarrer.
 
-Avec ce réglage, les 36 formulaires successifs ont pu être ouverts et fermés. Lors d’un essai, QGIS a ensuite quitté sur erreur. La relecture a confirmé l’intégrité de la base et la conservation des modifications enregistrées. Terminer l’édition et enregistrer les changements voulus avant de quitter. Résultats et limites de la recette (rapport historique externalisé)
+Avec ce réglage, les 36 formulaires successifs ont pu être ouverts et fermés. Lors d’un essai, QGIS a ensuite quitté sur erreur. La relecture a confirmé l’intégrité de la base et la conservation des modifications enregistrées. Terminer l’édition et enregistrer les changements voulus avant de quitter.
 
 ### Sauvegarde, déplacement et édition
 
 Terminer ou abandonner les éditions en cours, fermer le projet et les applications utilisant la base, puis copier **tout le dossier Montagny**, avec sa base, son projet et ses photos. Ouvrir le QGZ à son nouvel emplacement et contrôler une fiche avec photo. Conserver les nouvelles photos sous `photos/` pour que leurs chemins restent relatifs. Pour restaurer une sauvegarde, l’extraire dans un dossier distinct. Le réglage d’auteur et le chemin privé de la clé IA appartiennent au profil QGIS du poste.
 
-Les vues cartographiques typées restent en lecture seule. Utiliser les fiches et tables métier pour écrire. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe. Les vérifications de persistance et les limites observées sont consignées dans le rapport DIST-01 (rapport historique externalisé).
+Les vues cartographiques typées restent en lecture seule. Utiliser les fiches et tables métier pour écrire. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe.
 
-Pour produire une seconde copie du projet dans le dossier contenant sa base et ses photos, utiliser une destination neuve.
+Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/projet_qgis.py --generer demo/mon_projet.qgz
+/usr/bin/python3 plugin/tools/build_plugin.py --distribution audits/montagny-neuf
+/usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 
 La commande suivante compare les réglages sur deux copies compatibles. L’option `--appliquer` reporte les modifications après sauvegarde de la destination.
 
 ```sh
-/usr/bin/python3 plugin/tools/projet_qgis.py --simuler --source demo/prestations_demo.qgz demo/mon_projet.qgz
+/usr/bin/python3 plugin/tools/projet_qgis.py --simuler --source dist/prestations_demo.qgz audits/montagny-neuf/mon_projet.qgz
 ```
 
 ## Sections hydrographiques AH
@@ -87,4 +88,4 @@ Le ZIP contient la notice GPL-2.0-or-later et le texte intégral de la GPL versi
 
 Pour contrôler une relation, rapprocher les identifiants des couches et les couples de champs du QGZ des colonnes de départ et d’arrivée retournées par `PRAGMA foreign_key_list(la_table)`. Une même FK peut relier plusieurs représentations cartographiques. Les vues de fiches et de consolidation disposent de relations QGIS de navigation.
 
-Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Les enfants de sites du projet de référence sont mobilier, cheminements et végétation. Les styles et les formulaires sont embarqués dans le projet. Cette méthode de vérification reprend la documentation opérationnelle `docs/qgis_relations.md` du donneur.
+Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Les enfants de sites du projet de référence sont mobilier, cheminements et végétation. Les styles et les formulaires sont embarqués dans le projet. [Relations et widgets du projet](../docs/qgis_relations.md)

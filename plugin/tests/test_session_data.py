@@ -25,7 +25,7 @@ class LocalSessionTests(unittest.TestCase):
             project = QgsProject.instance()
             self.addCleanup(project.clear)
             path = Path(folder) / "base locale.sqlite"
-            shutil.copyfile(ROOT / "demo/montagny.sqlite", path)
+            shutil.copyfile(ROOT / "dist/montagny.sqlite", path)
             uri = QgsDataSourceUri()
             uri.setDatabase(str(path))
             uri.setDataSource("", "prestations", "")

@@ -52,7 +52,7 @@ def check_database(cursor):
     media = rows("SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations WHERE photo_1 IS NOT NULL "
                  "UNION SELECT photo_2 FROM prestations WHERE photo_2 IS NOT NULL")
     for (key,) in media:
-        path = ROOT / "demo" / key
+        path = ROOT / "dist" / key
         assert Path(key).parent == Path("photos") and path.read_bytes().startswith(b"\xff\xd8"), key
 
     for table in ("digues_carte", "ah_sections_carte"):
@@ -95,7 +95,7 @@ def check_database(cursor):
         identity = {r["CdOH"]: r["id"] for r in csv.DictReader(stream)}
     with (ROOT / "demo/data/supports_montagny.csv").open() as stream:
         supports = list(csv.DictReader(stream))
-    with (ROOT / "demo/recette/hydro-03/scenario_objets.csv").open() as stream:
+    with (ROOT / "docs/historique/montagny/hydro-03/scenario_objets.csv").open() as stream:
         nouveaux = {identity[r["CdOH"]] for r in csv.DictReader(stream) if r["code"] in ("D4","D5","A4","A5")}
     assert nouveaux | {r["uuid"] for r in supports} == {uid for uid, in rows("SELECT id FROM _axes WHERE admissible")}
     assert {r["ancien_uuid"] for r in supports}.isdisjoint(axes)
@@ -153,7 +153,7 @@ def check_database(cursor):
 
 
 def test_montagny():
-    with closing(connect(ROOT / "demo/montagny.sqlite", "Qualification", readonly=True)) as db:
+    with closing(connect(ROOT / "dist/montagny.sqlite", "Qualification", readonly=True)) as db:
         check_database(db.cursor())
 
 

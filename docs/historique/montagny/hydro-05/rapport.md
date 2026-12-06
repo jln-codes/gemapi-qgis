@@ -1,6 +1,6 @@
 # Montagny · DEMO-HYDRO-05
 
-**Le QGZ seul donne accès à la base par Explorateur → Dossier du projet → montagny.sqlite.** Extraire tout le dossier, ouvrir le projet, développer la base puis double-cliquer sur la table voulue. Le raccourci Ctrl+2 affiche le panneau Explorateur. QGIS résout le dossier depuis le QGZ ouvert, y compris après déplacement. [Projet métier](../../prestations_demo.qgz) · [Démonstration autonome](../../../dist/montagny-spatialite-v0.8.0.zip) · [Guide inclus dans le ZIP](../../LIRE-MOI.txt)
+**Le QGZ seul donne accès à la base par Explorateur → Dossier du projet → montagny.sqlite.** Extraire tout le dossier, ouvrir le projet, développer la base puis double-cliquer sur la table voulue. Le raccourci Ctrl+2 affiche le panneau Explorateur. QGIS résout le dossier depuis le QGZ ouvert, y compris après déplacement. [Projet métier](../../../../dist/prestations_demo.qgz) · [Démonstration autonome](https://github.com/jln-codes/gemapi-qgis/blob/261755434ac5a21db9fadc9ecd37ae2df398aa26/dist/montagny-spatialite-v0.8.0.zip) · [Guide inclus dans le ZIP](../../../../dist/LISEZ-MOI.txt)
 
 ## Trois accès dans QGIS 3.44
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | QGZ seul | **Dossier du projet → montagny.sqlite** | Chemins relatifs et dossier de base du QGZ. Fonctionne à la première ouverture dans un profil vierge et suit le dossier déplacé. Le navigateur de fichiers utilise le fournisseur OGR. |
 | Connexion SpatiaLite native | **SpatiaLite → clic droit → Nouvelle connexion…**. Sélectionner la base située à côté du QGZ. Dans le profil vierge, son nom est **montagny.sqlite**. | QGIS mémorise le fichier dans le profil actif. L’entrée persiste à la réouverture. Si le fichier déménage, sélectionner sa nouvelle adresse ou utiliser Dossier du projet. |
-| Extension QGIS facultative | **SpatiaLite → GEMAPI — montagny**. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau. | À l’activation, à la lecture du projet ou à l’ajout de couches, la version 0.8.11 vérifie la base effectivement utilisée. Elle réutilise la connexion au même fichier. Un nom déjà pris reçoit un suffixe pour la nouvelle adresse. [Extension](../../../dist/gemapi-app-0.8.11.zip) |
+| Extension QGIS facultative | **SpatiaLite → GEMAPI — montagny**. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau. | À l’activation, à la lecture du projet ou à l’ajout de couches, la version 0.8.11 vérifie la base effectivement utilisée. Elle réutilise la connexion au même fichier. Un nom déjà pris reçoit un suffixe pour la nouvelle adresse. [Extension](../../../../dist/gemapi-app-0.8.11.zip) |
 
 **Un projet QGIS 3.44 ne peut pas déclarer une connexion nommée sous SpatiaLite.** Le fournisseur lit les noms et chemins dans les paramètres `SpatiaLite/connections/<nom>/sqlitepath` du profil. Le QGZ enregistre les sources de ses couches et le dossier de projet. Le dossier par défaut des deux QGZ livrés est celui du fichier projet lui-même. Aucune macro n’est nécessaire. [Manuel QGIS 3.44 — Explorateur](https://docs.qgis.org/3.44/en/docs/user_manual/introduction/browser.html) · [Lecture des paramètres du fournisseur SpatiaLite](https://fossies.org/dox/QGIS-final-3_44_14/qgsspatialiteconnection_8cpp_source.html)
 

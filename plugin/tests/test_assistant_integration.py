@@ -43,8 +43,8 @@ class PluginLifecycle(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         demo = Path(folder.name)
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
-            shutil.copyfile(ROOT / "demo" / name, demo / name)
-        shutil.copytree(ROOT / "demo/photos", demo / "photos")
+            shutil.copyfile(ROOT / "dist" / name, demo / name)
+        shutil.copytree(ROOT / "dist/photos", demo / "photos")
         self.project = QgsProject.instance()
         self.assertTrue(self.project.read(str(demo / "prestations_demo.qgz")))
         self.addCleanup(self.project.clear)

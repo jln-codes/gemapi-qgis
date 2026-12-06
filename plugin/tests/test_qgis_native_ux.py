@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def project_nodes():
-    path = ROOT / 'demo/prestations_demo.qgz'
+    path = ROOT / 'dist/prestations_demo.qgz'
     with ZipFile(path) as z:
         return ET.fromstring(z.read(next(n for n in z.namelist() if n.endswith('.qgs'))))
 

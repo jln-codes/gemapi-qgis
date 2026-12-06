@@ -20,7 +20,7 @@ class HydroReferences(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(ROOT / "demo/montagny.sqlite", self.path)
+        shutil.copyfile(ROOT / "dist/montagny.sqlite", self.path)
         self.db = connect(self.path, "Atelier hydraulique")
         self.addCleanup(self.db.close)
         self.sections = SectionStore(self.db)

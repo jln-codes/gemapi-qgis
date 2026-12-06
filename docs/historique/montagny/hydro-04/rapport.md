@@ -2,7 +2,7 @@
 
 Le jeu livré comporte cinq digues, cinq aménagements hydrauliques, cinq sites terrestres et 100 prestations. Les neuf ensembles antérieurs conservent leurs implantations. Le point de départ de la branche locale `feat/demo-hydro-montagny` est `6f619befc50a8cac88633f4a73c25377e34f8ac4`. Le modèle SQLite reste en version 0.8.0.
 
-[Projet métier](../../prestations_demo.qgz) · [Projet de revue cartographique](../../implantations.qgz) · [Archive autonome](../../../dist/montagny-spatialite-v0.8.0.zip) · [Extension QGIS 0.8.10](../../../dist/gemapi-app-0.8.10.zip)
+[Distribution actuelle](../../../../dist/)
 
 ![Les quinze ensembles dans le contour administratif ; les six ajouts sont nommés.](implantations.png)
 
@@ -21,7 +21,7 @@ Les distances sont mesurées en Lambert-93. Pour une digue, la longueur est cell
 
 Les deux nouvelles digues se trouvent dans deux vallées distinctes des systèmes des Prés et des Saules. Chacune dispose donc de son système local fictif. La distance minimale des tronçons physiques aux autres cours d’eau atteint 141,02 m sur l’Yzeron et 540,38 m sur le Merdanson. Les 105 tracés du réseau initial sont conservés. Dix cours possèdent désormais une direction qualifiée.
 
-Les sources éditables contiennent 25 nouveaux UUID patrimoniaux. Les cinq digues possèdent dix tronçons au total. Chacun a sa forme physique et son axe de repérage. Les cinq AH regroupent cinq stockages, cinq sections et six ouvrages. [Correspondance des nouveaux UUID](../../data/extension_montagny.csv) · [Identités CdOH–UUID des cours](../../data/cours_eau_identites.csv)
+Les sources éditables contiennent 25 nouveaux UUID patrimoniaux. Les cinq digues possèdent dix tronçons au total. Chacun a sa forme physique et son axe de repérage. Les cinq AH regroupent cinq stockages, cinq sections et six ouvrages. [Correspondance des nouveaux UUID](../../../../demo/data/extension_montagny.csv) · [Identités CdOH–UUID des cours](../../../../demo/data/cours_eau_identites.csv)
 
 ## Prestations et suivi
 
@@ -60,7 +60,7 @@ Le QGZ résout la base et le dossier du projet depuis son propre emplacement. L�
 
 La démonstration représente du patrimoine fictif. Les emprises du scénario dispersé reprennent les secteurs qualifiés dans le lot précédent. Le fond OSM dépend de son service distant. Les données métier, les photographies et les deux contours se lisent localement.
 
-[Commandes de reconstruction et de contrôle](../../README.md) · [Sources et licences](../../data/SOURCES.md)
+[Commandes de reconstruction et de contrôle](../../../../demo/README.md) · [Sources et licences](../../../../demo/data/SOURCES.md)
 
 | Archive | SHA-256 |
 |---|---|

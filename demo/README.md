@@ -4,17 +4,25 @@ Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modè
 
 ## Ouvrir et reconstruire Montagny
 
-Extraire l’[archive autonome de Montagny](../dist/montagny-spatialite-v0.8.0.zip), puis ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Le projet complémentaire `implantations.qgz` présente le contour, le réseau, les axes de repérage, les surfaces et le suivi par famille. Ses couches de consultation lisent la même base. Copier tout le dossier pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
+Ouvrir [le projet distribué](../dist/prestations_demo.qgz) dans QGIS 3.44. Copier tout le dossier `dist/` pour déplacer la démonstration, y compris les 220 JPEG et la base. Le fond OSM utilise un service distant. [Guide livré](../dist/LISEZ-MOI.txt) · [Captures dans QGIS Desktop](../docs/historique/montagny/hydro-05/rapport.md)
 
-Le [guide livré dans le ZIP](LIRE-MOI.txt) explique les deux accès natifs à la base, même dans un profil sans extension. [Captures dans QGIS Desktop](recette/hydro-05/rapport.md)
-
-Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Python de QGIS.
+Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
 ```sh
-python -m model.generer audits/montagny.sqlite --demo
+/usr/bin/python3 plugin/tools/build_plugin.py --distribution dist
 ```
 
-Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les JPEG sont déjà dans le clone. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
+La commande installe les sept lots SQL dans une base neuve. Elle vérifie les sources des couches dans cette base, assemble le projet, copie les cinq JPEG sources et les notices, reproduit les 215 illustrations des observations depuis les dates et identifiants du lot JSON, construit le ZIP de l’extension et contrôle le contenu du dossier. Les sorties sont préparées dans un dossier temporaire voisin. Pour une recette indépendante, utiliser par exemple `--distribution audits/montagny-neuf`.
+
+Le modèle éditable `projet/montagny.qgs.in` décrit les 36 couches, les 71 relations, les formulaires, la présentation et les actions. Le générateur remplace `@BASE_RELATIVE@` dans les références du projet et de ses widgets. La ressource native `projet/styles.db` contient la bibliothèque de styles QGIS. Ces deux sources suffisent pour assembler le QGZ.
+
+Pour transmettre la démonstration sous la forme d’un téléchargement unique, créer l’archive à la demande depuis le dossier construit. Elle contient également le ZIP installable de l’extension.
+
+```sh
+/usr/bin/python3 plugin/tools/build_plugin.py --archiver dist --sortie audits/montagny.zip
+```
+
+Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les cinq JPEG sources sont dans `photos/`. Le rendu des 215 illustrations validées utilise Pillow 10.2.0 (Ubuntu 24.04). Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
 
 Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpkg/`. Pour contrôler les exports distribués avec Python et les bindings GDAL installés, exécuter les trois commandes ci-dessous. L’option omise, chaque outil réécrit uniquement les exports qu’il produit.
 
@@ -28,13 +36,13 @@ Les trois exports territoriaux sont distincts. La commune conserve son code INSE
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
-Le [rapport des corrections DEMO-HYDRO-03](recette/hydro-03/corrections.html) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](recette/hydro-03/extension.html) décrit le scénario dispersé retenu pour DEMO-HYDRO-04. Le [rapport DEMO-HYDRO-02](recette/rapport.html) décrit l’implantation antérieure à ces retouches. Le projet de revue peut être reconstruit avec `python3 demo/data/generer_vue_implantations.py` dans un environnement PyQGIS.
+Le [rapport des corrections DEMO-HYDRO-03](../docs/historique/montagny/hydro-03/corrections.html) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](../docs/historique/montagny/hydro-03/extension.html) décrit le scénario dispersé retenu pour DEMO-HYDRO-04. Le [rapport DEMO-HYDRO-02](../docs/historique/montagny/rapport.html) décrit l’implantation antérieure à ces retouches.
 
 Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
 
 ```sh
 git show 6f619bef:demo/montagny.sqlite > audits/temoin-hydro03.sqlite
-PYTHONPATH=. python3 tests/model/verifier_hydro04.py audits/temoin-hydro03.sqlite demo/montagny.sqlite
+PYTHONPATH=. python3 tests/model/verifier_hydro04.py audits/temoin-hydro03.sqlite dist/montagny.sqlite
 PYTHONPATH=. python3 tests/model/test_demo_import.py
 python3 scripts/check_public_content.py
 python3 plugin/tools/build_plugin.py --distribution audits/distribution
@@ -42,11 +50,11 @@ PYTHONPATH=. python3 tests/model/verifier_distribution.py audits/distribution
 python3 plugin/tests/test_ah_sections_desktop.py --distribution audits/distribution --transactions-seules
 ```
 
-Dans les deux projets, le groupe **Territoire** propose le contour administratif rouge au-dessus du bassin versant noir. Cocher la limite voulue pour l’afficher. Les traits de 0,9 mm laissent voir les objets à l’intérieur.
+Dans le projet, le groupe **Territoire** propose le contour administratif rouge au-dessus du bassin versant noir. Cocher la limite voulue pour l’afficher. Les traits de 0,9 mm laissent voir les objets à l’intérieur.
 
 ## Parcours
 
-Quatre systèmes regroupent cinq digues et dix tronçons. Cinq aménagements ont chacun un stockage et une section, avec six ouvrages au total. Cinq sites terrestres offrent des exemples de bois, zone humide, friche, parc et prairie. Parmi les 100 prestations, 38 sont rattachées directement aux cours d’eau et 62 au patrimoine. [Carte et bilan de DEMO-HYDRO-04](recette/hydro-04/rapport.md)
+Quatre systèmes regroupent cinq digues et dix tronçons. Cinq aménagements ont chacun un stockage et une section, avec six ouvrages au total. Cinq sites terrestres offrent des exemples de bois, zone humide, friche, parc et prairie. Parmi les 100 prestations, 38 sont rattachées directement aux cours d’eau et 62 au patrimoine. [Carte et bilan de DEMO-HYDRO-04](../docs/historique/montagny/hydro-04/rapport.md)
 Les 100 désordres, dont 25 actifs, alimentent les rapports. Les 161 observations disposent chacune d’une ou deux illustrations.
 
 Dans la v0.8.0, les 100 désordres ont chacun un parent. « Affaissement de crête réparé » (`81ad283b-11cd-5436-9668-bfcda8a84de5`) conserve le tronçon de crête Tron-02 (`1024598f-8f4c-5e57-8a28-22c942f6cc5a`). Sa désignation décrit la crête et il n’a pas de géométrie propre. L’escalier de visite se situe sur ce tronçon et l’échelle de suivi sur un autre. Ces deux anciens liens du jeu fictif ont été retirés. Le dessin de Montagny conserve les identités, les observations et les photographies.

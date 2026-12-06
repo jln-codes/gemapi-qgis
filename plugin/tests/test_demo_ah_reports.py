@@ -18,7 +18,7 @@ class DemoAhReports(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(ROOT / "demo/montagny.sqlite", path)
+        shutil.copyfile(ROOT / "dist/montagny.sqlite", path)
         self.db = connect(path, "Recette PDF")
         self.addCleanup(self.db.close)
 
@@ -78,7 +78,7 @@ class DemoAhReports(unittest.TestCase):
         from tempfile import TemporaryDirectory
         app = QgsApplication.instance() or QgsApplication([], False)
         app.initQgis()
-        QgsProject.instance().setFileName(str(ROOT / "demo/prestations_demo.qgz"))
+        QgsProject.instance().setFileName(str(ROOT / "dist/prestations_demo.qgz"))
         with transaction(self.db), closing(self.db.cursor()) as q, TemporaryDirectory(dir=ROOT / "audits") as folder:
             q.execute(build_report_query({}, include_geometry=True))
             records = prepare_rows(q.fetchall())

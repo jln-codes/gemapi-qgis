@@ -6,3 +6,5 @@ audits/PERF-QGIS-06/*.csv text eol=lf
 model/schema.sql text eol=lf
 demo/sql/*.sql text eol=lf
 model/*.pdf binary
+# Conserver octet pour octet le XML et les textes de formulaires édités par QGIS.
+demo/projet/*.qgs.in text eol=lf whitespace=-blank-at-eol

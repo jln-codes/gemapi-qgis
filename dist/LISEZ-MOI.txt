@@ -1,0 +1,30 @@
+GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
+
+1. Ouvrir prestations_demo.qgz. Conserver montagny.sqlite et photos/ dans
+   le même dossier que le projet. Pour déplacer la démonstration, copier
+   le dossier complet.
+
+2. Pour explorer les données sans extension, ouvrir Vue > Panneaux > Explorateur
+   (Ctrl+2). Développer Dossier du projet, puis montagny.sqlite. Double-cliquer
+   sur une couche ou une table pour l’ajouter. Après déplacement de tout le
+   dossier, ouvrir le QGZ à son nouvel emplacement et suivre le même parcours.
+
+3. Pour ajouter une connexion nommée au fournisseur natif, faire un clic droit
+   sur SpatiaLite > Nouvelle connexion… et sélectionner le fichier montagny.sqlite
+   à côté du QGZ ouvert. Développer la connexion. Un double-clic ajoute une table
+   ou une couche, y compris une couche précédemment retirée du projet.
+
+   QGIS conserve les connexions SpatiaLite dans le profil utilisateur. Ouvrir
+   le QGZ seul ne crée pas cette entrée. Après déplacement de la base, utiliser
+   Dossier du projet ou sélectionner le nouveau fichier dans SpatiaLite.
+
+Une couche ajoutée depuis la base reprend son nom de table et son style de
+fournisseur. Le QGZ distribué conserve la légende, les styles et les relations
+de la démonstration. Enregistrer ses essais dans une copie du projet.
+
+L’extension GEMAPI-App pour QGIS est facultative pour ces parcours. Elle ajoute
+les commandes métier d’écriture, de repérage et de rapports ainsi que
+l’enregistrement automatique des connexions aux bases GEMAPI compatibles.
+
+Les licences et crédits figurent dans NOTICE et SOURCES.md. Le ZIP de
+l’extension contient sa propre licence et le texte de la GPL.

@@ -1,4 +1,6 @@
 """Créer le projet cartographique de revue à côté de la base de démonstration."""
+import argparse
+import shutil
 from pathlib import Path
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsDataSourceUri,
                        QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsProject,
@@ -6,7 +8,7 @@ from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsDataSour
 
 from couches_territoire import ajouter_territoire
 
-DEMO = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 # Ordre du fond vers le premier plan.
 LAYERS = [
     ("cours_eau", "geom", "Réseau hydrographique réel", "line", "#4c91ba"),
@@ -26,10 +28,10 @@ FAMILIES = {"point": ("POINT", "MULTIPOINT"), "line": ("LINESTRING", "MULTILINES
             "polygon": ("POLYGON", "MULTIPOLYGON")}
 
 
-def build():
+def build(directory):
     project = QgsProject.instance()
     project.clear()
-    project.setFileName(str(DEMO / "implantations.qgz"))
+    project.setFileName(str(directory / "implantations.qgz"))
     crs = QgsCoordinateReferenceSystem("EPSG:2154")
     project.setCrs(crs)
     layers = list(LAYERS)
@@ -51,7 +53,7 @@ def build():
         sql = (f"(SELECT {key} AS fid, p.id, p.{label} AS libelle, CastToMulti(p.{field}) AS geom FROM {table} p "
                f"WHERE GeometryType(p.{field}) IN ('{singular}','{multi}'))")
         uri = QgsDataSourceUri()
-        uri.setDatabase(str(DEMO / "montagny.sqlite"))
+        uri.setDatabase(str(directory / "montagny.sqlite"))
         uri.setDataSource("", sql, "geom", "", "fid")
         layer = QgsVectorLayer(uri.uri(False), name+" · "+{"polygon":"surfaces","line":"lignes","point":"points"}[family], "spatialite")
         if not layer.isValid() or not layer.featureCount():
@@ -80,4 +82,11 @@ def build():
 if __name__ == "__main__":
     app = QgsApplication([], False)
     app.initQgis()
-    build()
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("destination", type=Path, help="Nouveau dossier d’audit pour le projet et sa copie de la base")
+    cli.add_argument("--base", type=Path, default=ROOT / "dist/montagny.sqlite")
+    args = cli.parse_args()
+    directory = args.destination.resolve()
+    directory.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(args.base, directory / "montagny.sqlite")
+    build(directory)

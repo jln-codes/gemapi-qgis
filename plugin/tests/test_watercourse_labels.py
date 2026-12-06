@@ -32,7 +32,7 @@ class WatercourseLabels(unittest.TestCase):
 
 
     def test_projects_keep_relations_and_plain_name_expression(self):
-        with ZipFile(ROOT/'demo/prestations_demo.qgz') as z:
+        with ZipFile(ROOT/'dist/prestations_demo.qgz') as z:
             root=E.fromstring(next(z.read(n) for n in z.namelist() if n.endswith('.qgs')))
         self.assertEqual(len(root.findall('./relations/relation')),71)
         self.assertEqual(len(root.findall("./projectlayers/maplayer[provider='spatialite']")),35)

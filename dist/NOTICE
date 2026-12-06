@@ -1,0 +1,34 @@
+GEMAPI-QGIS
+Copyright 2026 Julien Lorion
+
+GEMAPI-QGIS est un projet autonome de gestion du patrimoine GEMAPI pour
+QGIS Desktop et SpatiaLite.
+
+Socle logiciel et provenance
+Le fichier LICENSE conserve le texte Apache License 2.0 qui accompagne les
+composants logiciels issus du socle amont. Le catalogue des systèmes de
+coordonnées (gemapi/crs.py) reprend le contrat qualifié dans Digues App.
+Référence de provenance du socle : eecec0a44f25a908484b76f838a7e2be0c8cfee5.
+Le modèle, le scénario fictif et le projet QGIS ont été adaptés à partir de
+gemapi-app-sirs, révision 90bf36947be15f834905f20f73148adc9c45d197.
+
+Extension QGIS
+Les auteurs de l’extension créditent SIG Milieux. Le code original de
+l’extension, ses formulaires, son aide et ses illustrations originales sont
+distribués sous GPL-2.0-or-later. Le ZIP installable contient la notice
+gemapi_app/LICENSE et le texte de la GPL dans gemapi_app/COPYING.
+QGIS, Qt, PyQt et GDAL conservent leurs licences respectives.
+
+Données de la démonstration de Montagny
+Communes, contour administratif et bassin versant :
+© les contributeurs d’OpenStreetMap, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Cours d’eau BD TOPAGE® : IGN et Office français de la biodiversité (OFB).
+La fiche nationale indique la Licence Ouverte / Open Licence 2.0.
+https://www.data.gouv.fr/datasets/cours-deau-metropole-2026-bd-topage-r
+
+Le patrimoine, les interventions et les illustrations de suivi relèvent du
+scénario fictif. SOURCES.md dans la distribution (demo/data/SOURCES.md dans
+le clone) précise la provenance des ressources et les traitements appliqués.

@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
+import shutil
+import subprocess
 import sqlite3
 import sys
 from contextlib import closing
@@ -20,7 +21,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 PLUGIN_DIR = PROJECT_DIR / "gemapi_app"
-DIST_DIR = PROJECT_DIR / "dist"
+DIST_DIR = PROJECT_DIR.parent / "dist"
 PACKAGE_NAME = "gemapi_app"
 ARCHIVE_NAME = "gemapi-app"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
@@ -134,67 +135,124 @@ def validate_archive(output: Path) -> None:
                 raise SystemExit(f"Contenu du ZIP différent des sources : {member}")
 
 
-def build_distribution(destination: Path, version: str) -> tuple[Path, Path]:
-    """Assembler uniquement les ressources référencées par la démonstration neuve."""
-    root = PROJECT_DIR.parent
-    sys.path.insert(0, str(root))
-    try:
-        from model.generer import build
-    finally:
-        sys.path.pop(0)
-    demo = root / "demo"
-    destination.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=destination) as folder:
-        stage = Path(folder)
+ROOT = PROJECT_DIR.parent
+NOTICES = {"LISEZ-MOI.txt": ROOT / "demo/LISEZ-MOI.txt", "LICENSE": ROOT / "LICENSE",
+           "NOTICE": ROOT / "NOTICE", "SOURCES.md": ROOT / "demo/data/SOURCES.md"}
+
+
+def photo_names(database):
+    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute("SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations "
+                          "UNION SELECT photo_2 FROM prestations")
+        names = {name for name, in rows if name}
+    if any(not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", name) for name in names):
+        raise ValueError("Référence photo extérieure à la démonstration")
+    return names
+
+
+def manifest(directory, version):
+    """Chaque entrée attendue provient du modèle, des notices ou des références photo."""
+    return {*NOTICES, "montagny.sqlite", "prestations_demo.qgz", f"{ARCHIVE_NAME}-{version}.zip",
+            *photo_names(directory / "montagny.sqlite")}
+
+
+def check_files(directory, expected):
+    paths = list(directory.rglob("*"))
+    if any(p.is_symlink() for p in paths):
+        raise ValueError(f"Lien symbolique dans {directory}")
+    found = {p.relative_to(directory).as_posix() for p in paths}
+    if found != expected | {"photos"}:
+        raise ValueError(f"Distribution incomplète ou fichiers supplémentaires : {sorted(found ^ (expected | {'photos'}))}")
+
+
+def build_distribution(destination, version):
+    sys.path.insert(0, str(ROOT))
+    from plugin.tools.projet_qgis import generate
+    from model.generer import build
+    from demo.data.generer_constats import generate as generate_photos
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
+        stage = Path(temp) / "Montagny"
+        stage.mkdir()
+        for script in ("generer_territoires.py", "generer_cours_eau.py", "generer_patrimoine.py"):
+            subprocess.run([sys.executable, str(ROOT / "demo/data" / script), "--verifier"], check=True)
+        build(stage / "montagny.sqlite", demo=True)
+        generate(stage / "prestations_demo.qgz")
+        (stage / "photos").mkdir()
+        for source in sorted((ROOT / "demo/photos").glob("photo_*.jpg")):
+            if source.is_symlink():
+                raise ValueError(f"Photo extérieure : {source.name}")
+            shutil.copyfile(source, stage / "photos" / source.name)
+        generate_photos(stage / "photos")
+        for name, source in NOTICES.items():
+            shutil.copyfile(source, stage / name)
         plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip")
         validate_archive(plugin)
-        db_path = build(stage / "montagny.sqlite", demo=True)
-        with closing(sqlite3.connect(db_path.as_uri() + "?mode=ro", uri=True)) as db:
-            references = db.execute("""SELECT storage_key FROM photos UNION
-                                       SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
-            photos = [row[0] for row in references if row[0]]
-        files = {"LIRE-MOI.txt": demo / "LIRE-MOI.txt", "implantations.qgz": demo / "implantations.qgz", "prestations_demo.qgz": demo / "prestations_demo.qgz", "montagny.sqlite": db_path,
-                 "LICENSE": root / "LICENSE", "NOTICE": root / "NOTICE", "SOURCES.md": demo / "data/SOURCES.md"}
-        for reference in photos:
-            if not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", reference):
-                raise ValueError(f"Référence photo inattendue : {reference}")
-            path = demo / reference
-            if path.resolve().parent != (demo / "photos").resolve() or path.is_symlink():
-                raise ValueError(f"Photo extérieure à la démonstration : {reference}")
-            files[reference] = path
+        expected = manifest(stage, version)
+        check_files(stage, expected)
+        subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(stage)],
+                       check=True, cwd=ROOT)
+        if destination.exists():
+            if any(destination.iterdir()):
+                installed, = destination.glob(f"{ARCHIVE_NAME}-*.zip")
+                old_version = installed.stem.removeprefix(ARCHIVE_NAME + "-")
+                existing = manifest(destination, old_version)
+                check_files(destination, existing)
+                if expected == existing and all((destination / n).read_bytes() == (stage / n).read_bytes() for n in expected):
+                    return
+            previous = Path(temp) / "previous"
+            destination.rename(previous)
+            try:
+                stage.rename(destination)
+            except OSError:
+                previous.rename(destination)
+                raise
+        else:
+            stage.rename(destination)
 
-        bundle = stage / "montagny-spatialite-v0.8.0.zip"
-        with ZipFile(bundle, "w") as archive:
-            for name, path in sorted(files.items()):
+
+def bundle(directory, output, version):
+    if output.resolve().is_relative_to(directory.resolve()):
+        raise ValueError("Choisir une archive en dehors de la distribution")
+    expected = manifest(directory, version)
+    check_files(directory, expected)
+    validate_archive(directory / f"{ARCHIVE_NAME}-{version}.zip")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        path = Path(temp) / "montagny.zip"
+        with ZipFile(path, "w") as archive:
+            for name in sorted(expected):
                 info = ZipInfo(f"Montagny/{name}", date_time=ARCHIVE_TIMESTAMP)
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
-                archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
-        import runpy
-        checker = runpy.run_path(str(PROJECT_DIR.parent / "scripts/check_public_content.py"))
-        checker["inspect"](str(bundle), bundle.read_bytes())
-        if checker["errors"]:
-            raise ValueError("\n".join(checker["errors"]))
-        with ZipFile(bundle) as archive:
-            if archive.testzip() or any(archive.read("Montagny/" + name) != path.read_bytes()
-                                        for name, path in files.items()):
-                raise ValueError("Échec du contrôle de l’archive de Montagny")
-        return plugin.replace(destination / plugin.name), bundle.replace(destination / bundle.name)
+                archive.writestr(info, (directory / name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+        subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(path)], check=True)
+        path.replace(output)
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distribution", type=Path, help="Construire les deux ZIP de distribution dans ce dossier")
-    destination = parser.parse_args().distribution
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--distribution", type=Path, help="Reconstruire tout le dossier de distribution")
+    mode.add_argument("--archiver", type=Path, help="Archiver une distribution déjà construite")
+    parser.add_argument("--sortie", type=Path, help="Chemin du ZIP autonome à créer hors de la distribution")
+    args = parser.parse_args()
     version = validate_plugin()
-    if destination:
-        outputs = build_distribution(destination.resolve(), version)
+    if args.archiver:
+        if not args.sortie:
+            parser.error("--archiver nécessite --sortie")
+        bundle(args.archiver, args.sortie, version)
+        print(args.sortie)
+    elif args.sortie:
+        parser.error("--sortie accompagne --archiver")
+    elif args.distribution:
+        build_distribution(args.distribution.resolve(), version)
+        print(args.distribution.resolve())
     else:
         output = write_archive(version)
         validate_archive(output)
-        outputs = (output,)
-    for output in outputs:
-        print(f"{hashlib.sha256(output.read_bytes()).hexdigest()}  {output}")
+        print(output)
 
 
 if __name__ == "__main__":

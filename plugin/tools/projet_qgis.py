@@ -10,15 +10,17 @@ from pathlib import Path
 import hashlib
 import re
 import shutil
+import sqlite3
+from contextlib import closing
 import tempfile
 from xml.etree import ElementTree as ET
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from qgis.core import QgsDataSourceUri
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REFERENCE = ROOT / "demo/prestations_demo.qgz"
+REFERENCE = ROOT / "dist/prestations_demo.qgz"
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
               'Annotations', 'mapViewDocks', 'mapcanvas/extent', 'mapcanvas/destinationsrs',
               'ProjectViewSettings/DefaultViewExtent', 'ProjectViewSettings/PresetFullExtent',
@@ -357,12 +359,39 @@ def compare(source, destination):
     return SyncPlan(source,destination,root,buffer.getvalue(),report,pending)
 
 
+def generate(destination):
+    """Assembler la présentation validée sur la base de démonstration voisine."""
+    source = ROOT / "demo/projet"
+    database = destination.parent / "montagny.sqlite"
+    xml = (source / "montagny.qgs.in").read_bytes().replace(b"@BASE_RELATIVE@", b"./montagny.sqlite")
+    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type IN ('table','view')")}
+        for layer in ET.fromstring(xml).findall("./projectlayers/maplayer"):
+            if layer.findtext("provider") == "spatialite":
+                uri = QgsDataSourceUri(layer.findtext("datasource"))
+                if uri.database() != "./montagny.sqlite" or uri.table() not in tables:
+                    raise ValueError(f"Source introuvable pour {layer.findtext('layername')}")
+    # Métadonnées ZIP fixes de la présentation validée. Les horodatages du clone
+    # et la plateforme de construction ne doivent pas changer le projet.
+    payload = BytesIO()
+    with ZipFile(payload, "w") as archive_file:
+        for name, data, stamp in (("prestations_demo.qgs", xml, (2026, 11, 10, 17, 22, 30)),
+                                  ("OCfiHI_styles.db", (source / "styles.db").read_bytes(), (2026, 11, 10, 17, 6, 10))):
+            entry = ZipInfo(name, stamp)
+            entry.create_system = 3
+            entry.create_version = 63
+            entry.external_attr = 0o100664 << 16
+            archive_file.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=6)
+    with destination.open("xb") as output:
+        output.write(payload.getvalue())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path, default=REFERENCE)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--generer', action='store_true', help='Générer une copie de référence dans un nouveau fichier.')
+    mode.add_argument('--generer', action='store_true', help='Assembler le modèle sur la base montagny.sqlite voisine.')
     mode.add_argument('--simuler', action='store_true', help='Comparer sans écrire (mode par défaut).')
     mode.add_argument('--appliquer', action='store_true', help='Sauvegarder puis écrire la destination.')
     mode.add_argument('--verifier', action='store_true', help='Contrôler la synchronisation sans écrire.')
@@ -372,20 +401,10 @@ def main():
     try:
         if args.generer:
             if args.source != REFERENCE or args.rapport:
-                parser.error('La génération utilise le projet de référence versionné.')
+                parser.error('La génération utilise le modèle de demo/projet.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
-            payload = REFERENCE.read_bytes()
-            with tempfile.NamedTemporaryFile(dir=args.destination.parent, delete=False) as output:
-                staged = Path(output.name)
-                try:
-                    output.write(payload)
-                    output.flush()
-                    os.fsync(output.fileno())
-                    output.close()
-                    os.link(staged, args.destination)
-                finally:
-                    staged.unlink(missing_ok=True)
+            generate(args.destination)
             return
         plan = compare(args.source, args.destination)
         if args.rapport and (args.rapport.suffix.lower() != '.json' or args.rapport.resolve()

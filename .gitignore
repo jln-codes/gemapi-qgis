@@ -1,11 +1,12 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-# Archive locale de développement et livrables qualifiés.
-/plugin/dist/
-/dist/*
-!/dist/gemapi-app-0.8.11.zip
-!/dist/montagny-spatialite-v0.8.0.zip
+.montagny-construction-*/
+# Les produits distribués sont suivis. Les journaux SQLite restent locaux.
+/dist/*-journal
+/dist/*-wal
+/dist/*-shm
+/dist/*.qgz~
 /audits/*
 !/audits/LIDAR-PLUGIN-02.md
 !/audits/LIDAR-PLUGIN-03.md
@@ -35,3 +36,7 @@ __pycache__/
 /CABBALR*
 /gemapi_assistant_text_cabbalr.*
 /**/logo_cabbalr.*
+
+# Les cartes et tableaux des recettes historiques publiques sont conservés.
+!/docs/historique/montagny/**/*.png
+!/docs/historique/montagny/**/*.csv

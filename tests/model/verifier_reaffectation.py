@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def records(name):
-    with (ROOT / "demo" / name).open(encoding="utf-8", newline="") as stream:
+    with (ROOT / name).open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
@@ -22,9 +22,9 @@ def database(path):
 
 
 def compare(before_path, after_path):
-    supports = {r["ancien_uuid"]: r["uuid"] for r in records("data/supports_montagny.csv")}
+    supports = {r["ancien_uuid"]: r["uuid"] for r in records("demo/data/supports_montagny.csv")}
     with closing(database(before_path)) as before, closing(database(after_path)) as after:
-        for record in records("recette/identites_relations.csv"):
+        for record in records("docs/historique/montagny/identites_relations.csv"):
             table = record["table"]
             columns = record["colonnes_comparees"].split(",")
             query = f"SELECT {','.join(columns)} FROM {table} ORDER BY id"
@@ -44,7 +44,7 @@ def compare(before_path, after_path):
         # Les distances sont propres à ce dessin de référence et peuvent évoluer lors des retouches.
         geom = dict(after.execute("SELECT f_table_name,f_geometry_column FROM geometry_columns "
                                   "WHERE f_geometry_column <> 'geometry_reperage'"))
-        for row in records("recette/hydro-03/parents.csv"):
+        for row in records("docs/historique/montagny/hydro-03/parents.csv"):
             parent = row["parent"]
             table = row["table"]
             parent_table, parent_key, parent_geom = (("digues_carte", "digue_id", "geom") if parent == "digues"

@@ -1,8 +1,8 @@
-MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
+GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
-1. Extraire tout le dossier. Ouvrir prestations_demo.qgz. La base montagny.sqlite
-   et le dossier photos restent à côté des deux projets. implantations.qgz
-   présente le réseau et le patrimoine pour la revue cartographique.
+1. Ouvrir prestations_demo.qgz. Conserver montagny.sqlite et photos/ dans
+   le même dossier que le projet. Pour déplacer la démonstration, copier
+   le dossier complet.
 
 2. Pour explorer les données sans extension, ouvrir Vue > Panneaux > Explorateur
    (Ctrl+2). Développer Dossier du projet, puis montagny.sqlite. Double-cliquer
@@ -25,3 +25,6 @@ de la démonstration. Enregistrer ses essais dans une copie du projet.
 L’extension GEMAPI-App pour QGIS est facultative pour ces parcours. Elle ajoute
 les commandes métier d’écriture, de repérage et de rapports ainsi que
 l’enregistrement automatique des connexions aux bases GEMAPI compatibles.
+
+Les licences et crédits figurent dans NOTICE et SOURCES.md. Le ZIP de
+l’extension contient sa propre licence et le texte de la GPL.

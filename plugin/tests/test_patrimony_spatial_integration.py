@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class SpatialCandidatesTests(unittest.TestCase):
     def setUp(self):
-        self.db = connect(ROOT / "demo/montagny.sqlite", "Recette", readonly=True)
+        self.db = connect(ROOT / "dist/montagny.sqlite", "Recette", readonly=True)
         self.addCleanup(self.db.close)
 
     def test_indexed_candidates_match_direct_distance_calculation(self):

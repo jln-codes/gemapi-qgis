@@ -19,6 +19,16 @@ class PublicContentTests(unittest.TestCase):
         self.checker["inspect"]("fixture", content)
         return self.checker["errors"]
 
+    def test_demo_refuses_final_products(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            nested = root / "demo/sous-dossier"
+            nested.mkdir(parents=True)
+            for name in ("test.QGZ", "montagny.sqlite", "source.gpkg"):
+                (nested / name).touch()
+            self.checker["check_source_layout"](root)
+            self.assertEqual(len(self.checker["errors"]), 2)
+
     def test_generic_project_is_allowed(self):
         self.assertFalse(self.check_bytes(b"<qgis>dbname='./montagny.sqlite'</qgis>"))
 

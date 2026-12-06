@@ -10,7 +10,7 @@ from contextlib import closing
 
 from verifier_reaffectation import ROOT, database
 
-REPORT = ROOT / "demo/recette/hydro-03"
+REPORT = ROOT / "docs/historique/montagny/hydro-03"
 PARENT_COLUMNS = {
     "cours_eau": "cours_eau_id", "digues": "digue_id", "ah_ouvrage": "ah_ouvrage_id",
     "ah_stockage": "ah_stockage_id", "ah_sections": "ah_section_id", "troncons": "troncon_id",

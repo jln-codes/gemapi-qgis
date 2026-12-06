@@ -279,16 +279,6 @@ def qualify_distribution(iface, demo):
     systems, = project.mapLayersByName("Systèmes d’endiguement")
     parent = first_feature(systems)
     path = demo / "montagny.sqlite"
-    review = QgsProject()
-    assert review.read(str(demo / "implantations.qgz"))
-    review_layers = list(review.mapLayers().values())
-    assert len(review_layers) == 22
-    for layer in review_layers:
-        assert layer.isValid() and layer.readOnly() and layer.featureCount() > 0, layer.name()
-        assert Path(QgsDataSourceUri(layer.source()).database()).resolve() == path
-        shape = next(layer.getFeatures()).geometry()
-        assert not shape.isNull() and not shape.isEmpty(), layer.name()
-    review.clear()
     verify_browser(iface, project, demo)
     with closing(connect(path, "Contrôle", readonly=True)) as reader:
         vectors = [layer for layer in project.mapLayers().values() if isinstance(layer, QgsVectorLayer)]
@@ -418,7 +408,7 @@ def qualify_forms(iface, finish, form_layers):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--distribution", type=Path, help="Recetter les deux ZIP de DIST-01")
+    parser.add_argument("--distribution", type=Path, help="Recetter une copie du dossier de distribution")
     parser.add_argument("--formulaires", nargs="+", help="Couches à alterner pour les 36 ouvertures")
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--transactions-seules", action="store_true", help="Terminer après le réessai et l’abandon")
@@ -440,9 +430,7 @@ def main():
             if not args.sans_extension:
                 with ZipFile(distribution / "gemapi-app-0.8.11.zip") as archive:
                     archive.extractall(plugins)
-            with ZipFile(distribution / "montagny-spatialite-v0.8.0.zip") as archive:
-                archive.extractall(root)
-            (root / "Montagny").rename(demo)
+            shutil.copytree(distribution, demo)
             (profile / "QGIS").mkdir(parents=True)
             settings = "[locale]\noverrideFlag=true\nuserLocale=fr_FR\n"
             if not args.sans_extension:
@@ -456,7 +444,7 @@ def main():
         else:
             sys.path.insert(0, str(ROOT / "plugin/tools"))
             from build_plugin import validate_archive, validate_plugin, write_archive
-            shutil.copytree(ROOT / "demo", demo, ignore=shutil.ignore_patterns("sql", "gpkg", "data"))
+            shutil.copytree(ROOT / "dist", demo)
             archive = write_archive(validate_plugin(), root / "gemapi-app.zip")
             validate_archive(archive)
             with ZipFile(archive) as package:

@@ -2,35 +2,33 @@
 import argparse
 from io import BytesIO
 from pathlib import Path
-import sqlite3
-from contextlib import closing
+import json
 
 from PIL import Image, ImageDraw
 
 DEMO = Path(__file__).resolve().parents[1]
-def main():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--verifier", action="store_true")
-    verify = cli.parse_args().verifier
-    directory = DEMO / "photos"
-    originals = sorted(directory.glob("photo_*.jpg"))
+def generate(directory, verify=False):
+    originals = sorted((DEMO / "photos").glob("photo_*.jpg"))
     if len(originals) != 5:
         raise ValueError("Cinq illustrations sources attendues.")
     order = {}
-    with closing(sqlite3.connect((DEMO / "montagny.sqlite").resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        captures = [(observation, day, Path(key).name, Path(key).stem.rsplit("-", 1)[1])
-                    for observation, day, key in db.execute(
-                        "SELECT observation_id,date_photo,storage_key FROM photos ORDER BY rowid")]
+    rows = json.loads((DEMO / "data/16_suivi.json").read_text(encoding="utf-8"))
+    captures = [(row["observation_id"], row["date_photo"], Path(row["storage_key"]).name,
+                 Path(row["storage_key"]).stem.rsplit("-", 1)[1]) for table, row in rows if table == "photos"]
     if len(captures) != 215 or len({r[2] for r in captures}) != len(captures):
         raise ValueError("215 références photographiques distinctes attendues.")
+    thumbnails = []
+    for path in originals:
+        with Image.open(path) as original:
+            image = original.convert("RGB")
+        image.thumbnail((480, 480))
+        thumbnails.append(image)
     for observation, day, filename, number in captures:
         i = order.setdefault(observation, len(order))
         j = int(number)
         if filename != f"constat-{observation}-{j}.jpg":
             raise ValueError(f"Référence photographique incohérente : {filename}")
-        with Image.open(originals[(i+j-1) % len(originals)]) as original:
-            im = original.convert("RGB")
-        im.thumbnail((480,480))
+        im = thumbnails[(i+j-1) % len(originals)].copy()
         draw = ImageDraw.Draw(im)
         draw.rectangle((0, im.height-20, im.width, im.height), fill="#263c36")
         draw.text((5,im.height-17), f"Illustration fictive  |  {day}  |  {i+1:03d}.{j}", fill="white")
@@ -39,10 +37,14 @@ def main():
         path = directory / filename
         if verify:
             if path.read_bytes() != stream.getvalue():
-                cli.exit(1, f"Photographie à régénérer : {filename}\n")
+                raise ValueError(f"Photographie à régénérer : {filename}")
         else:
             path.write_bytes(stream.getvalue())
 
 
 if __name__ == "__main__":
-    main()
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("destination", type=Path, help="Dossier photos des illustrations à produire ou vérifier")
+    cli.add_argument("--verifier", action="store_true")
+    args = cli.parse_args()
+    generate(args.destination, args.verifier)

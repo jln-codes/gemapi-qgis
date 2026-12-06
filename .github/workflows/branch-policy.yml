@@ -42,3 +42,29 @@ jobs:
               if git merge-base --is-ancestor archive/complete-dist-01 "$REVISION"; then exit 1; fi
               ;;
           esac
+  distribution:
+    name: Reconstruction de Montagny
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Installer les dépendances de construction
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends python3-qgis python3-gdal python3-pil libsqlite3-mod-spatialite
+      - name: Reconstruire sans produits préexistants et comparer la livraison
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -eu
+          source_dir="$RUNNER_TEMP/sources"
+          mkdir "$source_dir"
+          git archive HEAD -- . ':(exclude)dist' | tar -x -C "$source_dir"
+          cd "$source_dir"
+          /usr/bin/python3 plugin/tools/build_plugin.py --distribution dist
+          /usr/bin/python3 plugin/tools/build_plugin.py --distribution "$RUNNER_TEMP/seconde"
+          diff -qr dist "$RUNNER_TEMP/seconde"
+          PYTHONPATH=. /usr/bin/python3 tests/model/verifier_distribution.py dist --reference "$GITHUB_WORKSPACE/dist/montagny.sqlite"
+          diff -qr --exclude=montagny.sqlite dist "$GITHUB_WORKSPACE/dist"
+          PYTHONPATH=. /usr/bin/python3 tests/model/test_demo_import.py

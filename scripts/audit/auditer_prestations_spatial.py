@@ -242,7 +242,7 @@ def set_feature(layer, values, geometry_wkb):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, default=Path("audits"))
-    parser.add_argument("--base", type=Path, default=Path(__file__).resolve().parents[1] / "montagny.sqlite")
+    parser.add_argument("--base", type=Path, default=Path(__file__).resolve().parents[2] / "dist/montagny.sqlite")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     ogr.UseExceptions()
