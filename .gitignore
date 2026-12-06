@@ -4,7 +4,7 @@ __pycache__/
 # Archive locale de développement et livrables qualifiés.
 /plugin/dist/
 /dist/*
-!/dist/gemapi-app-0.8.10.zip
+!/dist/gemapi-app-0.8.11.zip
 !/dist/montagny-spatialite-v0.8.0.zip
 /audits/*
 !/audits/LIDAR-PLUGIN-02.md

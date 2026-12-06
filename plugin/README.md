@@ -1,4 +1,4 @@
-# GEMAPI-App 0.8.10 pour QGIS
+# GEMAPI-App 0.8.11 pour QGIS
 
 Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_app/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
@@ -6,13 +6,15 @@ Cette extension utilise le modèle v0.8.0 et le projet fictif de référence. Le
 
 Télécharger les deux archives indiquées dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.8.10 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Elle examine les couches SpatiaLite valides et vérifie l’identifiant et la version GEMAPI de chaque fichier. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+**Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../demo/LIRE-MOI.txt)
+
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.8.11 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle examine les couches SpatiaLite valides et vérifie l’identifiant et la version GEMAPI de chaque fichier. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
 Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs aux [empreintes de la livraison](../demo/recette/hydro-04/rapport.md).
+Pour reconstruire les livrables depuis les sources, exécuter `python3 plugin/tools/build_plugin.py --distribution dist` avec le Python disposant de SpatiaLite. La commande affiche les deux SHA-256. Pour contrôler un téléchargement sous Linux, utiliser `sha256sum dist/*.zip` et comparer les valeurs aux [empreintes de la livraison](../demo/recette/hydro-05/rapport.md).
 
 ### Assistant IA facultatif
 

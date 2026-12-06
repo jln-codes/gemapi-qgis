@@ -4,10 +4,9 @@
 
 ## Installer Montagny
 
-1. Télécharger le [ZIP de l’extension GEMAPI-App 0.8.10](dist/gemapi-app-0.8.10.zip) et la [démonstration Montagny v0.8.0](dist/montagny-spatialite-v0.8.0.zip). Les deux archives sont directement utilisables. Le rapport donne leurs empreintes SHA-256. [Bilan et empreintes de DEMO-HYDRO-04](demo/recette/hydro-04/rapport.md)
-2. Dans QGIS, ouvrir **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, sélectionner le ZIP de l’extension, puis vérifier que **GEMAPI-App** est cochée dans les extensions installées.
-3. Extraire entièrement la démonstration dans un dossier local accessible en écriture. Ouvrir **Montagny/prestations_demo.qgz**. Le fichier `montagny.sqlite` et le dossier `photos/` doivent se trouver à côté du projet.
-4. Choisir **Extensions → GEMAPI-App → Auteur local…** pour définir le nom inscrit lors des modifications. Le technicien d’une prestation reste un attribut métier distinct.
+1. Extraire entièrement la [démonstration Montagny](dist/montagny-spatialite-v0.8.0.zip) et ouvrir **Montagny/prestations_demo.qgz** dans QGIS. Garder la base et les photos à côté du projet.
+2. Dans **Explorateur → Dossier du projet**, développer **montagny.sqlite** pour parcourir les données locales. Pour une entrée dédiée au profil, utiliser **SpatiaLite → Nouvelle connexion…** et choisir cette même base. [Guide fourni avec la démonstration](demo/LIRE-MOI.txt)
+3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.8.11.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](demo/recette/hydro-05/rapport.md)
 
 Pour les ouvertures successives de formulaires natifs sous Linux, consulter le [réglage du profil Montagny](plugin/README.md#formulaires-natifs-successifs-sous-linux). La recette a révélé un blocage avec la limite QGIS par défaut de quatre connexions.
 

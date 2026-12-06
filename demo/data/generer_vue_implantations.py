@@ -35,8 +35,8 @@ def build():
     layers = list(LAYERS)
     for table, field, title, color, families in (
         ("vegetation", "geometry", "Végétation", "#578647", ("polygon", "line")),
-        ("mobilier", "geometry", "Mobilier", "#826644", ("point",)),
-        ("cheminements", "geometry", "Cheminements", "#8e8477", ("polygon",)),
+        ("mobilier", "geometry", "Mobilier", "#BC5A16", ("point",)),
+        ("cheminements", "geometry", "Cheminements", "#9587B1", ("polygon",)),
         ("prestations_carte", "geom", "Prestations", "#5958a0", FAMILIES),
         ("desordres", "geometry", "Désordres", "#c04755", ("point",)),
     ):
@@ -58,11 +58,12 @@ def build():
             raise ValueError(f"Couche de revue indisponible : {layer.name()}")
         layer.setReadOnly(True)
         if family == "point":
-            symbol = QgsMarkerSymbol.createSimple({"color":color,"size":"1.7","outline_width":"0.1"})
+            symbol = QgsMarkerSymbol.createSimple({"color":color,"size":"1.7","outline_width":"0.1",
+                                                   "outline_color":"#FFF1D8" if table == "mobilier" else "#232323"})
         elif family == "line":
             symbol = QgsLineSymbol.createSimple({"line_color":color,"line_width":"0.33"})
         else:
-            symbol = QgsFillSymbol.createSimple({"color":color,"outline_color":"#666659","outline_width":"0.16"})
+            symbol = QgsFillSymbol.createSimple({"color":color,"outline_color":"#453B60" if table == "cheminements" else "#666659","outline_width":"0.16"})
             symbol.setOpacity(.63)
         layer.renderer().setSymbol(symbol)
         project.addMapLayer(layer)

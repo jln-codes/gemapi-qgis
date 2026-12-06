@@ -29,8 +29,6 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
     from qgis.gui import QgsRelationReferenceWidget
     from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
     from qgis.PyQt.QtWidgets import QApplication, QMessageBox
-    from gemapi_app import classFactory
-    from gemapi_app.spatialite import connect
 
     faulthandler.enable()
     faulthandler.dump_traceback_later(max(30, int(os.environ["GEMAPI_DESKTOP_TIMEOUT"]) // 3), repeat=True)
@@ -71,6 +69,15 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
     try:
         assert len(project.mapLayers()) == 36 and len(project.relationManager().relations()) == 71
         iface.mapCanvas().setRenderFlag(False)
+        if os.environ.get("GEMAPI_BROWSER_NATIVE_ONLY"):
+            from qgis.utils import plugins
+            from qualifier_explorateur import exercise
+            assert "gemapi_app" not in plugins and "gemapi_app" not in sys.modules
+            exercise(iface, None, Path(os.environ["GEMAPI_BROWSER_CAPTURES"]))
+            finish("PASS\n")
+            return
+        from gemapi_app import classFactory
+        from gemapi_app.spatialite import connect
         if distributed:
             from qgis.utils import plugins
             plugin = plugins["gemapi_app"]
@@ -81,6 +88,11 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
             plugin.initGui()
             installed = output.parent / "plugins"
         assert Path(sys.modules["gemapi_app"].__file__).resolve().is_relative_to(installed.resolve())
+        if os.environ.get("GEMAPI_BROWSER_CAPTURES"):
+            from qualifier_explorateur import exercise
+            exercise(iface, plugin, Path(os.environ["GEMAPI_BROWSER_CAPTURES"]))
+            finish("PASS\n")
+            return
         if forms_only:
             QTimer.singleShot(0, lambda: qualify_forms(iface, finish, form_layers))
             return
@@ -245,12 +257,12 @@ def verify_browser(iface, project, demo):
     connection, = [idx for name, idx in children(root).items() if name.startswith("GEMAPI")]
     tables = children(connection)
     assert {"observations", "photos", "communes"} <= tables.keys()
-    entry, = QgsMimeDataUtils.decodeUriList(model.mimeData([tables["communes"]]))
-    layer = iface.addVectorLayer(entry.uri, "Communes (explorateur)", entry.providerKey)
-    assert layer.isValid() and layer.featureCount() == 64
+    entry, = QgsMimeDataUtils.decodeUriList(model.mimeData([tables["observations"]]))
+    layer = iface.addVectorLayer(entry.uri, "Observations (explorateur)", entry.providerKey)
+    assert layer.isValid() and layer.featureCount() == 161
     assert Path(QgsDataSourceUri(layer.source()).database()).resolve() == demo / "montagny.sqlite"
     project.removeMapLayer(layer.id())
-    print(f"Explorateur natif : dossier déplacé, {len(tables)} entrées et ajout des 64 communes.", flush=True)
+    print(f"Explorateur natif : dossier déplacé, {len(tables)} entrées et ajout des 161 observations.", flush=True)
 
 
 def qualify_distribution(iface, demo):
@@ -412,7 +424,11 @@ def main():
     scenarios.add_argument("--transactions-seules", action="store_true", help="Terminer après le réessai et l’abandon")
     scenarios.add_argument("--formulaires-seuls", action="store_true", help="Mesurer les formulaires avant toute édition")
     parser.add_argument("--connexions", type=int, help="Tester une taille de pool explicite sur le seul profil jetable")
+    parser.add_argument("--captures-explorateur", type=Path, help="Tester le panneau visible et capturer ses widgets")
+    parser.add_argument("--sans-extension", action="store_true", help="Ouvrir les QGZ seuls dans un profil vierge")
     args = parser.parse_args()
+    if args.sans_extension and not (args.distribution and args.captures_explorateur):
+        parser.error("--sans-extension nécessite --distribution et --captures-explorateur")
     distribution = args.distribution
 
     with TemporaryDirectory(prefix="qgis-desktop-", dir=None if distribution else ROOT / "audits") as folder:
@@ -421,13 +437,19 @@ def main():
         if distribution:
             profile = root / "profiles/profiles/default"
             plugins = profile / "python/plugins"
-            with ZipFile(distribution / "gemapi-app-0.8.10.zip") as archive:
-                archive.extractall(plugins)
+            if not args.sans_extension:
+                with ZipFile(distribution / "gemapi-app-0.8.11.zip") as archive:
+                    archive.extractall(plugins)
             with ZipFile(distribution / "montagny-spatialite-v0.8.0.zip") as archive:
                 archive.extractall(root)
             (root / "Montagny").rename(demo)
             (profile / "QGIS").mkdir(parents=True)
-            settings = "[PythonPlugins]\ngemapi_app=true\n"
+            settings = "[locale]\noverrideFlag=true\nuserLocale=fr_FR\n"
+            if not args.sans_extension:
+                settings += "[PythonPlugins]\ngemapi_app=true\n"
+            if args.captures_explorateur:
+                # Recette locale : les relectures du QGZ ne doivent pas attendre le fond OSM.
+                settings += "[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n"
             if args.connexions:
                 settings += f"[core]\nconnection-pool-maximum-concurrent-connections={args.connexions}\n"
             (profile / "QGIS/QGIS3.ini").write_text(settings, encoding="utf-8")
@@ -440,6 +462,7 @@ def main():
             with ZipFile(archive) as package:
                 package.extractall(root / "plugins")
         shutil.copyfile(__file__, root / "qualification_desktop.py")
+        shutil.copyfile(Path(__file__).with_name("qualifier_explorateur.py"), root / "qualifier_explorateur.py")
         result = root / "résultat.txt"
         entry = root / "qualification.py"
         module_paths = [str(root)] if distribution else [str(root), str(root / "plugins")]
@@ -452,18 +475,26 @@ def main():
             "from qualification_desktop import run_desktop\n"
             f"QTimer.singleShot(0, lambda: run_desktop(iface, Path({str(result)!r}), {bool(distribution)!r}, {args.formulaires!r}, {args.formulaires_seuls!r}, {args.transactions_seules!r}))\n", encoding="utf-8")
         environment = os.environ.copy()
+        if args.captures_explorateur:
+            environment["GEMAPI_BROWSER_CAPTURES"] = str(args.captures_explorateur.resolve())
+        if args.sans_extension:
+            environment["GEMAPI_BROWSER_NATIVE_ONLY"] = "1"
         timeout = int(environment.setdefault("GEMAPI_DESKTOP_TIMEOUT", "1600" if distribution else "100"))
         for key in ("PYTHONPATH", "QGIS_CUSTOM_CONFIG_PATH", "QGIS_PLUGINPATH",
                     "SIG_PRESTATIONS_PHOTOS_DIR", "SIG_PRESTATIONS_PROJECT_FILE"):
             environment.pop(key, None)
         process = subprocess.run(
-            ["qgis", "--nologo", "--noversioncheck", *([] if distribution else ["--noplugins"]), "--profiles-path", str(root / "profiles"),
+            ["qgis", "--nologo", "--noversioncheck", *([] if distribution and not args.sans_extension else ["--noplugins"]), "--profiles-path", str(root / "profiles"),
              "--project", str(demo / "prestations_demo.qgz"), "--code", str(entry)],
             cwd=root, env=environment, timeout=timeout)
         details = result.read_text(encoding="utf-8") if result.is_file() else "Résultat Desktop absent"
         if process.returncode or details != "PASS\n":
             raise RuntimeError(f"QGIS Desktop ({process.returncode})\n{details}")
-        print("QGIS Desktop : ZIP, formulaire, table, widgets et enregistrement natif vérifiés.")
+        if args.captures_explorateur:
+            mode = "sans extension" if args.sans_extension else "avec extension"
+            print(f"QGIS Desktop {mode} : connexion visible, double-clics et captures vérifiés.")
+        else:
+            print("QGIS Desktop : ZIP, formulaire, table, widgets et enregistrement natif vérifiés.")
 
 
 if __name__ == "__main__":

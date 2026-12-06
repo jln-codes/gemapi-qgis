@@ -179,7 +179,7 @@ def main(package_root=None, package_name="gemapi_app"):
     assert Path(plugin.action.icon.path).is_file()
     assert iface.toolbar.actions() == [plugin.action]
     assert [action.text for action in iface.menu_actions] == [
-        "Auteur local…", "GEMAPI-App", "Créer un rapport", "Créer une digue…"]
+        "Auteur local…", "GEMAPI-App", "Créer un rapport", "Créer une digue…", "Afficher la base dans l’explorateur"]
     plugin.unload()
     print("Imports simulés, classFactory et bouton à icône seule : OK")
 

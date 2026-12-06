@@ -9,7 +9,7 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, Qgis
 
-from .browser_connection import register_project_databases
+from .browser_connection import refresh_browser, register_project_databases
 from .creation import CreationDialog
 from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
@@ -65,6 +65,7 @@ class SigMilieuxUX(QObject):
         self.menu_action = None
         self.report_action = None
         self.digue_action = None
+        self.browser_action = None
         self.author_action = None
         self.help_dock = None
         self.home = None
@@ -96,6 +97,7 @@ class SigMilieuxUX(QObject):
         self.browser_timer.setSingleShot(True)
         self.browser_timer.timeout.connect(self._register_browser_connections)
         self.session.project.readProject.connect(self._schedule_browser_update)
+        self.session.project.layersAdded.connect(self._schedule_browser_update)
         self._schedule_browser_update()
 
         metadata = Path(__file__).with_name("metadata.txt").read_text(encoding="utf-8")
@@ -121,6 +123,9 @@ class SigMilieuxUX(QObject):
         self.digue_action = QAction("Créer une digue…", self.iface.mainWindow())
         self.digue_action.triggered.connect(self.create_digue)
         self.iface.addPluginToMenu("GEMAPI-App", self.digue_action)
+        self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
+        self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
+        self.iface.addPluginToMenu("GEMAPI-App", self.browser_action)
         window = self.iface.mainWindow()
         self.toolbar = window.findChild(QToolBar, TOOLBAR_NAME)
         if self.toolbar is None:
@@ -134,16 +139,18 @@ class SigMilieuxUX(QObject):
     def _schedule_browser_update(self, *args):
         self.browser_timer.start(0)
 
-    def _register_browser_connections(self):
+    def _register_browser_connections(self, reveal=False):
         try:
-            if register_project_databases(self.session.project):
-                model = self.iface.browserModel()
-                if model:
-                    index = model.findPath("spatialite:")
-                    if index.isValid():
-                        model.refresh(index)
+            names = register_project_databases(self.session.project)
+            if names:
+                refresh_browser(self.iface, names, reveal)
+            elif reveal:
+                raise ValueError("Le projet ne contient aucune couche SpatiaLite GEMAPI compatible.")
         except Exception as error:
-            QgsMessageLog.logMessage(f"Connexion de l’explorateur : {error}", "GEMAPI-App", Qgis.Warning)
+            message = f"Connexion de l’explorateur : {error}"
+            QgsMessageLog.logMessage(message, "GEMAPI-App", Qgis.Warning)
+            if reveal:
+                self.iface.messageBar().pushWarning("GEMAPI-App", message)
 
     def unload(self):
         global _active_plugin
@@ -152,6 +159,7 @@ class SigMilieuxUX(QObject):
         self._unloading = True
         if self.browser_timer is not None:
             self.session.project.readProject.disconnect(self._schedule_browser_update)
+            self.session.project.layersAdded.disconnect(self._schedule_browser_update)
             self.browser_timer.stop()
             self.browser_timer.deleteLater()
             self.browser_timer = None
@@ -187,6 +195,10 @@ class SigMilieuxUX(QObject):
             self.help_dock.close()
             self.help_dock.deleteLater()
             self.help_dock = None
+        if self.browser_action:
+            self.iface.removePluginMenu("GEMAPI-App", self.browser_action)
+            self.browser_action.deleteLater()
+            self.browser_action = None
         if self.report_action:
             self.iface.removePluginMenu("GEMAPI-App", self.report_action)
         if self.author_action:

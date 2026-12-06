@@ -11,6 +11,28 @@ from subprocess import run
 
 
 class ProjetDemo(unittest.TestCase):
+    def test_groupes_et_couleurs_par_geometrie(self):
+        project = archive(REFERENCE)["root"]
+        tree = project.find("layer-tree-group")
+        groups = [g.get("name") for g in tree.findall("layer-tree-group")]
+        self.assertIn("Objets liés", groups)
+        self.assertNotIn("Milieux terrestres", groups)
+        children = [n.get("name") for n in tree.findall("layer-tree-group[@name='Objets liés']/layer-tree-layer")]
+        self.assertIn("sites_terrestres", [n.get("name") for n in tree.findall("layer-tree-layer")])
+        colors = {"Mobilier": ("#BC5A16", "#A94A13", "#D9914E"),
+                  "Cheminements": ("#685589", "#5B5384", "#9587B1"),
+                  "Végétation": ("#33A02C", "#33A02C", "#3B965A")}
+        self.assertEqual(len(children), 9)
+        for family, palette in colors.items():
+            for kind, color in zip(("points", "lignes", "polygones"), palette):
+                name = f"{family} ({kind})"
+                self.assertIn(name, children)
+                layer, = [l for l in project.findall("projectlayers/maplayer") if l.findtext("layername") == name]
+                prop = "line_color" if kind == "lignes" else "color"
+                value = layer.find(f"renderer-v2/symbols/symbol/layer/Option/Option[@name='{prop}']").get("value")
+                rgb = tuple(int(v) for v in value.split(",")[:3])
+                self.assertEqual("#%02X%02X%02X" % rgb, color)
+
     def test_generation_et_synchronisation(self):
         with tempfile.TemporaryDirectory() as tmp:
             first, second = (Path(tmp) / name for name in ("premier.qgz", "second.qgz"))

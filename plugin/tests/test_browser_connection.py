@@ -60,18 +60,18 @@ def exercise(work):
     assert not visit(personal)
     first = work / "inventaire.sqlite"
     shutil.copyfile(ROOT / "demo/montagny.sqlite", first)
-    assert visit(first) and not visit(first)
+    assert visit(first) == visit(first) == ["GEMAPI — inventaire (2)"]
     second = work / "Dossier déplacé" / first.name
     second.parent.mkdir()
     first.rename(second)
-    assert visit(second) and not visit(second)
+    assert visit(second) == visit(second) == ["GEMAPI — inventaire (3)"]
     assert saved() == {"GEMAPI — inventaire": str(personal), "GEMAPI — inventaire (2)": str(first),
                        "GEMAPI — inventaire (3)": str(second)}
     third = work / "territoire.sqlite"
     shutil.copyfile(second, third)
     remember("Mes collectivités", third)
     before = saved()
-    assert not visit(third) and saved() == before
+    assert visit(third) == ["Mes collectivités"] and saved() == before
 
 
 if __name__ == "__main__":

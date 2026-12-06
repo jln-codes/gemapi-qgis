@@ -18,20 +18,24 @@ def register_project_databases(project):
                 if path.is_file():
                     paths.add(path)
     if not paths:
-        return False
+        return []
 
     provider = QgsProviderRegistry.instance().providerMetadata("spatialite")
     connections = provider.connections(False)
-    existing = {Path(QgsDataSourceUri(conn.uri()).database()).resolve() for conn in connections.values()}
+    existing = {Path(QgsDataSourceUri(conn.uri()).database()).resolve(): name
+                for name, conn in connections.items()}
     names = {name.casefold() for name in connections}
-    added = False
-    for path in sorted(paths - existing):
+    registered = []
+    for path in sorted(paths):
         try:
             with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
                 if (db.execute("PRAGMA application_id").fetchone()[0],
                     db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION):
                     continue
         except sqlite3.Error:
+            continue
+        if path in existing:
+            registered.append(existing[path])
             continue
         base = f"GEMAPI — {path.stem}"
         name = base
@@ -44,5 +48,39 @@ def register_project_databases(project):
         conn = provider.createConnection(uri.uri(False), {})
         provider.saveConnection(conn, name)
         names.add(name.casefold())
-        added = True
-    return added
+        registered.append(name)
+    return registered
+
+def refresh_browser(iface, names, reveal=False):
+    """Actualiser aussi une racine déjà peuplée au moment de l’ouverture."""
+    model = iface.browserModel()
+    if not model.initialized():
+        model.initialize()
+    root = model.findPath("spatialite:")
+    if not root.isValid():
+        raise ValueError("La rubrique SpatiaLite est indisponible dans cet explorateur.")
+    visible_names = {model.index(i, 0, root).data() for i in range(model.rowCount(root))}
+    if model.canFetchMore(root):
+        model.fetchMore(root)
+    elif not set(names).issubset(visible_names):
+        model.refresh(root)
+    if reveal:
+        from qgis.PyQt.QtWidgets import QDockWidget, QTreeView
+        # Desktop expose ces panneaux par leurs noms Qt stables, même lorsque
+        # leur classe C++ spécialisée est enveloppée comme simple QDockWidget.
+        docks = [iface.mainWindow().findChild(QDockWidget, key) for key in ("Browser", "Browser2")]
+        dock = next((d for d in docks if d and d.isVisible() and not d.visibleRegion().isEmpty()), docks[0])
+        if dock is None:
+            raise ValueError("Le panneau Explorateur est indisponible.")
+        dock.show()
+        dock.raise_()
+        tree = dock.findChild(QTreeView)
+        proxy = tree.model()
+        index = proxy.mapFromSource(root)
+        if not index.isValid():
+            raise ValueError("SpatiaLite est masqué par le filtre du panneau Explorateur.")
+        tree.expand(index)
+        target = next((proxy.index(i, 0, index) for i in range(proxy.rowCount(index))
+                       if proxy.index(i, 0, index).data() in names), index)
+        tree.setCurrentIndex(target)
+        tree.scrollTo(target)

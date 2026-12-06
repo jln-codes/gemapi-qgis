@@ -6,6 +6,8 @@ Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modè
 
 Extraire l’[archive autonome de Montagny](../dist/montagny-spatialite-v0.8.0.zip), puis ouvrir `prestations_demo.qgz` dans QGIS 3.44 avec `montagny.sqlite` et `photos/` à côté. Le projet complémentaire `implantations.qgz` présente le contour, le réseau, les axes de repérage, les surfaces et le suivi par famille. Ses couches de consultation lisent la même base. Copier tout le dossier pour déplacer la démonstration. Le fond OSM se charge lorsque son service cartographique est accessible. Les couches métier et les photos sont locales.
 
+Le [guide livré dans le ZIP](LIRE-MOI.txt) explique les deux accès natifs à la base, même dans un profil sans extension. [Captures dans QGIS Desktop](recette/hydro-05/rapport.md)
+
 Depuis la racine du clone, reconstruire le jeu dans un fichier neuf avec le Python de QGIS.
 
 ```sh

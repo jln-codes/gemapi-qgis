@@ -30,14 +30,14 @@ def check_content(package):
 
 
 def verify(distribution, folder):
-    plugin = distribution / "gemapi-app-0.8.10.zip"
+    plugin = distribution / "gemapi-app-0.8.11.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
         check_content(package)
         metadata = configparser.ConfigParser(interpolation=None)
         metadata.read_string(package.read("gemapi_app/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
-        assert metadata["general"]["version"] == "0.8.10"
+        assert metadata["general"]["version"] == "0.8.11"
     with ZipFile(distribution / "montagny-spatialite-v0.8.0.zip") as package:
         check_content(package)
         with ZipFile(BytesIO(package.read("Montagny/prestations_demo.qgz"))) as project:
@@ -65,7 +65,7 @@ def verify(distribution, folder):
                                                   "SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations") if row[0]}
             assert len(photos) == 220
             assert db.execute("SELECT count(*) FROM photos").fetchone() == (215,)
-            sources = {"implantations.qgz": ROOT / "demo/implantations.qgz",
+            sources = {"LIRE-MOI.txt": ROOT / "demo/LIRE-MOI.txt", "implantations.qgz": ROOT / "demo/implantations.qgz",
                        "prestations_demo.qgz": ROOT / "demo/prestations_demo.qgz", "SOURCES.md": ROOT / "demo/data/SOURCES.md",
                        "NOTICE": ROOT / "NOTICE", "LICENSE": ROOT / "LICENSE"}
             assert all(re.fullmatch(r"photos/[A-Za-z0-9_-]+[.]jpg", name) for name in photos)
