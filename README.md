@@ -1,16 +1,18 @@
 # GEMAPI-QGIS
 
-**gemapi-qgis** est l’application bureautique autonome de gestion du patrimoine GEMAPI. QGIS Desktop ouvre le projet, lit et modifie une base SpatiaLite locale et résout les photographies à côté de cette base. Cette branche contient l’édition complète à 48 tables. La branche `legacy` porte l’édition historique distincte à 16 tables.
+**gemapi-qgis** est l’application bureautique autonome de gestion du patrimoine GEMAPI. QGIS Desktop ouvre le projet, lit et modifie une base SpatiaLite locale et résout les photographies à côté de cette base. Cette branche contient l’édition complète à 49 tables. La branche `legacy` porte l’édition historique distincte à 16 tables.
+
+[Rapport de convergence et de qualification v0.9.0](docs/GEMAPI-CONVERGENCE-02.md) · [Contrat du modèle](docs/modele-physique/SCHEMA-PHYSIQUE-08.md)
 
 ## Créer un projet vierge
 
-Installer l’extension 0.8.16, ouvrir le panneau GEMAPI-App puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_app/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
+Installer l’extension 0.9.0, ouvrir le panneau GEMAPI-App puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_app/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
 
 ## Installer Montagny
 
 1. Copier le dossier `dist/` complet et ouvrir [prestations_demo.qgz](dist/prestations_demo.qgz) dans QGIS. Garder la base et les photos à côté du projet.
 2. Dans **Explorateur → Dossier du projet**, développer **montagny.sqlite** pour parcourir les données locales. Pour une entrée dédiée au profil, utiliser **SpatiaLite → Nouvelle connexion…** et choisir cette même base. [Guide fourni avec la démonstration](dist/LISEZ-MOI.txt)
-3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.8.16.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](docs/historique/montagny/hydro-05/rapport.md)
+3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.9.0.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](docs/historique/montagny/hydro-05/rapport.md)
 
 Pour les ouvertures successives de formulaires natifs sous Linux, consulter le [réglage du profil Montagny](plugin/README.md#formulaires-natifs-successifs-sous-linux). La recette a révélé un blocage avec la limite QGIS par défaut de quatre connexions.
 

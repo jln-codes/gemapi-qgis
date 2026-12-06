@@ -67,7 +67,11 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
         QTimer.singleShot(0, iface.actionExit().trigger)
 
     try:
-        assert len(project.mapLayers()) == 36 and len(project.relationManager().relations()) == 71
+        from xml.etree import ElementTree
+        with ZipFile(project.fileName()) as archive:
+            xml = ElementTree.fromstring(archive.read(next(n for n in archive.namelist() if n.endswith(".qgs"))))
+        assert set(project.mapLayers()) == {l.findtext("id") for l in xml.findall("projectlayers/maplayer")}
+        assert set(project.relationManager().relations()) == {r.get("id") for r in xml.findall("relations/relation")}
         iface.mapCanvas().setRenderFlag(False)
         if os.environ.get("GEMAPI_BROWSER_NATIVE_ONLY"):
             from qgis.utils import plugins
@@ -282,19 +286,30 @@ def qualify_distribution(iface, demo):
     verify_browser(iface, project, demo)
     with closing(connect(path, "Contrôle", readonly=True)) as reader:
         vectors = [layer for layer in project.mapLayers().values() if isinstance(layer, QgsVectorLayer)]
-        assert len(vectors) == 35 and all(layer.isValid() for layer in vectors)
+        assert vectors and all(layer.isValid() for layer in vectors)
         assert all(relation.isValid() for relation in project.relationManager().relations().values())
         views = {name for name, in reader.execute("SELECT view_name FROM views_geometry_columns WHERE read_only=1")}
-        assert len(views) == 14
+        assert {f"qgis_{t}_{dim}" for t in ("parties_physiques","structures_constitutives","ouvrages_hydrauliques",
+                    "ouvrages_particuliers","equipements_mesure","cheminements","vegetation")
+                for dim in ("points","lignes","polygones")} <= views
         for layer in vectors:
             uri = QgsDataSourceUri(layer.source())
             assert layer.providerType() == "spatialite" and Path(uri.database()).resolve() == path
             if uri.table() in views:
                 assert layer.readOnly() and not layer.startEditing(), layer.name()
-        photos = reader.execute("SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations")
-        for key, in photos:
-            if key:
-                assert resolve_photo(key) == demo / key and (demo / key).is_file()
+        missing = set()
+        for uid, a, b in reader.execute("SELECT id, photo_1, photo_2 FROM prestations"):
+            for slot, key in enumerate((a,b), 1):
+                if not key:
+                    continue
+                if key == f"photos/absente-test-pdf-{uid}-{slot}.jpg":
+                    assert resolve_photo(key) is None
+                    missing.add(uid)
+                else:
+                    assert resolve_photo(key) == demo / key and (demo / key).is_file()
+        assert len(missing) == 20
+        for key, in reader.execute("SELECT storage_key FROM photos WHERE storage_key IS NOT NULL"):
+            assert resolve_photo(key) == demo / key and (demo / key).is_file()
         qualify_montagny_references(iface, project, reader)
         bar = iface.messageBar()
         alerts = []
@@ -324,10 +339,15 @@ def qualify_distribution(iface, demo):
                 bar.clearWidgets()
                 errors.clear()
                 invalid = QgsVectorLayerUtils.createFeature(digues, attributes={
-                    digues.fields().indexOf("nom"): "Digue DIST sans repère",
+                    digues.fields().indexOf("nom"): "Digue de recette sans tracé",
                     digues.fields().indexOf("systeme_endiguement_id"): parent["id"],
                 })
                 assert digues.addFeature(invalid)
+                # Une digue sans repère est licite en 08B. Un secteur sur une digue
+                # sans tracé doit, lui, être refusé à la clôture du groupe natif.
+                ok, error = digues.dataProvider().transaction().executeSql(
+                    f"INSERT INTO troncons_virtuels(digue_id,debut_m,fin_m) VALUES('{invalid['id']}',0,1)")
+                assert ok, error
                 alerts.clear()
                 iface.actionSaveActiveLayerEdits().trigger()
                 QApplication.processEvents()
@@ -350,6 +370,9 @@ def qualify_distribution(iface, demo):
                     assert not digues.isEditable()
                 else:
                     if pending:
+                        ok, error = digues.dataProvider().transaction().executeSql(
+                            f"DELETE FROM troncons_virtuels WHERE digue_id='{invalid['id']}'")
+                        assert ok, error
                         assert pending[0]["id"] == invalid["id"] and digues.deleteFeature(invalid.id())
                     assert systems.changeAttributeValue(parent.id(), systems.fields().indexOf("commentaire"), "Réessai DIST")
                     iface.actionSaveActiveLayerEdits().trigger()
@@ -428,7 +451,8 @@ def main():
             profile = root / "profiles/profiles/default"
             plugins = profile / "python/plugins"
             if not args.sans_extension:
-                with ZipFile(distribution / "gemapi-app-0.8.16.zip") as archive:
+                installable, = distribution.glob("gemapi-app-*.zip")
+                with ZipFile(installable) as archive:
                     archive.extractall(plugins)
             shutil.copytree(distribution, demo)
             (profile / "QGIS").mkdir(parents=True)

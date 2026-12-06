@@ -126,7 +126,9 @@ def construction():
     root.mkdir()
     current = QgsProject.instance()
     assert not current.fileName()
-    for srid in QUALIFIED_BUSINESS_CRS:
+    selection = SANDBOX / "catalogue"
+    srids = (int(selection.read_text()),) if selection.exists() else QUALIFIED_BUSINESS_CRS
+    for srid in srids:
         name = f"Rivière d'été {srid}"
         qgz = service.create_project(name, root, srid)
         database = qgz.with_suffix(".sqlite")
@@ -270,7 +272,7 @@ def inside(repository):
     (profile / "QGIS").mkdir()
     (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_app=true\n")
     check_abrupt_exit(profile / "python/plugins", SANDBOX / "Arrêt brutal")
-    scenarios = (0, *SCENARIOS)
+    scenarios = (0,) if (SANDBOX / "catalogue").exists() else (0, *SCENARIOS)
     requested = SANDBOX / "parcours"
     if requested.exists():
         srid = int(requested.read_text())
@@ -319,12 +321,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--parcours", type=int, choices=SCENARIOS, help="Rejouer les écritures sur un seul SCR")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--parcours", type=int, choices=SCENARIOS, help="Rejouer les écritures sur un seul SCR")
+    selection.add_argument("--catalogue", type=int, help="Rejouer la construction et le contrôle de catalogue sur un SCR")
     args = parser.parse_args()
     work = args.destination.resolve()
     work.mkdir(parents=True)
     if args.parcours:
         (work / "parcours").write_text(str(args.parcours))
+    if args.catalogue:
+        (work / "catalogue").write_text(str(args.catalogue))
     (work / "home").mkdir()
     tests = Path(__file__).resolve().parent
     for name in ("test_project_autonomy.py", "test_storage_crs_desktop.py", "check_project_900.py", "linux_desktop.py"):
