@@ -298,6 +298,10 @@ def main():
     for name in ("test_project_autonomy.py", "test_storage_crs_desktop.py"):
         shutil.copyfile(tests / name, work / name)
     shutil.copyfile(args.zip, work / "extension.zip")
+    sandbox_desktop(work, Path(__file__).name, tests.parents[1])
+
+
+def sandbox_desktop(work, script, repository):
     subprocess.run(["bwrap", "--unshare-net", "--unshare-pid", "--die-with-parent", "--new-session",
                     "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
                     "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
@@ -305,8 +309,8 @@ def main():
                     "--bind", str(work), "/recette", "--chdir", "/recette", "--clearenv",
                     "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/recette/home",
                     "--setenv", "LANG", "C.UTF-8", "--setenv", "QT_QUICK_BACKEND", "software",
-                    "xvfb-run", "-a", "/usr/bin/python3", "/recette/test_project_autonomy.py",
-                    "--inside", str(tests.parents[1])], check=True)
+                    "xvfb-run", "-a", "/usr/bin/python3", f"/recette/{script}",
+                    "--inside", str(repository)], check=True)
 
 
 if __name__ == "__main__":

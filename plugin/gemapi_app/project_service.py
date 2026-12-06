@@ -104,14 +104,23 @@ def _read_qgz(path):
     return root
 
 
+def local_database_path(provider, source, project):
+    if provider == "spatialite":
+        value = QgsDataSourceUri(source).database()
+    elif provider == "ogr":
+        value = source.split("|", 1)[0]
+        if Path(value).suffix.lower() not in (".sqlite", ".sqlite3", ".db", ".gpkg"):
+            return None
+    else:
+        return None
+    if value:
+        return (Path(project).parent / value).resolve()
+
+
 def _database_paths(root, project):
-    paths = set()
-    for layer in root.findall("projectlayers/maplayer"):
-        if layer.findtext("provider") == "spatialite":
-            name = QgsDataSourceUri(layer.findtext("datasource") or "").database()
-            if name:
-                paths.add((project.parent / name).resolve())
-    return tuple(sorted(paths))
+    paths = {local_database_path(layer.findtext("provider"), layer.findtext("datasource") or "", project)
+             for layer in root.findall("projectlayers/maplayer")}
+    return tuple(sorted(paths - {None}))
 
 
 def _associated_projects(database):
@@ -127,7 +136,7 @@ def _associated_projects(database):
     return tuple(sorted(matches))
 
 
-def inspect_source(path):
+def inspect_source(path, *, find_projects=True):
     """Décrire une sélection sans ouvrir de projet dans l’interface QGIS."""
     path = Path(path).resolve(strict=True)
     if not path.is_file():
@@ -150,7 +159,7 @@ def inspect_source(path):
         if str(error).startswith(("no such table:", "no such column:")):
             return ProjectSource("incompatible", path, reason=str(error))
         raise
-    return ProjectSource("database", path, srid, projects=_associated_projects(path))
+    return ProjectSource("database", path, srid, projects=_associated_projects(path) if find_projects else ())
 
 
 def _validate_pair(project, database, *, published_path=None, blank=False):

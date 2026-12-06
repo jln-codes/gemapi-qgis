@@ -11,7 +11,7 @@ from qgis.core import (Qgis, QgsAction, QgsCoordinateReferenceSystem,
                        QgsProject, QgsWkbTypes)
 from qgis.gui import QgsRubberBand
 
-from .session_data import connection_for_layer, installed_srid, source_path, business_table
+from .session_data import _connection_info, connection_for_layer, installed_srid, source_path, business_table
 from .spatialite_operations import digue_enregistrer, digue_supprimer, preview_reference
 from .watercourse_labels import labels_query_sql
 
@@ -93,6 +93,8 @@ def ensure_saved(anchor, source):
     if QgsProject.instance().mapLayer(anchor.id()) is not anchor or anchor.source() != source:
         raise ValueError('Le projet, la couche ou sa connexion a changé. Rouvrez le dialogue.')
     connection = source_path(QgsDataSourceUri(source))
+    if connection != _connection_info(QgsProject.instance()):
+        raise ValueError("La base GEMAPI active a changé. Rouvrez la fiche.")
     for layer in QgsProject.instance().mapLayers().values():
         if layer.providerType() == 'spatialite' and layer.isEditable() and \
                 source_path(QgsDataSourceUri(layer.source())) == connection:
@@ -270,6 +272,7 @@ class DigueDialog(QDialog):
 
     def closed(self, _result):
         self.clear_preview()
+        self.store.connection.close()
         _dialogs.discard(self)
 
 

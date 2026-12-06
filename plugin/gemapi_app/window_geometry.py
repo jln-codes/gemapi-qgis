@@ -38,6 +38,7 @@ class CompactHomePositioner(QObject):
         super().__init__(home)
         self.home = home
         self.canvas = canvas
+        self.window = window
         home.setParent(canvas, Qt.Widget)
         home.setAttribute(Qt.WA_ShowWithoutActivating, True)
         home.setStyleSheet("#HomeDialog { background: palette(window); border: 1px solid palette(mid); } "
@@ -48,18 +49,24 @@ class CompactHomePositioner(QObject):
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.reposition)
-        for widget in (home, canvas):
+        for widget in (home, canvas, window):
             widget.installEventFilter(self)
         home.adjustSize()
 
     def eventFilter(self, watched, event):
-        if event.type() in (QEvent.Resize, QEvent.Show, QEvent.FontChange, QEvent.ApplicationFontChange):
+        if event.type() in (QEvent.Resize, QEvent.Hide, QEvent.Show, QEvent.FontChange, QEvent.ApplicationFontChange):
             self.timer.start(0)
         return False
 
     def reposition(self):
+        surface = self.canvas if self.canvas.isVisibleTo(self.window) else self.window.centralWidget()
+        surface = surface or self.canvas
+        if self.home.parentWidget() is not surface:
+            shown = not self.home.isHidden()
+            self.home.setParent(surface, Qt.Widget)
+            self.home.setVisible(shown)
         self.home.adjustSize()
-        x = max(0, self.canvas.width() - self.home.width() - 10)
-        y = min(10, max(0, self.canvas.height() - self.home.height()))
+        x = max(0, surface.width() - self.home.width() - 10)
+        y = min(10, max(0, surface.height() - self.home.height()))
         self.home.move(x, y)
         self.home.raise_()

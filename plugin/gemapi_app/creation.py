@@ -531,6 +531,16 @@ class CreationDialog(QDialog):
         self._filter_objects()
         self.statusLabel.setText("Géométrie supprimée du formulaire ; aucune donnée SpatiaLite n'a été modifiée.")
 
+    def retire(self):
+        """Conserver les saisies d’une ancienne base en consultation jusqu’à fermeture."""
+        self.cancel_capture(notify=False)
+        self._stop_map_selection(show_form=False)
+        self._set_editable(False)
+        self.reloadButton.hide()
+        self.statusLabel.setText("La base a changé. Cette fiche conserve votre saisie en consultation.")
+        self.backButton.setText("Fermer la fiche")
+        self.show()
+
     def shutdown(self):
         """Release canvas resources when QGIS unloads the plugin."""
         self._disposing = True

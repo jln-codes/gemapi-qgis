@@ -17,6 +17,14 @@ class Signal:
         self.callback = None
 
 
+class Watcher:
+    def __init__(self, parent):
+        self.directoryChanged = Signal()
+        self.fileChanged = Signal()
+
+    def deleteLater(self): pass
+
+
 class Timer:
     def __init__(self, parent):
         self.timeout = Signal()
@@ -30,6 +38,8 @@ class Timer:
 class Project:
     def __init__(self):
         self.cleared = Signal()
+        self.aboutToBeCleared = Signal()
+        self.layersRemoved = Signal()
         self.readProject = Signal()
         self.fileNameChanged = Signal()
         self.layersAdded = Signal()
@@ -143,7 +153,7 @@ def main(package_root=None, package_name="gemapi_app"):
     dummy = type("Dummy", (), {})
     module("qgis")
     module("qgis.PyQt", uic=SimpleNamespace(loadUi=None))
-    module("qgis.PyQt.QtCore", QObject=dummy, QPoint=dummy, QDate=dummy, QEvent=dummy, QTimer=Timer, QUrl=dummy, QSignalBlocker=dummy,
+    module("qgis.PyQt.QtCore", QObject=dummy, QPoint=dummy, QDate=dummy, QEvent=dummy, QFileSystemWatcher=Watcher, QTimer=Timer, QUrl=dummy, QSignalBlocker=dummy,
            Qt=SimpleNamespace(UserRole=32, RightDockWidgetArea=2, ToolButtonIconOnly=0),
            pyqtSignal=lambda *args: Signal())
     module("qgis.PyQt.QtGui", QDesktopServices=dummy, QIcon=Icon, QImageReader=dummy,
@@ -179,6 +189,7 @@ def main(package_root=None, package_name="gemapi_app"):
     assert "FROM prestations" in build_management_query({})
 
     iface = Interface()
+    module(package_name + ".demo_lifetime", lifetime=lambda: SimpleNamespace(refresh=lambda: None))
     plugin = gemapi_app.classFactory(iface)
     plugin.initGui()
     assert plugin.action.text == ""

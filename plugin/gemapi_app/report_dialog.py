@@ -465,8 +465,11 @@ class ReportDialog(QDialog):
             root = photo_root()
             if root:
                 environment.insert("SIG_PRESTATIONS_PHOTOS_DIR", str(root))
-        from .photo_paths import project_file
+        from .photo_paths import project_file, project_root
         source = project_file()
+        root = project_root()
+        if source and root and source.parent != root:
+            source = root / "prestations_demo.qgz"
         if source:
             environment.insert("SIG_PRESTATIONS_PROJECT_FILE", str(source))
         process.setProcessEnvironment(environment)

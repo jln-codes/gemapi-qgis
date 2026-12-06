@@ -1,55 +1,36 @@
 """Inscrire les bases du projet dans l’explorateur SpatiaLite du profil QGIS."""
-from contextlib import closing
 from pathlib import Path
-import sqlite3
 
-from qgis.core import QgsDataSourceUri, QgsProviderRegistry, QgsVectorLayer
+from qgis.core import QgsDataSourceUri, QgsProviderRegistry
 
-from .spatialite import APPLICATION_ID, VERSION
+from .demo_storage import root_path
 
 
 def register_project_databases(project):
-    paths = set()
-    for layer in project.mapLayers().values():
-        if isinstance(layer, QgsVectorLayer) and layer.providerType() == "spatialite" and layer.isValid():
-            filename = QgsDataSourceUri(layer.source()).database()
-            if filename:
-                path = Path(project.pathResolver().readPath(filename)).resolve()
-                if path.is_file():
-                    paths.add(path)
-    if not paths:
+    from .project_context import current
+    context = current(project)
+    if context.path is None or context.path.is_relative_to(root_path()):
         return []
+    path = context.path
 
     provider = QgsProviderRegistry.instance().providerMetadata("spatialite")
     connections = provider.connections(False)
     existing = {Path(QgsDataSourceUri(conn.uri()).database()).resolve(): name
                 for name, conn in connections.items()}
     names = {name.casefold() for name in connections}
-    registered = []
-    for path in sorted(paths):
-        try:
-            with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
-                if (db.execute("PRAGMA application_id").fetchone()[0],
-                    db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION):
-                    continue
-        except sqlite3.Error:
-            continue
-        if path in existing:
-            registered.append(existing[path])
-            continue
-        base = f"GEMAPI — {path.stem}"
-        name = base
-        suffix = 2
-        while name.casefold() in names:
-            name = f"{base} ({suffix})"
-            suffix += 1
-        uri = QgsDataSourceUri()
-        uri.setDatabase(str(path))
-        conn = provider.createConnection(uri.uri(False), {})
-        provider.saveConnection(conn, name)
-        names.add(name.casefold())
-        registered.append(name)
-    return registered
+    if path in existing:
+        return [existing[path]]
+    base = f"GEMAPI — {path.stem}"
+    name = base
+    suffix = 2
+    while name.casefold() in names:
+        name = f"{base} ({suffix})"
+        suffix += 1
+    uri = QgsDataSourceUri()
+    uri.setDatabase(str(path))
+    conn = provider.createConnection(uri.uri(False), {})
+    provider.saveConnection(conn, name)
+    return [name]
 
 def refresh_browser(iface, names, reveal=False):
     """Actualiser aussi une racine déjà peuplée au moment de l’ouverture."""

@@ -1,7 +1,7 @@
 """Cache de session, auteur et invalidation après une écriture concurrente."""
 
 from pathlib import Path
-import shutil
+from gemapi_app.database_builder import build_database
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -25,7 +25,7 @@ class LocalSessionTests(unittest.TestCase):
             project = QgsProject.instance()
             self.addCleanup(project.clear)
             path = Path(folder) / "base locale.sqlite"
-            shutil.copyfile(ROOT / "dist/montagny.sqlite", path)
+            build_database(path)
             uri = QgsDataSourceUri()
             uri.setDatabase(str(path))
             uri.setDataSource("", "prestations", "")

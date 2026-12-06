@@ -28,7 +28,19 @@ def project_file():
 
 def project_root():
     source = project_file()
-    return source.parent if source else None
+    if source is None:
+        return None
+    # Après « Enregistrer sous », les photos de la démo suivent sa base.
+    from .demo_storage import root_path, recognized
+    if root_path().is_dir():
+        from .project_context import current
+        from qgis.core import QgsProject
+        project = QgsProject.instance()
+        if project.fileName():
+            context = current(project)
+            if context.path and context.path.parent.parent == root_path() and recognized(context.path.parent):
+                return context.path.parent
+    return source.parent
 
 
 def photo_root():

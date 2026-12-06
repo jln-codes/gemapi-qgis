@@ -9,7 +9,7 @@ from unittest.mock import patch
 from qgis.PyQt.QtCore import QEvent, QPoint, QRect, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QAction, QApplication, QMainWindow, QToolBar, QStyleFactory
-from qgis.core import QgsApplication
+from qgis.core import QgsApplication, QgsProject, QgsVectorLayer, QgsDataSourceUri
 from qgis.gui import QgsMapCanvas
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -41,8 +41,19 @@ class HomeLayoutTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QgsApplication([], True)
         cls.app.initQgis()
+        from tempfile import TemporaryDirectory
+        from gemapi_app.database_builder import build_database
+        cls.work = TemporaryDirectory()
+        path = build_database(Path(cls.work.name) / "base.sqlite")
+        uri = QgsDataSourceUri()
+        uri.setDatabase(str(path))
+        uri.setDataSource("", "prestations", "")
+        QgsProject.instance().addMapLayer(QgsVectorLayer(uri.uri(False), "Prestations", "spatialite"))
     @classmethod
-    def tearDownClass(cls): cls.app.exitQgis()
+    def tearDownClass(cls):
+        QgsProject.instance().clear()
+        cls.work.cleanup()
+        cls.app.exitQgis()
 
     def setUp(self):
         self.iface = Interface()
@@ -71,7 +82,9 @@ class HomeLayoutTests(unittest.TestCase):
         heights = 0
         for row, (name, text, action) in enumerate(BUTTONS):
             button = getattr(home, name)
-            self.assertIs(home.actionsLayout.itemAtPosition(row, 0).widget(), button)
+            visible = [home.actionsLayout.itemAt(i).widget() for i in range(home.actionsLayout.count())
+                       if home.actionsLayout.itemAt(i).widget().isVisible()]
+            self.assertIs(visible[row], button)
             self.assertEqual(button.text(), text)
             self.assertEqual(button.height(), 31)
             self.assertEqual(button.font().pointSizeF(), self.iface.window.font().pointSizeF())

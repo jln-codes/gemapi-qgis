@@ -4,7 +4,7 @@ import traceback
 from uuid import UUID
 
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QEvent, QObject, Qt, QTimer
+from qgis.PyQt.QtCore import QEvent, QFileSystemWatcher, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, Qgis
@@ -18,7 +18,7 @@ from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
 from .perf import profiled
 from .session_data import SessionData
-from .session_data import ANCHORS, AUTHOR_SETTING, _connection_info, business_table, local_author, source_path
+from .session_data import ANCHORS, AUTHOR_SETTING, _connection_info, business_table, local_author, source_path, writable_database
 from .permissions import prestation_permissions
 from .native_edit import NativeEditing
 
@@ -85,7 +85,12 @@ class SigMilieuxUX(QObject):
         self._map_after_save = False
         self._switching_windows = False
         self._last_functional = None
-        self.session = SessionData()
+        self.session = SessionData(fixed=True)
+        self.context = None
+        self._retired_forms = set()
+        self._discard_confirmed = False
+        self.demo = None
+        self._watched_layers = {}
         self.browser_timer = None
         self.native_editing = None
 
@@ -97,11 +102,22 @@ class SigMilieuxUX(QObject):
         _active_plugin = self
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("GEMAPI-App", message, level=Qgis.Critical),
-            self.session.invalidate_native, self.session.project)
+            lambda: self.session.invalidate_native(), self.session.project)
 
         self.browser_timer = QTimer(self.iface.mainWindow())
         self.browser_timer.setSingleShot(True)
-        self.browser_timer.timeout.connect(self._register_browser_connections)
+        self.browser_timer.timeout.connect(self._refresh_project)
+        self.files = QFileSystemWatcher(self)
+        self.files.fileChanged.connect(self._schedule_browser_update)
+        self.files.directoryChanged.connect(self._schedule_browser_update)
+        self.session.project.aboutToBeCleared.connect(self._project_closing)
+        self.session.project.layersRemoved.connect(self._schedule_browser_update)
+        self.session.project.fileNameChanged.connect(self._schedule_browser_update)
+        self.session.project.layersAdded.connect(self._watch_layers)
+        self.session.project.layersWillBeRemoved["QStringList"].connect(self._unwatch_layers)
+        self._watch_layers(self.session.project.mapLayers().values())
+        from .demo_lifetime import lifetime
+        self.demo = lifetime()
         self.session.project.readProject.connect(self._schedule_browser_update)
         self.session.project.layersAdded.connect(self._schedule_browser_update)
         self._schedule_browser_update()
@@ -139,8 +155,6 @@ class SigMilieuxUX(QObject):
                                                   Qgis.MapLayerActionTarget.SingleFeature)
         self.linked_feature.triggeredForFeatureV2.connect(self.open_linked_feature)
         QgsGui.mapLayerActionRegistry().addMapLayerAction(self.linked_feature)
-        self.session.project.cleared.connect(self.close_linked)
-        self.session.project.fileNameChanged.connect(self.close_linked)
         self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
         self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
         self.iface.addPluginToMenu("GEMAPI-App", self.browser_action)
@@ -155,7 +169,147 @@ class SigMilieuxUX(QObject):
         self.toolbar.show()
 
     def _schedule_browser_update(self, *args):
-        self.browser_timer.start(0)
+        if not self._unloading:
+            self.browser_timer.start(80)
+
+    def _watch_layers(self, layers):
+        for layer in layers:
+            layer.dataSourceChanged.connect(self._schedule_browser_update)
+            self._watched_layers[layer.id()] = layer
+
+    def _unwatch_layers(self, identifiers):
+        for identifier in identifiers:
+            layer = self._watched_layers.pop(identifier, None)
+            if layer is not None:
+                layer.dataSourceChanged.disconnect(self._schedule_browser_update)
+
+    def _release_forms(self):
+        from sys import modules
+        self.close_linked()
+        for module in ("ah_sections", "digues"):
+            actions = modules.get(__package__ + "." + module)
+            if actions is not None:
+                actions.close_dialogs()
+        if self.creation is not None:
+            form = self.creation
+            if (not self._discard_confirmed and not form._save_completed and
+                    form.mode in ("create", "edit") and form._snapshot() != form._saved_snapshot):
+                # La fermeture native est déjà effective. Garder les saisies
+                # visibles si leur abandon n’a pas été explicitement confirmé.
+                self.creation = None
+                form.finished.disconnect(self._creation_closed)
+                form.saved.disconnect(self._prestation_saved)
+                form.retire()
+                self._retired_forms.add(form)
+                form.finished.connect(lambda _, f=form: self._forget_retired(f))
+            else:
+                self._dispose_creation()
+        for field, finished in (("assistant", self._assistant_closed), ("report", self._report_closed),
+                                ("manage", self._management_closed)):
+            form = getattr(self, field)
+            if form is None:
+                continue
+            form.finished.disconnect(finished)
+            if field == "assistant":
+                form.cancel_request()
+            if field == "report":
+                form.shutdown()
+            else:
+                form.close()
+            form.deleteLater()
+            setattr(self, field, None)
+        self._creation_origin = None
+        self._map_after_save = False
+        self._last_functional = self.home
+
+    def _forget_retired(self, form):
+        self._retired_forms.discard(form)
+        form.deleteLater()
+
+    def _project_closing(self):
+        visible = any(w is not None and w.isVisible() for w in
+                      (self.creation, self.assistant, self.manage, self.report))
+        project = self.session.project
+        self._release_forms()
+        self.session.close()
+        self.session = SessionData(project, fixed=True)
+        self.context = None
+        if visible and self.home is not None:
+            self._show_home()
+        self._schedule_browser_update()
+
+    def _refresh_project(self):
+        from .project_context import layer_path, qualify
+        project = self.session.project
+        paths = {path for layer in project.mapLayers().values()
+                 if (path := layer_path(layer, project)) is not None}
+        watched = set(self.files.files()) | set(self.files.directories())
+        desired = {str(path if path.is_file() else path.parent) for path in paths}
+        if watched - desired:
+            self.files.removePaths(sorted(watched - desired))
+        if desired - watched:
+            self.files.addPaths(sorted(desired - watched))
+        context = qualify(paths)
+        if self.context != context:
+            if self.context is not None and self.context.path is not None:
+                self._project_closing()
+            self.context = context
+            if context.path is not None and not self._temporary_database():
+                self._register_browser_connections()
+        active = context.path is not None
+        writable = active and writable_database(context.path)
+        self.report_action.setEnabled(active)
+        self.digue_action.setEnabled(writable)
+        self.linked_actions[0].setEnabled(writable)
+        self.linked_actions[1].setEnabled(active)
+        self.browser_action.setEnabled(active and not self._temporary_database())
+        if self.home is not None:
+            for button in (self.home.newBaseButton, self.home.openBaseButton, self.home.demoButton):
+                button.setVisible(not active)
+            for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton):
+                button.setVisible(active)
+            self.home.createButton.setVisible(active)
+            self.home.createButton.setEnabled(writable)
+            self.home.contextLabel.setText(context.reason)
+            self.home.contextLabel.setVisible(bool(context.reason))
+            self._home_positioner.reposition()
+
+    def _temporary_database(self):
+        from .demo_storage import root_path
+        return bool(self.context and self.context.path and self.context.path.is_relative_to(root_path()))
+
+    def _start_project(self, command):
+        from .project_open import NewProjectDialog, choose_project, open_in_qgis
+        path = None
+        try:
+            if command == "new":
+                form = NewProjectDialog(self.iface.mainWindow())
+                if not form.exec():
+                    return
+                path = form.build()
+            elif command == "open":
+                path = choose_project(self.iface.mainWindow())
+            else:
+                path = self.demo.prepare()
+            if not path or (self.creation is not None and not self.creation._confirm_abandon()):
+                return
+            self._discard_confirmed = self.creation is not None
+            if open_in_qgis(self.iface, path):
+                self._refresh_project()
+                self._show_home()
+                if command == "demo":
+                    self.iface.messageBar().pushInfo("GEMAPI-App", "Démonstration temporaire : vos modifications ne seront pas conservées après fermeture du projet.")
+        except Exception as error:
+            QgsMessageLog.logMessage(traceback.format_exc(), "GEMAPI-App", Qgis.Warning)
+            if isinstance(error, FileExistsError):
+                message = "La destination existe déjà. Choisissez un autre nom."
+            else:
+                message = str(error) if isinstance(error, (ValueError, OSError)) else "Impossible d’ouvrir le projet. Consultez le journal GEMAPI-App."
+            self.iface.messageBar().pushWarning("GEMAPI-App", message)
+        finally:
+            self._discard_confirmed = False
+            if command == "demo" and path:
+                self.demo.finish(path)
 
     def _register_browser_connections(self, reveal=False):
         try:
@@ -175,10 +329,10 @@ class SigMilieuxUX(QObject):
         if self._unloading:
             return
         self._unloading = True
+        for form in tuple(self._retired_forms):
+            form.shutdown()
         self.close_linked()
         if self.linked_feature is not None:
-            self.session.project.cleared.disconnect(self.close_linked)
-            self.session.project.fileNameChanged.disconnect(self.close_linked)
             QgsGui.mapLayerActionRegistry().removeMapLayerAction(self.linked_feature)
             self.linked_feature.deleteLater()
             self.linked_feature = None
@@ -187,8 +341,15 @@ class SigMilieuxUX(QObject):
             action.deleteLater()
         self.linked_actions.clear()
         if self.browser_timer is not None:
+            self.session.project.aboutToBeCleared.disconnect(self._project_closing)
+            self.session.project.layersRemoved.disconnect(self._schedule_browser_update)
+            self.session.project.fileNameChanged.disconnect(self._schedule_browser_update)
+            self.session.project.layersAdded.disconnect(self._watch_layers)
+            self.session.project.layersWillBeRemoved["QStringList"].disconnect(self._unwatch_layers)
+            self._unwatch_layers(tuple(self._watched_layers))
             self.session.project.readProject.disconnect(self._schedule_browser_update)
             self.session.project.layersAdded.disconnect(self._schedule_browser_update)
+            self.files.deleteLater()
             self.browser_timer.stop()
             self.browser_timer.deleteLater()
             self.browser_timer = None
@@ -251,6 +412,8 @@ class SigMilieuxUX(QObject):
                 self.native_editing.close()
                 self.native_editing = None
             self.session.close()
+        if self.demo is not None:
+            self.demo.refresh()
 
     def set_author(self, *_):
         author, accepted = QInputDialog.getText(
@@ -347,11 +510,10 @@ class SigMilieuxUX(QObject):
             self.home.reportButton.clicked.connect(self.show_report)
             self.home.helpButton.clicked.connect(self.show_help)
             self.home.assistantButton.clicked.connect(self.show_assistant)
-        try:
-            self.home.createButton.setVisible(
-                prestation_permissions(self.session.connection())["insert"])
-        except Exception:
-            self.home.createButton.setVisible(False)
+            self.home.newBaseButton.clicked.connect(lambda: self._start_project("new"))
+            self.home.openBaseButton.clicked.connect(lambda: self._start_project("open"))
+            self.home.demoButton.clicked.connect(lambda: self._start_project("demo"))
+        self._refresh_project()
         self._show_home()
 
     def _functional_windows(self):
@@ -374,7 +536,7 @@ class SigMilieuxUX(QObject):
                     not getattr(previous, "_save_completed", False)):
                 self._show_functional(previous, activate=previous is not self.home)
                 if previous is self.home:
-                    self._home_positioner.reposition()
+                    self._refresh_project()
             else:
                 self.show_dialog()
         else:
@@ -443,7 +605,13 @@ class SigMilieuxUX(QObject):
     def show_assistant(self, *_):
         if self.assistant is None:
             from .assistant_dialog import AssistantDialog
-            self.assistant = AssistantDialog(self.session, self.open_creation_draft, self.iface.mainWindow(),
+            origin = self.session
+
+            def open_draft(values, associations):
+                origin.connection()  # Révoquée même si une nouvelle base porte les mêmes UUID.
+                return self.open_creation_draft(values, associations)
+
+            self.assistant = AssistantDialog(origin, open_draft, self.iface.mainWindow(),
                                              before_new=self._authorize_new_assistant_prestation)
             self.assistant.finished.connect(self._assistant_closed)
         self._map_after_save = False

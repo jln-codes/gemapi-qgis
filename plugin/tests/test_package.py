@@ -62,7 +62,10 @@ class PackageTests(unittest.TestCase):
                 for entry in package.infolist():
                     self.assertEqual(entry.date_time, build.ARCHIVE_TIMESTAMP)
                     relative = PurePosixPath(entry.filename).relative_to(build.PACKAGE_NAME)
-                    self.assertEqual(package.read(entry), build.package_source(relative.as_posix()).read_bytes())
+                    if relative.as_posix() == build.DEMO_MEMBER:
+                        build.verify_demo(package.read(entry))
+                    else:
+                        self.assertEqual(package.read(entry), build.package_source(relative.as_posix()).read_bytes())
                 installed = plugin_path / build.PACKAGE_NAME
                 installed.mkdir(parents=True)
                 (installed / "metadata.txt").write_text(
@@ -125,6 +128,16 @@ plugin.initGui()
 assert plugin.toolbar.actions() == [action]
 action.trigger()
 assert plugin.home.isVisible() and action.isChecked()
+assert plugin.home.newBaseButton.isVisible() and plugin.home.assistantButton.isHidden()
+from qgis.core import QgsProject
+from zipfile import ZipFile
+from pathlib import Path
+demo = Path(sys.argv[2]) / "demo"
+with ZipFile(Path(sys.argv[1]) / "gemapi_app/resources/montagny.zip") as archive:
+    archive.extractall(demo)
+assert QgsProject.instance().read(str(demo / "prestations_demo.qgz"))
+plugin.show_dialog()
+assert plugin.home.newBaseButton.isHidden()
 plugin.home.assistantButton.click()
 conversation = plugin.assistant
 assert conversation is not None and conversation.isVisible()

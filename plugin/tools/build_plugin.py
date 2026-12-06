@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+from io import BytesIO
 import shutil
 import subprocess
 import sqlite3
@@ -45,6 +47,36 @@ REQUIRED_FILES.update(EXTERNAL_FILES)
 ALLOWED_IMPORTS.update(("project_resources", "project_template", "database_builder", "xml", "zipfile", "ctypes", "errno"))
 
 
+DEMO_MEMBER = "resources/montagny.zip"
+REQUIRED_FILES.update(("project_context.py", "project_open.py", "demo_storage.py", "demo_lifetime.py", DEMO_MEMBER))
+ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "demo_lifetime",
+                        "demo_storage", "subprocess", "fcntl", "signal", "stat"))
+
+
+def demo_payload(directory):
+    if directory is None:
+        with TemporaryDirectory() as temp:
+            build_demo(Path(temp))
+            return demo_payload(Path(temp))
+    data = BytesIO()
+    names = {"montagny.sqlite", "prestations_demo.qgz", *photo_names(directory / "montagny.sqlite")}
+    with ZipFile(data, "w") as archive:
+        for name in sorted(names):
+            entry = ZipInfo(name, ARCHIVE_TIMESTAMP)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, (directory / name).read_bytes())
+    payload = data.getvalue()
+    verify_demo(payload)
+    return payload
+
+
+def verify_demo(payload):
+    constants = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))
+    if hashlib.sha256(payload).hexdigest() != constants["REFERENCE_SHA256"]:
+        raise ValueError("La démonstration diffère de la référence qualifiée INIT-05.")
+
+
 def package_source(name):
     return EXTERNAL_FILES.get(name, PLUGIN_DIR / name)
 
@@ -69,7 +101,7 @@ def validate_python(source: Path) -> None:
 
 
 def validate_plugin() -> str:
-    missing = sorted(name for name in REQUIRED_FILES if not package_source(name).is_file())
+    missing = sorted(name for name in REQUIRED_FILES - {DEMO_MEMBER} if not package_source(name).is_file())
     if missing:
         raise SystemExit(f"Fichiers requis absents : {', '.join(missing)}")
 
@@ -106,16 +138,17 @@ def validate_plugin() -> str:
     return version
 
 
-def write_archive(version: str, output: Path | None = None) -> Path:
+def write_archive(version: str, output: Path | None = None, *, demo=None) -> Path:
     output = output or DIST_DIR / f"{ARCHIVE_NAME}-{version}.zip"
     output.parent.mkdir(parents=True, exist_ok=True)
+    reference = demo_payload(demo)
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for name in sorted(REQUIRED_FILES):
             member = PurePosixPath(PACKAGE_NAME, name).as_posix()
             info = ZipInfo(member, date_time=ARCHIVE_TIMESTAMP)
             info.compress_type = ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, package_source(name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+            archive.writestr(info, reference if name == DEMO_MEMBER else package_source(name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
     return output
 
 
@@ -132,7 +165,9 @@ def validate_archive(output: Path) -> None:
         if set(archive.namelist()) != set(expected):
             raise SystemExit("Le ZIP ne correspond pas au manifeste du plugin")
         for member, source in expected.items():
-            if archive.read(member) != source.read_bytes():
+            if member == f"{PACKAGE_NAME}/{DEMO_MEMBER}":
+                verify_demo(archive.read(member))
+            elif archive.read(member) != source.read_bytes():
                 raise SystemExit(f"Contenu du ZIP différent des sources : {member}")
 
 
@@ -166,29 +201,33 @@ def check_files(directory, expected):
         raise ValueError(f"Distribution incomplète ou fichiers supplémentaires : {sorted(found ^ (expected | {'photos'}))}")
 
 
-def build_distribution(destination, version):
+def build_demo(stage):
     sys.path.insert(0, str(ROOT))
     from plugin.tools.projet_qgis import generate
     from model.generer import build
     from demo.data.generer_constats import generate as generate_photos
 
+    for script in ("generer_territoires.py", "generer_cours_eau.py", "generer_patrimoine.py"):
+        subprocess.run([sys.executable, str(ROOT / "demo/data" / script), "--verifier"], check=True)
+    build(stage / "montagny.sqlite", demo=True)
+    generate(stage / "prestations_demo.qgz")
+    (stage / "photos").mkdir()
+    for source in sorted((ROOT / "demo/photos").glob("photo_*.jpg")):
+        if source.is_symlink():
+            raise ValueError(f"Photo extérieure : {source.name}")
+        shutil.copyfile(source, stage / "photos" / source.name)
+    generate_photos(stage / "photos")
+
+
+def build_distribution(destination, version):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
         stage = Path(temp) / "Montagny"
         stage.mkdir()
-        for script in ("generer_territoires.py", "generer_cours_eau.py", "generer_patrimoine.py"):
-            subprocess.run([sys.executable, str(ROOT / "demo/data" / script), "--verifier"], check=True)
-        build(stage / "montagny.sqlite", demo=True)
-        generate(stage / "prestations_demo.qgz")
-        (stage / "photos").mkdir()
-        for source in sorted((ROOT / "demo/photos").glob("photo_*.jpg")):
-            if source.is_symlink():
-                raise ValueError(f"Photo extérieure : {source.name}")
-            shutil.copyfile(source, stage / "photos" / source.name)
-        generate_photos(stage / "photos")
+        build_demo(stage)
         for name, source in NOTICES.items():
             shutil.copyfile(source, stage / name)
-        plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip")
+        plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip", demo=stage)
         validate_archive(plugin)
         expected = manifest(stage, version)
         check_files(stage, expected)

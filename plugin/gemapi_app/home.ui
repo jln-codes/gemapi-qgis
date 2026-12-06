@@ -26,10 +26,14 @@
     <item row="3" column="0"><widget class="QPushButton" name="assistantButton">
      <property name="text"><string>Assistant IA</string></property>
     </widget></item>
-    <item row="4" column="0"><widget class="QPushButton" name="helpButton">
+    <item row="4" column="0"><widget class="QPushButton" name="newBaseButton"><property name="text"><string>Créer une base</string></property></widget></item>
+    <item row="5" column="0"><widget class="QPushButton" name="openBaseButton"><property name="text"><string>Ouvrir une base</string></property></widget></item>
+    <item row="6" column="0"><widget class="QPushButton" name="demoButton"><property name="text"><string>Ouvrir la démo</string></property></widget></item>
+    <item row="7" column="0"><widget class="QPushButton" name="helpButton">
      <property name="minimumHeight"><number>0</number></property>
      <property name="text"><string>Aide</string></property>
     </widget></item>
+    <item row="8" column="0"><widget class="QLabel" name="contextLabel"><property name="wordWrap"><bool>true</bool></property></widget></item>
    </layout></item>
   </layout>
  </widget>

@@ -16,7 +16,7 @@ from qgis.core import (Qgis, QgsAction, QgsDataSourceUri, QgsFeature,
                        QgsLineSymbol, QgsVectorLayer)
 
 
-from .session_data import connection_for_layer, installed_srid, source_path, business_table
+from .session_data import _connection_info, connection_for_layer, installed_srid, source_path, business_table
 from .spatialite_operations import (preview_reference, section_enregistrer,
                                      section_supprimer, sections_candidates)
 from .watercourse_labels import label_sql, labels_query_sql
@@ -109,6 +109,8 @@ def ensure_saved(anchor):
     if anchor is None:
         raise ValueError('La couche AH n’est plus chargée.')
     connection = source_path(QgsDataSourceUri(anchor.source()))
+    if connection != _connection_info(QgsProject.instance()):
+        raise ValueError("La base GEMAPI active a changé. Rouvrez la fiche.")
     for layer in QgsProject.instance().mapLayers().values():
         if layer.providerType() == 'spatialite' and layer.isEditable():
             uri = QgsDataSourceUri(layer.source())
@@ -334,6 +336,7 @@ class ReferenceDialog(QDialog):
             from qgis.PyQt import sip
             if not sip.isdeleted(self.preview_layer):
                 QgsProject.instance().removeMapLayer(self.preview_layer.id())
+        self.store.connection.close()
         _dialogs.discard(self)
 
 
@@ -381,6 +384,7 @@ def dispatch(iface, operation, layer_id, value):
                 f'Supprimer la section {name} ({start:.6f}–{end:.6f}) ?\n'
                 'Le parent AH et le cours d’eau seront conservés. Cette suppression est définitive.',
                 QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
+                ensure_saved(layer)
                 store.delete(value,revision)
                 refresh(layer)
             return

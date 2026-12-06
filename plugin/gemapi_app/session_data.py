@@ -42,25 +42,19 @@ def source_path(uri, project=None):
 
 
 def _connection_info(project):
-    has_anchor = False
-    paths = set()
-    for layer in project.mapLayers().values():
-        if not layer.isValid() or layer.providerType() != "spatialite":
-            continue
-        uri = QgsDataSourceUri(layer.source())
-        table = business_table(uri)
-        if table in BUSINESS_TABLES:
-            has_anchor |= table in ANCHORS
-            paths.add(source_path(uri, project))
-    if len(paths) > 1:
-        raise ValueError("Plusieurs bases SpatiaLite GEMAPI sont présentes dans le projet.")
-    if not has_anchor:
-        raise ValueError("Chargez une couche de prestations depuis une base SpatiaLite GEMAPI.")
-    return paths.pop()
+    from .project_context import current
+    context = current(project)
+    if context.path is None:
+        raise ValueError(context.reason or "Aucune base GEMAPI compatible dans le projet.")
+    return context.path
+
+
+def writable_database(path):
+    return os.access(path, os.W_OK) and os.access(path.parent, os.W_OK)
 
 
 def _open(path, actor):
-    writable = os.access(path, os.W_OK) and os.access(path.parent, os.W_OK)
+    writable = writable_database(path)
     return timed_connect(connect, path, actor, readonly=not writable)
 
 
@@ -70,7 +64,10 @@ def connection_for_layer(layer, allowed_tables):
     uri = QgsDataSourceUri(layer.source())
     if business_table(uri) not in allowed_tables:
         raise ValueError("L’action ne correspond pas à cette couche GEMAPI.")
-    return _open(source_path(uri), local_author())
+    path = source_path(uri)
+    if path != _connection_info(QgsProject.instance()):
+        raise ValueError("La couche ne correspond pas à la base GEMAPI active.")
+    return _open(path, local_author())
 
 
 @profiled("manager.connection")
@@ -81,24 +78,32 @@ def connection_from_project():
 class SessionData:
     """Keep only read-only UI options; never cache prestation rows or write checks."""
 
-    def __init__(self, project=None):
+    def __init__(self, project=None, *, fixed=False):
         self.project = project or QgsProject.instance()
         self._connection = None
         self._scope = None
+        self._closed = False
+        self._fixed = fixed
+        self._identity = None
         self._values = {}
         self.scope_generation = 0
         self.prestations_generation = 0
-        for signal in (self.project.cleared, self.project.readProject,
-                       self.project.fileNameChanged):
+        for signal in (self.project.cleared, self.project.readProject,):
             signal.connect(self._project_changed)
 
     def _project_changed(self, *_):
         self.clear("project")
 
     def connection(self):
+        if self._closed:
+            raise ValueError("Cette session GEMAPI est fermée.")
         path = _connection_info(self.project)
         stat = path.stat()
-        scope = (path, stat.st_dev, stat.st_ino, local_author())
+        identity = (path, stat.st_dev, stat.st_ino)
+        if self._fixed and self._identity not in (None, identity):
+            raise ValueError("Le projet a changé. Rouvrez la fiche depuis le panneau GEMAPI.")
+        self._identity = identity
+        scope = (path, stat.st_dev, stat.st_ino, writable_database(path), local_author())
         if self._connection is not None and scope == self._scope:
             version, = self._connection.execute("PRAGMA data_version").fetchone()
             if version != self._data_version:
@@ -152,7 +157,7 @@ class SessionData:
         cache_event("invalidate", reason)
 
     def close(self):
-        for signal in (self.project.cleared, self.project.readProject,
-                       self.project.fileNameChanged):
+        self._closed = True
+        for signal in (self.project.cleared, self.project.readProject,):
             signal.disconnect(self._project_changed)
         self.clear("unload")
