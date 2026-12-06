@@ -196,8 +196,8 @@ def qualify_montagny_references(iface, project, reader):
     initial = snapshots()
     anchor, = project.mapLayersByName("digues")
     rejected, = reader.execute("SELECT id FROM cours_eau WHERE ST_NumGeometries(geom)>1 LIMIT 1").fetchone()
-    for ref, course, bank in reader.execute("SELECT id,riviere_id,rive FROM digues_reperes").fetchall():
-        dialog = DigueDialog(iface, anchor, ref)
+    for ref, digue, course, bank in reader.execute("SELECT id,digue_id,riviere_id,rive FROM digues_reperes").fetchall():
+        dialog = DigueDialog(iface, anchor, digue)
         dialog.show()
         assert dialog.bank.currentData() == bank
         dialog.course.setCurrentIndex(dialog.course.findData(rejected))
@@ -224,12 +224,12 @@ def qualify_montagny_references(iface, project, reader):
 
     assert snapshots() == initial, "Fractions, signatures ou clichés modifiés par la revalidation QGIS"
 
-    for wkb, in reader.execute("SELECT AsBinary(geometry_reperage) FROM troncons"):
+    for wkb, in reader.execute("SELECT AsBinary(geometry_reperage) FROM parties_physiques WHERE geometry_reperage IS NOT NULL"):
         axis = QgsGeometry()
         axis.fromWkb(wkb)
         for station in (10, axis.length()-10):
             assert abs(axis.lineLocatePoint(axis.interpolate(station))-station) < 0.001
-    print("QGIS : cinq repères, cinq sections, support anastomosé refusé et dix axes bornés.", flush=True)
+    print("QGIS : cinq repères, cinq sections, support anastomosé refusé et axes de parties bornés.", flush=True)
 
 
 def verify_browser(iface, project, demo):

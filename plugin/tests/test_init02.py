@@ -12,7 +12,7 @@ from gemapi_app.assistant import OBJECT_QUERIES
 from gemapi_app.linked_objects import parent_query
 from gemapi_app.native_edit import NativeEditing
 from gemapi_app.patrimony_spatial import candidate_query
-from gemapi_app.record import LINKED_OBJECTS
+from gemapi_app.record import LINKED_OBJECTS, TARGETS
 from gemapi_app.report_data import filter_option_queries, build_report_query, prepare_rows
 from gemapi_app.spatialite import connect
 
@@ -77,15 +77,24 @@ class Init02(unittest.TestCase):
         project, database, _ = self.project(demo=True)
         with closing(connect(database, "Recette", readonly=True)) as db:
             options = filter_option_queries()
-            for table, label, expected in zip(LINKED_OBJECTS, ("Mobilier", "Cheminements", "Végétation"), (6, 8, 6)):
+            families = {
+                "parties_physiques": ("Parties physiques", 10), "structures_constitutives": ("Structures constitutives", 3),
+                "ouvrages_hydrauliques": ("Ouvrages hydrauliques", 1), "ouvrages_particuliers": ("Ouvrages particuliers", 6),
+                "equipements_mesure": ("Équipements de mesure", 2), "cheminements": ("Cheminements", 9),
+                "vegetation": ("Végétation", 6),
+            }
+            self.assertEqual(set(LINKED_OBJECTS), set(families))
+            for table, (label, expected) in families.items():
                 parents = db.execute(parent_query(table)).fetchall()
                 ids = {row[0] for row in parents}
                 self.assertEqual(len(ids), expected)
-                self.assertEqual(len({row[1] for row in parents}), 5)
+                if table in ("ouvrages_particuliers", "cheminements", "vegetation"):
+                    self.assertEqual({row[1] for row in parents},
+                                     {"site_terrestre", "digues", "ah_ouvrage", "ah_stockage", "ah_sections"})
                 for sql in (OBJECT_QUERIES[table], options[table]):
                     self.assertEqual({row[0] for row in db.execute(sql)}, ids)
                 for child, kind, parent, name in parents:
-                    self.assertTrue(name)
+                    self.assertEqual(bool(name), parent is not None)
                     wkt, = db.execute(f"SELECT AsText(ST_PointOnSurface(geometry)) FROM {table} WHERE id=?", (child,)).fetchone()
                     hits = db.execute(candidate_query(wkt, 1)).fetchall()
                     self.assertIn((table, child), {(r[0], r[1]) for r in hits})
@@ -102,12 +111,15 @@ class Init02(unittest.TestCase):
             records = {r["id"]: r for r in prepare_rows(db.execute(build_report_query({})).fetchall())}
             self.assertEqual(len(records), 100)
             seen = set()
-            for table, field in (("mobilier", "mobilier_id"), ("cheminements", "cheminement_id"),
-                                 ("vegetation", "vegetation_id")):
+            for table in families:
+                field = TARGETS[table].fk
                 for child, kind, parent_id, label in db.execute(parent_query(table)):
                     for uid, in db.execute(f"SELECT id FROM prestations WHERE {field}=?", (child,)):
                         row = records[uid]
+                        if parent_id is None:
+                            self.assertFalse(any(x["kind"] == kind for x in row["parents"]))
+                            continue
                         self.assertIn(label, row["objects"])
                         self.assertTrue(any(x["kind"] == kind and x["id"] == parent_id for x in row["parents"]))
                         seen.add(kind)
-            self.assertEqual(seen, {"site_terrestre", "troncons", "ah_ouvrage", "ah_stockage", "ah_sections"})
+            self.assertEqual(seen, {"site_terrestre", "digues", "ah_ouvrage", "ah_stockage", "ah_sections"})

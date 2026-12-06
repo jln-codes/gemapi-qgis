@@ -1,4 +1,4 @@
-"""Parents et opérations transactionnelles des trois familles d’objets liés."""
+"""Composants du patrimoine 08B, leurs supports et leurs écritures par UUID."""
 from datetime import date
 from sqlite3 import IntegrityError
 from uuid import uuid4
@@ -8,58 +8,112 @@ from .spatialite import transaction
 from .spatialite_operations import Conflit, insert
 from .watercourse_labels import section_label_sql
 
-PARENT_JOINS = """
-LEFT JOIN sites_terrestres site ON site.id=o.site_terrestre_id
-LEFT JOIN troncons troncon ON troncon.id=o.troncon_id
-LEFT JOIN ah_ouvrage ouvrage ON ouvrage.id=o.ah_ouvrage_id
-LEFT JOIN ah_stockage stockage ON stockage.id=o.ah_stockage_id
-LEFT JOIN ah_sections section ON section.id=o.ah_section_id
-LEFT JOIN cours_eau axe ON axe.id=section.cours_eau_id
-LEFT JOIN ah amenagement ON amenagement.id=section.ah_id
-"""
-PARENT_KIND = """CASE WHEN site.id IS NOT NULL THEN 'site_terrestre'
-WHEN troncon.id IS NOT NULL THEN 'troncons' WHEN ouvrage.id IS NOT NULL THEN 'ah_ouvrage'
-WHEN stockage.id IS NOT NULL THEN 'ah_stockage' ELSE 'ah_sections' END"""
-PARENT_ID = "coalesce(site.id,troncon.id,ouvrage.id,stockage.id,section.id)"
-PARENT_NAME = f"""CASE WHEN site.id IS NOT NULL THEN site.nom
-WHEN troncon.id IS NOT NULL THEN coalesce(troncon.designation,'Tronçon sans nom')
-WHEN ouvrage.id IS NOT NULL THEN coalesce(ouvrage.nom,'Ouvrage AH sans nom')
-WHEN stockage.id IS NOT NULL THEN stockage.nom
-ELSE {section_label_sql('section', 'axe', 'amenagement')} END"""
 
-
-def parent_query(table):
-    """UUID enfant, type, UUID et nom du parent. Table issue du catalogue interne."""
-    return f"SELECT o.id,{PARENT_KIND},{PARENT_ID},{PARENT_NAME} FROM {table} o {PARENT_JOINS}"
-
-
-# Les colonnes et noms de tables interpolés dans les commandes viennent de ce catalogue.
 CLASSIFICATION = {
-    "mobilier": ("type_id", "types_mobilier"),
+    "parties_physiques": ("type_partie_id", "types_partie_physique"),
+    "structures_constitutives": ("type_structure_id", "types_structure"),
+    "ouvrages_hydrauliques": ("type_id", "types_ouvrage_hydraulique"),
+    "ouvrages_particuliers": ("type_id", "types_ouvrage_particulier"),
+    "equipements_mesure": ("type_id", "types_equipement_mesure"),
     "cheminements": ("type_cheminement_id", "types_cheminement"),
     "vegetation": ("famille_vegetation", "familles_vegetation"),
 }
-PARENTS = ("sites_terrestres", "troncons", "ah_ouvrage", "ah_stockage", "ah_sections")
+PARENTS = ("digues", "ah_ouvrage", "ah_stockage", "ah_sections", "sites_terrestres")
+SUPPORTS = {
+    "parties_physiques": ("digues", "ah_ouvrage", "ah_sections"),
+    "structures_constitutives": PARENTS[:4],
+    "ouvrages_hydrauliques": PARENTS[:4],
+    "ouvrages_particuliers": PARENTS,
+    "equipements_mesure": PARENTS[:4],
+    "cheminements": PARENTS,
+    "vegetation": PARENTS,
+}
+AUTONOMOUS = {"ouvrages_particuliers", "equipements_mesure"}
+REQUIRED_GEOMETRY = {"cheminements", "vegetation"}
+OPTIONAL_TYPE = {"ouvrages_particuliers", "ouvrages_hydrauliques"}
+EXTRA_FIELDS = {
+    "parties_physiques": ("type_rive_id", "typologie_troncon_id", "cote_id", "position_id", "source_id"),
+    "structures_constitutives": ("fonction_id", "materiau_id", "cote_id", "position_id", "source_id"),
+    "equipements_mesure": ("dimension_horizontale", "dimension_verticale", "cote_id", "position_id", "source_id"),
+    "ouvrages_hydrauliques": ("longueur", "largeur_max", "hauteur", "annee_construction"),
+}
+REFERENCE_FIELDS = {
+    "type_rive_id": ("Rive", "rives"),
+    "typologie_troncon_id": ("Typologie", "typologies_troncon"),
+    "cote_id": ("Côté", "cotes"),
+    "position_id": ("Position", "positions"),
+    "source_id": ("Source", "sources_information"),
+    "fonction_id": ("Fonction", "fonctions_structure"),
+    "materiau_id": ("Matériau", "materiaux_structure"),
+}
+
+
+def parent_columns(table):
+    kinds, ids, names, joins = [], [], [], []
+    for key in SUPPORTS[table]:
+        parent_id = f"o.{TARGETS[key].fk}"
+        alias = "p_" + key
+        joins.append(f"LEFT JOIN {key} {alias} ON {alias}.id={parent_id}")
+        if key == "ah_sections":
+            joins.extend((f"LEFT JOIN cours_eau axe ON axe.id={alias}.cours_eau_id",
+                          f"LEFT JOIN ah amenagement ON amenagement.id={alias}.ah_id"))
+            name = section_label_sql(alias, "axe", "amenagement")
+        else:
+            name = f"COALESCE({alias}.nom, {alias}.id)"
+        kind = "site_terrestre" if key == "sites_terrestres" else key
+        kinds.append(f"WHEN {parent_id} IS NOT NULL THEN '{kind}'")
+        names.append(f"WHEN {parent_id} IS NOT NULL THEN {name}")
+        ids.append(parent_id)
+    return ("CASE " + " ".join(kinds) + " END", "coalesce(" + ",".join(ids) + ")",
+            "CASE " + " ".join(names) + " END", " ".join(joins))
+
+
+def parent_query(table):
+    kind, parent_id, name, joins = parent_columns(table)
+    return f"SELECT o.id,{kind},{parent_id},{name} FROM {table} o {joins}"
 
 
 def linked_record(db, table, uid):
     type_field, _ = CLASSIFICATION[table]
     columns = ["id", "designation", type_field, "commentaire", "date_debut", "date_fin", "valid",
-               "version", "modifie_par", "date_modification", *(TARGETS[p].fk for p in PARENTS)]
-    row = db.execute(f"SELECT {','.join(columns)},AsBinary(geometry) FROM {table} WHERE id=?",
-                     (uid,)).fetchone()
+               "version", "modifie_par", "date_modification", *EXTRA_FIELDS.get(table, ()),
+               *(TARGETS[p].fk for p in SUPPORTS[table])]
+    fields = [*columns, "AsBinary(geometry)"]
+    names = [*columns, "wkb"]
+    if table == "parties_physiques":
+        fields.append("AsBinary(geometry_reperage)")
+        names.append("axis_wkb")
+    row = db.execute(f"SELECT {','.join(fields)} FROM {table} WHERE id=?", (uid,)).fetchone()
     if row is None:
         raise ValueError("L’objet a été supprimé. Rouvrez sa couche.")
-    return dict(zip([*columns, "wkb"], row))
+    return dict(zip(names, row))
+
+
+def checked_geometry(db, wkb, srid, *, axis=False):
+    geom, valid, empty, kind = db.execute("""
+        WITH input(g) AS (SELECT GeomFromWKB(?,?))
+        SELECT g,ST_IsValid(g),ST_IsEmpty(g),GeometryType(g) FROM input
+    """, (wkb, srid)).fetchone()
+    if valid != 1 or empty != 0:
+        raise ValueError("La géométrie doit être valide et non vide.")
+    if axis and kind != "LINESTRING":
+        raise ValueError("L’axe de repérage doit être une ligne simple.")
+    return geom
 
 
 def save_linked(db, table, uid, version, *, designation, type_id, commentaire, date_debut,
-                date_fin, valid, parent, parent_id, geometry_wkb, srid):
+                date_fin, valid, parent, parent_id, geometry_wkb, srid, fields=None,
+                clear_geometry=False, axis_wkb=None, clear_axis=False):
     type_field, _ = CLASSIFICATION[table]
-    if parent not in PARENTS or not parent_id:
-        raise ValueError("Choisissez un parent pour cet objet.")
-    if not designation.strip() or not type_id:
-        raise ValueError("Renseignez la désignation et le type.")
+    if parent is None and table in AUTONOMOUS and parent_id is None:
+        pass
+    elif parent not in SUPPORTS[table] or not parent_id:
+        raise ValueError("Choisissez un parent autorisé pour cet objet.")
+    if not type_id and table not in OPTIONAL_TYPE:
+        raise ValueError("Renseignez le type.")
+    name = designation.strip() if designation else None
+    if table in REQUIRED_GEOMETRY and not name:
+        raise ValueError("Renseignez la désignation.")
     for value in (date_debut, date_fin):
         if value:
             try:
@@ -71,14 +125,24 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
     if date_debut and date_fin and date_fin < date_debut:
         raise ValueError("La fin précède le début.")
     creating = uid is None
-    if creating and not geometry_wkb:
+    if table in REQUIRED_GEOMETRY and (clear_geometry or (creating and geometry_wkb is None)):
         raise ValueError("Dessinez une géométrie avant d’enregistrer.")
-    values = {"designation": designation.strip(), type_field: type_id, "commentaire": commentaire,
-              "date_debut": date_debut, "date_fin": date_fin, "valid": int(valid)}
-    values.update({TARGETS[p].fk: parent_id if p == parent else None for p in PARENTS})
+    fields = fields or {}
+    if fields.keys() - set(EXTRA_FIELDS.get(table, ())):
+        raise ValueError("Attribut inconnu pour cette famille.")
+    values = {"designation": name, type_field: type_id, "commentaire": commentaire,
+              "date_debut": date_debut, "date_fin": date_fin, "valid": valid, **fields}
+    values.update({TARGETS[p].fk: parent_id if p == parent else None for p in SUPPORTS[table]})
     with transaction(db):
-        if geometry_wkb is not None:
-            values["geometry"], = db.execute("SELECT GeomFromWKB(?,?)", (geometry_wkb, srid)).fetchone()
+        if clear_geometry:
+            values["geometry"] = None
+        elif geometry_wkb is not None:
+            values["geometry"] = checked_geometry(db, geometry_wkb, srid)
+        if table == "parties_physiques":
+            if clear_axis:
+                values["geometry_reperage"] = None
+            elif axis_wkb is not None:
+                values["geometry_reperage"] = checked_geometry(db, axis_wkb, srid, axis=True)
         if creating:
             uid = str(uuid4())
             insert(db, table, dict(id=uid, **values))

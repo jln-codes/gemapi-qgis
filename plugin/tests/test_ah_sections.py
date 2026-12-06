@@ -3,7 +3,6 @@
 from contextlib import closing
 from pathlib import Path
 import shutil
-import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -16,11 +15,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class HydroReferences(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from model.generer import build
+        folder = TemporaryDirectory(dir=ROOT / "audits")
+        cls.addClassCleanup(folder.cleanup)
+        cls.reference = build(Path(folder.name) / "montagny.sqlite", demo=True)
+
     def setUp(self):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(ROOT / "dist/montagny.sqlite", self.path)
+        shutil.copyfile(self.reference, self.path)
         self.db = connect(self.path, "Atelier hydraulique")
         self.addCleanup(self.db.close)
         self.sections = SectionStore(self.db)
@@ -78,13 +84,28 @@ class HydroReferences(unittest.TestCase):
         self.assertEqual(revised[9], 2)
         with self.assertRaises(Conflit):
             self.digues.delete(reference, original)
-        with self.assertRaises(sqlite3.IntegrityError):
-            with transaction(self.db):
-                self.db.execute("DELETE FROM digues_reperes WHERE id=?", (reference,))
-        self.assertEqual(self.digues.reference(reference), revised)
-        self.digues.delete(reference, revised)
+        with transaction(self.db):
+            self.db.execute("DELETE FROM digues_reperes WHERE id=?", (reference,))
+        standalone = self.digues.reference(revised[0], by_digue=True)
+        self.assertIsNone(standalone[12])
+        self.assertEqual(standalone[10], "SANS_REPERE")
+        with self.assertRaises(Conflit):
+            self.digues.delete(reference, revised)
+        self.digues.delete(standalone[0], standalone)
         self.assertEqual(self.db.execute("SELECT count(*) FROM digues WHERE id=?", (revised[0],)).fetchone(), (0,))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_creer_digue_sans_repere_puis_lui_attribuer_un_repere(self):
+        system, _ = self.digues.systems()[0]
+        uid = self.digues.save(None, None, "Digue autonome", None, None, None, None, 0, 1, None, system)
+        initial = self.digues.reference(uid, by_digue=True)
+        self.assertIsNone(initial[12])
+        _, signature = self.digues.preview(self.course, .021, .034)
+        repere = self.digues.save(uid, initial, initial[1], None, None,
+                                 self.course, "G", .021, .034, signature, system)
+        self.assertNotEqual(uid, repere)
+        self.assertEqual(self.digues.reference(repere)[0], uid)
+        self.assertEqual(self.db.execute("SELECT geom FROM digues WHERE id=?", (uid,)).fetchone(), (None,))
 
 
 if __name__ == "__main__":

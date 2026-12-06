@@ -1,4 +1,5 @@
 """Confirmed maintenance of digues and locally calculated references."""
+from contextlib import closing
 from uuid import UUID
 
 from qgis.PyQt.QtCore import Qt
@@ -45,14 +46,14 @@ class DigueStore:
     def courses(self):
         return self.rows(labels_query_sql(qualifications=True))
 
-    def reference(self, reference):
+    def reference(self, reference, *, by_digue=False):
         rows = self.rows(
             'SELECT d.id,d.nom,d.identifiant_externe,d.commentaire,'
             'd.date_modification,s.riviere_id,s.rive,'
-            's.debut_fraction,s.fin_fraction,s.revision_validation,v.etat_referentiel,d.systeme_endiguement_id '
-            'FROM digues_reperes s JOIN digues d ON d.id=s.digue_id '
-            'JOIN digues_carte v ON v.id=s.id '
-            f"WHERE s.id='{uid(reference)}'")
+            's.debut_fraction,s.fin_fraction,s.revision_validation,v.etat_referentiel,d.systeme_endiguement_id,s.id '
+            'FROM digues d LEFT JOIN digues_reperes s ON d.id=s.digue_id '
+            'JOIN digues_carte v ON v.id=d.id '
+            f"WHERE {'d' if by_digue else 's'}.id='{uid(reference)}'")
         if not rows:
             raise ValueError('Cette digue ou son repère n’existe plus. Actualisez la table.')
         return rows[0]
@@ -68,25 +69,25 @@ class DigueStore:
         if not name.strip():
             raise ValueError('Renseignez le nom de la digue.')
         start, end = fractions(start, end)
-        if bank not in ('G', 'D'):
+        if course and bank not in ('G', 'D'):
             raise ValueError('Choisissez la rive gauche ou droite.')
         return digue_enregistrer(
             self.connection, systeme=uid(system), nom=name, identifiant_externe=external,
-            commentaire=comment, riviere=uid(course), rive=bank, debut=start, fin=end,
+            commentaire=comment, riviere=uid(course) if course else None, rive=bank, debut=start, fin=end,
             signature=signature, digue=uid(original[0]) if reference else None,
-            repere=uid(reference) if reference else None, revision=int(original[9]) if reference else 0,
+            repere=original[12] if original else None, revision=int(original[9] or 0) if original else 0,
             modification=original[4] if reference else None)
 
     def dependencies(self, parent):
         return int(self.rows(f"SELECT count(*) FROM prestations WHERE digue_id='{uid(parent)}'")[0][0])
 
     def delete(self, reference, original):
-        digue_supprimer(self.connection, uid(original[0]), uid(reference),
-                        int(original[9]), original[4])
+        digue_supprimer(self.connection, uid(original[0]), original[12],
+                        int(original[9] or 0), original[4])
 
 
 def store_for(layer):
-    return DigueStore(connection_for_layer(layer, ("digues", "digues_carte")))
+    return DigueStore(connection_for_layer(layer, ("digues", "digues_carte", "digues_reperes")))
 
 
 def ensure_saved(anchor, source):
@@ -106,7 +107,8 @@ def refresh(anchor):
     for layer in QgsProject.instance().mapLayers().values():
         if layer.providerType() == 'spatialite':
             uri = QgsDataSourceUri(layer.source())
-            if source_path(uri) == connection and business_table(uri) in ('digues', 'digues_carte'):
+            if source_path(uri) == connection and business_table(uri) in ('digues', 'digues_carte', 'digues_reperes',
+                                                                          'troncons_virtuels_carte'):
                 layer.reload()
                 layer.triggerRepaint()
 
@@ -129,7 +131,14 @@ class DigueDialog(QDialog):
         self.iface, self.anchor, self.source = iface, anchor, anchor.source()
         self.store = store_for(anchor)
         self.reference = uid(reference) if reference else None
-        self.original = self.store.reference(reference) if reference else None
+        try:
+            self.original = self.store.reference(reference, by_digue=business_table(
+                QgsDataSourceUri(anchor.source())) != "digues_reperes") if reference else None
+            if revalidate and self.original and not self.original[12]:
+                raise ValueError('Cette digue est sans repère. Utilisez Modifier pour lui en attribuer un.')
+        except Exception:
+            self.store.connection.close()
+            raise
         self.signature = None
         self.band = None
         layout = QFormLayout(self)
@@ -150,7 +159,7 @@ class DigueDialog(QDialog):
         self.system.setEnabled(not revalidate)
         layout.addRow('Système d’endiguement', self.system)
         self.course = QComboBox(self)
-        self.course.addItem('Choisir le cours d’eau support…', None)
+        self.course.addItem('Sans repère hydrographique', None)
         for identifier, label, qualified in self.store.courses():
             self.course.addItem(str(label)+('' if qualified else ' — non qualifié'), str(identifier))
         if self.original:
@@ -159,9 +168,9 @@ class DigueDialog(QDialog):
         self.bank.addItem('Gauche', 'G')
         self.bank.addItem('Droite', 'D')
         if self.original:
-            self.bank.setCurrentIndex(self.bank.findData(self.original[6]))
+            self.bank.setCurrentIndex(max(0, self.bank.findData(self.original[6])))
         self.start, self.end = QDoubleSpinBox(self), QDoubleSpinBox(self)
-        self.initial_fractions = tuple(map(float, self.original[7:9])) if reference else (0.0, 1.0)
+        self.initial_fractions = tuple(map(float, self.original[7:9])) if self.original and self.original[12] else (0.0, 1.0)
         self.dirty = [False, False]
         for index, (widget, value) in enumerate(zip((self.start, self.end), self.initial_fractions)):
             widget.setRange(0, 1)
@@ -177,7 +186,7 @@ class DigueDialog(QDialog):
         self.system.currentIndexChanged.connect(self.invalidate)
         self.course.currentIndexChanged.connect(self.invalidate)
         self.bank.currentIndexChanged.connect(self.invalidate)
-        if self.original:
+        if self.original and self.original[12]:
             layout.addRow('Référence actuelle', QLabel(f'Révision {self.original[9]} · {self.original[10]}'))
         self.status = QLabel('Examinez la géométrie calculée sur la carte, puis confirmez son enregistrement.')
         self.status.setWordWrap(True)
@@ -225,7 +234,12 @@ class DigueDialog(QDialog):
             if not self.system.currentData():
                 raise ValueError("Choisissez un système d’endiguement.")
             if not self.course.currentData():
-                raise ValueError('Choisissez un cours d’eau support.')
+                if self.original and self.original[12]:
+                    raise ValueError("Choisissez un cours d’eau pour le repère existant.")
+                self.signature = ""
+                self.status.setText("Digue sans repère hydrographique.")
+                self.buttons.button(QDialogButtonBox.Save).setEnabled(self.write_allowed)
+                return
             wkt, signature = self.store.preview(self.course.currentData(), *self.values())
             geometry = QgsGeometry.fromWkt(wkt)
             length = geometry.length()
@@ -306,21 +320,22 @@ def dispatch(iface, operation, layer_id, reference):
             raise ValueError('La couche des digues n’est plus chargée.')
         ensure_saved(anchor, anchor.source())
         if operation == 'delete':
-            store = store_for(anchor)
-            original = store.reference(reference)
-            if not store.permissions()[1]:
-                raise ValueError('Le fichier de la base locale est en lecture seule.')
-            count = store.dependencies(original[0])
-            if count:
-                raise ValueError(f'Suppression impossible : {count} prestation(s) rattachée(s) à cette digue.')
-            source = anchor.source()
-            if QMessageBox.question(iface.mainWindow(), 'Supprimer la digue',
-                f'Supprimer définitivement « {original[1]} » et son repère ?',
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
-                ensure_saved(anchor, source)
-                store.delete(reference, original)
-                refresh(anchor)
-                iface.messageBar().pushMessage('Digues', 'Digue et repère supprimés.', level=Qgis.Success, duration=8)
+            with closing(store_for(anchor).connection) as db:
+                store = DigueStore(db)
+                original = store.reference(reference, by_digue=business_table(QgsDataSourceUri(anchor.source())) != "digues_reperes")
+                if not store.permissions()[1]:
+                    raise ValueError('Le fichier de la base locale est en lecture seule.')
+                count = store.dependencies(original[0])
+                if count:
+                    raise ValueError(f'Suppression impossible : {count} prestation(s) rattachée(s) à cette digue.')
+                source = anchor.source()
+                if QMessageBox.question(iface.mainWindow(), 'Supprimer la digue',
+                    f'Supprimer définitivement « {original[1]} » et son repère ?',
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+                    ensure_saved(anchor, source)
+                    store.delete(reference, original)
+                    refresh(anchor)
+                    iface.messageBar().pushMessage('Digues', 'Digue et repère supprimés.', level=Qgis.Success, duration=8)
             return None
         if operation not in ('create', 'edit', 'revalidate'):
             raise ValueError('Action digue inconnue.')

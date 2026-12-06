@@ -186,7 +186,7 @@ class SigMilieuxUX(QObject):
     def _release_forms(self):
         from sys import modules
         self.close_linked()
-        for module in ("ah_sections", "digues"):
+        for module in ("ah_sections", "digues", "secteurs", "suivi"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -361,12 +361,10 @@ class SigMilieuxUX(QObject):
         if _active_plugin is self:
             _active_plugin = None
         from sys import modules
-        section_actions = modules.get(__package__ + ".ah_sections")
-        if section_actions is not None:
-            section_actions.close_dialogs()
-        digue_actions = modules.get(__package__ + ".digues")
-        if digue_actions is not None:
-            digue_actions.close_dialogs()
+        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+            actions = modules.get(__package__ + "." + module)
+            if actions is not None:
+                actions.close_dialogs()
         if self.creation is not None:
             self.creation.shutdown()
             self.creation = None
@@ -428,7 +426,7 @@ class SigMilieuxUX(QObject):
 
     def create_linked(self, *_):
         layer = self.iface.activeLayer()
-        return self.open_linked(layer_family(layer) or "mobilier")
+        return self.open_linked(layer_family(layer) or "ouvrages_particuliers")
 
     def open_selected_linked(self, *_):
         layer = self.iface.activeLayer()

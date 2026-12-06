@@ -59,8 +59,8 @@ def section_enregistrer(db, ah_id, cours_eau_id, debut, fin, signature, *, ident
 
 
 def _check_digue(db, digue, repere, revision, modification):
-    current = db.execute("""SELECT r.id,r.revision_validation,d.date_modification
-        FROM digues d JOIN digues_reperes r ON r.digue_id=d.id WHERE d.id=?""",(digue,)).fetchone()
+    current = db.execute("""SELECT r.id,coalesce(r.revision_validation,0),d.date_modification
+        FROM digues d LEFT JOIN digues_reperes r ON r.digue_id=d.id WHERE d.id=?""",(digue,)).fetchone()
     if current != (repere, revision, modification):
         raise Conflit("Digue ou repère modifié")
 
@@ -68,28 +68,35 @@ def _check_digue(db, digue, repere, revision, modification):
 def digue_enregistrer(db, *, systeme, nom, riviere, rive, debut, fin, signature,
                       identifiant_externe=None, commentaire=None, digue=None, repere=None,
                       revision=0, modification=None):
-    if not signature:
+    if riviere and not signature:
         raise Conflit("Signature de prévisualisation requise")
+    if repere is not None and not riviere:
+        raise ValueError("Un repère existant doit conserver un cours d’eau.")
     with transaction(db):
-        values = reference(db, "digues_reperes", dict(riviere_id=riviere, rive=rive,
-                           debut_fraction=debut, fin_fraction=fin), signature)
+        values = None
+        if riviere:
+            values = reference(db, "digues_reperes", dict(riviere_id=riviere, rive=rive,
+                               debut_fraction=debut, fin_fraction=fin), signature)
         parent = dict(nom=nom, systeme_endiguement_id=systeme,
                       identifiant_externe=identifiant_externe, commentaire=commentaire)
         if digue is None:
             if repere is not None or revision != 0:
                 raise Conflit("Nouvelle digue avec un repère existant")
-            digue, repere = str(uuid4()), str(uuid4())
+            digue = str(uuid4())
             insert(db, "digues", dict(parent,id=digue))
-            insert(db, "digues_reperes", dict(values,id=repere,digue_id=digue))
         else:
             _check_digue(db,digue,repere,revision,modification)
             changed = " OR ".join(f"{key} IS NOT :{key}" for key in parent)
             assignments = ",".join(f"{key}=:{key}" for key in parent)
             db.execute(f"UPDATE digues SET {assignments} WHERE id=:id AND ({changed})",dict(parent,id=digue))
+        if values is not None and repere is None:
+            repere = str(uuid4())
+            insert(db, "digues_reperes", dict(values,id=repere,digue_id=digue))
+        elif values is not None:
             assignments = ",".join(f"{key}=:{key}" for key in values)
             db.execute(f"UPDATE digues_reperes SET {assignments},revision_validation=revision_validation+1 "
                        "WHERE id=:id",dict(values,id=repere))
-    return repere
+    return repere or digue
 
 
 def digue_supprimer(db, digue, repere, revision, modification):
