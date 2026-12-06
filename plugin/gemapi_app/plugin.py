@@ -11,11 +11,14 @@ from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, 
 
 from .browser_connection import refresh_browser, register_project_databases
 from .creation import CreationDialog
+from qgis.gui import QgsGui
+
+from .linked_dialog import LinkedDialog, LinkedFeatureAction, layer_family
 from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
 from .perf import profiled
 from .session_data import SessionData
-from .session_data import AUTHOR_SETTING, _connection_info, business_table, local_author, source_path
+from .session_data import ANCHORS, AUTHOR_SETTING, _connection_info, business_table, local_author, source_path
 from .permissions import prestation_permissions
 from .native_edit import NativeEditing
 
@@ -64,6 +67,9 @@ class SigMilieuxUX(QObject):
         self.toolbar = None
         self.menu_action = None
         self.report_action = None
+        self.linked_dialog = None
+        self.linked_actions = []
+        self.linked_feature = None
         self.digue_action = None
         self.browser_action = None
         self.author_action = None
@@ -123,6 +129,18 @@ class SigMilieuxUX(QObject):
         self.digue_action = QAction("Créer une digue…", self.iface.mainWindow())
         self.digue_action.triggered.connect(self.create_digue)
         self.iface.addPluginToMenu("GEMAPI-App", self.digue_action)
+        for label, slot in (("Créer un objet lié…", self.create_linked),
+                            ("Ouvrir l’objet lié sélectionné…", self.open_selected_linked)):
+            action = QAction(label, self.iface.mainWindow())
+            action.triggered.connect(slot)
+            self.linked_actions.append(action)
+            self.iface.addPluginToMenu("GEMAPI-App", action)
+        self.linked_feature = LinkedFeatureAction("Ouvrir la fiche de l’objet lié…", self,
+                                                  Qgis.MapLayerActionTarget.SingleFeature)
+        self.linked_feature.triggeredForFeatureV2.connect(self.open_linked_feature)
+        QgsGui.mapLayerActionRegistry().addMapLayerAction(self.linked_feature)
+        self.session.project.cleared.connect(self.close_linked)
+        self.session.project.fileNameChanged.connect(self.close_linked)
         self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
         self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
         self.iface.addPluginToMenu("GEMAPI-App", self.browser_action)
@@ -157,6 +175,17 @@ class SigMilieuxUX(QObject):
         if self._unloading:
             return
         self._unloading = True
+        self.close_linked()
+        if self.linked_feature is not None:
+            self.session.project.cleared.disconnect(self.close_linked)
+            self.session.project.fileNameChanged.disconnect(self.close_linked)
+            QgsGui.mapLayerActionRegistry().removeMapLayerAction(self.linked_feature)
+            self.linked_feature.deleteLater()
+            self.linked_feature = None
+        for action in self.linked_actions:
+            self.iface.removePluginMenu("GEMAPI-App", action)
+            action.deleteLater()
+        self.linked_actions.clear()
         if self.browser_timer is not None:
             self.session.project.readProject.disconnect(self._schedule_browser_update)
             self.session.project.layersAdded.disconnect(self._schedule_browser_update)
@@ -229,6 +258,71 @@ class SigMilieuxUX(QObject):
             text=local_author())
         if accepted:
             QgsSettings().setValue(AUTHOR_SETTING, author.strip())
+
+    def close_linked(self, *_):
+        if self.linked_dialog is not None:
+            self.linked_dialog.reject()
+
+    def create_linked(self, *_):
+        layer = self.iface.activeLayer()
+        return self.open_linked(layer_family(layer) or "mobilier")
+
+    def open_selected_linked(self, *_):
+        layer = self.iface.activeLayer()
+        if not layer_family(layer) or layer.selectedFeatureCount() != 1:
+            self.iface.messageBar().pushWarning("Objets liés", "Sélectionnez un seul objet sur sa couche ou son catalogue.")
+            return
+        return self.open_linked_feature(layer, next(layer.getSelectedFeatures()))
+
+    def open_linked_feature(self, layer, feature, *_):
+        return self.open_linked(layer_family(layer), feature["id"], layer)
+
+    def open_linked(self, table, uid=None, layer=None):
+        try:
+            db = self.session.connection()
+            if layer is not None and (not table or self.session.project.mapLayer(layer.id()) is not layer or
+                                      source_path(QgsDataSourceUri(layer.source()), self.session.project) != db.path):
+                raise ValueError("La couche ne correspond pas à la base active.")
+            if uid is None and db.readonly:
+                raise ValueError("La base est en lecture seule.")
+            if self.linked_dialog is not None:
+                raise ValueError("Terminez ou fermez la fiche d’objet lié déjà ouverte.")
+            form = LinkedDialog(self.iface, self.session, table, uid)
+            self.linked_dialog = form
+            form.finished.connect(self._linked_closed)
+            form.saved.connect(self._linked_saved)
+            form.show()
+            form.raise_()
+            return form
+        except Exception as error:
+            self.iface.messageBar().pushWarning("Objets liés", str(error))
+
+    def _linked_closed(self, *_):
+        self.linked_dialog = None
+
+    def _linked_saved(self, table):
+        db = self.linked_dialog.db
+        self.session.invalidate_native()
+        try:
+            for layer in self.session.project.mapLayers().values():
+                if layer.providerType() != "spatialite" or not layer.isValid():
+                    continue
+                uri = QgsDataSourceUri(layer.source())
+                if (business_table(uri) in ANCHORS or layer_family(layer) == table) and source_path(uri) == db.path:
+                    layer.reload()
+                    layer.updateExtents(True)
+                    layer.triggerRepaint()
+            if self.creation is not None:
+                self.creation.refresh_linked_objects(table)
+            if self.manage is not None:
+                self.manage.refresh(force=True)
+            if self.report is not None:
+                self.report._invalidate()
+            self.iface.mapCanvas().refresh()
+        except Exception as error:
+            self.iface.messageBar().pushWarning("Objet enregistré", f"Actualisation incomplète : {error}")
+        else:
+            self.iface.messageBar().pushInfo("Objets liés", "La modification a été enregistrée.")
 
     def create_digue(self, *_):
         from .digues import create

@@ -39,7 +39,7 @@ def verify(distribution, folder, reference):
         metadata = configparser.ConfigParser(interpolation=None)
         metadata.read_string(package.read("gemapi_app/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
-        assert metadata["general"]["version"] == "0.8.12"
+        assert metadata["general"]["version"] == "0.8.13"
     with ZipFile(distribution / "prestations_demo.qgz") as project:
         check_content(project)
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))

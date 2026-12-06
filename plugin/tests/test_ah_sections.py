@@ -29,12 +29,13 @@ class HydroReferences(unittest.TestCase):
             "SELECT cours_eau_id,ah_id FROM ah_sections ORDER BY id LIMIT 1").fetchone()
 
     def test_sections_candidates_create_revalidate_and_delete(self):
+        initial = self.db.execute("SELECT id FROM ah_sections ORDER BY id").fetchall()
         candidates = [row for (parent,) in self.db.executeSql("SELECT id FROM ah")
                       for row in self.sections.candidates(parent)]
         self.assertEqual(len(candidates), 2)
         self.assertTrue(all(length > 0 and wkt.startswith("LINESTRING")
                             for _, _, _, _, length, _, wkt in candidates))
-        self.assertEqual(self.db.execute("SELECT count(*) FROM ah_sections").fetchone(), (3,))
+        self.assertEqual(self.db.execute("SELECT id FROM ah_sections ORDER BY id").fetchall(), initial)
 
         wkt, signature = self.sections.preview(self.ah, self.course, .021, .034)
         identifier = self.sections.accept(self.ah, self.course, .021, .034, signature)

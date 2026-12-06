@@ -67,6 +67,12 @@ class Action:
         pass
 
 
+class FeatureAction(Action):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.triggeredForFeatureV2 = Signal()
+
+
 class Toolbar:
     def __init__(self, *args):
         self.entries = []
@@ -147,16 +153,18 @@ def main(package_root=None, package_name="gemapi_app"):
            QListWidgetItem=dummy, QMessageBox=dummy, QInputDialog=dummy, QSizePolicy=dummy,
            QAbstractItemView=dummy, QLineEdit=dummy, QComboBox=dummy,
            QListWidget=dummy, QVBoxLayout=dummy, QDockWidget=dummy, QTextBrowser=dummy,
-           QToolTip=dummy)
+           QToolTip=dummy, QPlainTextEdit=dummy, QDialogButtonBox=dummy, QCheckBox=dummy)
     module("qgis.core", Qgis=SimpleNamespace(
-        GeometryOperationResult=SimpleNamespace(Success=0), Info=0, Warning=1, Critical=2),
+        MapLayerActionTarget=SimpleNamespace(SingleFeature=1), GeometryOperationResult=SimpleNamespace(Success=0), Info=0, Warning=1, Critical=2),
            QgsMessageLog=SimpleNamespace(logMessage=lambda *_: None),
            **{name: dummy for name in (
         "QgsCoordinateTransform", "QgsGeometry", "QgsDataSourceUri",
         "QgsProviderRegistry", "QgsCoordinateReferenceSystem", "QgsPointXY", "QgsWkbTypes",
         "QgsRectangle", "QgsSpatialIndex", "QgsVectorLayer", "QgsUnitTypes",
     )}, QgsProject=Project, QgsApplication=dummy, QgsSettings=dummy)
-    module("qgis.gui", QgsMapCanvasTracer=dummy, QgsMapTool=dummy, QgsRubberBand=dummy,
+    registered_actions = []
+    registry = SimpleNamespace(addMapLayerAction=registered_actions.append, removeMapLayerAction=registered_actions.remove)
+    module("qgis.gui", QgsGui=SimpleNamespace(mapLayerActionRegistry=lambda: registry), QgsMapLayerAction=FeatureAction, QgsMapCanvasTracer=dummy, QgsMapTool=dummy, QgsRubberBand=dummy,
            QgsVertexMarker=dummy)
     sys.path.insert(0, str(package_root or Path(__file__).resolve().parents[1]))
     gemapi_app = importlib.import_module(package_name)
@@ -179,8 +187,11 @@ def main(package_root=None, package_name="gemapi_app"):
     assert Path(plugin.action.icon.path).is_file()
     assert iface.toolbar.actions() == [plugin.action]
     assert [action.text for action in iface.menu_actions] == [
-        "Auteur local…", "GEMAPI-App", "Créer un rapport", "Créer une digue…", "Afficher la base dans l’explorateur"]
+        "Auteur local…", "GEMAPI-App", "Créer un rapport", "Créer une digue…", "Créer un objet lié…",
+        "Ouvrir l’objet lié sélectionné…", "Afficher la base dans l’explorateur"]
+    assert registered_actions == [plugin.linked_feature]
     plugin.unload()
+    assert not registered_actions
     print("Imports simulés, classFactory et bouton à icône seule : OK")
 
 

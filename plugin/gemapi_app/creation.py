@@ -849,46 +849,41 @@ class CreationDialog(QDialog):
                     self.objects.extend(family_objects)
                     _patrimony_trace(f"Chargement {table} : {len(family_objects)} objets")
                     continue
-                layers = (self._linked_object_layers(table) if table in LINKED_OBJECTS
-                          else [self._object_layer(table)])
-                if not layers or any(layer is None for layer in layers):
-                    raise ValueError(f"Couche {table} indisponible.")
                 if table in LINKED_OBJECTS:
-                    for child_id, kind, parent_id, label in self._connection().executeSql(parent_query(table)):
-                        self._linked_parents[table, str(child_id)] = (kind, str(parent_id), label)
-                for layer in layers:
-                    for feature in layer.getFeatures():
-                        if table == "ah_sections":
-                            object_id = str(feature["id"])
-                            label = self._section_labels[object_id]
-                            self._location_details[table, object_id] = (
-                                '\nSection AH conforme ; intervention avec géométrie propre.'
-                                + '\nUUID section : ' + object_id
-                                + '\nUUID cours d’eau : ' + str(feature['cours_eau_id'])
-                                + '\nUUID AH parent : ' + str(feature['ah_id']))
-                        elif table == "digues":
-                            object_id = str(feature["digue_id"])
-                            river = str(feature['riviere_id'])
-                            name = str(feature['digue_nom'])
-                            label = location_label(courses.get(river, str(feature['riviere_nom'])), (name,))
-                            if 'rive' in feature.fields().names():
-                                side = 'gauche' if str(feature['rive']) == 'G' else 'droite'
-                                self._location_details[table, object_id] = '\nRive ' + side
-                        else:
-                            object_id = str(feature["id"])
-                            name = feature[TARGETS[table].name]
-                            label = str(name) if name else "Objet sans nom"
-                            if table in ("ah_stockage", "ah_ouvrage"):
-                                parent = str(feature['ah_id'])
-                                self._location_details[table, object_id] = '\nObjet AH : ' + label
-                                name = ah_names.get(parent, 'AH')
-                                kind = 'Stockage AH' if table == 'ah_stockage' else 'Ouvrage AH'
-                                label = f"{name} — {kind} : {label}"
-                            elif table in LINKED_OBJECTS:
-                                parent = self._linked_parents[table, object_id]
-                                label = f"{parent[2]} — {TARGETS[table].label} : {label}"
-                        family_objects.append((table, (object_id,), label,
-                                               (feature.id(),), search_key(label), layer))
+                    self.objects.extend(self._read_linked_objects(table))
+                    continue
+                layer = self._object_layer(table)
+                if layer is None:
+                    raise ValueError(f"Couche {table} indisponible.")
+                for feature in layer.getFeatures():
+                    if table == "ah_sections":
+                        object_id = str(feature["id"])
+                        label = self._section_labels[object_id]
+                        self._location_details[table, object_id] = (
+                            '\nSection AH conforme ; intervention avec géométrie propre.'
+                            + '\nUUID section : ' + object_id
+                            + '\nUUID cours d’eau : ' + str(feature['cours_eau_id'])
+                            + '\nUUID AH parent : ' + str(feature['ah_id']))
+                    elif table == "digues":
+                        object_id = str(feature["digue_id"])
+                        river = str(feature['riviere_id'])
+                        name = str(feature['digue_nom'])
+                        label = location_label(courses.get(river, str(feature['riviere_nom'])), (name,))
+                        if 'rive' in feature.fields().names():
+                            side = 'gauche' if str(feature['rive']) == 'G' else 'droite'
+                            self._location_details[table, object_id] = '\nRive ' + side
+                    else:
+                        object_id = str(feature["id"])
+                        name = feature[TARGETS[table].name]
+                        label = str(name) if name else "Objet sans nom"
+                        if table in ("ah_stockage", "ah_ouvrage"):
+                            parent = str(feature['ah_id'])
+                            self._location_details[table, object_id] = '\nObjet AH : ' + label
+                            name = ah_names.get(parent, 'AH')
+                            kind = 'Stockage AH' if table == 'ah_stockage' else 'Ouvrage AH'
+                            label = f"{name} — {kind} : {label}"
+                    family_objects.append((table, (object_id,), label,
+                                           (feature.id(),), search_key(label), layer))
                 self.objects.extend(family_objects)
                 _patrimony_trace(f"Chargement {table} : {len(family_objects)} objets")
             except Exception:
@@ -900,6 +895,36 @@ class CreationDialog(QDialog):
         self._object_load_failures = tuple(failed)
         self.searchEdit.setPlaceholderText("Rechercher un objet patrimonial")
         self._filter_objects()
+
+    def _read_linked_objects(self, table):
+        rows = self._connection().executeSql(parent_query(table))
+        parents = {(table, str(uid)): (kind, str(parent_id), name) for uid, kind, parent_id, name in rows}
+        objects = []
+        for layer in self._linked_object_layers(table):
+            for feature in layer.getFeatures():
+                uid = str(feature["id"])
+                label = f"{parents[table, uid][2]} — {TARGETS[table].label} : {feature['designation']}"
+                objects.append((table, (uid,), label, (feature.id(),), search_key(label), layer))
+        self._linked_parents.update(parents)
+        return objects
+
+    def refresh_linked_objects(self, table):
+        """Actualiser les libellés sans perdre le brouillon de prestation en cours."""
+        self._spatial_cache = None
+        self._linked_parents = {k: v for k, v in self._linked_parents.items() if k[0] != table}
+        objects = self._read_linked_objects(table)
+        self.objects = [obj for obj in self.objects if obj[0] != table] + objects
+        self._object_load_failures = tuple(f for f in self._object_load_failures if f != table)
+        labels = {ids[0]: label for _, ids, label, *_ in objects}
+        for index in range(self.selectedList.count()):
+            item = self.selectedList.item(index)
+            family, ids, old_label, full = item.data(Qt.UserRole)
+            if family == table:
+                label = labels.get(ids[0], old_label.removesuffix(" (objet supprimé)") + " (objet supprimé)")
+                item.setData(Qt.UserRole, (family, ids, label, full))
+                item.setText(self._selected_text(family, label, ids, full))
+        self._filter_objects()
+        self._update_geometry_status()
 
     def _hydro_options(self):
         def read_hydro():
