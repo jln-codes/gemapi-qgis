@@ -1,0 +1,62 @@
+"""Contrôle des champs réellement lus, écrits et protégés pour chaque fiche 08B."""
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from gemapi_app.linked_objects import (AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
+                                      SUPPORTS, delete_linked, linked_record, parent_query, save_linked)
+from gemapi_app.record import TARGETS
+from gemapi_app.spatialite import connect
+from gemapi_app.spatialite_operations import Conflit
+from model.generer import build
+
+
+def exercise(path):
+    with closing(connect(path, "Atelier de saisie")) as writer, closing(connect(path, "Contrôle")) as db:
+        geom, axis = db.execute("SELECT AsBinary(GeomFromText('MULTILINESTRING((1 1,2 2),(3 3,4 4))',2154)),"
+                                "AsBinary(GeomFromText('LINESTRING(1 1,10 1)',2154))").fetchone()
+        for table, (type_col, lookup) in CLASSIFICATION.items():
+            type_id = db.execute(f"SELECT id FROM {lookup} ORDER BY id LIMIT 1").fetchone()[0]
+            fields = {}
+            for field in EXTRA_FIELDS.get(table, ()):
+                if field in REFERENCE_FIELDS:
+                    ref = REFERENCE_FIELDS[field][1]
+                    fields[field] = db.execute(f"SELECT id FROM {ref} ORDER BY id LIMIT 1").fetchone()[0]
+                else:
+                    fields[field] = 2020 if field == "annee_construction" else 1.5
+            values = dict(designation="Objet de contrôle", type_id=type_id, commentaire="Test",
+                          date_debut="2020-01-01", date_fin="2020-12-31", valid=1, srid=2154, fields=fields)
+            uid = revision = None
+            for kind in (*SUPPORTS[table], *((None,) if table in AUTONOMOUS else ())):
+                parent = db.execute(f"SELECT id FROM {kind} ORDER BY id LIMIT 1").fetchone()[0] if kind else None
+                uid = save_linked(writer, table, uid, revision, **values, parent=kind, parent_id=parent,
+                                  geometry_wkb=None if uid else geom,
+                                  axis_wkb=axis if table == "parties_physiques" and not uid else None)
+                row = linked_record(db, table, uid)
+                assert row["wkb"] == geom and row[type_col] == type_id and row["modifie_par"] == writer.actor
+                assert all(row[field] == value for field, value in fields.items())
+                assert all(row[TARGETS[k].fk] == (parent if k == kind else None) for k in SUPPORTS[table])
+                assert row["date_debut"] == values["date_debut"] and row["date_fin"] == values["date_fin"]
+                assert row["commentaire"] == values["commentaire"] and row["valid"] == 1
+                assert db.execute(parent_query(table)+" WHERE o.id=?", (uid,)).fetchone()[2] == parent
+                if table == "parties_physiques":
+                    assert row["axis_wkb"] == axis
+                if revision is not None:
+                    assert row["revision"] > revision
+                    try:
+                        delete_linked(writer, table, uid, revision)
+                    except Conflit:
+                        pass
+                    else:
+                        raise AssertionError(f"Révision obsolète acceptée dans {table}")
+                revision = row["revision"]
+            delete_linked(writer, table, uid, revision)
+            assert db.execute(f"SELECT id FROM {table} WHERE id=?", (uid,)).fetchone() is None
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+class LinkedContract(unittest.TestCase):
+    def test_all_fields_and_supports(self):
+        with TemporaryDirectory(dir=Path(__file__).resolve().parents[2] / "audits") as work:
+            exercise(build(Path(work)/"montagny.sqlite", demo=True))

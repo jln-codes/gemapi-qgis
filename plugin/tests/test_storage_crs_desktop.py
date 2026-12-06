@@ -190,10 +190,13 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
         assert signature != row("SELECT signature FROM _axes")[0]
         for table, view, action in (("ah_sections","ah_sections_carte","edit"),
                                    ("digues_reperes","digues_carte","revalidate")):
-            identifier, old_y = row(f"SELECT id,Y(StartPoint(geom_reference)) FROM {table}")
+            # La carte des digues expose la clé du tracé physique ; la section garde sa propre clé.
+            identifier, = row(f"SELECT id FROM {view}")
+            old_y, = row(f"SELECT Y(StartPoint(geom_reference)) FROM {table}")
             near(old_y,y)
             dialog = (ah_sections if table == "ah_sections" else digues).dispatch(
                 iface,action,layer(view).id(),identifier)
+            assert dialog is not None, (view, identifier, action)
             dialog.preview()
             assert dialog.signature, dialog.status.text()
             dialog.save()

@@ -16,6 +16,7 @@ from qgis.gui import QgsMapCanvas
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gemapi_app import classFactory
 from gemapi_app.creation import CreationDialog
+from gemapi_app.record import TARGETS
 from gemapi_app.management import ManageDialog
 from gemapi_app.prestation_focus import focus_prestation
 REAL_REFRESH = CreationDialog._refresh_layers
@@ -54,7 +55,7 @@ class Connection:
         if query.startswith('SELECT date_modification'):
             values = [OBJECT if family == "ah_ouvrage" else None for family in LINKS]
             version = None if self.error == 'SIG_PRESTATIONS_CONFLICT' else str(self.version)
-            return SimpleNamespace(fetchone=lambda: (version, *values))
+            return SimpleNamespace(fetchone=lambda: (version, "Patrimoine de rattachement", *values))
         if query.startswith(('INSERT INTO prestations', 'UPDATE prestations')):
             if self.error == 'SIG_PRESTATIONS_CONFLICT':
                 raise Conflit()
@@ -64,6 +65,10 @@ class Connection:
             self.version += 1
             if self.form is not None:
                 self.title = self.form.intituleEdit.text()
+        if query.startswith("SELECT instant FROM _ecriture"):
+            return SimpleNamespace(fetchone=lambda: (self.clock(),))
+        if query.startswith(("SELECT geom FROM ", "SELECT geometry FROM ", "SELECT geom_reference FROM ")):
+            return SimpleNamespace(fetchone=lambda: (b"spatialite",) if self.wkt else (None,))
         if query.startswith('SELECT GeomFromText'):
             return SimpleNamespace(fetchone=lambda: (b"spatialite",))
 
@@ -129,7 +134,7 @@ class FocusTests(unittest.TestCase):
             self.assertIs(connection, self.db)
             return ([identifier, self.db.title, TYPE, PROVIDER, STATUS, '2026-11-11', '2026-11-11', '', '', '',
                      '', '', '', '', None, 'Entretien', 'Entreprise test', 'Terminé', str(self.db.version),
-                     TECH, 'Technicien test', 'Indéfini', 'Indéfinie'], [('ah_ouvrage', OBJECT, 'Ouvrage test')])
+                     TECH, 'Technicien test', 'Indéfini', 'Indéfinie', 'Patrimoine de rattachement', self.db.clock()], [('ah_ouvrage', OBJECT, 'Ouvrage test')])
         self.load = self.stack.enter_context(patch('gemapi_app.creation.load_prestation', side_effect=load))
         self.plugin.show_dialog()
         self.app.processEvents()
@@ -322,8 +327,8 @@ class FocusTests(unittest.TestCase):
         edit._saved_snapshot = edit._snapshot()
         self.assertFalse(self.db.writes)
 
-    def test_focus_is_shared_by_all_seven_direct_attachment_families(self):
-        for family in ('ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation', 'cours_eau', 'digues', 'ah_sections', 'sites_terrestres'):
+    def test_focus_is_shared_by_all_direct_attachment_families(self):
+        for family in TARGETS:
             with self.subTest(family=family):
                 self.plugin.show_creation()
                 form = self.plugin.creation
@@ -336,7 +341,7 @@ class FocusTests(unittest.TestCase):
                 self.assertTrue(self.plugin.home.isVisible())
                 self.assertTrue(self.iface.canvas.extent().contains(QgsGeometry.fromWkt(LINE).boundingBox()))
                 self.assertIn('FROM prestations_carte', self.db.queries[-1][0])
-        self.assertEqual(len(self.db.writes), 9)
+        self.assertEqual(len(self.db.writes), len(TARGETS))
 
     def test_cancel_returns_to_correct_previous_window(self):
         manager = Manager(self.iface.window)

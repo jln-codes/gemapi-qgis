@@ -53,7 +53,7 @@ class LinkedDialog(QDialog):
         self.db = session.connection()
         self.srid = installed_srid(self.db)
         self.uid = str(UUID(str(uid))) if uid is not None else None
-        self.version = None
+        self.revision = None
         self.capture = None
         self.geometry = None
         self.geometry_changed = False
@@ -222,7 +222,7 @@ class LinkedDialog(QDialog):
 
     def load_record(self):
         row = linked_record(self.db, self.table, self.uid)
-        self.version = row["version"]
+        self.revision = row["revision"]
         self.name.setText(row["designation"])
         field, _ = CLASSIFICATION[self.table]
         self.classification.setCurrentIndex(self.classification.findData(row[field]))
@@ -249,8 +249,8 @@ class LinkedDialog(QDialog):
             self.axis = QgsGeometry()
             self.axis.fromWkb(row["axis_wkb"])
         self.details.setTextFormat(Qt.PlainText)
-        self.details.setText(f"UUID  {self.uid}\nRévision {self.version} · {row['modifie_par'] or ''} · "
-                             f"{row['date_modification'] or ''}")
+        revision = f"Révision {row['version']} · " if "version" in row else ""
+        self.details.setText(f"UUID  {self.uid}\n{revision}{row['modifie_par'] or ''} · {row['date_modification'] or ''}")
 
     def remove_geometry(self, checked=False, *, axis=False):
         if axis:
@@ -346,7 +346,7 @@ class LinkedDialog(QDialog):
                     if value and not isfinite(fields[field]):
                         raise ValueError(f"{NUMERIC_FIELDS[field]} doit être un nombre fini.")
             validation = self.valid.checkState()
-            self.uid = save_linked(self.db, self.table, self.uid, self.version, designation=self.name.text(),
+            self.uid = save_linked(self.db, self.table, self.uid, self.revision, designation=self.name.text(),
                                    type_id=self.classification.currentData(), commentaire=self.comment.toPlainText() or None,
                                    date_debut=self.start.text().strip() or None, date_fin=self.end.text().strip() or None,
                                    valid=None if validation == Qt.PartiallyChecked else int(self.valid.isChecked()),
@@ -369,7 +369,7 @@ class LinkedDialog(QDialog):
             return
         try:
             self.check_write()
-            delete_linked(self.db, self.table, self.uid, self.version)
+            delete_linked(self.db, self.table, self.uid, self.revision)
         except (SqlError, ValueError, OSError) as error:
             self.status.setText(str(error))
             return

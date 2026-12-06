@@ -1,4 +1,4 @@
-"""Qt spatial selector with in-memory geometries. PostGIS is exercised separately."""
+"""Sélecteur spatial Qt sur géométries mémoire, y compris les objets autonomes."""
 import sys
 import tempfile
 import unittest
@@ -19,6 +19,7 @@ from gemapi_app.creation import CreationDialog
 from gemapi_app.digitize import geometry_from_vertices
 from gemapi_app.hydro_groups import search_key
 from gemapi_app.patrimony_spatial import candidate_query
+from gemapi_app.linked_objects import SUPPORTS
 
 
 def uid(name):
@@ -26,7 +27,7 @@ def uid(name):
 
 
 FIGURES = (
-    ("point", "vegetation", "MultiPoint", "MULTIPOINT((0 0))"),
+    ("point", "ouvrages_particuliers", "MultiPoint", "MULTIPOINT((0 0))"),
     ("ligne", "vegetation", "MultiLineString", "MULTILINESTRING((1950 0,2050 0))"),
     ("polygone", "vegetation", "MultiPolygon", "MULTIPOLYGON(((4000 -10,4020 -10,4020 10,4000 10,4000 -10)))"),
     ("riviere", "cours_eau", "MultiLineString", "MULTILINESTRING((5950 0,6050 0))"),
@@ -99,8 +100,9 @@ class SpatialFormTests(unittest.TestCase):
             f.setGeometry(QgsGeometry.fromWkt(wkt))
             ok, features = layer.dataProvider().addFeatures([f]); assert ok
             self.layers.append(layer)
-            if family in ("mobilier", "cheminements", "vegetation"):
-                self.form._linked_parents[family, uid(name)] = ("site_terrestre", uid("site"), "Site")
+            if family in SUPPORTS:
+                self.form._linked_parents[family, uid(name)] = (
+                    (None, None, None) if name == "point" else ("site_terrestre", uid("site"), "Site"))
             self.form.objects.append((family,(uid(name),),name,(features[0].id(),),search_key(name),layer))
         self.form._filter_objects()
 
@@ -222,9 +224,9 @@ class SpatialFormTests(unittest.TestCase):
         self.assertIsNone(self.form._map_tool)
         self.assertFalse(self.form.mapSelectButton.isChecked())
 
-    def test_site_child_accepts_own_geometry(self):
+    def test_autonomous_object_accepts_own_geometry(self):
         self.capture("POINT(0 0)")
-        self.form._add_selection("vegetation",(uid("point"),),"point")
+        self.form._add_selection("ouvrages_particuliers",(uid("point"),),"point")
         self.form._update_geometry_status()
         self.assertIsNotNone(self.form.geometry)
         self.assertIsNone(self.form._geometry_error())

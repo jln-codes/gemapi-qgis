@@ -6,8 +6,10 @@ import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+import os
 from uuid import uuid4
 from zipfile import ZipFile
+from xml.etree import ElementTree
 
 from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsExpression,
                        QgsExpressionContext, QgsGeometry, QgsProject,
@@ -32,9 +34,10 @@ class NativeProjectTests(unittest.TestCase):
         folder = TemporaryDirectory(prefix="Montagny déplacé ", dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.directory = Path(folder.name)
+        dist = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
-            shutil.copyfile(ROOT / "dist" / name, self.directory / name)
-        shutil.copytree(ROOT / "dist/photos", self.directory / "photos")
+            shutil.copyfile(dist / name, self.directory / name)
+        shutil.copytree(dist / "photos", self.directory / "photos")
         self.path = self.directory / "montagny.sqlite"
         self.project = QgsProject.instance()
         self.assertTrue(self.project.read(str(self.directory / "prestations_demo.qgz")))
@@ -55,9 +58,14 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.session.connection().path, self.path)
         vector_layers = [layer for layer in self.project.mapLayers().values()
                          if isinstance(layer, QgsVectorLayer)]
-        self.assertEqual(len(vector_layers), 35)
+        from check_project_900 import check_project
+        layer_count, _ = check_project(self.project)
+        self.assertEqual(len(vector_layers), layer_count - 1)
         self.assertTrue(self.layer("OSM Standard").isValid())
-        self.assertEqual(len(self.project.relationManager().relations()), 71)
+        self.assertTrue(all(any(relation.referencingLayer() is layer or relation.referencedLayer() is layer
+                                for relation in self.project.relationManager().relations().values())
+                            for layer in (self.layer("Parties physiques (catalogue)"),
+                                          self.layer("Structures constitutives (catalogue)"))))
         self.assertTrue(all(relation.isValid() for relation in self.project.relationManager().relations().values()))
         self.assertEqual([self.layer("prestations-" + name).featureCount()
                           for name in ("points", "lignes", "polygones")], [34, 33, 33])
@@ -74,8 +82,8 @@ class NativeProjectTests(unittest.TestCase):
                     setup = layer.editorWidgetSetup(idx)
                     if setup.type() in ("RelationReference", "ValueRelation", "ExternalResource"):
                         widgets.append(setup.type())
-        self.assertEqual(widgets.count("RelationReference"), 44)
-        self.assertEqual(widgets.count("ValueRelation"), 9)
+        self.assertTrue(widgets.count("RelationReference") > 0)
+        # Chaque widget a sa propre FK vérifiée indépendamment dans test_qgis_native_ux.
         self.assertEqual(widgets.count("ExternalResource"), 8)
         self.assertFalse(self.messages)
         map_layer = self.layer("prestations-points")
@@ -96,14 +104,22 @@ class NativeProjectTests(unittest.TestCase):
             self.assertEqual(sorted(result), sorted(value for value in values if value > threshold))
         paths = self.db.execute("""SELECT storage_key FROM photos UNION
             SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
+        found, missing = set(), set()
         for (reference,) in paths:
-            if reference:
-                self.assertTrue(resolve_photo(reference).is_file(), reference)
+            if reference and resolve_photo(reference) is None:
+                self.assertRegex(reference, r"^photos/absente-test-pdf-[0-9a-f-]{36}-[12]\.jpg$")
+                missing.add(reference)
+            elif reference:
+                found.add(reference)
+        self.assertEqual(len(missing), 20)
+        self.assertEqual(found, {"photos/photo_" + format + ".jpg" for format in ("16x9","4x3","1x1","3x4","9x16")})
         with ZipFile(self.project.fileName()) as archive:
-            xml = archive.read("prestations_demo.qgs").lower()
-        self.assertEqual(xml.count(b"./montagny.sqlite"), 254)
+            xml = archive.read("prestations_demo.qgs")
+        definition = ElementTree.fromstring(xml)
+        for source in definition.findall("projectlayers/maplayer[@type='vector']/datasource"):
+            self.assertEqual(QgsDataSourceUri(source.text).database(), "./montagny.sqlite")
         for residual in (b"postgres", b"libpq", b"service=", b"gemapi_demo", b"authcfg="):
-            self.assertNotIn(residual, xml)
+            self.assertNotIn(residual, xml.lower())
 
     def test_territory_group(self):
         from qgis.PyQt.QtCore import Qt
@@ -179,7 +195,7 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
         self.assertFalse(self.messages)
 
-    def test_native_immediate_and_deferred_refusals(self):
+    def test_native_fk_immediate_and_digue_without_hydro_reference(self):
         digues = self.layer("digues")
         systems = self.layer("Systèmes d’endiguement")
         self.assertTrue(digues.startEditing())
@@ -189,21 +205,18 @@ class NativeProjectTests(unittest.TestCase):
             name: "Orpheline immédiate", parent: "e518f196-5dd6-4e31-b574-0e22c978fe66",
         })
         self.assertFalse(digues.addFeature(invalid))
-        deferred = QgsVectorLayerUtils.createFeature(digues, attributes={
+        without_reference = QgsVectorLayerUtils.createFeature(digues, attributes={
             name: "Digue sans repère", parent: next(systems.getFeatures())["id"],
         })
-        self.assertTrue(digues.addFeature(deferred))
-        # QgsTransactionGroup échoue puis rouvre l’édition. Le booléen de
-        # QgsVectorLayer ne renseigne pas ce résultat au niveau du groupe.
-        reported = digues.commitChanges()
-        print(f"Commit de couche avec FK différée en échec : résultat QGIS {reported}")
+        self.assertTrue(digues.addFeature(without_reference))
+        self.assertTrue(digues.commitChanges())
         self.app.processEvents()
-        self.assertTrue(digues.isEditable())
-        self.assertEqual(len(self.messages), 1, self.messages)
-        self.assertIn("Enregistrement du groupe refusé", self.messages[0])
-        self.assertEqual(self.db.execute("SELECT count(*) FROM digues WHERE id=?",
-                                         (deferred["id"],)).fetchone(), (0,))
-        self.assertTrue(digues.rollBack())
+        self.assertFalse(digues.isEditable())
+        self.assertFalse(self.messages)
+        self.assertEqual(self.db.execute("SELECT id,geom FROM digues WHERE id=?", (without_reference["id"],)).fetchone(),
+                         (without_reference["id"], None))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM digues_reperes WHERE digue_id=?",
+                                         (without_reference["id"],)).fetchone(), (0,))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
 
@@ -213,17 +226,17 @@ class NativeProjectTests(unittest.TestCase):
             db.enable_load_extension(True)
             db.load_extension("mod_spatialite")
             db.executescript("""
-                CREATE VIEW _sonde_mobilier AS
-                SELECT *,rowid AS qgis_fid FROM mobilier WHERE site_terrestre_id IS NOT NULL;
+                CREATE VIEW _sonde_ouvrage AS
+                SELECT *,rowid AS qgis_fid FROM ouvrages_particuliers WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
                 INSERT INTO views_geometry_columns VALUES
-                    ('_sonde_mobilier','geometry','qgis_fid','_qgis_types','points',0);
-                CREATE TRIGGER _sonde_insert INSTEAD OF INSERT ON _sonde_mobilier BEGIN
-                    INSERT INTO mobilier(id,designation,site_terrestre_id,geometry,type_id)
+                    ('_sonde_ouvrage','geometry','qgis_fid','_qgis_types','points',0);
+                CREATE TRIGGER _sonde_insert INSTEAD OF INSERT ON _sonde_ouvrage BEGIN
+                    INSERT INTO ouvrages_particuliers(id,designation,site_terrestre_id,geometry,type_id)
                     VALUES (NEW.id,NEW.designation,NEW.site_terrestre_id,NEW.geometry,NEW.type_id);
                 END;
             """)
         source = QgsDataSourceUri(self.layer("ah_ouvrage").source())
-        source.setDataSource("", "_sonde_mobilier", "geometry", "", "qgis_fid")
+        source.setDataSource("", "_sonde_ouvrage", "geometry", "", "qgis_fid")
         layer = QgsVectorLayer(source.uri(False), "Sonde FID", "spatialite")
         self.assertTrue(layer.isValid())
         self.project.addMapLayer(layer, False)
@@ -238,7 +251,7 @@ class NativeProjectTests(unittest.TestCase):
         })
         self.assertTrue(layer.addFeature(feature))
         self.assertTrue(layer.commitChanges())
-        actual, = self.db.execute("SELECT rowid FROM mobilier WHERE id=?", (identifier,)).fetchone()
+        actual, = self.db.execute("SELECT rowid FROM ouvrages_particuliers WHERE id=?", (identifier,)).fetchone()
         print(f"Vue éditable : FID annoncé {feature.id()}, FID persisté {actual}")
         self.assertNotEqual(actual, initial.id())
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])

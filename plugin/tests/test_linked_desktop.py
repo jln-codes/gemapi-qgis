@@ -11,7 +11,6 @@ import tempfile
 import traceback
 from zipfile import ZipFile, ZIP_DEFLATED
 
-ROOT = Path(__file__).resolve().parents[2]
 
 
 def exercise(iface, output, demo, blank):
@@ -223,7 +222,8 @@ def exercise(iface, output, demo, blank):
             screenshot(form, table + "-creation")
             uid = submit(form)
             row = linked_record(reader, table, uid)
-            assert row["version"] == 1 and row["modifie_par"] == "Recette C5"
+            assert row["revision"] == (row["date_modification"] if table == "ouvrages_hydrauliques" else 1)
+            assert row["modifie_par"] == "Recette C5"
             assert row["valid"] and row["date_debut"] == "2026-03-01" and row[TARGETS[parent].fk]
             assert any(uid in ids for family, ids, *_ in selector.objects if family == table)
             dim = {"point": "points", "line": "lignes", "polygon": "polygones"}[shape]
@@ -234,7 +234,8 @@ def exercise(iface, output, demo, blank):
             screenshot(form, table + "-edition")
             assert submit(form) == uid
             updated = linked_record(reader, table, uid)
-            assert updated["version"] == 2 and updated["wkb"] == row["wkb"]
+            assert updated["revision"] == (updated["date_modification"] if table == "ouvrages_hydrauliques" else 2)
+            assert updated["wkb"] == row["wkb"]
             assert updated[TARGETS[replacement].fk] == new_parent and updated[TARGETS[parent].fk] is None
             assert updated["date_modification"] > row["date_modification"]
             if table == "parties_physiques":
@@ -249,14 +250,15 @@ def exercise(iface, output, demo, blank):
                 invalid_accepted.append(table)
             except sqlite3.IntegrityError:
                 pass
-            assert linked_record(reader, table, uid)["version"] == 2
+            assert linked_record(reader, table, uid)["revision"] == updated["revision"]
             assert any(uid in ids and "révisé" in label for family, ids, label, *_ in selector.objects if family == table)
 
             form = open_form(table, uid, "catalogue", selected=True)
             next_shape = {"point": "line", "line": "polygon", "polygon": "point"}[shape]
             geom_clicks(form, next_shape, 35)
             submit(form)
-            assert linked_record(reader, table, uid)["version"] == 3
+            new_revision = linked_record(reader, table, uid)["revision"]
+            assert new_revision > updated["revision"]
             assert count(table, uid, dim) == 0
             next_dim = {"point": "points", "line": "lignes", "polygon": "polygones"}[next_shape]
             assert count(table, uid, next_dim) == 1
@@ -276,7 +278,7 @@ def exercise(iface, output, demo, blank):
             form = open_form(table, uid, next_dim)
             confirm_delete(form)
             assert plugin.linked_dialog is form and "Suppression refusée" in form.status.text()
-            assert linked_record(reader, table, uid)["version"] == 3
+            assert linked_record(reader, table, uid)["revision"] == new_revision
             with transaction(reader):
                 reader.execute(f"UPDATE prestations SET {assignments} WHERE id=?", (*previous, prestation))
                 reader.execute(f"UPDATE {table} SET commentaire='Édition concurrente' WHERE id=?", (uid,))
@@ -384,7 +386,8 @@ def main():
     args = parser.parse_args()
     output = args.sortie.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    sys.path.insert(0, str(ROOT))
+    repository = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(repository))
     from model.generer import build
     from test_project_autonomy import sandbox_desktop
     with tempfile.TemporaryDirectory(dir=output) as temp:
@@ -397,7 +400,7 @@ def main():
         shutil.copyfile(demo / "prestations_demo.qgz", blank / "prestations_demo.qgz")
         for name in ("test_linked_desktop.py", "linux_desktop.py"):
             shutil.copyfile(Path(__file__).with_name(name), work / name)
-        sandbox_desktop(work, Path(__file__).name, ROOT)
+        sandbox_desktop(work, Path(__file__).name, repository)
         for capture in (work / "captures").iterdir():
             shutil.copyfile(capture, output / capture.name)
         with ZipFile(output / "Projet-recette-C5.zip", "w", ZIP_DEFLATED) as archive:

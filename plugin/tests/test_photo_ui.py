@@ -1,5 +1,6 @@
 """Photo controls in the shared creation/edit dialog (QGIS offscreen)."""
 
+import os
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -44,7 +45,7 @@ def main():
     iface = Interface()
     output = ROOT / "audits/qgis-tests"
     output.mkdir(exist_ok=True)
-    photos = ROOT / "demo/photos"
+    photos = (Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist")) / "photos").resolve()
     try:
         for mode, filename in (("create", "ux_photos_01_creation.png"),
                                ("edit", "ux_photos_01_edition.png")):

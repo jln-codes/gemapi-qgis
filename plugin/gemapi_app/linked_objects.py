@@ -73,11 +73,18 @@ def parent_query(table):
     return f"SELECT o.id,{kind},{parent_id},{name} FROM {table} o {joins}"
 
 
+def revision_field(table):
+    # Seul l’ouvrage hydraulique emploie l’horodatage monotone comme jeton de concurrence.
+    return "date_modification" if table == "ouvrages_hydrauliques" else "version"
+
+
 def linked_record(db, table, uid):
     type_field, _ = CLASSIFICATION[table]
     columns = ["id", "designation", type_field, "commentaire", "date_debut", "date_fin", "valid",
-               "version", "modifie_par", "date_modification", *EXTRA_FIELDS.get(table, ()),
+               "modifie_par", "date_modification", *EXTRA_FIELDS.get(table, ()),
                *(TARGETS[p].fk for p in SUPPORTS[table])]
+    if revision_field(table) == "version":
+        columns.append("version")
     fields = [*columns, "AsBinary(geometry)"]
     names = [*columns, "wkb"]
     if table == "parties_physiques":
@@ -86,7 +93,9 @@ def linked_record(db, table, uid):
     row = db.execute(f"SELECT {','.join(fields)} FROM {table} WHERE id=?", (uid,)).fetchone()
     if row is None:
         raise ValueError("L’objet a été supprimé. Rouvrez sa couche.")
-    return dict(zip(names, row))
+    record = dict(zip(names, row))
+    record["revision"] = record[revision_field(table)]
+    return record
 
 
 def checked_geometry(db, wkb, srid, *, axis=False):
@@ -148,7 +157,7 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
             insert(db, table, dict(id=uid, **values))
         else:
             assignments = ", ".join(f"{key}=?" for key in values)
-            result = db.execute(f"UPDATE {table} SET {assignments} WHERE id=? AND version=?",
+            result = db.execute(f"UPDATE {table} SET {assignments} WHERE id=? AND {revision_field(table)}=?",
                                 (*values.values(), uid, version))
             if result.rowcount != 1:
                 raise Conflit("Cet objet a changé ou a été supprimé. Rouvrez sa fiche.")
@@ -160,7 +169,7 @@ def delete_linked(db, table, uid, version):
         raise ValueError("Famille inconnue.")
     try:
         with transaction(db):
-            result = db.execute(f"DELETE FROM {table} WHERE id=? AND version=?", (uid, version))
+            result = db.execute(f"DELETE FROM {table} WHERE id=? AND {revision_field(table)}=?", (uid, version))
             if result.rowcount != 1:
                 raise Conflit("Cet objet a changé ou a été supprimé. Rouvrez sa fiche.")
     except IntegrityError as error:

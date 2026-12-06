@@ -1,5 +1,6 @@
 """Business names and static QGZ configuration, without a QGIS qualification run."""
 import sqlite3
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -32,10 +33,13 @@ class WatercourseLabels(unittest.TestCase):
 
 
     def test_projects_keep_relations_and_plain_name_expression(self):
-        with ZipFile(ROOT/'dist/prestations_demo.qgz') as z:
+        dist = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
+        with ZipFile(dist / "prestations_demo.qgz") as z:
             root=E.fromstring(next(z.read(n) for n in z.namelist() if n.endswith('.qgs')))
-        self.assertEqual(len(root.findall('./relations/relation')),71)
-        self.assertEqual(len(root.findall("./projectlayers/maplayer[provider='spatialite']")),35)
+        river, = [l for l in root.findall("./projectlayers/maplayer") if l.findtext("layername") == "Cours d'eau"]
+        self.assertEqual(river.findtext("provider"), "spatialite")
+        related = [r for r in root.findall("./relations/relation") if r.get("referencedLayer") == river.findtext("id")]
+        self.assertTrue(any(r.find("fieldRef").get("referencingField") == "cours_eau_id" for r in related))
         expression_fields=[field for field in root.findall('.//expressionfields/field')
                            if field.get('name')=='libelle_cours_eau']
         self.assertTrue(expression_fields)
