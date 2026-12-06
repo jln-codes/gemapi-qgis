@@ -39,7 +39,7 @@ def verify(distribution, folder, reference):
         metadata = configparser.ConfigParser(interpolation=None)
         metadata.read_string(package.read("gemapi_app/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
-        assert metadata["general"]["version"] == "0.8.15"
+        assert metadata["general"]["version"] == "0.8.16"
     with ZipFile(distribution / "prestations_demo.qgz") as project:
         check_content(project)
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
@@ -62,14 +62,28 @@ def verify(distribution, folder, reference):
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         assert db.execute("SELECT CheckSpatialMetaData()").fetchone() == (3,)
-        photos = {row[0] for row in db.execute("SELECT storage_key FROM photos UNION "
-                                              "SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations") if row[0]}
-        assert len(photos) == 220
-        assert db.execute("SELECT count(*) FROM photos").fetchone() == (215,)
+        originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
+        photos = {"photos/" + name for name in originals}
+        assert len(photos) == 5
+        assert {key for key, in db.execute("SELECT storage_key FROM photos")} == photos
+        assert db.execute("SELECT COUNT(*) FROM photos").fetchone() == (5,)
+        counts = db.execute("""SELECT n,COUNT(*) FROM (
+            SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
+            GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
+        assert counts == [(0, 158), (1, 1), (2, 2)]
+        missing, present = {}, []
+        for uid, first, second in db.execute("SELECT id,photo_1,photo_2 FROM prestations"):
+            for slot, path in enumerate((first, second), 1):
+                if path and path not in photos:
+                    assert path == f"photos/absente-test-pdf-{uid}-{slot}.jpg"
+                    assert not (demo / path).exists() and uid not in missing
+                    missing[uid] = slot
+                elif path:
+                    present.append(path)
+        assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
+        assert len(present) == 85 and set(present) == photos
         sources = dict(NOTICES)
-        sources.update({"photos/" + p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")})
-        from demo.data.generer_constats import generate
-        generate(demo / "photos", verify=True)
+        sources.update({"photos/" + name: p for name, p in originals.items()})
         for name, source in sources.items():
             assert (demo / name).read_bytes() == source.read_bytes(), name
         assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)

@@ -4,13 +4,13 @@
 
 ## Créer un projet vierge
 
-Installer l’extension 0.8.15 dans QGIS. Depuis sa console Python, `create_project` crée le QGZ, la base et la photothèque vide dans le dossier choisi. Le nom du projet et le SCR de stockage sont des paramètres. [Guide du constructeur et exemples](plugin/gemapi_app/constructeur.md) · [Recette d’autonomie et projets vierges](docs/recette-init05.md)
+Installer l’extension 0.8.16, ouvrir le panneau GEMAPI-App puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_app/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
 
 ## Installer Montagny
 
 1. Copier le dossier `dist/` complet et ouvrir [prestations_demo.qgz](dist/prestations_demo.qgz) dans QGIS. Garder la base et les photos à côté du projet.
 2. Dans **Explorateur → Dossier du projet**, développer **montagny.sqlite** pour parcourir les données locales. Pour une entrée dédiée au profil, utiliser **SpatiaLite → Nouvelle connexion…** et choisir cette même base. [Guide fourni avec la démonstration](dist/LISEZ-MOI.txt)
-3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.8.15.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](docs/historique/montagny/hydro-05/rapport.md)
+3. Pour les commandes métier d’écriture, de repérage et de rapports, installer facultativement le [ZIP GEMAPI-App pour QGIS](dist/gemapi-app-0.8.16.zip) via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Déclarer ensuite l’auteur dans **Extensions → GEMAPI-App → Auteur local…**. [Recette de l’explorateur et captures](docs/historique/montagny/hydro-05/rapport.md)
 
 Pour les ouvertures successives de formulaires natifs sous Linux, consulter le [réglage du profil Montagny](plugin/README.md#formulaires-natifs-successifs-sous-linux). La recette a révélé un blocage avec la limite QGIS par défaut de quatre connexions.
 

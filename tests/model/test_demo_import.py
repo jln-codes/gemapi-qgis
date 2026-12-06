@@ -27,7 +27,7 @@ def check_database(cursor):
 
     for table, count in {"systemes":4, "digues":5, "digues_reperes":5, "troncons":10, "cours_eau":105,
                          "ah":5, "ah_stockage":5, "ah_ouvrage":6, "ah_sections":5, "sites_terrestres":5,
-                         "prestations":100, "desordres":100, "observations":161, "photos":215}.items():
+                         "prestations":100, "desordres":100, "observations":161, "photos":5}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
     for table, targets in (("vegetation", PARENTS), ("mobilier", PARENTS), ("cheminements", PARENTS),
@@ -44,16 +44,19 @@ def check_database(cursor):
     assert rows("SELECT min(n),max(n) FROM (SELECT count(o.id) n FROM desordres d LEFT JOIN observations o "
                 "ON o.desordre_id=d.id GROUP BY d.id) x") == [(1, 2)]
     assert rows("SELECT min(n),max(n) FROM (SELECT count(p.id) n FROM observations o LEFT JOIN photos p "
-                "ON p.observation_id=o.id GROUP BY o.id) x") == [(1, 2)]
+                "ON p.observation_id=o.id GROUP BY o.id) x") == [(0, 2)]
     assert rows("SELECT count(*) FROM observations o JOIN desordres d ON d.id=o.desordre_id "
                 "WHERE o.date_observation < d.date_debut OR o.date_observation > d.date_fin") == [(0,)]
     assert rows("SELECT count(*) FROM photos p JOIN observations o ON p.observation_id=o.id "
                 "WHERE p.date_photo<>o.date_observation") == [(0,)]
-    media = rows("SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations WHERE photo_1 IS NOT NULL "
-                 "UNION SELECT photo_2 FROM prestations WHERE photo_2 IS NOT NULL")
-    for (key,) in media:
+    for uid, slot, key in rows("""SELECT id,0,storage_key FROM photos
+            UNION ALL SELECT id,1,photo_1 FROM prestations WHERE photo_1 IS NOT NULL
+            UNION ALL SELECT id,2,photo_2 FROM prestations WHERE photo_2 IS NOT NULL"""):
         path = ROOT / "dist" / key
-        assert Path(key).parent == Path("photos") and path.read_bytes().startswith(b"\xff\xd8"), key
+        if slot and key == f"photos/absente-test-pdf-{uid}-{slot}.jpg":
+            assert not path.exists()
+        else:
+            assert Path(key).parent == Path("photos") and path.read_bytes().startswith(b"\xff\xd8"), key
 
     for table in ("digues_carte", "ah_sections_carte"):
         field = "etat_referentiel" if table == "digues_carte" else "etat_reference"
@@ -140,7 +143,7 @@ def check_database(cursor):
                                   f"ST_Line_Locate_Point(s.ligne,ST_EndPoint(r.geom_reference)) "
                                   f"FROM {table} r JOIN _axes s ON s.id=r.{field}"):
             assert abs(a-start)<1e-10 and abs(b-end)<1e-10
-    assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(38,85)]
+    assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(38,105)]
     assert rows("SELECT count(geometry) FROM desordres") == [(98,)]
     geometry = rows("SELECT f_table_name, f_geometry_column FROM geometry_columns "
                     "WHERE f_table_name NOT IN ('_qgis_types','bassin_hydrographique','contour_administratif',"

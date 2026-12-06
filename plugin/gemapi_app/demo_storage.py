@@ -1,18 +1,51 @@
 """Registre privé des copies temporaires et collecte hors du processus QGIS."""
 from contextlib import ExitStack, contextmanager
 import hashlib
+from io import BytesIO
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import sys
 import tempfile
 import time
-from zipfile import ZipFile
+import tarfile
 
 
 
-REFERENCE_SHA256 = "4e796cc10976e42a0ed9394349557944e1bcf4704dfc0938acfd9c9f0dac0a52"
+# Empreinte du TAR canonique des sept fichiers de Montagny, indépendante de liblzma.
+REFERENCE_NAME = "montagny.tar.xz"
+TAR_SIZE = 5_488_640
+TAR_SHA256 = "2fb8d2c428e9abdd414488186d48ef1bec42441bc532af45840c7c1fc03fa615"
+
+
+def verified_tar(payload):
+    try:
+        import lzma
+    except ImportError as error:
+        raise ValueError("Le module lzma du Python de QGIS est nécessaire pour ouvrir la démonstration.") from error
+    decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=64 << 20)
+    try:
+        data = decoder.decompress(payload, max_length=TAR_SIZE + 1)
+    except lzma.LZMAError as error:
+        raise ValueError("La référence Montagny installée est endommagée.") from error
+    if (len(data) != TAR_SIZE or not decoder.eof or decoder.unused_data or
+            hashlib.sha256(data).hexdigest() != TAR_SHA256):
+        raise ValueError("La référence Montagny installée est endommagée.")
+    return data
+
+
+def extract_reference(folder):
+    resource = Path(__file__).with_name("resources") / REFERENCE_NAME
+    with tarfile.open(fileobj=BytesIO(verified_tar(resource.read_bytes())), mode="r:") as archive:
+        (folder / "photos").mkdir()
+        for member in archive:
+            if not member.isfile() or not re.fullmatch(
+                    r"prestations_demo\.qgz|montagny\.sqlite|photos/[a-zA-Z0-9_-]+\.jpg", member.name):
+                raise ValueError("Entrée de démonstration invalide.")
+            with archive.extractfile(member) as source, (folder / member.name).open("xb") as target:
+                shutil.copyfileobj(source, target)
 
 
 def root_path():
@@ -84,13 +117,7 @@ def prepare():
             raise
         lease = acquire(folder)
     try:
-        resource = Path(__file__).with_name("resources") / "montagny.zip"
-        with resource.open("rb") as stream:
-            if hashlib.sha256(stream.read()).hexdigest() != REFERENCE_SHA256:
-                raise ValueError("La référence Montagny installée est endommagée.")
-            stream.seek(0)
-            with ZipFile(stream) as archive:
-                archive.extractall(folder)
+        extract_reference(folder)
         return folder, lease
     except BaseException:
         lease.unlock()

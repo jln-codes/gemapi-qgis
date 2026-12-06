@@ -32,7 +32,7 @@ def qgis_probe(path):
             if native.execute("SELECT ST_Length(ST_Line_Substring(GeomFromText('LINESTRING(0 0,100 0)',2154),0.2,0.7))").fetchone() != (50.0,):
                 raise AssertionError("Fonctions spatiales indisponibles")
         for table, geom, count in (("troncons","geometry",10),("troncons","geometry_reperage",10),
-                                   ("prestations","geom",100),("photos","",215)):
+                                   ("prestations","geom",100),("photos","",5)):
             uri = QgsDataSourceUri()
             uri.setDatabase(str(path))
             uri.setDataSource("",table,geom,"","ROWID")
@@ -267,11 +267,10 @@ class Montagny(unittest.TestCase):
     def test_qgis_et_photos(self):
         shutil.copytree(DEMO.parent/"photos",self.path.parent/"photos")
         subprocess.run([sys.executable,__file__,"--probe",str(self.path)],check=True)
-        keys=self.db.execute("""SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations
-            UNION SELECT photo_2 FROM prestations""")
-        for key, in keys:
-            if key:
-                self.assertTrue(key.startswith("photos/") and (self.path.parent/key).is_file(),key)
+        from plugin.tools.build_plugin import photo_names
+        for key in photo_names(self.path):
+            self.assertTrue((self.path.parent/key).is_file(), key)
+
 
 
 if __name__=="__main__":

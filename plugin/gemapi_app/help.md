@@ -1,3 +1,15 @@
+# Accueil GEMAPI
+
+Ouvrir **Extensions → GEMAPI-App → GEMAPI-App**, ou cliquer sur l’icône de la barre d’outils. Dans un projet vide ou personnel, le panneau propose trois commandes et l’aide.
+
+- **Créer une base** construit un dossier de projet vierge. Saisir un nom, choisir un dossier parent et un SCR de stockage (Lambert-93 ou CC42 à CC50). QGIS ouvre le QGZ une fois la construction vérifiée.
+- **Ouvrir une base** accepte un QGZ ou un fichier SQLite GEMAPI. Choisir le projet associé si plusieurs conviennent. Pour une base seule, confirmer la création du QGZ dans le même dossier que la base et sa photothèque.
+- **Ouvrir la démo** ouvre une nouvelle copie de Montagny, avec toutes ses photographies. Cette copie est temporaire. Chaque ouverture repart de la référence incluse dans l’extension.
+
+QGIS demande quoi faire des modifications du projet courant avant son remplacement. Annuler conserve le projet ouvert. Avec une base compatible, le panneau affiche les prestations, les rapports, l’assistant et l’aide. Une base en lecture seule permet de consulter les fiches et les rapports. Si plusieurs bases GEMAPI sont présentes, retirer du projet les couches des bases secondaires pour retrouver les commandes métier.
+
+Les copies temporaires sont nettoyées après libération des accès. « Enregistrer sous » peut encore faire pointer un QGZ vers la base temporaire. Pour un travail durable, créer sa propre base ou travailler dans une extraction personnelle de la livraison Montagny.
+
 # Assistant IA
 
 Cliquer sur l’icône GEMAPI-App pour afficher le panneau, puis ouvrir **Assistant IA**

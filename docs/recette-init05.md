@@ -46,10 +46,10 @@ Pour chaque territoire renseigné, une copie SQLite seule est prise par l’API 
 Depuis la racine du dépôt, sur Linux avec QGIS Desktop, SpatiaLite, Bubblewrap et Xvfb installés, choisir un dossier de sortie neuf.
 
 ```sh
-/usr/bin/python3 plugin/tests/test_project_autonomy.py dist/gemapi-app-0.8.15.zip audits/recette-autonome
+/usr/bin/python3 plugin/tests/test_project_autonomy.py dist/gemapi-app-*.zip audits/recette-autonome
 ```
 
-[Archive des dix projets vierges](recette-init05/Projets-vierges-INIT-05.zip) · [Extension installable 0.8.15](../dist/gemapi-app-0.8.15.zip)
+[Archive des dix projets vierges](recette-init05/Projets-vierges-INIT-05.zip) · Extension de référence disponible au commit `021e233`
 
 Extraire l’archive et ouvrir le QGZ du SCR souhaité en conservant la base et le dossier photos à côté. Une seconde extraction des dix projets a vérifié la résolution de chacune des 350 sources SpatiaLite et la validité des 710 relations depuis le nouvel emplacement. La distribution a également été reconstruite depuis un export des seules sources, avec comparaison de tous les fichiers. La démonstration vérifiée séparément reproduit à l’octet près le QGZ de référence, la base et les 220 JPEG d’INIT-04. Le service installé reconnaît également cette base et retrouve son QGZ distribué par son URI. Les tests de synchronisation du projet, de chemins photographiques et d’inscription à l’explorateur sont passés. La recette INIT-02 et la recette Desktop INIT-03 sur copies de Montagny couvrent les limites natives et les objets liés.
 

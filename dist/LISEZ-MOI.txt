@@ -1,5 +1,14 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
+Avec l’extension installée, ouvrir le panneau GEMAPI-App depuis sa barre
+d’outils. Dans un projet vide ou personnel, « Ouvrir la démo » ouvre une
+copie temporaire indépendante, avec les cinq photographies originales. Chaque nouvelle
+ouverture repart de l’état initial. Les essais sont supprimés après la
+fermeture du projet et la libération de ses fichiers. « Créer une base »
+prépare un projet personnel. « Ouvrir une base » accepte son QGZ ou sa base
+SQLite. Pour travailler durablement dans le dossier distribué, suivre les
+étapes ci-dessous sur une extraction personnelle.
+
 1. Ouvrir prestations_demo.qgz. Conserver montagny.sqlite et photos/ dans
    le même dossier que le projet. Pour déplacer la démonstration, copier
    le dossier complet.
@@ -34,3 +43,9 @@ nouveau l’archive de livraison dans un dossier neuf. Dans un projet ouvert,
 « Enregistrer sous » sur le QGZ seul peut conserver la même base. Pour
 sauvegarder un projet autonome, fermez le projet et tous les accès à la base,
 puis copiez ensemble son QGZ, sa base et son dossier photos.
+
+Photographies de recette : 20 des 100 prestations contiennent une référence
+volontairement introuvable, nommée absente-test-pdf-<UUID>-<case>.jpg.
+Dix ont également une photo affichable. Dans le rapport détaillé, vérifier
+la mention « Photographie indisponible » à la bonne place. Ces 20 fichiers
+doivent rester absents. Les cinq JPEG du dossier photos/ doivent être présents.

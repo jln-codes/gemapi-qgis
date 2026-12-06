@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import traceback
+import unicodedata
 from unittest.mock import patch
 from zipfile import ZipFile
 
@@ -233,7 +234,7 @@ def main_test(iface, repository):
     panel(plugin, START)
     print("Contexte, annulation native, projets associés, base seule et lectures vérifiés.", flush=True)
 
-    reference = Path(demo_storage.__file__).with_name("resources") / "montagny.zip"
+    reference = Path(demo_storage.__file__).with_name("resources") / demo_storage.REFERENCE_NAME
     before = hashlib.sha256(reference.read_bytes()).hexdigest()
     plugin.home.demoButton.click()
     panel(plugin, BUSINESS)
@@ -243,7 +244,7 @@ def main_test(iface, repository):
     assert plugin.home.grab().save(str(ROOT / "accueil-metier.png"))
     dbpath = first.parent / "montagny.sqlite"
     jpg = next((first.parent / "photos").glob("*.jpg"))
-    assert len(list((first.parent / "photos").glob("*.jpg"))) == 220
+    assert len(list((first.parent / "photos").glob("*.jpg"))) == 5
     assert not QImage(str(resolve_photo("photos/" + jpg.name))).isNull()
     with closing(connect(dbpath, "Recette INIT-06")) as db, transaction(db):
         key, initial = db.execute("SELECT id,commentaire FROM systemes LIMIT 1").fetchone()
@@ -300,6 +301,48 @@ def main_test(iface, repository):
     print("Démonstration indépendante, photo, PDF, rechargement, Enregistrer sous, lecteur externe et crash du pair vérifiés.", flush=True)
 
 
+def check_photo_reports(database):
+    """Relire les textes et dimensions des images sur chaque page réellement exportée."""
+    from qgis.PyQt.QtGui import QImageReader
+    from gemapi_app.report_data import build_report_query, prepare_rows
+    from gemapi_app.report_pdf import export_detailed_report
+
+    records = prepare_rows(database.execute(build_report_query({}, True)).fetchall())
+    def images(record):
+        return [record.get("photo_1") or "", record.get("photo_2") or ""]
+    missing = [r for r in records if any(v.startswith("photos/absente-test-pdf-") for v in images(r))]
+    assert len(records) == 100 and len(missing) == 20
+    chosen = list(missing)
+    def present(record):
+        return {v for v in images(record) if v.startswith("photos/photo_")}
+    represented = set().union(*(present(r) for r in chosen))
+    for record in records:
+        if present(record) - represented:
+            chosen.append(record)
+            represented.update(present(record))
+    assert len(represented) == 5
+    dimensions = {}
+    for reference in represented:
+        size = QImageReader(str(database.path.parent / reference)).size()
+        assert size.isValid()
+        dimensions[reference] = (size.width(), size.height())
+    dest = ROOT / "Rapport-photos.pdf"
+    assert export_detailed_report(chosen, dest, export_dpi=120) == len(chosen)
+    pages = subprocess.check_output(["pdftotext", "-layout", str(dest), "-"]).decode().split("\f")
+    lines = subprocess.check_output(["pdfimages", "-list", str(dest)]).decode().splitlines()[2:]
+    assert len(pages) == len(chosen) + 1 and not pages[-1].strip()
+    for number, (record, page) in enumerate(zip(chosen, pages), 1):
+        missing_here = [v for v in images(record) if v.startswith("photos/absente-test-pdf-")]
+        assert page.count("Photographie indisponible") == len(missing_here), record["id"]
+        text = "".join(unicodedata.normalize("NFKC", page).split())
+        for reference in missing_here:
+            assert Path(reference).name in text, record["id"]
+        rendered = {(int(parts[3]), int(parts[4])) for line in lines if (parts := line.split())
+                    and int(parts[0]) == number and parts[2] == "image"}
+        assert {dimensions[v] for v in present(record)} <= rendered, (record["id"], rendered)
+    print(f"PDF de {len(chosen)} pages, cinq formats et vingt références introuvables vérifiés page par page.", flush=True)
+
+
 def demo_forms(iface):
     from qgis.PyQt.QtWidgets import QMessageBox
     from qgis.core import QgsProject
@@ -313,8 +356,9 @@ def demo_forms(iface):
     current = QgsProject.instance()
     database = Path(current.fileName()).parent / "montagny.sqlite"
     with closing(connect(database, "Recette indépendante", readonly=True)) as reader:
+        check_photo_reports(reader)
         furniture, title = reader.execute("SELECT id,designation FROM mobilier LIMIT 1").fetchone()
-        prestation, = reader.execute("SELECT id FROM prestations WHERE photo_1 IS NOT NULL LIMIT 1").fetchone()
+        prestation, = reader.execute("SELECT id FROM prestations WHERE photo_1 LIKE 'photos/photo_%' LIMIT 1").fetchone()
         linked = plugin.open_linked("mobilier", furniture)
         linked.name.setText(title + " · essai")
         linked.save()
@@ -396,7 +440,14 @@ def run(role, repository):
             demo_forms(iface)
             (ROOT / "fiches-ok").touch()
         else:
-            main_test(iface, repository)
+            if role == "sortie":
+                plugin = plugins["gemapi_app"]
+                panel(plugin, START)
+                plugin.home.demoButton.click()
+                panel(plugin, BUSINESS)
+                (ROOT / "sortie-demo").write_text(QgsProject.instance().fileName())
+            else:
+                main_test(iface, repository)
             (ROOT / "ok").touch()
     except BaseException:
         (ROOT / (role + "-erreur")).write_text(traceback.format_exc())
@@ -455,7 +506,7 @@ def test_open_files():
                 if isinstance(reader, sqlite3.Connection):
                     reader.execute("SELECT COUNT(*) FROM prestations").fetchone()
                 subprocess.run([sys.executable, store.__file__], check=True)
-                assert len(list((copy / "photos").glob("*.jpg"))) == 220
+                assert len(list((copy / "photos").glob("*.jpg"))) == 5
                 assert (copy / "prestations_demo.qgz").exists() and (copy / "montagny.sqlite").exists()
             subprocess.run([sys.executable, store.__file__], check=True)
             assert not copy.exists()
@@ -473,8 +524,11 @@ def inside(repository):
             if desktop.poll() is None:
                 desktop.kill()
         return
-    test_open_files()
-    desktop = launch("pilote", repository)
+    if (ROOT / "sortie-seule").exists():
+        desktop = launch("sortie", repository)
+    else:
+        test_open_files()
+        desktop = launch("pilote", repository)
     try:
         desktop.wait(1100)
         assert desktop.returncode == 0 and (ROOT / "ok").exists()
@@ -483,6 +537,8 @@ def inside(repository):
         while last.parent.exists() and time.monotonic() < deadline:
             time.sleep(1)
         assert not last.parent.exists(), "Copie encore présente après la sortie de QGIS."
+        (ROOT / "nettoyage-sortie-ok").touch()
+        print("Dernière copie supprimée après la sortie normale de QGIS.", flush=True)
     finally:
         if desktop.poll() is None:
             desktop.kill()
@@ -498,6 +554,8 @@ if __name__ == "__main__":
         (work / "home").mkdir()
         if sys.argv[3:] == ["--fiches"]:
             (work / "fiches-seules").touch()
+        elif sys.argv[3:] == ["--sortie"]:
+            (work / "sortie-seule").touch()
         shutil.copyfile(archive, work / "extension.zip")
         shutil.copyfile(__file__, work / Path(__file__).name)
         sandbox_desktop(work, Path(__file__).name, Path(__file__).resolve().parents[2])

@@ -133,8 +133,9 @@ from qgis.core import QgsProject
 from zipfile import ZipFile
 from pathlib import Path
 demo = Path(sys.argv[2]) / "demo"
-with ZipFile(Path(sys.argv[1]) / "gemapi_app/resources/montagny.zip") as archive:
-    archive.extractall(demo)
+from gemapi_app.demo_storage import extract_reference
+demo.mkdir()
+extract_reference(demo)
 assert QgsProject.instance().read(str(demo / "prestations_demo.qgz"))
 plugin.show_dialog()
 assert plugin.home.newBaseButton.isHidden()

@@ -3,6 +3,7 @@ import io
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import tarfile
 import subprocess
 import sys
 from zipfile import ZipFile, is_zipfile
@@ -14,7 +15,17 @@ errors = []
 
 
 def inspect(label, content):
-    if is_zipfile(io.BytesIO(content)):
+    if label.lower().endswith(".tar.xz"):
+        with tarfile.open(fileobj=io.BytesIO(content), mode="r|xz") as archive:
+            for entry in archive:
+                path = PurePosixPath(entry.name)
+                if (not entry.isfile() or path.is_absolute() or ".." in path.parts or
+                        "\\" in entry.name or PRIVATE.search(entry.name.encode())):
+                    errors.append(label + "!" + entry.name + " : entrée TAR interdite")
+                    continue
+                with archive.extractfile(entry) as stream:
+                    inspect(label + "!" + entry.name, stream.read())
+    elif is_zipfile(io.BytesIO(content)):
         with ZipFile(io.BytesIO(content)) as archive:
             for info in archive.infolist():
                 mode = info.external_attr >> 16

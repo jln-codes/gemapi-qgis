@@ -3,6 +3,7 @@ import io
 from pathlib import Path
 import runpy
 import sqlite3
+import tarfile
 import tempfile
 import unittest
 from zipfile import ZipFile
@@ -42,6 +43,17 @@ class PublicContentTests(unittest.TestCase):
         bundle = io.BytesIO()
         with ZipFile(bundle, "w") as archive:
             archive.writestr("demo/projet.qgz", project.getvalue())
+        self.assertTrue(self.check_bytes(bundle.getvalue()))
+
+    def test_nested_tar_xz_is_inspected(self):
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:xz") as archive:
+            entry = tarfile.TarInfo("photos/fixture.jpg")
+            entry.size = len(MARKER)
+            archive.addfile(entry, io.BytesIO(MARKER))
+        bundle = io.BytesIO()
+        with ZipFile(bundle, "w") as archive:
+            archive.writestr("resources/montagny.tar.xz", buffer.getvalue())
         self.assertTrue(self.check_bytes(bundle.getvalue()))
 
     def test_database_text_is_inspected(self):

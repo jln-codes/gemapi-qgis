@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
+import lzma
+import tarfile
 from io import BytesIO
 import shutil
 import subprocess
@@ -19,7 +20,7 @@ import runpy
 import re
 from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_STORED, ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
@@ -47,10 +48,11 @@ REQUIRED_FILES.update(EXTERNAL_FILES)
 ALLOWED_IMPORTS.update(("project_resources", "project_template", "database_builder", "xml", "zipfile", "ctypes", "errno"))
 
 
-DEMO_MEMBER = "resources/montagny.zip"
+DEMO_STORAGE = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))
+DEMO_MEMBER = "resources/" + DEMO_STORAGE["REFERENCE_NAME"]
 REQUIRED_FILES.update(("project_context.py", "project_open.py", "demo_storage.py", "demo_lifetime.py", DEMO_MEMBER))
 ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "demo_lifetime",
-                        "demo_storage", "subprocess", "fcntl", "signal", "stat"))
+                        "demo_storage", "subprocess", "fcntl", "signal", "stat", "lzma", "tarfile"))
 
 
 def demo_payload(directory):
@@ -60,21 +62,20 @@ def demo_payload(directory):
             return demo_payload(Path(temp))
     data = BytesIO()
     names = {"montagny.sqlite", "prestations_demo.qgz", *photo_names(directory / "montagny.sqlite")}
-    with ZipFile(data, "w") as archive:
+    with tarfile.open(fileobj=data, mode="w", format=tarfile.USTAR_FORMAT) as archive:
         for name in sorted(names):
-            entry = ZipInfo(name, ARCHIVE_TIMESTAMP)
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, (directory / name).read_bytes())
-    payload = data.getvalue()
+            source = directory / name
+            entry = tarfile.TarInfo(name)
+            entry.size = source.stat().st_size
+            with source.open("rb") as stream:
+                archive.addfile(entry, stream)
+    payload = lzma.compress(data.getvalue(), format=lzma.FORMAT_XZ, preset=6)
     verify_demo(payload)
     return payload
 
 
 def verify_demo(payload):
-    constants = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))
-    if hashlib.sha256(payload).hexdigest() != constants["REFERENCE_SHA256"]:
-        raise ValueError("La démonstration diffère de la référence qualifiée INIT-05.")
+    DEMO_STORAGE["verified_tar"](payload)
 
 
 def package_source(name):
@@ -146,9 +147,9 @@ def write_archive(version: str, output: Path | None = None, *, demo=None) -> Pat
         for name in sorted(REQUIRED_FILES):
             member = PurePosixPath(PACKAGE_NAME, name).as_posix()
             info = ZipInfo(member, date_time=ARCHIVE_TIMESTAMP)
-            info.compress_type = ZIP_DEFLATED
+            info.compress_type = ZIP_STORED if name == DEMO_MEMBER else ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, reference if name == DEMO_MEMBER else package_source(name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+            archive.writestr(info, reference if name == DEMO_MEMBER else package_source(name).read_bytes(), compresslevel=9)
     return output
 
 
@@ -178,9 +179,13 @@ NOTICES = {"LISEZ-MOI.txt": ROOT / "demo/LISEZ-MOI.txt", "LICENSE": ROOT / "LICE
 
 def photo_names(database):
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        rows = db.execute("SELECT storage_key FROM photos UNION SELECT photo_1 FROM prestations "
-                          "UNION SELECT photo_2 FROM prestations")
-        names = {name for name, in rows if name}
+        names = {path for path, in db.execute("SELECT storage_key FROM photos") if path}
+        for uid, first, second in db.execute("SELECT id, photo_1, photo_2 FROM prestations"):
+            for slot, path in enumerate((first, second), 1):
+                # Cas de recette PDF documenté dans demo/README.md. Toute autre
+                # référence doit faire partie de la livraison.
+                if path and path != f"photos/absente-test-pdf-{uid}-{slot}.jpg":
+                    names.add(path)
     if any(not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", name) for name in names):
         raise ValueError("Référence photo extérieure à la démonstration")
     return names
@@ -205,7 +210,6 @@ def build_demo(stage):
     sys.path.insert(0, str(ROOT))
     from plugin.tools.projet_qgis import generate
     from model.generer import build
-    from demo.data.generer_constats import generate as generate_photos
 
     for script in ("generer_territoires.py", "generer_cours_eau.py", "generer_patrimoine.py"):
         subprocess.run([sys.executable, str(ROOT / "demo/data" / script), "--verifier"], check=True)
@@ -216,7 +220,6 @@ def build_demo(stage):
         if source.is_symlink():
             raise ValueError(f"Photo extérieure : {source.name}")
         shutil.copyfile(source, stage / "photos" / source.name)
-    generate_photos(stage / "photos")
 
 
 def build_distribution(destination, version):

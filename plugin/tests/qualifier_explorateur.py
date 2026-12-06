@@ -93,7 +93,7 @@ def exercise(iface, plugin, captures):
         assert set(additions) <= {"observations", "photos"}, additions
         layer = additions["observations"]
         if "photos" in additions:
-            assert additions["photos"].featureCount() == 215
+            assert additions["photos"].featureCount() == 5
         assert layer.isValid() and layer.featureCount() == 161
         print("Accès par fichier", layer.name(), layer.providerType(), layer.featureCount(), flush=True)
         tree.scrollTo(home, QAbstractItemView.PositionAtTop)
