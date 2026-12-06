@@ -16,7 +16,7 @@ from plugin.gemapi_app.spatialite import connect, transaction
 from model.generer import export_sql
 from plugin.gemapi_app.spatialite_operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
 
-DEMO = ROOT/"dist/montagny.sqlite"
+DEMO = Path(os.environ.get("GEMAPI_RECETTE_BASE", ROOT / "dist/montagny.sqlite"))
 
 
 def qgis_probe(path):
@@ -31,7 +31,7 @@ def qgis_probe(path):
                   native.execute("SELECT spatialite_version(), geos_version(), proj4_version()").fetchone())
             if native.execute("SELECT ST_Length(ST_Line_Substring(GeomFromText('LINESTRING(0 0,100 0)',2154),0.2,0.7))").fetchone() != (50.0,):
                 raise AssertionError("Fonctions spatiales indisponibles")
-        for table, geom, count in (("troncons","geometry",10),("troncons","geometry_reperage",10),
+        for table, geom, count in (("parties_physiques","geometry",10),("parties_physiques","geometry_reperage",10),
                                    ("prestations","geom",100),("photos","",5)):
             uri = QgsDataSourceUri()
             uri.setDatabase(str(path))
@@ -148,22 +148,19 @@ class Montagny(unittest.TestCase):
             db.executescript(script)
             catalogue = "SELECT type,name,sql FROM sqlite_schema ORDER BY type,name"
             self.assertEqual(db.execute(catalogue).fetchall(),self.db.execute(catalogue).fetchall())
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone(),(800,))
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(),(900,))
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(),[])
             self.assertEqual(db.execute("SELECT count(*) FROM types_desordre").fetchone(),(74,))
             self.assertEqual(db.execute("SELECT count(*) FROM prestations").fetchone(),(0,))
 
-    def test_lien_berge_differe(self):
-        ouvrage = self.one("SELECT id FROM ouvrages_hydrauliques LIMIT 1")
-        bon = self.one("SELECT id FROM troncons WHERE type_troncon_id='BERGE' LIMIT 1")
-        autre = self.one("SELECT id FROM troncons WHERE type_troncon_id<>'BERGE' LIMIT 1")
-        stmt = "INSERT INTO ouvrages_hydrauliques__objets_lies(ouvrage_hydraulique_id,berge_id) VALUES(?,?)"
+    def test_rattachement_differe(self):
+        uid, parent = self.db.execute("SELECT id,cours_eau_id FROM prestations WHERE cours_eau_id IS NOT NULL LIMIT 1").fetchone()
         with self.assertRaises(sqlite3.IntegrityError):
-            self.write(stmt,(ouvrage,autre))
+            self.write("UPDATE prestations SET cours_eau_id=NULL WHERE id=?",(uid,))
         with transaction(self.db):
-            self.db.execute(stmt,(ouvrage,autre))
-            self.db.execute("UPDATE ouvrages_hydrauliques__objets_lies SET berge_id=?",(bon,))
-        self.assertEqual(self.one("SELECT berge_id FROM ouvrages_hydrauliques__objets_lies"),bon)
+            self.db.execute("UPDATE prestations SET cours_eau_id=NULL WHERE id=?",(uid,))
+            self.db.execute("UPDATE prestations SET cours_eau_id=? WHERE id=?",(parent,uid))
+        self.assertEqual(self.one("SELECT cours_eau_id FROM prestations WHERE id=?", (uid,)), parent)
 
     def test_domaines_et_parents(self):
         cases=[
@@ -176,7 +173,7 @@ class Montagny(unittest.TestCase):
             ("UPDATE desordres SET date_debut='2026-02-31'",()),
             ("UPDATE observations SET date_observation=NULL",()),
             ("UPDATE observations SET desordre_id=NULL WHERE desordre_id IS NOT NULL",()),
-            ("UPDATE desordres SET troncon_id=(SELECT id FROM troncons LIMIT 1) WHERE digue_id IS NOT NULL",()),
+            ("UPDATE desordres SET partie_physique_id=(SELECT id FROM parties_physiques LIMIT 1) WHERE digue_id IS NOT NULL",()),
             ("UPDATE prestations SET quantite='pas un nombre'",()),
             ("UPDATE systemes SET cree_le='2020-01-01T00:00:00+00:00'",()),
             ("UPDATE prestations SET cours_eau_id=(SELECT id FROM cours_eau LIMIT 1) WHERE digue_id IS NOT NULL",()),
@@ -194,24 +191,26 @@ class Montagny(unittest.TestCase):
             axis=self.one("SELECT cours_eau_id FROM prestations WHERE id=?",(key,))
             self.write("UPDATE prestations SET cours_eau_id=NULL WHERE id=?",(key,))
             self.write("UPDATE prestations SET cours_eau_id=? WHERE id=?",(axis,key))
-        with self.assertRaises(sqlite3.IntegrityError),transaction(self.db):
-            self.write("INSERT INTO digues(nom,systeme_endiguement_id) SELECT 'isolée',id FROM systemes LIMIT 1")
+        with transaction(self.db):
+            self.write("INSERT INTO digues(nom,systeme_endiguement_id) SELECT 'Sans repère',id FROM systemes LIMIT 1")
+        self.assertEqual(self.one("SELECT count(*) FROM digues WHERE nom='Sans repère' AND geom IS NULL"), 1)
 
     def test_geometries_et_mesures(self):
         for sql in ("UPDATE contour_administratif SET geom=GeomFromText('POINT(0 0)',2154)",
                     "UPDATE communes SET geom=SetSRID(geom,4326)",
                     "UPDATE sites_terrestres SET geom=GeomFromText('POLYGON((0 0,1 0,1 1,0 0))',2154)",
-                    "UPDATE troncons SET geometry_reperage=GeomFromText('LINESTRING(0 0,0 0)',2154)"):
+                    "UPDATE parties_physiques SET geometry_reperage=GeomFromText('LINESTRING(0 0,0 0)',2154)"):
             with self.subTest(sql=sql),self.assertRaises(sqlite3.IntegrityError):
                 self.write(sql)
-        self.write("UPDATE prestations SET geom=NULL WHERE id=(SELECT id FROM prestations "
-                        "WHERE ah_stockage_id IS NOT NULL LIMIT 1)")
-        p, parent, before = self.db.execute("""SELECT id,ah_stockage_id,date_modification FROM prestations
-            WHERE geom IS NULL AND ah_stockage_id IS NOT NULL LIMIT 1""").fetchone()
+        p, parent = self.db.execute("SELECT id,ah_stockage_id FROM prestations WHERE ah_stockage_id IS NOT NULL LIMIT 1").fetchone()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.write("UPDATE prestations SET geom=NULL WHERE id=?", (p,))
+        measure = "SELECT geom,surface_m2,surface_ha,origine_mesures,date_modification FROM prestations WHERE id=?"
+        before = self.db.execute(measure,(p,)).fetchone()
         self.write("UPDATE ah_stockage SET geom=GeomFromText('POLYGON((0 0,10 0,10 10,0 10,0 0))',2154) WHERE id=?",(parent,))
-        self.assertEqual(self.db.execute("SELECT surface_m2,surface_ha,origine_mesures,date_modification FROM prestations WHERE id=?",(p,)).fetchone(),
-                         (100,.01,"Patrimoine de rattachement",before))
-        self.write("UPDATE prestations SET geom=GeomFromText('LINESTRING(0 0,3 4)',2154) WHERE id=?",(p,))
+        self.assertEqual(self.db.execute(measure,(p,)).fetchone(), before)
+        self.write("UPDATE prestations SET geom=GeomFromText('LINESTRING(0 0,3 4)',2154), "
+                   "origine_mesures='Prestation',capture_le=(SELECT instant FROM _ecriture) WHERE id=?",(p,))
         self.assertEqual(self.db.execute("SELECT longueur_m,surface_m2,origine_mesures FROM prestations WHERE id=?",(p,)).fetchone(),
                          (5,None,"Prestation"))
 

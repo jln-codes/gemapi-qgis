@@ -2355,6 +2355,9 @@ CREATE TRIGGER garde_parties_physiques_INSERT BEFORE INSERT ON parties_physiques
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur parties_physiques')
+WHERE NEW.geometry IS NOT NULL
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur parties_physiques') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite parties_physiques.rowid') WHERE EXISTS(SELECT 1 FROM parties_physiques WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite parties_physiques.id') WHERE EXISTS(SELECT 1 FROM parties_physiques WHERE id=NEW.id);
@@ -2363,6 +2366,9 @@ CREATE TRIGGER garde_parties_physiques_UPDATE BEFORE UPDATE ON parties_physiques
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur parties_physiques')
+WHERE NEW.geometry IS NOT NULL AND NEW.geometry IS NOT OLD.geometry
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur parties_physiques') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite parties_physiques.rowid') WHERE EXISTS(SELECT 1 FROM parties_physiques WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite parties_physiques.id') WHERE EXISTS(SELECT 1 FROM parties_physiques WHERE id=NEW.id AND rowid<>OLD.rowid);
@@ -2490,6 +2496,9 @@ CREATE TRIGGER garde_ouvrages_particuliers_INSERT BEFORE INSERT ON ouvrages_part
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur ouvrages_particuliers')
+WHERE NEW.geometry IS NOT NULL
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur ouvrages_particuliers') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite ouvrages_particuliers.rowid') WHERE EXISTS(SELECT 1 FROM ouvrages_particuliers WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite ouvrages_particuliers.id') WHERE EXISTS(SELECT 1 FROM ouvrages_particuliers WHERE id=NEW.id);
@@ -2498,6 +2507,9 @@ CREATE TRIGGER garde_ouvrages_particuliers_UPDATE BEFORE UPDATE ON ouvrages_part
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur ouvrages_particuliers')
+WHERE NEW.geometry IS NOT NULL AND NEW.geometry IS NOT OLD.geometry
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur ouvrages_particuliers') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite ouvrages_particuliers.rowid') WHERE EXISTS(SELECT 1 FROM ouvrages_particuliers WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite ouvrages_particuliers.id') WHERE EXISTS(SELECT 1 FROM ouvrages_particuliers WHERE id=NEW.id AND rowid<>OLD.rowid);
@@ -2535,6 +2547,9 @@ CREATE TRIGGER garde_equipements_mesure_INSERT BEFORE INSERT ON equipements_mesu
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur equipements_mesure')
+WHERE NEW.geometry IS NOT NULL
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur equipements_mesure') WHERE NEW.id IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite equipements_mesure.rowid') WHERE EXISTS(SELECT 1 FROM equipements_mesure WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite equipements_mesure.id') WHERE EXISTS(SELECT 1 FROM equipements_mesure WHERE id=NEW.id);
@@ -2543,6 +2558,9 @@ CREATE TRIGGER garde_equipements_mesure_UPDATE BEFORE UPDATE ON equipements_mesu
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur equipements_mesure')
+WHERE NEW.geometry IS NOT NULL AND NEW.geometry IS NOT OLD.geometry
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur equipements_mesure') WHERE NEW.id IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite equipements_mesure.rowid') WHERE EXISTS(SELECT 1 FROM equipements_mesure WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite equipements_mesure.id') WHERE EXISTS(SELECT 1 FROM equipements_mesure WHERE id=NEW.id AND rowid<>OLD.rowid);
@@ -2580,6 +2598,9 @@ CREATE TRIGGER garde_ouvrages_hydrauliques_INSERT BEFORE INSERT ON ouvrages_hydr
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur ouvrages_hydrauliques')
+WHERE NEW.geometry IS NOT NULL
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur ouvrages_hydrauliques') WHERE NEW.id IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite ouvrages_hydrauliques.rowid') WHERE EXISTS(SELECT 1 FROM ouvrages_hydrauliques WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite ouvrages_hydrauliques.id') WHERE EXISTS(SELECT 1 FROM ouvrages_hydrauliques WHERE id=NEW.id);
@@ -2588,6 +2609,9 @@ CREATE TRIGGER garde_ouvrages_hydrauliques_UPDATE BEFORE UPDATE ON ouvrages_hydr
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur ouvrages_hydrauliques')
+WHERE NEW.geometry IS NOT NULL AND NEW.geometry IS NOT OLD.geometry
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur ouvrages_hydrauliques') WHERE NEW.id IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite ouvrages_hydrauliques.rowid') WHERE EXISTS(SELECT 1 FROM ouvrages_hydrauliques WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite ouvrages_hydrauliques.id') WHERE EXISTS(SELECT 1 FROM ouvrages_hydrauliques WHERE id=NEW.id AND rowid<>OLD.rowid);
@@ -2619,6 +2643,9 @@ CREATE TRIGGER garde_desordres_INSERT BEFORE INSERT ON desordres BEGIN
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur desordres')
+WHERE NEW.geometry IS NOT NULL
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur desordres') WHERE NEW.id IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite desordres.rowid') WHERE EXISTS(SELECT 1 FROM desordres WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite desordres.id') WHERE EXISTS(SELECT 1 FROM desordres WHERE id=NEW.id);
@@ -2627,6 +2654,9 @@ CREATE TRIGGER garde_desordres_UPDATE BEFORE UPDATE ON desordres BEGIN
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur desordres')
+WHERE NEW.geometry IS NOT NULL AND NEW.geometry IS NOT OLD.geometry
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur desordres') WHERE NEW.id IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite desordres.rowid') WHERE EXISTS(SELECT 1 FROM desordres WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite desordres.id') WHERE EXISTS(SELECT 1 FROM desordres WHERE id=NEW.id AND rowid<>OLD.rowid);
@@ -2829,6 +2859,9 @@ CREATE TRIGGER garde_structures_constitutives_INSERT BEFORE INSERT ON structures
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur structures_constitutives')
+WHERE NEW.geometry IS NOT NULL
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur structures_constitutives') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite structures_constitutives.rowid') WHERE EXISTS(SELECT 1 FROM structures_constitutives WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite structures_constitutives.id') WHERE EXISTS(SELECT 1 FROM structures_constitutives WHERE id=NEW.id);
@@ -2837,6 +2870,9 @@ CREATE TRIGGER garde_structures_constitutives_UPDATE BEFORE UPDATE ON structures
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
+SELECT RAISE(ABORT,'Géométrie vide ou invalide sur structures_constitutives')
+WHERE NEW.geometry IS NOT NULL AND NEW.geometry IS NOT OLD.geometry
+AND (ST_IsValid(NEW.geometry) IS NOT 1 OR ST_IsEmpty(NEW.geometry) IS NOT 0);
 SELECT RAISE(ABORT,'NULL explicite interdit sur structures_constitutives') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite structures_constitutives.rowid') WHERE EXISTS(SELECT 1 FROM structures_constitutives WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite structures_constitutives.id') WHERE EXISTS(SELECT 1 FROM structures_constitutives WHERE id=NEW.id AND rowid<>OLD.rowid);

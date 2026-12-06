@@ -69,6 +69,13 @@ class Suivi(unittest.TestCase):
             values = dict(prestataire_id=add('prestataires',nom='P'),technicien_id=add('techniciens',nom='T'),
                           type_prestation_id=first('types_prestations'),statut_id=first('statuts_prestations'),
                           date_debut='2026-01-01',date_fin='2026-01-02',quantite='320.50',unite='m')
+        invalid = shape(f'POLYGON(({x} {y},{x+10} {y+10},{x+10} {y},{x} {y+10},{x} {y}))')
+        for family in objects:
+            if TARGETS[family].geometry == 'geometry':
+                with self.subTest(family=family), self.assertRaises(sqlite3.IntegrityError), transaction(db):
+                    db.execute(f'UPDATE {family} SET geometry=? WHERE id=?',(invalid,objects[family]))
+        with self.assertRaises(sqlite3.IntegrityError), transaction(db):
+            add('desordres',digue_id=digue,geometry=invalid)
         self.assertEqual(len(objects),13)
         for family,parent in objects.items():
             uid = insert_prestation(db,values,[(family,parent)],None,srid=srid)
