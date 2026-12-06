@@ -2953,6 +2953,38 @@ CREATE TRIGGER mesures_update AFTER UPDATE OF geom ON prestations BEGIN
 UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis)=(SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis FROM _mesures
                 WHERE _mesures.id=prestations.id) WHERE id=NEW.id;
 END;
+-- Abscisses en mètres sur le tracé orienté propre de la digue.
+CREATE VIEW qgis_troncons_virtuels_carte AS
+SELECT s.*, ST_Line_Substring(d.geom, s.debut_m/ST_Length(d.geom),
+                              s.fin_m/ST_Length(d.geom)) AS geom,
+       s.rowid AS qgis_fid
+FROM troncons_virtuels s JOIN digues d ON d.id=s.digue_id;
+
+INSERT INTO views_geometry_columns VALUES
+('qgis_troncons_virtuels_carte','geom','qgis_fid','digues','geom',1);
+
+-- Une correction du tracé demande une nouvelle validation explicite des secteurs.
+-- Retirer, puis réinsérer les bornes retenues dans la même transaction.
+CREATE TRIGGER revalider_secteurs BEFORE UPDATE OF geom ON digues
+WHEN OLD.geom IS NOT NEW.geom AND EXISTS (
+    SELECT 1 FROM troncons_virtuels WHERE digue_id=OLD.id
+) BEGIN
+    SELECT RAISE(ABORT,'Retirez et revalidez les secteurs avant de corriger le tracé.');
+END;
+
+-- Le contexte doit être fermé avant COMMIT. Contrôler le découpage final permet
+-- de redécouper plusieurs secteurs ensemble sans dépendre de l’ordre des UPDATE.
+CREATE TRIGGER verifier_secteurs BEFORE DELETE ON _ecriture BEGIN
+    SELECT RAISE(ABORT,'Secteur hors du tracé propre de la digue.') WHERE EXISTS (
+        SELECT 1 FROM troncons_virtuels s JOIN digues d ON d.id=s.digue_id
+        WHERE d.geom IS NULL OR s.fin_m > ST_Length(d.geom)
+    );
+    SELECT RAISE(ABORT,'Deux secteurs de la digue se chevauchent.') WHERE EXISTS (
+        SELECT 1 FROM troncons_virtuels a JOIN troncons_virtuels b
+        ON b.digue_id=a.digue_id AND a.debut_m < b.debut_m AND b.debut_m < a.fin_m
+    );
+END;
+
 PRAGMA application_id=1195724097;
 PRAGMA user_version=900;
 COMMIT;
