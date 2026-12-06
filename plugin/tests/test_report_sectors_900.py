@@ -1,0 +1,50 @@
+"""Rejeu de l’exemple chiffré du contrat 08B et de la convention des bornes."""
+from contextlib import closing
+from pathlib import Path
+import tempfile
+import unittest
+from uuid import uuid4
+
+from model.generer import build
+from gemapi_app.report_analytics import sector_balances, visits
+from gemapi_app.spatialite import connect, transaction
+
+
+class Bilans(unittest.TestCase):
+    def test_intersections_histoire_et_visite_directe(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = build(Path(folder) / "controle.sqlite", srid=3946)
+            with closing(connect(path, "Auteur")) as db, closing(connect(path, "Lecteur", readonly=True)) as reader:
+                with transaction(db):
+                    db.execute("INSERT INTO systemes(libelle) VALUES('SE')")
+                    digue, = db.execute("INSERT INTO digues(systeme_endiguement_id,nom,geom) SELECT id,'D',"
+                                        "GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946) FROM systemes RETURNING id").fetchone()
+                    db.execute("INSERT INTO techniciens(nom) VALUES('Agent')")
+                    db.execute("INSERT INTO prestataires(nom) VALUES('Equipe')")
+                    db.execute("INSERT INTO observations(digue_id,date_observation,designation) VALUES(?,'2026-03-15','Visite directe')",(digue,))
+                    sql = """INSERT INTO prestations(digue_id,geom,quantite,unite,date_debut,date_fin,origine_mesures,capture_le,
+                        technicien_id,prestataire_id,type_prestation_id,statut_id)
+                        SELECT ?,GeomFromText(?,3946),?,?,'2026-03-15','2026-03-15','Prestation','2026-03-15T12:00:00Z',
+                        (SELECT id FROM techniciens LIMIT 1),(SELECT id FROM prestataires LIMIT 1),
+                        (SELECT id FROM types_prestations LIMIT 1),(SELECT id FROM statuts_prestations LIMIT 1)"""
+                    db.execute(sql, (digue,'LINESTRING(1700350 5200000,1700650 5200000)','320','m'))
+                    db.execute(sql, (digue,'MULTIPOINT((1700400 5200000),(1701000 5200000))','2','u'))
+                self.assertIsNone(visits(reader)[0]["desordre_id"])
+                def cut(bounds):
+                    with transaction(db):
+                        db.execute("DELETE FROM troncons_virtuels")
+                        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,fin_m) VALUES(?,?,?,?)",
+                                       [(str(uuid4()),digue,a,b) for a,b in bounds])
+                    summary, = sector_balances(reader)
+                    sectors = summary.pop("secteurs")
+                    return summary, [(s["count"],s["points"],s["longueur"]) for s in sectors]
+                summary, sectors = cut([(0,400),(400,700),(700,1000)])
+                self.assertEqual((summary["count"],summary["longueur"],summary["points"],summary["quantites"]),
+                                 (2,300,2,{"m":"320","u":"2"}))
+                self.assertEqual(sectors,[(1,0,50),(2,1,250),(1,1,0)])
+                other, sectors = cut([(0,500),(500,1000)])
+                self.assertEqual(summary,other)
+                self.assertEqual(sectors,[(2,1,150),(2,1,150)])
+                other, sectors = cut([(0,100),(900,1000)])
+                self.assertEqual(summary,other)
+                self.assertEqual(sectors,[(0,0,0),(1,1,0)])

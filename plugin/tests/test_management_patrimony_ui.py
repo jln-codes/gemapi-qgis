@@ -11,6 +11,7 @@ from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gemapi_app.management import ManageDialog  # noqa: E402
+from gemapi_app.record import LINKED_OBJECTS
 
 
 STORAGE = "11111111-1111-1111-1111-111111111111"
@@ -26,8 +27,11 @@ class FakeConnection:
     def executeSql(self, query):
         if query.startswith("SELECT has_table_privilege"):
             return ((True, True, True, True),)
-        if "FROM ah_sections" in query:
-            return ()
+        if "FROM ah_sections o" in query:
+            return ((DIKE, "ZEC du Bois — Section hydrographique"),)
+        for family in LINKED_OBJECTS:
+            if f"FROM {family} o " in query:
+                return ((DIKE, f"Composant {family}"),)
         if query.startswith("WITH RECURSIVE annees"):
             return ((2026,), (2027,))
         if query.startswith("SELECT id,libelle FROM statuts_prestations"):
@@ -62,27 +66,31 @@ def main():
     dialog.show()
     app.processEvents()
     assert [dialog.familyCombo.itemData(i) for i in range(dialog.familyCombo.count())] == [
-        "", "cours_eau", "digues", "ah", "site_terrestre"]
+        "", "cours_eau", "digues", "ah", "site_terrestre", *LINKED_OBJECTS]
     assert dialog.objectPicker.title == "Patrimoine"
     assert dialog.familyCombo.parent() is dialog.objectPicker
-    for family, count in (("cours_eau", 1), ("digues", 1), ("ah", 2),
-                          ("site_terrestre", 1)):
+    for family, count in (("cours_eau", 1), ("digues", 1), ("ah", 3),
+                          ("site_terrestre", 1), *((key, 1) for key in LINKED_OBJECTS)):
         dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData(family))
         assert dialog.objectPicker.list.count() == count, family
         assert not any(dialog.filters().get(key) for key in
                        ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "vegetation"))
+        if family in LINKED_OBJECTS:
+            dialog.objectPicker.list.item(0).setCheckState(Qt.Checked)
+            assert dialog.filters()[family] == (DIKE,)
     dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("ah"))
-    items = [dialog.objectPicker.list.item(i) for i in range(2)]
+    items = [dialog.objectPicker.list.item(i) for i in range(3)]
     assert {item.data(Qt.UserRole) for item in items} == {
-        ("ah_stockage", STORAGE), ("ah_ouvrage", WORKS)}
+        ("ah_stockage", STORAGE), ("ah_ouvrage", WORKS), ("ah_sections", DIKE)}
     assert all(item.text().startswith("ZEC du Bois — ") and item.toolTip() == item.text()
                for item in items)
     for item in items:
         item.setCheckState(Qt.Checked)
     assert dialog.filters()["ah_stockage"] == (STORAGE,)
     assert dialog.filters()["ah_ouvrage"] == (WORKS,)
+    assert dialog.filters()["ah_sections"] == (DIKE,)
     dialog.objectPicker.search.setText("Ouvrage")
-    assert set(dialog.objectPicker.values()) == {("ah_stockage", STORAGE), ("ah_ouvrage", WORKS)}
+    assert set(dialog.objectPicker.values()) == {("ah_stockage", STORAGE), ("ah_ouvrage", WORKS), ("ah_sections", DIKE)}
     dialog.objectPicker.search.setText("Bois")
     assert all(not item.isHidden() for item in items)
     dialog.objectPicker.search.clear()
@@ -117,7 +125,7 @@ def main():
         app.processEvents()
         assert dialog.objectPicker.geometry().width() > 0
     dialog.close()
-    print("Gestion patrimoniale Qt : cinq choix, listes, recherche, filtres et grille OK")
+    print("Gestion patrimoniale Qt : treize cibles, listes, recherche, filtres et grille OK")
 
 
 if __name__ == "__main__":

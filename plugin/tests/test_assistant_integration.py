@@ -1,5 +1,6 @@
 """Parcours normal du plugin sur le QGZ et la base locale, sans appel externe."""
 
+import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -15,6 +16,7 @@ from gemapi_app.assistant import load_catalog
 from gemapi_app.plugin import dispatch_map_edit
 
 ROOT = Path(__file__).resolve().parents[2]
+DIST = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
 
 
 class Interface:
@@ -43,8 +45,8 @@ class PluginLifecycle(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         demo = Path(folder.name)
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
-            shutil.copyfile(ROOT / "dist" / name, demo / name)
-        shutil.copytree(ROOT / "dist/photos", demo / "photos")
+            shutil.copyfile(DIST / name, demo / name)
+        shutil.copytree(DIST / "photos", demo / "photos")
         self.project = QgsProject.instance()
         self.assertTrue(self.project.read(str(demo / "prestations_demo.qgz")))
         self.addCleanup(self.project.clear)
@@ -69,8 +71,8 @@ class PluginLifecycle(unittest.TestCase):
         identifier = form.saved_prestation_id
         form._save()
         self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (101,))
-        self.assertEqual(self.db.execute("SELECT quantite,geom FROM prestations WHERE id=?", (identifier,)).fetchone(),
-                         ("12.50", None))
+        self.assertEqual(self.db.execute("SELECT quantite,origine_mesures,ST_Equals(geom,(SELECT geom FROM ah_stockage WHERE id=prestations.ah_stockage_id)) FROM prestations WHERE id=?", (identifier,)).fetchone(),
+                         ("12.50", "Patrimoine de rattachement", 1))
         layer = self.project.mapLayersByName("prestations-polygones")[0]
         self.assertIn(identifier, {feature["id"] for feature in layer.getFeatures()})
         editor = dispatch_map_edit(self.iface, layer.id(), identifier)
@@ -97,7 +99,7 @@ class PluginLifecycle(unittest.TestCase):
     def test_site_children_and_relative_photo_form(self):
         self.plugin.show_creation()
         form = self.plugin.creation
-        for family in ("mobilier", "cheminements", "vegetation"):
+        for family in ("ouvrages_particuliers", "cheminements", "vegetation"):
             catalog = load_catalog(self.db, family)
             self.assertTrue(catalog["patrimoine"])
             uid = catalog["patrimoine"][0][0]
@@ -105,7 +107,7 @@ class PluginLifecycle(unittest.TestCase):
             self.assertEqual(len(options), 1)
             fields, fids = options[0][-1], options[0][3]
             self.assertTrue(fields.getFeature(fids[0]).hasGeometry())
-        identifier = self.db.execute("SELECT id FROM prestations WHERE photo_1 IS NOT NULL LIMIT 1").fetchone()[0]
+        identifier = self.db.execute("SELECT id FROM prestations WHERE photo_1 IS NOT NULL AND photo_1 NOT LIKE 'photos/absente-%' LIMIT 1").fetchone()[0]
         form.reject()
         editor = self.plugin.open_prestation(identifier, origin="map")
         self.assertTrue(editor.photo_references[0].startswith("photos/"))

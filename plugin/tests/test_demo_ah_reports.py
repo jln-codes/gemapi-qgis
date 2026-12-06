@@ -18,7 +18,7 @@ class DemoAhReports(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(ROOT / "dist/montagny.sqlite", path)
+        shutil.copyfile(os.environ.get("GEMAPI_RECETTE_MONTAGNY", ROOT / "dist/montagny.sqlite"), path)
         self.db = connect(path, "Recette PDF")
         self.addCleanup(self.db.close)
 
@@ -49,6 +49,14 @@ class DemoAhReports(unittest.TestCase):
                                  WHERE s.ah_id=? AND s.etat_reference='CONFORME' AND s.cours_eau_qualifie
                                  AND ST_Intersects(p.geom,s.geom_reference)=1""", (uid, uid))
                     expected = {r[0] for r in q.fetchall()}
+                    # Inclure les prestations sur les composants portés par un ouvrage, stockage ou section AH.
+                    from gemapi_app.linked_objects import SUPPORTS
+                    from gemapi_app.record import TARGETS
+                    for component, supports in SUPPORTS.items():
+                        for support in set(supports) & {"ah_ouvrage", "ah_stockage", "ah_sections"}:
+                            q.execute(f"SELECT p.id FROM prestations p JOIN {component} c ON c.id=p.{TARGETS[component].fk} "
+                                      f"JOIN {support} s ON s.id=c.{TARGETS[support].fk} WHERE s.ah_id=?", (uid,))
+                            expected.update(row[0] for row in q.fetchall())
                     q.execute(build_report_query({"ah":[str(uid)]}, include_geometry=True))
                     self.assertEqual({str(r["id"]) for r in prepare_rows(q.fetchall())}, expected)
             from gemapi_app.report_maps import location

@@ -15,7 +15,7 @@ from qgis.core import (
 )
 
 from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
-                          distinct_records, format_measure, site_child_measure,
+                          distinct_records, format_measure, measure_lines,
                           group_label,
                           grouped_entries, normalized_filters,
                           own_totals, report_context, report_warnings)
@@ -214,18 +214,7 @@ def _cell_lines(record, grouped):
         territory.append("Position : " + str(record["position"]))
     if record.get("rive") and record["rive"] != "Indéfinie":
         territory.append("Rive : " + str(record["rive"]))
-    if record.get("quantite") is not None:
-        territory.append("Quantité déclarée : " + str(record["quantite"]) +
-                         (" " + str(record.get("unite") or "") if record.get("unite") else ""))
-    if record.get("own_length") is not None:
-        territory.append("Longueur cartographiée : " + format_measure(record["own_length"]) + " m")
-    if record.get("own_area") is not None:
-        territory.append("Surface cartographiée : " + format_measure(record["own_area"]) + " m²")
-    if record.get("own_points") is not None:
-        territory.append(f"Nombre de points cartographiés : {record['own_points']}")
-    child_measure = site_child_measure(record)
-    if child_measure:
-        territory.append(child_measure)
+    territory.extend(measure_lines(record))
     dates = [str(record.get("date_debut") or "—"),
              str(record.get("date_fin") or "—")]
     return (pieces(dates, TABLE_COLUMNS[0][2]),
@@ -256,7 +245,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     with measure("pdf.synthetic.background"):
         basemap = (_shared_basemap if _shared_basemap is not None else
                    basemap_layer if basemap_layer is not None else background(map_background))
-    if basemap is None or not basemap.isValid():
+    if map_background != "sans" and (basemap is None or not basemap.isValid()):
         raise RuntimeError("Fond IGN sélectionné indisponible : export cartographique annulé.")
     layout = QgsPrintLayout(QgsProject.instance())
     layout.initializeDefaults()
@@ -264,7 +253,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     page_number = 0
     base = _page(layout, page_number)
     pages = [base]
-    retained = [basemap]
+    retained = [basemap] if basemap is not None else []
     map_items = []
     if _start_group_index == 0:
         length, area = own_totals(list({str(r["id"]): r for r in records}.values()))
@@ -329,7 +318,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
         map_item.attemptMove(QgsLayoutPoint(LEFT_MM, y))
         map_item.attemptResize(QgsLayoutSize(MAP_WIDTH_MM, MAP_HEIGHT_MM))
         map_item.setCrs(overlays[0].crs())
-        map_item.setLayers(overlays + [basemap])
+        map_item.setLayers(overlays + ([basemap] if basemap is not None else []))
         map_item.setKeepLayerSet(True)
         map_item.setFrameEnabled(True)
         map_item.zoomToExtent(extent)
@@ -347,7 +336,8 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
                  f"records={len(members)} overlays={len(overlays)}")
         y += MAP_HEIGHT_MM + 1
         copyright_text = ("© IGN - Géoplateforme (Plan Épuré)" if map_background == "epure"
-                          else "© IGN - Géoplateforme (Orthophotographies)")
+                          else "© IGN - Géoplateforme (Orthophotographies)" if map_background == "ortho"
+                          else "Emprises enregistrées · sans fond cartographique")
         _label(layout, copyright_text, LEFT_MM,
                y, CONTENT_WIDTH_MM, 5, 7, GRAY)
         y += 8
@@ -450,11 +440,11 @@ def _export_synthetic_batched(records, normalized, terminal, destination,
     """Export large group trees through small QGIS scenes and one native PDF."""
     with measure("pdf.synthetic.background"):
         basemap = basemap_layer if basemap_layer is not None else background(map_background)
-    if basemap is None or not basemap.isValid():
+    if map_background != "sans" and (basemap is None or not basemap.isValid()):
         raise RuntimeError("Fond IGN sélectionné indisponible : export cartographique annulé.")
     layouts = []
     map_groups = []
-    retained = [basemap]
+    retained = [basemap] if basemap is not None else []
     page_labels = []
     batch_groups = []
     total_pages = 0

@@ -39,6 +39,21 @@ class PatrimonyGroupingTests(unittest.TestCase):
             self.assertIsNone(third.currentData())
         dialog.close()
 
+    def test_rapports_analytiques_independants_des_filtres_prestation(self):
+        iface = type("Interface", (), {"mainWindow": lambda _: None})()
+        with patch.object(ReportDialog, "_load_options"):
+            dialog = ReportDialog(iface)
+        for kind in ("visits", "sectors"):
+            dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData(kind))
+            self.assertFalse(dialog.filterScroll.isEnabled())
+            self.assertFalse(dialog.completionCombo.isEnabled())
+            self.assertFalse(dialog.mapBackgroundCombo.isEnabled())
+            self.assertEqual(dialog.filters(), {"groups": ()})
+        dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData("detailed"))
+        self.assertTrue(dialog.filterScroll.isEnabled())
+        self.assertTrue(dialog.completionCombo.isEnabled())
+        dialog.close()
+
     def test_all_families_group_by_uuid_and_reject_mixed_patrimonies(self):
         for family in PATRIMONY_GROUPS:
             rows = [dict(id=str(i), date_debut='2026-01-01', type='Travaux',

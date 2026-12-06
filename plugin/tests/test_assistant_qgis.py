@@ -475,7 +475,7 @@ class QtAssistantTests(unittest.TestCase):
                 self.session.db.executeSql.assert_not_called()
 
     def test_unique_mistral_phonetic_names_auto_resolve_all_families_in_one_request(self):
-        for family in ('ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation'):
+        for family in ('ah_ouvrage', 'ah_stockage', 'ouvrages_particuliers', 'cheminements', 'vegetation'):
             catalog = copy.deepcopy(CATALOG)
             catalog['technicien'] = [(uid(30), 'Benoît Démo', '')]
             catalog['patrimoine'] = [(uid(31), 'Talus ZEC Clairval', 'Parent de test')]
@@ -648,7 +648,7 @@ class QtAssistantTests(unittest.TestCase):
             self.assertEqual(form._associations(), [('ah_ouvrage', uid(6))])
             self.assertIsNone(form._geometry_wkt_for_save())
             self.assertTrue(form.saveButton.isEnabled())
-            self.assertFalse(form.pointButton.isEnabled())
+            self.assertTrue(form.pointButton.isEnabled())
             save.assert_not_called()
             self.session.db.executeSql.assert_not_called()
         form.show()

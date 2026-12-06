@@ -19,13 +19,14 @@ ID2 = "22222222-2222-2222-2222-222222222222"
 class ReportDataTests(unittest.TestCase):
     def test_zone_localisation_and_commune_use_effective_geometry(self):
         query = build_report_query({"communes":[ID1]}, include_geometry=True)
-        self.assertIn("prestations_carte carto WHERE carto.id=p.id", query)
+        self.assertIn("ST_Intersects(selected_c.geom,p.geom)", query)
         self.assertIn("AsWKT(p.geom,17)",query)
         self.assertIn("p.geom IS NOT NULL",query)
-        self.assertIn("prestations_carte",build_management_query({"communes":[ID1]}))
-        point={"has_geometry":False,"reference_measures":None,"reference_geometries":[{
-            "famille":"vegetation","direct":True,"wkt":"POINT(0 0)"}],"quantite":7,"unite":"arbres"}
-        self.assertIn("Géométrie ponctuelle du patrimoine",measure_lines(point))
+        self.assertIn("ST_Intersects(selected_c.geom,p.geom)",build_management_query({"communes":[ID1]}))
+        point = {"has_geometry": True, "own_points": 2, "origine_mesures": "Patrimoine de rattachement",
+                 "capture_le": "2026-03-11", "quantite": 7, "unite": "arbres"}
+        self.assertIn("Nombre de points cartographiés : 2", measure_lines(point))
+        self.assertIn("Capture : 2026-03-11", measure_lines(point))
         self.assertIn("Quantité déclarée : 7 arbres",measure_lines(point))
 
     def test_filters_and_select_only(self):
@@ -145,8 +146,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("p.statut_id IN", query)
 
     def test_current_patrimonial_families_and_parent_deduplication(self):
-        self.assertEqual(set(REPORT_FILTERS) &
-                         {"ah_stockage", "ah_ouvrage", "vegetation"}, set())
+        self.assertTrue({"ah_stockage", "ah_ouvrage", "vegetation", "structures_constitutives"} <= set(REPORT_FILTERS))
         self.assertTrue({"cours_eau", "digues", "ah", "site_terrestre"}
                         <= set(REPORT_FILTERS))
         options = filter_option_queries(include_statuses=True, include_providers=True)
@@ -161,7 +161,8 @@ class ReportDataTests(unittest.TestCase):
             self.assertIn("count(DISTINCT p.id)", query)
         digue = build_report_query({"digues": [ID1]}, count_only=True)
         self.assertIn("chosen_r.famille='digues'", digue)
-        self.assertIn("JOIN digues_reperes dr", digue)
+        self.assertIn("d.geom AS geom", digue)
+        self.assertNotIn("JOIN digues_reperes dr", digue)
         self.assertNotIn("ST_DWithin", digue)
         self.assertNotIn("type_ecoulement", options["cours_eau"])
         self.assertNotIn("IS NOT NULL", options["cours_eau"])
@@ -179,8 +180,7 @@ class ReportDataTests(unittest.TestCase):
         row = [None] * len(ROW_FIELDS)
         values = {"id": ID1, "intitule": "Prestation ponctuelle", "type": "Type",
                   "technician": "Tech", "provider": "Prestataire",
-                  "has_geometry": True, "reference_measures": "Cours d'eau : 5 m; ZEC : 20 m²",
-                  "reference_count": 2, "communes": "A; B"}
+                  "has_geometry": True, "origine_mesures": "Prestation", "communes": "A; B"}
         for key, value in values.items():
             row[ROW_FIELDS.index(key)] = value
         records = prepare_rows([row, row])
@@ -207,18 +207,10 @@ class ReportDataTests(unittest.TestCase):
             ({"own_area": 375.2, "quantite": 2, "unite": "ha"},
              ["Surface cartographiée : 375,2 m²", "Quantité déclarée : 2 ha"]),
             ({"own_length": 209.4}, ["Longueur cartographiée : 209,4 m"]),
-            ({"site_child_area": 1250, "quantite": 7, "unite": "arbres"},
-             ["Surface du patrimoine (géométrie parente) : 1 250,0 m²",
-              "Quantité déclarée : 7 arbres"]),
-            ({"site_child_length": 209.45, "quantite": 2, "unite": "ha"},
-             ["Longueur du patrimoine (géométrie parente) : 209,4 m",
-              "Quantité déclarée : 2 ha"]),
-            ({"has_geometry": False, "reference_geometries": [
-                {"famille": "vegetation", "direct": True, "wkt": "MULTIPOINT((0 0))"}]},
-             ["Géométrie ponctuelle du patrimoine"]),
-            ({"own_area": 375.2, "site_child_area": 1250},
-             ["Surface cartographiée : 375,2 m²",
-              "Surface du patrimoine (géométrie parente) : 1 250,0 m²"]),
+            ({"own_area": 1250, "origine_mesures": "Patrimoine de rattachement", "quantite": 7, "unite": "arbres"},
+             ["Surface cartographiée : 1 250,0 m²", "Emprise : Patrimoine de rattachement", "Quantité déclarée : 7 arbres"]),
+            ({"own_length": 209.45, "capture_le": "2026-10-04"},
+             ["Longueur cartographiée : 209,4 m", "Capture : 2026-10-04"]),
         )
         for record, expected in cases:
             with self.subTest(record=record):
@@ -226,8 +218,8 @@ class ReportDataTests(unittest.TestCase):
         overlapping = [dict(own_length=209.4), dict(own_length=209.4)]
         self.assertEqual(own_totals(overlapping), (418.8, 0))
         query = build_report_query({})
-        self.assertIn("p.origine_mesures='Patrimoine de rattachement' THEN p.longueur_m", query)
-        self.assertIn("p.origine_mesures='Patrimoine de rattachement' THEN p.surface_m2", query)
+        self.assertIn("THEN p.longueur_m", query)
+        self.assertIn("THEN p.surface_m2", query)
         self.assertIn("JOIN vegetation o ON o.id = l.vegetation_id", query)
 
     def test_hierarchies_count_distinct_uuids_and_keep_start_year(self):

@@ -58,6 +58,9 @@ def main(input_path, output_path):
                 payload["records"], payload["filters"], output_path,
                 progress=progress,
                 map_background=payload.get("map_background", "epure"))
+        elif payload.get("report_kind") in ("visits", "sectors"):
+            from gemapi_app.report_analytics import analytics_pdf
+            pages = analytics_pdf(payload["report_kind"], payload["records"], output_path)
         else:
             raise ValueError("Type de rapport inconnu.")
         if perf_enabled:

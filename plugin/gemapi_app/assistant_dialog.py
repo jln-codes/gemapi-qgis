@@ -163,8 +163,8 @@ class AssistantDialog(QDialog):
         self.corrections_timer.timeout.connect(self._scroll_corrections_top)
         self._sync_speech_controls()
         initialize_window(self, "assistant", parent)
-        self._append("Assistant IA", "Décrivez une prestation sur un ouvrage hydraulique, un stockage hydraulique "
-                     "ou un objet lié (mobilier, cheminement, végétation). Vos messages et les noms du brouillon sont transmis à Mistral. "
+        self._append("Assistant IA", "Décrivez une prestation et le patrimoine concerné. "
+                     "Vos messages et les noms du brouillon sont transmis à Mistral. "
                      "Les noms complets des référentiels et des familles patrimoniales autorisées avec leurs parents sont aussi transmis ; les UUID et géométries restent locaux. Vérifiez ensuite le formulaire et cliquez "
                      "vous-même sur Enregistrer. La conversation reste disponible pendant cette session.")
 
@@ -576,7 +576,7 @@ class AssistantDialog(QDialog):
                 lines.append(label.capitalize() + " : " + value)
         lines.extend(self.resolution["issues"])
         if self.resolution["values"]:
-            lines.append("Brouillon complet. Géométrie propre : NULL. Ouvrez le formulaire pour vérifier et enregistrer.")
+            lines.append("Brouillon complet. Vérifiez le patrimoine et son emprise dans le formulaire avant enregistrement.")
         self.summary.setText("\n".join(lines))
         self._build_corrections(catalog)
         self.corrections_area.verticalScrollBar().setValue(0)

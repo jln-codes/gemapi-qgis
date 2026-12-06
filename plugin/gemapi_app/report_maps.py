@@ -131,7 +131,7 @@ def location(record):
         references = [reference for reference in references
                       if reference.get("famille") == "sites_terrestres"]
     seen = set()
-    result = [(own, "propre", "Géométrie propre")] if own else []
+    result = [(own, "propre", "Emprise enregistrée")] if own else []
     for reference in references:
         if not reference.get("direct", True) or reference.get("famille") not in TARGETS:
             continue

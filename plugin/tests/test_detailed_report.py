@@ -98,18 +98,15 @@ class DetailedReportTests(unittest.TestCase):
             "technician": "Technicien", "provider": "Prestataire",
             "communes": "Commune", "quantite": 7, "unite": "arbres",
             "description": "Description courte du contrôle.",
-            "objects": "vegetation : Zone fictive", "site_child_area": 1250,
-            "reference_geometries": [], "own_wkt": None,
+            "objects": "vegetation : Zone fictive", "own_area": 1250,
+            "reference_geometries": [], "own_wkt": "POLYGON((0 0,50 0,50 25,0 25,0 0))",
             "photo_1": None, "photo_2": None,
         }
         with tempfile.TemporaryDirectory() as directory:
-            for reference_measures in (
-                    None,
-                    "Cours d'eau : 450,0 m ; Digue de contrôle : 120,0 m ; "
-                    "Ouvrage hydraulique : 87,5 m²"):
-                with self.subTest(reference_measures=reference_measures):
+            for origin in ("Prestation", "Patrimoine de rattachement"):
+                with self.subTest(origin=origin):
                     layouts = []
-                    current = dict(record, reference_measures=reference_measures)
+                    current = dict(record, origine_mesures=origin, capture_le="2026-03-15T12:05:00Z")
                     pages = export_detailed_report(
                         [current], Path(directory) / "unused.pdf",
                         _shared_basemap=None,
@@ -118,7 +115,7 @@ class DetailedReportTests(unittest.TestCase):
                     labels = [item for item in layouts[0].items()
                               if isinstance(item, QgsLayoutItemLabel)]
                     by_text = {item.text(): item for item in labels}
-                    measure = "Surface du patrimoine (géométrie parente) : 1 250,0 m²"
+                    measure = "Surface cartographiée : 1 250,0 m²"
                     self.assertIn(measure, " ".join(by_text))
                     self.assertEqual(by_text["7 arbres"].pos().y(),
                                      by_text["Quantité déclarée"].pos().y())
@@ -128,10 +125,8 @@ class DetailedReportTests(unittest.TestCase):
                                       if item.text().startswith("Rattachement :"))
                     self.assertGreater(attachment.pos().y(),
                                        by_text["Description"].pos().y())
-                    if reference_measures:
-                        self.assertIn("Réf. patrimoniale", " ".join(by_text))
-                        self.assertGreater(by_text["Description"].pos().y(),
-                                           by_text["Mesures"].pos().y() + 7)
+                    self.assertIn(origin, " ".join(by_text))
+                    self.assertIn("2026-03-15T12:05:00Z", " ".join(by_text))
 
     def test_zero_one_two_photos_and_long_text(self):
         if not shutil.which("pdfinfo") or not shutil.which("pdftotext"):

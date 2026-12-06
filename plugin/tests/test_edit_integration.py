@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 import shutil
 import sqlite3
+import os
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -24,7 +25,7 @@ class PrestationWrites(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(ROOT / "dist/montagny.sqlite", self.path)
+        shutil.copyfile(Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist")) / "montagny.sqlite", self.path)
         self.db = connect(self.path, "Atelier d’essai")
         self.addCleanup(self.db.close)
         self.values = dict(
@@ -47,10 +48,10 @@ class PrestationWrites(unittest.TestCase):
         fields = [*row[1:5], row[19], *row[5:10], row[21], row[22], *row[10:14]]
         return row[18], dict(zip(FIELDS, fields)), [(family, uid) for family, uid, _ in links], row[14]
 
-    def update(self, identifier, snapshot, changes, *, links=None, geometry=None):
+    def update(self, identifier, snapshot, changes, *, links=None, geometry=...):
         revision, old, parents, old_geometry = snapshot
         return update_prestation(self.db, identifier, revision, old, {**old, **changes}, parents,
-                                 links or parents, old_geometry, geometry, srid=2154)
+                                 links or parents, old_geometry, old_geometry if geometry is ... else geometry, srid=2154)
 
     def test_create_update_delete_and_exact_decimal(self):
         identifier = insert_prestation(self.db, self.values, self.attached, None, srid=2154)
@@ -92,7 +93,7 @@ class PrestationWrites(unittest.TestCase):
         refreshed = self.snapshot(identifier)
         self.assertEqual(refreshed[1]["description"], "Nouveau texte")
         invalid = [("ah_stockage", "11111111-1111-4111-8111-111111111111")]
-        with self.assertRaises(sqlite3.IntegrityError):
+        with self.assertRaisesRegex(ValueError, "géométrie|support|[Pp]atrimoine"):
             self.update(identifier, refreshed, {"intitule": "Révision invalide"}, links=invalid)
         self.assertEqual(self.snapshot(identifier), refreshed)
         with self.assertRaisesRegex(ValueError, "texte de la géométrie"):
@@ -106,13 +107,14 @@ class PrestationWrites(unittest.TestCase):
         parent, name, context = catalog["patrimoine"][0]
         self.assertTrue(name and context)
         self.assertEqual(set(catalog["patrimoines"]),
-                         {"ah_ouvrage", "ah_stockage", "mobilier", "cheminements", "vegetation"})
+                         set(LINKS))
         self.assertEqual(self.one("SELECT count(*) FROM prestations"), 100)
         identifier = insert_prestation(self.db, self.values, [("ah_stockage", parent)], None, srid=2154)
         records = prepare_rows(self.db.executeSql(build_report_query({"ah_stockage": [parent]}, True)))
         (record,) = [row for row in records if row["id"] == identifier]
-        self.assertIsNone(record["own_wkt"])
-        self.assertTrue(record["reference_geometries"])
+        self.assertIsNotNone(record["own_wkt"])
+        self.assertEqual(record["origine_mesures"], "Patrimoine de rattachement")
+        self.assertTrue(record["capture_le"])
         self.assertIn("Quantité déclarée : 2.500000000000000000001 m", measure_lines(record))
 
     def test_all_direct_attachments_and_business_uuid(self):

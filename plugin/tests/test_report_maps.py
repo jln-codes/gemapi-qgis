@@ -41,7 +41,7 @@ class ReportMapTests(unittest.TestCase):
                 "direct": True, "wkt": "POINT(100000 100000)"}]}
             layers, extent, text = location_layers(record)
             self.assertEqual(len(layers), 1)
-            self.assertEqual(text, "Géométrie propre")
+            self.assertEqual(text, "Emprise enregistrée")
             self.assertAlmostEqual(extent.width() / extent.height(),
                                    MAP_WIDTH_MM / MAP_HEIGHT_MM, places=5)
             self.assertEqual(len(location(record)), 1)

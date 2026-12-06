@@ -20,10 +20,9 @@ REQUIRED = {"type_prestation_id": TYPE, "prestataire_id": PRESTATAIRE,
 
 
 class RecordTests(unittest.TestCase):
-    def test_seventh_direct_attachment_requires_own_geometry(self):
+    def test_section_accepts_snapshot_or_own_geometry(self):
         links = [("ah_sections", OBJECT)]
-        with self.assertRaisesRegex(ValueError, "géométrie propre"):
-            validate(REQUIRED, links)
+        self.assertEqual(validate(REQUIRED, links)[1], links)
         values = {**REQUIRED, "position": "Berge", "rive": "Gauche"}
         self.assertEqual(validate(values, links, "POINT(0 0)")[1], links)
         for other in ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "sites_terrestres", "vegetation"):
@@ -69,9 +68,12 @@ class RecordTests(unittest.TestCase):
             ("digues", "digue_id"),
             ("sites_terrestres", "site_terrestre_id"),
             ("vegetation", "vegetation_id"),
-            ("mobilier", "mobilier_id"),
+            ("ouvrages_particuliers", "ouvrage_particulier_id"),
             ("cheminements", "cheminement_id"),
-            ("troncons", "troncon_id"),
+            ("parties_physiques", "partie_physique_id"),
+            ("structures_constitutives", "structure_id"),
+            ("equipements_mesure", "equipement_mesure_id"),
+            ("ouvrages_hydrauliques", "ouvrage_hydraulique_id"),
             ("ah_sections", "ah_section_id"),
         ):
             self.assertEqual(LINKS[category], ("prestations", foreign_key))
@@ -108,8 +110,7 @@ class RecordTests(unittest.TestCase):
             validate(values, [], point)
         self.assertEqual(validate(values, [("ah_stockage", OBJECT)], point)[1], [("ah_stockage", OBJECT)])
         self.assertEqual(validate(values, [("ah_stockage", OBJECT)])[1], [("ah_stockage", OBJECT)])
-        with self.assertRaisesRegex(ValueError, "géométrie propre"):
-            validate(values, [("cours_eau", OBJECT)])
+        self.assertEqual(validate(values, [("cours_eau", OBJECT)])[1], [("cours_eau", OBJECT)])
 
 
 if __name__ == "__main__":

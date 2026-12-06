@@ -42,6 +42,7 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
     target = f"GeomFromText({literal(str(wkt))},{STORAGE_SRID_SQL})"
     branches = [
         ("cours_eau", "cours_eau o", "o.geom", "", "AsWKT(o.geom,17)", "NULL", "NULL", "NULL", "NULL"),
+        ("digues", "digues o", "o.geom", "", "NULL", "NULL", "NULL", "NULL", "NULL"),
         ("digues", "digues_reperes o JOIN cours_eau r ON r.id=o.riviere_id JOIN _axes a ON a.id=r.id",
          "r.geom", "AND a.admissible AND a.signature=o.geom_riviere_signature "
          "AND ST_Equals(o.geom_reference,ST_Line_Substring(a.ligne,o.debut_fraction,o.fin_fraction))=1",
@@ -70,7 +71,7 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
         spatial_filter = (f"{alias}.rowid IN (SELECT rowid FROM SpatialIndex "
                           f"WHERE f_table_name='{table}' AND f_geometry_column='{column}' "
                           "AND search_frame=zone.extent)")
-        object_id = "o.digue_id" if family == "digues" else "o.id"
+        object_id = "o.digue_id" if family == "digues" and alias == "r" else "o.id"
         sql.append(
             f"SELECT {literal(family)} AS famille,{object_id} AS objet_id,"
             f"{geom_text} AS geom_wkt,{river_id} AS riviere_id,{start} AS debut_fraction,"
@@ -96,6 +97,8 @@ def resolve_candidates(geometry, rows):
         family, uid = str(family), str(uid)
         if family == "cours_eau":
             rivers[uid] = str(wkt)
+        elif family == "digues" and river_id is None:
+            allowed[family].add(uid)  # Proximité du tracé physique propre.
         elif family in ("digues", "ah_sections"):
             if signature is True or str(signature).lower() in ("1", "t", "true"):
                 priorities.setdefault(str(river_id), []).append(

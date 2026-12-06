@@ -371,7 +371,8 @@ def context_vocabulary(names, resolution=None):
             if key in resolution['verified']:
                 entries.append(resolution['verified'][key][1])
             entries.extend(row[1] for row in resolution['pending'].get(key, [])[:3])
-    entries.extend(('ouvrage hydraulique', 'stockage hydraulique', 'mobilier', 'cheminement', 'végétation', 'débroussaillage',
+    entries.extend(('ouvrage hydraulique', 'stockage hydraulique', 'ouvrage particulier', 'partie physique',
+                    'structure constitutive', 'équipement de mesure', 'cheminement', 'végétation', 'débroussaillage',
                     'prestation', 'prestataire', 'technicien', 'date de début', 'date de fin', 'Terminé'))
     result, seen = [], set()
     for entry in entries:

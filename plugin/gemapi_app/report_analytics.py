@@ -1,0 +1,150 @@
+"""Visites et bilans analytiques 08B, calculés à la demande."""
+from decimal import Decimal
+from html import escape
+
+from .linked_objects import SUPPORTS
+from .record import TARGETS
+from .report_data import format_measure
+from .watercourse_labels import section_label_sql
+
+
+TITLES = {"visits": "Visites du patrimoine", "sectors": "Bilan des secteurs de digue"}
+NOUNS = {"visits": "visite(s)", "sectors": "digue(s)"}
+
+
+def visits(db):
+    branches = []
+    for family, target in TARGETS.items():
+        if family == "cours_eau":
+            continue
+        joins = ""
+        name = f"o.{target.name}"
+        if family == "ah_sections":
+            name = section_label_sql()
+            joins = " JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id"
+        branches.append(
+            f"SELECT o.id,'{family}' AS famille,{name} AS nom FROM {family} o{joins}")
+    kind = "CASE " + " ".join(
+        f"WHEN coalesce(v.{t.fk},d.{t.fk}) IS NOT NULL THEN '{key}'"
+        for key, t in TARGETS.items() if key != "cours_eau") + " END"
+    fk = ",".join(f"v.{t.fk},d.{t.fk}" for key, t in TARGETS.items() if key != "cours_eau")
+    sql = f"""
+        WITH patrimoine AS ({' UNION ALL '.join(branches)})
+        SELECT v.id,v.date_observation,v.observateur,v.designation,d.id,d.designation,
+               o.famille,o.id,o.nom,(SELECT COUNT(*) FROM photos f WHERE f.observation_id=v.id)
+        FROM observations v LEFT JOIN desordres d ON d.id=v.desordre_id
+        JOIN patrimoine o ON o.id=coalesce({fk}) AND o.famille={kind}
+        ORDER BY v.date_observation,v.id"""
+    fields = ("id", "date", "observateur", "designation", "desordre_id", "desordre",
+              "famille", "objet_id", "nom", "photos")
+    return [dict(zip(fields, row)) for row in db.executeSql(sql)]
+
+
+def sector_balances(db):
+    """Le total de digue est établi avant tout croisement avec les secteurs."""
+    links = ["SELECT id,digue_id FROM prestations WHERE digue_id IS NOT NULL"]
+    for key, parents in SUPPORTS.items():
+        if "digues" in parents:
+            links.append(f"SELECT p.id,o.digue_id FROM prestations p JOIN {key} o "
+                         f"ON o.id=p.{TARGETS[key].fk} WHERE o.digue_id IS NOT NULL")
+    linked = "WITH cible AS (" + " UNION ALL ".join(links) + ") "
+    result = {
+        uid: {"id": uid, "nom": name, "count": 0, "points": 0, "longueur": 0.,
+              "surface": 0., "quantites": {}, "quantites_non_finies": [], "secteurs": []}
+        for uid, name in db.executeSql("SELECT id,nom FROM digues ORDER BY nom,id")}
+    for uid, points, length, area, quantity, unit in db.executeSql(
+            linked + "SELECT c.digue_id,p.nombre_points,p.longueur_m,p.surface_m2,p.quantite,p.unite "
+            "FROM cible c JOIN prestations p ON p.id=c.id ORDER BY p.id"):
+        row = result[uid]
+        row["count"] += 1
+        row["points"] += points or 0
+        row["longueur"] += length or 0
+        row["surface"] += area or 0
+        if quantity is not None:
+            unit = unit or "sans unité"
+            amount = Decimal(str(quantity))
+            if amount.is_finite():
+                amounts = row["quantites"]
+                amounts[unit] = amounts.get(unit, Decimal(0)) + amount
+            else:
+                row["quantites_non_finies"].append(f"{quantity} {unit}")
+    for row in result.values():
+        row["quantites"] = {unit: str(value) for unit, value in sorted(row["quantites"].items())}
+    sql = linked + """
+        , decoupage AS (
+            SELECT s.*,s.fin_m=ST_Length(d.geom) AS terminal
+            FROM qgis_troncons_virtuels_carte s JOIN digues d ON d.id=s.digue_id
+        ), intersections AS (
+            SELECT s.id,p.id AS evenement,ST_Intersection(p.geom,s.geom) AS g,
+                   s.terminal,ST_EndPoint(s.geom) AS fin
+            FROM decoupage s JOIN cible c ON c.digue_id=s.digue_id
+            JOIN prestations p ON p.id=c.id WHERE ST_Intersects(p.geom,s.geom)=1
+        ), contacts AS (
+            SELECT id,evenement,ST_CollectionExtract(g,1) AS ponctuels,ST_Length(g) AS longueur,
+                   terminal,fin FROM intersections
+        ), mesures AS (
+            SELECT id,evenement,coalesce(ST_NumGeometries(ponctuels),0)
+                   - CASE WHEN NOT terminal AND ST_Intersects(ponctuels,fin)=1 THEN 1 ELSE 0 END AS points,
+                   coalesce(longueur,0) AS longueur FROM contacts
+        )
+        SELECT s.digue_id,s.id,s.debut_m,s.fin_m,count(DISTINCT m.evenement),
+               coalesce(sum(m.points),0),coalesce(sum(m.longueur),0)
+        FROM decoupage s LEFT JOIN mesures m ON m.id=s.id AND (m.points>0 OR m.longueur>0)
+        GROUP BY s.id ORDER BY s.digue_id,s.debut_m"""
+    for uid, sector, start, end, count, points, length in db.executeSql(sql):
+        result[uid]["secteurs"].append(dict(id=sector, debut=start, fin=end, count=count,
+                                            points=points, longueur=length))
+    return list(result.values())
+
+
+def analytics_pdf(kind, records, destination):
+    """Une table multipage avec répétition des en-têtes et texte sélectionnable."""
+    from qgis.PyQt.QtCore import QMarginsF
+    from qgis.PyQt.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
+
+    def cell(value):
+        return "<td>" + escape(str(value if value is not None else "—")) + "</td>"
+
+    def table(headers, rows):
+        return ("<table cellspacing='0' cellpadding='5'><thead><tr>"
+                + "".join("<th>" + escape(h) + "</th>" for h in headers)
+                + "</tr></thead><tbody>" + "".join("<tr>" + "".join(cell(v) for v in row)
+                                                    + "</tr>" for row in rows) + "</tbody></table>")
+
+    if kind == "visits":
+        content = table(("Date et observateur", "Objet visité", "Visite", "Photos"),
+                        ((f"{r['date'] or '—'} · {r['observateur'] or '—'}",
+                          f"{TARGETS[r['famille']].label} · {r['nom'] or r['objet_id']}",
+                          (f"Désordre · {r['desordre'] or r['desordre_id']}"
+                           if r["desordre_id"] else "Visite directe") + " · " + (r["designation"] or "—"),
+                          r["photos"]) for r in records))
+    else:
+        content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque secteur compte les interventions dont l’emprise rencontre sa ligne.</p>"
+        for r in records:
+            quantities = ", ".join(value + " " + unit for unit, value in r["quantites"].items()) or "—"
+            content += ("<h2>" + escape(r["nom"] or r["id"]) + "</h2><p>"
+                        + f"{r['count']} prestation(s) · {r['points']} point(s) · "
+                        + format_measure(r["longueur"]) + " m · " + format_measure(r["surface"])
+                        + " m²<br/>Quantités déclarées · " + escape(quantities) + "</p>")
+            if r["quantites_non_finies"]:
+                content += "<p>Quantités non sommables · " + escape(", ".join(r["quantites_non_finies"])) + "</p>"
+            if r["secteurs"]:
+                content += table(("Début (m)", "Fin (m)", "Prestations", "Points", "Intersection (m)"),
+                                 ((format_measure(s["debut"]), format_measure(s["fin"]), s["count"],
+                                   s["points"], format_measure(s["longueur"])) for s in r["secteurs"]))
+            else:
+                content += "<p>Aucun secteur défini.</p>"
+    writer = QPdfWriter(str(destination))
+    writer.setResolution(96)
+    writer.setTitle(TITLES[kind])
+    writer.setPageSize(QPageSize(QPageSize.A4))
+    writer.setPageMargins(QMarginsF(16, 16, 16, 16), QPageLayout.Millimeter)
+    doc = QTextDocument()
+    doc.setDefaultStyleSheet("body { font: 10pt sans-serif; color: #233844; } th { background: #dcece9; }"
+                             " h1, h2 { color: #23594f; } td { border-bottom: 1px solid #cccccc; }")
+    doc.setHtml("<html><body><h1>" + TITLES[kind] + "</h1>" + content + "</body></html>")
+    from qgis.PyQt.QtCore import QSizeF
+    doc.setPageSize(QSizeF(writer.width(), writer.height()))
+    pages = doc.pageCount()
+    doc.print_(writer)
+    return pages

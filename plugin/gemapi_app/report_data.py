@@ -8,7 +8,7 @@ import json
 from uuid import UUID
 
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
-from .linked_objects import PARENT_ID, PARENT_JOINS, PARENT_KIND, PARENT_NAME
+from .linked_objects import SUPPORTS, parent_columns
 from .spatialite import STORAGE_SRID_SQL
 from .record import LINKED_OBJECTS, TARGETS, literal
 
@@ -20,25 +20,25 @@ MULTI_FILTERS = ("years", "technicians", "communes", "types", "statuses", "provi
 # The report editor filters by business objects; child relations remain in the
 # SQL relation set so a selected parent includes all of its prestations.
 REPORT_FILTERS = ("years", "technicians", "communes", "types", "statuses", "providers",
-                  "cours_eau", "digues", "ah", "site_terrestre")
+                  "cours_eau", "digues", "ah", "site_terrestre", "ah_ouvrage", "ah_stockage", "ah_sections", *LINKED_OBJECTS)
 MANAGEMENT_FILTERS = MULTI_FILTERS
 GROUPS = {
     "cours_eau": "Cours d'eau", "digues": "Digues",
     "year": "Année", "commune": "Commune", "ah": "Aménagement hydraulique", "site_terrestre": "Site terrestre", "type": "Type de prestation",
     "technician": "Technicien", "provider": "Prestataire", "status": "Statut",
 }
-PATRIMONY_GROUPS = frozenset(("cours_eau", "digues", "ah", "site_terrestre"))
+OBJECT_GROUPS = ("ah_stockage", "ah_ouvrage", "ah_sections", *LINKED_OBJECTS)
+GROUPS.update({key: TARGETS[key].label for key in OBJECT_GROUPS})
+PATRIMONY_GROUPS = frozenset(("cours_eau", "digues", "ah", "site_terrestre", *OBJECT_GROUPS))
 COMPLETION = {"all", "completed", "incomplete"}
 COMPLETED_PREDICATE = "s.code = 'TERMINE'"
 INCOMPLETE_PREDICATE = "s.code IN ('PLANIFIE','EN_COURS','ANNULE')"
 ROW_FIELDS = (
     "id", "intitule", "date_debut", "date_fin", "type", "technician",
     "provider", "statut", "description", "quantite", "unite", "own_length",
-    "own_area", "site_child_length", "site_child_area", "has_geometry",
-    "objects", "reference_measures",
-    "reference_count", "communes", "parents",
+    "own_area", "has_geometry", "objects", "communes", "parents",
     "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
-    "own_wkt", "reference_geometries", "position", "rive", "own_points", "storage_srid",
+    "own_wkt", "reference_geometries", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le",
 )
 
 
@@ -105,6 +105,7 @@ def report_context(records, filters):
                    "provider": "prestataire", "status": "statut",
                    "ah": "aménagement hydraulique",
                    "site_terrestre": "site terrestre"}
+    group_names.update({key: TARGETS[key].label.lower() for key in OBJECT_GROUPS})
     groups = selected["groups"]
     organization = ("Organisation : " + " → ".join(group_names[group] for group in groups)
                     if groups else "Organisation : sans regroupement")
@@ -140,19 +141,26 @@ def _relations_sql(include_indirect=False):
         if key == "digues":
             parts.append(
                 "SELECT l.id AS prestation_id, 'digues' AS famille, d.id AS objet_id, "
-                "d.nom, dr.geom_reference AS geom, true AS direct, "
+                "d.nom, d.geom AS geom, true AS direct, "
                 "'digues' AS parent_kind, d.id AS parent_id, "
                 "d.nom AS parent_nom, '[]' AS section_ids FROM prestations l "
                 "JOIN digues d ON d.id=l.digue_id "
-                "JOIN digues_reperes dr ON dr.digue_id=d.id"
             )
             continue
         if key in ("ah_stockage", "ah_ouvrage"):
             parent = "JOIN ah parent ON parent.id=o.ah_id"
             parent_cols = "'ah' AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
         elif key in LINKED_OBJECTS:
-            parent = PARENT_JOINS
-            parent_cols = f"{PARENT_KIND} AS parent_kind, {PARENT_ID} AS parent_id, {PARENT_NAME} AS parent_nom"
+            kind, parent_id, parent_name, parent = parent_columns(key)
+            parent_cols = f"{kind} AS parent_kind, {parent_id} AS parent_id, {parent_name} AS parent_nom"
+            for support in SUPPORTS[key]:
+                if support in ("ah_ouvrage", "ah_stockage", "ah_sections"):
+                    parts.append(
+                        f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'ah',a.id,a.nom,'[]' "
+                        f"FROM prestations l JOIN {key} o ON o.id=l.{link_id} "
+                        f"JOIN {support} support ON support.id=o.{TARGETS[support].fk} "
+                        "JOIN ah a ON a.id=support.ah_id")
+
         elif key == "sites_terrestres":
             parent = ""
             parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
@@ -191,7 +199,7 @@ def _relations_sql(include_indirect=False):
 def _object_names_sql():
     return (
         "(SELECT group_concat(r.famille || ' : ' || "
-        "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre','troncons','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
+        "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre','digues','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
         "THEN COALESCE(r.parent_nom,'Sans nom') || ' — ' || COALESCE(r.nom,'Sans nom') "
         "ELSE COALESCE(r.nom,'Sans nom') END, "
         "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM ("
@@ -233,8 +241,9 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         elif key == "cours_eau":
             queries[key] = labels_query_sql()
         elif key in LINKED_OBJECTS:
-            queries[key] = (f"SELECT o.id,{PARENT_NAME} || ' — ' || o.{TARGETS[key].name} FROM {table} o "
-                            f"{PARENT_JOINS} ORDER BY 2,1")
+            _, _, parent_name, joins = parent_columns(key)
+            queries[key] = (f"SELECT o.id,coalesce(({parent_name}) || ' — ','') || "
+                            f"coalesce(o.designation,'Sans nom') FROM {table} o {joins} ORDER BY 2,1")
         else:
             queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans nom') "
                             f"FROM {table} ORDER BY 2,1")
@@ -330,7 +339,7 @@ def build_management_query(filters, search_text=""):
 
 
 def _effective_geometry_sql():
-    return "(SELECT carto.geom FROM prestations_carte carto WHERE carto.id=p.id)"
+    return "p.geom"
 
 
 def build_report_query(filters, include_geometry=False, count_only=False):
@@ -345,14 +354,14 @@ def build_report_query(filters, include_geometry=False, count_only=False):
     ah_scope = ("x.parent_kind<>'ah' OR x.parent_id IN (" +
                 ", ".join(literal(value) for value in filters["ah"]) + ")"
                 if filters["ah"] else "true")
-    child_target = "COALESCE(p.mobilier_id,p.cheminement_id,p.vegetation_id) IS NOT NULL"
+    grouped_families = ",".join(literal(key) for key in OBJECT_GROUPS)
     own_wkt = "AsWKT(p.geom,17)" if include_geometry else "NULL"
     reference_wkt = (
         "(SELECT COALESCE(json_group_array(json_object('famille',r.famille,"
         "'objet_id',r.objet_id,'nom',r.nom,'direct',json(CASE WHEN r.direct THEN 'true' ELSE 'false' END),"
         "'wkt',AsWKT(r.geom,17)) ORDER BY r.famille,r.objet_id),'[]') "
         "FROM (SELECT DISTINCT famille,objet_id,nom,geom,direct "
-        "FROM relations WHERE prestation_id=p.id AND direct ORDER BY famille,objet_id) r)"
+        "FROM relations WHERE prestation_id=p.id AND direct AND famille='sites_terrestres' ORDER BY famille,objet_id) r)"
         if include_geometry else "'[]'")
     return (
         relations + "SELECT p.id,p.intitule,p.date_debut,p.date_fin,"
@@ -362,16 +371,8 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         "p.quantite,COALESCE(p.unite,''),"
         "CASE WHEN ST_Dimension(p.geom)=1 THEN p.longueur_m END,"
         "CASE WHEN ST_Dimension(p.geom)=2 THEN p.surface_m2 END,"
-        f"CASE WHEN {child_target} AND p.geom IS NULL AND p.origine_mesures='Patrimoine de rattachement' THEN p.longueur_m END,"
-        f"CASE WHEN {child_target} AND p.geom IS NULL AND p.origine_mesures='Patrimoine de rattachement' THEN p.surface_m2 END,"
         "(p.geom IS NOT NULL),"
         + _object_names_sql() + ","
-        "(SELECT group_concat(COALESCE(r.nom,'Objet') || ' : ' || "
-        "CASE WHEN ST_Dimension(r.geom)=1 THEN round(ST_Length(r.geom),1) || ' m' "
-        "WHEN ST_Dimension(r.geom)=2 THEN round(ST_Area(r.geom),1) || ' m²' END,"
-        "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM relations r "
-        f"WHERE r.prestation_id=p.id AND r.direct AND NOT ({child_target})), "
-        "(SELECT count(*) FROM relations r WHERE r.prestation_id=p.id AND r.direct),"
         "(SELECT group_concat(c.nom,'; ' ORDER BY c.nom) FROM communes c "
         "WHERE ST_Intersects(c.geom," + _effective_geometry_sql() + ")=1),"
         "(SELECT COALESCE(json_group_array(json_object('kind',x.parent_kind,'id',"
@@ -379,11 +380,13 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         f"'section_ids',json(x.section_ids),'in_scope',json(CASE WHEN {ah_scope} THEN 'true' ELSE 'false' END)) "
         "ORDER BY x.parent_kind,x.parent_id,x.direct),'[]') FROM "
         "(SELECT DISTINCT parent_kind,parent_id,parent_nom,direct,section_ids FROM relations "
-        "WHERE prestation_id=p.id AND parent_id IS NOT NULL) x),"
+        "WHERE prestation_id=p.id AND parent_id IS NOT NULL UNION "
+        "SELECT famille,objet_id,nom,true,'[]' FROM relations WHERE prestation_id=p.id AND direct "
+        f"AND famille IN ({grouped_families})) x),"
         "p.photo_1,p.photo_1_commentaire,p.photo_2,p.photo_2_commentaire,"
         f"{own_wkt},{reference_wkt},p.position,p.rive,"
         "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END, "
-        f"{STORAGE_SRID_SQL} "
+        f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le "
         "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
         "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
         "LEFT JOIN techniciens t ON t.id=p.technicien_id "
@@ -403,12 +406,11 @@ def prepare_rows(raw_rows):
         key = str(UUID(str(record["id"])))
         if key in records:
             continue
-        for field in ("own_length", "own_area", "site_child_length", "site_child_area"):
+        for field in ("own_length", "own_area"):
             record[field] = float(record[field]) if record[field] is not None else None
         if record["own_points"] is not None:
             record["own_points"] = int(record["own_points"])
         record["has_geometry"] = record["has_geometry"] in (True, "t", "true", 1)
-        record["reference_count"] = int(record["reference_count"] or 0)
         for field in ("parents", "reference_geometries"):
             record[field] = json.loads(record[field] or "[]")
         records[key] = record
@@ -441,7 +443,7 @@ def direct_attachment_label(record):
     family, separator, name = value.partition(" : ")
     labels = {"cours_eau": "cours d’eau", "digues": "digue",
               "ah_stockage": "stockage AH", "ah_ouvrage": "ouvrage AH", "ah_sections": "section AH",
-              "sites_terrestres": "site terrestre", **{key: TARGETS[key].label.lower() for key in (*LINKED_OBJECTS, "troncons")}}
+              "sites_terrestres": "site terrestre", **{key: TARGETS[key].label.lower() for key in LINKED_OBJECTS}}
     return f"{name} ({labels[family]})" if separator and family in labels else value
 
 
@@ -451,7 +453,7 @@ def ah_recognition_lines(record, explain=False):
             " — reconnaissance indirecte" + explanation + "."
             for parent in record.get("parents") or []
             if parent["kind"] == "ah" and parent.get("direct") is False
-            and parent.get("in_scope", True)]
+            and parent.get("section_ids") and parent.get("in_scope", True)]
 
 
 def own_totals(records):
@@ -464,17 +466,6 @@ def format_measure(value):
     return f"{float(value):,.1f}".replace(",", " ").replace(".", ",")
 
 
-def site_child_measure(record):
-    """Describe measures borrowed from a direct target in a site-child family."""
-    if record.get("site_child_length") is not None:
-        return ("Longueur du patrimoine (géométrie parente) : " +
-                format_measure(record["site_child_length"]) + " m")
-    if record.get("site_child_area") is not None:
-        return ("Surface du patrimoine (géométrie parente) : " +
-                format_measure(record["site_child_area"]) + " m²")
-    return None
-
-
 def measure_lines(record, include_quantity=True):
     lines = []
     if record.get("own_length") is not None:
@@ -485,17 +476,10 @@ def measure_lines(record, include_quantity=True):
         lines.append(f"Nombre de points cartographiés : {record['own_points']}")
     if record.get("has_geometry") and not lines:
         lines.append("Géométrie ponctuelle")
-    child_measure = site_child_measure(record)
-    if child_measure:
-        lines.append(child_measure)
-    if not record.get("has_geometry") and record.get("reference_measures"):
-        lines.append("Réf. patrimoniale : " + str(record["reference_measures"]))
-    elif not record.get("has_geometry") and not child_measure:
-        zone = next((r for r in record.get("reference_geometries") or []
-                     if r.get("famille") in LINKED_OBJECTS and r.get("direct", True)), None)
-        if zone:
-            point = str(zone.get("wkt") or "").upper().startswith(("POINT", "MULTIPOINT"))
-            lines.append("Géométrie ponctuelle du patrimoine" if point else "Géométrie du patrimoine")
+    if record.get("origine_mesures"):
+        lines.append("Emprise : " + record["origine_mesures"])
+    if record.get("capture_le"):
+        lines.append("Capture : " + str(record["capture_le"]))
     if include_quantity and record.get("quantite") is not None:
         lines.append("Quantité déclarée : " + str(record["quantite"]) +
                      (" " + str(record["unite"]) if record.get("unite") else ""))
@@ -507,8 +491,6 @@ def report_warnings(records, filters, other_statuses=()):
     if sum(r.get("own_length") is not None for r in records) > 1 or sum(
             r.get("own_area") is not None for r in records) > 1:
         warnings.append("Sommes des mesures cartographiées par prestation ; les recouvrements éventuels ne sont pas déduits.")
-    if any(not r.get("has_geometry") and r.get("reference_count", 0) > 1 for r in records):
-        warnings.append("AMB-01 : plusieurs objets de référence ; leurs mesures ne sont pas additionnées.")
     if any(r.get("communes") and "; " in r["communes"] for r in records):
         warnings.append("Certaines prestations touchent plusieurs communes : aucune mesure n'est répartie entre elles.")
     if filters.get("years"):

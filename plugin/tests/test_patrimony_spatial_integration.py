@@ -1,5 +1,6 @@
 """Présélection R-tree et résolution hydrographique sur la base de démonstration."""
 
+import os
 from pathlib import Path
 import unittest
 
@@ -9,11 +10,12 @@ from gemapi_app.patrimony_spatial import candidate_query, resolve_candidates
 from gemapi_app.spatialite import connect
 
 ROOT = Path(__file__).resolve().parents[2]
+DIST = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
 
 
 class SpatialCandidatesTests(unittest.TestCase):
     def setUp(self):
-        self.db = connect(ROOT / "dist/montagny.sqlite", "Recette", readonly=True)
+        self.db = connect(DIST / "montagny.sqlite", "Recette", readonly=True)
         self.addCleanup(self.db.close)
 
     def test_indexed_candidates_match_direct_distance_calculation(self):

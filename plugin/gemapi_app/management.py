@@ -10,7 +10,7 @@ from qgis.PyQt.QtWidgets import (QDialog, QLayout, QListWidgetItem, QSizePolicy,
                                 QComboBox, QLabel, QMessageBox)
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
 
-from .record import TARGETS, CATEGORIES, LINKS, delete_prestation, PrestationAbsente
+from .record import TARGETS, CATEGORIES, LINKED_OBJECTS, LINKS, delete_prestation, PrestationAbsente
 from .spatialite_operations import Conflit
 from .permissions import prestation_permissions
 from .watercourse_labels import label_sql, section_label_sql
@@ -104,6 +104,8 @@ class ManageDialog(QDialog):
                               ("Aménagements hydrauliques", "ah"),
                               ("Sites terrestres", "site_terrestre")):
             self.familyCombo.addItem(label, family)
+        for family in LINKED_OBJECTS:
+            self.familyCombo.addItem(TARGETS[family].label, family)
         family_label = QLabel("Famille patrimoniale", self.objectPicker)
         self.objectPicker.layout().insertWidget(0, family_label)
         self.objectPicker.layout().insertWidget(1, self.familyCombo)

@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.assistant import (BOOL_FIELDS, TEXT_FIELDS, Draft, candidates, load_catalog,
+from gemapi_app.assistant import (ALLOWED_FAMILIES, BOOL_FIELDS, TEXT_FIELDS, Draft, candidates, load_catalog,
                                      parse_date, parse_response, read_api_key, request_payload, type_candidates, configured_key_path, KEY_PATH_SETTING)
 
 
@@ -234,8 +234,8 @@ class AssistantTests(unittest.TestCase):
 
     def test_mistral_complete_unique_names_are_accepted_after_local_membership_checks(self):
         catalog = self.name_catalog()
-        for family in ('ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation'):
-            catalog['patrimoines'] = {key: [] for key in ('ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation')}
+        for family in ALLOWED_FAMILIES:
+            catalog['patrimoines'] = {key: [] for key in ALLOWED_FAMILIES}
             catalog['patrimoines'][family] = catalog['patrimoine']
             fields = {'famille': family, 'technicien': 'Benoît Démo',
                       'patrimoine': 'Talus ZEC Clairval — AH de test', 'prestataire': 'Veolia'}
@@ -328,7 +328,7 @@ class AssistantTests(unittest.TestCase):
             self.assertEqual(draft.names.get(field), before['names'].get(field))
 
     def test_exact_priority_also_applies_to_companies_and_all_patrimonial_families(self):
-        for family in ('ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation'):
+        for family in ALLOWED_FAMILIES:
             catalog = self.name_catalog()
             catalog['prestataire'].append((uid(70), 'Véollia', ''))
             catalog['patrimoine'].append((uid(71), 'Talus ZEC Clerval', 'AH de test'))
@@ -363,8 +363,8 @@ class AssistantTests(unittest.TestCase):
                 queries.append(query)
                 return [(uid(1), 'Nom fictif', 'Parent fictif')]
         catalog = load_catalog(Connection(), None, for_interpretation=True)
-        self.assertEqual(set(catalog['patrimoines']), {'ah_ouvrage', 'ah_stockage', 'mobilier', 'cheminements', 'vegetation'})
-        self.assertEqual(len(queries), 9)
+        self.assertEqual(set(catalog['patrimoines']), set(ALLOWED_FAMILIES))
+        self.assertEqual(len(queries), 4 + len(ALLOWED_FAMILIES))
         self.assertTrue(all(query.startswith('SELECT ') for query in queries))
         payload = request_payload(Draft(), 'Une intervention sur Clerval.', catalog)
         context = json.loads(payload['messages'][1]['content'])['referentiels']
@@ -438,10 +438,10 @@ class AssistantTests(unittest.TestCase):
     def test_case_accents_category_and_single_object(self):
         self.assertIsNotNone(self.full(patrimoine="RIVIERE DU BUISSONS", categorie="entretien").resolve(CATALOG)["values"])
         self.assertIsNone(self.full(categorie="Construction").resolve(CATALOG)["values"])
-        for family in ("cours_eau", "digues", "ah_sections", "sites_terrestres", "inconnue"):
+        for family in ("inconnue",):
             with self.subTest(family=family):
                 self.assertIsNone(self.full(famille=family).resolve(CATALOG)["values"])
-        for family in ("ah_ouvrage", "ah_stockage", "mobilier", "cheminements", "vegetation"):
+        for family in ALLOWED_FAMILIES:
             self.assertEqual(self.full(famille=family).resolve(CATALOG)["associations"], [(family, uid(6))])
         self.assertIsNone(self.full(plusieurs_objets=True).resolve(CATALOG)["values"])
         drawing = self.full()

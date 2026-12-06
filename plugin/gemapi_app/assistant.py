@@ -10,14 +10,15 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from uuid import UUID
 
-from .linked_objects import PARENT_JOINS, PARENT_NAME
+from .linked_objects import parent_columns
+from .watercourse_labels import section_label_sql
 from .record import LINKED_OBJECTS, TARGETS, validate
 
 ENDPOINT = "https://api.mistral.ai/v1/chat/completions"
 MODEL = "mistral-small-latest"
 
-ALLOWED_FAMILIES = ("ah_ouvrage", "ah_stockage", *LINKED_OBJECTS)
-FAMILIES = ALLOWED_FAMILIES + ("cours_eau", "digues", "ah_sections", "sites_terrestres", "inconnue")
+ALLOWED_FAMILIES = tuple(TARGETS)
+FAMILIES = (*ALLOWED_FAMILIES, "inconnue")
 LABELS = {
     "famille": "famille patrimoniale", "patrimoine": "objet patrimonial",
     "type_prestation": "type de prestation", "categorie": "catégorie",
@@ -132,10 +133,12 @@ Dans les champs métier, donne le candidat canonique unique, ou conserve la
 formulation utilisateur en cas d'ambiguïté/absence. Une correction sans nouveau
 nom laisse l'entrée correspondances de ce champ à null, pour la conserver.
 
-Familles : ah_ouvrage pour ouvrage hydraulique, AH ouvrage ou A H ouvrage ;
-ah_stockage pour stockage hydraulique ; mobilier, cheminements ou vegetation pour un objet lié à un site terrestre, un tronçon, un ouvrage AH, un stockage AH ou une section AH.
-Identifie aussi cours_eau, digues, ah_sections et sites_terrestres pour signaler leur
-exclusion, ou inconnue. Un seul objet est autorisé : plusieurs_objets=true si plusieurs
+Distingue l’ouvrage d’un aménagement hydraulique (ah_ouvrage) et le composant
+ouvrages_hydrauliques. Utilise la famille du catalogue pour chaque nom précis.
+Les parties physiques et structures constitutives sont distinctes. Les anciens
+mobiliers appartiennent aux ouvrages particuliers. Un secteur analytique de digue
+ne constitue jamais une cible. Si la famille est ambiguë, indique inconnue.
+Un seul objet est autorisé : plusieurs_objets=true si plusieurs
 sont demandés, false uniquement après correction explicite. geometrie_demandee=true
 si une géométrie propre est explicitement demandée, false uniquement si l'utilisateur y renonce.
 Dans ce cas, copie la demande ou renonciation littérale dans preuve_geometrie.
@@ -436,10 +439,17 @@ REFERENCE_QUERIES = {
 OBJECT_QUERIES = {
     "ah_ouvrage": "SELECT o.id,o.nom,a.nom FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
     "ah_stockage": "SELECT o.id,o.nom,a.nom FROM ah_stockage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
-    **{key: (f"SELECT o.id,o.{TARGETS[key].name},{PARENT_NAME} FROM {key} o "
-             f"{PARENT_JOINS} "
-             f"ORDER BY o.{TARGETS[key].name},o.id") for key in LINKED_OBJECTS},
+    "ah_sections": f"SELECT o.id,{section_label_sql()},a.nom FROM ah_sections o "
+                   "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id ORDER BY 2,1",
+    "digues": "SELECT d.id,d.nom,s.libelle FROM digues d JOIN systemes s ON s.id=d.systeme_endiguement_id ORDER BY 2,1",
+    "cours_eau": "SELECT id,nom,'' FROM cours_eau ORDER BY nom,id",
+    "sites_terrestres": "SELECT id,nom,'' FROM sites_terrestres ORDER BY nom,id",
 }
+for family in LINKED_OBJECTS:
+    _, _, parent_name, joins = parent_columns(family)
+    OBJECT_QUERIES[family] = (f"SELECT o.id,o.designation,{parent_name} FROM {family} o "
+                              f"{joins} ORDER BY o.designation,o.id")
+
 
 
 def load_catalog(connection, family, for_interpretation=False):
@@ -947,13 +957,13 @@ class Draft:
         issues, pending, verified = [], {}, {}
         family = self.names.get("famille")
         if not family:
-            issues.append("Précisez la famille : ouvrage hydraulique, stockage hydraulique ou objet lié (mobilier, cheminement, végétation).")
+            issues.append("Précisez la famille du patrimoine concerné.")
         elif family not in ALLOWED_FAMILIES:
-            issues.append("Famille hors périmètre : choisissez un ouvrage AH, un stockage AH ou un objet lié.")
+            issues.append("Choisissez une famille patrimoniale du catalogue.")
         if self.names.get("plusieurs_objets"):
             issues.append("Choisissez un seul objet patrimonial.")
         if self.names.get("geometrie_demandee"):
-            issues.append("Ce prototype exige une géométrie propre NULL. Renoncez explicitement à la géométrie demandée.")
+            issues.append("Le dessin demandé nécessite une saisie cartographique dans le formulaire QGIS.")
         for key in (*REFERENCES, "patrimoine"):
             name = self.names.get(key, "")
             if not name and key not in self.matches and key not in self.reference_diagnostics:

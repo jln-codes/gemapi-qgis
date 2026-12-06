@@ -89,7 +89,7 @@ class LongitudinalTests(unittest.TestCase):
 
     def test_indexed_prefilter_covers_all_families(self):
         query = candidate_query("POINT(300 80)", 500)
-        self.assertEqual(query.count("ST_Distance("), 9)
+        self.assertEqual(query.count("ST_Distance("), 14)
         self.assertIn("digues_reperes", query)
         self.assertIn("ah_stockage", query)
         self.assertIn("vegetation", query)

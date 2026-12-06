@@ -413,9 +413,13 @@ def _map(layout, record, y, base, page_number, page_bases, basemap, kind, retain
     if map_items is not None:
         map_items.append(map_item)
     y += MAP_HEIGHT_MM + 1
-    source = ("© IGN - Géoplateforme (Plan Épuré)" if kind == "epure" else
-              "© IGN - Géoplateforme (Orthophotographies)") if basemap else              "Fond IGN indisponible : géométries seules."
-    _label(layout, source + " | Propre : magenta ; référence : orange.",
+    if kind == "sans":
+        source = "Sans fond cartographique"
+    elif basemap:
+        source = "© IGN - Géoplateforme " + ("(Plan Épuré)" if kind == "epure" else "(Orthophotographies)")
+    else:
+        source = "Fond IGN indisponible"
+    _label(layout, source + " | Emprise enregistrée en magenta, contexte actuel en orange.",
            LEFT, y, 277, 5, 8, GRAY)
     y += 5
     for line in _lines("Cadrage : " + provenance, 150):
@@ -777,7 +781,8 @@ def export_detailed_report(records, destination, include_photos=False,
                  f"overlays={len(overlays)}")
         copyright_text = ("© IGN - Géoplateforme (Plan Épuré)" if map_background == "epure"
                           else "© IGN - Géoplateforme (Orthophotographies)")
-        line(copyright_text if basemap else "Fond IGN indisponible",
+        line("Sans fond cartographique" if map_background == "sans" else
+             copyright_text if basemap else "Fond IGN indisponible",
              10, base + 192 + body_offset, 190, 7, False, GRAY)
 
         line("PHOTOGRAPHIES", 10, base + 201 + body_offset,

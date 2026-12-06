@@ -53,9 +53,9 @@ class SyntheticPortraitTests(unittest.TestCase):
 
     def test_parent_zone_measure_is_separate_from_declared_quantity(self):
         polygon = record(1)
-        polygon.update(objects="vegetation : Zone fictive", site_child_area=1250)
+        polygon.update(objects="vegetation : Zone fictive", own_area=1250, origine_mesures="Patrimoine de rattachement")
         text = " ".join(_cell_lines(polygon, ())[3])
-        self.assertIn("Surface du patrimoine (géométrie parente) : 1 250,0 m²", text)
+        self.assertIn("Surface cartographiée : 1 250,0 m²", text)
         self.assertIn("Quantité déclarée : 1 interventions", text)
         point = record(2)
         point.update(objects="vegetation : Point fictif")
