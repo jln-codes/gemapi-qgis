@@ -62,7 +62,7 @@ class PackageTests(unittest.TestCase):
                 for entry in package.infolist():
                     self.assertEqual(entry.date_time, build.ARCHIVE_TIMESTAMP)
                     relative = PurePosixPath(entry.filename).relative_to(build.PACKAGE_NAME)
-                    self.assertEqual(package.read(entry), build.archive_content(build.PLUGIN_DIR / relative))
+                    self.assertEqual(package.read(entry), build.package_source(relative.as_posix()).read_bytes())
                 installed = plugin_path / build.PACKAGE_NAME
                 installed.mkdir(parents=True)
                 (installed / "metadata.txt").write_text(

@@ -428,7 +428,7 @@ def main():
             profile = root / "profiles/profiles/default"
             plugins = profile / "python/plugins"
             if not args.sans_extension:
-                with ZipFile(distribution / "gemapi-app-0.8.14.zip") as archive:
+                with ZipFile(distribution / "gemapi-app-0.8.15.zip") as archive:
                     archive.extractall(plugins)
             shutil.copytree(distribution, demo)
             (profile / "QGIS").mkdir(parents=True)

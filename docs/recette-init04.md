@@ -68,7 +68,7 @@ Depuis la racine des sources, avec le Python de QGIS sous Linux, choisir des dos
 
 ```sh
 QT_QPA_PLATFORM=offscreen PYTHONPATH=. /usr/bin/python3 tests/model/qualifier_scr.py audits/recette-scr/vierges
-xvfb-run -a /usr/bin/python3 plugin/tests/test_storage_crs_desktop.py dist/gemapi-app-0.8.14.zip audits/recette-scr/metier
+xvfb-run -a /usr/bin/python3 plugin/tests/test_storage_crs_desktop.py dist/gemapi-app-*.zip audits/recette-scr/metier
 ```
 
 L’[archive des projets de recette](recette-init04/Projets-recette-INIT-04.zip) regroupe dix projets vierges et trois projets renseignés. Les treize projets ont été extraits à un autre emplacement, rouverts et contrôlés sur leurs sources et leurs relations. Un essai complémentaire a ouvert les 35 couches locales avec la base située dans le dossier parent du QGZ et un nom contenant une apostrophe.

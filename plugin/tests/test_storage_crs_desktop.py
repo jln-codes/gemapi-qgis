@@ -12,7 +12,6 @@ import tempfile
 import traceback
 from zipfile import ZipFile
 
-ROOT = Path(__file__).resolve().parents[2]
 # Méridien central, origine de grille et quatre sommets transformés en amont avec GDAL/OSR.
 # Le test confronte les clics géographiques à un rectangle métrique de 300 × 400 m.
 WITNESSES = {
@@ -42,11 +41,11 @@ def prepare(folder, srid):
                    (f"MULTILINESTRING(({x} {y},{x+1000} {y}))", srid))
         db.execute("INSERT INTO ah_stockage(nom,ah_id,geom) SELECT 'Stockage témoin',id,GeomFromText(?,?) FROM ah",
                    (zone,srid))
-    subprocess.run([sys.executable, str(ROOT / "plugin/tools/projet_qgis.py"), "--generer",
+    subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "tools/projet_qgis.py"), "--generer",
                     "--base", str(path), str(folder / "Territoire.qgz")], check=True)
 
 
-def exercise(iface, folder, srid):
+def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
     from qgis.PyQt.QtCore import QDate, Qt
     from qgis.core import (QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsFeature, QgsGeometry, QgsLineSymbol, QgsPointXY,
                            QgsProject, QgsSettings, QgsVectorLayer, QgsVectorLayerUtils)
@@ -68,7 +67,7 @@ def exercise(iface, folder, srid):
     assert "profiles" in Path(sys.modules["gemapi_app"].__file__).parts
     QgsSettings().setValue("gemapi_app/local_author", "Recette SCR")
     storage = project.crs()
-    path = folder / "Patrimoine.sqlite"
+    path = folder / database_name
     assert installed_srid(plugin.session.connection()) == storage.postgisSrid() == srid
     assert path == plugin.session.connection().path
     display = QgsCoordinateReferenceSystem("EPSG:4326")
@@ -284,7 +283,7 @@ def main():
     cli.add_argument("--srid",type=int,choices=WITNESSES,action="append")
     args = cli.parse_args()
     output = args.sortie.resolve()
-    sys.path.insert(0,str(ROOT))
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
     for srid in args.srid or WITNESSES:
         folder = output / str(srid)
         prepare(folder,srid)

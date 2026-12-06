@@ -251,3 +251,7 @@ La version 0.8.8 du plugin utilise le modèle GEMAPI v0.8.0. Dans le groupe Digu
 Dans **Extensions → GEMAPI-App → Créer un objet lié…**, choisissez la famille, le type et le parent. Un site terrestre, un tronçon, un ouvrage AH, un stockage AH ou une section AH doit déjà exister. Renseignez la désignation et dessinez un point, une ligne ou un polygone. Un clic droit termine la ligne ou le polygone. **Ajouter une partie** complète le dessin dans la même famille géométrique. **Redessiner** remplace toute la géométrie du brouillon.
 
 Pour consulter ou modifier un objet, utilisez **Ouvrir la fiche de l’objet lié…** sur l’entité identifiée ou sélectionnez sa ligne dans un catalogue puis utilisez **Extensions → GEMAPI-App → Ouvrir l’objet lié sélectionné…**. Le bouton **Enregistrer** valide les modifications dans la base. Vous pouvez changer uniquement des attributs ou le parent tout en conservant la géométrie. **Supprimer…** demande confirmation. Une prestation ou une autre relation existante peut empêcher la suppression.
+
+## Construction d’un projet vierge
+
+La console Python de QGIS donne accès au constructeur avec `from gemapi_app.project_service import create_project`, puis `create_project("Mon territoire", dossier_parent, 3950)`. Utiliser un dossier parent existant. Le service renvoie le chemin du QGZ à ouvrir. Le guide `constructeur.md` accompagne cette aide dans le dossier installé de l’extension.

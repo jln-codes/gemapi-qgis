@@ -1,5 +1,7 @@
 # Modèle GEMAPI complet v0.8.0
 
+[Construire un projet depuis l’extension installée](../plugin/gemapi_app/constructeur.md)
+
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf)
 
 Le SQL installe les 48 tables métier et territoriales, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les 22 référentiels sont installés avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
@@ -25,6 +27,22 @@ mkdir -p "audits/Territoire CC50/photos"
 ```
 
 Ouvrir le QGZ puis installer l’extension pour les opérations métier. Le QGZ utilise un chemin relatif à son dossier. Déplacer ensemble la base, le QGZ et `photos/` après fermeture des accès au projet. Le SCR d’affichage peut être choisi ensuite dans QGIS. Pour obtenir le SQL d’installation autonome du même modèle, utiliser `python3 -m model.generer installation-cc50.sql --sql --srid 3950`. L’exécution de ce SQL requiert une base neuve avec SpatiaLite chargé. La création de Montagny utilise `--demo` avec le stockage EPSG:2154. [Résultats de qualification](../docs/recette-init04.md)
+
+Pour utiliser depuis les sources le même service de création en une opération que l’extension installée, initialiser PyQGIS avec le Python de QGIS. Cet exemple s’exécute depuis la racine du dépôt et utilise un nom de sortie libre.
+
+```sh
+QT_QPA_PLATFORM=offscreen /usr/bin/python3 - <<'PYTHON'
+from qgis.core import QgsApplication
+from plugin.gemapi_app.project_service import create_project
+
+app = QgsApplication([], False)
+app.initQgis()
+try:
+    print(create_project("Vallée CC46", "audits", 3946))
+finally:
+    app.exitQgis()
+PYTHON
+```
 
 ## Mettre à niveau les vues d’objets liés et les deux limites (INIT-02)
 

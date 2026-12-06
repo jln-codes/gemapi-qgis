@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import configparser
 import ast
 import py_compile
+import runpy
 import re
 from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
@@ -35,6 +36,19 @@ ALLOWED_IMPORTS.update(("crs", "__future__", "types", "argparse", "linked_dialog
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 
 
+EXTERNAL_FILES = {
+    "resources/" + name: PROJECT_DIR.parent / path
+    for name, path in runpy.run_path(str(PLUGIN_DIR / "project_resources.py"))["SOURCES"].items()
+}
+REQUIRED_FILES.update(("constructeur.md", "project_resources.py", "project_template.py", "project_service.py", "database_builder.py"))
+REQUIRED_FILES.update(EXTERNAL_FILES)
+ALLOWED_IMPORTS.update(("project_resources", "project_template", "database_builder", "xml", "zipfile", "ctypes", "errno"))
+
+
+def package_source(name):
+    return EXTERNAL_FILES.get(name, PLUGIN_DIR / name)
+
+
 def validate_python(source: Path) -> None:
     py_compile.compile(str(source), doraise=True)
     tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
@@ -55,7 +69,7 @@ def validate_python(source: Path) -> None:
 
 
 def validate_plugin() -> str:
-    missing = sorted(name for name in REQUIRED_FILES if not (PLUGIN_DIR / name).is_file())
+    missing = sorted(name for name in REQUIRED_FILES if not package_source(name).is_file())
     if missing:
         raise SystemExit(f"Fichiers requis absents : {', '.join(missing)}")
 
@@ -92,33 +106,21 @@ def validate_plugin() -> str:
     return version
 
 
-def archive_files() -> list[Path]:
-    # Explicit runtime manifest: development files and generated reports cannot
-    # enter the archive even if they are accidentally placed inside the package.
-    return sorted(PLUGIN_DIR / name for name in REQUIRED_FILES)
-
-
-def archive_content(source: Path) -> bytes:
-    return source.read_bytes()
-
-
 def write_archive(version: str, output: Path | None = None) -> Path:
     output = output or DIST_DIR / f"{ARCHIVE_NAME}-{version}.zip"
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
-        for source in archive_files():
-            relative = source.relative_to(PLUGIN_DIR)
-            member = PurePosixPath(PACKAGE_NAME, *relative.parts).as_posix()
+        for name in sorted(REQUIRED_FILES):
+            member = PurePosixPath(PACKAGE_NAME, name).as_posix()
             info = ZipInfo(member, date_time=ARCHIVE_TIMESTAMP)
             info.compress_type = ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, archive_content(source), compress_type=ZIP_DEFLATED, compresslevel=9)
+            archive.writestr(info, package_source(name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
     return output
 
 
 def validate_archive(output: Path) -> None:
     """Check the ZIP that will actually be installed, not just the source tree."""
-    import runpy
     checker = runpy.run_path(str(PROJECT_DIR.parent / "scripts/check_public_content.py"))
     checker["inspect"](str(output), output.read_bytes())
     if checker["errors"]:
@@ -126,12 +128,11 @@ def validate_archive(output: Path) -> None:
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise SystemExit("Le ZIP du plugin est corrompu")
-        expected = {f"{PACKAGE_NAME}/{source.relative_to(PLUGIN_DIR).as_posix()}": source
-                    for source in archive_files()}
+        expected = {f"{PACKAGE_NAME}/{name}": package_source(name) for name in REQUIRED_FILES}
         if set(archive.namelist()) != set(expected):
             raise SystemExit("Le ZIP ne correspond pas au manifeste du plugin")
         for member, source in expected.items():
-            if archive.read(member) != archive_content(source):
+            if archive.read(member) != source.read_bytes():
                 raise SystemExit(f"Contenu du ZIP différent des sources : {member}")
 
 
