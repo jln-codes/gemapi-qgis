@@ -9,7 +9,7 @@ from qgis.core import QgsDataSourceUri, QgsProject, QgsSettings
 
 from .perf import ENABLED as PERF_ENABLED, cache_event, connect as timed_connect, profiled
 from .record import TARGETS
-from .spatialite import connect
+from .spatialite import connect, installed_srid
 
 
 CACHE_ENABLED = os.environ.get("SIG_PRESTATIONS_CACHE", "1").strip().lower() not in (
@@ -57,13 +57,6 @@ def _connection_info(project):
     if not has_anchor:
         raise ValueError("Chargez une couche de prestations depuis une base SpatiaLite GEMAPI.")
     return paths.pop()
-
-
-def installed_srid(connection):
-    rows = connection.executeSql("SELECT DISTINCT srid FROM geometry_columns")
-    if len(rows) != 1 or rows[0][0] != 2154:
-        raise ValueError("La base GEMAPI v0.8.0 requiert le Lambert-93.")
-    return int(rows[0][0])
 
 
 def _open(path, actor):

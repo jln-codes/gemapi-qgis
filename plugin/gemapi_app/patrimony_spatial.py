@@ -12,6 +12,7 @@ from uuid import UUID
 
 from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle, QgsWkbTypes
 
+from .spatialite import STORAGE_SRID_SQL
 from .record import LINKED_OBJECTS, TARGETS, LINKS, literal
 
 
@@ -38,7 +39,7 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
     radius_m = float(radius_m)
     if not isfinite(radius_m) or radius_m < 0:
         raise ValueError("Rayon de recherche invalide.")
-    target = f"GeomFromText({literal(str(wkt))},2154)"
+    target = f"GeomFromText({literal(str(wkt))},{STORAGE_SRID_SQL})"
     branches = [
         ("cours_eau", "cours_eau o", "o.geom", "", "AsWKT(o.geom,17)", "NULL", "NULL", "NULL", "NULL"),
         ("digues", "digues_reperes o JOIN cours_eau r ON r.id=o.riviere_id JOIN _axes a ON a.id=r.id",
@@ -78,7 +79,7 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
     return (
         f"WITH search(target,radius) AS (VALUES ({target},{radius_m!r})), "
         "zone AS MATERIALIZED (SELECT target,radius,BuildMbr(MbrMinX(target)-radius,MbrMinY(target)-radius,"
-        "MbrMaxX(target)+radius,MbrMaxY(target)+radius,2154) AS extent FROM search) "
+        "MbrMaxX(target)+radius,MbrMaxY(target)+radius,ST_SRID(target)) AS extent FROM search) "
         + " UNION ALL ".join(sql))
 
 

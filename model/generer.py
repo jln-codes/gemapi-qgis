@@ -3,10 +3,10 @@ import argparse
 from contextlib import closing
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 
+from plugin.gemapi_app.crs import EPSG_2154, argparse_business_crs, qualified_business_crs
 from plugin.gemapi_app.spatialite import connect, transaction
 
 MODEL = Path(__file__).resolve().parent
@@ -18,9 +18,15 @@ DEMO_FILES = (
 )
 
 
-def statements(path):
+def schema_sql(srid):
+    code = qualified_business_crs(srid).srid
+    return SCHEMA.read_text(encoding="utf-8").replace("/*storage_srid*/2154", str(code))
+
+
+def statements(path, srid=EPSG_2154.srid):
     pending = []
-    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+    sql = schema_sql(srid) if path == SCHEMA else path.read_text(encoding="utf-8")
+    for line in sql.splitlines(keepends=True):
         pending.append(line)
         if line.rstrip().endswith(";") and sqlite3.complete_statement("".join(pending)):
             yield "".join(pending)
@@ -29,7 +35,10 @@ def statements(path):
         raise ValueError(f"Instruction SQL incomplète dans {path}")
 
 
-def build(destination, demo=False):
+def build(destination, demo=False, *, srid=EPSG_2154.srid):
+    srid = qualified_business_crs(srid).srid
+    if demo and srid != EPSG_2154.srid:
+        raise ValueError("Les données de Montagny sont préparées en EPSG:2154.")
     destination = Path(destination).resolve()
     if destination.exists():
         raise FileExistsError(destination)
@@ -38,7 +47,7 @@ def build(destination, demo=False):
         path = Path(temp) / "gemapi.sqlite"
         # L’auteur de la fixture qualifiée fait partie des données historiques.
         with closing(connect(path, "postgres", create=True, clock=lambda: FIXTURE_TIME)) as db:
-            for statement in statements(SCHEMA):
+            for statement in statements(SCHEMA, srid):
                 result = db.execute(statement)
                 if result.description and result.fetchone() != (1,):
                     raise RuntimeError(f"Échec d’initialisation spatiale : {statement[:150]}")
@@ -61,19 +70,21 @@ def build(destination, demo=False):
     return destination
 
 
-def export_sql(destination):
+def export_sql(destination, *, srid=EPSG_2154.srid):
     destination = Path(destination).resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with SCHEMA.open("rb") as src, destination.open("xb") as dst:
-        shutil.copyfileobj(src, dst)
+    payload = schema_sql(srid).encode("utf-8")
+    with destination.open("xb") as dst:
+        dst.write(payload)
     return destination
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("destination", type=Path)
+    cli.add_argument("--srid", type=argparse_business_crs, default=EPSG_2154, help="SCR de stockage (défaut EPSG:2154)")
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--demo", action="store_true")
     mode.add_argument("--sql", action="store_true")
     args = cli.parse_args()
-    print(export_sql(args.destination) if args.sql else build(args.destination, args.demo))
+    print(export_sql(args.destination, srid=args.srid) if args.sql else build(args.destination, args.demo, srid=args.srid))

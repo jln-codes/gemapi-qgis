@@ -4,10 +4,28 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 
+from .crs import qualified_business_crs
+
 APPLICATION_ID = 1195724097
 VERSION = 800
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
             "type_geometrie_postgis", "possede_geometrie", "origine_mesures")
+
+
+# La colonne des prestations existe aussi dans une base de patrimoine vide.
+STORAGE_SRID_SQL = "(SELECT srid FROM geometry_columns WHERE f_table_name='prestations' AND f_geometry_column='geom')"
+
+
+def installed_srid(connection):
+    rows = connection.executeSql(
+        "SELECT DISTINCT g.srid, lower(s.auth_name), s.auth_srid FROM geometry_columns g "
+        "LEFT JOIN spatial_ref_sys s ON s.srid=g.srid")
+    if len(rows) != 1:
+        raise ValueError("Le catalogue GEMAPI doit déclarer un unique SCR de stockage.")
+    srid, authority, code = rows[0]
+    if authority != "epsg" or code != srid:
+        raise ValueError("Le référentiel spatial doit identifier le SCR de stockage par son code EPSG.")
+    return qualified_business_crs(srid).srid
 
 
 class GemapiConnection(sqlite3.Connection):
@@ -52,6 +70,7 @@ def connect(path, actor, *, create=False, readonly=False, clock=utc_now, timeout
               db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION):
             raise ValueError("Ce fichier ne porte pas la version GEMAPI v0.8.0 attendue")
         if not create:
+            installed_srid(db)
             protect(db)
         return db
     except BaseException:

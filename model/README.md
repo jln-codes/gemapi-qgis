@@ -14,6 +14,18 @@ python3 -m model.diagrammes audits/complet.sqlite
 
 Omettre `--demo` pour une installation vide avec référentiels. Le rendu des diagrammes requiert ReportLab 4.2.5 dans l’environnement de documentation. Le rendu, le MMD et le dictionnaire lisent les colonnes et les relations sur l’installation effective. La base contrôle les règles différées et les révisions. Les clés des relations métier sont des UUID ou des codes de référentiel ; les FID de QGIS sont locaux aux couches.
 
+## Construire un projet dans le SCR de son territoire
+
+Avec le Python de QGIS, choisir EPSG:2154 (valeur par défaut) ou l’une des neuf zones CC42 à CC50 (EPSG:3942 à EPSG:3950). Depuis la racine des sources, l’exemple suivant crée un territoire vide en CC50. Utiliser des noms de sortie libres.
+
+```sh
+mkdir -p "audits/Territoire CC50/photos"
+/usr/bin/python3 -m model.generer "audits/Territoire CC50/Patrimoine.sqlite" --srid EPSG:3950
+/usr/bin/python3 plugin/tools/projet_qgis.py --generer --base "audits/Territoire CC50/Patrimoine.sqlite" "audits/Territoire CC50/Territoire.qgz"
+```
+
+Ouvrir le QGZ puis installer l’extension pour les opérations métier. Le QGZ utilise un chemin relatif à son dossier. Déplacer ensemble la base, le QGZ et `photos/` après fermeture des accès au projet. Le SCR d’affichage peut être choisi ensuite dans QGIS. Pour obtenir le SQL d’installation autonome du même modèle, utiliser `python3 -m model.generer installation-cc50.sql --sql --srid 3950`. L’exécution de ce SQL requiert une base neuve avec SpatiaLite chargé. La création de Montagny utilise `--demo` avec le stockage EPSG:2154. [Résultats de qualification](../docs/recette-init04.md)
+
 ## Mettre à niveau les vues d’objets liés et les deux limites (INIT-02)
 
 Installer l’extension de la nouvelle livraison. Depuis les sources de l’édition complète, utiliser le Python de QGIS. Fermer QGIS et les autres accès au dossier source, y compris les applications qui écrivent des photos. Choisir un projet autonome dont la base est référencée en relatif, avec les deux couches de limites et les douze couches des objets liés. Choisir un nom de dossier libre à côté du dossier d’origine.

@@ -95,7 +95,7 @@ class LocationLabels(unittest.TestCase):
                'Indéfini', 'Indéfinie']
         with patch('gemapi_app.creation.load_prestation',
                    return_value=(row, [('digues', DIGUE, 'Digue métier')])):
-            self.form.load_existing(SimpleNamespace(executeSql=lambda query: [[2154]]), OBJECT)
+            self.form.load_existing(SimpleNamespace(executeSql=lambda query: [(2154, "epsg", 2154)]), OBJECT)
         self.assertIn('Rivière test (Digue métier)', self.form.selectedList.item(0).text())
         self.assertEqual(self.form._associations(), [('digues', DIGUE)])
         self.assertFalse(update_prestation(None, OBJECT, '1', REQUIRED, REQUIRED,

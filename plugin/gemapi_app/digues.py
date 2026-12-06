@@ -229,12 +229,15 @@ class DigueDialog(QDialog):
             length = geometry.length()
             crs = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.store.connection))
             canvas = self.iface.mapCanvas()
-            geometry.transform(QgsCoordinateTransform(crs, canvas.mapSettings().destinationCrs(), QgsProject.instance()))
+            transform = QgsCoordinateTransform(crs, canvas.mapSettings().destinationCrs(), QgsProject.instance())
+            extent = transform.transformBoundingBox(geometry.boundingBox().buffered(max(length * .1, 1)))
+            if geometry.transform(transform) != Qgis.GeometryOperationResult.Success:
+                raise ValueError("Impossible de projeter l’aperçu dans le SCR du canevas.")
             self.band = QgsRubberBand(canvas, QgsWkbTypes.LineGeometry)
             self.band.setColor(QColor(0, 155, 190, 220))
             self.band.setWidth(4)
             self.band.setToGeometry(geometry, None)
-            canvas.setExtent(geometry.boundingBox().buffered(max(geometry.length() * .1, .0001)))
+            canvas.setExtent(extent)
             canvas.refresh()
             self.signature = signature
             self.status.setText(f'Support qualifié · longueur proposée : {length:.2f} m. '

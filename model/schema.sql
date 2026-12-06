@@ -3,8 +3,8 @@ PRAGMA recursive_triggers=ON;
 PRAGMA ignore_check_constraints=OFF;
 SELECT InitSpatialMetadata(1,'NONE');
 BEGIN IMMEDIATE;
-SELECT InsertEpsgSrid(2154);
--- GEMAPI v0.8.0 • SpatiaLite 5 • Montagny • EPSG:2154
+SELECT InsertEpsgSrid(/*storage_srid*/2154);
+-- GEMAPI v0.8.0 • SpatiaLite 5 • géométries XY métriques
 
 -- Cette ligne technique ne peut jamais être commise : la cible 2 est impossible.
 -- Elle fournit aux déclencheurs SQL l’auteur et l’instant UTC du seul écrivain.
@@ -650,7 +650,7 @@ CREATE TABLE prestations (
     origine_mesures TEXT NOT NULL DEFAULT 'Aucune géométrie',
     ah_section_id TEXT REFERENCES ah_sections(id) ON DELETE RESTRICT CHECK(length(ah_section_id)=36 AND ah_section_id=lower(ah_section_id) AND length(replace(ah_section_id,'-',''))=32 AND replace(ah_section_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_section_id,9,1)||substr(ah_section_id,14,1)||substr(ah_section_id,19,1)||substr(ah_section_id,24,1)='----'),
     CHECK(date_fin >= date_debut),
-    CONSTRAINT prestations_geom_contract CHECK(geom IS NULL OR (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_SRID(geom)=2154 AND CoordDimension(geom)='XY' AND GeometryType(geom) IN ('POINT','LINESTRING','POLYGON','MULTIPOINT','MULTILINESTRING','MULTIPOLYGON'))),
+    CONSTRAINT prestations_geom_contract CHECK(geom IS NULL OR (NOT ST_IsEmpty(geom) AND ST_IsValid(geom) AND ST_SRID(geom)=/*storage_srid*/2154 AND CoordDimension(geom)='XY' AND GeometryType(geom) IN ('POINT','LINESTRING','POLYGON','MULTIPOINT','MULTILINESTRING','MULTIPOLYGON'))),
     CONSTRAINT prestations_direct_modes
 CHECK (((cours_eau_id IS NOT NULL) + (digue_id IS NOT NULL) + (troncon_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (site_terrestre_id IS NOT NULL) + (mobilier_id IS NOT NULL) + (cheminement_id IS NOT NULL) + (vegetation_id IS NOT NULL))<=1),
     CONSTRAINT prestations_direct_geometry
@@ -672,43 +672,43 @@ CREATE TABLE bassin_hydrographique (
 
 -- Typmods, SRID et index R-tree.
 
-SELECT RecoverGeometryColumn('communes','geom',2154,'MULTIPOLYGON','XY');
+SELECT RecoverGeometryColumn('communes','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 
-SELECT RecoverGeometryColumn('ah_stockage','geom',2154,'POLYGON','XY');
+SELECT RecoverGeometryColumn('ah_stockage','geom',/*storage_srid*/2154,'POLYGON','XY');
 
-SELECT RecoverGeometryColumn('ah_ouvrage','geom',2154,'LINESTRING','XY');
+SELECT RecoverGeometryColumn('ah_ouvrage','geom',/*storage_srid*/2154,'LINESTRING','XY');
 
-SELECT RecoverGeometryColumn('sites_terrestres','geom',2154,'MULTIPOLYGON','XY');
+SELECT RecoverGeometryColumn('sites_terrestres','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 
-SELECT RecoverGeometryColumn('cours_eau','geom',2154,'MULTILINESTRING','XY');
+SELECT RecoverGeometryColumn('cours_eau','geom',/*storage_srid*/2154,'MULTILINESTRING','XY');
 
-SELECT RecoverGeometryColumn('digues_reperes','geom_reference',2154,'LINESTRING','XY');
+SELECT RecoverGeometryColumn('digues_reperes','geom_reference',/*storage_srid*/2154,'LINESTRING','XY');
 
-SELECT RecoverGeometryColumn('ah_sections','geom_reference',2154,'LINESTRING','XY');
+SELECT RecoverGeometryColumn('ah_sections','geom_reference',/*storage_srid*/2154,'LINESTRING','XY');
 
-SELECT RecoverGeometryColumn('troncons','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('troncons','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('troncons','geometry_reperage',2154,'LINESTRING','XY');
+SELECT RecoverGeometryColumn('troncons','geometry_reperage',/*storage_srid*/2154,'LINESTRING','XY');
 
-SELECT RecoverGeometryColumn('mobilier','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('mobilier','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('cheminements','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('cheminements','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('vegetation','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('vegetation','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('ouvrages_particuliers','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('ouvrages_particuliers','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('equipements_mesure','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('equipements_mesure','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('ouvrages_hydrauliques','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('ouvrages_hydrauliques','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('desordres','geometry',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('desordres','geometry',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('prestations','geom',2154,'GEOMETRY','XY');
+SELECT RecoverGeometryColumn('prestations','geom',/*storage_srid*/2154,'GEOMETRY','XY');
 
-SELECT RecoverGeometryColumn('contour_administratif','geom',2154,'MULTIPOLYGON','XY');
+SELECT RecoverGeometryColumn('contour_administratif','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 
-SELECT RecoverGeometryColumn('bassin_hydrographique','geom',2154,'MULTIPOLYGON','XY');
+SELECT RecoverGeometryColumn('bassin_hydrographique','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 
 SELECT CreateSpatialIndex('ah_ouvrage','geom');
 
@@ -1082,11 +1082,11 @@ CREATE TABLE _qgis_types (
     CHECK (0)
 ) STRICT;
 
-SELECT RecoverGeometryColumn('_qgis_types','points',2154,'MULTIPOINT','XY');
+SELECT RecoverGeometryColumn('_qgis_types','points',/*storage_srid*/2154,'MULTIPOINT','XY');
 
-SELECT RecoverGeometryColumn('_qgis_types','lignes',2154,'MULTILINESTRING','XY');
+SELECT RecoverGeometryColumn('_qgis_types','lignes',/*storage_srid*/2154,'MULTILINESTRING','XY');
 
-SELECT RecoverGeometryColumn('_qgis_types','polygones',2154,'MULTIPOLYGON','XY');
+SELECT RecoverGeometryColumn('_qgis_types','polygones',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 
 CREATE VIEW qgis_digues_carte AS
 SELECT v.*,b.rowid AS qgis_fid

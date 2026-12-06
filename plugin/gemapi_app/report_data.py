@@ -9,6 +9,7 @@ from uuid import UUID
 
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
 from .linked_objects import PARENT_ID, PARENT_JOINS, PARENT_KIND, PARENT_NAME
+from .spatialite import STORAGE_SRID_SQL
 from .record import LINKED_OBJECTS, TARGETS, literal
 
 
@@ -37,7 +38,7 @@ ROW_FIELDS = (
     "objects", "reference_measures",
     "reference_count", "communes", "parents",
     "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
-    "own_wkt", "reference_geometries", "position", "rive", "own_points",
+    "own_wkt", "reference_geometries", "position", "rive", "own_points", "storage_srid",
 )
 
 
@@ -381,7 +382,8 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         "WHERE prestation_id=p.id AND parent_id IS NOT NULL) x),"
         "p.photo_1,p.photo_1_commentaire,p.photo_2,p.photo_2_commentaire,"
         f"{own_wkt},{reference_wkt},p.position,p.rive,"
-        "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END "
+        "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END, "
+        f"{STORAGE_SRID_SQL} "
         "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
         "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
         "LEFT JOIN techniciens t ON t.id=p.technicien_id "

@@ -201,7 +201,8 @@ def open_candidates(iface, anchor, parent):
     layer = temporary_layer(anchor,'Propositions '+store.parent_name(parent)+' — à examiner',features)
     layer.setCustomProperty('ah_id',parent)
     iface.showAttributeTable(layer)
-    iface.mapCanvas().setExtent(layer.extent().buffered(30))
+    canvas = iface.mapCanvas()
+    canvas.setExtent(canvas.mapSettings().layerToMapCoordinates(layer, layer.extent().buffered(30)))
     iface.mapCanvas().refresh()
     return layer
 

@@ -7,9 +7,9 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from qgis.core import (QgsApplication, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsLayoutSize,
+from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsLayoutSize,
                        QgsPrintLayout, QgsProject, QgsRectangle)
-from gemapi_app.report_maps import (MAP_CRS, MAP_WIDTH_MM, MAP_HEIGHT_MM,
+from gemapi_app.report_maps import (MAP_WIDTH_MM, MAP_HEIGHT_MM,
                                         MIN_REPORT_MAP_SCALE_DENOMINATOR,
                                         apply_minimum_report_scale, background,
                                         fit_extent, location, location_layers)
@@ -126,7 +126,7 @@ class ReportMapTests(unittest.TestCase):
                 layout.addLayoutItem(initial)
                 initial.attemptMove(QgsLayoutPoint(10, 44))
                 initial.attemptResize(QgsLayoutSize(MAP_WIDTH_MM, MAP_HEIGHT_MM))
-                initial.setCrs(MAP_CRS)
+                initial.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
                 initial.zoomToExtent(initial_extent)
                 initial_scale = initial.scale()
                 items, retained = [], []
@@ -163,7 +163,7 @@ class ReportMapTests(unittest.TestCase):
                     layout.addLayoutItem(item)
                     item.attemptMove(QgsLayoutPoint(10, 100))
                     item.attemptResize(QgsLayoutSize(190, height))
-                    item.setCrs(MAP_CRS)
+                    item.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
                     extent = fit_extent(
                         QgsRectangle(700000, 6600000, 700000 + width, 6600100),
                         190 / height)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comparer et synchroniser explicitement deux projets QGIS, sans accès SQL."""
+"""Assembler un projet sur une base GEMAPI, comparer ou synchroniser deux projets QGIS."""
 import argparse
 from copy import deepcopy
 from dataclasses import dataclass
@@ -10,16 +10,23 @@ from pathlib import Path
 import hashlib
 import re
 import shutil
-import sqlite3
+import sys
 from contextlib import closing
 import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from qgis.core import QgsDataSourceUri
+from qgis.PyQt.QtXml import QDomDocument
+from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
+                       QgsCoordinateTransformContext, QgsDataSourceUri, QgsRectangle)
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+from plugin.gemapi_app.spatialite import connect, installed_srid
+from plugin.gemapi_app.crs import EPSG_2154
+
 REFERENCE = ROOT / "dist/prestations_demo.qgz"
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
               'Annotations', 'mapViewDocks', 'mapcanvas/extent', 'mapcanvas/destinationsrs',
@@ -359,18 +366,99 @@ def compare(source, destination):
     return SyncPlan(source,destination,root,buffer.getvalue(),report,pending)
 
 
-def generate(destination):
-    """Assembler la présentation validée sur la base de démonstration voisine."""
+def _project_extent(db, crs):
+    bounds = None
+    for table, field in db.execute("SELECT f_table_name,f_geometry_column FROM geometry_columns "
+                                   "WHERE f_table_name != '_qgis_types'"):
+        table = '"' + table.replace('"', '""') + '"'
+        field = '"' + field.replace('"', '""') + '"'
+        row = db.execute(f"SELECT min(MbrMinX({field})),min(MbrMinY({field})),"
+                         f"max(MbrMaxX({field})),max(MbrMaxY({field})) FROM {table}").fetchone()
+        if row[0] is not None:
+            if bounds is None:
+                bounds = QgsRectangle(*row)
+            else:
+                bounds.combineExtentWith(QgsRectangle(*row))
+    if bounds is None:
+        transform = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), crs,
+                                           QgsCoordinateTransformContext())
+        return transform.transformBoundingBox(crs.bounds())
+    bounds.grow(max(25, .05 * max(bounds.width(), bounds.height())))
+    return bounds
+
+
+def _personal_project(root, db, srid, relative):
+    crs = QgsCoordinateReferenceSystem.fromEpsgId(srid)
+    if not crs.isValid():
+        raise ValueError(f"Définition EPSG:{srid} indisponible dans QGIS")
+    doc = QDomDocument()
+    element = doc.createElement("crs")
+    doc.appendChild(element)
+    crs.writeXml(element, doc)
+    descriptor = ET.fromstring(doc.toString()).find('spatialrefsys')
+    extent = _project_extent(db, crs)
+    coordinates = dict(xmin=str(extent.xMinimum()), xmax=str(extent.xMaximum()),
+                       ymin=str(extent.yMinimum()), ymax=str(extent.yMaximum()))
+    for key, value in coordinates.items():
+        root.find(f"mapcanvas/extent/{key}").text = value
+    root.find("ProjectViewSettings/DefaultViewExtent").attrib.update(coordinates)
+    for frame in root.findall("Layouts/Layout/LayoutItem/Extent"):
+        frame.attrib.update(coordinates)
+    for layer in root.findall("projectlayers/maplayer"):
+        if layer.findtext("provider") == "spatialite":
+            for tag in ("extent", "wgs84extent", "resourceMetadata/extent/spatial"):
+                for cached in layer.findall(tag):
+                    parent = layer.find(tag.rpartition("/")[0]) if "/" in tag else layer
+                    parent.remove(cached)
+
+    # QGIS échappe le nom du fichier. Garder les autres paramètres tels quels,
+    # y compris l’ordre des pragmas répétés des groupes transactionnels.
+    db_uri = QgsDataSourceUri()
+    db_uri.setDatabase(relative)
+    encoded_db = db_uri.connectionInfo(False)
+    placeholder = "dbname='@BASE_RELATIVE@'"
+
+    def update_uri(value):
+        if not value.startswith(placeholder) or QgsDataSourceUri(value).database() != "@BASE_RELATIVE@":
+            raise ValueError("Source du gabarit inattendue")
+        return encoded_db + value[len(placeholder):]
+
+    for node in root.iter():
+        old = node.find("spatialrefsys")
+        if old is not None and old.findtext("authid") == EPSG_2154.code:
+            index = list(node).index(old)
+            node.remove(old)
+            node.insert(index, deepcopy(descriptor))
+        if node.text and "@BASE_RELATIVE@" in node.text:
+            node.text = update_uri(node.text)
+        for key, value in list(node.attrib.items()):
+            if "@BASE_RELATIVE@" in value:
+                node.set(key, update_uri(value))
+
+
+def generate(destination, database=None):
+    """Assembler le QGZ sur la base indiquée ; sans argument, reproduire Montagny."""
+    destination = Path(destination)
+    demo_profile = database is None
+    database = Path(database) if database is not None else destination.parent / "montagny.sqlite"
     source = ROOT / "demo/projet"
-    database = destination.parent / "montagny.sqlite"
-    xml = (source / "montagny.qgs.in").read_bytes().replace(b"@BASE_RELATIVE@", b"./montagny.sqlite")
-    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+    xml = (source / "montagny.qgs.in").read_bytes()
+    root = ET.fromstring(xml)
+    with closing(connect(database, "Construction du projet", readonly=True)) as db:
+        srid = installed_srid(db)
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type IN ('table','view')")}
-        for layer in ET.fromstring(xml).findall("./projectlayers/maplayer"):
+        for layer in root.findall("./projectlayers/maplayer"):
             if layer.findtext("provider") == "spatialite":
                 uri = QgsDataSourceUri(layer.findtext("datasource"))
-                if uri.database() != "./montagny.sqlite" or uri.table() not in tables:
+                if uri.database() != "@BASE_RELATIVE@" or uri.table() not in tables:
                     raise ValueError(f"Source introuvable pour {layer.findtext('layername')}")
+        if demo_profile and srid == EPSG_2154.srid:
+            xml = xml.replace(b"@BASE_RELATIVE@", b"./montagny.sqlite")
+        else:
+            relative = Path(os.path.relpath(database.resolve(), destination.parent.resolve())).as_posix()
+            relative = relative if relative.startswith("../") else "./" + relative
+            _personal_project(root, db, srid, relative)
+            xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
     # Métadonnées ZIP fixes de la présentation validée. Les horodatages du clone
     # et la plateforme de construction ne doivent pas changer le projet.
     payload = BytesIO()
@@ -390,8 +478,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path, default=REFERENCE)
+    parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--generer', action='store_true', help='Assembler le modèle sur la base montagny.sqlite voisine.')
+    mode.add_argument('--generer', action='store_true', help='Assembler le projet sur --base, ou reproduire la présentation de Montagny.')
     mode.add_argument('--simuler', action='store_true', help='Comparer sans écrire (mode par défaut).')
     mode.add_argument('--appliquer', action='store_true', help='Sauvegarder puis écrire la destination.')
     mode.add_argument('--verifier', action='store_true', help='Contrôler la synchronisation sans écrire.')
@@ -404,8 +493,14 @@ def main():
                 parser.error('La génération utilise le modèle de demo/projet.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
-            generate(args.destination)
+            if QgsApplication.instance() is None:
+                os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+                application = QgsApplication([], False)
+                application.initQgis()
+            generate(args.destination, args.base)
             return
+        if args.base:
+            parser.error("--base accompagne --generer")
         plan = compare(args.source, args.destination)
         if args.rapport and (args.rapport.suffix.lower() != '.json' or args.rapport.resolve()
                             in {args.source.resolve(),args.destination.resolve()}):

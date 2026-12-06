@@ -93,7 +93,7 @@ class LongitudinalTests(unittest.TestCase):
         self.assertIn("digues_reperes", query)
         self.assertIn("ah_stockage", query)
         self.assertIn("vegetation", query)
-        self.assertIn("GeomFromText('POINT(300 80)',2154)", query)
+        self.assertIn("GeomFromText('POINT(300 80)',(SELECT srid FROM geometry_columns", query)
         with self.assertRaises(ValueError):
             candidate_query("POINT(0 0)", -1)
 

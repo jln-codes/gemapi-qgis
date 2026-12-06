@@ -5,6 +5,7 @@ import hashlib
 from time import perf_counter
 from urllib.request import urlopen
 from .perf import measure
+from .crs import EPSG_2154, qualified_business_crs
 from .record import TARGETS
 
 from qgis.PyQt.QtGui import QColor
@@ -20,7 +21,10 @@ MARGIN_METERS = 75
 MAP_WIDTH_MM = 277
 MAP_HEIGHT_MM = 60
 MIN_REPORT_MAP_SCALE_DENOMINATOR = 7500
-MAP_CRS = QgsCoordinateReferenceSystem("EPSG:2154")
+# Les clichés JSON antérieurs à 0.8.14 proviennent exclusivement du modèle Lambert-93.
+def record_srid(record):
+    return qualified_business_crs(record.get("storage_srid", EPSG_2154.srid)).srid
+
 
 IGN_STYLE = "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/epure.json"
 IGN_TILES = "https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf"
@@ -158,7 +162,7 @@ def location_layers(record, map_ratio=MAP_WIDTH_MM / MAP_HEIGHT_MM):
         else:
             extent_data.combineExtentWith(bounds)
         wkb = geometry.wkbType()
-        layer = QgsVectorLayer(QgsWkbTypes.displayString(wkb) + "?crs=EPSG:2154",
+        layer = QgsVectorLayer(QgsWkbTypes.displayString(wkb) + f"?crs=EPSG:{record_srid(record)}",
                                label, "memory")
         if not layer.isValid():
             continue

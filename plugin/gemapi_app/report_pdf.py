@@ -25,7 +25,7 @@ from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
                           grouped_entries, measure_lines,
                           normalized_filters, own_totals, report_context)
 from .photo_paths import resolve_photo
-from .report_maps import (MAP_CRS, MAP_HEIGHT_MM, MAP_WIDTH_MM,
+from .report_maps import (MAP_HEIGHT_MM, MAP_WIDTH_MM,
                           apply_minimum_report_scale, IgnNetworkProbe,
                           background, location_layers)
 from .perf import ENABLED, _log, measure, profiled
@@ -404,7 +404,7 @@ def _map(layout, record, y, base, page_number, page_bases, basemap, kind, retain
     layout.addLayoutItem(map_item)
     map_item.attemptMove(QgsLayoutPoint(LEFT, y))
     map_item.attemptResize(QgsLayoutSize(MAP_WIDTH_MM, MAP_HEIGHT_MM))
-    map_item.setCrs(MAP_CRS)
+    map_item.setCrs(overlays[0].crs())
     map_item.setLayers(overlays + ([basemap] if basemap else []))
     map_item.setKeepLayerSet(True)
     map_item.setFrameEnabled(True)
@@ -759,7 +759,7 @@ def export_detailed_report(records, destination, include_photos=False,
             layout.addLayoutItem(map_item)
             map_item.attemptMove(QgsLayoutPoint(10, base + 117 + body_offset))
             map_item.attemptResize(QgsLayoutSize(width, height))
-            map_item.setCrs(MAP_CRS)
+            map_item.setCrs(overlays[0].crs())
             map_item.setLayers(overlays + ([basemap] if basemap else []))
             map_item.setKeepLayerSet(True)
             map_item.setFrameEnabled(True)

@@ -35,7 +35,7 @@ Le projet de recette contient les 20 objets de référence et trois exemples sup
 /usr/bin/python3 plugin/tests/test_linked_desktop.py audits/init03-livraison audits/init03-recette
 ```
 
-Ouvrir `Montagny/prestations_demo.qgz` après extraction de `Projet-recette-INIT-03.zip`. Les fichiers ZIP installables restent disponibles dans le dossier du projet et dans [la distribution](../../../../dist/gemapi-app-0.8.13.zip).
+Ouvrir `Montagny/prestations_demo.qgz` après extraction de `Projet-recette-INIT-03.zip`. La copie de recette contient son ZIP installable 0.8.13. [Installation de la version courante](../../../../plugin/README.md)
 
 **Non-régression.** La recette a aussi exercé les deux limites territoriales, les 20 objets de référence, les sections AH et digues, les prestations, le cycle de capture, les identifications cartographiques, l’assistant, les rapports et les six tests du panneau existant. Les suites qui initialisent et arrêtent QGIS ont été rejouées dans des processus distincts. La sortie de Desktop a été testée par sa commande native.
 

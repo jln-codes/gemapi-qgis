@@ -42,8 +42,8 @@ class Connection:
 
     def executeSql(self, query, parameters=()):
         self.queries.append((query, parameters))
-        if query == 'SELECT DISTINCT srid FROM geometry_columns':
-            return [(2154,)]
+        if query.startswith('SELECT DISTINCT g.srid, lower(s.auth_name)'):
+            return [(self.srid, 'epsg', self.srid)]
         if query.startswith('SELECT AsWKT(geom,17),ST_SRID(geom)'):
             return [] if self.wkt is None else [(self.wkt, self.srid)]
         return []
