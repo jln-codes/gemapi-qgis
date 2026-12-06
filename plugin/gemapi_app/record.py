@@ -18,18 +18,21 @@ class Target:
 
 
 TARGETS = {
-    "ah_sections": Target("Section AH", "ah_section_id"),
+    "ah_sections": Target("Section AH", "ah_section_id", geometry="geom_reference"),
     "ah_stockage": Target("Stockage AH", "ah_stockage_id"),
     "ah_ouvrage": Target("Ouvrage AH", "ah_ouvrage_id"),
     "cours_eau": Target("Cours d'eau", "cours_eau_id"),
     "digues": Target("Digue", "digue_id"),
     "sites_terrestres": Target("Site terrestre", "site_terrestre_id"),
-    "troncons": Target("Tronçon", "troncon_id", "designation", "geometry"),
-    "mobilier": Target("Mobilier", "mobilier_id", "designation", "geometry"),
+    "parties_physiques": Target("Partie physique", "partie_physique_id", "designation", "geometry"),
+    "structures_constitutives": Target("Structure constitutive", "structure_id", "designation", "geometry"),
+    "ouvrages_hydrauliques": Target("Ouvrage hydraulique", "ouvrage_hydraulique_id", "designation", "geometry"),
+    "ouvrages_particuliers": Target("Ouvrage particulier", "ouvrage_particulier_id", "designation", "geometry"),
+    "equipements_mesure": Target("Équipement de mesure", "equipement_mesure_id", "designation", "geometry"),
     "cheminements": Target("Cheminement", "cheminement_id", "designation", "geometry"),
     "vegetation": Target("Végétation", "vegetation_id", "designation", "geometry"),
 }
-LINKED_OBJECTS = ("mobilier", "cheminements", "vegetation")
+LINKED_OBJECTS = tuple(table for table, target in TARGETS.items() if target.geometry == "geometry")
 LINKS = {table: ("prestations", target.fk) for table, target in TARGETS.items()}
 CATEGORIES = tuple((target.label, table) for table, target in TARGETS.items())
 POSITIONS = (
@@ -91,9 +94,6 @@ def validate(values, associations, geometry_wkt=None, *, existing_quantity=None)
         raise ValueError("Sélectionnez au moins un rattachement patrimonial.")
     if len(families) > 1:
         raise ValueError("Une seule catégorie patrimoniale est autorisée par prestation.")
-    family = next(iter(families))
-    if family in ("cours_eau", "digues", "ah_sections", "troncons", "sites_terrestres") and not str(geometry_wkt or "").strip():
-        raise ValueError("La géométrie propre est obligatoire pour un cours d'eau, une digue, une section AH, un tronçon ou un site terrestre.")
     if len(normalized) > 1:
         raise ValueError("Une prestation doit avoir un seul rattachement patrimonial.")
     if values["position"] != "Indéfini" and not families.intersection(("cours_eau", "digues", "ah_sections", "ah_ouvrage")):
@@ -121,6 +121,23 @@ def _geometry(connection, wkt, srid):
     return geometry
 
 
+def _capture(connection, family, parent, wkt, srid):
+    if wkt:
+        shape = _geometry(connection, wkt, srid)
+        origin = "Prestation"
+    else:
+        target = TARGETS[family]
+        row = connection.execute(
+            f"SELECT {target.geometry} FROM {family} WHERE id=?", (parent,)
+        ).fetchone()
+        if row is None or row[0] is None:
+            raise ValueError("Le patrimoine sélectionné ne fournit aucune géométrie. Dessinez l’emprise de la prestation.")
+        shape = row[0]
+        origin = "Patrimoine de rattachement"
+    captured, = connection.execute("SELECT instant FROM _ecriture WHERE id=1").fetchone()
+    return shape, origin, captured
+
+
 def insert_prestation(connection, values, associations, geometry_wkt, *, srid, check_attachment=None):
     values, associations = validate(values, associations, geometry_wkt)
     family, parent = associations[0]
@@ -132,9 +149,9 @@ def insert_prestation(connection, values, associations, geometry_wkt, *, srid, c
         if check_attachment is not None:
             check_attachment(associations, geometry_wkt)
         connection.execute(
-            f"INSERT INTO prestations ({', '.join(fields)},geom) "
-            f"VALUES ({', '.join('?' for _ in fields)},?)",
-            (*parameters, _geometry(connection, geometry_wkt, srid)))
+            f"INSERT INTO prestations ({', '.join(fields)},geom,origine_mesures,capture_le) "
+            f"VALUES ({', '.join('?' for _ in fields)},?,?,?)",
+            (*parameters, *_capture(connection, family, parent, geometry_wkt, srid)))
     return identifier
 
 
@@ -145,21 +162,22 @@ class PrestationAbsente(ValueError):
 def _check_revision(connection, identifier, revision, previous_links=None):
     columns = [foreign_key for _, foreign_key in LINKS.values()]
     row = connection.execute(
-        f"SELECT date_modification,{','.join(columns)} FROM prestations WHERE id=?", (identifier,)
+        f"SELECT date_modification,origine_mesures,{','.join(columns)} FROM prestations WHERE id=?", (identifier,)
     ).fetchone()
     if row is None:
         raise PrestationAbsente("Cette prestation n’existe plus.")
     if row[0] != revision:
         raise Conflit("La prestation a changé.")
     if previous_links is not None:
-        actual = {(family, value) for family, value in zip(LINKS, row[1:]) if value is not None}
+        actual = {(family, value) for family, value in zip(LINKS, row[2:]) if value is not None}
         if actual != set(previous_links):
             raise Conflit("Le rattachement de la prestation a changé.")
+    return row[1]
 
 
 def update_prestation(connection, prestation_id, revision, previous_values, values,
                       previous_associations, associations, previous_geometry_wkt,
-                      geometry_wkt, *, srid, check_attachment=None):
+                      geometry_wkt, *, srid, check_attachment=None, recapture=False):
     identifier = str(UUID(str(prestation_id)))
     previous_quantity = previous_values.get("quantite")
     existing = previous_quantity if previous_quantity in ("NaN", "Infinity", "-Infinity") else None
@@ -174,17 +192,19 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
         changes[LINKS[new_family][1]] = parent
     assignments = [f"{key}=?" for key in changes]
     parameters = list(changes.values())
-    geometry_changed = previous_geometry_wkt != geometry_wkt
-    if geometry_changed:
-        assignments.append("geom=?")
-    if not assignments:
+    drawing_changed = previous_geometry_wkt != geometry_wkt
+    if not assignments and not drawing_changed and not recapture:
         return False
     with transaction(connection):
-        _check_revision(connection, identifier, revision, old_links)
-        if check_attachment is not None:
-            check_attachment(new_links, geometry_wkt)
-        if geometry_changed:
-            parameters.append(_geometry(connection, geometry_wkt, srid))
+        previous_origin = _check_revision(connection, identifier, revision, old_links)
+        copy_parent = recapture or (old_links != new_links and not drawing_changed
+                                    and previous_origin == "Patrimoine de rattachement")
+        effective_wkt = None if copy_parent else geometry_wkt
+        if check_attachment is not None and (drawing_changed or old_links != new_links or recapture):
+            check_attachment(new_links, effective_wkt)
+        if drawing_changed or copy_parent:
+            assignments.extend(("geom=?", "origine_mesures=?", "capture_le=?"))
+            parameters.extend(_capture(connection, *new_links[0], effective_wkt, srid))
         connection.execute(f"UPDATE prestations SET {', '.join(assignments)} WHERE id=?",
                            (*parameters, identifier))
     return True

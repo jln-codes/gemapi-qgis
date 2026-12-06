@@ -2942,6 +2942,82 @@ SELECT RAISE(ABORT,'Section AH à revalider') WHERE NEW.ah_section_id IS NOT NUL
         WHERE s.id=NEW.ah_section_id AND a.admissible AND s.geom_cours_eau_signature=a.signature
         AND ST_Equals(s.geom_reference,ST_Line_Substring(a.ligne,s.debut_fraction,s.fin_fraction))=1);
 END;
+-- Une copie nouvelle ou corrigée doit provenir de la cible explicitement choisie.
+-- Les mises à jour ultérieures du patrimoine ne touchent pas aux clichés.
+CREATE VIEW _emprises_rattachement AS
+SELECT p.id AS prestation_id, o.geom_reference AS geom
+FROM prestations p JOIN ah_sections o ON o.id=p.ah_section_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geom AS geom
+FROM prestations p JOIN ah_stockage o ON o.id=p.ah_stockage_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geom AS geom
+FROM prestations p JOIN ah_ouvrage o ON o.id=p.ah_ouvrage_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geom AS geom
+FROM prestations p JOIN cours_eau o ON o.id=p.cours_eau_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geom AS geom
+FROM prestations p JOIN digues o ON o.id=p.digue_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geom AS geom
+FROM prestations p JOIN sites_terrestres o ON o.id=p.site_terrestre_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN parties_physiques o ON o.id=p.partie_physique_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN structures_constitutives o ON o.id=p.structure_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN ouvrages_hydrauliques o ON o.id=p.ouvrage_hydraulique_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN ouvrages_particuliers o ON o.id=p.ouvrage_particulier_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN equipements_mesure o ON o.id=p.equipement_mesure_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN cheminements o ON o.id=p.cheminement_id
+UNION ALL
+SELECT p.id AS prestation_id, o.geometry AS geom
+FROM prestations p JOIN vegetation o ON o.id=p.vegetation_id;
+
+CREATE TRIGGER verifier_emprise_insert AFTER INSERT ON prestations
+WHEN NEW.origine_mesures='Patrimoine de rattachement'
+ AND coalesce(NEW.ah_section_id,NEW.ah_stockage_id,NEW.ah_ouvrage_id,NEW.cours_eau_id,NEW.digue_id,NEW.site_terrestre_id,NEW.partie_physique_id,NEW.structure_id,NEW.ouvrage_hydraulique_id,NEW.ouvrage_particulier_id,NEW.equipement_mesure_id,NEW.cheminement_id,NEW.vegetation_id) IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT,'La géométrie capturée diffère du patrimoine sélectionné.')
+    WHERE NOT EXISTS (SELECT 1 FROM _emprises_rattachement
+                      WHERE prestation_id=NEW.id AND AsBinary(geom)=AsBinary(NEW.geom));
+END;
+
+CREATE TRIGGER verifier_emprise_update AFTER UPDATE ON prestations
+WHEN NEW.origine_mesures='Patrimoine de rattachement'
+ AND coalesce(NEW.ah_section_id,NEW.ah_stockage_id,NEW.ah_ouvrage_id,NEW.cours_eau_id,NEW.digue_id,NEW.site_terrestre_id,NEW.partie_physique_id,NEW.structure_id,NEW.ouvrage_hydraulique_id,NEW.ouvrage_particulier_id,NEW.equipement_mesure_id,NEW.cheminement_id,NEW.vegetation_id) IS NOT NULL AND (
+      NEW.geom IS NOT OLD.geom OR
+      NEW.capture_le IS NOT OLD.capture_le OR
+      NEW.origine_mesures IS NOT OLD.origine_mesures OR
+      NEW.ah_section_id IS NOT OLD.ah_section_id OR
+      NEW.ah_stockage_id IS NOT OLD.ah_stockage_id OR
+      NEW.ah_ouvrage_id IS NOT OLD.ah_ouvrage_id OR
+      NEW.cours_eau_id IS NOT OLD.cours_eau_id OR
+      NEW.digue_id IS NOT OLD.digue_id OR
+      NEW.site_terrestre_id IS NOT OLD.site_terrestre_id OR
+      NEW.partie_physique_id IS NOT OLD.partie_physique_id OR
+      NEW.structure_id IS NOT OLD.structure_id OR
+      NEW.ouvrage_hydraulique_id IS NOT OLD.ouvrage_hydraulique_id OR
+      NEW.ouvrage_particulier_id IS NOT OLD.ouvrage_particulier_id OR
+      NEW.equipement_mesure_id IS NOT OLD.equipement_mesure_id OR
+      NEW.cheminement_id IS NOT OLD.cheminement_id OR
+      NEW.vegetation_id IS NOT OLD.vegetation_id)
+BEGIN
+    SELECT RAISE(ABORT,'La géométrie capturée diffère du patrimoine sélectionné.')
+    WHERE NOT EXISTS (SELECT 1 FROM _emprises_rattachement
+                      WHERE prestation_id=NEW.id AND AsBinary(geom)=AsBinary(NEW.geom));
+END;
+
 CREATE TRIGGER mesures_coherentes BEFORE UPDATE OF nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis ON prestations BEGIN
 SELECT RAISE(ABORT,'Les mesures sont calculées par la base') WHERE (NEW.nombre_points,NEW.longueur_m,NEW.surface_m2,NEW.type_geometrie,NEW.type_geometrie_postgis) IS NOT (SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis FROM _mesures WHERE id=OLD.id);
 END;

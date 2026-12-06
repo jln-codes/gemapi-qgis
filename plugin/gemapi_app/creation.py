@@ -371,9 +371,7 @@ class CreationDialog(QDialog):
     def _geometry_error(self):
         geometry = self.geometry
         if geometry is None or geometry.isNull() or geometry.isEmpty():
-            families = {table for table, _ in self._associations()}
-            return ("Géométrie obligatoire pour un cours d'eau, une digue, une section AH, un tronçon ou un site terrestre."
-                    if families.intersection(("cours_eau", "digues", "ah_sections", "troncons", "sites_terrestres")) else None)
+            return None  # Une emprise peut être capturée sur le patrimoine au moment de la saisie.
         allowed = (QgsWkbTypes.Point, QgsWkbTypes.MultiPoint,
                    QgsWkbTypes.LineString, QgsWkbTypes.MultiLineString,
                    QgsWkbTypes.Polygon, QgsWkbTypes.MultiPolygon)
@@ -390,7 +388,7 @@ class CreationDialog(QDialog):
         present = self.geometry is not None and not self.geometry.isNull() and not self.geometry.isEmpty()
         drawing = self._capture is not None
         editable = self.mode != "view"
-        drawing_allowed = editable and not self._assistant_draft
+        drawing_allowed = editable
         for button in (self.pointButton, self.lineButton, self.polygonButton):
             button.setEnabled(drawing_allowed and not drawing)
         self.saveButton.setEnabled(not self._save_completed and editable and valid and bool(self._associations())
@@ -411,9 +409,9 @@ class CreationDialog(QDialog):
         elif self._geometry_error():
             self.geometryStatusLabel.setText(self._geometry_error())
         elif not present and any(family in LINKED_OBJECTS for family, _ in self._associations()):
-            self.geometryStatusLabel.setText("Localisation : géométrie du patrimoine — aucune géométrie propre.")
+            self.geometryStatusLabel.setText("À l’enregistrement, copier la géométrie du patrimoine sélectionné.")
         elif not present:
-            self.geometryStatusLabel.setText("Aucune géométrie dessinée — facultative selon le patrimoine.")
+            self.geometryStatusLabel.setText("Dessinez une emprise ou utilisez la forme du patrimoine sélectionné.")
         else:
             count = geometry_part_count(self.geometry)
             suffix = (" — construction en cours : terminez la géométrie"
@@ -426,8 +424,6 @@ class CreationDialog(QDialog):
 
     @profiled("form.qgis.begin_capture")
     def _begin_capture(self, kind, append=False):
-        if self._assistant_draft:
-            return
         if self._map_tool is not None:
             self._stop_map_selection()
         if self._capture is not None:
@@ -870,7 +866,7 @@ class CreationDialog(QDialog):
                         object_id = str(feature["id"])
                         label = self._section_labels[object_id]
                         self._location_details[table, object_id] = (
-                            '\nSection AH conforme ; intervention avec géométrie propre.'
+                            '\nSection AH conforme. Sa ligne validée peut servir d’emprise.'
                             + '\nUUID section : ' + object_id
                             + '\nUUID cours d’eau : ' + str(feature['cours_eau_id'])
                             + '\nUUID AH parent : ' + str(feature['ah_id']))
@@ -913,8 +909,16 @@ class CreationDialog(QDialog):
         for layer in self._linked_object_layers(table):
             for feature in layer.getFeatures():
                 uid = str(feature["id"])
-                label = f"{parents[table, uid][2]} — {TARGETS[table].label} : {feature['designation']}"
+                name = parents[table, uid][2]
+                label = f"{TARGETS[table].label} : {feature['designation'] or uid}"
+                if name:
+                    label = f"{name} — {label}"
                 objects.append((table, (uid,), label, (feature.id(),), search_key(label), layer))
+        # Une fiche autonome ou sans forme reste un choix de rattachement valide.
+        for uid, designation in self._connection().executeSql(
+                f"SELECT id,designation FROM {table} WHERE geometry IS NULL"):
+            label = f"{TARGETS[table].label} : {designation or uid} (sans géométrie)"
+            objects.append((table, (str(uid),), label, (), search_key(label), None))
         self._linked_parents.update(parents)
         return objects
 
@@ -1022,7 +1026,7 @@ class CreationDialog(QDialog):
         if can_add:
             can_add = len(selected) == 1 and not active
         self.addButton.setEnabled(self.mode != "view" and can_add)
-        self.locateButton.setEnabled(bool(selected))
+        self.locateButton.setEnabled(bool(selected and selected[0].data(Qt.UserRole)[3]))
         self.removeButton.setEnabled(self.mode != "view" and
                                      bool(self.selectedList.selectedItems()))
 
@@ -1054,7 +1058,8 @@ class CreationDialog(QDialog):
                     feature = layer.getFeature(fid)
                     if feature.hasGeometry() and reference.intersects(feature.geometry()):
                         if family in LINKED_OBJECTS:
-                            carriers.add(self._linked_parents[family, oid][:2])
+                            kind, parent_id, _ = self._linked_parents[family, oid]
+                            carriers.add((kind, parent_id) if kind else (family, oid))
                         else:
                             carriers.add(("site_terrestre" if family == "sites_terrestres" else family, oid))
             conflict |= len(carriers)>1
@@ -1201,6 +1206,7 @@ class CreationDialog(QDialog):
             self._reset()
             self.current_prestation_id = str(row[0])
             self._loaded_version = str(row[18])
+            self.geometryStatusLabel.setToolTip(f"Emprise enregistrée le {row[24]} · {row[23]}")
             self._edit_connection = connection
             self._edit_scope_generation = (self.session.scope_generation
                                            if self.session is not None else None)
@@ -1386,9 +1392,13 @@ class CreationDialog(QDialog):
             if set(previous_links) == set(associations) and previous_geometry == geometry_wkt:
                 return  # Preserve historical associations; no automatic conversion.
         family, uid = associations[0]
-        if family not in ("cours_eau", "digues", "ah_sections"):
+        if not geometry_wkt or family not in ("cours_eau", "digues", "ah_sections"):
             return
         connection = connection or self._connection()
+        if family == "digues" and connection.execute(
+                "SELECT ST_Intersects(geom,GeomFromText(?,?)) FROM digues WHERE id=?",
+                (geometry_wkt, installed_srid(connection), uid)).fetchone() == (1,):
+            return  # Le dessin vise le tracé physique, indépendamment du repère sur rivière.
         if family == "cours_eau":
             course_id = uid
         else:
@@ -1396,6 +1406,8 @@ class CreationDialog(QDialog):
                      if family == "ah_sections" else
                      f"SELECT riviere_id FROM digues_reperes WHERE digue_id='{uid}'")
             rows = connection.executeSql(query)
+            if not rows and family == "digues":
+                return  # Le repère hydrographique est facultatif.
             if len(rows) != 1:
                 raise ValueError("Support hydrographique introuvable ; actualisez les données.")
             course_id = str(rows[0][0])
@@ -1427,10 +1439,6 @@ class CreationDialog(QDialog):
                 raise ValueError("Terminez la construction de la géométrie avant d'enregistrer.")
             geometry_wkt = self._geometry_wkt_for_save()
             values, associations = validate(self._values(), self._associations(), geometry_wkt)
-            if self._assistant_draft:
-                from .assistant import ALLOWED_FAMILIES
-                if geometry_wkt is not None or any(table not in ALLOWED_FAMILIES for table, _ in associations):
-                    raise ValueError("Assistant IA exige un ouvrage AH, stockage AH ou objet lié avec une géométrie propre NULL.")
             connection = self._connection()
         except ValueError as error:
             self.statusLabel.setText(str(error))
