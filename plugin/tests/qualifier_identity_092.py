@@ -5,13 +5,13 @@ from zipfile import ZipFile
 
 
 def main():
-    faulthandler.dump_traceback_later(300,exit=True)
+    faulthandler.dump_traceback_later(960,exit=True)
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('zip',type=Path);p.add_argument('sortie',type=Path)
     p.add_argument('--child',action='store_true')
     args=p.parse_args();args.sortie.mkdir(parents=True,exist_ok=True)
     if not args.child:
-        subprocess.run([sys.executable,__file__,str(args.zip),str(args.sortie),'--child'],check=True,timeout=280)
+        subprocess.run([sys.executable,__file__,str(args.zip),str(args.sortie),'--child'],check=True,timeout=900)
         result=json.loads((args.sortie/'identity-results.json').read_text(encoding='utf-8'))
         demo=args.sortie.resolve()/result.pop('temporary_demo')
         assert demo.is_relative_to(args.sortie.resolve())

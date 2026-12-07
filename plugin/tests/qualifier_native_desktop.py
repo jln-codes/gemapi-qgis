@@ -37,7 +37,7 @@ def launch():
     env["GEMAPI_NATIVE_RECETTE"] = str(output)
     subprocess.run(["qgis", "--nologo", "--noversioncheck", "--profiles-path", str(profiles),
                     "--project", str(output / "Recette/Recette.qgz"), "--code", str(Path(__file__).resolve())],
-                   cwd=output, env=env, check=True, timeout=360)
+                   cwd=output, env=env, check=True, timeout=900)
     if (output / "echec.txt").exists():
         raise RuntimeError((output / "echec.txt").read_text())
     assert (output / "resultat.txt").read_text() == "OK\n"

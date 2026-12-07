@@ -20,6 +20,7 @@ __pycache__/
 *.log
 /docs/**/*.pdf
 /docs/**/*.png
+!/docs/recette-native/formulaire-*.png
 /docs/**/*.csv
 /docs/**/*.qgz
 /MISTRAL_API_KEY.txt
