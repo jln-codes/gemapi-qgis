@@ -1,8 +1,8 @@
-# GEMAPI-App 0.9.0 pour QGIS
+# GEMAPI-App 0.9.1 pour QGIS
 
 [Construire un projet depuis l’extension installée](gemapi_app/constructeur.md)
 
-Cette extension utilise le modèle v0.9.0 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_app/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
+Cette extension utilise le modèle v0.9.1 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_app/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
 ## Installation et dépendances
 
@@ -10,11 +10,11 @@ Copier le dossier de distribution indiqué dans le [guide d’accueil](../README
 
 **Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../dist/LISEZ-MOI.txt)
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.0 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.1 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
-Le poste qualifié est Linux natif avec QGIS 3.44.15. Windows attend sa propre recette Desktop. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
+Les tests automatisés 901 utilisent QGIS 3.44.13 sous Windows. La recette interactive Desktop Windows et la requalification Linux restent à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
 La [procédure de construction](../demo/README.md) produit le projet, la base, les photographies, les notices et le ZIP installable dans `dist/`.
 
@@ -37,7 +37,7 @@ par UUID.
 
 ## Projet de démonstration
 
-Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 79 couches SpatiaLite, un fond OSM et 179 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
+Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 66 couches SpatiaLite, un fond OSM et 168 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
 
 Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → GEMAPI-App → Auteur local…** permet de le modifier dans le profil QGIS.
 
@@ -76,9 +76,9 @@ La commande suivante compare les réglages sur deux copies compatibles. L’opti
 /usr/bin/python3 plugin/tools/projet_qgis.py --simuler --source dist/prestations_demo.qgz audits/montagny-neuf/mon_projet.qgz
 ```
 
-## Sections hydrographiques AH
+## Tracés propres et tronçons virtuels
 
-Les actions de couche donnent accès aux sections et aux repères de digue. Les commandes contrôlent les révisions et valident ensemble le parent, le référencement et l’auteur de la modification. Les enfants de sites sont directement rattachés par les widgets relationnels. Les conditions de qualification du support et de calcul de la géométrie figurent dans [la documentation démo](../demo/README.md).
+Les digues et sections AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons virtuels utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique. [Contrat 901 et qualification](../docs/GEMAPI-SIMPLIFICATION-01.md)
 
 Les rapports utilisent le logo fictif « Bassin pilote – Service des eaux », livré dans `gemapi_app/assets/logo_institutionnel.webp`.
 

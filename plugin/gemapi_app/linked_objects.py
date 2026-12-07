@@ -29,7 +29,13 @@ SUPPORTS = {
     "vegetation": PARENTS,
 }
 AUTONOMOUS = {"ouvrages_particuliers", "equipements_mesure"}
-REQUIRED_GEOMETRY = {"cheminements", "vegetation"}
+REQUIRED_GEOMETRY = set(CLASSIFICATION)
+ALLOWED_KINDS = {
+    "parties_physiques": ("line", "polygon"),
+    "structures_constitutives": ("line", "polygon"),
+    "equipements_mesure": ("point",),
+    "cheminements": ("line",),
+}
 OPTIONAL_TYPE = {"ouvrages_particuliers", "ouvrages_hydrauliques"}
 EXTRA_FIELDS = {
     "parties_physiques": ("type_rive_id", "typologie_troncon_id", "cote_id", "position_id", "source_id"),
@@ -55,8 +61,7 @@ def parent_columns(table):
         alias = "p_" + key
         joins.append(f"LEFT JOIN {key} {alias} ON {alias}.id={parent_id}")
         if key == "ah_sections":
-            joins.extend((f"LEFT JOIN cours_eau axe ON axe.id={alias}.cours_eau_id",
-                          f"LEFT JOIN ah amenagement ON amenagement.id={alias}.ah_id"))
+            joins.append(f"LEFT JOIN ah amenagement ON amenagement.id={alias}.ah_id")
             name = section_label_sql(alias, "axe", "amenagement")
         else:
             name = f"COALESCE({alias}.nom, {alias}.id)"
@@ -87,9 +92,6 @@ def linked_record(db, table, uid):
         columns.append("version")
     fields = [*columns, "AsBinary(geometry)"]
     names = [*columns, "wkb"]
-    if table == "parties_physiques":
-        fields.append("AsBinary(geometry_reperage)")
-        names.append("axis_wkb")
     row = db.execute(f"SELECT {','.join(fields)} FROM {table} WHERE id=?", (uid,)).fetchone()
     if row is None:
         raise ValueError("L’objet a été supprimé. Rouvrez sa couche.")
@@ -98,21 +100,26 @@ def linked_record(db, table, uid):
     return record
 
 
-def checked_geometry(db, wkb, srid, *, axis=False):
+def checked_geometry(db, wkb, srid, *, table=None):
     geom, valid, empty, kind = db.execute("""
         WITH input(g) AS (SELECT GeomFromWKB(?,?))
         SELECT g,ST_IsValid(g),ST_IsEmpty(g),GeometryType(g) FROM input
     """, (wkb, srid)).fetchone()
     if valid != 1 or empty != 0:
         raise ValueError("La géométrie doit être valide et non vide.")
-    if axis and kind != "LINESTRING":
-        raise ValueError("L’axe de repérage doit être une ligne simple.")
+    allowed = ALLOWED_KINDS.get(table, ("point", "line", "polygon"))
+    dimension = {"POINT": "point", "MULTIPOINT": "point", "LINESTRING": "line",
+                 "MULTILINESTRING": "line", "POLYGON": "polygon", "MULTIPOLYGON": "polygon"}
+    if table == "digues" and kind != "LINESTRING":
+        raise ValueError("La digue exige une ligne simple.")
+    if dimension.get(kind) not in allowed:
+        raise ValueError("Type de géométrie interdit pour cette famille.")
     return geom
 
 
 def save_linked(db, table, uid, version, *, designation, type_id, commentaire, date_debut,
                 date_fin, valid, parent, parent_id, geometry_wkb, srid, fields=None,
-                clear_geometry=False, axis_wkb=None, clear_axis=False):
+                clear_geometry=False):
     type_field, _ = CLASSIFICATION[table]
     if parent is None and table in AUTONOMOUS and parent_id is None:
         pass
@@ -121,7 +128,7 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
     if not type_id and table not in OPTIONAL_TYPE:
         raise ValueError("Renseignez le type.")
     name = designation.strip() if designation else None
-    if table in REQUIRED_GEOMETRY and not name:
+    if table in ("cheminements", "vegetation") and not name:
         raise ValueError("Renseignez la désignation.")
     for value in (date_debut, date_fin):
         if value:
@@ -146,12 +153,7 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
         if clear_geometry:
             values["geometry"] = None
         elif geometry_wkb is not None:
-            values["geometry"] = checked_geometry(db, geometry_wkb, srid)
-        if table == "parties_physiques":
-            if clear_axis:
-                values["geometry_reperage"] = None
-            elif axis_wkb is not None:
-                values["geometry_reperage"] = checked_geometry(db, axis_wkb, srid, axis=True)
+            values["geometry"] = checked_geometry(db, geometry_wkb, srid, table=table)
         if creating:
             uid = str(uuid4())
             insert(db, table, dict(id=uid, **values))

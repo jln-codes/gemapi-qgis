@@ -38,7 +38,7 @@ ROW_FIELDS = (
     "provider", "statut", "description", "quantite", "unite", "own_length",
     "own_area", "has_geometry", "objects", "communes", "parents",
     "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
-    "own_wkt", "reference_geometries", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le",
+    "own_wkt", "reference_geometries", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts",
 )
 
 
@@ -128,7 +128,7 @@ def _relations_sql(include_indirect=False):
                 "'ah' AS parent_kind,a.id AS parent_id,a.nom AS parent_nom,"
                 "json_array(o.id) AS section_ids FROM prestations l "
                 "JOIN ah_sections o ON o.id=l.ah_section_id "
-                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id")
+                "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id")
             # A second, non-direct metadata row represents the recorded section's
             # course. It does not create a second direct attachment or quantity.
             parts.append(
@@ -136,7 +136,7 @@ def _relations_sql(include_indirect=False):
                 f"{section_label_sql()},NULL,false,"
                 f"'cours_eau',r.id,{label_sql('r')},json_array(o.id) "
                 "FROM prestations l JOIN ah_sections o ON o.id=l.ah_section_id "
-                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id")
+                "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id")
             continue
         if key == "digues":
             parts.append(
@@ -178,21 +178,27 @@ def _relations_sql(include_indirect=False):
             f"{name} AS nom, o.{TARGETS[key].geometry} AS geom, true AS direct, {parent_cols}, '[]' AS section_ids FROM {link_table} l "
             f"JOIN {object_table} o ON o.id = l.{link_id} {parent}"
         )
-    if include_indirect:
-        parts.append(
-            "SELECT p.id AS prestation_id, 'cours_eau' AS famille, "
-            f"p.cours_eau_id AS objet_id, {label_sql('c')} AS nom, NULL AS geom, false AS direct, "
-            "'ah' AS parent_kind, a.id AS parent_id, a.nom AS parent_nom, "
-            "json_group_array(DISTINCT s.id ORDER BY s.id) AS section_ids "
-            "FROM prestations p "
-            "JOIN ah_sections_carte s ON s.cours_eau_id=p.cours_eau_id "
-            "JOIN ah a ON a.id=s.ah_id "
-            "JOIN cours_eau c ON c.id=p.cours_eau_id "
-            "WHERE p.cours_eau_id IS NOT NULL AND s.etat_reference='CONFORME' "
-            "AND s.cours_eau_qualifie IS TRUE "
-            "AND ST_Intersects(p.geom,s.geom_reference)=1 "
-            "GROUP BY p.id,p.cours_eau_id,c.id,c.nom,a.id,a.nom"
-        )
+    # Les regroupements hydrographiques suivent uniquement les FK descriptives.
+    parts.append(
+        "SELECT l.id,'digues',d.id,d.nom,NULL,false,'cours_eau',r.id,r.nom,'[]' "
+        "FROM prestations l JOIN digues d ON d.id=l.digue_id "
+        "JOIN cours_eau r ON r.id=d.cours_eau_id")
+    for key in ("ah_stockage", "ah_ouvrage", *LINKED_OBJECTS):
+        if key in LINKED_OBJECTS:
+            for support in SUPPORTS[key]:
+                if support == "sites_terrestres":
+                    continue
+                parent = ("JOIN digues a ON a.id=o.digue_id" if support == "digues" else
+                          f"JOIN {support} s ON s.id=o.{TARGETS[support].fk} JOIN ah a ON a.id=s.ah_id")
+                parts.append(
+                    f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'cours_eau',r.id,r.nom,'[]' "
+                    f"FROM prestations l JOIN {key} o ON o.id=l.{TARGETS[key].fk} {parent} "
+                    "JOIN cours_eau r ON r.id=a.cours_eau_id")
+        else:
+            parts.append(
+                f"SELECT l.id,'{key}',o.id,o.nom,NULL,false,'cours_eau',r.id,r.nom,'[]' "
+                f"FROM prestations l JOIN {key} o ON o.id=l.{TARGETS[key].fk} "
+                "JOIN ah a ON a.id=o.ah_id JOIN cours_eau r ON r.id=a.cours_eau_id")
     return " UNION ALL ".join(parts)
 
 
@@ -236,7 +242,6 @@ def filter_option_queries(include_statuses=False, include_providers=False):
                             f"FROM {table} o JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "ah_sections":
             queries[key] = (f"SELECT o.id,{section_label_sql()} FROM ah_sections o "
-                            "JOIN cours_eau r ON r.id=o.cours_eau_id "
                             "JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "cours_eau":
             queries[key] = labels_query_sql()
@@ -386,7 +391,7 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         "p.photo_1,p.photo_1_commentaire,p.photo_2,p.photo_2_commentaire,"
         f"{own_wkt},{reference_wkt},p.position,p.rive,"
         "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END, "
-        f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le "
+        f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le,ST_NumGeometries(p.geom) "
         "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
         "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
         "LEFT JOIN techniciens t ON t.id=p.technicien_id "
@@ -448,7 +453,7 @@ def direct_attachment_label(record):
 
 
 def ah_recognition_lines(record, explain=False):
-    explanation = (" par intersection avec une section hydrographique référencée" if explain else "")
+    explanation = (" par rattachement explicite au patrimoine" if explain else "")
     return ["Aménagement concerné : " + str(parent.get("nom") or "Sans nom") +
             " — reconnaissance indirecte" + explanation + "."
             for parent in record.get("parents") or []
@@ -468,6 +473,8 @@ def format_measure(value):
 
 def measure_lines(record, include_quantity=True):
     lines = []
+    if record.get("geometry_parts") is not None:
+        lines.append(f"Parties géométriques : {record['geometry_parts']}")
     if record.get("own_length") is not None:
         lines.append("Longueur cartographiée : " + format_measure(record["own_length"]) + " m")
     if record.get("own_area") is not None:

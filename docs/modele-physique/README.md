@@ -1,5 +1,7 @@
 # GEMAPI-CONVERGENCE-01 — Rapport de convergence
 
+> Document historique du modèle 900. Le contrat courant 901 et les différences de catalogue sont décrits dans [GEMAPI-SIMPLIFICATION-01](../GEMAPI-SIMPLIFICATION-01.md).
+
 **Décision proposée au gestionnaire.** Partir de la livraison QGIS 0.8.16 et y transposer progressivement le contrat 08B. L’expérience établit le patrimoine, ses supports, les règles de suivi et les listes actives. Elle ne livre pas un schéma de production que le constructeur pourrait installer. Le risque principal est de faire disparaître une relation ou de réécrire une mesure historique tout en obtenant une base SQLite intègre.
 
 ## État de départ et choix Git

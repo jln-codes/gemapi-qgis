@@ -7,7 +7,9 @@ from uuid import UUID, uuid4
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                  QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
-from qgis.core import QgsDataSourceUri, QgsProject
+from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometry, QgsProject
+from .digitize import GeometryCapture, KINDS, append_geometry_part
+from .session_data import installed_srid
 
 from .digues import ensure_saved
 from .record import TARGETS
@@ -52,6 +54,9 @@ class Fiche(QDialog):
         self.table, self.fk = destination(source, operation)
         self.layer, self.uri, self.uid = layer, layer.source(), uid
         self.db = connection_for_layer(layer, (source,))
+        self.iface = iface
+        self.geometry, self.capture = None, None
+        self.geometry_changed = False
         self.fields = {}
         try:
             self.prepare()
@@ -107,6 +112,20 @@ class Fiche(QDialog):
             else:
                 grid.addRow(label, widget)
             widget.setEnabled(not self.db.readonly)
+        if self.table == 'desordres':
+            if not self.fk:
+                wkb, = self.db.execute('SELECT AsBinary(geometry) FROM desordres WHERE id=?', (self.uid,)).fetchone()
+                self.geometry = QgsGeometry()
+                self.geometry.fromWkb(wkb)
+            self.kind = QComboBox()
+            for key, label in KINDS.items():
+                self.kind.addItem(label, key)
+            grid.addRow('Géométrie obligatoire', self.kind)
+            draw, append = QPushButton('Dessiner'), QPushButton('Ajouter une partie')
+            draw.clicked.connect(lambda: self.draw_geometry(False))
+            append.clicked.connect(lambda: self.draw_geometry(True))
+            draw.setEnabled(not self.db.readonly); append.setEnabled(not self.db.readonly)
+            grid.addRow(draw, append)
         self.message = QLabel()
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
@@ -119,6 +138,27 @@ class Fiche(QDialog):
                 remove = buttons.addButton('Supprimer', QDialogButtonBox.DestructiveRole)
                 remove.clicked.connect(self.remove)
         layout.addWidget(buttons)
+
+    def draw_geometry(self, append):
+        ensure_saved(self.layer, self.uri)
+        if append and self.geometry is None:
+            self.message.setText('Dessinez une première partie.')
+            return
+        kind = ("point", "line", "polygon")[self.geometry.type()] if append else self.kind.currentData()
+        def completed(geom, message):
+            self.capture = None
+            try:
+                if geom is not None:
+                    self.geometry = append_geometry_part(self.geometry, geom) if append else geom
+                    self.geometry_changed = True
+            except ValueError as error:
+                message = str(error)
+            self.message.setText(message)
+            self.show()
+        self.capture = GeometryCapture(self.iface.mapCanvas(), kind, completed,
+                                       QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db)))
+        self.hide()
+        self.capture.start()
 
     def browse(self):
         folder = self.db.path.parent
@@ -151,6 +191,12 @@ class Fiche(QDialog):
     def write(self, values):
         try:
             ensure_saved(self.layer, self.uri)
+            if values is not None and self.table == 'desordres':
+                if self.geometry is None or self.geometry.isEmpty() or not self.geometry.isGeosValid():
+                    raise ValueError('Dessinez une géométrie valide et non vide pour le désordre.')
+                if self.fk or self.geometry_changed:
+                    values['geometry'] = self.db.execute('SELECT GeomFromWKB(?,?)',
+                        (bytes(self.geometry.asWkb()), installed_srid(self.db))).fetchone()[0]
             with transaction(self.db):
                 if self.fk:
                     insert(self.db, self.table, {**values, self.fk: self.uid, 'id': str(uuid4())})
@@ -176,6 +222,8 @@ class Fiche(QDialog):
         self.accept()
 
     def closed(self, *_):
+        if self.capture:
+            self.capture.cancel(notify=False)
         self.db.close()
         _dialogs.discard(self)
 

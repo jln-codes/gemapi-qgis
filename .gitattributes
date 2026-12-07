@@ -8,3 +8,10 @@ demo/sql/*.sql text eol=lf
 model/*.pdf binary
 # Conserver octet pour octet le XML et les textes de formulaires édités par QGIS.
 demo/projet/*.qgs.in text eol=lf whitespace=-blank-at-eol
+
+# Octets du paquet identiques dans les clones Windows et Linux.
+plugin/gemapi_app/** text=auto eol=lf
+LICENSE text eol=lf
+NOTICE text eol=lf
+demo/LISEZ-MOI.txt text eol=lf
+demo/data/SOURCES.md text eol=lf

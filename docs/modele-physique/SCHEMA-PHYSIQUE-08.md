@@ -1,5 +1,7 @@
 # SCHEMA-PHYSIQUE-08 — Modèle physique définitif, consolidation 08B
 
+> Document historique du modèle 900. Le contrat courant 901 et les différences de catalogue sont décrits dans [GEMAPI-SIMPLIFICATION-01](../GEMAPI-SIMPLIFICATION-01.md).
+
 **49 tables, 454 colonnes et 112 clés étrangères.** Sur une digue, les sept familles de composants se rattachent directement à la digue. En AH, chaque fiche identifie directement l’ouvrage, le stockage ou la section autorisés pour sa famille. Un suivi peut viser précisément le composant inspecté ou entretenu. Une prestation conserve la géométrie effectivement utilisée et ses mesures, même si le support évolue. Les secteurs de digue sont des intervalles métriques servant exclusivement au repérage et à l’analyse.
 
 La conception est close sous réserve de la revue finale du gestionnaire. Pour engager la réalisation dans GEMAPI-QGIS puis GEMAPI-app, consulter la [passation applicative](lot08/passation.md).

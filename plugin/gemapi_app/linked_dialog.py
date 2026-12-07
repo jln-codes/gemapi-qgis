@@ -12,7 +12,7 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometr
 from qgis.gui import QgsMapLayerAction
 
 from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_part_count
-from .linked_objects import (AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
+from .linked_objects import (ALLOWED_KINDS, AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
                              REQUIRED_GEOMETRY, SUPPORTS, delete_linked, linked_record, save_linked)
 from .record import TARGETS
 from .watercourse_labels import section_label_sql
@@ -57,8 +57,6 @@ class LinkedDialog(QDialog):
         self.capture = None
         self.geometry = None
         self.geometry_changed = False
-        self.axis = None
-        self.axis_changed = False
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.setWindowTitle("Fiche d’objet lié" if uid else "Créer un objet lié")
         layout = QVBoxLayout(self)
@@ -115,14 +113,6 @@ class LinkedDialog(QDialog):
         self.clear = QPushButton("Retirer")
         controls.addWidget(self.clear)
         form.addRow("", controls)
-        self.axis_box = QWidget()
-        axis_layout = QHBoxLayout(self.axis_box)
-        axis_layout.setContentsMargins(0, 0, 0, 0)
-        self.draw_axis = QPushButton("Dessiner l’axe de repérage")
-        self.clear_axis = QPushButton("Retirer l’axe")
-        axis_layout.addWidget(self.draw_axis)
-        axis_layout.addWidget(self.clear_axis)
-        form.addRow(self.axis_box)
         self.details = QLabel()
         self.details.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.details.setVisible(bool(uid))
@@ -146,15 +136,13 @@ class LinkedDialog(QDialog):
         self.draw.clicked.connect(lambda: self.start_capture(False))
         self.append.clicked.connect(lambda: self.start_capture(True))
         self.clear.clicked.connect(self.remove_geometry)
-        self.draw_axis.clicked.connect(lambda: self.start_capture(False, axis=True))
-        self.clear_axis.clicked.connect(lambda: self.remove_geometry(axis=True))
         self.load_types()
         if uid:
             self.load_record()
         self.update_geometry()
         if self.db.readonly:
             for widget in (self.name, self.classification, self.parent_kind, self.parent_object, self.start,
-                           self.end, self.comment, self.valid, self.kind, self.draw, self.append, self.clear, self.axis_box, self.extra_box):
+                           self.end, self.comment, self.valid, self.kind, self.draw, self.append, self.clear, self.extra_box):
                 widget.setEnabled(False)
             self.buttons.button(QDialogButtonBox.Cancel).setText("Fermer")
             self.status.setText("Consultation · base en lecture seule")
@@ -168,6 +156,11 @@ class LinkedDialog(QDialog):
     def load_types(self):
         if not self.check_session():
             return
+        previous = self.kind.currentData()
+        self.kind.clear()
+        for key in ALLOWED_KINDS.get(self.table, KINDS):
+            self.kind.addItem(KINDS[key], key)
+        self.kind.setCurrentIndex(max(0, self.kind.findData(previous)))
         self.parent_kind.blockSignals(True)
         self.parent_kind.clear()
         if self.table in AUTONOMOUS:
@@ -192,7 +185,7 @@ class LinkedDialog(QDialog):
             self.extra_layout.addRow(label, widget)
             self.extra_widgets[field] = widget
         self.extra_box.setVisible(bool(self.extra_widgets))
-        self.axis_box.setVisible(self.table == "parties_physiques")
+
         self.valid.setTristate(self.table in ("equipements_mesure", "ouvrages_hydrauliques"))
         self.clear.setVisible(self.table not in REQUIRED_GEOMETRY)
         _, lookup = CLASSIFICATION[self.table]
@@ -211,7 +204,7 @@ class LinkedDialog(QDialog):
             return
         if kind == "ah_sections":
             query = (f"SELECT s.id,{section_label_sql('s','r','a')} FROM ah_sections s "
-                     "JOIN cours_eau r ON r.id=s.cours_eau_id JOIN ah a ON a.id=s.ah_id ORDER BY 2,1")
+                     "JOIN ah a ON a.id=s.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id ORDER BY 2,1")
         else:
             query = f"SELECT id,coalesce(nom,id) FROM {kind} ORDER BY 2,1"
         rows = self.db.execute(query).fetchall()
@@ -244,24 +237,16 @@ class LinkedDialog(QDialog):
         if row["wkb"] is not None:
             self.geometry = QgsGeometry()
             self.geometry.fromWkb(row["wkb"])
-            self.kind.setCurrentIndex(self.geometry.type())
-        if row.get("axis_wkb") is not None:
-            self.axis = QgsGeometry()
-            self.axis.fromWkb(row["axis_wkb"])
+            self.kind.setCurrentIndex(self.kind.findData(("point", "line", "polygon")[self.geometry.type()]))
         self.details.setTextFormat(Qt.PlainText)
         revision = f"Révision {row['version']} · " if "version" in row else ""
         self.details.setText(f"UUID  {self.uid}\n{revision}{row['modifie_par'] or ''} · {row['date_modification'] or ''}")
 
-    def remove_geometry(self, checked=False, *, axis=False):
-        if axis:
-            self.axis, self.axis_changed = None, True
-        else:
-            self.geometry, self.geometry_changed = None, True
+    def remove_geometry(self, checked=False):
+        self.geometry, self.geometry_changed = None, True
         self.update_geometry()
 
     def update_geometry(self):
-        self.clear_axis.setEnabled(self.axis is not None)
-        self.draw_axis.setText("Redessiner l’axe de repérage" if self.axis else "Dessiner l’axe de repérage")
         self.clear.setEnabled(self.geometry is not None)
         has_geom = self.geometry is not None
         self.append.setEnabled(has_geom and self.geometry.type() in (0, 1, 2))
@@ -273,22 +258,19 @@ class LinkedDialog(QDialog):
         else:
             self.geometry_label.setText("À dessiner" if self.table in REQUIRED_GEOMETRY else "Aucune")
 
-    def start_capture(self, append, *, axis=False):
+    def start_capture(self, append):
         if not self.check_session():
             return
-        kind = "line" if axis else self.kind.currentData()
+        kind = self.kind.currentData()
         if append:
             kind = ("point", "line", "polygon")[self.geometry.type()]
         def completed(geom, message):
             self.capture = None
             if geom is not None:
                 try:
-                    if axis:
-                        self.axis, self.axis_changed = geom, True
-                    else:
-                        self.geometry = append_geometry_part(self.geometry, geom) if append else geom
-                        self.geometry_changed = True
-                        self.kind.setCurrentIndex(self.geometry.type())
+                    self.geometry = append_geometry_part(self.geometry, geom) if append else geom
+                    self.geometry_changed = True
+                    self.kind.setCurrentIndex(self.kind.findData(("point", "line", "polygon")[self.geometry.type()]))
                 except ValueError as error:
                     message = str(error)
             self.update_geometry()

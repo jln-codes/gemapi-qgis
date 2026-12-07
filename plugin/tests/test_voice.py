@@ -248,7 +248,10 @@ class SpeechDialogTests(unittest.TestCase):
         ticks = []
         QTimer.singleShot(1, lambda: ticks.append(True))
         reply.complete()
-        QTest.qWait(20)
+        for _ in range(50):
+            QTest.qWait(20)
+            if ticks:
+                break
         self.assertTrue(ticks)
         self.assertTrue(reply.aborted)
         self.assertIn('volumineuse', self.dialog.speech_status.text())

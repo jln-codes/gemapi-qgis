@@ -52,11 +52,10 @@ def load_prestation(connection, prestation_id):
         predicate = f"l.id = '{uid}'"
         if table == "ah_sections":
             parts.append(
-                f"SELECT 'ah_sections' AS famille, o.id AS objet_id, {section_label_sql()} || "
-                "CASE WHEN v.etat_reference<>'CONFORME' THEN ' — référence à revalider' ELSE '' END AS nom "
+                f"SELECT 'ah_sections' AS famille, o.id AS objet_id, {section_label_sql()} AS nom "
                 "FROM prestations l JOIN ah_sections o ON o.id=l.ah_section_id "
                 "JOIN ah_sections_carte v ON v.id=o.id "
-                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id "
+                "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id "
                 f"WHERE {predicate}")
             continue
         name = label_sql("o") if table == "cours_eau" else f"COALESCE(NULLIF(trim(o.{TARGETS[table].name}), ''), 'Objet sans nom')"

@@ -25,18 +25,8 @@ def labels_query_sql(*, qualifications=False):
 
 
 def section_label_sql(section="o", course="r", parent="a"):
-    """Course (AH), with longitudinal bounds for distinct homonymous sections.
-
-    Aliases are trusted code constants. Count all stored sections, including
-    stale ones, so reopening an old association cannot merge its identity.
-    """
-    return (
-        f"({label_sql(course)}) || ' (' || {parent}.nom || ')' || "
-        "CASE WHEN (SELECT count(*) FROM ah_sections siblings "
-        f"WHERE siblings.ah_id={section}.ah_id AND siblings.cours_eau_id={section}.cours_eau_id)>1 "
-        f"THEN ' — section [' || {section}.debut_fraction || "
-        f"'–' || {section}.fin_fraction || ']' ELSE '' END"
-    )
+    """Libellé autonome : AH et UUID court, sans référence hydrographique."""
+    return f"{parent}.nom || ' — section ' || substr({section}.id,1,8)"
 
 
 # Native field expression, with no identifier-based replacement.

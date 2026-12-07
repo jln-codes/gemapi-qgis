@@ -18,6 +18,8 @@ def exercise(path):
                                 "AsBinary(GeomFromText('LINESTRING(1 1,10 1)',2154))").fetchone()
         for table, (type_col, lookup) in CLASSIFICATION.items():
             type_id = db.execute(f"SELECT id FROM {lookup} ORDER BY id LIMIT 1").fetchone()[0]
+            shape = 'MULTIPOINT((1 1),(2 2))' if table == 'equipements_mesure' else 'MULTILINESTRING((1 1,2 2),(3 3,4 4))'
+            geom, = db.execute('SELECT AsBinary(GeomFromText(?,2154))',(shape,)).fetchone()
             fields = {}
             for field in EXTRA_FIELDS.get(table, ()):
                 if field in REFERENCE_FIELDS:
@@ -31,8 +33,7 @@ def exercise(path):
             for kind in (*SUPPORTS[table], *((None,) if table in AUTONOMOUS else ())):
                 parent = db.execute(f"SELECT id FROM {kind} ORDER BY id LIMIT 1").fetchone()[0] if kind else None
                 uid = save_linked(writer, table, uid, revision, **values, parent=kind, parent_id=parent,
-                                  geometry_wkb=None if uid else geom,
-                                  axis_wkb=axis if table == "parties_physiques" and not uid else None)
+                                  geometry_wkb=None if uid else geom)
                 row = linked_record(db, table, uid)
                 assert row["wkb"] == geom and row[type_col] == type_id and row["modifie_par"] == writer.actor
                 assert all(row[field] == value for field, value in fields.items())
@@ -40,8 +41,6 @@ def exercise(path):
                 assert row["date_debut"] == values["date_debut"] and row["date_fin"] == values["date_fin"]
                 assert row["commentaire"] == values["commentaire"] and row["valid"] == 1
                 assert db.execute(parent_query(table)+" WHERE o.id=?", (uid,)).fetchone()[2] == parent
-                if table == "parties_physiques":
-                    assert row["axis_wkb"] == axis
                 if revision is not None:
                     assert row["revision"] > revision
                     try:

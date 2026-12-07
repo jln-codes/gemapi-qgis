@@ -1,6 +1,6 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 900
+# Dictionnaire SpatiaLite GEMAPI · modèle 901
 
-Catalogue des 49 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
+Catalogue des 48 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
 Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). Les deux champs numériques à précision décimale sont conservés sous forme de texte décimal pour éviter un arrondi binaire.
 
@@ -28,6 +28,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
+| `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `nom` | TEXT | oui | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -40,7 +41,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `nom` | TEXT | non | — | TEXT |
-| `geom` | BLOB | oui | — | LineString XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
@@ -51,20 +52,14 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
-| `cours_eau_id` | TEXT | oui | — | TEXT → cours_eau.id (RESTRICT) |
-| `debut_fraction` | REAL | oui | — | REAL |
-| `fin_fraction` | REAL | oui | — | REAL |
-| `geom_reference` | BLOB | oui | — | LineString XY, EPSG:2154 |
-| `geom_cours_eau_signature` | TEXT | oui | — | TEXT |
-| `revision_validation` | INTEGER | oui | 1 | 1 à l’insertion, +1 par revalidation explicite |
+| `geom_reference` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
+| `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `valide_par` | TEXT | oui | — | Auteur fourni par la connexion locale |
 | `date_validation` | TEXT | oui | — | Horodatage avec décalage UTC |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-
-Unicité supplémentaire sur (`ah_id, cours_eau_id, debut_fraction, fin_fraction`).
 
 ### `ah_stockage`
 
@@ -75,7 +70,7 @@ Unicité supplémentaire sur (`ah_id, cours_eau_id, debut_fraction, fin_fraction
 | `nom` | TEXT | oui | — | TEXT |
 | `categorie` | TEXT | non | — | TEXT |
 | `surface_ha` | TEXT | non | — | TEXT |
-| `geom` | BLOB | oui | — | Polygon XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | POLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
@@ -116,7 +111,7 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | LINESTRING, MULTILINESTRING ; valide, non vide, EPSG:2154 XY |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -210,7 +205,7 @@ Valeurs distribuées
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -226,33 +221,15 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `systeme_endiguement_id` | TEXT | oui | — | TEXT → systemes.id (RESTRICT) |
+| `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `nom` | TEXT | oui | — | TEXT |
 | `identifiant_externe` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-| `geom` | BLOB | non | — | LineString XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `source_trace` | TEXT | non | — | TEXT |
-
-### `digues_reperes`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `digue_id` | TEXT | oui | — | TEXT → digues.id (RESTRICT) |
-| `riviere_id` | TEXT | oui | — | TEXT → cours_eau.id (RESTRICT) |
-| `rive` | TEXT | oui | — | TEXT |
-| `debut_fraction` | REAL | oui | — | REAL |
-| `fin_fraction` | REAL | oui | — | REAL |
-| `geom_reference` | BLOB | oui | — | LineString XY, EPSG:2154 |
-| `geom_riviere_signature` | TEXT | oui | — | TEXT |
-| `revision_validation` | INTEGER | oui | 1 | 1 à l’insertion, +1 par revalidation explicite |
-| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
-| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-
-Unicité supplémentaire sur (`digue_id`).
 
 ### `equipements_mesure`
 
@@ -269,7 +246,7 @@ Unicité supplémentaire sur (`digue_id`).
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `dimension_horizontale` | REAL | non | — | REAL |
 | `dimension_verticale` | REAL | non | — | REAL |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | POINT, MULTIPOINT ; valide, non vide, EPSG:2154 XY |
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -404,7 +381,7 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `valid` | INTEGER | non | — | INTEGER |
@@ -427,7 +404,7 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_particulier.id (RESTRICT) |
@@ -453,8 +430,7 @@ Valeurs distribuées
 | `designation` | TEXT | non | — | TEXT |
 | `type_rive_id` | TEXT | non | — | TEXT → rives.id (RESTRICT) |
 | `typologie_troncon_id` | TEXT | non | — | TEXT → typologies_troncon.id (RESTRICT) |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
-| `geometry_reperage` | BLOB | non | — | LineString XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
@@ -550,7 +526,7 @@ Valeurs distribuées
 | `photo_1_commentaire` | TEXT | non | — | TEXT |
 | `photo_2` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
 | `photo_2_commentaire` | TEXT | non | — | TEXT |
-| `geom` | BLOB | oui | — | Geometry XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `technicien_id` | TEXT | oui | — | TEXT → techniciens.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -609,7 +585,7 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `nom` | TEXT | oui | — | TEXT |
-| `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
+| `geom` | BLOB | oui | — | MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
@@ -671,7 +647,7 @@ Valeurs distribuées
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `type_structure_id` | TEXT | oui | — | TEXT → types_structure.id (RESTRICT) |
-| `geometry` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -754,7 +730,6 @@ Unicité supplémentaire sur (`abrege`) et (`code`).
 Valeurs distribuées
 
 - `CAC` — Chemin d'accès technique
-- `CAL` — Cale
 - `CHE` — Voie sur digue
 - `ESC` — Escaliers
 - `IND` — Indéfini
@@ -923,6 +898,7 @@ Valeurs distribuées
 
 - `BAR` — Barrière / chaîne
 - `BOR` — Borne de voirie
+- `CAL` — Cale
 - `OBS` — Ouvrage d'obstruction du passage
 - `POR` — Portail
 - `RefOuvrageParticulier:12` — Borne PK
@@ -1051,7 +1027,7 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | Geometry XY, EPSG:2154 |
+| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -1075,11 +1051,11 @@ Valeurs distribuées
 
 ### `digues_carte`
 
-`id`, `digue_id`, `digue_nom`, `riviere_id`, `riviere_nom`, `rive`, `debut_fraction`, `fin_fraction`, `geom`, `etat_referentiel`.
+`id`, `systeme_endiguement_id`, `cours_eau_id`, `nom`, `identifiant_externe`, `commentaire`, `cree_le`, `modifie_par`, `date_modification`, `geom`, `source_trace`, `digue_id`, `digue_nom`, `cours_eau_nom`.
 
 ### `ah_sections_carte`
 
-`id`, `ah_id`, `cours_eau_id`, `debut_fraction`, `fin_fraction`, `geom_reference`, `geom_cours_eau_signature`, `revision_validation`, `valide_par`, `date_validation`, `commentaire`, `modifie_par`, `date_modification`, `geom`, `signature_conforme`, `cours_eau_qualifie`, `etat_reference`.
+`id`, `ah_id`, `geom_reference`, `version`, `valide_par`, `date_validation`, `commentaire`, `cree_le`, `modifie_par`, `date_modification`, `geom`.
 
 ### `prestations__ah`
 
@@ -1097,7 +1073,8 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 
 | Objet | Nature | Table ou vue |
 | --- | --- | --- |
-| `ah_sections_cours_eau_idx` | index | `ah_sections` |
+| `ah_cours_eau_idx` | index | `ah` |
+| `ah_sections_ah_idx` | index | `ah_sections` |
 | `ah_stockage_ah_id_idx` | index | `ah_stockage` |
 | `cheminements_ah_ouvrage_id_idx` | index | `cheminements` |
 | `cheminements_ah_section_id_idx` | index | `cheminements` |
@@ -1122,8 +1099,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `desordres_structure_id_idx` | index | `desordres` |
 | `desordres_type_desordre_id_idx` | index | `desordres` |
 | `desordres_vegetation_id_idx` | index | `desordres` |
-| `digues_reperes_digue_idx` | index | `digues_reperes` |
-| `digues_reperes_riviere_rive_idx` | index | `digues_reperes` |
+| `digues_cours_eau_idx` | index | `digues` |
 | `digues_systeme_endiguement_idx` | index | `digues` |
 | `equipements_mesure_ah_ouvrage_id_idx` | index | `equipements_mesure` |
 | `equipements_mesure_ah_section_id_idx` | index | `equipements_mesure` |
@@ -1213,7 +1189,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `attribution_cours_eau` | trigger | `cours_eau` |
 | `attribution_desordres` | trigger | `desordres` |
 | `attribution_digues` | trigger | `digues` |
-| `attribution_digues_reperes` | trigger | `digues_reperes` |
 | `attribution_equipements_mesure` | trigger | `equipements_mesure` |
 | `attribution_observations` | trigger | `observations` |
 | `attribution_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
@@ -1247,8 +1222,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_desordres_UPDATE` | trigger | `desordres` |
 | `auteur_digues_INSERT` | trigger | `digues` |
 | `auteur_digues_UPDATE` | trigger | `digues` |
-| `auteur_digues_reperes_INSERT` | trigger | `digues_reperes` |
-| `auteur_digues_reperes_UPDATE` | trigger | `digues_reperes` |
 | `auteur_equipements_mesure_INSERT` | trigger | `equipements_mesure` |
 | `auteur_equipements_mesure_UPDATE` | trigger | `equipements_mesure` |
 | `auteur_observations_INSERT` | trigger | `observations` |
@@ -1288,7 +1261,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_cours_eau` | trigger | `cours_eau` |
 | `creation_desordres` | trigger | `desordres` |
 | `creation_digues` | trigger | `digues` |
-| `creation_digues_reperes` | trigger | `digues_reperes` |
 | `creation_equipements_mesure` | trigger | `equipements_mesure` |
 | `creation_observations` | trigger | `observations` |
 | `creation_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
@@ -1302,8 +1274,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_systemes` | trigger | `systemes` |
 | `creation_techniciens` | trigger | `techniciens` |
 | `creation_vegetation` | trigger | `vegetation` |
-| `figer_ah_sections` | trigger | `ah_sections` |
-| `figer_digues_reperes` | trigger | `digues_reperes` |
 | `garde_ah_DELETE` | trigger | `ah` |
 | `garde_ah_INSERT` | trigger | `ah` |
 | `garde_ah_UPDATE` | trigger | `ah` |
@@ -1343,9 +1313,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_digues_DELETE` | trigger | `digues` |
 | `garde_digues_INSERT` | trigger | `digues` |
 | `garde_digues_UPDATE` | trigger | `digues` |
-| `garde_digues_reperes_DELETE` | trigger | `digues_reperes` |
-| `garde_digues_reperes_INSERT` | trigger | `digues_reperes` |
-| `garde_digues_reperes_UPDATE` | trigger | `digues_reperes` |
 | `garde_equipements_mesure_DELETE` | trigger | `equipements_mesure` |
 | `garde_equipements_mesure_INSERT` | trigger | `equipements_mesure` |
 | `garde_equipements_mesure_UPDATE` | trigger | `equipements_mesure` |
@@ -1449,11 +1416,8 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `mesures_insert` | trigger | `prestations` |
 | `mesures_update` | trigger | `prestations` |
 | `orientation` | trigger | `cours_eau` |
-| `premiere_ah_sections` | trigger | `ah_sections` |
-| `premiere_digues_reperes` | trigger | `digues_reperes` |
-| `revalider_ah_sections` | trigger | `ah_sections` |
-| `revalider_digues_reperes` | trigger | `digues_reperes` |
 | `revalider_secteurs` | trigger | `digues` |
+| `revision_ah_sections` | trigger | `ah_sections` |
 | `revision_cheminements` | trigger | `cheminements` |
 | `revision_desordres` | trigger | `desordres` |
 | `revision_equipements_mesure` | trigger | `equipements_mesure` |
@@ -1464,8 +1428,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `revision_structures_constitutives` | trigger | `structures_constitutives` |
 | `revision_systemes` | trigger | `systemes` |
 | `revision_vegetation` | trigger | `vegetation` |
-| `section_prestation_insert` | trigger | `prestations` |
-| `section_prestation_update` | trigger | `prestations` |
 | `verifier_emprise_insert` | trigger | `prestations` |
 | `verifier_emprise_update` | trigger | `prestations` |
 | `verifier_secteurs` | trigger | `_ecriture` |
@@ -1474,15 +1436,11 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `_mesures` | view | `_mesures` |
 | `qgis_ah_sections_carte` | view | `qgis_ah_sections_carte` |
 | `qgis_cheminements_lignes` | view | `qgis_cheminements_lignes` |
-| `qgis_cheminements_points` | view | `qgis_cheminements_points` |
-| `qgis_cheminements_polygones` | view | `qgis_cheminements_polygones` |
 | `qgis_desordres_lignes` | view | `qgis_desordres_lignes` |
 | `qgis_desordres_points` | view | `qgis_desordres_points` |
 | `qgis_desordres_polygones` | view | `qgis_desordres_polygones` |
 | `qgis_digues_carte` | view | `qgis_digues_carte` |
-| `qgis_equipements_mesure_lignes` | view | `qgis_equipements_mesure_lignes` |
 | `qgis_equipements_mesure_points` | view | `qgis_equipements_mesure_points` |
-| `qgis_equipements_mesure_polygones` | view | `qgis_equipements_mesure_polygones` |
 | `qgis_ouvrages_hydrauliques_lignes` | view | `qgis_ouvrages_hydrauliques_lignes` |
 | `qgis_ouvrages_hydrauliques_points` | view | `qgis_ouvrages_hydrauliques_points` |
 | `qgis_ouvrages_hydrauliques_polygones` | view | `qgis_ouvrages_hydrauliques_polygones` |
@@ -1490,7 +1448,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `qgis_ouvrages_particuliers_points` | view | `qgis_ouvrages_particuliers_points` |
 | `qgis_ouvrages_particuliers_polygones` | view | `qgis_ouvrages_particuliers_polygones` |
 | `qgis_parties_physiques_lignes` | view | `qgis_parties_physiques_lignes` |
-| `qgis_parties_physiques_points` | view | `qgis_parties_physiques_points` |
 | `qgis_parties_physiques_polygones` | view | `qgis_parties_physiques_polygones` |
 | `qgis_prestations__ah` | view | `qgis_prestations__ah` |
 | `qgis_prestations__sites_terrestres` | view | `qgis_prestations__sites_terrestres` |
@@ -1499,7 +1456,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `qgis_prestations_carte_polygones` | view | `qgis_prestations_carte_polygones` |
 | `qgis_prestations_fiches` | view | `qgis_prestations_fiches` |
 | `qgis_structures_constitutives_lignes` | view | `qgis_structures_constitutives_lignes` |
-| `qgis_structures_constitutives_points` | view | `qgis_structures_constitutives_points` |
 | `qgis_structures_constitutives_polygones` | view | `qgis_structures_constitutives_polygones` |
 | `qgis_troncons_virtuels_carte` | view | `qgis_troncons_virtuels_carte` |
 | `qgis_vegetation_lignes` | view | `qgis_vegetation_lignes` |

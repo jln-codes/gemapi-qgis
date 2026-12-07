@@ -1,6 +1,6 @@
 # Jeu de données de démonstration GEMAPI
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.9.0, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI v0.9.1, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
@@ -32,7 +32,7 @@ Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpk
 /usr/bin/python3 demo/data/generer_patrimoine.py --verifier
 ```
 
-Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le générateur SpatiaLite calcule les mesures et les repères à l’installation.
+Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 901.
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
@@ -41,20 +41,23 @@ Le [rapport des corrections DEMO-HYDRO-03](../docs/historique/montagny/hydro-03/
 Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
 
 ```sh
-git show d66cabe:dist/montagny.sqlite > audits/temoin-init06.sqlite
-/usr/bin/python3 tests/model/test_montagny_900.py audits/temoin-init06.sqlite dist/montagny.sqlite dist/photos
-PYTHONPATH=. python3 tests/model/test_demo_import.py
+git show c0590c2:dist/montagny.sqlite > audits/temoin-900.sqlite
+python3 tests/model/test_montagny_901.py audits/temoin-900.sqlite dist/montagny.sqlite
+python3 tests/model/test_simplification_901.py
 python3 scripts/check_public_content.py
-python3 plugin/tools/build_plugin.py --distribution audits/distribution
-PYTHONPATH=. python3 tests/model/verifier_distribution.py audits/distribution
-python3 plugin/tests/test_ah_sections_desktop.py --distribution audits/distribution --transactions-seules
+python3 plugin/tests/qualifier_projets_901.py
+python3 plugin/tests/qualifier_rapports_901.py dist/montagny.sqlite dist/prestations_demo.qgz audits/PDF-901
 ```
 
 Dans le projet, le groupe **Territoire** propose le contour administratif rouge au-dessus du bassin versant noir. Cocher la limite voulue pour l’afficher. Les traits de 0,9 mm laissent voir les objets à l’intérieur.
 
 ## Parcours
 
-Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq sites terrestres illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. Trois structures constitutives et cinq tronçons virtuels présentent les familles de la version 0.9.0. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis. [Reconstruction et comparaison avec INIT-06](../docs/reconstruction-montagny-900.md)
+Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq sites terrestres illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. Trois structures constitutives et cinq tronçons virtuels présentent les familles de la version 0.9.1. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis. [Reconstruction et comparaison avec INIT-06](../docs/reconstruction-montagny-900.md)
+
+## Reconstruction 901
+
+Les neuf cheminements sont devenus des lignes dessinées selon leurs corridors, leur tracé de crête ou la position de l’escalier. Deux désordres sans forme reçoivent une position fictive documentée dans [les décisions par UUID](data/reconstruction-901.json). Ces qualifications ne constituent pas une méthode de localisation de données professionnelles. Les 100 prestations et leurs emprises historiques, les cinq sections validées, les dates, révisions et liens sont conservés. [Rapport complet](../docs/GEMAPI-SIMPLIFICATION-01.md)
 
 ## Photographies et cas de recette PDF
 

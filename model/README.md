@@ -1,10 +1,10 @@
-# Modèle GEMAPI complet v0.9.0
+# Modèle GEMAPI complet v0.9.1
 
 [Construire un projet depuis l’extension installée](../plugin/gemapi_app/constructeur.md)
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf)
 
-Le SQL installe les 49 tables du contrat 08B, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les 21 nomenclatures sont installés avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
+Le SQL installe les 48 tables du contrat 08B, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les 21 nomenclatures sont installés avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
 
 Depuis la racine du clone, exécuter avec le Python de QGIS et une destination neuve :
 
@@ -44,6 +44,6 @@ finally:
 PYTHON
 ```
 
-## Bases personnelles de version 800
+## Bases personnelles de version 800 ou 900
 
-La version 0.9.0 utilise le modèle SQLite 900. Une base 800 reste utilisable avec la distribution historique 0.8.16. Conserver ensemble la base, son projet et ses photographies. La reconstruction documentée de Montagny porte sur ce jeu fictif précis. [Contrat 08B](../docs/modele-physique/README.md) · [Reconstruction de Montagny](../docs/reconstruction-montagny-900.md)
+La version 0.9.1 utilise le modèle SQLite 901. Les bases 800 et 900 restent utilisables avec leurs distributions historiques 0.8.16 et 0.9.0. Aucune migration automatique n’est réalisée. La reconstruction explicite de Montagny concerne uniquement ce scénario fictif et restaure les captures historiques avant l’installation des déclencheurs métier, en conservant les contraintes de structure et de géométrie. [Contrat, matrice et différences](../docs/GEMAPI-SIMPLIFICATION-01.md)

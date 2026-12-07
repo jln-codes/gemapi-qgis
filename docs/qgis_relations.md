@@ -1,5 +1,7 @@
 # Relations du projet QGIS de Montagny
 
+> Document historique du modèle 900. Le contrat courant 901 et les différences de catalogue sont décrits dans [GEMAPI-SIMPLIFICATION-01](GEMAPI-SIMPLIFICATION-01.md).
+
 Le projet `dist/prestations_demo.qgz` contient 71 relations sur les UUID du modèle GEMAPI. Le FID numérique est propre au fournisseur SpatiaLite. Il correspond au ROWID des tables ou au champ `qgis_fid` des vues de consultation.
 
 ## Vérifier une relation

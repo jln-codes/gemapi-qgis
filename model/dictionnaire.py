@@ -39,6 +39,14 @@ def document(db):
     geometries={1:"Point",2:"LineString",3:"Polygon",4:"MultiPoint",5:"MultiLineString",6:"MultiPolygon",0:"Geometry"}
     geo={(t,c):f"{geometries[k]} XY, EPSG:{srid}" for t,c,k,srid in db.execute(
         "SELECT f_table_name,f_geometry_column,geometry_type,srid FROM geometry_columns")}
+    # Les types Geometry génériques sont restreints par les CHECK installés.
+    for table, field in list(geo):
+        definition = db.execute("SELECT sql FROM sqlite_schema WHERE name=?", (table,)).fetchone()[0]
+        match = re.search(r"CONSTRAINT " + table + r"_geometry_901 CHECK \((.*?)(?:,\n|\n\))", definition, re.S)
+        if match:
+            types = re.findall(r"'(POINT|MULTIPOINT|LINESTRING|MULTILINESTRING|POLYGON|MULTIPOLYGON)'", match.group(1))
+            if types:
+                geo[table,field] = ", ".join(dict.fromkeys(types)) + " ; valide, non vide, " + geo[table,field].split(" XY, ")[-1] + " XY"
     version = db.execute("PRAGMA user_version").fetchone()[0]
     app_id = db.execute("PRAGMA application_id").fetchone()[0]
     out=[f"# Dictionnaire SpatiaLite GEMAPI · modèle {version}",

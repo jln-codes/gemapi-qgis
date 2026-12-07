@@ -17,7 +17,7 @@ CACHE_ENABLED = os.environ.get("SIG_PRESTATIONS_CACHE", "1").strip().lower() not
 AUTHOR_SETTING = "gemapi_app/local_author"
 DIMENSIONS = ("points", "lignes", "polygones")
 ANCHORS = {"prestations", "prestations_fiches", "prestations_carte"}
-BUSINESS_TABLES = ANCHORS | TARGETS.keys() | {"ah_sections_carte", "digues_carte", "digues_reperes"}
+BUSINESS_TABLES = ANCHORS | TARGETS.keys() | {"ah_sections_carte", "digues_carte"}
 
 
 def local_author():

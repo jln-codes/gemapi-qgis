@@ -13,11 +13,13 @@ erDiagram
     }
     ah {
         TEXT id PK
+        TEXT cours_eau_id FK
         TEXT nom
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
     }
+    cours_eau |o--o{ ah : "cours_eau_id"
     ah_ouvrage {
         TEXT id PK
         TEXT ah_id FK
@@ -31,12 +33,8 @@ erDiagram
     ah_sections {
         TEXT id PK
         TEXT ah_id FK
-        TEXT cours_eau_id FK
-        REAL debut_fraction
-        REAL fin_fraction
         BLOB geom_reference
-        TEXT geom_cours_eau_signature
-        INTEGER revision_validation
+        INTEGER version
         TEXT valide_par
         TEXT date_validation
         TEXT commentaire
@@ -45,7 +43,6 @@ erDiagram
         TEXT date_modification
     }
     ah ||--o{ ah_sections : "ah_id"
-    cours_eau ||--o{ ah_sections : "cours_eau_id"
     ah_stockage {
         TEXT id PK
         TEXT ah_id FK
@@ -176,6 +173,7 @@ erDiagram
     digues {
         TEXT id PK
         TEXT systeme_endiguement_id FK
+        TEXT cours_eau_id FK
         TEXT nom
         TEXT identifiant_externe
         TEXT commentaire
@@ -185,23 +183,8 @@ erDiagram
         BLOB geom
         TEXT source_trace
     }
+    cours_eau |o--o{ digues : "cours_eau_id"
     systemes ||--o{ digues : "systeme_endiguement_id"
-    digues_reperes {
-        TEXT id PK
-        TEXT digue_id FK
-        TEXT riviere_id FK
-        TEXT rive
-        REAL debut_fraction
-        REAL fin_fraction
-        BLOB geom_reference
-        TEXT geom_riviere_signature
-        INTEGER revision_validation
-        TEXT cree_le
-        TEXT modifie_par
-        TEXT date_modification
-    }
-    digues ||--o| digues_reperes : "digue_id"
-    cours_eau ||--o{ digues_reperes : "riviere_id"
     equipements_mesure {
         TEXT id PK
         TEXT type_id FK
@@ -357,7 +340,6 @@ erDiagram
         TEXT type_rive_id FK
         TEXT typologie_troncon_id FK
         BLOB geometry
-        BLOB geometry_reperage
         INTEGER valid
         INTEGER version
         TEXT source_id FK

@@ -136,7 +136,7 @@ nom laisse l'entrée correspondances de ce champ à null, pour la conserver.
 Distingue l’ouvrage d’un aménagement hydraulique (ah_ouvrage) et le composant
 ouvrages_hydrauliques. Utilise la famille du catalogue pour chaque nom précis.
 Les parties physiques et structures constitutives sont distinctes. Les anciens
-mobiliers appartiennent aux ouvrages particuliers. Un secteur analytique de digue
+mobiliers appartiennent aux ouvrages particuliers. Un tronçon virtuel de digue
 ne constitue jamais une cible. Si la famille est ambiguë, indique inconnue.
 Un seul objet est autorisé : plusieurs_objets=true si plusieurs
 sont demandés, false uniquement après correction explicite. geometrie_demandee=true
@@ -440,7 +440,7 @@ OBJECT_QUERIES = {
     "ah_ouvrage": "SELECT o.id,o.nom,a.nom FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
     "ah_stockage": "SELECT o.id,o.nom,a.nom FROM ah_stockage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
     "ah_sections": f"SELECT o.id,{section_label_sql()},a.nom FROM ah_sections o "
-                   "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id ORDER BY 2,1",
+                   "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id ORDER BY 2,1",
     "digues": "SELECT d.id,d.nom,s.libelle FROM digues d JOIN systemes s ON s.id=d.systeme_endiguement_id ORDER BY 2,1",
     "cours_eau": "SELECT id,nom,'' FROM cours_eau ORDER BY nom,id",
     "sites_terrestres": "SELECT id,nom,'' FROM sites_terrestres ORDER BY nom,id",

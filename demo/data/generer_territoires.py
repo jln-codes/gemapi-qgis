@@ -39,8 +39,8 @@ def exports():
             geom = f"GeomFromWKB(X'{wkb}',2154)"
             if ensemble == "communes":
                 uid = uuid5(NAMESPACE_URL, "gemapi.dev/demo/montagny/insee/" + code)
-                columns = "id,insee,nom,geom,cree_le"
-                values = f"'{uid}',{literal(code)},{literal(label)},{geom},{literal(FIXTURE_TIME)}"
+                columns = "id,insee,nom,geom,cree_le,modifie_par,date_modification"
+                values = f"'{uid}',{literal(code)},{literal(label)},{geom},{literal(FIXTURE_TIME)},'postgres',{literal(FIXTURE_TIME)}"
             else:
                 columns, values = "id,geom", f"1,{geom}"
             lines.append(f"INSERT INTO {table} ({columns}) VALUES ({values});")

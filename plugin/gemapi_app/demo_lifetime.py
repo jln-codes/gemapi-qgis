@@ -92,6 +92,7 @@ class DemoLifetime(QObject):
         python = select_python(prefix)
         self.worker = subprocess.Popen([python, store.__file__, *(["--exit"] if exiting else [])],
                                        env=worker_environment(prefix, python),
+                                       cwd=store.private_root(),
                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                        start_new_session=os.name != "nt",
                                        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)

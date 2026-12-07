@@ -46,7 +46,7 @@ from .digitize import (GeometryCapture, KINDS, append_geometry_part, geometry_fr
 from .hydro_groups import build_options, search_key
 from .watercourse_labels import section_label_sql, location_label
 from .patrimony_spatial import candidate_query, resolve_candidates
-from .linked_objects import parent_query
+from .linked_objects import ALLOWED_KINDS, parent_query
 from .record import LINKED_OBJECTS, TARGETS, CATEGORIES, LINKS, POSITIONS, RIVES, insert_prestation, update_prestation, PrestationAbsente, validate
 from .spatialite_operations import Conflit
 from .photo_paths import reference_for, resolve_photo
@@ -248,7 +248,7 @@ class CreationDialog(QDialog):
             "Sur la carte : clic pour un point, clic droit pour terminer une ligne "
             "ou un polygone. Ajoutez une partie pour une géométrie multiple ; "
             "Échap annule le dessin en cours.")
-        geometry_help = QLabel("La géométrie propre est obligatoire pour les cours d'eau, les digues, les sections AH et les sites terrestres, facultative pour les stockages et ouvrages AH et pour les objets liés. Sans dessin, la carte localise la prestation sur son patrimoine.")
+        geometry_help = QLabel("Toute prestation conserve une géométrie valide : dessin propre ou capture explicite du patrimoine, avec provenance, date et mesures historiques.")
         geometry_help.setWordWrap(True)
         self.geometryLayout.insertWidget(0, geometry_help)
         patrimony_help = QLabel("Sélectionnez directement un patrimoine ou dessinez une géométrie"
@@ -678,6 +678,8 @@ class CreationDialog(QDialog):
         layers = []
         for dimension, kind in enumerate((QgsWkbTypes.MultiPoint, QgsWkbTypes.MultiLineString,
                                           QgsWkbTypes.MultiPolygon)):
+            if ("point", "line", "polygon")[dimension] not in ALLOWED_KINDS.get(table, ("point", "line", "polygon")):
+                continue
             subset = f"ST_Dimension({target.geometry})={dimension}"
             if (subset, kind) in available:
                 layers.append(available[subset, kind])
@@ -707,7 +709,7 @@ class CreationDialog(QDialog):
         uri = QgsDataSourceUri(anchor.source())
         actual_table = "qgis_" + source_table if source_table.endswith("_carte") else source_table
         uri.setDataSource("", actual_table, "geom",
-                          "etat_reference='CONFORME' AND cours_eau_qualifie IS TRUE AND signature_conforme IS TRUE"
+                          ""
                           if table == "ah_sections" else "", "qgis_fid" if source_table.endswith("_carte") else "")
         uri.setSrid(str(self._business_srid()))
         # A prestation project layer may be restricted to Point, LineString or
@@ -807,7 +809,6 @@ class CreationDialog(QDialog):
     def _load_objects(self, *_):
         self.objects = []
         self._spatial_cache = None
-        self._hydro_excluded = set()
 
         def parent_names(table):
             layer = self._canonical_layer(table)
@@ -832,7 +833,7 @@ class CreationDialog(QDialog):
         try:
             rows = self._connection().executeSql(
                 f"SELECT o.id,{section_label_sql()} AS label FROM ah_sections o "
-                "JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id")
+                "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id")
             self._section_labels = {str(uid): str(label) for uid, label in rows}
         except Exception:
             QgsMessageLog.logMessage("Libellés des sections AH indisponibles.", "GEMAPI-App", Qgis.Warning)
@@ -868,16 +869,10 @@ class CreationDialog(QDialog):
                         self._location_details[table, object_id] = (
                             '\nSection AH conforme. Sa ligne validée peut servir d’emprise.'
                             + '\nUUID section : ' + object_id
-                            + '\nUUID cours d’eau : ' + str(feature['cours_eau_id'])
                             + '\nUUID AH parent : ' + str(feature['ah_id']))
                     elif table == "digues":
                         object_id = str(feature["digue_id"])
-                        river = str(feature['riviere_id'])
-                        name = str(feature['digue_nom'])
-                        label = location_label(courses.get(river, str(feature['riviere_nom'])), (name,))
-                        if 'rive' in feature.fields().names():
-                            side = 'gauche' if str(feature['rive']) == 'G' else 'droite'
-                            self._location_details[table, object_id] = '\nRive ' + side
+                        label = str(feature['digue_nom'])
                     else:
                         object_id = str(feature["id"])
                         name = feature[TARGETS[table].name]
@@ -976,9 +971,6 @@ class CreationDialog(QDialog):
                 continue
             if query not in search:
                 continue
-            if has_reference and any((table, uid) in getattr(self, '_hydro_excluded', set())
-                                     for uid in object_ids):
-                continue
             selected_ids, selected_fids = object_ids, fids
             if allowed is not None:
                 kept = [(uid, fid) for uid, fid in zip(object_ids, fids)
@@ -1041,13 +1033,8 @@ class CreationDialog(QDialog):
             rows = self._connection().executeSql(candidate_query(key[0], distance))
             _patrimony_trace(f"Distance spatiale : {len(rows)} candidats SQL pour {distance:g} m"
                              if rows else f"Aucun résultat SQL pour {distance:g} m")
-            allowed, resolutions = resolve_candidates(reference, rows)
-            conflict = any(int(visible) + len(ids)>1 for visible, ids, _ in resolutions.values())
-            uncertain = any(ambiguous for _, _, ambiguous in resolutions.values())
-            self._hydro_resolutions = resolutions
-            self._hydro_excluded = {(str(family), str(uid)) for family, uid, *_ in rows
-                                    if str(family) in ('cours_eau', 'digues', 'ah_sections')
-                                    and str(uid) not in allowed[str(family)]}
+            allowed, _ = resolve_candidates(reference, rows)
+            conflict = False
             # Intersections can also establish multiple plausible carriers.
             # A site and its children count as one carrier for spatial ambiguity.
             carriers = set()
@@ -1066,14 +1053,12 @@ class CreationDialog(QDialog):
             self.spatialWarning.setText(
                 "La référence de recherche peut concerner plusieurs objets patrimoniaux, mais un seul "
                 "rattachement est autorisé et sera pris en compte dans les rapports. "
-                "Créez des prestations distinctes si nécessaire." +
-                (" La projection longitudinale reste incertaine." if uncertain else "") if conflict else "")
+                "Créez des prestations distinctes si nécessaire." if conflict else "")
             self.spatialWarning.setVisible(conflict)
             self._spatial_cache = key, allowed
             return allowed
         except Exception:
             self._spatial_cache = None
-            self._hydro_excluded = set()
             self.spatialWarning.hide()
             QgsMessageLog.logMessage(
                 f"Résolution spatiale :\n{traceback.format_exc()}",
@@ -1366,11 +1351,6 @@ class CreationDialog(QDialog):
         geometry = self.geometry
         if geometry is None:
             return None
-        if not geometry.isMultipart() and any(
-                family == "sites_terrestres" for family, _ in self._associations()):
-            geometry = QgsGeometry(geometry)
-            if not geometry.convertToMultiType():
-                raise ValueError("Impossible de convertir la géométrie du site en multipartie.")
         return geometry.asWkt(17)
 
     @profiled("form.connection")
@@ -1387,41 +1367,8 @@ class CreationDialog(QDialog):
     def _check_spatial_attachment(self, associations, geometry_wkt, connection=None):
         if len(associations) != 1:
             raise ValueError("Exactement un rattachement patrimonial est obligatoire.")
-        if self.mode == "edit":
-            _, previous_links, previous_geometry = self._saved_snapshot
-            if set(previous_links) == set(associations) and previous_geometry == geometry_wkt:
-                return  # Preserve historical associations; no automatic conversion.
-        family, uid = associations[0]
-        if not geometry_wkt or family not in ("cours_eau", "digues", "ah_sections"):
-            return
-        connection = connection or self._connection()
-        if family == "digues" and connection.execute(
-                "SELECT ST_Intersects(geom,GeomFromText(?,?)) FROM digues WHERE id=?",
-                (geometry_wkt, installed_srid(connection), uid)).fetchone() == (1,):
-            return  # Le dessin vise le tracé physique, indépendamment du repère sur rivière.
-        if family == "cours_eau":
-            course_id = uid
-        else:
-            query = (f"SELECT cours_eau_id FROM ah_sections WHERE id='{uid}'"
-                     if family == "ah_sections" else
-                     f"SELECT riviere_id FROM digues_reperes WHERE digue_id='{uid}'")
-            rows = connection.executeSql(query)
-            if not rows and family == "digues":
-                return  # Le repère hydrographique est facultatif.
-            if len(rows) != 1:
-                raise ValueError("Support hydrographique introuvable ; actualisez les données.")
-            course_id = str(rows[0][0])
-        geometry = QgsGeometry.fromWkt(geometry_wkt)
-        rows = connection.executeSql(candidate_query(geometry_wkt, 1e9, course_id))
-        allowed, resolutions = resolve_candidates(geometry, rows)
-        if uid not in allowed[family]:
-            raise ValueError("Ce rattachement ne correspond pas à la portion hydrographique de l’intervention "
-                             "ou sa référence doit être revalidée. Choisissez le support proposé.")
-        visible, priorities, uncertain = resolutions[course_id]
-        if int(visible) + len(priorities)>1 or uncertain:
-            raise ValueError("Rattachement hydrographique ambigu : plusieurs portions ou patrimoines prioritaires "
-                             "sont possibles. Précisez la géométrie ou subdivisez l’intervention ; "
-                             "aucune priorité entre digue et section AH n’est appliquée.")
+        # Le choix explicite de l’UUID est conservé. Une association descriptive
+        # à un cours d’eau ne crée aucune priorité ou contrainte géométrique.
 
     @profiled("form.save")
     def _save(self, *_):

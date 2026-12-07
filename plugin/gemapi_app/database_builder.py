@@ -1,6 +1,7 @@
 """Installation SpatiaLite commune à la CLI et à l’extension."""
 from contextlib import closing
 import os
+import re
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -30,8 +31,17 @@ def statements(path, srid=EPSG_2154.srid):
         raise ValueError(f"Instruction SQL incomplète dans {path}")
 
 
-def install_schema(db, srid):
+def install_schema(db, srid, fixtures=()):
+    # Restauration des seules fixtures de démonstration dans une installation neuve.
+    # Les CHECK, FK et typmods sont déjà installés. Les captures historiques sont
+    # restaurées avant les gardes de saisie qui exigent un parent contemporain.
+    pending = tuple(fixtures)
     for statement in statements(SCHEMA, srid):
+        if pending and re.search(r"CREATE TRIGGER", statement):
+            for fixture in pending:
+                for command in statements(fixture):
+                    db.execute(command)
+            pending = ()
         result = db.execute(statement)
         if result.description and result.fetchone() != (1,):
             raise RuntimeError(f"Échec d’initialisation spatiale : {statement[:150]}")
@@ -49,15 +59,20 @@ def build_database(destination, *, srid=EPSG_2154.srid, fixtures=()):
         path = Path(temp) / "gemapi.sqlite"
         # L’auteur de la fixture qualifiée fait partie des données historiques.
         with closing(connect(path, "postgres", create=True, clock=lambda: FIXTURE_TIME)) as db:
-            install_schema(db, srid)
+            install_schema(db, srid, fixtures)
             with transaction(db):
-                for fixture in fixtures:
-                    for statement in statements(fixture):
-                        db.execute(statement)
                 db.execute("UPDATE spatialite_history SET timestamp='2026-01-01T00:00:00.000Z'")
                 for field in ("last_insert", "last_update", "last_delete"):
                     db.execute(f"UPDATE geometry_columns_time SET {field}='2026-01-01T00:00:00.000Z' "
                                f"WHERE {field} NOT LIKE '0000-%'")
+            if fixtures:
+                mismatch = db.execute("""
+                    SELECT p.id FROM prestations p JOIN _mesures m USING(id)
+                    WHERE (p.nombre_points,p.longueur_m,p.surface_m2,p.type_geometrie,p.type_geometrie_postgis)
+                       IS NOT (m.nombre_points,m.longueur_m,m.surface_m2,m.type_geometrie,m.type_geometrie_postgis)
+                """).fetchall()
+                if mismatch:
+                    raise RuntimeError("Mesures historiques incohérentes dans les fixtures")
             db.execute("VACUUM")
             if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise RuntimeError("Échec du contrôle d’intégrité de la base construite")

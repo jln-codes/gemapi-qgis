@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsProviderRegistry, QgsVectorLayer
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from gemapi_app.browser_connection import register_project_databases
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,7 +53,7 @@ def exercise(work):
         return added
 
     def saved():
-        return {name: QgsDataSourceUri(conn.uri()).database() for name, conn in meta.connections(False).items()}
+        return {name: Path(QgsDataSourceUri(conn.uri()).database()).resolve() for name, conn in meta.connections(False).items()}
     from gemapi_app.database_builder import build_database
     reference = build_database(work / "modele.sqlite")
     personal = work / "collection personnelle.sqlite"
@@ -67,8 +69,8 @@ def exercise(work):
     second.parent.mkdir()
     first.rename(second)
     assert visit(second) == visit(second) == ["GEMAPI — inventaire (3)"]
-    assert saved() == {"GEMAPI — inventaire": str(personal), "GEMAPI — inventaire (2)": str(first),
-                       "GEMAPI — inventaire (3)": str(second)}
+    assert saved() == {"GEMAPI — inventaire": personal.resolve(), "GEMAPI — inventaire (2)": first.resolve(),
+                       "GEMAPI — inventaire (3)": second.resolve()}
     third = work / "territoire.sqlite"
     shutil.copyfile(second, third)
     remember("Mes collectivités", third)

@@ -34,14 +34,14 @@ def save_sectors(db, digue, original, sectors, wkb, source):
     new_trace = wkb != original[0][3]
     sectors = sorted(sectors, key=lambda row: row[1])
     if len({uid for uid, _, _ in sectors}) != len(sectors):
-        raise ValueError("Les identifiants de secteur doivent être distincts.")
+        raise ValueError("Les identifiants de tronçon virtuel doivent être distincts.")
     with transaction(db):
         if read_sectors(db, digue) != original:
             raise Conflit("La digue ou le découpage a changé. Rouvrez l’éditeur.")
         if new_trace or tuple(sectors) != original[1]:
             db.execute("DELETE FROM troncons_virtuels WHERE digue_id=?", (digue,))
         if new_trace:
-            geom = checked_geometry(db, wkb, installed_srid(db), axis=True) if wkb else None
+            geom = checked_geometry(db, wkb, installed_srid(db), table="digues")
             db.execute("UPDATE digues SET geom=?,source_trace=? WHERE id=?", (geom, source, digue))
         elif source != original[0][1]:
             db.execute("UPDATE digues SET source_trace=? WHERE id=?", (source, digue))
@@ -64,7 +64,7 @@ class SectorDialog(QDialog):
             self.db.close()
             raise
         record, sectors = self.original
-        self.setWindowTitle("Tracé et secteurs · " + record[0])
+        self.setWindowTitle("Tracé et tronçons virtuels · " + record[0])
         self.wkb = record[3]
         layout = QVBoxLayout(self)
         self.length = QLabel()
@@ -87,9 +87,9 @@ class SectorDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
         if not self.db.readonly:
             controls = QHBoxLayout()
-            for label, slot in (("Dessiner le tracé", self.draw), ("Retirer le tracé", lambda: self.change_trace(None)),
-                                ("Ajouter un secteur", lambda: self.add_row(str(uuid4()))),
-                                ("Retirer le secteur", lambda: self.table.removeRow(self.table.currentRow()))):
+            for label, slot in (("Dessiner le tracé", self.draw),
+                                ("Ajouter un tronçon virtuel", lambda: self.add_row(str(uuid4()))),
+                                ("Retirer le tronçon virtuel", lambda: self.table.removeRow(self.table.currentRow()))):
                 button = QPushButton(label)
                 button.clicked.connect(slot)
                 controls.addWidget(button)
@@ -188,7 +188,7 @@ def ouvrir(iface, layer_id, digue_id):
         dlg.show()
         return dlg
     except (ValueError, SqlError, RuntimeError) as error:
-        iface.messageBar().pushWarning("Secteurs de digue", str(error))
+        iface.messageBar().pushWarning("Tronçons virtuels", str(error))
 
 
 def close_dialogs():

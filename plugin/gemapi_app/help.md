@@ -132,21 +132,7 @@ la référence. Modifier le rayon recalcule les propositions ; décocher Distanc
 suspend la restriction. Sans géométrie ni point cliqué, Distance est inactif.
 Les propositions ne créent aucun rattachement automatiquement.
 
-Les libellés placent le cours d'eau en premier : `Clarence (CL5)` ou
-`La Lawe (ZEC Gosnay1)`. Ces deux derniers modes enregistrent respectivement
-l'UUID de la digue et celui de la section AH, jamais l'UUID du cours d'eau ou
-celui de l'AH parent. Plusieurs sections du même AH sur une rivière sont
-identifiées par leurs bornes longitudinales ; leurs UUID restent distincts.
-Les stockages et ouvrages affichent leur nature et leur nom propres.
-
-La proximité ne prouve pas une substitution : les fractions, la signature et
-la qualification de la référence sont contrôlées. Le cours d'eau reste proposé
-hors des portions couvertes. Les limites, chevauchements et géométries couvrant
-plusieurs supports sont signalés ; aucun choix automatique entre digue et
-section AH n'est effectué. Précisez ou subdivisez l'intervention avant
-l'enregistrement. Les associations historiques ne sont jamais converties ; une
-référence devenue obsolète reste affichée avec une indication de revalidation.
-La vérification à l'enregistrement s'applique aussi lorsque Distance est désactivé.
+Les digues portent leur nom propre. Les sections affichent le nom de leur AH et un identifiant court pour distinguer leurs fiches. Le sélecteur conserve l’UUID de l’objet choisi. La recherche de proximité utilise sa géométrie propre ; elle ne crée aucun rattachement automatiquement. Le cours d’eau principal d’une digue ou d’un AH est une association descriptive facultative, sans contrainte de proximité ni règle de revalidation.
 
 **3. Renseigner la prestation**
 
@@ -175,21 +161,11 @@ ses référentiels et les fichiers photographiques sont conservés.
 
 ## Produire un rapport
 
-Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre de visites inclut les observations directes et celles rattachées à un désordre. Le bilan par secteur utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux secteurs compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
+Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre de visites inclut les observations directes et celles rattachées à un désordre. Le bilan par tronçon virtuel utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux tronçons virtuels compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
 
-Dans un rapport du parent **AH**, une prestation rattachée à un cours d’eau
-peut apparaître avec une mention de **reconnaissance indirecte** : sa géométrie
-propre intersecte exactement une section conforme de cet AH sur le même cours
-d’eau qualifié. Aucun rayon de proximité n’intervient. Le rattachement direct,
-les quantités et la géométrie restent inchangés. La fiche indique le nom du cours
-d’eau et les noms des AH concernés dans son bloc de rattachement, sans identifiant
-technique ni page supplémentaire.
+Les regroupements AH suivent les rattachements explicites aux ouvrages, stockages, sections et objets liés. Les regroupements par cours d’eau suivent les associations descriptives renseignées dans les digues et les AH. Une intersection spatiale ne crée aucun rattachement patrimonial.
 
-Les rapports d’un **stockage** ou d’un **ouvrage** ne reçoivent que leurs
-prestations directement rattachées. Un rapport du cours d’eau conserve toutes
-ses prestations directes ainsi que celles rattachées à ses sections AH. Le parent AH retrouve aussi les prestations de ses sections enregistrées, indépendamment de leur conformité actuelle. Plusieurs AH peuvent partager une prestation reconnue indirectement : les
-sous-totaux AH se recouvrent alors, tandis que le total général compte
-chaque prestation une seule fois. Les quantités ne sont pas réparties entre AH.
+Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces et quantités déclarées par unité. Une quantité est comptée une seule fois par prestation dans le total global et n’est pas ventilée entre tronçons virtuels. Les intersections sont réunies au sein d’une même fiche ; les interventions distinctes restent distinctes.
 
 ## Utilisation dans QGIS
 
@@ -200,60 +176,14 @@ Les couches et tables attributaires permettent de consulter les données et leur
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Auteur local…** permet de choisir le nom inscrit lors des modifications.
 
 
-## Sections hydrographiques d’un AH
+## Sections AH
 
-Ouvrez la fiche native du parent **AH** dans le projet de démonstration courant.
-Le bloc **Sections hydrographiques** présente les références acceptées. Le bouton
-Tableau du widget natif affiche cours d’eau, fractions, longueur figée et état ;
-le bouton de zoom les localise sans décaler leur géométrie.
-
-**Rechercher des sections proposées…** ouvre une couche temporaire et la table
-QGIS des candidats. Les actions de chaque ligne permettent de localiser, accepter
-ou refuser la proposition. Aucune intersection n’est enregistrée par la recherche.
-**Enregistrer la référence dans la base locale** confirme explicitement l’acceptation.
-Annuler cette fenêtre n’écrit rien ; refuser ne retire que la proposition temporaire.
-
-Depuis la fiche AH, **Créer une section manuelle…** permet de choisir le cours
-d'eau et de saisir les fractions de début/fin. Prévisualisez la section calculée
-avant de confirmer. Elle peut dépasser le stockage, et un AH sans stockage peut
-être référencé. Les intersections proposées restent une aide facultative.
-
-Dans la couche **Sections hydrographiques AH**, l’action **Modifier / revalider les
-fractions…** permet de changer le support et les fractions puis de confirmer une
-nouvelle révision. Seule une modification du cours d'eau périme la référence. Les
-références non conformes gardent leur géométrie figée. Une orientation non vérifiée
-ou incorrecte interdit toute validation ; le plugin ne la corrige jamais.
-
-Ces confirmations sont enregistrées séparément de la fiche AH. Fermer ensuite
-la fiche ou annuler une autre édition ne les annule pas. Terminez toute session
-d’édition native de la même base avant de valider une référence : le
-plugin ne valide ni n’annule vos autres changements.
+Dans la fiche du parent AH, choisir **Créer une section manuelle…**, dessiner une ligne et enregistrer. La section possède sa propre géométrie obligatoire et reste rattachée à l’AH. **Modifier la section…** permet de redessiner cette ligne et de modifier les attributs avec contrôle de révision. Les dates et l’auteur de la validation initiale restent conservés.
 
 ## Créer et gérer une digue
 
-Utiliser le menu **GEMAPI-App → Créer une digue…**. Sélectionner le système d’endiguement auquel appartient la digue. Renseigner le nom,
-l'identifiant externe et le commentaire éventuels, puis le cours d'eau qualifié,
-la rive et les fractions. **Prévisualiser sur la carte**, examiner le tracé, puis
-**Confirmer et enregistrer** crée atomiquement la digue et son repère.
+Choisir **GEMAPI-App → Créer une digue…**, sélectionner le système d’endiguement, renseigner le nom et dessiner le tracé orienté. Le cours d’eau principal est facultatif et descriptif. **Modifier la digue…** et **Supprimer la digue…** utilisent l’UUID et contrôlent les modifications concurrentes.
 
-Dans la table ou la fiche `digues_carte`, les actions **Modifier le repère…**,
-**Revalider le repère…** et **Supprimer la digue…** s'utilisent sans activer le
-crayon. Revalider exige une nouvelle prévisualisation et conserve les fractions.
-La base locale doit être accessible en écriture. Une prestation rattachée bloque la
-suppression. Fermer ou annuler le dialogue ne produit aucune écriture.
+**Éditer le tracé et les tronçons virtuels…** permet de définir les abscisses métriques. Une correction du tracé avec des tronçons existants exige leur revalidation dans la même transaction. Une digue ne peut pas être enregistrée sans tracé.
 
-La digue peut également posséder son tracé physique propre. Les secteurs analytiques se mesurent en mètres sur ce tracé. Le repère hydrographique est conservé séparément.
-
-### Parties, structures et autres composants du patrimoine
-
-Dans **Extensions → GEMAPI-App → Créer un objet lié…**, choisissez la famille, son type et son support. La liste présente les supports admis pour la famille. Un ouvrage particulier ou un équipement de mesure peut être autonome. Les parties physiques disposent d’un axe de repérage facultatif. Les chemins et la végétation requièrent un dessin. Un clic droit termine la ligne ou le polygone. **Ajouter une partie** complète le dessin dans la même famille géométrique. **Redessiner** remplace la géométrie du brouillon.
-
-Pour consulter ou modifier un objet, utilisez **Ouvrir la fiche de l’objet lié…** sur l’entité identifiée ou sélectionnez sa ligne dans un catalogue puis utilisez **Extensions → GEMAPI-App → Ouvrir l’objet lié sélectionné…**. Le bouton **Enregistrer** valide les modifications dans la base. Vous pouvez changer uniquement des attributs ou le parent tout en conservant la géométrie. **Supprimer…** demande confirmation. Une prestation ou une autre relation existante peut empêcher la suppression.
-
-## Versions du modèle
-
-L’extension 0.9.0 utilise le modèle SQLite 900. Une base 800 reste utilisable avec la version 0.8.16 de l’extension. Lorsqu’une base 800 est détectée, le panneau affiche le motif d’incompatibilité et les commandes de démarrage.
-
-## Construction d’un projet vierge
-
-La console Python de QGIS donne accès au constructeur avec `from gemapi_app.project_service import create_project`, puis `create_project("Mon territoire", dossier_parent, 3950)`. Utiliser un dossier parent existant. Le service renvoie le chemin du QGZ à ouvrir. Le guide `constructeur.md` accompagne cette aide dans le dossier installé de l’extension.
+Toutes les familles spatiales exigent une géométrie valide et non vide. Les formulaires proposent seulement les dimensions permises et permettent les formes multiples lorsqu’elles sont autorisées. Les parties physiques n’ont plus d’axe de repérage séparé.

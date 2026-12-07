@@ -8,7 +8,7 @@ from .report_data import format_measure
 from .watercourse_labels import section_label_sql
 
 
-TITLES = {"visits": "Visites du patrimoine", "sectors": "Bilan des secteurs de digue"}
+TITLES = {"visits": "Visites du patrimoine", "sectors": "Bilan des tronçons virtuels"}
 NOUNS = {"visits": "visite(s)", "sectors": "digue(s)"}
 
 
@@ -21,7 +21,7 @@ def visits(db):
         name = f"o.{target.name}"
         if family == "ah_sections":
             name = section_label_sql()
-            joins = " JOIN cours_eau r ON r.id=o.cours_eau_id JOIN ah a ON a.id=o.ah_id"
+            joins = " JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id"
         branches.append(
             f"SELECT o.id,'{family}' AS famille,{name} AS nom FROM {family} o{joins}")
     kind = "CASE " + " ".join(
@@ -68,16 +68,17 @@ def sector_balances(db):
         if "digues" in parents:
             links.append(f"SELECT p.id,o.digue_id FROM prestations p JOIN {key} o "
                          f"ON o.id=p.{TARGETS[key].fk} WHERE o.digue_id IS NOT NULL")
-    linked = "WITH cible AS (" + " UNION ALL ".join(links) + ") "
+    linked = "WITH cible AS (" + " UNION ".join(links) + ") "
     result = {
         uid: {"id": uid, "nom": name, "count": 0, "points": 0, "longueur": 0.,
-              "surface": 0., "quantites": {}, "quantites_non_finies": [], "secteurs": []}
+              "surface": 0., "parties": 0, "quantites": {}, "quantites_non_finies": [], "secteurs": []}
         for uid, name in db.executeSql("SELECT id,nom FROM digues ORDER BY nom,id")}
-    for uid, points, length, area, quantity, unit in db.executeSql(
-            linked + "SELECT c.digue_id,p.nombre_points,p.longueur_m,p.surface_m2,p.quantite,p.unite "
+    for uid, points, length, area, quantity, unit, parts in db.executeSql(
+            linked + "SELECT c.digue_id,p.nombre_points,p.longueur_m,p.surface_m2,p.quantite,p.unite,ST_NumGeometries(p.geom) "
             "FROM cible c JOIN prestations p ON p.id=c.id ORDER BY p.id"):
         row = result[uid]
         row["count"] += 1
+        row["parties"] += parts or 0
         row["points"] += points or 0
         row["longueur"] += length or 0
         row["surface"] += area or 0
@@ -93,10 +94,10 @@ def sector_balances(db):
         row["quantites"] = {unit: _quantity_total(values) for unit, values in sorted(row["quantites"].items())}
     sql = linked + """
         , decoupage AS (
-            SELECT s.*,s.fin_m=ST_Length(d.geom) AS terminal
+            SELECT s.*,NOT EXISTS (SELECT 1 FROM troncons_virtuels next WHERE next.digue_id=s.digue_id AND next.debut_m=s.fin_m) AS terminal
             FROM qgis_troncons_virtuels_carte s JOIN digues d ON d.id=s.digue_id
         ), intersections AS (
-            SELECT s.id,p.id AS evenement,ST_Intersection(p.geom,s.geom) AS g,
+            SELECT s.id,p.id AS evenement,ST_UnaryUnion(ST_Intersection(p.geom,s.geom)) AS g,
                    s.terminal,ST_EndPoint(s.geom) AS fin
             FROM decoupage s JOIN cible c ON c.digue_id=s.digue_id
             JOIN prestations p ON p.id=c.id WHERE ST_Intersects(p.geom,s.geom)=1
@@ -121,7 +122,9 @@ def sector_balances(db):
 def analytics_pdf(kind, records, destination):
     """Une table multipage avec répétition des en-têtes et texte sélectionnable."""
     from qgis.PyQt.QtCore import QMarginsF
-    from qgis.PyQt.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
+    from qgis.PyQt.QtGui import QFont, QPageLayout, QPageSize, QPdfWriter, QTextDocument
+    from .report_pdf import configure_report_font
+    font_family = configure_report_font()["selected"]
 
     def cell(value):
         return "<td>" + escape(str(value if value is not None else "—")) + "</td>"
@@ -140,11 +143,11 @@ def analytics_pdf(kind, records, destination):
                            if r["desordre_id"] else "Visite directe") + " · " + (r["designation"] or "—"),
                           r["photos"]) for r in records))
     else:
-        content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque secteur compte les interventions dont l’emprise rencontre sa ligne.</p>"
+        content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque tronçon virtuel compte les interventions dont l’emprise rencontre sa ligne.</p>"
         for r in records:
             quantities = ", ".join(value + " " + unit for unit, value in r["quantites"].items()) or "—"
             content += ("<h2>" + escape(r["nom"] or r["id"]) + "</h2><p>"
-                        + f"{r['count']} prestation(s) · {r['points']} point(s) · "
+                        + f"{r['count']} fiche(s) · {r['parties']} partie(s) géométrique(s) · {r['points']} point(s) · "
                         + format_measure(r["longueur"]) + " m · " + format_measure(r["surface"])
                         + " m²<br/>Quantités déclarées · " + escape(quantities) + "</p>")
             if r["quantites_non_finies"]:
@@ -154,14 +157,15 @@ def analytics_pdf(kind, records, destination):
                                  ((format_measure(s["debut"]), format_measure(s["fin"]), s["count"],
                                    s["points"], format_measure(s["longueur"])) for s in r["secteurs"]))
             else:
-                content += "<p>Aucun secteur défini.</p>"
+                content += "<p>Aucun tronçon virtuel défini.</p>"
     writer = QPdfWriter(str(destination))
     writer.setResolution(96)
     writer.setTitle(TITLES[kind])
     writer.setPageSize(QPageSize(QPageSize.A4))
     writer.setPageMargins(QMarginsF(16, 16, 16, 16), QPageLayout.Millimeter)
     doc = QTextDocument()
-    doc.setDefaultStyleSheet("body { font: 10pt sans-serif; color: #233844; } th { background: #dcece9; }"
+    doc.setDefaultFont(QFont(font_family, 10))
+    doc.setDefaultStyleSheet("body { font-size: 10pt; color: #233844; } th { background: #dcece9; }"
                              " h1, h2 { color: #23594f; } td { border-bottom: 1px solid #cccccc; }")
     doc.setHtml("<html><body><h1>" + TITLES[kind] + "</h1>" + content + "</body></html>")
     from qgis.PyQt.QtCore import QSizeF
