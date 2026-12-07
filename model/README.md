@@ -1,4 +1,6 @@
-# Modèle GEMAPI complet 901
+# Modèle GEMAPI complet 902
+
+Les huit familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés. [Édition native dans QGIS](../docs/GEMAPI-NATIVE-EDIT-01.md)
 
 [Construire un projet depuis l’extension installée](../plugin/gemapi_qgis/constructeur.md)
 

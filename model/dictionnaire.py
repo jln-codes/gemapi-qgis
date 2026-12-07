@@ -43,7 +43,7 @@ def document(db):
     for table, field in list(geo):
         definition = db.execute("SELECT sql FROM sqlite_schema WHERE name=?", (table,)).fetchone()[0]
         match = re.search(r"CONSTRAINT " + table + r"_geometry_901 CHECK \((.*?)(?:,\n|\n\))", definition, re.S)
-        if match:
+        if match and not field.startswith("geom_"):
             types = re.findall(r"'(POINT|MULTIPOINT|LINESTRING|MULTILINESTRING|POLYGON|MULTIPOLYGON)'", match.group(1))
             if types:
                 geo[table,field] = ", ".join(dict.fromkeys(types)) + " ; valide, non vide, " + geo[table,field].split(" XY, ")[-1] + " XY"

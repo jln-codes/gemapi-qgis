@@ -94,7 +94,7 @@ def verify(distribution, folder, reference):
         for name in views:
             assert db.execute("SELECT 1 FROM sqlite_schema WHERE name=? AND type='view'", (name,)).fetchone()
         geometry = db.execute("SELECT f_table_name,f_geometry_column,srid,coord_dimension,spatial_index_enabled FROM geometry_columns").fetchall()
-        assert len(geometry) == 23
+        assert len(geometry) == 31 and sum(row[4] for row in geometry) == 26
         for table, field, srid, dimension, _ in geometry:
             assert srid == 2154 and dimension == 2
             assert not db.execute(f'SELECT 1 FROM "{table}" WHERE "{field}" IS NOT NULL AND '
@@ -107,13 +107,13 @@ def verify(distribution, folder, reference):
         for table, field, _, _, indexed in geometry:
             if indexed:
                 assert db.execute("SELECT CheckSpatialIndex(?,?)", (table, field)).fetchone() == (1,), (table, field)
-    print(f"Modèle 900, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+    print(f"Modèle 902, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
           f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--reference", type=Path, help="Base témoin pour les 49 tables et le catalogue")
+    parser.add_argument("--reference", type=Path, help="Base témoin pour les 48 tables et le catalogue")
     args = parser.parse_args()
     with TemporaryDirectory(dir=ROOT / "audits") as folder:
         verify(args.distribution, Path(folder), args.reference)

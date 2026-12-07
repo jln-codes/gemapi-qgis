@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 901
+# Dictionnaire SpatiaLite GEMAPI · modèle 902
 
 Catalogue des 48 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -52,10 +52,10 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
-| `geom_reference` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
+| `geom_reference` | BLOB | oui | — | LineString XY, EPSG:2154 |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `valide_par` | TEXT | oui | — | Auteur fourni par la connexion locale |
-| `date_validation` | TEXT | oui | — | Horodatage avec décalage UTC |
+| `date_validation` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -111,7 +111,9 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | LINESTRING, MULTILINESTRING ; valide, non vide, EPSG:2154 XY |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -205,7 +207,11 @@ Valeurs distribuées
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -246,7 +252,9 @@ Valeurs distribuées
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `dimension_horizontale` | REAL | non | — | REAL |
 | `dimension_verticale` | REAL | non | — | REAL |
-| `geometry` | BLOB | oui | — | POINT, MULTIPOINT ; valide, non vide, EPSG:2154 XY |
+| `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -381,7 +389,11 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `valid` | INTEGER | non | — | INTEGER |
@@ -404,7 +416,11 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_particulier.id (RESTRICT) |
@@ -430,7 +446,10 @@ Valeurs distribuées
 | `designation` | TEXT | non | — | TEXT |
 | `type_rive_id` | TEXT | non | — | TEXT → rives.id (RESTRICT) |
 | `typologie_troncon_id` | TEXT | non | — | TEXT → typologies_troncon.id (RESTRICT) |
-| `geometry` | BLOB | oui | — | LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
@@ -647,7 +666,10 @@ Valeurs distribuées
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `type_structure_id` | TEXT | oui | — | TEXT → types_structure.id (RESTRICT) |
-| `geometry` | BLOB | oui | — | LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -1027,7 +1049,11 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geometry` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -1048,14 +1074,6 @@ Valeurs distribuées
 ### `prestations_fiches`
 
 `id`, `intitule`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
-
-### `digues_carte`
-
-`id`, `systeme_endiguement_id`, `cours_eau_id`, `nom`, `identifiant_externe`, `commentaire`, `cree_le`, `modifie_par`, `date_modification`, `geom`, `source_trace`, `digue_id`, `digue_nom`, `cours_eau_nom`.
-
-### `ah_sections_carte`
-
-`id`, `ah_id`, `geom_reference`, `version`, `valide_par`, `date_validation`, `commentaire`, `cree_le`, `modifie_par`, `date_modification`, `geom`.
 
 ### `prestations__ah`
 
@@ -1434,30 +1452,10 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `_axes` | view | `_axes` |
 | `_emprises_rattachement` | view | `_emprises_rattachement` |
 | `_mesures` | view | `_mesures` |
-| `qgis_ah_sections_carte` | view | `qgis_ah_sections_carte` |
-| `qgis_cheminements_lignes` | view | `qgis_cheminements_lignes` |
-| `qgis_desordres_lignes` | view | `qgis_desordres_lignes` |
-| `qgis_desordres_points` | view | `qgis_desordres_points` |
-| `qgis_desordres_polygones` | view | `qgis_desordres_polygones` |
-| `qgis_digues_carte` | view | `qgis_digues_carte` |
-| `qgis_equipements_mesure_points` | view | `qgis_equipements_mesure_points` |
-| `qgis_ouvrages_hydrauliques_lignes` | view | `qgis_ouvrages_hydrauliques_lignes` |
-| `qgis_ouvrages_hydrauliques_points` | view | `qgis_ouvrages_hydrauliques_points` |
-| `qgis_ouvrages_hydrauliques_polygones` | view | `qgis_ouvrages_hydrauliques_polygones` |
-| `qgis_ouvrages_particuliers_lignes` | view | `qgis_ouvrages_particuliers_lignes` |
-| `qgis_ouvrages_particuliers_points` | view | `qgis_ouvrages_particuliers_points` |
-| `qgis_ouvrages_particuliers_polygones` | view | `qgis_ouvrages_particuliers_polygones` |
-| `qgis_parties_physiques_lignes` | view | `qgis_parties_physiques_lignes` |
-| `qgis_parties_physiques_polygones` | view | `qgis_parties_physiques_polygones` |
 | `qgis_prestations__ah` | view | `qgis_prestations__ah` |
 | `qgis_prestations__sites_terrestres` | view | `qgis_prestations__sites_terrestres` |
 | `qgis_prestations_carte_lignes` | view | `qgis_prestations_carte_lignes` |
 | `qgis_prestations_carte_points` | view | `qgis_prestations_carte_points` |
 | `qgis_prestations_carte_polygones` | view | `qgis_prestations_carte_polygones` |
 | `qgis_prestations_fiches` | view | `qgis_prestations_fiches` |
-| `qgis_structures_constitutives_lignes` | view | `qgis_structures_constitutives_lignes` |
-| `qgis_structures_constitutives_polygones` | view | `qgis_structures_constitutives_polygones` |
 | `qgis_troncons_virtuels_carte` | view | `qgis_troncons_virtuels_carte` |
-| `qgis_vegetation_lignes` | view | `qgis_vegetation_lignes` |
-| `qgis_vegetation_points` | view | `qgis_vegetation_points` |
-| `qgis_vegetation_polygones` | view | `qgis_vegetation_polygones` |

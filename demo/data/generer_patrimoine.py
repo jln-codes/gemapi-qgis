@@ -24,6 +24,13 @@ def value(column, item):
 
 def insert(table, record):
     fields = {key: value(key, item) for key, item in record.items()}
+    if "geometry" in record:
+        source = record["geometry"]
+        shape = (ogr.CreateGeometryFromWkb(bytes.fromhex(source["wkb_hex"]))
+                 if isinstance(source, dict) else ogr.CreateGeometryFromWkt(source))
+        column = ("geom_points", "geom_lignes", "geom_polygones")[shape.GetDimension()]
+        fields[column] = f"CastToMulti({fields.pop('geometry')})"
+        fields["multi_explicite"] = str(int(shape.GetGeometryName().startswith("MULTI")))
     return f"INSERT INTO {table} ({','.join(fields)}) VALUES ({','.join(fields.values())});"
 
 

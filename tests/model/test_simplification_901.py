@@ -76,7 +76,7 @@ class Simplification901(unittest.TestCase):
                 with self.subTest(srid=srid):
                     path = build(Path(temp)/f'{srid}.sqlite',srid=srid)
                     with closing(connect(path,'Recette')) as db:
-                        self.assertEqual(db.execute('PRAGMA user_version').fetchone(),(901,))
+                        self.assertEqual(db.execute('PRAGMA user_version').fetchone(),(902,))
                         self.assertEqual(db.execute('SELECT DISTINCT srid FROM geometry_columns').fetchall(),[(srid,)])
                         self.assertIsNone(db.execute("SELECT 1 FROM sqlite_schema WHERE name='digues_reperes'").fetchone())
                         self.assertNotIn('geometry_reperage',[c[1] for c in db.execute('PRAGMA table_info(parties_physiques)')])
@@ -103,18 +103,21 @@ class Simplification901(unittest.TestCase):
                             self.assertEqual(reader.execute(f'SELECT GeometryType({column}) FROM {table} WHERE id=?',(uid,)).fetchone(),(kind,))
                         else:
                             with self.assertRaises(sqlite3.IntegrityError):
-                                with transaction(db):insert(db,table,dict(values[table],id=uid,**{column:shape}))
+                                with transaction(db):
+                                    physical = next(c[0] for c in db.execute("SELECT f_geometry_column FROM geometry_columns WHERE f_table_name=?",(table,))) if column=='geometry' else column
+                                    insert(db,table,dict(values[table],id=uid,**{physical:shape}))
                 invalid=[None,b'invalid blob',geometry(db,'POLYGON((0 0,10 10,0 10,10 0,0 0))',srid),
                          geometry(db,'GEOMETRYCOLLECTION(POINT(0 0))',srid),
                          geometry(db,SHAPES[sorted(allowed)[0]],3946 if srid==2154 else 2154),
                          geometry(db,'LINESTRING EMPTY',srid),geometry(db,'POINT Z(0 0 1)',srid)]
+                physical = next(c[0] for c in db.execute("SELECT f_geometry_column FROM geometry_columns WHERE f_table_name=?",(table,))) if column=='geometry' else column
                 for shape in invalid:
                     with self.subTest(table=table,invalid=True,srid=srid):
                         with self.assertRaises(sqlite3.IntegrityError):
-                            with transaction(db):insert(db,table,dict(values[table],id=str(uuid4()),**{column:shape}))
-                        uid=db.execute(f'SELECT id FROM {table} LIMIT 1').fetchone()[0]
+                            with transaction(db):insert(db,table,dict(values[table],id=str(uuid4()),**{physical:shape}))
+                        uid=db.execute(f'SELECT id FROM {table} WHERE {physical} IS NOT NULL LIMIT 1').fetchone()[0]
                         with self.assertRaises(sqlite3.IntegrityError):
-                            with transaction(db):db.execute(f'UPDATE {table} SET {column}=? WHERE id=?',(shape,uid))
+                            with transaction(db):db.execute(f'UPDATE {table} SET {physical}=? WHERE id=?',(shape,uid))
             # Une FK hydrographique descriptive n'impose ni proximité ni orientation.
             with transaction(db):
                 river=str(uuid4())

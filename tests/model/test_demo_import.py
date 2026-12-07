@@ -26,7 +26,7 @@ def check_database(cursor):
         data = rows(f"SELECT {keys}, AsBinary(geom) FROM {table} WHERE ST_SRID(geom)=2154")
         assert {tuple(row[:-1]): bytes(row[-1]) for row in data} == expected, table
 
-    for table, count in {"systemes":4, "digues":5, "digues_reperes":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
+    for table, count in {"systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
                          "ah":5, "ah_stockage":5, "ah_ouvrage":6, "ah_sections":5, "sites_terrestres":5,
                          "prestations":100, "desordres":100, "observations":161, "photos":5}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
@@ -64,10 +64,7 @@ def check_database(cursor):
         else:
             assert Path(key).parent == Path("photos") and path.read_bytes().startswith(b"\xff\xd8"), key
 
-    for table in ("digues_carte", "ah_sections_carte"):
-        field = "etat_referentiel" if table == "digues_carte" else "etat_reference"
-        assert rows(f"SELECT DISTINCT {field} FROM {table}") == [("CONFORME",)]
-    for table, geom in (("digues_carte","geom"), ("sites_terrestres","geom"), ("ah_stockage","geom"),
+    for table, geom in (("digues","geom"), ("sites_terrestres","geom"), ("ah_stockage","geom"),
                         ("prestations_carte","geom"), ("parties_physiques","geometry"), ("ah_ouvrage","geom")):
         assert rows(f"SELECT count(*) FROM {table} t CROSS JOIN contour_administratif c "
                     f"WHERE ST_Covers(c.geom,t.{geom})<>1 OR ST_IsValid(t.{geom})<>1") == [(0,)], table
@@ -84,7 +81,7 @@ def check_database(cursor):
     sections = rows("""WITH slices AS (
         SELECT s.id, s.geom_reference AS actual, z.geom AS storage,
                ST_LineMerge(ST_CollectionExtract(ST_Intersection(z.geom, a.ligne), 2)) AS expected
-        FROM ah_sections s JOIN ah_stockage z ON z.ah_id=s.ah_id JOIN _axes a ON a.id=s.cours_eau_id)
+        FROM ah_sections s JOIN ah_stockage z ON z.ah_id=s.ah_id JOIN ah h ON h.id=s.ah_id JOIN _axes a ON a.id=h.cours_eau_id)
         SELECT id, GeometryType(expected), abs(ST_Length(actual)-ST_Length(expected)),
                ST_Covers(ST_Buffer(expected,0.000001),actual),
                ST_Covers(ST_Buffer(actual,0.000001),expected),
@@ -92,10 +89,11 @@ def check_database(cursor):
     assert len(sections) == 5
     for uid, kind, delta, inside, complete, stored in sections:
         assert kind == "LINESTRING" and delta < 0.000001 and (inside,complete,stored) == (1,1,1), uid
-    # Toutes les formes physiques et tous les axes de bornage doivent laisser les affluents libres.
-    assert not rows("""SELECT t.id,c.nom FROM parties_physiques t JOIN digues_reperes r USING(digue_id)
-                       JOIN cours_eau c ON c.id<>r.riviere_id WHERE ST_Intersects(t.geometry,c.geom)
-                       OR ST_Intersects(t.geometry_reperage,c.geom)""")
+    # Le scénario conserve les interruptions physiques aux confluences.
+    assert not rows("""SELECT d.id,c.nom FROM digues d JOIN cours_eau c ON c.id<>d.cours_eau_id
+                       WHERE ST_Intersects(d.geom,c.geom)""")
+    assert not rows("""SELECT t.id,c.nom FROM parties_physiques t JOIN digues d ON d.id=t.digue_id
+                       JOIN cours_eau c ON c.id<>d.cours_eau_id WHERE ST_Intersects(t.geometry,c.geom)""")
     ds = ogr.Open(str(ROOT / "demo/gpkg/cours_eau.gpkg"), 0)
     sources = {f["id"]: f for f in ds.GetLayerByName("cours_eau")}
     axes = {str(uid): (name, bytes(wkb)) for uid, name, wkb in rows("SELECT id, nom, AsBinary(geom) FROM cours_eau")}
@@ -113,26 +111,8 @@ def check_database(cursor):
         code = f["CdOH"]
         assert uid == identity[code] == str(uuid5(NAMESPACE_URL, "https://id.eaufrance.fr/CoursEau/" + code))
         assert name == f["nom"] and wkb == bytes(f.GetGeometryRef().ExportToWkb(ogr.wkbNDR))
-    assert rows("SELECT count(*) FROM parties_physiques WHERE ST_IsSimple(geometry_reperage)=1 "
-                "AND ST_Length(geometry_reperage)>0") == [(10,)]
-    # Le signe du produit vectoriel est pris dans le sens amont–aval du support entier.
-    # Un axe de bornage en rive opposée peut rester intégralement dans le territoire.
+    assert rows("SELECT count(*) FROM digues WHERE ST_IsSimple(geom) AND ST_Length(geom)>0") == [(5,)]
     from qgis.core import QgsGeometry, QgsPointXY
-    for bank, river_wkb, axis_wkb in rows("SELECT r.rive, AsBinary(a.ligne), AsBinary(t.geometry_reperage) "
-                                          "FROM parties_physiques t JOIN digues_reperes r USING(digue_id) "
-                                          "JOIN _axes a ON a.id=r.riviere_id"):
-        river = QgsGeometry()
-        river.fromWkb(river_wkb)
-        axis = QgsGeometry()
-        axis.fromWkb(axis_wkb)
-        for fraction in (0.15, 0.35, 0.55, 0.75, 0.9):
-            point = axis.interpolate(axis.length()*fraction)
-            station = river.lineLocatePoint(point)
-            start = river.interpolate(station-0.05).asPoint()
-            end = river.interpolate(station+0.05).asPoint()
-            p = point.asPoint()
-            cross = (end.x()-start.x())*(p.y()-start.y())-(end.y()-start.y())*(p.x()-start.x())
-            assert cross > 0 if bank == "G" else cross < 0
     for name, work_wkb, river_wkb in rows("SELECT p.intitule,AsBinary(p.geom),AsBinary(c.geom) "
                                           "FROM prestations p JOIN cours_eau c ON c.id=p.cours_eau_id "
                                           "WHERE p.intitule LIKE '%rive droite' OR p.intitule LIKE '%rive gauche'"):
@@ -142,15 +122,10 @@ def check_database(cursor):
         river.fromWkb(river_wkb)
         sides = {river.closestSegmentWithContext(QgsPointXY(p))[3] for p in work.vertices()}
         assert sides == ({-1} if name.endswith("rive gauche") else {1}), (name, sides)
-    for table in ("digues_reperes", "ah_sections"):
-        field = "riviere_id" if table == "digues_reperes" else "cours_eau_id"
-        for a,b,start,end in rows(f"SELECT r.debut_fraction,r.fin_fraction,"
-                                  f"ST_Line_Locate_Point(s.ligne,ST_StartPoint(r.geom_reference)),"
-                                  f"ST_Line_Locate_Point(s.ligne,ST_EndPoint(r.geom_reference)) "
-                                  f"FROM {table} r JOIN _axes s ON s.id=r.{field}"):
-            assert abs(a-start)<1e-10 and abs(b-end)<1e-10
+    assert not rows("""SELECT v.id FROM troncons_virtuels v JOIN digues d ON d.id=v.digue_id
+                       WHERE v.debut_m<0 OR v.fin_m<=v.debut_m OR v.fin_m>ST_Length(d.geom)""")
     assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(38,105)]
-    assert rows("SELECT count(geometry) FROM desordres") == [(98,)]
+    assert rows("SELECT count(geometry) FROM desordres") == [(100,)]
     geometry = rows("SELECT f_table_name, f_geometry_column FROM geometry_columns "
                     "WHERE f_table_name NOT IN ('_qgis_types','bassin_hydrographique','contour_administratif',"
                     "'communes','cours_eau') UNION ALL SELECT view_name,view_geometry FROM views_geometry_columns")

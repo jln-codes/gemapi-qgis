@@ -7,7 +7,7 @@ a,b=connect(sys.argv[1]),connect(sys.argv[2])
 errors=[];compared={}
 for table, in a.execute("SELECT name FROM sqlite_schema WHERE type='table' AND sql LIKE '%STRICT%'"):
  if table in ('digues_reperes','_ecriture','_qgis_types'):continue
- oldcols=[r[1] for r in a.execute('pragma table_info('+table+')')];newcols=[r[1] for r in b.execute('pragma table_info('+table+')')]
+ oldcols=[r[1] for r in a.execute('pragma table_info('+table+')')];newcols=[r[1] for r in b.execute('pragma table_xinfo('+table+')')]
  cols=[c for c in oldcols if c in newcols and c not in ('geometry_reperage',)]
  if table in ('cheminements','desordres'):cols.remove('geometry')
  if table in ('types_cheminement','types_ouvrage_particulier'):where=" WHERE id<>'CAL'"

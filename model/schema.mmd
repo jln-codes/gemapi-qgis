@@ -72,6 +72,8 @@ erDiagram
         TEXT commentaire
         TEXT date_debut
         TEXT date_fin
+        BLOB geom_lignes
+        INTEGER multi_explicite
         BLOB geometry
         TEXT ah_ouvrage_id FK
         TEXT site_terrestre_id FK
@@ -143,6 +145,10 @@ erDiagram
         TEXT source_id FK
         TEXT date_debut
         TEXT date_fin
+        BLOB geom_points
+        BLOB geom_lignes
+        BLOB geom_polygones
+        INTEGER multi_explicite
         BLOB geometry
         INTEGER valid
         INTEGER version
@@ -197,6 +203,8 @@ erDiagram
         TEXT source_id FK
         REAL dimension_horizontale
         REAL dimension_verticale
+        BLOB geom_points
+        INTEGER multi_explicite
         BLOB geometry
         INTEGER valid
         INTEGER version
@@ -285,6 +293,10 @@ erDiagram
         TEXT commentaire
         TEXT date_debut
         TEXT date_fin
+        BLOB geom_points
+        BLOB geom_lignes
+        BLOB geom_polygones
+        INTEGER multi_explicite
         BLOB geometry
         TEXT ah_ouvrage_id FK
         TEXT ah_stockage_id FK
@@ -310,6 +322,10 @@ erDiagram
         TEXT commentaire
         TEXT date_debut
         TEXT date_fin
+        BLOB geom_points
+        BLOB geom_lignes
+        BLOB geom_polygones
+        INTEGER multi_explicite
         BLOB geometry
         INTEGER valid
         INTEGER version
@@ -339,6 +355,9 @@ erDiagram
         TEXT designation
         TEXT type_rive_id FK
         TEXT typologie_troncon_id FK
+        BLOB geom_lignes
+        BLOB geom_polygones
+        INTEGER multi_explicite
         BLOB geometry
         INTEGER valid
         INTEGER version
@@ -501,6 +520,9 @@ erDiagram
         TEXT modifie_par
         TEXT date_modification
         TEXT type_structure_id FK
+        BLOB geom_lignes
+        BLOB geom_polygones
+        INTEGER multi_explicite
         BLOB geometry
         TEXT digue_id FK
         TEXT ah_ouvrage_id FK
@@ -627,6 +649,10 @@ erDiagram
         TEXT commentaire
         TEXT date_debut
         TEXT date_fin
+        BLOB geom_points
+        BLOB geom_lignes
+        BLOB geom_polygones
+        INTEGER multi_explicite
         BLOB geometry
         TEXT ah_ouvrage_id FK
         TEXT site_terrestre_id FK
