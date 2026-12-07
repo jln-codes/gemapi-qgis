@@ -62,7 +62,7 @@ Environnement : **Windows, QGIS 3.44.13-Solothurn, Python 3.12.13**, Qt en mode 
 | Tests ciblés assistant/paramètres, auteur, explorateur, performances, photos et moteur Python PDF | 50 tests OK |
 | Protocole vocal avec services simulés | 37 tests OK ; aucun test matériel audio |
 | Processus PDF autonome : imports, progression, PDF avec polices et gestion des erreurs | OK |
-| Reconstruction du ZIP | deux productions identiques octet pour octet |
+| Reconstruction du ZIP | deux productions identiques, puis 12 fichiers identiques depuis un clone propre de 5411d33 |
 
 QGIS peut recalculer les statistiques internes SpatiaLite sur les copies temporaires utilisées pendant la recette. Les contrôles de données métier sont donc distincts des comparaisons binaires des livrables. La base distribuée et la base embarquée restent strictement identiques à celles de e613acd. Les widgets du banc sont détruits avant les fournisseurs QGIS ; la collecte est observée depuis un processus externe après la fermeture complète. Le collecteur détaché peut produire un ResourceWarning Python à la sortie du processus parent : sa suppression différée est ensuite vérifiée, sans second collecteur lancé.
 
@@ -81,6 +81,8 @@ Les comparaisons incluent la base de 3 403 776 octets, les cinq JPEG, les icône
 | ZIP installable 0.9.2, 4 225 158 octets | `e43f92519930f5747fefe01fb52a2adf7e3c941c939f084d3f90118b7e324a56` |
 
 Les empreintes avant/après des cinq photographies, du SVG, du SQL et du QGZ figurent dans le [résultat structuré](GEMAPI-IDENTITY-01-resultats.json). L’empreinte précédente du TAR était `871448da5449d8f9ff32653fe129bba8bdd8caa2fbf1b171a45afc78d5d160e4` ; elle change exclusivement parce que les actions du QGZ importent désormais le nouveau paquet.
+
+La reconstruction complète depuis un clone propre du commit 5411d33 reproduit les 12 fichiers de dist octet pour octet, y compris le ZIP, la base, le QGZ, les photos et les notices. Le contrôle de contenu public et ses tests passent avant commit et distribution.
 
 ## Rejouer les contrôles ciblés
 

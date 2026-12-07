@@ -112,6 +112,10 @@
     "package": 1,
     "pdf_worker": "OK; pdftotext absent",
     "update": "OK; mise à jour simulée du même paquet et 3 reloadPlugin",
-    "reproducible_zip": true
+    "reproducible_zip": true,
+    "clean_clone": {
+      "commit": "5411d33",
+      "files_byte_identical": 12
+    }
   }
 }
