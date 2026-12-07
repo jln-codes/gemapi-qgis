@@ -15,7 +15,7 @@ def create(iface):
         active = iface.activeLayer()
         layers = [layer for layer in QgsProject.instance().mapLayers().values()
                   if layer.providerType() == 'spatialite' and
-                  business_table(QgsDataSourceUri(layer.source())) == 'digues_carte']
+                  business_table(QgsDataSourceUri(layer.source())) == 'digues']
         if active in layers:
             anchor = active
         elif len(layers) == 1:
@@ -27,7 +27,7 @@ def create(iface):
                 return None
             anchor = layers[labels.index(chosen)]
         else:
-            raise ValueError('Chargez le projet gemapi-qgis avec sa couche digues_carte.')
+            raise ValueError('Chargez le projet gemapi-qgis avec sa couche des digues.')
         return dispatch(iface, 'create', anchor.id(), None)
     except Exception as exc:
         iface.messageBar().pushMessage('Digues', str(exc), level=Qgis.Warning, duration=15)

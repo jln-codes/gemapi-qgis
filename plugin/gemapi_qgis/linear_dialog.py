@@ -37,7 +37,7 @@ class LinearDialog(QDialog):
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.iface, self.anchor, self.source, self.table = iface, anchor, anchor.source(), table
         self.uid = str(UUID(uid)) if uid else None
-        self.db = connection_for_layer(anchor, ("digues", "digues_carte", "ah", "ah_sections", "ah_sections_carte"))
+        self.db = connection_for_layer(anchor, ("digues", "ah", "ah_sections"))
         self.srid = installed_srid(self.db)
         self.geom_column = 'geom' if table == 'digues' else 'geom_reference'
         self.revision_column = 'date_modification' if table == 'digues' else 'version'
@@ -158,7 +158,7 @@ def dispatch(iface, operation, layer_id, uid, table):
             raise ValueError('Couche absente du projet.')
         ensure_saved(anchor)
         if operation == 'delete':
-            db = connection_for_layer(anchor, ("digues", "digues_carte", "ah", "ah_sections", "ah_sections_carte"))
+            db = connection_for_layer(anchor, ("digues", "ah", "ah_sections"))
             try:
                 revision = 'date_modification' if table == 'digues' else 'version'
                 row = db.execute(f'SELECT {revision} FROM {table} WHERE id=?', (uid,)).fetchone()
@@ -176,7 +176,7 @@ def dispatch(iface, operation, layer_id, uid, table):
                 db.close()
             return
         if operation not in ('create', 'edit'):
-            raise ValueError('Action inconnue pour le modèle 901.')
+            raise ValueError('Action inconnue pour cette fiche.')
         dialog = LinearDialog(iface, anchor, table, uid if operation == 'edit' else None,
                               uid if table == 'ah_sections' and operation == 'create' else None)
         dialog.show()

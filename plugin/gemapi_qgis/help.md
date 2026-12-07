@@ -171,7 +171,7 @@ Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces e
 
 Les couches et tables attributaires permettent de consulter les données et leurs relations.
 
-**Privilégiez le plugin pour la saisie et les modifications.** L'édition directe dans QGIS peut être limitée par les contraintes relationnelles ; certaines vues sont en lecture seule.
+Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Pour une observation ou une photo, utilisez la table attributaire ou **Fiches liées** sur le parent. Choisissez un fichier dans le dossier `photos/` du projet. Enregistrez ou abandonnez le groupe de modifications avant de reprendre une fiche spécialisée. Les prestations sont saisies avec le panneau métier et les tronçons virtuels avec l’action d’édition des intervalles.
 
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Auteur local…** permet de choisir le nom inscrit lors des modifications.
 

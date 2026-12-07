@@ -55,7 +55,7 @@ class Multiparties901(unittest.TestCase):
                                                 origine_mesures='Patrimoine de rattachement',quantite='13',unite='u'))
                 snapshot=reader.execute('SELECT geom,capture_le,origine_mesures,surface_m2 FROM prestations WHERE id=?',(uid,)).fetchone()
                 with transaction(db):
-                    db.execute('UPDATE parties_physiques SET geometry=? WHERE id=?',(geometry(db,SHAPES['MULTILINESTRING'],3946),parent))
+                    db.execute('UPDATE parties_physiques SET geom_lignes=?,geom_polygones=NULL WHERE id=?',(geometry(db,SHAPES['MULTILINESTRING'],3946),parent))
                 self.assertEqual(snapshot,reader.execute('SELECT geom,capture_le,origine_mesures,surface_m2 FROM prestations WHERE id=?',(uid,)).fetchone())
                 records=prepare_rows(reader.execute(build_report_query({})).fetchall())
                 self.assertEqual(len(records),4)

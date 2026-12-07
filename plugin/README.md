@@ -1,22 +1,22 @@
-# gemapi-qgis 0.9.2 pour QGIS
+# gemapi-qgis 0.9.3 pour QGIS
 
 [Construire un projet depuis l’extension installée](gemapi_qgis/constructeur.md)
 
-Cette extension utilise le modèle 901 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
+Cette extension utilise le modèle 902 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
 ## Installation et dépendances
 
-Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.2.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
+Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.3.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
 
 Copier le dossier de distribution indiqué dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **gemapi-qgis** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **gemapi-qgis**, indique la version et le fichier Python chargé.
 
 **Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../dist/LISEZ-MOI.txt)
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.2 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.3 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
-Les tests automatisés 901 utilisent QGIS 3.44.13 sous Windows. La recette interactive Desktop Windows et la requalification Linux restent à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
+Les contrôles natifs utilisent QGIS 3.44.15 sous Linux. La recette interactive Windows reste à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
 La [procédure de construction](../demo/README.md) produit le projet, la base, les photographies, les notices et le ZIP installable dans `dist/`.
 
@@ -39,7 +39,7 @@ par UUID.
 
 ## Projet de démonstration
 
-Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 66 couches SpatiaLite, un fond OSM et 168 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
+Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 66 couches SpatiaLite, un fond OSM et 184 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
 
 Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → gemapi-qgis → Auteur local…** permet de le modifier dans le profil QGIS.
 
@@ -63,7 +63,7 @@ Avec ce réglage, les 36 formulaires successifs ont pu être ouverts et fermés.
 
 Terminer ou abandonner les éditions en cours, fermer le projet et les applications utilisant la base, puis copier **tout le dossier Montagny**, avec sa base, son projet et ses photos. Ouvrir le QGZ à son nouvel emplacement et contrôler une fiche avec photo. Conserver les nouvelles photos sous `photos/` pour que leurs chemins restent relatifs. Pour restaurer une sauvegarde, l’extraire dans un dossier distinct. Le réglage d’auteur et le chemin privé de la clé IA appartiennent au profil QGIS du poste.
 
-Les vues cartographiques typées restent en lecture seule. Utiliser les fiches et tables métier pour écrire. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe.
+Les couches cartographiques du patrimoine et des désordres acceptent la numérisation native. Les observations et leurs photos se saisissent dans les formulaires relationnels. Les vues des prestations et des tronçons virtuels restent en lecture seule. Leurs actions métier conservent les emprises historiques et les intervalles métriques. Lors d’un refus de validation groupée, le plugin signale l’erreur dans la barre des messages. Vérifier ce qui reste dans la session avant de corriger ou de ressaisir, puis enregistrer ou abandonner. Le booléen de commit d’une couche peut être vrai malgré le refus du groupe.
 
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 

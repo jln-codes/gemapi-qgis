@@ -16,7 +16,7 @@ from .linked_objects import (ALLOWED_KINDS, AUTONOMOUS, CLASSIFICATION, EXTRA_FI
                              REQUIRED_GEOMETRY, SUPPORTS, delete_linked, linked_record, save_linked)
 from .record import TARGETS
 from .watercourse_labels import section_label_sql
-from .session_data import DIMENSIONS, installed_srid, source_path
+from .session_data import installed_srid, source_path
 
 FAMILIES = {
     "parties_physiques": "Partie physique", "structures_constitutives": "Structure constitutive",
@@ -28,13 +28,12 @@ NUMERIC_FIELDS = {
     "longueur": "Longueur", "largeur_max": "Largeur maximale", "hauteur": "Hauteur",
     "annee_construction": "Année de construction",
 }
-LAYER_TABLES = {name: table for table in FAMILIES for name in
-                (table, *(f"qgis_{table}_{dim}" for dim in DIMENSIONS))}
 
 
 def layer_family(layer):
     if layer is not None and layer.isValid() and layer.providerType() == "spatialite":
-        return LAYER_TABLES.get(QgsDataSourceUri(layer.source()).table())
+        table = QgsDataSourceUri(layer.source()).table()
+        return table if table in FAMILIES else None
     return None
 
 

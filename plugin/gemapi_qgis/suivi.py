@@ -15,7 +15,7 @@ from .digues import ensure_saved
 from .record import TARGETS
 from .session_data import business_table, connection_for_layer, source_path
 from .spatialite import transaction
-from .spatialite_operations import Conflit, insert
+from .spatialite_operations import Conflit, insert, physical_values
 
 FIELDS = {
     'desordres': ('designation', 'type_desordre_id', 'categorie_desordre_id', 'lieu_dit', 'cote_id',
@@ -34,8 +34,7 @@ LABELS = {'storage_key': 'Fichier du projet', 'valid': 'Validé', 'designation':
 _dialogs = set()
 
 
-def destination(source, operation):
-    family = {'digues_carte': 'digues', 'ah_sections_carte': 'ah_sections'}.get(source, source)
+def destination(family, operation):
     if operation == 'éditer' and family in FIELDS:
         return family, None
     if operation == 'photographier' and family == 'observations':
@@ -206,6 +205,7 @@ class Fiche(QDialog):
                     if values is None:
                         cursor = self.db.execute(f'DELETE FROM {self.table}' + where, args)
                     else:
+                        values = physical_values(self.db, self.table, values)
                         fields = ','.join(f'{key}=?' for key in values)
                         cursor = self.db.execute(f'UPDATE {self.table} SET {fields}' + where, (*values.values(), *args))
                     if cursor.rowcount != 1:

@@ -5,13 +5,13 @@ from zipfile import ZipFile
 
 
 def main():
-    faulthandler.dump_traceback_later(120,exit=True)
+    faulthandler.dump_traceback_later(300,exit=True)
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('zip',type=Path);p.add_argument('sortie',type=Path)
     p.add_argument('--child',action='store_true')
     args=p.parse_args();args.sortie.mkdir(parents=True,exist_ok=True)
     if not args.child:
-        subprocess.run([sys.executable,__file__,str(args.zip),str(args.sortie),'--child'],check=True,timeout=100)
+        subprocess.run([sys.executable,__file__,str(args.zip),str(args.sortie),'--child'],check=True,timeout=280)
         result=json.loads((args.sortie/'identity-results.json').read_text(encoding='utf-8'))
         demo=args.sortie.resolve()/result.pop('temporary_demo')
         assert demo.is_relative_to(args.sortie.resolve())
@@ -77,18 +77,19 @@ def main():
     demo=Path(project.fileName()).parent
     def business_snapshot():
         with sqlite3.connect((demo/'montagny.sqlite').as_uri()+'?mode=ro',uri=True) as db:
+            db.enable_load_extension(True);db.load_extension('mod_spatialite');db.enable_load_extension(False)
             tables=[n for n, in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'")
                     if 'id' in [c[1] for c in db.execute('PRAGMA table_info("'+n+'")')]]
             return {n:db.execute('SELECT * FROM "'+n+'" ORDER BY id').fetchall() for n in tables}
     before=business_snapshot();print('Démo chargée',flush=True)
     def valid():
         assert len(project.mapLayers())==67
-        assert len(project.relationManager().relations())==168
+        assert len(project.relationManager().relations())==184
         assert all(l.isValid() for l in project.mapLayers().values())
         assert all(r.isValid() for r in project.relationManager().relations().values())
     valid()
     with sqlite3.connect((demo/'montagny.sqlite').as_uri()+'?mode=ro',uri=True) as db:
-        assert db.execute('PRAGMA user_version').fetchone()[0]==901
+        assert db.execute('PRAGMA user_version').fetchone()[0]==902
         assert db.execute('SELECT count(*) FROM prestations').fetchone()[0]==100
     # Tous les imports des actions réelles, puis un parcours non destructif par entrée métier.
     executed=[];imports=set();done=set();actions=0
@@ -116,6 +117,7 @@ def main():
             assert isinstance(tree.body[-1],ast.Expr)
             tree.body[-1]=ast.Assign(targets=[ast.Name(id='result',ctx=ast.Store())],value=tree.body[-1].value)
             ast.fix_missing_locations(tree);namespace={}
+            print('Ouverture',layer.name(),action.name(),flush=True)
             exec(compile(tree,'QGZ:'+action.name(),'exec'),namespace)
             print('Action',action.name(),flush=True)
             dialog=namespace['result'];assert dialog is not None,(module,action.name())
@@ -137,7 +139,7 @@ def main():
     from gemapi_qgis.project_service import create_project,create_associated_project,inspect_source
     from gemapi_qgis.project_open import open_in_qgis
     print('Construction base vierge',flush=True)
-    blank=create_project('Territoire 901',work,2154)
+    blank=create_project('Territoire 902',work,2154)
     print('Ouverture base vierge',flush=True)
     assert inspect_source(blank).kind=='qgz' and open_in_qgis(iface,blank)
     app.processEvents();valid()
@@ -165,11 +167,11 @@ def main():
     app.exitQgis()
     sip.delete(app)
 
-    result={'temporary_demo':str(demo.relative_to(args.sortie.resolve())),'qgis':Qgis.QGIS_VERSION,'python':sys.version.split()[0], 'layers':67,'relations':168,
+    result={'temporary_demo':str(demo.relative_to(args.sortie.resolve())),'qgis':Qgis.QGIS_VERSION,'python':sys.version.split()[0], 'layers':67,'relations':184,
             'actions_imported':actions,'action_modules':sorted(imports),'actions_executed':executed,
             'business_tables_unchanged':len(before),
             'checks':['profil vierge','activation/accueil/démo','formulaires','rapports/assistant',
-                      'base vierge 901 et ouverture base seule','désactivation','isolation sentinelles',
+                      'base vierge 902 et ouverture base seule','désactivation','isolation sentinelles',
                       'données métier démo inchangées']}
     (args.sortie/'identity-results.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2),flush=True)

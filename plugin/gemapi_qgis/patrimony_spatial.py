@@ -1,6 +1,7 @@
 """Recherche spatiale sur les géométries propres, sans rattachement implicite."""
 from math import isfinite
 from uuid import UUID
+from .spatialite_operations import GEOMETRY_COLUMNS
 from .spatialite import STORAGE_SRID_SQL
 from .record import LINKED_OBJECTS, TARGETS, LINKS, literal
 
@@ -21,9 +22,12 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
             if family != 'cours_eau':
                 continue
             extra = f" AND o.id={literal(str(UUID(str(watercourse_id))))}"
-        spatial_filter = (f"o.rowid IN (SELECT rowid FROM SpatialIndex "
-                          f"WHERE f_table_name='{family}' AND f_geometry_column='{column}' "
-                          "AND search_frame=zone.extent)")
+        searches = [
+            f"SELECT rowid FROM SpatialIndex WHERE f_table_name='{family}' "
+            f"AND f_geometry_column='{field}' AND search_frame=zone.extent"
+            for field in GEOMETRY_COLUMNS.get(family, (column,))
+        ]
+        spatial_filter = "o.rowid IN (" + " UNION ALL ".join(searches) + ")"
         sql.append(f"SELECT {literal(family)} AS famille,o.id AS objet_id FROM zone CROSS JOIN {family} o "
                    f"WHERE {spatial_filter} AND ST_Distance(o.{column},zone.target)<=zone.radius{extra}")
     return (

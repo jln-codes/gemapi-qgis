@@ -661,7 +661,6 @@ class CreationDialog(QDialog):
     def _linked_object_layers(self, table):
         # A SpatiaLite geometry column can contain all six simple/multi types.
         # Read each dimension even when the project's visible layers are filtered.
-        target = TARGETS[table]
         anchor = (self._canonical_layer("prestations_fiches") or self._canonical_layer("prestations_carte")
                   or self._canonical_layer("prestations"))
         if anchor is None:
@@ -673,22 +672,23 @@ class CreationDialog(QDialog):
                 continue
             uri = QgsDataSourceUri(layer.source())
             if (business_table(uri) == table and
-                    uri.geometryColumn() == target.geometry and source_path(uri) == connection):
+                    uri.geometryColumn().startswith("geom_") and source_path(uri) == connection):
                 available[layer.subsetString(), layer.wkbType()] = layer
         layers = []
         for dimension, kind in enumerate((QgsWkbTypes.MultiPoint, QgsWkbTypes.MultiLineString,
                                           QgsWkbTypes.MultiPolygon)):
             if ("point", "line", "polygon")[dimension] not in ALLOWED_KINDS.get(table, ("point", "line", "polygon")):
                 continue
-            subset = f"ST_Dimension({target.geometry})={dimension}"
+            column = "geom_" + DIMENSIONS[dimension]
+            subset = f"{column} IS NOT NULL"
             if (subset, kind) in available:
                 layers.append(available[subset, kind])
                 continue
             uri = QgsDataSourceUri(anchor.source())
-            uri.setDataSource("", f"qgis_{table}_{DIMENSIONS[dimension]}", target.geometry, subset, "qgis_fid")
+            uri.setDataSource("", table, column, subset)
             uri.setSrid(str(self._business_srid()))
             uri.setWkbType(kind)
-            layer = QgsVectorLayer(uri.uri(False), target.label, "spatialite")
+            layer = QgsVectorLayer(uri.uri(False), TARGETS[table].label, "spatialite")
             if not layer.isValid():
                 raise ValueError(f"Couche {table} inaccessible.")
             layer.setReadOnly(True)
@@ -696,8 +696,7 @@ class CreationDialog(QDialog):
         return layers
 
     def _create_object_layer(self, table):
-        source_table = {"digues": "digues_carte", "ah_sections": "ah_sections_carte"}.get(table, table)
-        existing = self._canonical_layer(source_table)
+        existing = self._canonical_layer(table)
         # Hydrographic catalogues use private providers: a later map filter must
         # not truncate them either. Sections include only admissible records.
         if existing is not None and table not in ("cours_eau", "ah_sections") and not existing.subsetString():
@@ -707,10 +706,7 @@ class CreationDialog(QDialog):
         if not anchor:
             return None
         uri = QgsDataSourceUri(anchor.source())
-        actual_table = "qgis_" + source_table if source_table.endswith("_carte") else source_table
-        uri.setDataSource("", actual_table, "geom",
-                          ""
-                          if table == "ah_sections" else "", "qgis_fid" if source_table.endswith("_carte") else "")
+        uri.setDataSource("", table, TARGETS[table].geometry, "")
         uri.setSrid(str(self._business_srid()))
         # A prestation project layer may be restricted to Point, LineString or
         # Polygon; do not carry that restriction into typed patrimonial tables.
@@ -870,9 +866,6 @@ class CreationDialog(QDialog):
                             '\nSection AH conforme. Sa ligne validée peut servir d’emprise.'
                             + '\nUUID section : ' + object_id
                             + '\nUUID AH parent : ' + str(feature['ah_id']))
-                    elif table == "digues":
-                        object_id = str(feature["digue_id"])
-                        label = str(feature['digue_nom'])
                     else:
                         object_id = str(feature["id"])
                         name = feature[TARGETS[table].name]

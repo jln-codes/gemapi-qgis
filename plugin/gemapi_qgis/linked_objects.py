@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from .record import TARGETS
 from .spatialite import transaction
-from .spatialite_operations import Conflit, insert
+from .spatialite_operations import Conflit, insert, physical_values
 from .watercourse_labels import section_label_sql
 
 
@@ -158,6 +158,7 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
             uid = str(uuid4())
             insert(db, table, dict(id=uid, **values))
         else:
+            values = physical_values(db, table, values)
             assignments = ", ".join(f"{key}=?" for key in values)
             result = db.execute(f"UPDATE {table} SET {assignments} WHERE id=? AND {revision_field(table)}=?",
                                 (*values.values(), uid, version))

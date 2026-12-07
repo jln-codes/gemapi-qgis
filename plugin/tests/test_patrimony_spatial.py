@@ -9,7 +9,9 @@ class ProximityTests(unittest.TestCase):
     def test_indexed_prefilter_all_families(self):
         query=candidate_query('POINT(300 80)',500)
         self.assertEqual(query.count('ST_Distance('),13)
-        self.assertEqual(query.count('FROM SpatialIndex'),13)
+        self.assertEqual(query.count('FROM SpatialIndex'),21)
+        for column in ('geom_points','geom_lignes','geom_polygones'):
+            self.assertIn(f"f_table_name='vegetation' AND f_geometry_column='{column}'",query)
         self.assertIn('o.geom_reference',query)
         for obsolete in ('digues_reperes','debut_fraction','fin_fraction','signature'):
             self.assertNotIn(obsolete,query)

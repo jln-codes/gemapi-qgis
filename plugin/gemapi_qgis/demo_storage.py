@@ -16,8 +16,8 @@ import tarfile
 
 # Empreinte du TAR canonique des sept fichiers de Montagny, indépendante de liblzma.
 REFERENCE_NAME = "montagny.tar.xz"
-TAR_SIZE = 5539840
-TAR_SHA256 = "b87b5cd00c8af132f9a5cb2f23e34d1884c426dc71f733df1e381c9354fb85d3"
+TAR_SIZE = 5754880
+TAR_SHA256 = "c40e749077d63e59527398c8359ee7838906fa9c9ef688d51d9c93611a1eb9dd"
 
 
 def verified_tar(payload):

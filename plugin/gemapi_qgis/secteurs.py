@@ -55,7 +55,7 @@ class SectorDialog(QDialog):
         super().__init__(iface.mainWindow())
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.iface, self.anchor, self.source, self.digue = iface, anchor, anchor.source(), digue
-        self.db = connection_for_layer(anchor, ("digues", "digues_carte", "troncons_virtuels",
+        self.db = connection_for_layer(anchor, ("digues", "troncons_virtuels",
                                                 "troncons_virtuels_carte"))
         self.capture = None
         try:
@@ -165,7 +165,7 @@ class SectorDialog(QDialog):
             if layer.providerType() != "spatialite":
                 continue
             uri = QgsDataSourceUri(layer.source())
-            if business_table(uri) in ("digues", "digues_carte", "troncons_virtuels", "troncons_virtuels_carte") and source_path(uri) == self.db.path:
+            if business_table(uri) in ("digues", "troncons_virtuels", "troncons_virtuels_carte") and source_path(uri) == self.db.path:
                 layer.reload()
                 layer.updateExtents(True)
                 layer.triggerRepaint()

@@ -27,7 +27,7 @@ for srid in (2154,*range(3942,3951)):
     p.setCrs(QgsCoordinateReferenceSystem('EPSG:4326'));iface.canvas.setDestinationCrs(p.crs())
     assert len(p.mapLayers())==67
     assert all(l.isValid() for l in p.mapLayers().values())
-    assert len(p.relationManager().relations())==168
+    assert len(p.relationManager().relations())==184
     assert all(r.isValid() for r in p.relationManager().relations().values())
     if srid in (2154,3946,3950):
         db=connect(base,'Recette vierge')
@@ -36,7 +36,7 @@ for srid in (2154,*range(3942,3951)):
             insert(db,'systemes',dict(id=system,libelle='Système fictif'))
             insert(db,'ah',dict(id=ah,nom='AH fictif'))
         layers={QgsDataSourceUri(l.source()).table():l for l in p.mapLayers().values() if l.providerType()=='spatialite'}
-        for table,source,parent in [('digues','qgis_digues_carte',system),('ah_sections','qgis_ah_sections_carte',ah)]:
+        for table,source,parent in [('digues','digues',system),('ah_sections','ah_sections',ah)]:
             dialog=LinearDialog(iface,layers[source],table,parent=parent)
             dialog.name.setText('Premier tracé fictif')
             dialog.save();assert dialog.result()!=1
@@ -48,7 +48,7 @@ for srid in (2154,*range(3942,3951)):
         form=CreationDialog(iface,session=session)
         assert not form._object_load_failures,form._object_load_failures
         form.shutdown();session.close();db.close()
-    results.append(dict(srid=srid,layers=67,relations=168,display=4326,first_objects=srid in (2154,3946,3950)))
+    results.append(dict(srid=srid,layers=67,relations=184,display=4326,first_objects=srid in (2154,3946,3950)))
     p.clear();app.processEvents();gc.collect()
 # Déplacement de dossier autonome avec espaces ; le projet retrouve la base.
 source=work/'Territoire-2154';target=work/'Dossier déplacé avec espaces'

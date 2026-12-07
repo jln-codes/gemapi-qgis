@@ -17,7 +17,7 @@ CACHE_ENABLED = os.environ.get("GEMAPI_QGIS_CACHE", "1").strip().lower() not in 
 AUTHOR_SETTING = "gemapi_qgis/local_author"
 DIMENSIONS = ("points", "lignes", "polygones")
 ANCHORS = {"prestations", "prestations_fiches", "prestations_carte"}
-BUSINESS_TABLES = ANCHORS | TARGETS.keys() | {"ah_sections_carte", "digues_carte"}
+BUSINESS_TABLES = ANCHORS | TARGETS.keys()
 
 
 def local_author():

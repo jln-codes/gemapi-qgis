@@ -39,7 +39,7 @@ def main():
         legacy=subprocess.check_output(['git','show','e613acd:plugin/gemapi_app/demo_lifetime.py'],cwd=Path(__file__).resolve().parents[2]).decode()
         legacy=legacy.replace('_gemapi_demo_lifetime','_gemapi_qgis_demo_lifetime').replace('GEMAPI-App','gemapi-qgis')
         entries['gemapi_qgis/demo_lifetime.py']=legacy.encode()
-        entries['gemapi_qgis/metadata.txt']=entries['gemapi_qgis/metadata.txt'].replace(b'version=0.9.2',b'version=0.9.1')
+        entries['gemapi_qgis/metadata.txt']=entries['gemapi_qgis/metadata.txt'].replace(b'version=0.9.3',b'version=0.9.1')
         with ZipFile(args.old_zip,'w') as z:
             for name,data in entries.items():z.writestr(name,data)
     # Registre propre au test, également hérité par les collecteurs indépendants.
@@ -132,7 +132,7 @@ def main():
     timer_count=len(app.findChildren(QTimer))+len(iface.window.findChildren(QTimer))
     new_store.collect(new_store.private_root())
     assert original.exists() and pending.exists()
-    fresh=current.prepare();assert version(fresh.parent/'montagny.sqlite')==901
+    fresh=current.prepare();assert version(fresh.parent/'montagny.sqlite')==902
     assert (fresh.parent/'montagny.sqlite').read_bytes()!=b''
     # Corruption XZ valide : ce sont bien la taille et SHA-256 qui protègent le TAR.
     raw=bytearray(new_store.verified_tar(payload));raw[-1]^=1
@@ -186,7 +186,7 @@ def main():
     closed_folder=Path(closed.read_text());deadline=time.monotonic()+45
     while closed_folder.exists() and time.monotonic()<deadline:time.sleep(.1)
     assert not closed_folder.exists(),closed_folder
-    print(f'Mise à jour {old_version} -> 901, 3 rechargements QGIS, baux, intégrité, fournisseurs ouverts, reprise après interruption et fermeture : OK',flush=True)
+    print(f'Mise à jour {old_version} -> 902, 3 rechargements QGIS, baux, intégrité, fournisseurs ouverts, reprise après interruption et fermeture : OK',flush=True)
     app.exitQgis()
 
 if __name__=='__main__':main()

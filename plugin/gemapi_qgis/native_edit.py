@@ -13,6 +13,7 @@ class NativeEditing:
         self.notify = notify
         self.invalidate = invalidate
         self._callbacks = {}
+        self._active_transaction = None
         self._saving = None
         self._group = None
         self.project.layersAdded.connect(self._add)
@@ -34,11 +35,16 @@ class NativeEditing:
                 self._after_commit(current)
 
             signals = ((layer.editingStarted, editing_started),
+                       (layer.afterRollBack, self._after_rollback),
                        (layer.beforeCommitChanges, before_commit),
                        (layer.afterCommitChanges, after_commit))
             for signal, callback in signals:
                 signal.connect(callback)
             self._callbacks[layer.id()] = signals
+
+    def _after_rollback(self):
+        self._active_transaction = None
+        self._saving = None
 
     def _removed(self, layer_ids):
         for identifier in layer_ids:
@@ -46,6 +52,7 @@ class NativeEditing:
                 signal.disconnect(callback)
 
     def close(self):
+        self._active_transaction = None
         self._watch_group(None)
         self._removed(tuple(self._callbacks))
         self.project.layersAdded.disconnect(self._add)
@@ -74,6 +81,7 @@ class NativeEditing:
             group.destroyed.connect(self._group_destroyed)
 
     def _group_destroyed(self):
+        self._active_transaction = None
         self._group = None
         self._saving = None
 
@@ -83,6 +91,11 @@ class NativeEditing:
                     "avant de corriger et de réessayer, ou abandonnez la session. " + error)
 
     def _begin(self, layer):
+        # AutomaticGroups émet editingStarted pour chaque couche du même fichier.
+        # L'auteur et les pragmas sont établis une seule fois sur la transaction.
+        current = layer.dataProvider().transaction()
+        if current is None or current is self._active_transaction:
+            return
         tx = self._transaction(layer)
         if tx is None:
             return
@@ -99,7 +112,9 @@ class NativeEditing:
             """)
         except (OSError, ValueError) as exc:
             success, error = False, str(exc)
-        if not success:
+        if success:
+            self._active_transaction = tx
+        else:
             self.notify(f"Contexte d’écriture GEMAPI indisponible. Annulez la session d’édition. {error}")
 
     def _before_commit(self, layer, stop):
@@ -109,6 +124,7 @@ class NativeEditing:
         if tx is None:
             return
         self._saving = (layer, stop)
+        self._active_transaction = None
         # Le groupe QGIS tentera COMMIT après ce signal. Laisser le verrou
         # différé du contexte en place si l’état final est invalide.
         success, error = tx.executeSql("""
