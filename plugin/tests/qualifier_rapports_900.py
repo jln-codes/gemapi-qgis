@@ -14,18 +14,18 @@ args = parser.parse_args()
 args.sortie.mkdir(parents=True, exist_ok=True)
 plugin_parent = Path(os.getenv("GEMAPI_PLUGIN_PARENT", Path(__file__).resolve().parents[1])).resolve()
 sys.path.insert(0, str(plugin_parent))
-os.environ["SIG_PRESTATIONS_PROJECT_FILE"] = str(args.projet.resolve())
+os.environ["GEMAPI_QGIS_PROJECT_FILE"] = str(args.projet.resolve())
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qgis.core import QgsApplication
-from gemapi_app.report_analytics import analytics_pdf, visits, sector_balances
-from gemapi_app.report_data import build_report_query, filter_option_queries, prepare_rows
-from gemapi_app.report_pdf import export_detailed_report, photo_slots
-from gemapi_app.report_synthetic_portrait import export_synthetic_portrait_report
-from gemapi_app.spatialite import connect
+from gemapi_qgis.report_analytics import analytics_pdf, visits, sector_balances
+from gemapi_qgis.report_data import build_report_query, filter_option_queries, prepare_rows
+from gemapi_qgis.report_pdf import export_detailed_report, photo_slots
+from gemapi_qgis.report_synthetic_portrait import export_synthetic_portrait_report
+from gemapi_qgis.spatialite import connect
 
-import gemapi_app
-assert Path(gemapi_app.__file__).resolve().parent.parent == plugin_parent
+import gemapi_qgis
+assert Path(gemapi_qgis.__file__).resolve().parent.parent == plugin_parent
 app = QgsApplication([], False)
 if os.environ.get("QGIS_PREFIX_PATH"):
     app.setPrefixPath(os.environ["QGIS_PREFIX_PATH"], True)

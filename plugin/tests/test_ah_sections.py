@@ -6,10 +6,10 @@ import shutil
 from tempfile import TemporaryDirectory
 import unittest
 
-from gemapi_app.ah_sections import SectionStore
-from gemapi_app.digues import DigueStore
-from gemapi_app.spatialite import connect, transaction
-from gemapi_app.spatialite_operations import Conflit
+from gemapi_qgis.ah_sections import SectionStore
+from gemapi_qgis.digues import DigueStore
+from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.spatialite_operations import Conflit
 
 ROOT = Path(__file__).resolve().parents[2]
 

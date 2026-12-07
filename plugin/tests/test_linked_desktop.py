@@ -19,18 +19,18 @@ def exercise(iface, output, demo, blank):
     from qgis.core import Qgis, QgsProject, QgsSettings
     from qgis.gui import QgsGui, QgsMapLayerActionContext, QgsMapMouseEvent
     from qgis.utils import plugins
-    from gemapi_app.record import TARGETS
-    from gemapi_app.linked_objects import SUPPORTS
-    from gemapi_app.linked_objects import linked_record
-    from gemapi_app.report_data import build_report_query, prepare_rows
-    from gemapi_app.spatialite import connect, transaction
+    from gemapi_qgis.record import TARGETS
+    from gemapi_qgis.linked_objects import SUPPORTS
+    from gemapi_qgis.linked_objects import linked_record
+    from gemapi_qgis.report_data import build_report_query, prepare_rows
+    from gemapi_qgis.spatialite import connect, transaction
 
     project = QgsProject.instance()
     canvas = iface.mapCanvas()
-    plugin = plugins["gemapi_app"]
-    QgsSettings().setValue("gemapi_app/local_author", "Recette C5")
+    plugin = plugins["gemapi_qgis"]
+    QgsSettings().setValue("gemapi_qgis/local_author", "Recette C5")
     assert str(plugin.session.connection().path) == str(demo / "montagny.sqlite")
-    plugin_file = Path(sys.modules["gemapi_app"].__file__).resolve()
+    plugin_file = Path(sys.modules["gemapi_qgis"].__file__).resolve()
     assert "profiles" in plugin_file.parts
     shapes = {"point": [(120, 120)], "line": [(120, 120), (150, 100), (160, 115)],
               "polygon": [(120, 120), (150, 100), (160, 125)]}
@@ -134,7 +134,7 @@ def exercise(iface, output, demo, blank):
 
     def secteurs_et_suivi(reader):
         from qgis.core import QgsDataSourceUri, QgsGeometry
-        from gemapi_app import secteurs, suivi
+        from gemapi_qgis import secteurs, suivi
         from uuid import uuid4
 
         def layer(table):
@@ -361,10 +361,10 @@ def inside(repository):
     demo, blank = work / "Montagny", work / "Vierge"
     profiles = work / "profiles"
     profile = profiles / "profiles/default"
-    with ZipFile(next(demo.glob("gemapi-app-*.zip"))) as archive:
+    with ZipFile(next(demo.glob("gemapi-qgis-*.zip"))) as archive:
         archive.extractall(profile / "python/plugins")
     (profile / "QGIS").mkdir()
-    (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_app=true\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n")
+    (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_qgis=true\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n")
     result = work / "result"
     entry = work / "recette.py"
     entry.write_text("import sys\nfrom pathlib import Path\nfrom qgis.utils import iface\n"

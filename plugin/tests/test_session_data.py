@@ -1,15 +1,15 @@
 """Cache de session, auteur et invalidation après une écriture concurrente."""
 
 from pathlib import Path
-from gemapi_app.database_builder import build_database
+from gemapi_qgis.database_builder import build_database
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsVectorLayer
 
-from gemapi_app.session_data import SessionData
-from gemapi_app.spatialite import connect, transaction
+from gemapi_qgis.session_data import SessionData
+from gemapi_qgis.spatialite import connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -32,7 +32,7 @@ class LocalSessionTests(unittest.TestCase):
             layer = QgsVectorLayer(uri.uri(False), "Prestations", "spatialite")
             self.assertTrue(layer.isValid())
             project.addMapLayer(layer, False)
-            with patch("gemapi_app.session_data.local_author", return_value="Éditeur un") as author:
+            with patch("gemapi_qgis.session_data.local_author", return_value="Éditeur un") as author:
                 session = SessionData(project)
                 try:
                     first = session.connection()

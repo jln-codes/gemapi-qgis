@@ -1,16 +1,18 @@
-# GEMAPI-App 0.9.1 pour QGIS
+# gemapi-qgis 0.9.2 pour QGIS
 
-[Construire un projet depuis l’extension installée](gemapi_app/constructeur.md)
+[Construire un projet depuis l’extension installée](gemapi_qgis/constructeur.md)
 
-Cette extension utilise le modèle v0.9.1 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_app/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
+Cette extension utilise le modèle 901 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
 ## Installation et dépendances
 
-Copier le dossier de distribution indiqué dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **GEMAPI-App** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **GEMAPI-App**, indique la version et le fichier Python chargé.
+Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.2.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
+
+Copier le dossier de distribution indiqué dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **gemapi-qgis** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **gemapi-qgis**, indique la version et le fichier Python chargé.
 
 **Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../dist/LISEZ-MOI.txt)
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.1 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → GEMAPI-App → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.2 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
@@ -20,7 +22,7 @@ La [procédure de construction](../demo/README.md) produit le projet, la base, l
 
 ### Assistant IA facultatif
 
-Dans le panneau **Assistant IA**, choisir **Fichier de clé Mistral…** et sélectionner un fichier texte privé lisible par l’utilisateur, conservé en dehors de Montagny. Le profil enregistre le chemin. La variable d’environnement `GEMAPI_APP_MISTRAL_KEY_PATH` peut aussi désigner ce fichier. La saisie dans les formulaires locaux fonctionne indépendamment du service IA. L’envoi dans l’assistant contacte Mistral et lui transmet le texte de la demande et le contexte documenté dans l’aide. [Aide embarquée](gemapi_app/help.md)
+Dans le panneau **Assistant IA**, choisir **Fichier de clé Mistral…** et sélectionner un fichier texte privé lisible par l’utilisateur, conservé en dehors de Montagny. Le profil enregistre le chemin. La variable d’environnement `GEMAPI_QGIS_MISTRAL_KEY_PATH` peut aussi désigner ce fichier. La saisie dans les formulaires locaux fonctionne indépendamment du service IA. L’envoi dans l’assistant contacte Mistral et lui transmet le texte de la demande et le contexte documenté dans l’aide. [Aide embarquée](gemapi_qgis/help.md)
 
 Le moteur PDF utilise la plateforme Qt native sous Windows et `offscreen` sous
 Linux. Il choisit une police réellement visible par son processus et écrit dans
@@ -39,7 +41,7 @@ par UUID.
 
 Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 66 couches SpatiaLite, un fond OSM et 168 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
 
-Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → GEMAPI-App → Auteur local…** permet de le modifier dans le profil QGIS.
+Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → gemapi-qgis → Auteur local…** permet de le modifier dans le profil QGIS.
 
 Les tables éditables utilisent les transactions automatiques groupées de QGIS. On peut enregistrer et annuler depuis les outils natifs, avec le plugin actif pour fournir le contexte d’auteur sur la transaction. Terminer l’édition native avant une commande du plugin qui écrit sur le même fichier. Les prestations cartographiques et les couches par dimension des enfants de site sont des vues de consultation. Les actions de carte ouvrent la fiche métier correspondante.
 
@@ -80,11 +82,11 @@ La commande suivante compare les réglages sur deux copies compatibles. L’opti
 
 Les digues et sections AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons virtuels utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique. [Contrat 901 et qualification](../docs/GEMAPI-SIMPLIFICATION-01.md)
 
-Les rapports utilisent le logo fictif « Bassin pilote – Service des eaux », livré dans `gemapi_app/assets/logo_institutionnel.webp`.
+Les rapports utilisent le logo fictif « Bassin pilote – Service des eaux », livré dans `gemapi_qgis/assets/logo_institutionnel.webp`.
 
 ## Licence du plugin
 
-Le ZIP contient la notice GPL-2.0-or-later et le texte intégral de la GPL version 2. Les bibliothèques de l’installation QGIS ont leurs propres licences. [Notice du plugin](gemapi_app/LICENSE) · [Texte de la GPL](gemapi_app/COPYING) · [Notices et provenance](../NOTICE)
+Le ZIP contient la notice GPL-2.0-or-later et le texte intégral de la GPL version 2. Les bibliothèques de l’installation QGIS ont leurs propres licences. [Notice du plugin](gemapi_qgis/LICENSE) · [Texte de la GPL](gemapi_qgis/COPYING) · [Notices et provenance](../NOTICE)
 
 ### Relations et widgets
 

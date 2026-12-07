@@ -12,9 +12,9 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from plugin.gemapi_app.spatialite import connect, transaction
+from plugin.gemapi_qgis.spatialite import connect, transaction
 from model.generer import export_sql
-from plugin.gemapi_app.spatialite_operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
+from plugin.gemapi_qgis.spatialite_operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
 
 DEMO = Path(os.environ.get("GEMAPI_RECETTE_BASE", ROOT / "dist/montagny.sqlite"))
 

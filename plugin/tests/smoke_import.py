@@ -148,7 +148,7 @@ def module(name, **members):
     return result
 
 
-def main(package_root=None, package_name="gemapi_app"):
+def main(package_root=None, package_name="gemapi_qgis"):
     import importlib
     dummy = type("Dummy", (), {})
     module("qgis")
@@ -177,7 +177,7 @@ def main(package_root=None, package_name="gemapi_app"):
     module("qgis.gui", QgsGui=SimpleNamespace(mapLayerActionRegistry=lambda: registry), QgsMapLayerAction=FeatureAction, QgsMapCanvasTracer=dummy, QgsMapTool=dummy, QgsRubberBand=dummy,
            QgsVertexMarker=dummy)
     sys.path.insert(0, str(package_root or Path(__file__).resolve().parents[1]))
-    gemapi_app = importlib.import_module(package_name)
+    gemapi_qgis = importlib.import_module(package_name)
     report_data = importlib.import_module(package_name + ".report_data")
     build_management_query = report_data.build_management_query
     filter_option_queries = report_data.filter_option_queries
@@ -192,15 +192,15 @@ def main(package_root=None, package_name="gemapi_app"):
 
     iface = Interface()
     module(package_name + ".demo_lifetime", lifetime=lambda: SimpleNamespace(refresh=lambda: None))
-    plugin = gemapi_app.classFactory(iface)
+    plugin = gemapi_qgis.classFactory(iface)
     plugin.initGui()
     assert plugin.action.text == ""
-    assert plugin.action.tooltip == "GEMAPI-App"
+    assert plugin.action.tooltip == "gemapi-qgis"
     assert plugin.action.triggered.callback == plugin._toggle_interface
     assert Path(plugin.action.icon.path).is_file()
     assert iface.toolbar.actions() == [plugin.action]
     assert [action.text for action in iface.menu_actions] == [
-        "Auteur local…", "GEMAPI-App", "Créer un rapport", "Créer une digue…", "Créer un objet lié…",
+        "Auteur local…", "gemapi-qgis", "Créer un rapport", "Créer une digue…", "Créer un objet lié…",
         "Ouvrir l’objet lié sélectionné…", "Afficher la base dans l’explorateur"]
     assert registered_actions == [plugin.linked_feature]
     plugin.unload()
@@ -218,6 +218,6 @@ if __name__ == "__main__":
     with TemporaryDirectory() as directory, ZipFile(archive) as package:
         if package.testzip() is not None:
             raise AssertionError("ZIP du plugin corrompu")
-        assert all(name.startswith("gemapi_app/") for name in package.namelist())
+        assert all(name.startswith("gemapi_qgis/") for name in package.namelist())
         package.extractall(directory)
         main(Path(directory))

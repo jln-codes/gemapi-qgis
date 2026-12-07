@@ -9,7 +9,7 @@ import unittest
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsProviderRegistry, QgsVectorLayer
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from gemapi_app.browser_connection import register_project_databases
+from gemapi_qgis.browser_connection import register_project_databases
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,23 +54,23 @@ def exercise(work):
 
     def saved():
         return {name: Path(QgsDataSourceUri(conn.uri()).database()).resolve() for name, conn in meta.connections(False).items()}
-    from gemapi_app.database_builder import build_database
+    from gemapi_qgis.database_builder import build_database
     reference = build_database(work / "modele.sqlite")
     personal = work / "collection personnelle.sqlite"
     shutil.copyfile(reference, personal)
     with closing(sqlite3.connect(personal)) as db:
         db.execute("PRAGMA application_id=1")
-    remember("GEMAPI — inventaire", personal)
+    remember("gemapi-qgis — inventaire", personal)
     assert not visit(personal)
     first = work / "inventaire.sqlite"
     shutil.copyfile(reference, first)
-    assert visit(first) == visit(first) == ["GEMAPI — inventaire (2)"]
+    assert visit(first) == visit(first) == ["gemapi-qgis — inventaire (2)"]
     second = work / "Dossier déplacé" / first.name
     second.parent.mkdir()
     first.rename(second)
-    assert visit(second) == visit(second) == ["GEMAPI — inventaire (3)"]
-    assert saved() == {"GEMAPI — inventaire": personal.resolve(), "GEMAPI — inventaire (2)": first.resolve(),
-                       "GEMAPI — inventaire (3)": second.resolve()}
+    assert visit(second) == visit(second) == ["gemapi-qgis — inventaire (3)"]
+    assert saved() == {"gemapi-qgis — inventaire": personal.resolve(), "gemapi-qgis — inventaire (2)": first.resolve(),
+                       "gemapi-qgis — inventaire (3)": second.resolve()}
     third = work / "territoire.sqlite"
     shutil.copyfile(second, third)
     remember("Mes collectivités", third)

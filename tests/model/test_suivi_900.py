@@ -6,9 +6,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from model.generer import build
-from plugin.gemapi_app.record import TARGETS, insert_prestation, update_prestation
-from plugin.gemapi_app.spatialite import connect, transaction
-from plugin.gemapi_app.spatialite_operations import Conflit, reference
+from plugin.gemapi_qgis.record import TARGETS, insert_prestation, update_prestation
+from plugin.gemapi_qgis.spatialite import connect, transaction
+from plugin.gemapi_qgis.spatialite_operations import Conflit, reference
 
 
 class Suivi(unittest.TestCase):

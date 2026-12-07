@@ -1,6 +1,6 @@
 # INIT-06 · Accueil adaptatif et démonstration temporaire
 
-La livraison 0.8.16 rend le constructeur INIT-05 accessible depuis le panneau compact de GEMAPI-App. Le modèle SQLite reste celui de l’édition complète. [Mode d’emploi du panneau](../plugin/gemapi_app/help.md#accueil-gemapi)
+La livraison 0.8.16 rend le constructeur INIT-05 accessible depuis le panneau compact de GEMAPI-App. Le modèle SQLite reste celui de l’édition complète. [Mode d’emploi du panneau](../plugin/gemapi_qgis/help.md#accueil-gemapi)
 
 ## Reconnaissance et opérations sur le projet
 

@@ -21,7 +21,7 @@ from qgis.core import QgsApplication, QgsDataSourceUri
 ROOT = Path(__file__).resolve().parents[2]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
-from plugin.gemapi_app.project_template import generate
+from plugin.gemapi_qgis.project_template import generate
 
 REFERENCE = ROOT / "dist/prestations_demo.qgz"
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',

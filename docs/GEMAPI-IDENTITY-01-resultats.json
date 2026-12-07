@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-07",
+  "platform": "Windows, QGIS offscreen",
+  "artifacts": {
+    "baseline": "e613acd",
+    "unchanged": {
+      "model/schema.sql": {
+        "before": "5c625e4253ea56ad6a36725c867fa691f6258494381e9909a2c16e01279c0bb9",
+        "after": "5c625e4253ea56ad6a36725c867fa691f6258494381e9909a2c16e01279c0bb9",
+        "bytes": 265887
+      },
+      "montagny.sqlite": {
+        "before": "38dfc28030dab2d40b125271ac21fa592b8e34d2e754554764a54c60be8ff0c9",
+        "after": "38dfc28030dab2d40b125271ac21fa592b8e34d2e754554764a54c60be8ff0c9",
+        "bytes": 3403776
+      },
+      "photos/photo_16x9.jpg": {
+        "before": "eed126c8a7052c8a0360732753bd1898d819435fe03101406aae07a39724245e",
+        "after": "eed126c8a7052c8a0360732753bd1898d819435fe03101406aae07a39724245e",
+        "bytes": 398846
+      },
+      "photos/photo_1x1.jpg": {
+        "before": "5aa47d7a987a573150091288ae4888cee8bfdbdda6c51151b0332aa6d80912bf",
+        "after": "5aa47d7a987a573150091288ae4888cee8bfdbdda6c51151b0332aa6d80912bf",
+        "bytes": 392329
+      },
+      "photos/photo_3x4.jpg": {
+        "before": "6eac21f17c62b9e42a0a172ce25c3ac1b7ed1e9dbd43dc24bc7de7c0235a50ae",
+        "after": "6eac21f17c62b9e42a0a172ce25c3ac1b7ed1e9dbd43dc24bc7de7c0235a50ae",
+        "bytes": 398911
+      },
+      "photos/photo_4x3.jpg": {
+        "before": "999b2b893621219db51c5192fd43a13404d28a13cd5282a7c67b6bd17826032a",
+        "after": "999b2b893621219db51c5192fd43a13404d28a13cd5282a7c67b6bd17826032a",
+        "bytes": 405483
+      },
+      "photos/photo_9x16.jpg": {
+        "before": "1e6269eee44a96b5bf7dbc5ee2fb2585c0863bdefa883d0634ad0c5f3e421938",
+        "after": "1e6269eee44a96b5bf7dbc5ee2fb2585c0863bdefa883d0634ad0c5f3e421938",
+        "bytes": 405336
+      },
+      "icons/icon.png": {
+        "before": "05fe8677e52d3ce84c8598a77bdbc440e422a6efd45b88aec78c0bbdfb1ecde2",
+        "after": "05fe8677e52d3ce84c8598a77bdbc440e422a6efd45b88aec78c0bbdfb1ecde2",
+        "bytes": 1287238
+      },
+      "icons/icon.svg": {
+        "before": "f1ca7e6a02229ca1ddadda37d7547c621ced3d7427c1ca5d4fe09dbf5b091fa3",
+        "after": "f1ca7e6a02229ca1ddadda37d7547c621ced3d7427c1ca5d4fe09dbf5b091fa3",
+        "bytes": 7261
+      },
+      "schema embarqué": {
+        "before": "5c625e4253ea56ad6a36725c867fa691f6258494381e9909a2c16e01279c0bb9",
+        "after": "5c625e4253ea56ad6a36725c867fa691f6258494381e9909a2c16e01279c0bb9",
+        "bytes": 265887
+      }
+    },
+    "qgz": {
+      "before": "f141048c8154c7cac9d9a0b4231501c0bccb8ebec77021c9390ce9f1d97ffff8",
+      "after": "09c2abdd320f6fb92d5a01182cb83e0c34c5a6118f523dfb8d64fcc780373b47",
+      "layers": 67,
+      "relations": 168,
+      "change": "Imports des actions Python uniquement"
+    },
+    "demo_tar": {
+      "bytes": 5539840,
+      "sha256": "b87b5cd00c8af132f9a5cb2f23e34d1884c426dc71f733df1e381c9354fb85d3"
+    },
+    "zip": {
+      "name": "gemapi-qgis-0.9.2.zip",
+      "sha256": "e43f92519930f5747fefe01fb52a2adf7e3c941c939f084d3f90118b7e324a56",
+      "bytes": 4225158
+    }
+  },
+  "qualification": {
+    "qgis": "3.44.13-Solothurn",
+    "python": "3.12.13",
+    "layers": 67,
+    "relations": 168,
+    "actions_imported": 71,
+    "action_modules": [
+      "gemapi_qgis.ah_sections",
+      "gemapi_qgis.digues",
+      "gemapi_qgis.plugin",
+      "gemapi_qgis.secteurs",
+      "gemapi_qgis.suivi"
+    ],
+    "actions_executed": [
+      "Modifier la section…",
+      "Signaler un désordre…",
+      "Consigner une visite…",
+      "Modifier la digue…",
+      "Éditer le tracé et les tronçons virtuels…",
+      "Modifier cette prestation"
+    ],
+    "business_tables_unchanged": 49,
+    "checks": [
+      "profil vierge",
+      "activation/accueil/démo",
+      "formulaires",
+      "rapports/assistant",
+      "base vierge 901 et ouverture base seule",
+      "désactivation",
+      "isolation sentinelles",
+      "données métier démo inchangées",
+      "collecte après fermeture du processus QGIS"
+    ]
+  },
+  "tests": {
+    "targeted": 50,
+    "voice_simulated": 37,
+    "package": 1,
+    "pdf_worker": "OK; pdftotext absent",
+    "update": "OK; mise à jour simulée du même paquet et 3 reloadPlugin",
+    "reproducible_zip": true
+  }
+}

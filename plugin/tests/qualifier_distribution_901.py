@@ -6,16 +6,16 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('zip',type=Path);p
 a.sortie.mkdir(parents=True,exist_ok=True)
 work=Path(tempfile.mkdtemp(prefix='extraction-',dir=a.sortie.resolve()))
 with ZipFile(a.zip) as z:
-    assert all(n.startswith('gemapi_app/') and '..' not in Path(n).parts for n in z.namelist())
+    assert all(n.startswith('gemapi_qgis/') and '..' not in Path(n).parts for n in z.namelist())
     z.extractall(work/'extensions')
 sys.path.insert(0,str(work/'extensions'))
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from qgis.core import QgsApplication,QgsProject,Qgis
 app=QgsApplication([],True,str(work/'profil'));app.initQgis()
-from gemapi_app import demo_storage
-from gemapi_app.project_service import create_project,inspect_source
-from gemapi_app.spatialite import APPLICATION_ID
-from gemapi_app.project_resources import resource_path
+from gemapi_qgis import demo_storage
+from gemapi_qgis.project_service import create_project,inspect_source
+from gemapi_qgis.spatialite import APPLICATION_ID
+from gemapi_qgis.project_resources import resource_path
 assert Path(demo_storage.__file__).is_relative_to(work)
 # Isoler les copies temporaires et leur registre sous audits/.
 tempfile.tempdir=str(work)

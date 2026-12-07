@@ -12,7 +12,7 @@ from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem,
 from qgis.gui import QgsMapCanvas, QgsMapMouseEvent, QgsMapToolPan
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.digitize import GeometryCapture  # noqa: E402
+from gemapi_qgis.digitize import GeometryCapture  # noqa: E402
 
 
 def close_to(point, x, y, tolerance=0.25):

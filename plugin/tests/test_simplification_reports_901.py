@@ -6,10 +6,10 @@ from uuid import uuid4
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'plugin'),str(ROOT/'tests/model')]
 from model.generer import build
-from gemapi_app.spatialite import connect,transaction
-from gemapi_app.spatialite_operations import insert
-from gemapi_app.report_analytics import sector_balances
-from gemapi_app.report_data import build_report_query,prepare_rows,own_totals,distinct_records
+from gemapi_qgis.spatialite import connect,transaction
+from gemapi_qgis.spatialite_operations import insert
+from gemapi_qgis.report_analytics import sector_balances
+from gemapi_qgis.report_data import build_report_query,prepare_rows,own_totals,distinct_records
 from test_simplification_901 import seed,geometry,SHAPES
 
 class Multiparties901(unittest.TestCase):

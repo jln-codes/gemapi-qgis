@@ -13,7 +13,7 @@ from qgis.PyQt.QtGui import QColor, QImage
 from qgis.core import QgsApplication, QgsProject
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_pdf import export_report
+from gemapi_qgis.report_pdf import export_report
 
 
 def main():
@@ -47,9 +47,9 @@ def main():
         for record in records:
             record["photo_1"] = str(photo)
             record["photo_1_commentaire"] = "Photographie fictive"
-        if os.environ.get("SIG_PRESTATIONS_TEST_IGN") != "1":
+        if os.environ.get("GEMAPI_QGIS_TEST_IGN") != "1":
             before = set(QgsProject.instance().mapLayers())
-            with patch("gemapi_app.report_pdf.background", return_value=None):
+            with patch("gemapi_qgis.report_pdf.background", return_value=None):
                 pages = export_report(records, {"groups": ()}, "Trente prestations fictives",
                                       [], str(output), include_maps=True, include_photos=True)
             assert pages >= 10 and set(QgsProject.instance().mapLayers()) == before
@@ -60,7 +60,7 @@ def main():
                 assert f"Page {pages} / {pages}" in text
                 assert "Fond IGN indisponible" in text
             print(f"Cartes sans fond et photos : 30 prestations, {pages} pages, aucune coupure, projet intact")
-        if os.environ.get("SIG_PRESTATIONS_TEST_IGN") == "1":
+        if os.environ.get("GEMAPI_QGIS_TEST_IGN") == "1":
             payload = Path(photo_directory) / "worker.json"
             real_output = output.with_name("rapport_cartes_30_prestations_ign_test.pdf")
             payload.write_text(json.dumps({
@@ -69,7 +69,7 @@ def main():
                 "include_photos": True, "include_maps": True,
                 "map_background": "epure",
             }), encoding="utf-8")
-            worker = Path(__file__).resolve().parents[1] / "gemapi_app" / "report_worker.py"
+            worker = Path(__file__).resolve().parents[1] / "gemapi_qgis" / "report_worker.py"
             completed = subprocess.run([sys.executable, str(worker), str(payload),
                                         str(real_output)], capture_output=True, text=True,
                                        timeout=900, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))

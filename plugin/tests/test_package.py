@@ -28,7 +28,7 @@ class PackageTests(unittest.TestCase):
                 build.DIST_DIR = root / "dist"
                 archive = build.write_archive(version)
                 first = archive.read_bytes()
-                self.assertEqual(archive.name, f"gemapi-app-{version}.zip")
+                self.assertEqual(archive.name, f"gemapi-qgis-{version}.zip")
                 self.assertEqual(first, build.write_archive(version).read_bytes())
             finally:
                 build.DIST_DIR = original_dist
@@ -47,14 +47,14 @@ class PackageTests(unittest.TestCase):
                 build.validate_archive(archive)
                 self.assertEqual(len(names), len(set(names)))
                 self.assertEqual({PurePosixPath(name).parts[0] for name in names},
-                                 {"gemapi_app"})
+                                 {"gemapi_qgis"})
                 self.assertEqual(set(names),
                                  {f"{build.PACKAGE_NAME}/{name}" for name in build.REQUIRED_FILES})
                 self.assertIn(b"SPDX-License-Identifier: GPL-2.0-or-later",
-                              package.read("gemapi_app/LICENSE"))
-                self.assertIn(b"Version 2, June 1991", package.read("gemapi_app/COPYING"))
-                self.assertIn(b"license=GPL-2.0-or-later", package.read("gemapi_app/metadata.txt"))
-                logo = package.read("gemapi_app/assets/logo_institutionnel.webp")
+                              package.read("gemapi_qgis/LICENSE"))
+                self.assertIn(b"Version 2, June 1991", package.read("gemapi_qgis/COPYING"))
+                self.assertIn(b"license=GPL-2.0-or-later", package.read("gemapi_qgis/metadata.txt"))
+                logo = package.read("gemapi_qgis/assets/logo_institutionnel.webp")
                 self.assertEqual((logo[:4], logo[8:12]), (b"RIFF", b"WEBP"))
                 self.assertIn(f"{build.PACKAGE_NAME}/help.md", names)
                 self.assertIn(b"Cr\xc3\xa9er une prestation",
@@ -72,8 +72,8 @@ class PackageTests(unittest.TestCase):
                     "[general]\nname=SIG Prestations\nversion=0.7.13\n", encoding="utf-8")
                 package.extractall(plugin_path)
             self.assertEqual({path.name for path in plugin_path.iterdir()},
-                             {"gemapi_app"})
-            self.assertIn("name=GEMAPI-App", (installed / "metadata.txt").read_text(
+                             {"gemapi_qgis"})
+            self.assertIn("name=gemapi-qgis", (installed / "metadata.txt").read_text(
                 encoding="utf-8"))
             self.assertIn(f"version={version}", (installed / "metadata.txt").read_text(
                 encoding="utf-8"))
@@ -94,15 +94,15 @@ from qgis.PyQt.QtWidgets import QMainWindow
 from qgis.gui import QgsMapCanvas
 from qgis.utils import findPlugins
 found = list(findPlugins(sys.argv[1]))
-found = [item for item in found if item[0] == 'gemapi_app']
+found = [item for item in found if item[0] == 'gemapi_qgis']
 assert len(found) == 1
-assert found[0][1].get('general', 'name') == 'GEMAPI-App'
+assert found[0][1].get('general', 'name') == 'gemapi-qgis'
 sys.path.insert(0, sys.argv[1])
-from gemapi_app import classFactory
-import gemapi_app
+from gemapi_qgis import classFactory
+import gemapi_qgis
 assert 'sig_prestations' not in sys.modules
 from pathlib import Path
-assert Path(gemapi_app.__file__).resolve().parent == Path(sys.argv[1]).resolve() / 'gemapi_app'
+assert Path(gemapi_qgis.__file__).resolve().parent == Path(sys.argv[1]).resolve() / 'gemapi_qgis'
 class Interface:
     def __init__(self):
         self.window = QMainWindow()
@@ -119,8 +119,8 @@ app = QgsApplication([], True, sys.argv[2])
 app.initQgis()
 # The Qt promoted widget must come from the installed standard package.
 from qgis.PyQt import uic
-form = uic.loadUi(str(Path(sys.argv[1]) / 'gemapi_app' / 'create.ui'))
-assert type(form.typeCombo).__module__ == 'gemapi_app.type_picker'
+form = uic.loadUi(str(Path(sys.argv[1]) / 'gemapi_qgis' / 'create.ui'))
+assert type(form.typeCombo).__module__ == 'gemapi_qgis.type_picker'
 plugin = classFactory(Interface())
 plugin.initGui()
 action = plugin.action
@@ -133,7 +133,7 @@ from qgis.core import QgsProject
 from zipfile import ZipFile
 from pathlib import Path
 demo = Path(sys.argv[2]) / "demo"
-from gemapi_app.demo_storage import extract_reference
+from gemapi_qgis.demo_storage import extract_reference
 demo.mkdir()
 extract_reference(demo)
 assert QgsProject.instance().read(str(demo / "prestations_demo.qgz"))
@@ -142,7 +142,7 @@ assert plugin.home.newBaseButton.isHidden()
 plugin.home.assistantButton.click()
 conversation = plugin.assistant
 assert conversation is not None and conversation.isVisible()
-assert type(conversation).__module__ == 'gemapi_app.assistant_dialog'
+assert type(conversation).__module__ == 'gemapi_qgis.assistant_dialog'
 assert not plugin.home.isVisible()
 plugin.menu_action.trigger()
 assert plugin.home.assistantButton.text() == 'Assistant IA'

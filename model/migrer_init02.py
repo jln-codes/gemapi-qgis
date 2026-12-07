@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 from qgis.core import QgsDataSourceUri
 
-from plugin.gemapi_app.spatialite import APPLICATION_ID
+from plugin.gemapi_qgis.spatialite import APPLICATION_ID
 from plugin.tools.projet_qgis import archive
 
 VERSION_INIT02 = 800

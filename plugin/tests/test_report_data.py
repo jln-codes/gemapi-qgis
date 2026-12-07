@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_data import (
+from gemapi_qgis.report_data import (
     REPORT_FILTERS, ROW_FIELDS, build_management_query, build_report_query, group_name,
     grouped_entries, measure_lines, filter_option_queries,
     normalized_filters, own_totals, prepare_rows, report_warnings,
@@ -73,7 +73,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertFalse(any("groupes AH" in w for w in report_warnings([record], {"groups": ["ah"]})))
 
     def test_business_labels_hide_keys_without_merging_homonyms(self):
-        from gemapi_app.report_data import (group_label, group_values,
+        from gemapi_qgis.report_data import (group_label, group_values,
             direct_attachment_label, ah_recognition_lines)
         for criterion in ("ah", "cours_eau", "digues", "site_terrestre"):
             for identifier in (ID1,ID2):

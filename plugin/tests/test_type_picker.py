@@ -8,7 +8,7 @@ from qgis.core import QgsApplication
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "plugin"))
-from gemapi_app.type_picker import TypePicker
+from gemapi_qgis.type_picker import TypePicker
 
 
 def check_popup_width(app, categories, types):

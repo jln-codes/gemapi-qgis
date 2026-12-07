@@ -15,11 +15,11 @@ from qgis.core import (QgsCoordinateReferenceSystem, QgsFeature,
 from qgis.gui import QgsMapCanvas, QgsMapToolPan
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.creation import CreationDialog
-from gemapi_app.digitize import geometry_from_vertices
-from gemapi_app.hydro_groups import search_key
-from gemapi_app.patrimony_spatial import candidate_query
-from gemapi_app.linked_objects import SUPPORTS
+from gemapi_qgis.creation import CreationDialog
+from gemapi_qgis.digitize import geometry_from_vertices
+from gemapi_qgis.hydro_groups import search_key
+from gemapi_qgis.patrimony_spatial import candidate_query
+from gemapi_qgis.linked_objects import SUPPORTS
 
 
 def uid(name):

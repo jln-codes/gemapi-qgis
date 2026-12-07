@@ -14,7 +14,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from model.generer import build
-from plugin.gemapi_app.spatialite import begin_context, connect, transaction
+from plugin.gemapi_qgis.spatialite import begin_context, connect, transaction
 
 SPEC = ROOT / 'docs/modele-physique/lot08'
 PROJECTIONS = (2154, *range(3942, 3951))

@@ -8,7 +8,7 @@ from uuid import uuid5, NAMESPACE_URL
 from qgis.core import QgsApplication, QgsFeature, QgsGeometry, QgsVectorLayer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.hydro_groups import build_options, search_key  # noqa: E402
+from gemapi_qgis.hydro_groups import build_options, search_key  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[2]

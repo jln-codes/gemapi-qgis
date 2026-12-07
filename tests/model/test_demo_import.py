@@ -5,7 +5,7 @@ from pathlib import Path
 
 from osgeo import ogr
 from contextlib import closing
-from plugin.gemapi_app.spatialite import connect
+from plugin.gemapi_qgis.spatialite import connect
 
 from test_demo_topologie import ROOT, territories
 

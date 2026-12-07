@@ -9,8 +9,8 @@ import unittest
 from uuid import uuid4
 
 from model.generer import build
-from gemapi_app.report_analytics import sector_balances, visits
-from gemapi_app.spatialite import connect, transaction
+from gemapi_qgis.report_analytics import sector_balances, visits
+from gemapi_qgis.spatialite import connect, transaction
 
 
 class Bilans(unittest.TestCase):
@@ -69,7 +69,7 @@ class Bilans(unittest.TestCase):
                 payload = Path(folder) / "secteurs.json"
                 payload.write_text(json.dumps({"report_kind": "sectors", "records": [combined]}))
                 output = Path(folder) / "secteurs.pdf"
-                worker = Path(__file__).resolve().parents[1] / "gemapi_app/report_worker.py"
+                worker = Path(__file__).resolve().parents[1] / "gemapi_qgis/report_worker.py"
                 subprocess.run([sys.executable, str(worker), str(payload), str(output)], check=True,
                                stdout=subprocess.PIPE)
                 text = subprocess.check_output(["pdftotext", "-layout", str(output), "-"], text=True)

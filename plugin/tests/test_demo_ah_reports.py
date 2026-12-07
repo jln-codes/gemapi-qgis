@@ -7,8 +7,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from gemapi_app.report_data import build_report_query, prepare_rows
-from gemapi_app.spatialite import connect, transaction
+from gemapi_qgis.report_data import build_report_query, prepare_rows
+from gemapi_qgis.spatialite import connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,8 +50,8 @@ class DemoAhReports(unittest.TestCase):
                                  AND ST_Intersects(p.geom,s.geom_reference)=1""", (uid, uid))
                     expected = {r[0] for r in q.fetchall()}
                     # Inclure les prestations sur les composants portés par un ouvrage, stockage ou section AH.
-                    from gemapi_app.linked_objects import SUPPORTS
-                    from gemapi_app.record import TARGETS
+                    from gemapi_qgis.linked_objects import SUPPORTS
+                    from gemapi_qgis.record import TARGETS
                     for component, supports in SUPPORTS.items():
                         for support in set(supports) & {"ah_ouvrage", "ah_stockage", "ah_sections"}:
                             q.execute(f"SELECT p.id FROM prestations p JOIN {component} c ON c.id=p.{TARGETS[component].fk} "
@@ -59,7 +59,7 @@ class DemoAhReports(unittest.TestCase):
                             expected.update(row[0] for row in q.fetchall())
                     q.execute(build_report_query({"ah":[str(uid)]}, include_geometry=True))
                     self.assertEqual({str(r["id"]) for r in prepare_rows(q.fetchall())}, expected)
-            from gemapi_app.report_maps import location
+            from gemapi_qgis.report_maps import location
             uid, river, parent = self.indirect(q)
             for scope in ({"cours_eau": [river]}, {"ah": [parent]}):
                 q.execute(build_report_query(scope, include_geometry=True))
@@ -81,8 +81,8 @@ class DemoAhReports(unittest.TestCase):
     @unittest.skipUnless(os.getenv("DEMO_AH_PDFS") == "1", "Génération PDF explicite")
     def test_pdf_100(self):
         from qgis.core import QgsApplication, QgsProject, QgsVectorLayer
-        from gemapi_app.report_synthetic_portrait import export_synthetic_portrait_report
-        from gemapi_app.report_pdf import export_detailed_report
+        from gemapi_qgis.report_synthetic_portrait import export_synthetic_portrait_report
+        from gemapi_qgis.report_pdf import export_detailed_report
         from tempfile import TemporaryDirectory
         app = QgsApplication.instance() or QgsApplication([], False)
         app.initQgis()

@@ -12,8 +12,8 @@ from qgis.core import QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsVe
 from qgis.gui import QgsMapCanvas
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.creation import CreationDialog
-from gemapi_app.record import validate, update_prestation
+from gemapi_qgis.creation import CreationDialog
+from gemapi_qgis.record import validate, update_prestation
 from test_record import REQUIRED, OBJECT
 
 RIVER = '11111111-0000-0000-0000-000000000001'
@@ -93,7 +93,7 @@ class LocationLabels(unittest.TestCase):
         row = [OBJECT, '', None, None, None, '2026-10-29', '2026-10-30', None,
                '', '', '', '', '', '', 'POINT(50 0)', '', '', '', '1', None, '',
                'Indéfini', 'Indéfinie']
-        with patch('gemapi_app.creation.load_prestation',
+        with patch('gemapi_qgis.creation.load_prestation',
                    return_value=(row, [('digues', DIGUE, 'Digue métier')])):
             self.form.load_existing(SimpleNamespace(executeSql=lambda query: [(2154, "epsg", 2154)]), OBJECT)
         self.assertIn('Rivière test (Digue métier)', self.form.selectedList.item(0).text())

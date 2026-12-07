@@ -11,7 +11,7 @@ from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsPointXY, 
 from qgis.gui import QgsMapCanvas, QgsMapToolPan
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.digitize import (  # noqa: E402
+from gemapi_qgis.digitize import (  # noqa: E402
     GeometryCapture, POINT_SIZE_MM, POLYGON_FILL_ALPHA, STROKE_WIDTH_MM,
 )
 

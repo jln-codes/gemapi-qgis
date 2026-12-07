@@ -16,7 +16,7 @@ Extension QGIS
 Les auteurs de l’extension créditent SIG Milieux. Le code original de
 l’extension, ses formulaires, son aide et ses illustrations originales sont
 distribués sous GPL-2.0-or-later. Le ZIP installable contient la notice
-gemapi_app/LICENSE et le texte de la GPL dans gemapi_app/COPYING.
+gemapi_qgis/LICENSE et le texte de la GPL dans gemapi_qgis/COPYING.
 QGIS, Qt, PyQt et GDAL conservent leurs licences respectives.
 
 Données de la démonstration de Montagny

@@ -4,11 +4,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from gemapi_app.linked_objects import (AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
+from gemapi_qgis.linked_objects import (AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
                                       SUPPORTS, delete_linked, linked_record, parent_query, save_linked)
-from gemapi_app.record import TARGETS
-from gemapi_app.spatialite import connect
-from gemapi_app.spatialite_operations import Conflit
+from gemapi_qgis.record import TARGETS
+from gemapi_qgis.spatialite import connect
+from gemapi_qgis.spatialite_operations import Conflit
 from model.generer import build
 
 

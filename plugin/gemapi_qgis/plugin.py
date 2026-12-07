@@ -1,0 +1,856 @@
+"""QGIS entry point for prestation management and reports."""
+from pathlib import Path
+import traceback
+from uuid import UUID
+
+from qgis.PyQt import uic
+from qgis.PyQt.QtCore import QEvent, QFileSystemWatcher, QObject, Qt, QTimer
+from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
+from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, Qgis
+
+from .browser_connection import refresh_browser, register_project_databases
+from .creation import CreationDialog
+from qgis.gui import QgsGui
+
+from .linked_dialog import LinkedDialog, LinkedFeatureAction, layer_family
+from .management import ManageDialog
+from .window_geometry import CompactHomePositioner
+from .perf import profiled
+from .session_data import SessionData
+from .session_data import ANCHORS, AUTHOR_SETTING, _connection_info, business_table, local_author, source_path, writable_database
+from .permissions import prestation_permissions
+from .native_edit import NativeEditing
+
+
+_active_plugin = None
+
+
+def resolve_map_prestation(project, layer_id, prestation_id):
+    """Accept only a business UUID from this project's prestation view."""
+    layer = project.mapLayer(str(layer_id))
+    if layer is None or not layer.isValid() or layer.providerType() != "spatialite":
+        raise ValueError("La couche de prestation n'est plus disponible.")
+    uri = QgsDataSourceUri(layer.source())
+    if business_table(uri) != "prestations_carte":
+        raise ValueError("Cette action est réservée à prestations_carte.")
+    if source_path(uri, project) != _connection_info(project):
+        raise ValueError("La couche utilise une autre connexion SpatiaLite.")
+    return str(UUID(str(prestation_id)))
+
+
+def dispatch_map_edit(iface, layer_id, prestation_id):
+    """Entry point for the three explicit prestations_carte QGIS actions."""
+    try:
+        plugin = _active_plugin
+        if plugin is None or plugin.iface is not iface or plugin._unloading:
+            raise ValueError("Le plugin gemapi-qgis n'est pas actif.")
+        uid = resolve_map_prestation(QgsProject.instance(), layer_id, prestation_id)
+        return plugin.open_prestation(uid, origin="map")
+    except Exception as error:
+        if hasattr(iface, "messageBar"):
+            message = (str(error) if isinstance(error, ValueError) else
+                       "Impossible d'ouvrir la prestation. Vérifiez la connexion SpatiaLite.")
+            iface.messageBar().pushMessage("gemapi-qgis", message,
+                                           level=Qgis.Warning, duration=12)
+        return None
+
+
+TOOLBAR_NAME = "gemapi_qgis_toolbar"
+
+class SigMilieuxUX(QObject):
+    @profiled("plugin.init")
+    def __init__(self, iface):
+        super().__init__()
+        self.iface = iface
+        self.action = None
+        self.toolbar = None
+        self.menu_action = None
+        self.report_action = None
+        self.linked_dialog = None
+        self.linked_actions = []
+        self.linked_feature = None
+        self.digue_action = None
+        self.browser_action = None
+        self.author_action = None
+        self.help_dock = None
+        self.home = None
+        self._home_positioner = None
+        self.manage = None
+        self.creation = None
+        self.assistant = None
+        self.report = None
+        self._creation_origin = None
+        self._unloading = False
+        self._map_after_save = False
+        self._switching_windows = False
+        self._last_functional = None
+        self.session = SessionData(fixed=True)
+        self.context = None
+        self._retired_forms = set()
+        self._discard_confirmed = False
+        self.demo = None
+        self._watched_layers = {}
+        self.browser_timer = None
+        self.native_editing = None
+
+    @profiled("plugin.init_gui")
+    def initGui(self):
+        global _active_plugin
+        if self.action is not None:
+            return
+        _active_plugin = self
+        self.native_editing = NativeEditing(
+            lambda message: self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Critical),
+            lambda: self.session.invalidate_native(), self.session.project)
+
+        self.browser_timer = QTimer(self.iface.mainWindow())
+        self.browser_timer.setSingleShot(True)
+        self.browser_timer.timeout.connect(self._refresh_project)
+        self.files = QFileSystemWatcher(self)
+        self.files.fileChanged.connect(self._schedule_browser_update)
+        self.files.directoryChanged.connect(self._schedule_browser_update)
+        self.session.project.aboutToBeCleared.connect(self._project_closing)
+        self.session.project.layersRemoved.connect(self._schedule_browser_update)
+        self.session.project.fileNameChanged.connect(self._schedule_browser_update)
+        self.session.project.layersAdded.connect(self._watch_layers)
+        self.session.project.layersWillBeRemoved["QStringList"].connect(self._unwatch_layers)
+        self._watch_layers(self.session.project.mapLayers().values())
+        from .demo_lifetime import lifetime
+        self.demo = lifetime()
+        self.session.project.readProject.connect(self._schedule_browser_update)
+        self.session.project.layersAdded.connect(self._schedule_browser_update)
+        self._schedule_browser_update()
+
+        metadata = Path(__file__).with_name("metadata.txt").read_text(encoding="utf-8")
+        version = next((line.partition("=")[2].strip() for line in metadata.splitlines()
+                        if line.startswith("version=")), "inconnue")
+        QgsMessageLog.logMessage(
+            f"Plugin chargé : version {version} ; chemin {Path(__file__).resolve()}",
+            "gemapi-qgis", Qgis.Info)
+        self.action = QAction(QIcon(str(Path(__file__).parent / "icons" / "icon.png")),
+                              "", self.iface.mainWindow())
+        self.action.setToolTip("gemapi-qgis")
+        self.action.setCheckable(True)
+        self.action.triggered.connect(self._toggle_interface)
+        self.author_action = QAction("Auteur local…", self.iface.mainWindow())
+        self.author_action.triggered.connect(self.set_author)
+        self.iface.addPluginToMenu("gemapi-qgis", self.author_action)
+        self.menu_action = QAction("gemapi-qgis", self.iface.mainWindow())
+        self.menu_action.triggered.connect(self.show_dialog)
+        self.iface.addPluginToMenu("gemapi-qgis", self.menu_action)
+        self.report_action = QAction("Créer un rapport", self.iface.mainWindow())
+        self.report_action.triggered.connect(self.show_report)
+        self.iface.addPluginToMenu("gemapi-qgis", self.report_action)
+        self.digue_action = QAction("Créer une digue…", self.iface.mainWindow())
+        self.digue_action.triggered.connect(self.create_digue)
+        self.iface.addPluginToMenu("gemapi-qgis", self.digue_action)
+        for label, slot in (("Créer un objet lié…", self.create_linked),
+                            ("Ouvrir l’objet lié sélectionné…", self.open_selected_linked)):
+            action = QAction(label, self.iface.mainWindow())
+            action.triggered.connect(slot)
+            self.linked_actions.append(action)
+            self.iface.addPluginToMenu("gemapi-qgis", action)
+        self.linked_feature = LinkedFeatureAction("Ouvrir la fiche de l’objet lié…", self,
+                                                  Qgis.MapLayerActionTarget.SingleFeature)
+        self.linked_feature.triggeredForFeatureV2.connect(self.open_linked_feature)
+        QgsGui.mapLayerActionRegistry().addMapLayerAction(self.linked_feature)
+        self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
+        self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
+        self.iface.addPluginToMenu("gemapi-qgis", self.browser_action)
+        window = self.iface.mainWindow()
+        self.toolbar = window.findChild(QToolBar, TOOLBAR_NAME)
+        if self.toolbar is None:
+            self.toolbar = QToolBar("gemapi-qgis", window)
+            self.toolbar.setObjectName(TOOLBAR_NAME)
+            window.addToolBar(self.toolbar)
+        self.toolbar.setToolButtonStyle(Qt.ToolButtonIconOnly)
+        self.toolbar.addAction(self.action)
+        self.toolbar.show()
+
+    def _schedule_browser_update(self, *args):
+        if not self._unloading:
+            self.browser_timer.start(80)
+
+    def _watch_layers(self, layers):
+        for layer in layers:
+            layer.dataSourceChanged.connect(self._schedule_browser_update)
+            self._watched_layers[layer.id()] = layer
+
+    def _unwatch_layers(self, identifiers):
+        for identifier in identifiers:
+            layer = self._watched_layers.pop(identifier, None)
+            if layer is not None:
+                layer.dataSourceChanged.disconnect(self._schedule_browser_update)
+
+    def _release_forms(self):
+        from sys import modules
+        self.close_linked()
+        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+            actions = modules.get(__package__ + "." + module)
+            if actions is not None:
+                actions.close_dialogs()
+        if self.creation is not None:
+            form = self.creation
+            if (not self._discard_confirmed and not form._save_completed and
+                    form.mode in ("create", "edit") and form._snapshot() != form._saved_snapshot):
+                # La fermeture native est déjà effective. Garder les saisies
+                # visibles si leur abandon n’a pas été explicitement confirmé.
+                self.creation = None
+                form.finished.disconnect(self._creation_closed)
+                form.saved.disconnect(self._prestation_saved)
+                form.retire()
+                self._retired_forms.add(form)
+                form.finished.connect(lambda _, f=form: self._forget_retired(f))
+            else:
+                self._dispose_creation()
+        for field, finished in (("assistant", self._assistant_closed), ("report", self._report_closed),
+                                ("manage", self._management_closed)):
+            form = getattr(self, field)
+            if form is None:
+                continue
+            form.finished.disconnect(finished)
+            if field == "assistant":
+                form.cancel_request()
+            if field == "report":
+                form.shutdown()
+            else:
+                form.close()
+            form.deleteLater()
+            setattr(self, field, None)
+        self._creation_origin = None
+        self._map_after_save = False
+        self._last_functional = self.home
+
+    def _forget_retired(self, form):
+        self._retired_forms.discard(form)
+        form.deleteLater()
+
+    def _project_closing(self):
+        visible = any(w is not None and w.isVisible() for w in
+                      (self.creation, self.assistant, self.manage, self.report))
+        project = self.session.project
+        self._release_forms()
+        self.session.close()
+        self.session = SessionData(project, fixed=True)
+        self.context = None
+        if visible and self.home is not None:
+            self._show_home()
+        self._schedule_browser_update()
+
+    def _refresh_project(self):
+        from .project_context import layer_path, qualify
+        project = self.session.project
+        paths = {path for layer in project.mapLayers().values()
+                 if (path := layer_path(layer, project)) is not None}
+        watched = set(self.files.files()) | set(self.files.directories())
+        desired = {str(path if path.is_file() else path.parent) for path in paths}
+        if watched - desired:
+            self.files.removePaths(sorted(watched - desired))
+        if desired - watched:
+            self.files.addPaths(sorted(desired - watched))
+        context = qualify(paths)
+        if self.context != context:
+            if self.context is not None and self.context.path is not None:
+                self._project_closing()
+            self.context = context
+            if context.path is not None and not self._temporary_database():
+                self._register_browser_connections()
+        active = context.path is not None
+        writable = active and writable_database(context.path)
+        self.report_action.setEnabled(active)
+        self.digue_action.setEnabled(writable)
+        self.linked_actions[0].setEnabled(writable)
+        self.linked_actions[1].setEnabled(active)
+        self.browser_action.setEnabled(active and not self._temporary_database())
+        if self.home is not None:
+            for button in (self.home.newBaseButton, self.home.openBaseButton, self.home.demoButton):
+                button.setVisible(not active)
+            for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton):
+                button.setVisible(active)
+            self.home.createButton.setVisible(active)
+            self.home.createButton.setEnabled(writable)
+            self.home.contextLabel.setText(context.reason)
+            self.home.contextLabel.setVisible(bool(context.reason))
+            self._home_positioner.reposition()
+
+    def _temporary_database(self):
+        from .demo_storage import root_path
+        return bool(self.context and self.context.path and self.context.path.is_relative_to(root_path()))
+
+    def _start_project(self, command):
+        from .project_open import NewProjectDialog, choose_project, open_in_qgis
+        path = None
+        try:
+            if command == "new":
+                form = NewProjectDialog(self.iface.mainWindow())
+                if not form.exec():
+                    return
+                path = form.build()
+            elif command == "open":
+                path = choose_project(self.iface.mainWindow())
+            else:
+                path = self.demo.prepare()
+            if not path or (self.creation is not None and not self.creation._confirm_abandon()):
+                return
+            self._discard_confirmed = self.creation is not None
+            if open_in_qgis(self.iface, path):
+                self._refresh_project()
+                self._show_home()
+                if command == "demo":
+                    self.iface.messageBar().pushInfo("gemapi-qgis", "Démonstration temporaire : vos modifications ne seront pas conservées après fermeture du projet.")
+        except Exception as error:
+            QgsMessageLog.logMessage(traceback.format_exc(), "gemapi-qgis", Qgis.Warning)
+            if isinstance(error, FileExistsError):
+                message = "La destination existe déjà. Choisissez un autre nom."
+            else:
+                message = str(error) if isinstance(error, (ValueError, OSError)) else "Impossible d’ouvrir le projet. Consultez le journal gemapi-qgis."
+            self.iface.messageBar().pushWarning("gemapi-qgis", message)
+        finally:
+            self._discard_confirmed = False
+            if command == "demo" and path:
+                self.demo.finish(path)
+
+    def _register_browser_connections(self, reveal=False):
+        try:
+            names = register_project_databases(self.session.project)
+            if names:
+                refresh_browser(self.iface, names, reveal)
+            elif reveal:
+                raise ValueError("Le projet ne contient aucune couche SpatiaLite GEMAPI compatible.")
+        except Exception as error:
+            message = f"Connexion de l’explorateur : {error}"
+            QgsMessageLog.logMessage(message, "gemapi-qgis", Qgis.Warning)
+            if reveal:
+                self.iface.messageBar().pushWarning("gemapi-qgis", message)
+
+    def unload(self):
+        global _active_plugin
+        if self._unloading:
+            return
+        self._unloading = True
+        for form in tuple(self._retired_forms):
+            form.shutdown()
+        self.close_linked()
+        if self.linked_feature is not None:
+            QgsGui.mapLayerActionRegistry().removeMapLayerAction(self.linked_feature)
+            self.linked_feature.deleteLater()
+            self.linked_feature = None
+        for action in self.linked_actions:
+            self.iface.removePluginMenu("gemapi-qgis", action)
+            action.deleteLater()
+        self.linked_actions.clear()
+        if self.browser_timer is not None:
+            self.session.project.aboutToBeCleared.disconnect(self._project_closing)
+            self.session.project.layersRemoved.disconnect(self._schedule_browser_update)
+            self.session.project.fileNameChanged.disconnect(self._schedule_browser_update)
+            self.session.project.layersAdded.disconnect(self._watch_layers)
+            self.session.project.layersWillBeRemoved["QStringList"].disconnect(self._unwatch_layers)
+            self._unwatch_layers(tuple(self._watched_layers))
+            self.session.project.readProject.disconnect(self._schedule_browser_update)
+            self.session.project.layersAdded.disconnect(self._schedule_browser_update)
+            self.files.deleteLater()
+            self.browser_timer.stop()
+            self.browser_timer.deleteLater()
+            self.browser_timer = None
+        if self.assistant is not None:
+            self.assistant.cancel_request()
+            self.assistant.close()
+            self.assistant.deleteLater()
+            self.assistant = None
+        if _active_plugin is self:
+            _active_plugin = None
+        from sys import modules
+        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+            actions = modules.get(__package__ + "." + module)
+            if actions is not None:
+                actions.close_dialogs()
+        if self.creation is not None:
+            self.creation.shutdown()
+            self.creation = None
+        if self.report is not None:
+            self.report.shutdown()
+            self.report = None
+        if self.manage is not None:
+            self.manage.close()
+            self.manage = None
+        if self.home is not None:
+            self.home.close()
+            self.home.deleteLater()
+            self.home = None
+        if self.help_dock is not None:
+            self.iface.mainWindow().removeDockWidget(self.help_dock)
+            self.help_dock.close()
+            self.help_dock.deleteLater()
+            self.help_dock = None
+        if self.browser_action:
+            self.iface.removePluginMenu("gemapi-qgis", self.browser_action)
+            self.browser_action.deleteLater()
+            self.browser_action = None
+        if self.report_action:
+            self.iface.removePluginMenu("gemapi-qgis", self.report_action)
+        if self.author_action:
+            self.iface.removePluginMenu("gemapi-qgis", self.author_action)
+        if self.digue_action:
+            self.iface.removePluginMenu("gemapi-qgis", self.digue_action)
+        if self.menu_action:
+            self.iface.removePluginMenu("gemapi-qgis", self.menu_action)
+        if self.action:
+            self.toolbar.removeAction(self.action)
+            self.action.deleteLater()
+            self.action = None
+        if self.toolbar is not None:
+            if not self.toolbar.actions():
+                self.iface.mainWindow().removeToolBar(self.toolbar)
+                self.toolbar.setParent(None)
+                self.toolbar.deleteLater()
+            self.toolbar = None
+        if self.session is not None:
+            if self.native_editing is not None:
+                self.native_editing.close()
+                self.native_editing = None
+            self.session.close()
+        if self.demo is not None:
+            self.demo.refresh()
+
+    def set_author(self, *_):
+        author, accepted = QInputDialog.getText(
+            self.iface.mainWindow(), "Auteur local", "Nom inscrit sur les prochaines modifications",
+            text=local_author())
+        if accepted:
+            QgsSettings().setValue(AUTHOR_SETTING, author.strip())
+
+    def close_linked(self, *_):
+        if self.linked_dialog is not None:
+            self.linked_dialog.reject()
+
+    def create_linked(self, *_):
+        layer = self.iface.activeLayer()
+        return self.open_linked(layer_family(layer) or "ouvrages_particuliers")
+
+    def open_selected_linked(self, *_):
+        layer = self.iface.activeLayer()
+        if not layer_family(layer) or layer.selectedFeatureCount() != 1:
+            self.iface.messageBar().pushWarning("Objets liés", "Sélectionnez un seul objet sur sa couche ou son catalogue.")
+            return
+        return self.open_linked_feature(layer, next(layer.getSelectedFeatures()))
+
+    def open_linked_feature(self, layer, feature, *_):
+        return self.open_linked(layer_family(layer), feature["id"], layer)
+
+    def open_linked(self, table, uid=None, layer=None):
+        try:
+            db = self.session.connection()
+            if layer is not None and (not table or self.session.project.mapLayer(layer.id()) is not layer or
+                                      source_path(QgsDataSourceUri(layer.source()), self.session.project) != db.path):
+                raise ValueError("La couche ne correspond pas à la base active.")
+            if uid is None and db.readonly:
+                raise ValueError("La base est en lecture seule.")
+            if self.linked_dialog is not None:
+                raise ValueError("Terminez ou fermez la fiche d’objet lié déjà ouverte.")
+            form = LinkedDialog(self.iface, self.session, table, uid)
+            self.linked_dialog = form
+            form.finished.connect(self._linked_closed)
+            form.saved.connect(self._linked_saved)
+            form.show()
+            form.raise_()
+            return form
+        except Exception as error:
+            self.iface.messageBar().pushWarning("Objets liés", str(error))
+
+    def _linked_closed(self, *_):
+        self.linked_dialog = None
+
+    def _linked_saved(self, table):
+        db = self.linked_dialog.db
+        self.session.invalidate_native()
+        try:
+            for layer in self.session.project.mapLayers().values():
+                if layer.providerType() != "spatialite" or not layer.isValid():
+                    continue
+                uri = QgsDataSourceUri(layer.source())
+                if (business_table(uri) in ANCHORS or layer_family(layer) == table) and source_path(uri) == db.path:
+                    layer.reload()
+                    layer.updateExtents(True)
+                    layer.triggerRepaint()
+            if self.creation is not None:
+                self.creation.refresh_linked_objects(table)
+            if self.manage is not None:
+                self.manage.refresh(force=True)
+            if self.report is not None:
+                self.report._invalidate()
+            self.iface.mapCanvas().refresh()
+        except Exception as error:
+            self.iface.messageBar().pushWarning("Objet enregistré", f"Actualisation incomplète : {error}")
+        else:
+            self.iface.messageBar().pushInfo("Objets liés", "La modification a été enregistrée.")
+
+    def create_digue(self, *_):
+        from .digues import create
+        return create(self.iface)
+
+    @profiled("plugin.open_home")
+    def show_dialog(self, *_):
+        for dialog in (() if self._map_after_save else (self.report, self.creation, self.manage)):
+            if dialog is not None and dialog.isVisible() and not getattr(dialog, "_save_completed", False):
+                if dialog is self.creation:
+                    dialog.cancel_capture()
+                self._show_functional(dialog)
+                return
+        if self.home is None:
+            self.home = uic.loadUi(str(Path(__file__).with_name("home.ui")))
+            for button in (self.home.createButton, self.home.manageButton,
+                           self.home.reportButton, self.home.helpButton):
+                button.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+            self._home_positioner = CompactHomePositioner(self.home, self.iface.mapCanvas(), self.iface.mainWindow())
+            self.home.createButton.clicked.connect(self.show_creation)
+            self.home.manageButton.clicked.connect(self.show_management)
+            self.home.reportButton.clicked.connect(self.show_report)
+            self.home.helpButton.clicked.connect(self.show_help)
+            self.home.assistantButton.clicked.connect(self.show_assistant)
+            self.home.newBaseButton.clicked.connect(lambda: self._start_project("new"))
+            self.home.openBaseButton.clicked.connect(lambda: self._start_project("open"))
+            self.home.demoButton.clicked.connect(lambda: self._start_project("demo"))
+        self._refresh_project()
+        self._show_home()
+
+    def _functional_windows(self):
+        return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock)
+
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Show, QEvent.Hide, QEvent.Close, QEvent.WindowStateChange):
+            QTimer.singleShot(0, self._sync_action_state)
+        return False
+
+    def _sync_action_state(self):
+        if self.action is not None:
+            self.action.setChecked(not self._unloading and any(
+                window is not None and window.isVisible() for window in self._functional_windows()))
+
+    def _toggle_interface(self, checked):
+        if checked:
+            previous = self._last_functional
+            if (previous is not None and previous in self._functional_windows() and
+                    not getattr(previous, "_save_completed", False)):
+                self._show_functional(previous, activate=previous is not self.home)
+                if previous is self.home:
+                    self._refresh_project()
+            else:
+                self.show_dialog()
+        else:
+            self._switching_windows = True
+            try:
+                for window in self._functional_windows():
+                    if window is not None:
+                        window.hide()
+            finally:
+                self._switching_windows = False
+        self._sync_action_state()
+
+    def _show_functional(self, window, activate=True):
+        if window is self.creation and self.assistant is not None:
+            window.addAction(self.assistant.new_action)
+        window.installEventFilter(self)
+        self._last_functional = window
+        self._switching_windows = True
+        try:
+            for other in self._functional_windows():
+                if other is not None and other is not window:
+                    other.hide()
+            window.show()
+            window.raise_()
+            if activate:
+                window.activateWindow()
+        finally:
+            self._switching_windows = False
+        self._sync_action_state()
+
+    def _show_home(self):
+        self._map_after_save = False
+        self._show_functional(self.home, activate=False)
+        self._home_positioner.reposition()
+
+    def _prestation_saved(self, _uid):
+        # The form refreshes its data and focuses the map after this synchronous hide.
+        if self._creation_origin == "assistant" and self.assistant is not None:
+            self.assistant.prestation_saved()
+        self._switching_windows = True
+        try:
+            for window in self._functional_windows():
+                if window is not None:
+                    window.hide()
+        finally:
+            self._switching_windows = False
+        self._map_after_save = True
+        QTimer.singleShot(0, self._home_after_save)
+
+    def _home_after_save(self):
+        if self._unloading or not self._map_after_save:
+            return
+        if self.home is None:
+            self.show_dialog()
+        else:
+            self._show_home()
+        self._map_after_save = True
+
+    def _dispose_creation(self):
+        """Release a saved form, or a form whose abandonment has been confirmed."""
+        old, self.creation = self.creation, None
+        old.finished.disconnect(self._creation_closed)
+        old.shutdown()
+        old.deleteLater()
+
+    def show_assistant(self, *_):
+        if self.assistant is None:
+            from .assistant_dialog import AssistantDialog
+            origin = self.session
+
+            def open_draft(values, associations):
+                origin.connection()  # Révoquée même si une nouvelle base porte les mêmes UUID.
+                return self.open_creation_draft(values, associations)
+
+            self.assistant = AssistantDialog(origin, open_draft, self.iface.mainWindow(),
+                                             before_new=self._authorize_new_assistant_prestation)
+            self.assistant.finished.connect(self._assistant_closed)
+        self._map_after_save = False
+        self._show_functional(self.assistant)
+
+    def _authorize_new_assistant_prestation(self, pending):
+        form = self.creation
+        form_dirty = (form is not None and not form._save_completed and form.mode in ("create", "edit") and
+                      form._snapshot() != form._saved_snapshot)
+        if form_dirty:
+            if not form._confirm_abandon():
+                return False
+        elif pending and not self.assistant.confirm_new_prestation():
+            return False
+        if form is not None:
+            self._dispose_creation()
+            self._creation_origin = None
+        self._map_after_save = False
+        self._show_functional(self.assistant)
+        return True
+
+    def _assistant_closed(self, _result):
+        if not self._unloading:
+            if self.home is None:
+                self.show_dialog()
+            else:
+                self._show_home()
+
+    def open_creation_draft(self, values, associations):
+        if not prestation_permissions(self.session.connection())["insert"]:
+            raise ValueError("Le fichier de la base locale est en lecture seule.")
+        if self.creation is not None and self.creation._save_completed:
+            if self.creation._saved_scope_generation != self.session.scope_generation:
+                self._dispose_creation()
+        if self.creation is not None and not self.creation._save_completed:
+            raise ValueError("Fermez le formulaire déjà ouvert avant d'ouvrir le brouillon IA.")
+        dialog = self.creation
+        fresh = dialog is None
+        if fresh:
+            dialog = CreationDialog(self.iface, self.iface.mainWindow(), session=self.session)
+        try:
+            dialog.mode = "create"
+            dialog.load_draft(values, associations)
+        except Exception:
+            if fresh:
+                dialog.deleteLater()
+            raise
+        if fresh:
+            self.creation = dialog
+            dialog.finished.connect(self._creation_closed)
+            dialog.saved.connect(self._prestation_saved)
+        self._creation_origin = "assistant"
+        dialog.backButton.setText("Retour à l'assistant IA")
+        self._map_after_save = False
+        self._show_functional(dialog)
+        return dialog
+
+    @profiled("plugin.open_help")
+    def show_help(self, *_):
+        if self.help_dock is None:
+            dock = QDockWidget("Aide — gemapi-qgis", self.iface.mainWindow())
+            dock.setObjectName("gemapi_qgis_help")
+            content = QTextBrowser(dock)
+            content.setOpenExternalLinks(True)
+            content.setMarkdown(Path(__file__).with_name("help.md").read_text(encoding="utf-8"))
+            dock.setWidget(content)
+            self.iface.mainWindow().addDockWidget(Qt.RightDockWidgetArea, dock)
+            self.help_dock = dock
+            dock.visibilityChanged.connect(self._help_visibility_changed)
+        self._show_functional(self.help_dock)
+
+    def _help_visibility_changed(self, visible):
+        if not visible and not self._switching_windows and not self._unloading and self.home is not None:
+            self._show_home()
+
+    @profiled("plugin.open_manager")
+    def show_management(self, *_):
+        self._map_after_save = False
+        if self.home is not None:
+            self.home.hide()
+        if self.manage is not None:
+            self.manage.refresh()
+            self._show_functional(self.manage)
+            return
+        self.manage = ManageDialog(parent=self.iface.mainWindow(), session=self.session)
+        self.manage.newButton.clicked.connect(self.show_creation)
+        self.manage.openButton.clicked.connect(self.show_existing)
+        self.manage.backButton.clicked.connect(self.manage.reject)
+        self.manage.finished.connect(self._management_closed)
+        if self.home is not None:
+            self.home.hide()
+        self._show_functional(self.manage)
+
+    def _management_closed(self, _result):
+        closed, self.manage = self.manage, None
+        if closed is not None:
+            closed.deleteLater()
+        if self.home is not None and not self._unloading:
+            self._show_home()
+
+    @profiled("plugin.open_creation")
+    def show_creation(self, *_):
+        try:
+            if not prestation_permissions(self.session.connection())["insert"]:
+                raise ValueError("Le fichier de la base locale est en lecture seule.")
+        except Exception as error:
+            if hasattr(self.iface, "messageBar"):
+                message = str(error) if isinstance(error, ValueError) else "Connexion SpatiaLite indisponible."
+                self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Warning, duration=12)
+            return
+        origin = "manager" if self.manage is not None and self.manage.isVisible() else "home"
+        if self.creation is not None and self.creation._save_completed:
+            if self.creation._saved_scope_generation != self.session.scope_generation:
+                self._dispose_creation()
+            else:
+                self.creation.mode = "create"
+                self.creation._reset()
+                self.creation._filter_objects()
+                self.creation._set_editable(True)
+                self.creation.statusLabel.clear()
+                self._creation_origin = origin
+        if self.creation is None:
+            self.creation = CreationDialog(self.iface, self.iface.mainWindow(), session=self.session)
+            self._creation_origin = origin
+            self.creation.finished.connect(self._creation_closed)
+            self.creation.saved.connect(self._prestation_saved)
+        self._map_after_save = False
+        self._show_functional(self.creation)
+
+    @profiled("plugin.open_existing")
+    def show_existing(self, *_):
+        if self.manage is None or not self.manage.selected_id():
+            return
+        try:
+            return self.open_prestation(self.manage.selected_id(), origin="manager")
+        except Exception as error:
+            self.manage.statusLabel.setText(
+                str(error) if isinstance(error, ValueError) else
+                "Impossible d'ouvrir la prestation. Vérifiez la connexion SpatiaLite.")
+            return None
+
+    @profiled("plugin.open_prestation")
+    def open_prestation(self, prestation_id, origin="manager"):
+        uid = str(UUID(str(prestation_id)))
+        connection = self.session.connection()
+        rights = prestation_permissions(connection)
+        if not rights["select"]:
+            raise ValueError("La base locale est illisible.")
+        if origin == "map" and not rights["update"]:
+            raise ValueError("Modification non autorisée. Utilisez le formulaire QGIS pour consulter la prestation.")
+        mode = "edit" if rights["update"] else "view"
+        if self.creation is not None and self.creation._save_completed:
+            if self.creation._saved_scope_generation == self.session.scope_generation:
+                self.creation.mode = mode
+                try:
+                    self.creation.load_existing(connection, uid)
+                except Exception:
+                    self.creation._save_completed = True
+                    raise ValueError("Impossible de recharger la prestation ; la fiche périmée reste masquée.") from None
+                self._creation_origin = origin
+                self.creation.backButton.setText("Retour à QGIS" if origin == "map" else "Annuler et revenir à la gestion")
+                self._map_after_save = False
+                if self.home is not None:
+                    self.home.hide()
+                if self.manage is not None:
+                    self.manage.hide()
+                self._show_functional(self.creation)
+                return self.creation
+            self._dispose_creation()
+        if self.creation is not None:
+            if self.creation.current_prestation_id == uid:
+                if self.creation.mode == "edit" and not rights["update"]:
+                    raise ValueError("Le fichier est en lecture seule. Rouvrez la fiche en consultation.")
+                self._show_functional(self.creation)
+                return self.creation
+            raise ValueError("Fermez la fiche de prestation ouverte avant d'en modifier une autre.")
+        mode = "edit" if rights["update"] else "view"
+        dialog = CreationDialog(self.iface, self.iface.mainWindow(), mode=mode,
+                                session=self.session)
+        try:
+            dialog.load_existing(connection, uid)
+        except Exception:
+            QgsMessageLog.logMessage(
+                f"Ouverture de la prestation :\n{traceback.format_exc()}",
+                "gemapi-qgis", Qgis.Critical)
+            dialog.deleteLater()
+            message = "Impossible de charger cette prestation ou ses rattachements. Vérifiez l’accès à la base locale."
+            if origin == "manager" and self.manage is not None:
+                self.manage.statusLabel.setText(message)
+            raise ValueError(message)
+        self.creation = dialog
+        self._creation_origin = origin
+        dialog.finished.connect(self._creation_closed)
+        dialog.saved.connect(self._prestation_saved)
+        self._map_after_save = False
+        if self.manage is not None:
+            self.manage.hide()
+        if self.home is not None:
+            self.home.hide()
+        if origin == "map":
+            dialog.backButton.setText("Retour à QGIS")
+        self._show_functional(dialog)
+        return dialog
+
+    @profiled("plugin.return_manager")
+    def _creation_closed(self, _result):
+        closed, self.creation = self.creation, None
+        origin, self._creation_origin = self._creation_origin, None
+        save_completed = bool(closed and getattr(closed, "_save_completed", False))
+        if closed is not None:
+            closed.deleteLater()
+        if self._unloading or save_completed:
+            return
+        if origin == "assistant" and self.assistant is not None:
+            self.show_assistant()
+            return
+        if origin == "map":
+            if self.home is not None:
+                self._show_home()
+            return
+        if origin == "manager" and self.manage is not None:
+            self.manage.refresh()
+            self._show_functional(self.manage)
+        elif self.home is not None:
+            self._show_home()
+
+    @profiled("plugin.open_report")
+    def show_report(self, *_):
+        if self.report is not None:
+            self._show_functional(self.report)
+            return
+        from .report_dialog import ReportDialog
+        self.report = ReportDialog(self.iface, self.iface.mainWindow(), session=self.session)
+        if self.home is not None:
+            self.home.hide()
+        self.report.finished.connect(self._report_closed)
+        self._show_functional(self.report)
+
+    def _report_closed(self, _result):
+        closed, self.report = self.report, None
+        if closed is not None:
+            closed.deleteLater()
+        if self.home is not None and not self._unloading:
+            self._show_home()

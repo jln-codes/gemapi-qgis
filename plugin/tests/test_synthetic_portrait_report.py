@@ -10,10 +10,10 @@ from pathlib import Path
 from qgis.core import (QgsApplication, QgsGeometry, QgsVectorLayer)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_data import report_context
-from gemapi_app.report_synthetic_portrait import (
+from gemapi_qgis.report_data import report_context
+from gemapi_qgis.report_synthetic_portrait import (
     _cell_lines, export_synthetic_portrait_report, group_layers_and_extent, terminal_groups)
-from gemapi_app.report_pdf import _restore_qgis_pdf_metadata
+from gemapi_qgis.report_pdf import _restore_qgis_pdf_metadata
 
 
 def record(number, *, year=2026, kind="Curage", status="En cours",

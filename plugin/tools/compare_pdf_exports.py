@@ -13,12 +13,12 @@ from pathlib import Path
 from time import perf_counter
 
 os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" else "offscreen")
-os.environ.setdefault("SIG_PRESTATIONS_PERF", "1")
-os.environ["SIG_PRESTATIONS_PERF_WORKER"] = "1"
+os.environ.setdefault("GEMAPI_QGIS_PERF", "1")
+os.environ["GEMAPI_QGIS_PERF_WORKER"] = "1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qgis.core import QgsApplication, Qgis, QgsLayoutExporter  # noqa: E402
-from gemapi_app.report_pdf import export_report  # noqa: E402
+from gemapi_qgis.report_pdf import export_report  # noqa: E402
 
 
 MODES = (("reference_200dpi", 200, "standard"),

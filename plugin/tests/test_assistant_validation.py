@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.assistant import Draft, SCHEMA, parse_response, request_payload, spoken_result
+from gemapi_qgis.assistant import Draft, SCHEMA, parse_response, request_payload, spoken_result
 from test_assistant import proposal, response, CATALOG, FULL, COMPLETE_PHRASE
 
 ROOT = Path(__file__).resolve().parents[2]

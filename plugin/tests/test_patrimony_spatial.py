@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from gemapi_app.patrimony_spatial import candidate_query,resolve_candidates
+from gemapi_qgis.patrimony_spatial import candidate_query,resolve_candidates
 
 class ProximityTests(unittest.TestCase):
     def test_indexed_prefilter_all_families(self):

@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.photo_paths import project_root, reference_for, resolve_photo
+from gemapi_qgis.photo_paths import project_root, reference_for, resolve_photo
 
 
 class PhotoPathTests(unittest.TestCase):
@@ -26,8 +26,8 @@ class PhotoPathTests(unittest.TestCase):
             other = first / "photos" / "ailleurs" / image.name
             other.parent.mkdir()
             other.write_bytes(b"homonyme distinct")
-            settings = {"SIG_PRESTATIONS_PROJECT_FILE": str(project),
-                        "SIG_PRESTATIONS_PHOTOS_DIR": ""}
+            settings = {"GEMAPI_QGIS_PROJECT_FILE": str(project),
+                        "GEMAPI_QGIS_PHOTOS_DIR": ""}
             with patch.dict(os.environ, settings):
                 self.assertTrue(project_root().samefile(first))
                 self.assertEqual(reference_for(image), "photos/2026/chantier/Vue été 1.jpg")
@@ -46,8 +46,8 @@ class PhotoPathTests(unittest.TestCase):
             moved = base / "deplace" / "autre_projet"
             moved.parent.mkdir()
             shutil.move(str(first), str(moved))
-            with patch.dict(os.environ, {"SIG_PRESTATIONS_PROJECT_FILE": str(moved / project.name),
-                                         "SIG_PRESTATIONS_PHOTOS_DIR": ""}):
+            with patch.dict(os.environ, {"GEMAPI_QGIS_PROJECT_FILE": str(moved / project.name),
+                                         "GEMAPI_QGIS_PHOTOS_DIR": ""}):
                 self.assertTrue(resolve_photo("photos/2026/chantier/Vue été 1.jpg")
                                 .samefile(moved / "photos" / "2026" / "chantier" / image.name))
                 self.assertIsNone(resolve_photo(str(image)))
@@ -66,18 +66,18 @@ class PhotoPathTests(unittest.TestCase):
             (shared / "chantier").mkdir(parents=True)
             external = shared / "chantier" / "avant.jpg"
             external.write_bytes(b"partage")
-            with patch.dict(os.environ, {"SIG_PRESTATIONS_PROJECT_FILE": str(project),
-                                         "SIG_PRESTATIONS_PHOTOS_DIR": str(shared)}):
+            with patch.dict(os.environ, {"GEMAPI_QGIS_PROJECT_FILE": str(project),
+                                         "GEMAPI_QGIS_PHOTOS_DIR": str(shared)}):
                 self.assertTrue(resolve_photo("photos/chantier/avant.jpg").samefile(local))
                 self.assertTrue(resolve_photo(r"chantier\avant.jpg").samefile(external))
                 self.assertEqual(reference_for(local), "photos/chantier/avant.jpg")
                 self.assertEqual(reference_for(external), str(external.resolve()))
                 self.assertIsNone(resolve_photo("../hors-stockage.jpg"))
-            with patch.dict(os.environ, {"SIG_PRESTATIONS_PROJECT_FILE": str(project),
-                                         "SIG_PRESTATIONS_PHOTOS_DIR": ""}):
+            with patch.dict(os.environ, {"GEMAPI_QGIS_PROJECT_FILE": str(project),
+                                         "GEMAPI_QGIS_PHOTOS_DIR": ""}):
                 self.assertTrue(resolve_photo("chantier/avant.jpg").samefile(local))
-            with patch.dict(os.environ, {"SIG_PRESTATIONS_PROJECT_FILE": "",
-                                         "SIG_PRESTATIONS_PHOTOS_DIR": ""}):
+            with patch.dict(os.environ, {"GEMAPI_QGIS_PROJECT_FILE": "",
+                                         "GEMAPI_QGIS_PHOTOS_DIR": ""}):
                 self.assertIsNone(resolve_photo("photos/chantier/avant.jpg"))
                 self.assertIsNone(resolve_photo("chantier/avant.jpg"))
                 if os.name != "nt":

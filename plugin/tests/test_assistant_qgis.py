@@ -17,10 +17,10 @@ from qgis.core import QgsApplication
 from qgis.gui import QgsMapCanvas
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app import classFactory
-from gemapi_app.assistant import Draft
-from gemapi_app.assistant_dialog import AssistantDialog
-from gemapi_app.creation import CreationDialog
+from gemapi_qgis import classFactory
+from gemapi_qgis.assistant import Draft
+from gemapi_qgis.assistant_dialog import AssistantDialog
+from gemapi_qgis.creation import CreationDialog
 from test_assistant import CATALOG, COMPLETE_PHRASE, FULL, PHRASE, proposal, response, uid
 
 
@@ -99,8 +99,8 @@ class QtAssistantTests(unittest.TestCase):
         self.dialog = AssistantDialog(self.session, self.open_draft, self.parent)
         self.dialog.show()
         self.stack = ExitStack()
-        self.stack.enter_context(patch('gemapi_app.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)))
-        self.stack.enter_context(patch('gemapi_app.assistant_dialog.read_api_key', return_value='fake-test-key'))
+        self.stack.enter_context(patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)))
+        self.stack.enter_context(patch('gemapi_qgis.assistant_dialog.read_api_key', return_value='fake-test-key'))
         self.manager = Mock()
         self.dialog.network = self.manager
 
@@ -332,7 +332,7 @@ class QtAssistantTests(unittest.TestCase):
         self.session.db.executeSql.assert_not_called()
 
     def test_request_uses_current_connection_references_each_turn(self):
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)) as loader:
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)) as loader:
             first = self.send(PHRASE, response(**{**FULL, 'date_fin': None}))
             loader.assert_called_with(self.session.db, None, for_interpretation=True)
             request, body = self.manager.post.call_args.args
@@ -353,7 +353,7 @@ class QtAssistantTests(unittest.TestCase):
         self.send(PHRASE, response(**{**FULL, 'date_fin': None})).complete()
         previous = dict(self.dialog.draft.names)
         self.manager.reset_mock()
-        with patch('gemapi_app.assistant_dialog.load_catalog', side_effect=RuntimeError('private database failure')):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', side_effect=RuntimeError('private database failure')):
             self.dialog.submit_user_message('Corriger le type.')
         self.manager.post.assert_not_called()
         self.assertEqual(self.dialog.draft.names, previous)
@@ -375,7 +375,7 @@ class QtAssistantTests(unittest.TestCase):
             self.assertFalse(self.dialog.open_button.isEnabled())
             self.assertNotIn('fake secret response body', self.dialog.history.toPlainText())
         self.manager.reset_mock()
-        with patch('gemapi_app.assistant_dialog.read_api_key', side_effect=ValueError('Clé Mistral absente.')):
+        with patch('gemapi_qgis.assistant_dialog.read_api_key', side_effect=ValueError('Clé Mistral absente.')):
             self.dialog.submit_user_message('Test')
         self.manager.post.assert_not_called()
         self.assertIn('Clé Mistral absente', self.dialog.history.toPlainText())
@@ -383,7 +383,7 @@ class QtAssistantTests(unittest.TestCase):
     def test_homonym_choice_ui_and_cancel_request(self):
         catalog = copy.deepcopy(CATALOG)
         catalog['patrimoine'].append((uid(7), 'Rivière du Buissons', 'AH du Sud'))
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=catalog):
             self.send(COMPLETE_PHRASE, response(**FULL)).complete()
             self.assertFalse(self.dialog.open_button.isEnabled())
             combo = self.dialog.choices_widget.findChild(QComboBox)
@@ -411,7 +411,7 @@ class QtAssistantTests(unittest.TestCase):
             'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'approximative', 'candidats': ['Talus ZEC Clairval — AH de test']},
             'prestataire': None,
         }
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=catalog):
             self.send(PHRASE.replace('Jean Dubois', 'Benoît Démot').replace('Rivière du Buissons', 'Talus ZEC Clerval'), response(**extracted)).complete()
             self.app.processEvents()
             self.assertEqual(set(self.dialog.reference_boxes), {'technicien', 'patrimoine'})
@@ -455,7 +455,7 @@ class QtAssistantTests(unittest.TestCase):
             with self.subTest(trial=index + 1):
                 self.dialog.new_prestation()
                 text, catalog, fields = trial_proposal(index)
-                with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
+                with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=catalog):
                     self.send(text, response(**fields)).complete()
                     self.assertEqual(self.dialog.draft.names['date_fin'], trial[8])
                     self.assertNotIn('date_fin', self.dialog.date_edits)
@@ -488,7 +488,7 @@ class QtAssistantTests(unittest.TestCase):
                           'patrimoine': {'source': 'Talus ZEC Clerval', 'nature': 'phonetique_complete', 'candidats': ['Talus ZEC Clairval — Parent de test']}}}
             self.dialog.draft = Draft()
             self.manager.reset_mock()
-            with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
+            with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=catalog):
                 self.send('Intervention sur Talus ZEC Clerval, par Véollia, suivi Benoît Démot.', response(**fields)).complete()
                 self.assertEqual(self.dialog.reference_boxes, {})
                 self.assertEqual(set(self.dialog.date_edits), {'date_fin'})
@@ -537,7 +537,7 @@ class QtAssistantTests(unittest.TestCase):
         combo.setCurrentIndex(1)
         current = copy.deepcopy(CATALOG)
         current['prestataire'] = []
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=current):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=current):
             self.dialog.apply_button.click()
         self.assertEqual(vars(self.dialog.draft), before)
         self.assertFalse(self.dialog.open_button.isEnabled())
@@ -546,14 +546,14 @@ class QtAssistantTests(unittest.TestCase):
     def test_family_selection_loads_objects_without_losing_other_staged_inputs(self):
         unscoped = copy.deepcopy(CATALOG)
         unscoped.pop('patrimoine')
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=unscoped):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=unscoped):
             self.send('Préparer une prestation.', response()).complete()
         self.assertIsNotNone(self.dialog.family_box)
         self.assertEqual(self.dialog.reference_boxes['patrimoine'].count(), 1)
         self.dialog.reference_boxes['technicien'].setCurrentIndex(1)
         self.dialog.date_edits['date_debut'].setText('11/11/2026')
         self.dialog.date_edits['date_fin'].setText('12/11/2026')
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)) as loader:
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)) as loader:
             self.dialog.family_box.setCurrentIndex(2)
             loader.assert_called_with(self.session.db, 'ah_stockage')
             self.assertEqual(self.dialog.reference_boxes['technicien'].currentData(), uid(3))
@@ -591,7 +591,7 @@ class QtAssistantTests(unittest.TestCase):
         metadata = {'technicien': {'source': 'Benoît Démot', 'candidats': ['Benoît Démo'],
                                   'nature': 'phonetique_complete'}, 'prestataire': None, 'patrimoine': None}
         fields = {**FULL, 'technicien': 'Benoît Démo', 'date_fin': None, 'correspondances': metadata}
-        with patch('gemapi_app.assistant_dialog.load_catalog', return_value=catalog):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', return_value=catalog):
             self.send(PHRASE.replace('Jean Dubois', 'Benoît Démot'), response(**fields)).complete()
             self.assertEqual(self.dialog.reference_boxes, {})
             self.dialog.date_edits['date_fin'].setText('12/11/2026')
@@ -627,7 +627,7 @@ class QtAssistantTests(unittest.TestCase):
         for name, method in (('_load_types', types), ('_load_reference', providers), ('_load_statuses', statuses),
                              ('_load_technicians', technicians), ('_load_objects', objects)):
             stack.enter_context(patch.object(CreationDialog, name, method))
-        stack.enter_context(patch('gemapi_app.assistant.load_catalog', return_value=copy.deepcopy(CATALOG)))
+        stack.enter_context(patch('gemapi_qgis.assistant.load_catalog', return_value=copy.deepcopy(CATALOG)))
         form = CreationDialog(iface, iface.window, session=self.session)
         self.addCleanup(lambda: None if sip.isdeleted(form) else form.deleteLater())
         return form
@@ -661,9 +661,9 @@ class QtAssistantTests(unittest.TestCase):
         plugin.initGui()
         self.addCleanup(plugin.unload)
         self.stack.enter_context(patch.object(plugin.session, 'connection', return_value=self.session.db))
-        self.stack.enter_context(patch('gemapi_app.plugin.prestation_permissions', return_value={'insert': True}))
-        self.stack.enter_context(patch('gemapi_app.plugin.CreationDialog', return_value=form))
-        focus = self.stack.enter_context(patch('gemapi_app.creation.focus_prestation', return_value=True))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.prestation_permissions', return_value={'insert': True}))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.CreationDialog', return_value=form))
+        focus = self.stack.enter_context(patch('gemapi_qgis.creation.focus_prestation', return_value=True))
         self.stack.enter_context(patch.object(form, '_refresh_layers', return_value=True))
         # The form uses the actual plugin session; all DB methods remain mocked.
         form.session = plugin.session
@@ -709,7 +709,7 @@ class QtAssistantTests(unittest.TestCase):
         # A fresh fixture starts the next flow; no SQL transaction is run.
         form = self.make_form()
         form.session = plugin.session
-        with patch('gemapi_app.plugin.CreationDialog', return_value=form):
+        with patch('gemapi_qgis.plugin.CreationDialog', return_value=form):
             plugin.open_creation_draft(result['values'], result['associations'])
         with patch.object(form, '_refresh_layers', return_value=True):
             form._complete_save(uid(800), self.session.db, form._associations(), 'Sauvegarde humaine simulée.')
@@ -739,8 +739,8 @@ class QtAssistantTests(unittest.TestCase):
         plugin.initGui()
         self.addCleanup(plugin.unload)
         self.stack.enter_context(patch.object(plugin.session, 'connection', return_value=self.session.db))
-        self.stack.enter_context(patch('gemapi_app.plugin.prestation_permissions', return_value={'insert': True}))
-        self.stack.enter_context(patch('gemapi_app.plugin.CreationDialog', return_value=form))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.prestation_permissions', return_value={'insert': True}))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.CreationDialog', return_value=form))
         form.session = plugin.session
         plugin.session._values['reference.keep'] = marker = object()
         plugin.show_assistant()
@@ -783,9 +783,9 @@ class QtAssistantTests(unittest.TestCase):
         plugin.initGui()
         self.addCleanup(plugin.unload)
         self.stack.enter_context(patch.object(plugin.session, 'connection', return_value=self.session.db))
-        self.stack.enter_context(patch('gemapi_app.plugin.prestation_permissions', return_value={'insert': True}))
-        self.stack.enter_context(patch('gemapi_app.plugin.CreationDialog', return_value=form))
-        self.stack.enter_context(patch('gemapi_app.creation.focus_prestation', return_value=True))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.prestation_permissions', return_value={'insert': True}))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.CreationDialog', return_value=form))
+        self.stack.enter_context(patch('gemapi_qgis.creation.focus_prestation', return_value=True))
         form.session = plugin.session
         plugin.show_assistant()
         assistant = plugin.assistant
@@ -813,8 +813,8 @@ class QtAssistantTests(unittest.TestCase):
         plugin.initGui()
         self.addCleanup(plugin.unload)
         self.stack.enter_context(patch.object(plugin.session, 'connection', return_value=self.session.db))
-        self.stack.enter_context(patch('gemapi_app.plugin.prestation_permissions', return_value={'insert': True}))
-        self.stack.enter_context(patch('gemapi_app.plugin.CreationDialog', return_value=form))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.prestation_permissions', return_value={'insert': True}))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.CreationDialog', return_value=form))
         form.session = plugin.session
         plugin.show_assistant()
         assistant = plugin.assistant

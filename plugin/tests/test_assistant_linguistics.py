@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.assistant import (Draft, ENDPOINT, normalized, parse_date, parse_response,
+from gemapi_qgis.assistant import (Draft, ENDPOINT, normalized, parse_date, parse_response,
                                      read_api_key, request_payload)
 from test_assistant import proposal, response, uid
 

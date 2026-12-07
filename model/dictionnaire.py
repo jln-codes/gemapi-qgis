@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 import re
 
-from plugin.gemapi_app.spatialite import connect
+from plugin.gemapi_qgis.spatialite import connect
 from .generer import SCHEMA
 
 

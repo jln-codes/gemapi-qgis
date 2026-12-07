@@ -20,9 +20,9 @@ def inside(repository):
     with ZipFile(SANDBOX / "extension.zip") as archive:
         archive.extractall(plugins)
     sys.path.insert(0, str(plugins))
-    from gemapi_app import assistant, assistant_dialog, demo_storage
-    from gemapi_app.spatialite import connect
-    from gemapi_app.record import TARGETS
+    from gemapi_qgis import assistant, assistant_dialog, demo_storage
+    from gemapi_qgis.spatialite import connect
+    from gemapi_qgis.record import TARGETS
     for module in (assistant, assistant_dialog, demo_storage):
         assert Path(module.__file__).resolve().is_relative_to(plugins)
     demo = SANDBOX / "Montagny extrait"

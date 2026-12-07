@@ -14,7 +14,7 @@ from osgeo import ogr, osr
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from plugin.gemapi_app.spatialite import connect
+from plugin.gemapi_qgis.spatialite import connect
 
 INVENTORY_SQL = r"""
 WITH references_patrimoniales AS (

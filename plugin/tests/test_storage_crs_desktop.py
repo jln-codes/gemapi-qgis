@@ -26,7 +26,7 @@ WITNESSES = {
 
 def prepare(folder, srid):
     from model.generer import build
-    from plugin.gemapi_app.spatialite import connect, transaction
+    from plugin.gemapi_qgis.spatialite import connect, transaction
 
     folder.mkdir(parents=True)
     (folder / "photos").mkdir()
@@ -50,22 +50,22 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
     from qgis.core import (QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsFeature, QgsGeometry, QgsLineSymbol, QgsPointXY,
                            QgsProject, QgsSettings, QgsVectorLayer, QgsVectorLayerUtils)
     from qgis.utils import plugins
-    from gemapi_app import ah_sections, digues
-    from gemapi_app.digitize import geometry_from_vertices
-    from gemapi_app.patrimony_spatial import candidate_query, projected_fraction
-    from gemapi_app.report_data import build_report_query, prepare_rows
-    from gemapi_app.report_maps import location_layers
-    from gemapi_app.report_pdf import export_detailed_report
-    from gemapi_app.report_synthetic_portrait import export_synthetic_portrait_report, group_layers_and_extent
-    from gemapi_app.session_data import business_table
-    from gemapi_app.spatialite import connect, installed_srid, transaction
+    from gemapi_qgis import ah_sections, digues
+    from gemapi_qgis.digitize import geometry_from_vertices
+    from gemapi_qgis.patrimony_spatial import candidate_query, projected_fraction
+    from gemapi_qgis.report_data import build_report_query, prepare_rows
+    from gemapi_qgis.report_maps import location_layers
+    from gemapi_qgis.report_pdf import export_detailed_report
+    from gemapi_qgis.report_synthetic_portrait import export_synthetic_portrait_report, group_layers_and_extent
+    from gemapi_qgis.session_data import business_table
+    from gemapi_qgis.spatialite import connect, installed_srid, transaction
 
     x, y, positions = WITNESSES[srid]
     points = [QgsPointXY(*p) for p in positions]
     project, canvas = QgsProject.instance(), iface.mapCanvas()
-    plugin = plugins["gemapi_app"]
-    assert "profiles" in Path(sys.modules["gemapi_app"].__file__).parts
-    QgsSettings().setValue("gemapi_app/local_author", "Recette SCR")
+    plugin = plugins["gemapi_qgis"]
+    assert "profiles" in Path(sys.modules["gemapi_qgis"].__file__).parts
+    QgsSettings().setValue("gemapi_qgis/local_author", "Recette SCR")
     storage = project.crs()
     path = folder / database_name
     assert installed_srid(plugin.session.connection()) == storage.postgisSrid() == srid
@@ -296,7 +296,7 @@ def main():
             with ZipFile(args.zip) as package:
                 package.extractall(profile / "python/plugins")
             (profile / "QGIS").mkdir()
-            (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_app=true\n[proxy]\nproxyEnabled=true\n"
+            (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_qgis=true\n[proxy]\nproxyEnabled=true\n"
                                                     "proxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n")
             result = work / "result"
             entry = work / "recette.py"

@@ -15,11 +15,11 @@ from qgis.core import (QgsCoordinateReferenceSystem, QgsDataSourceUri,
 from qgis.gui import QgsMapCanvas
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app import classFactory
-from gemapi_app.creation import CreationDialog
-from gemapi_app.record import TARGETS
-from gemapi_app.management import ManageDialog
-from gemapi_app.prestation_focus import focus_prestation
+from gemapi_qgis import classFactory
+from gemapi_qgis.creation import CreationDialog
+from gemapi_qgis.record import TARGETS
+from gemapi_qgis.management import ManageDialog
+from gemapi_qgis.prestation_focus import focus_prestation
 REAL_REFRESH = CreationDialog._refresh_layers
 
 
@@ -51,8 +51,8 @@ class Connection:
         return []
 
     def execute(self, query, parameters=()):
-        from gemapi_app.record import LINKS
-        from gemapi_app.spatialite_operations import Conflit
+        from gemapi_qgis.record import LINKS
+        from gemapi_qgis.spatialite_operations import Conflit
         if query.startswith('SELECT date_modification'):
             values = [OBJECT if family == "ah_ouvrage" else None for family in LINKS]
             version = None if self.error == 'SIG_PRESTATIONS_CONFLICT' else str(self.version)
@@ -110,7 +110,7 @@ class FocusTests(unittest.TestCase):
         self.stack = ExitStack()
         self.iface = Interface()
         self.db = Connection()
-        self.stack.enter_context(patch('gemapi_app.record.uuid4', return_value=SAVED))
+        self.stack.enter_context(patch('gemapi_qgis.record.uuid4', return_value=SAVED))
         self.plugin = classFactory(self.iface)
         self.plugin.initGui()
         self.stack.enter_context(patch.object(self.plugin.session, 'connection', return_value=self.db))
@@ -133,7 +133,7 @@ class FocusTests(unittest.TestCase):
             return ([identifier, self.db.title, TYPE, PROVIDER, STATUS, '2026-11-11', '2026-11-11', '', '', '',
                      '', '', '', '', None, 'Entretien', 'Entreprise test', 'Terminé', str(self.db.version),
                      TECH, 'Technicien test', 'Indéfini', 'Indéfinie', 'Patrimoine de rattachement', self.db.clock()], [('ah_ouvrage', OBJECT, 'Ouvrage test')])
-        self.load = self.stack.enter_context(patch('gemapi_app.creation.load_prestation', side_effect=load))
+        self.load = self.stack.enter_context(patch('gemapi_qgis.creation.load_prestation', side_effect=load))
         self.plugin.show_dialog()
         self.app.processEvents()
 
@@ -296,22 +296,22 @@ class FocusTests(unittest.TestCase):
         form = self.plugin.creation
         self.fill(form)
         self.db.error = 'permission denied'
-        with patch('gemapi_app.creation.focus_prestation') as focus:
+        with patch('gemapi_qgis.creation.focus_prestation') as focus:
             form.saveButton.click()
             focus.assert_not_called()
             self.assertTrue(form.isVisible())
             self.assertFalse(form._save_completed)
             self.assertEqual(self.plugin.session.prestations_generation, 0)
-            with patch('gemapi_app.creation.QMessageBox.question', return_value=QMessageBox.No):
+            with patch('gemapi_qgis.creation.QMessageBox.question', return_value=QMessageBox.No):
                 form.reject()
             self.assertIs(self.plugin.creation, form)
             self.assertTrue(form.isVisible())
-            with patch('gemapi_app.creation.QMessageBox.question', return_value=QMessageBox.Yes):
+            with patch('gemapi_qgis.creation.QMessageBox.question', return_value=QMessageBox.Yes):
                 form.reject()
             self.assertTrue(self.plugin.home.isVisible())
             focus.assert_not_called()
         edit = self.plugin.open_prestation(SAVED, origin='map')
-        with patch('gemapi_app.creation.focus_prestation') as focus:
+        with patch('gemapi_qgis.creation.focus_prestation') as focus:
             edit._save_edit()  # Unchanged form: no transaction, no focus.
             focus.assert_not_called()
             edit.intituleEdit.setText('Conflit simulé')
@@ -374,7 +374,7 @@ class FocusTests(unittest.TestCase):
                      layer('other_table')]
         self.plugin.show_creation()
         form = self.plugin.creation
-        with patch.object(form, '_canonical_layer', return_value=anchor), patch('gemapi_app.creation.QgsProject') as project:
+        with patch.object(form, '_canonical_layer', return_value=anchor), patch('gemapi_qgis.creation.QgsProject') as project:
             project.instance.return_value.mapLayers.return_value = dict(enumerate(selected + untouched))
             self.assertTrue(REAL_REFRESH(form, [('ah_ouvrage', OBJECT)]))
         for item in selected:
@@ -390,7 +390,7 @@ class FocusTests(unittest.TestCase):
                                deleteButton=Mock(), _selection_changed=Mock(), _load_family=Mock(), _fetch_results=Mock())
         self.plugin.session.invalidate_prestations()
         queries = {'years': 'SELECT years', 'types': 'SELECT types', 'statuses': 'SELECT statuses'}
-        with patch('gemapi_app.management.filter_option_queries', return_value=queries):
+        with patch('gemapi_qgis.management.filter_option_queries', return_value=queries):
             ManageDialog.refresh(fake)
         picker_years.fill.assert_called_once()
         picker_types.fill.assert_not_called()

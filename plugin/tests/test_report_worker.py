@@ -12,10 +12,10 @@ from qgis.PyQt.QtGui import QColor, QImage
 from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.pdf_runtime import select_python, worker_environment
+from gemapi_qgis.pdf_runtime import select_python, worker_environment
 
 
-WORKER = Path(__file__).resolve().parents[1] / "gemapi_app" / "report_worker.py"
+WORKER = Path(__file__).resolve().parents[1] / "gemapi_qgis" / "report_worker.py"
 
 
 def main():
@@ -150,7 +150,7 @@ def main():
             assert len(pages) == 12, len(pages)
             assert readable.count("LOCALISATION") == 12
             for number, page in enumerate(pages, 1):
-                assert "Rapport de prestations — gemapi.app" in page, number
+                assert "Rapport de prestations — gemapi-qgis" in page, number
                 assert f"Page {number} / 12" in page, number
         else:
             print("pdftotext absent : extraction à vérifier lors de la recette Windows")

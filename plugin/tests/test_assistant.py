@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.assistant import (ALLOWED_FAMILIES, BOOL_FIELDS, TEXT_FIELDS, Draft, candidates, load_catalog,
+from gemapi_qgis.assistant import (ALLOWED_FAMILIES, BOOL_FIELDS, TEXT_FIELDS, Draft, candidates, load_catalog,
                                      parse_date, parse_response, read_api_key, request_payload, type_candidates, configured_key_path, KEY_PATH_SETTING)
 
 
@@ -52,27 +52,24 @@ class AssistantTests(unittest.TestCase):
                     (" La catégorie est " + changes["categorie"] + "." if changes.get("categorie") else ""))
         return draft
 
-    def test_key_path_migration_and_standard_priority(self):
+    def test_key_path_isolated_without_migration(self):
         class Settings:
             def __init__(self, values): self.values = values
             def value(self, key, default): return self.values.get(key, default)
-            def setValue(self, key, value): self.values[key] = value
-        old = "sig_prestations/mistral_key_path"
         with tempfile.TemporaryDirectory() as folder:
             key = Path(folder) / "private.txt"
             key.write_text("test-key")
-            settings = Settings({old: str(key)})
-            self.assertEqual(configured_key_path(settings), str(key))
-            self.assertEqual(settings.values[KEY_PATH_SETTING], str(key))
-            self.assertEqual(configured_key_path(Settings({"sig_prestations_dystopic/mistral_key_path": str(key)})), str(key))
+            previous = {name: str(key) for name in ("gemapi_app/mistral_key_path",
+                        "sig_prestations/mistral_key_path", "sig_prestations_dystopic/mistral_key_path")}
+            settings = Settings(dict(previous))
+            self.assertEqual(configured_key_path(settings), "")
+            self.assertEqual(settings.values, previous)
             settings.values[KEY_PATH_SETTING] = "explicit-choice.txt"
             self.assertEqual(configured_key_path(settings), "explicit-choice.txt")
-            missing = Settings({old: str(key.with_name("removed-checkout.txt"))})
-            self.assertEqual(configured_key_path(missing), "")
-            self.assertNotIn(KEY_PATH_SETTING, missing.values)
-            self.assertEqual(configured_key_path(Settings({})), "")
             with patch.dict(os.environ, {"GEMAPI_APP_MISTRAL_KEY_PATH": str(key),
-                                        "DYSTOPIC_MISTRAL_KEY_PATH": "missing.txt"}):
+                                        "DYSTOPIC_MISTRAL_KEY_PATH": str(key)}, clear=True):
+                with self.assertRaises(ValueError): read_api_key()
+                os.environ["GEMAPI_QGIS_MISTRAL_KEY_PATH"] = str(key)
                 self.assertEqual(read_api_key(), "test-key")
 
     def test_phrase_request_and_simulated_extraction_all_fields(self):
@@ -585,7 +582,7 @@ class AssistantTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "absente"):
                 read_api_key()
             self.assertEqual(read_api_key(str(local)), "fake-test-key")
-            with patch.dict(os.environ, {"DYSTOPIC_MISTRAL_KEY_PATH": str(local)}):
+            with patch.dict(os.environ, {"GEMAPI_QGIS_MISTRAL_KEY_PATH": str(local)}):
                 self.assertEqual(read_api_key(), "fake-test-key")
             for content in ('MISTRAL_API_KEY=fake-test-key', 'MISTRAL_API_KEY="fake-test-key"',
                             "export MISTRAL_API_KEY='fake-test-key'", '"fake-test-key"'):

@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 
-from plugin.gemapi_app.crs import EPSG_2154, argparse_business_crs
-from plugin.gemapi_app.database_builder import SCHEMA, build_database, export_sql, schema_sql, statements
+from plugin.gemapi_qgis.crs import EPSG_2154, argparse_business_crs
+from plugin.gemapi_qgis.database_builder import SCHEMA, build_database, export_sql, schema_sql, statements
 
 MODEL = Path(__file__).resolve().parent
 DEMO_FILES = (

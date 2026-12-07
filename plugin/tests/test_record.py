@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.record import LINKS, validate  # noqa: E402
+from gemapi_qgis.record import LINKS, validate  # noqa: E402
 
 
 PRESTATAIRE = "11111111-1111-1111-1111-111111111111"

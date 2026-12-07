@@ -7,7 +7,7 @@ from qgis.core import QgsApplication, QgsProject
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "plugin"))
-from gemapi_app.creation import CreationDialog  # noqa: E402
+from gemapi_qgis.creation import CreationDialog  # noqa: E402
 from test_photo_ui import Interface  # noqa: E402
 
 

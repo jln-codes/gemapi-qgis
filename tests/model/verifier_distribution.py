@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
 from plugin.tools.build_plugin import NOTICES, check_files, manifest, validate_archive, validate_plugin
-from plugin.gemapi_app.spatialite import connect
+from plugin.gemapi_qgis.spatialite import connect
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = re.compile(rb"(?:/home/|/Users/|/mnt/[a-z]/|/tmp/|[A-Za-z]:[\\/]Users[\\/]|"
@@ -32,12 +32,12 @@ def check_content(package):
 def verify(distribution, folder, reference):
     version = validate_plugin()
     check_files(distribution, manifest(distribution, version))
-    plugin = distribution / f"gemapi-app-{version}.zip"
+    plugin = distribution / f"gemapi-qgis-{version}.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
         check_content(package)
         metadata = configparser.ConfigParser(interpolation=None)
-        metadata.read_string(package.read("gemapi_app/metadata.txt").decode("utf-8"))
+        metadata.read_string(package.read("gemapi_qgis/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
         assert metadata["general"]["version"] == version
     with ZipFile(distribution / "prestations_demo.qgz") as project:

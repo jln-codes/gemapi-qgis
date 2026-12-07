@@ -14,8 +14,8 @@ from qgis.PyQt.QtGui import QColor, QImage, QImageReader
 from qgis.core import QgsApplication, QgsLayoutItemLabel, QgsLayoutItemPicture
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_data import resolve_report_editor
-from gemapi_app.report_pdf import export_detailed_report, _restore_qgis_pdf_metadata
+from gemapi_qgis.report_data import resolve_report_editor
+from gemapi_qgis.report_pdf import export_detailed_report, _restore_qgis_pdf_metadata
 
 
 class DetailedReportTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class DetailedReportTests(unittest.TestCase):
                      ("photos/2026/Vue été 1.png", "", 1, "Vue 1"),
                      ("photos/2026/Vue été 1.png", "photos\\2026\\Vue été 2.png", 2, "Vue 2"),
                      ("photos/2026/introuvable.png", "", 0, "Photographie indisponible"))
-            with patch.dict(os.environ, {"SIG_PRESTATIONS_PROJECT_FILE": str(project)}):
+            with patch.dict(os.environ, {"GEMAPI_QGIS_PROJECT_FILE": str(project)}):
                 for first, second, expected_images, expected_text in cases:
                     with self.subTest(first=first, second=second):
                         layouts = []
@@ -152,7 +152,7 @@ class DetailedReportTests(unittest.TestCase):
                 "reference_measures": None, "own_wkt": "POINT(700000 6600000)",
                 "reference_geometries": [], "photo_1": "", "photo_2": "",
             }
-            with patch("gemapi_app.report_pdf.background", return_value=None):
+            with patch("gemapi_qgis.report_pdf.background", return_value=None):
                 for count in (0, 1, 2):
                     current = dict(record, photo_1=str(photos[0]) if count >= 1 else "",
                                    photo_2=str(photos[1]) if count == 2 else "")
@@ -166,7 +166,7 @@ class DetailedReportTests(unittest.TestCase):
                     text = subprocess.check_output(
                         ["pdftotext", "-layout", str(path), "-"], text=True)
                     text = text.replace("ﬀ", "ff").replace("ﬁ", "fi")
-                    for value in ("Rapport de prestations — gemapi.app", "Alice Dupont",
+                    for value in ("Rapport de prestations — gemapi-qgis", "Alice Dupont",
                                   "Responsable différent", "Description métier complète",
                                   "Cible A", "Quantité déclarée", "3 arbres", "LOCALISATION"):
                         self.assertIn(value, text)
@@ -199,7 +199,7 @@ class DetailedReportTests(unittest.TestCase):
                 shutil.copyfile(photos[0], relative_photo)
                 relative_record = dict(record, photo_1="photos/2026/Vue été.png",
                                        photo_1_commentaire="Vue relative")
-                with patch.dict(os.environ, {"SIG_PRESTATIONS_PROJECT_FILE": str(project)}):
+                with patch.dict(os.environ, {"GEMAPI_QGIS_PROJECT_FILE": str(project)}):
                     relative_pdf = root / "relative.pdf"
                     export_detailed_report([relative_record], relative_pdf)
                 relative_text = subprocess.check_output(
@@ -249,7 +249,7 @@ class DetailedReportTests(unittest.TestCase):
                         "photo_2": None,
                     }
                     captured = []
-                    with patch("gemapi_app.report_pdf.background", return_value=None):
+                    with patch("gemapi_qgis.report_pdf.background", return_value=None):
                         export_detailed_report(
                             [record], Path(directory) / "unused.pdf", include_photos=True,
                             _layout_sink=lambda layout, *_: captured.append(layout))
@@ -305,7 +305,7 @@ class DetailedReportTests(unittest.TestCase):
                 })
             path = root / "batched.pdf"
             stages = []
-            with patch("gemapi_app.report_pdf.background", return_value=None):
+            with patch("gemapi_qgis.report_pdf.background", return_value=None):
                 pages = export_detailed_report(
                     records, path, include_photos=True, editor_name="Alice Dupont",
                     progress=lambda stage, current, total: stages.append((stage, current, total)))
@@ -320,7 +320,7 @@ class DetailedReportTests(unittest.TestCase):
                 ["pdftotext", "-layout", str(path), "-"], text=True,
                 stderr=subprocess.DEVNULL)
             text = text.replace("ﬁ", "fi")
-            self.assertEqual(text.count("Rapport de prestations — gemapi.app"), 12)
+            self.assertEqual(text.count("Rapport de prestations — gemapi-qgis"), 12)
             for number in range(1, pages + 1):
                 self.assertIn(f"Page {number} / {pages}", text)
             for number in range(1, 13):

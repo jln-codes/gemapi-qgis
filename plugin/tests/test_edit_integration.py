@@ -9,13 +9,13 @@ import os
 from tempfile import TemporaryDirectory
 import unittest
 
-from gemapi_app.assistant import load_catalog
-from gemapi_app.management import load_prestation
-from gemapi_app.record import (FIELDS, LINKS, PrestationAbsente, delete_prestation,
+from gemapi_qgis.assistant import load_catalog
+from gemapi_qgis.management import load_prestation
+from gemapi_qgis.record import (FIELDS, LINKS, PrestationAbsente, delete_prestation,
                                insert_prestation, update_prestation)
-from gemapi_app.report_data import build_report_query, measure_lines, prepare_rows
-from gemapi_app.spatialite import connect, transaction
-from gemapi_app.spatialite_operations import Conflit
+from gemapi_qgis.report_data import build_report_query, measure_lines, prepare_rows
+from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.spatialite_operations import Conflit
 
 ROOT = Path(__file__).resolve().parents[2]
 

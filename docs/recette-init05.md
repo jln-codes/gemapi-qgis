@@ -1,6 +1,6 @@
 # INIT-05 · Constructeur autonome de projets vierges
 
-L’extension 0.8.15 fournit un service Python de construction utilisable dès le démarrage de QGIS. Pour créer un territoire, il suffit d’installer le ZIP de l’extension et de choisir un nom, un dossier parent et un SCR. Les boutons du panneau d’accueil relèvent du lot d’interface. [Guide livré dans le ZIP](../plugin/gemapi_app/constructeur.md)
+L’extension 0.8.15 fournit un service Python de construction utilisable dès le démarrage de QGIS. Pour créer un territoire, il suffit d’installer le ZIP de l’extension et de choisir un nom, un dossier parent et un SCR. Les boutons du panneau d’accueil relèvent du lot d’interface. [Guide livré dans le ZIP](../plugin/gemapi_qgis/constructeur.md)
 
 ## Acquis et adaptations
 

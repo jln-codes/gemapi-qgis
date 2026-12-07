@@ -29,10 +29,12 @@ def main():
     if not a.distribution or not a.sortie:p.error('distribution et sortie sont requises')
     output=a.sortie.resolve();output.mkdir(parents=True,exist_ok=True)
     distribution=a.distribution.resolve()
+    archive,=distribution.glob('gemapi-qgis-*.zip')
     jobs=[('public',['scripts/check_public_content.py']),('public-tests',['tests/test_public_content.py']),
           ('model',['tests/model/test_simplification_901.py']),('unit',[__file__,'--unit',*(['--include-voice'] if a.include_voice else [])]),
           ('projects',['plugin/tests/qualifier_projets_901.py']),
-          ('package',['plugin/tests/qualifier_distribution_901.py',str(distribution/'gemapi-app-0.9.1.zip'),str(output)]),
+          ('package',['plugin/tests/qualifier_distribution_901.py',str(archive),str(output)]),
+          ('update',['plugin/tests/test_demo_update.py','--new-zip',str(archive),'--output',str(output)]),
           ('pdf',['plugin/tests/qualifier_rapports_901.py',str(distribution/'montagny.sqlite'),str(distribution/'prestations_demo.qgz'),str(output/'PDF')])]
     for test in ('digitize_preview','digitize_snapping','digitize_trace','type_picker'):
         jobs.append((test,['plugin/tests/test_'+test+'.py']))

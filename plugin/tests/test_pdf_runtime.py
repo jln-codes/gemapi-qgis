@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.pdf_runtime import select_python, worker_environment
+from gemapi_qgis.pdf_runtime import select_python, worker_environment
 
 
 class PdfRuntimeTests(unittest.TestCase):
@@ -82,14 +82,14 @@ class PdfRuntimeTests(unittest.TestCase):
             path.touch()
             self.assertEqual(
                 select_python(
-                    "", environment={"SIG_PRESTATIONS_PYTHON": str(path)},
+                    "", environment={"GEMAPI_QGIS_PYTHON": str(path)},
                     executable="/missing/qgis", platform="linux",
                 ),
                 str(path),
             )
             with self.assertRaisesRegex(ValueError, "diagnostic"):
                 select_python(
-                    "", environment={"SIG_PRESTATIONS_PYTHON": str(path) + ".missing"},
+                    "", environment={"GEMAPI_QGIS_PYTHON": str(path) + ".missing"},
                     executable="/missing/qgis", platform="linux",
                 )
 

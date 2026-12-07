@@ -8,13 +8,13 @@ from qgis.core import QgsApplication, QgsGeometry, QgsProject, QgsVectorLayerUti
 
 from model.generer import build
 from plugin.tools.projet_qgis import generate
-from gemapi_app.assistant import OBJECT_QUERIES
-from gemapi_app.linked_objects import parent_query
-from gemapi_app.native_edit import NativeEditing
-from gemapi_app.patrimony_spatial import candidate_query
-from gemapi_app.record import LINKED_OBJECTS, TARGETS
-from gemapi_app.report_data import filter_option_queries, build_report_query, prepare_rows
-from gemapi_app.spatialite import connect
+from gemapi_qgis.assistant import OBJECT_QUERIES
+from gemapi_qgis.linked_objects import parent_query
+from gemapi_qgis.native_edit import NativeEditing
+from gemapi_qgis.patrimony_spatial import candidate_query
+from gemapi_qgis.record import LINKED_OBJECTS, TARGETS
+from gemapi_qgis.report_data import filter_option_queries, build_report_query, prepare_rows
+from gemapi_qgis.spatialite import connect
 
 
 class Init02(unittest.TestCase):

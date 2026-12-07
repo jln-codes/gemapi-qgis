@@ -10,8 +10,8 @@ from xml.etree import ElementTree as ET
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject
 from model.generer import build, export_sql, SCHEMA
 from plugin.tools.projet_qgis import GROUPS, ROOT, archive, canonical, generate, layers
-from plugin.gemapi_app.crs import QUALIFIED_BUSINESS_CRS
-from plugin.gemapi_app.spatialite import connect, installed_srid, transaction
+from plugin.gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
+from plugin.gemapi_qgis.spatialite import connect, installed_srid, transaction
 
 
 def check_presentation(project_path, database):

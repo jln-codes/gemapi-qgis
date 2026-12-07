@@ -10,9 +10,9 @@ from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsPointXY
 from qgis.gui import QgsMapToolPan
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).parent)]
-from gemapi_app.digitize import GeometryCapture
-from gemapi_app.creation import CreationDialog
-from gemapi_app.plugin import SigMilieuxUX
+from gemapi_qgis.digitize import GeometryCapture
+from gemapi_qgis.creation import CreationDialog
+from gemapi_qgis.plugin import SigMilieuxUX
 from test_assistant_integration import Interface
 
 

@@ -34,7 +34,7 @@ def profile(name):
         z.extractall(path / "python/plugins")
     settings = path / "QGIS/QGIS3.ini"
     settings.parent.mkdir()
-    settings.write_text("[PythonPlugins]\ngemapi_app=true\n")
+    settings.write_text("[PythonPlugins]\ngemapi_qgis=true\n")
     return profiles
 
 
@@ -72,13 +72,13 @@ def main_test(iface, repository):
     from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox
     from qgis.core import QgsDataSourceUri, QgsProject, QgsVectorLayer
     from qgis.utils import plugins, unloadPlugin, loadPlugin, startPlugin
-    from gemapi_app import demo_storage, project_open
-    from gemapi_app.photo_paths import resolve_photo
-    from gemapi_app.report_data import build_report_query, prepare_rows
-    from gemapi_app.report_pdf import export_detailed_report
-    from gemapi_app.spatialite import connect, transaction
+    from gemapi_qgis import demo_storage, project_open
+    from gemapi_qgis.photo_paths import resolve_photo
+    from gemapi_qgis.report_data import build_report_query, prepare_rows
+    from gemapi_qgis.report_pdf import export_detailed_report
+    from gemapi_qgis.spatialite import connect, transaction
 
-    plugin = plugins["gemapi_app"]
+    plugin = plugins["gemapi_qgis"]
     project = QgsProject.instance()
     panel(plugin, START)
     assert plugin.home.grab().save(str(ROOT / "accueil-demarrage.png"))
@@ -266,10 +266,10 @@ def main_test(iface, repository):
     # L'autre QGIS ouvre d’abord exactement le même QGZ.
     peer = launch("peer", repository, first)
     wait(lambda: (ROOT / "peer-ready").exists(), 180)
-    assert unloadPlugin("gemapi_app")
+    assert unloadPlugin("gemapi_qgis")
     assert first.is_file()
-    assert loadPlugin("gemapi_app") and startPlugin("gemapi_app")
-    plugin = plugins["gemapi_app"]
+    assert loadPlugin("gemapi_qgis") and startPlugin("gemapi_qgis")
+    plugin = plugins["gemapi_qgis"]
     panel(plugin, BUSINESS)
     saved_as = ROOT / "Démo enregistrée ailleurs.qgz"
     assert project.write(str(saved_as)), project.error()
@@ -311,8 +311,8 @@ def main_test(iface, repository):
 def check_photo_reports(database):
     """Relire les textes et dimensions des images sur chaque page réellement exportée."""
     from qgis.PyQt.QtGui import QImageReader
-    from gemapi_app.report_data import build_report_query, prepare_rows
-    from gemapi_app.report_pdf import export_detailed_report
+    from gemapi_qgis.report_data import build_report_query, prepare_rows
+    from gemapi_qgis.report_pdf import export_detailed_report
 
     records = prepare_rows(database.execute(build_report_query({}, True)).fetchall())
     def images(record):
@@ -354,9 +354,9 @@ def demo_forms(iface):
     from qgis.PyQt.QtWidgets import QMessageBox
     from qgis.core import QgsProject
     from qgis.utils import plugins
-    from gemapi_app.spatialite import connect
+    from gemapi_qgis.spatialite import connect
 
-    plugin = plugins["gemapi_app"]
+    plugin = plugins["gemapi_qgis"]
     panel(plugin, START)
     plugin.home.demoButton.click()
     panel(plugin, BUSINESS)
@@ -429,9 +429,9 @@ def run(role, repository):
     iface.mainWindow()._recette_monitor = timer
     try:
         assert not Path(repository).exists() and len(Path("/proc/net/route").read_text().splitlines()) == 1
-        assert str(ROOT) in sys.modules["gemapi_app"].__file__
+        assert str(ROOT) in sys.modules["gemapi_qgis"].__file__
         if role == "peer":
-            plugin = plugins["gemapi_app"]
+            plugin = plugins["gemapi_qgis"]
             panel(plugin, BUSINESS)
             plugin.demo.refresh()
             assert plugin.demo.leases
@@ -448,7 +448,7 @@ def run(role, repository):
             (ROOT / "fiches-ok").touch()
         else:
             if role == "sortie":
-                plugin = plugins["gemapi_app"]
+                plugin = plugins["gemapi_qgis"]
                 panel(plugin, START)
                 plugin.home.demoButton.click()
                 panel(plugin, BUSINESS)
@@ -470,7 +470,7 @@ def test_open_files():
         with ZipFile(ROOT / "extension.zip") as archive:
             archive.extractall(folder)
         sys.path.insert(0, folder)
-        from gemapi_app import demo_storage as store
+        from gemapi_qgis import demo_storage as store
         root = store.private_root()
         neighbour = root / "montagny-voisin"
         neighbour.mkdir()

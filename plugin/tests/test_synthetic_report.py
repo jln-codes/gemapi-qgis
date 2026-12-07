@@ -9,8 +9,8 @@ from pathlib import Path
 from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_data import grouped_entries, report_warnings
-from gemapi_app.report_pdf import export_synthetic_report
+from gemapi_qgis.report_data import grouped_entries, report_warnings
+from gemapi_qgis.report_pdf import export_synthetic_report
 
 
 class SyntheticReportTests(unittest.TestCase):

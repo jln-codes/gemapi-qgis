@@ -1,5 +1,7 @@
 # GEMAPI-SIMPLIFICATION-01 — modèle 901 et extension 0.9.1
 
+> Rapport de la livraison initiale 0.9.1. Le modèle 901 est conservé par le [correctif 0.9.2 et nouvelle identité](GEMAPI-IDENTITY-01.md). Les empreintes ci-dessous concernent la livraison historique.
+
 Édition complète, branche feat/gemapi-schema-08b. État de départ relevé : c0590c260bb08aab5b7e63682d6aa92590043310, branche déjà alignée sur sa référence distante. Sept fichiers de dist étaient absents (LICENSE, NOTICE et les cinq JPEG) ; ils sont reconstruits depuis leurs sources suivies. Aucun nouveau worktree permanent. Aucune intervention sur gemapi-app externe, les bases professionnelles, development ou main. INIT-07 reste différé.
 
 ## Arbitrages appliqués
@@ -107,7 +109,7 @@ La commande de recette complète est : python plugin/tests/qualifier_901.py dist
 
 Deux constructions indépendantes du commit 127470d, dont une depuis un clone propre sans fichiers locaux, produisent exactement les mêmes douze fichiers. Les fins de ligne des ressources embarquées et notices sont fixées pour les clones Windows et Linux. La comparaison exécutée utilise le même environnement Windows/QGIS ; elle ne prouve pas l’identité binaire avec une autre version de SQLite ou de compression.
 
-- ZIP installable : [gemapi-app-0.9.1.zip](../dist/gemapi-app-0.9.1.zip), 4 224 958 octets, SHA-256 72bfa5c0937359e375d16b94b6fb279b3fe212b752c6bfcecd94459f5721319d.
+- ZIP installable : [gemapi-app-0.9.1.zip](https://github.com/jln-codes/gemapi-qgis/blob/e613acd/dist/gemapi-app-0.9.1.zip), 4 224 958 octets, SHA-256 72bfa5c0937359e375d16b94b6fb279b3fe212b752c6bfcecd94459f5721319d.
 - Base autonome : SHA-256 38dfc28030dab2d40b125271ac21fa592b8e34d2e754554764a54c60be8ff0c9.
 - Projet : SHA-256 f141048c8154c7cac9d9a0b4231501c0bccb8ebec77021c9390ce9f1d97ffff8.
 

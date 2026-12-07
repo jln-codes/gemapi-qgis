@@ -15,9 +15,9 @@ from qgis.PyQt.QtWidgets import QApplication, QMessageBox
 from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.pdf_runtime import select_python
-from gemapi_app.report_data import ROW_FIELDS
-from gemapi_app.report_dialog import ExportProgress, ReportDialog, _complete_pdf
+from gemapi_qgis.pdf_runtime import select_python
+from gemapi_qgis.report_data import ROW_FIELDS
+from gemapi_qgis.report_dialog import ExportProgress, ReportDialog, _complete_pdf
 
 
 class Connection:
@@ -128,13 +128,13 @@ def main():
         )
         assert Path(selected).resolve() == (root / "bin/python3.exe").resolve()
     with tempfile.TemporaryDirectory() as directory, patch(
-            "gemapi_app.report_dialog.QMessageBox.question",
+            "gemapi_qgis.report_dialog.QMessageBox.question",
             return_value=QMessageBox.Yes) as overwrite_confirmation:
         incomplete = Path(directory) / "incomplete.pdf"
         incomplete.write_bytes(b"%PDF-1.7\nbody without trailer")
         assert not _complete_pdf(incomplete)
         target = Path(directory) / "nom_personnalise.pdf"
-        with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+        with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                    return_value=(str(target), "")) as choose_file:
             dialog.export()
         assert choose_file.call_args.args[2] == "fiches_prestations.pdf"
@@ -149,21 +149,21 @@ def main():
 
         existing = Path(directory) / "deja_present.pdf"
         existing.write_bytes(b"original")
-        with patch("gemapi_app.report_dialog.QMessageBox.question",
+        with patch("gemapi_qgis.report_dialog.QMessageBox.question",
                    return_value=QMessageBox.No) as declined:
-            with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+            with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                        return_value=(str(existing), "")):
                 dialog.export()
         declined.assert_called_once()
         assert existing.read_bytes() == b"original" and not dialog._busy
 
         appeared_later = Path(directory) / "cree_pendant_export.pdf"
-        with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+        with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                    return_value=(str(appeared_later), "")):
             dialog.export()
         app.processEvents()
         appeared_later.write_bytes(b"new file")
-        with patch("gemapi_app.report_dialog.QMessageBox.question",
+        with patch("gemapi_qgis.report_dialog.QMessageBox.question",
                    return_value=QMessageBox.No) as declined_late:
             assert wait_for_export(app, dialog) > 0
         declined_late.assert_called_once()
@@ -179,7 +179,7 @@ def main():
         dialog.group1Combo.setCurrentIndex(dialog.group1Combo.findData("ah"))
         assert dialog.filters()["groups"] == ("ah",)
         synthetic_target = Path(directory) / "synthetic.pdf"
-        with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+        with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                    return_value=(str(synthetic_target), "")) as choose_file:
             dialog.export()
         assert choose_file.call_args.args[2] == "rapport_synthetique.pdf"
@@ -194,7 +194,7 @@ def main():
         dialog.refresh_count()
         assert dialog.match_count == 12
         batch_target = Path(directory) / "fiches_12.pdf"
-        with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+        with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                    return_value=(str(batch_target), "")) as choose_file:
             dialog.export()
         assert choose_file.call_args.args[2] == "fiches_prestations.pdf"
@@ -208,9 +208,9 @@ def main():
 
         metadata_target = Path(directory) / "metadata_failure.pdf"
         metadata_target.write_bytes(b"original")
-        with patch("gemapi_app.report_pdf._restore_qgis_pdf_metadata",
+        with patch("gemapi_qgis.report_pdf._restore_qgis_pdf_metadata",
                    side_effect=RuntimeError("métadonnées indisponibles")):
-            with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+            with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                        return_value=(str(metadata_target), "")):
                 dialog.export()
             wait_for_export(app, dialog)
@@ -224,9 +224,9 @@ def main():
             # QProcess cannot execute the POSIX shell fixture on Windows.
             # A missing executable still exercises failed-start cleanup.
             failed_worker = Path(directory) / "missing-python.exe"
-            with patch("gemapi_app.report_dialog.ReportDialog._python_executable",
+            with patch("gemapi_qgis.report_dialog.ReportDialog._python_executable",
                        return_value=str(failed_worker)):
-                with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+                with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                            return_value=(str(failed_target), "")):
                     dialog.export()
                 wait_for_export(app, dialog)
@@ -234,8 +234,8 @@ def main():
             slow_worker = Path(directory) / "slow-python"
             slow_worker.write_text("#!/bin/sh\nsleep 2\nexit 1\n", encoding="utf-8")
             slow_worker.chmod(0o755)
-            with patch.dict(os.environ, {"SIG_PRESTATIONS_PYTHON": str(slow_worker)}):
-                with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+            with patch.dict(os.environ, {"GEMAPI_QGIS_PYTHON": str(slow_worker)}):
+                with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                            return_value=(str(failed_target), "")):
                     dialog.export()
                 assert wait_for_export(app, dialog) > 20
@@ -246,7 +246,7 @@ def main():
 
         cancelled_target = Path(directory) / "cancelled.pdf"
         cancelled_target.write_bytes(b"original")
-        with patch("gemapi_app.report_dialog.QFileDialog.getSaveFileName",
+        with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName",
                    return_value=(str(cancelled_target), "")):
             dialog.export()
         app.processEvents()  # Runs the queued _load_records_and_start call.

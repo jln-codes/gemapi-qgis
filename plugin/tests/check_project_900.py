@@ -3,7 +3,7 @@ from xml.etree import ElementTree
 
 from qgis.core import QgsDataSourceUri
 
-from gemapi_app.project_resources import resource_path
+from gemapi_qgis.project_resources import resource_path
 
 
 def check_project(project):

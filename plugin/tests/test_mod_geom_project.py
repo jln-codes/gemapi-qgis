@@ -15,11 +15,11 @@ from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsExpression,
                        QgsExpressionContext, QgsGeometry, QgsProject,
                        QgsVectorLayer, QgsVectorLayerUtils)
 
-from gemapi_app.native_edit import NativeEditing
-from gemapi_app.plugin import resolve_map_prestation
-from gemapi_app.photo_paths import resolve_photo
-from gemapi_app.session_data import SessionData
-from gemapi_app.spatialite import connect, transaction
+from gemapi_qgis.native_edit import NativeEditing
+from gemapi_qgis.plugin import resolve_map_prestation
+from gemapi_qgis.photo_paths import resolve_photo
+from gemapi_qgis.session_data import SessionData
+from gemapi_qgis.spatialite import connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
 

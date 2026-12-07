@@ -13,7 +13,7 @@ from qgis.core import QgsApplication, QgsProject, QgsVectorLayer, QgsDataSourceU
 from qgis.gui import QgsMapCanvas
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app import classFactory
+from gemapi_qgis import classFactory
 
 BUTTONS = (("createButton", "Créer une prestation", "show_creation"),
            ("manageButton", "Gérer les prestations", "show_management"),
@@ -42,7 +42,7 @@ class HomeLayoutTests(unittest.TestCase):
         cls.app = QgsApplication([], True)
         cls.app.initQgis()
         from tempfile import TemporaryDirectory
-        from gemapi_app.database_builder import build_database
+        from gemapi_qgis.database_builder import build_database
         cls.work = TemporaryDirectory()
         path = build_database(Path(cls.work.name) / "base.sqlite")
         uri = QgsDataSourceUri()
@@ -61,7 +61,7 @@ class HomeLayoutTests(unittest.TestCase):
         self.plugin.initGui()
         self.stack = ExitStack()
         self.stack.enter_context(patch.object(self.plugin.session, 'connection', return_value=object()))
-        self.stack.enter_context(patch('gemapi_app.plugin.prestation_permissions', return_value={'insert': True}))
+        self.stack.enter_context(patch('gemapi_qgis.plugin.prestation_permissions', return_value={'insert': True}))
     def tearDown(self):
         self.plugin.unload()
         self.stack.close()
@@ -185,7 +185,7 @@ class HomeLayoutTests(unittest.TestCase):
             self.assertEqual(toolbar.actions().count(action), 1)
             self.assertEqual(len(iface.window.findChildren(QToolBar, "SIGMilieuxToolbar")), 1)
             with patch.object(plugin.session, "connection", return_value=object()), patch(
-                    "gemapi_app.plugin.prestation_permissions", return_value={"insert": True}):
+                    "gemapi_qgis.plugin.prestation_permissions", return_value={"insert": True}):
                 action.trigger()
             self.assertTrue(plugin.home.isVisible())
             self.assertTrue(action.isChecked())
@@ -197,7 +197,7 @@ class HomeLayoutTests(unittest.TestCase):
             assistant._append("Vous", "Conversation conservée entre les deux accès.")
             assistant.hide()
             with patch.object(plugin.session, "connection", return_value=object()), patch(
-                    "gemapi_app.plugin.prestation_permissions", return_value={"insert": True}):
+                    "gemapi_qgis.plugin.prestation_permissions", return_value={"insert": True}):
                 plugin.show_dialog()
                 plugin.home.assistantButton.click()
             self.assertIs(plugin.assistant, assistant)

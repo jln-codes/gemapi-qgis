@@ -7,9 +7,9 @@ from unittest.mock import patch
 from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_dialog import ReportDialog
-from gemapi_app.report_data import PATRIMONY_GROUPS, normalized_filters
-from gemapi_app.report_synthetic_portrait import terminal_groups
+from gemapi_qgis.report_dialog import ReportDialog
+from gemapi_qgis.report_data import PATRIMONY_GROUPS, normalized_filters
+from gemapi_qgis.report_synthetic_portrait import terminal_groups
 
 
 class PatrimonyGroupingTests(unittest.TestCase):

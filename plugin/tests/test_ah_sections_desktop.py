@@ -76,22 +76,22 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
         if os.environ.get("GEMAPI_BROWSER_NATIVE_ONLY"):
             from qgis.utils import plugins
             from qualifier_explorateur import exercise
-            assert "gemapi_app" not in plugins and "gemapi_app" not in sys.modules
+            assert "gemapi_qgis" not in plugins and "gemapi_qgis" not in sys.modules
             exercise(iface, None, Path(os.environ["GEMAPI_BROWSER_CAPTURES"]))
             finish("PASS\n")
             return
-        from gemapi_app import classFactory
-        from gemapi_app.spatialite import connect
+        from gemapi_qgis import classFactory
+        from gemapi_qgis.spatialite import connect
         if distributed:
             from qgis.utils import plugins
-            plugin = plugins["gemapi_app"]
+            plugin = plugins["gemapi_qgis"]
             print("Connexions par pool", QgsApplication.instance().maxConcurrentConnectionsPerPool(), flush=True)
             installed = Path(QgsApplication.qgisSettingsDirPath()) / "python/plugins"
         else:
             plugin = classFactory(iface)
             plugin.initGui()
             installed = output.parent / "plugins"
-        assert Path(sys.modules["gemapi_app"].__file__).resolve().is_relative_to(installed.resolve())
+        assert Path(sys.modules["gemapi_qgis"].__file__).resolve().is_relative_to(installed.resolve())
         if os.environ.get("GEMAPI_BROWSER_CAPTURES"):
             from qualifier_explorateur import exercise
             exercise(iface, plugin, Path(os.environ["GEMAPI_BROWSER_CAPTURES"]))
@@ -189,8 +189,8 @@ def qualify_montagny_references(iface, project, reader):
     """Exercer les dialogues sur la copie déplacée de la distribution."""
     from qgis.core import QgsGeometry
     from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox
-    from gemapi_app.digues import DigueDialog
-    from gemapi_app.ah_sections import ReferenceDialog
+    from gemapi_qgis.digues import DigueDialog
+    from gemapi_qgis.ah_sections import ReferenceDialog
 
     def snapshots():
         queries = (("ah_sections", "geom_cours_eau_signature"), ("digues_reperes", "geom_riviere_signature"))
@@ -275,8 +275,8 @@ def qualify_distribution(iface, demo):
     from qgis.PyQt import sip
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QApplication, QMessageBox
-    from gemapi_app.photo_paths import resolve_photo
-    from gemapi_app.spatialite import connect
+    from gemapi_qgis.photo_paths import resolve_photo
+    from gemapi_qgis.spatialite import connect
 
     project = QgsProject.instance()
     digues, = project.mapLayersByName("digues")
@@ -356,9 +356,9 @@ def qualify_distribution(iface, demo):
                 visible = bar.currentItem()
                 assert visible is not None and visible.isVisible()
                 print("Message affiché", visible.title(), visible.text(), flush=True)
-                assert visible.title() == "GEMAPI-App" and visible.level() == Qgis.Critical
+                assert visible.title() == "gemapi-qgis" and visible.level() == Qgis.Critical
                 assert "groupe refusé" in visible.text() and errors[0].strip() in visible.text()
-                assert any(level == Qgis.Critical and title == "GEMAPI-App" and "groupe refusé" in text
+                assert any(level == Qgis.Critical and title == "gemapi-qgis" and "groupe refusé" in text
                            for level, title, text in alerts)
                 assert not any(level == Qgis.Success for level, title, text in alerts), alerts
                 assert digues.isEditable() and systems.isEditable()
@@ -451,14 +451,14 @@ def main():
             profile = root / "profiles/profiles/default"
             plugins = profile / "python/plugins"
             if not args.sans_extension:
-                installable, = distribution.glob("gemapi-app-*.zip")
+                installable, = distribution.glob("gemapi-qgis-*.zip")
                 with ZipFile(installable) as archive:
                     archive.extractall(plugins)
             shutil.copytree(distribution, demo)
             (profile / "QGIS").mkdir(parents=True)
             settings = "[locale]\noverrideFlag=true\nuserLocale=fr_FR\n"
             if not args.sans_extension:
-                settings += "[PythonPlugins]\ngemapi_app=true\n"
+                settings += "[PythonPlugins]\ngemapi_qgis=true\n"
             if args.captures_explorateur:
                 # Recette locale : les relectures du QGZ ne doivent pas attendre le fond OSM.
                 settings += "[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n"
@@ -469,7 +469,7 @@ def main():
             sys.path.insert(0, str(ROOT / "plugin/tools"))
             from build_plugin import validate_archive, validate_plugin, write_archive
             shutil.copytree(ROOT / "dist", demo)
-            archive = write_archive(validate_plugin(), root / "gemapi-app.zip")
+            archive = write_archive(validate_plugin(), root / "gemapi-qgis.zip")
             validate_archive(archive)
             with ZipFile(archive) as package:
                 package.extractall(root / "plugins")
@@ -493,7 +493,7 @@ def main():
             environment["GEMAPI_BROWSER_NATIVE_ONLY"] = "1"
         timeout = int(environment.setdefault("GEMAPI_DESKTOP_TIMEOUT", "1600" if distribution else "100"))
         for key in ("PYTHONPATH", "QGIS_CUSTOM_CONFIG_PATH", "QGIS_PLUGINPATH",
-                    "SIG_PRESTATIONS_PHOTOS_DIR", "SIG_PRESTATIONS_PROJECT_FILE"):
+                    "GEMAPI_QGIS_PHOTOS_DIR", "GEMAPI_QGIS_PROJECT_FILE"):
             environment.pop(key, None)
         process = subprocess.run(
             ["qgis", "--nologo", "--noversioncheck", *([] if distribution and not args.sans_extension else ["--noplugins"]), "--profiles-path", str(root / "profiles"),

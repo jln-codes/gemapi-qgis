@@ -6,12 +6,12 @@ sys.path[:0]=[str(ROOT),str(ROOT/'plugin'),str(ROOT/'plugin/tests')]
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from qgis.core import QgsApplication,QgsProject,QgsDataSourceUri,QgsGeometry,QgsCoordinateReferenceSystem
 from qgis.gui import QgsMessageBar
-from gemapi_app.project_service import create_project,inspect_source
-from gemapi_app.spatialite import connect,transaction
-from gemapi_app.spatialite_operations import insert
-from gemapi_app.linear_dialog import LinearDialog
-from gemapi_app.creation import CreationDialog
-from gemapi_app.session_data import SessionData
+from gemapi_qgis.project_service import create_project,inspect_source
+from gemapi_qgis.spatialite import connect,transaction
+from gemapi_qgis.spatialite_operations import insert
+from gemapi_qgis.linear_dialog import LinearDialog
+from gemapi_qgis.creation import CreationDialog
+from gemapi_qgis.session_data import SessionData
 from test_photo_ui import Interface
 from uuid import uuid4
 app=QgsApplication([],True);app.initQgis()

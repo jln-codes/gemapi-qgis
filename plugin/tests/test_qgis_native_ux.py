@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 sys.path.insert(0, str(ROOT / "plugin"))
-from gemapi_app.record import LINKED_OBJECTS, TARGETS
+from gemapi_qgis.record import LINKED_OBJECTS, TARGETS
 
 
 def project_nodes():

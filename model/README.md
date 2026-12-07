@@ -1,6 +1,6 @@
-# Modèle GEMAPI complet v0.9.1
+# Modèle GEMAPI complet 901
 
-[Construire un projet depuis l’extension installée](../plugin/gemapi_app/constructeur.md)
+[Construire un projet depuis l’extension installée](../plugin/gemapi_qgis/constructeur.md)
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf)
 
@@ -33,7 +33,7 @@ Pour utiliser depuis les sources le même service de création en une opération
 ```sh
 QT_QPA_PLATFORM=offscreen /usr/bin/python3 - <<'PYTHON'
 from qgis.core import QgsApplication
-from plugin.gemapi_app.project_service import create_project
+from plugin.gemapi_qgis.project_service import create_project
 
 app = QgsApplication([], False)
 app.initQgis()
@@ -46,4 +46,4 @@ PYTHON
 
 ## Bases personnelles de version 800 ou 900
 
-La version 0.9.1 utilise le modèle SQLite 901. Les bases 800 et 900 restent utilisables avec leurs distributions historiques 0.8.16 et 0.9.0. Aucune migration automatique n’est réalisée. La reconstruction explicite de Montagny concerne uniquement ce scénario fictif et restaure les captures historiques avant l’installation des déclencheurs métier, en conservant les contraintes de structure et de géométrie. [Contrat, matrice et différences](../docs/GEMAPI-SIMPLIFICATION-01.md)
+Les extensions 0.9.1 et 0.9.2 utilisent le même modèle SQLite 901. Les bases 800 et 900 restent utilisables avec leurs distributions historiques 0.8.16 et 0.9.0. Aucune migration automatique n’est réalisée. La reconstruction explicite de Montagny concerne uniquement ce scénario fictif et restaure les captures historiques avant l’installation des déclencheurs métier, en conservant les contraintes de structure et de géométrie. [Contrat, matrice et différences](../docs/GEMAPI-SIMPLIFICATION-01.md)

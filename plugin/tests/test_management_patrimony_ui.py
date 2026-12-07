@@ -10,8 +10,8 @@ from qgis.PyQt.QtCore import Qt
 from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.management import ManageDialog  # noqa: E402
-from gemapi_app.record import LINKED_OBJECTS
+from gemapi_qgis.management import ManageDialog  # noqa: E402
+from gemapi_qgis.record import LINKED_OBJECTS
 
 
 STORAGE = "11111111-1111-1111-1111-111111111111"

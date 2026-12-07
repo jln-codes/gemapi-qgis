@@ -18,11 +18,11 @@ from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.core import QgsApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.voice import (MAX_SECONDS, Recorder, _CaptureWorker, context_vocabulary,
+from gemapi_qgis.voice import (MAX_SECONDS, Recorder, _CaptureWorker, context_vocabulary,
                                    parse_transcription, transcription_error, transcription_multipart, wav_audio)
-from gemapi_app.voice import (MAX_SPEECH_RESPONSE, SPEECH_SETTING, SPEECH_TIMEOUT_MS, Speaker,
+from gemapi_qgis.voice import (MAX_SPEECH_RESPONSE, SPEECH_SETTING, SPEECH_TIMEOUT_MS, Speaker,
                              _PLAYBACKS, _PlaybackWorker, parse_speech, speech_payload)
-from gemapi_app.assistant import Draft, spoken_result
+from gemapi_qgis.assistant import Draft, spoken_result
 import test_assistant_qgis as fixtures
 from test_assistant import CATALOG, COMPLETE_PHRASE, FULL, PHRASE, response
 
@@ -101,7 +101,7 @@ class SpeechDialogTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='tts-settings-', dir=folder)
         self.addCleanup(self.temp.cleanup)
         self.settings = QSettings(str(Path(self.temp.name) / 'profile.ini'), QSettings.IniFormat)
-        patcher = patch('gemapi_app.assistant_dialog.QSettings', return_value=self.settings)
+        patcher = patch('gemapi_qgis.assistant_dialog.QSettings', return_value=self.settings)
         patcher.start()
         self.addCleanup(patcher.stop)
         fixtures.QtAssistantTests.setUp(self)
@@ -145,7 +145,7 @@ class SpeechDialogTests(unittest.TestCase):
         reply.complete()
         self.play.assert_called_once()
         self.assertIsNotNone(self.dialog.speaker.audio)
-        with patch('gemapi_app.assistant_dialog.read_api_key', side_effect=ValueError('absent')):
+        with patch('gemapi_qgis.assistant_dialog.read_api_key', side_effect=ValueError('absent')):
             self.dialog.replay_button.click()
         self.assertEqual(self.play.call_count, 2)
         self.assertEqual(self.manager.post.call_count, 2)
@@ -234,7 +234,7 @@ class SpeechDialogTests(unittest.TestCase):
         self.dialog.speaker._timeout(reply)
         self.assertTrue(reply.aborted)
         self.assertIn('dépassé', self.dialog.speech_status.text())
-        with patch('gemapi_app.assistant_dialog.read_api_key', side_effect=['key-for-small', ValueError('missing')]):
+        with patch('gemapi_qgis.assistant_dialog.read_api_key', side_effect=['key-for-small', ValueError('missing')]):
             count = self.manager.post.call_count
             self.deliver()
         self.assertEqual(self.manager.post.call_count, count + 1)
@@ -259,7 +259,7 @@ class SpeechDialogTests(unittest.TestCase):
 
     def test_no_tts_without_successful_local_verification(self):
         self.dialog.speech_enabled.setChecked(True)
-        with patch('gemapi_app.assistant_dialog.load_catalog', side_effect=[CATALOG, RuntimeError('private SQL')]):
+        with patch('gemapi_qgis.assistant_dialog.load_catalog', side_effect=[CATALOG, RuntimeError('private SQL')]):
             self.deliver()
         self.assertEqual(self.manager.post.call_count, 1)
         self.assertEqual(self.dialog.speaker.text, '')
@@ -430,7 +430,7 @@ class VoiceHelpersTests(unittest.TestCase):
     def test_official_multipart_with_context_bias(self):
         vocabulary = context_vocabulary(FULL)
         data, content_type = transcription_multipart(audio(), vocabulary)
-        self.assertIn('multipart/form-data; boundary=gemapi_app_', content_type)
+        self.assertIn('multipart/form-data; boundary=gemapi_qgis_', content_type)
         self.assertIn(b'name="model"\r\n\r\nvoxtral-mini-transcribe-3', data)
         self.assertIn(b'name="language"\r\n\r\nfr', data)
         self.assertIn(b'filename="dictee.wav"', data)
@@ -691,7 +691,7 @@ class VoiceDialogTests(unittest.TestCase):
     def test_missing_key_and_invalid_transcript_preserve_draft(self):
         self.send(COMPLETE_PHRASE, response(**FULL)).complete()
         previous = dict(self.dialog.draft.names)
-        with patch('gemapi_app.assistant_dialog.read_api_key', side_effect=ValueError('Clé absente.')):
+        with patch('gemapi_qgis.assistant_dialog.read_api_key', side_effect=ValueError('Clé absente.')):
             self.dialog._toggle_microphone()
             count = self.manager.post.call_count
             self.recorder.ready.emit(audio())

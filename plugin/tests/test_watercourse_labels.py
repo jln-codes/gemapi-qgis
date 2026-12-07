@@ -9,8 +9,8 @@ from xml.etree import ElementTree as E
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'plugin'))
-from gemapi_app.watercourse_labels import label_sql, labels_query_sql, location_label, QGIS_LABEL
-from gemapi_app.report_data import filter_option_queries, build_report_query
+from gemapi_qgis.watercourse_labels import label_sql, labels_query_sql, location_label, QGIS_LABEL
+from gemapi_qgis.report_data import filter_option_queries, build_report_query
 
 
 class WatercourseLabels(unittest.TestCase):

@@ -6,8 +6,8 @@ import unittest
 
 from qgis.core import QgsGeometry
 
-from gemapi_app.patrimony_spatial import candidate_query, resolve_candidates
-from gemapi_app.spatialite import connect
+from gemapi_qgis.patrimony_spatial import candidate_query, resolve_candidates
+from gemapi_qgis.spatialite import connect
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))

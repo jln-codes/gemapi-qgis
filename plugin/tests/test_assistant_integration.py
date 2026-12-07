@@ -11,9 +11,9 @@ from qgis.core import QgsApplication, QgsProject
 from qgis.PyQt.QtWidgets import QMainWindow, QMessageBox
 from qgis.gui import QgsMapCanvas, QgsMessageBar
 
-from gemapi_app import classFactory
-from gemapi_app.assistant import load_catalog
-from gemapi_app.plugin import dispatch_map_edit
+from gemapi_qgis import classFactory
+from gemapi_qgis.assistant import load_catalog
+from gemapi_qgis.plugin import dispatch_map_edit
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))

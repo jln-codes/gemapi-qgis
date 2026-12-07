@@ -28,7 +28,7 @@ def digest(path):
 
 
 def check_failures(directory, source):
-    from gemapi_app import project_service as service
+    from gemapi_qgis import project_service as service
     sentinel = directory / "existant"
     sentinel.mkdir()
     original = sentinel / "personnel"
@@ -51,7 +51,7 @@ def check_failures(directory, source):
     with patch.object(service, "_validate_pair", side_effect=KeyboardInterrupt):
         expect(KeyboardInterrupt, service.create_project, "interrompu", directory)
     assert not (directory / "interrompu").exists() and not list(directory.glob(".gemapi-*"))
-    from gemapi_app.spatialite import connect, transaction
+    from gemapi_qgis.spatialite import connect, transaction
     build = service.build_database
 
     def unexpected_data(*args, **kwargs):
@@ -118,9 +118,9 @@ def check_failures(directory, source):
 
 def construction():
     from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject
-    from gemapi_app import project_service as service
-    from gemapi_app.crs import QUALIFIED_BUSINESS_CRS
-    from gemapi_app.spatialite import connect
+    from gemapi_qgis import project_service as service
+    from gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
+    from gemapi_qgis.spatialite import connect
 
     root = SANDBOX / "Vierges"
     root.mkdir()
@@ -166,15 +166,15 @@ def construction():
 def first_writes(iface, folder, srid):
     from qgis.core import QgsDataSourceUri, QgsGeometry, QgsProject, QgsVectorLayerUtils
     from qgis.utils import plugins
-    from gemapi_app.browser_connection import register_project_databases
-    from gemapi_app.spatialite import connect
+    from gemapi_qgis.browser_connection import register_project_databases
+    from gemapi_qgis.spatialite import connect
     from test_storage_crs_desktop import WITNESSES, exercise
-    from gemapi_app import project_service as service
+    from gemapi_qgis import project_service as service
 
     qgs = QgsProject.instance()
     assert Path(qgs.fileName()).parent == folder and qgs.crs().postgisSrid() == srid
     dbpath = Path(qgs.fileName()).with_suffix(".sqlite")
-    assert plugins["gemapi_app"].session.connection().path == dbpath
+    assert plugins["gemapi_qgis"].session.connection().path == dbpath
     names = register_project_databases(qgs)
     assert len(names) == 1 and register_project_databases(qgs) == names
     x, y, _ = WITNESSES[srid]
@@ -222,11 +222,11 @@ def run(iface, srid, repository):
     from qgis.PyQt.QtCore import QTimer
     from qgis.core import QgsProject
     from qgis.utils import plugins
-    from gemapi_app.project_resources import resource_path
+    from gemapi_qgis.project_resources import resource_path
     try:
         assert not Path(repository).exists()
         assert not Path("/proc/net/route").read_text().splitlines()[1:]  # aucune route IPv4
-        assert "gemapi_app" in plugins
+        assert "gemapi_qgis" in plugins
         assert resource_path("schema.sql").is_relative_to(SANDBOX / "profil")
         if srid:
             first_writes(iface, Path(QgsProject.instance().fileName()).parent, srid)
@@ -250,7 +250,7 @@ def check_abrupt_exit(plugins_dir, parent):
 import os, sys
 from qgis.core import QgsApplication
 sys.path.insert(0, sys.argv[1])
-from gemapi_app import project_service as service
+from gemapi_qgis import project_service as service
 app = QgsApplication([], False)
 app.initQgis()
 service._publish_folder = lambda staged, destination: os._exit(37)
@@ -270,7 +270,7 @@ def inside(repository):
     with ZipFile(SANDBOX / "extension.zip") as archive:
         archive.extractall(profile / "python/plugins")
     (profile / "QGIS").mkdir()
-    (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_app=true\n")
+    (profile / "QGIS/QGIS3.ini").write_text("[PythonPlugins]\ngemapi_qgis=true\n")
     check_abrupt_exit(profile / "python/plugins", SANDBOX / "Arrêt brutal")
     scenarios = (0,) if (SANDBOX / "catalogue").exists() else (0, *SCENARIOS)
     requested = SANDBOX / "parcours"
@@ -279,7 +279,7 @@ def inside(repository):
         scenarios = (srid,)
         code = ("from qgis.core import QgsApplication; import sys; "
                 "q=QgsApplication([],False); q.setPrefixPath('/usr',True); q.initQgis(); "
-                "sys.path.insert(0,sys.argv[1]); from gemapi_app.project_service import create_project; "
+                "sys.path.insert(0,sys.argv[1]); from gemapi_qgis.project_service import create_project; "
                 "create_project(sys.argv[2],sys.argv[3],int(sys.argv[4]))")
         (SANDBOX / "Vierges").mkdir()
         subprocess.run([sys.executable, "-c", code, str(profile / "python/plugins"), f"Rivière d'été {srid}",

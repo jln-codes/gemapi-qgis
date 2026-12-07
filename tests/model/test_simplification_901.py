@@ -10,8 +10,8 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from model.generer import build
-from plugin.gemapi_app.spatialite import connect, transaction
-from plugin.gemapi_app.spatialite_operations import insert
+from plugin.gemapi_qgis.spatialite import connect, transaction
+from plugin.gemapi_qgis.spatialite_operations import insert
 
 # Matrice attendue écrite indépendamment du catalogue SQL.
 SHAPES = {

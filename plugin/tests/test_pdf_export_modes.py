@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from qgis.core import QgsApplication, QgsLayoutExporter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_app.report_pdf import export_report  # noqa: E402
+from gemapi_qgis.report_pdf import export_report  # noqa: E402
 
 
 def main():

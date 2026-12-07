@@ -9,12 +9,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsLayoutSize,
                        QgsPrintLayout, QgsProject, QgsRectangle)
-from gemapi_app.report_maps import (MAP_WIDTH_MM, MAP_HEIGHT_MM,
+from gemapi_qgis.report_maps import (MAP_WIDTH_MM, MAP_HEIGHT_MM,
                                         MIN_REPORT_MAP_SCALE_DENOMINATOR,
                                         apply_minimum_report_scale, background,
                                         fit_extent, location, location_layers)
-from gemapi_app.report_pdf import _map
-from gemapi_app.report_synthetic_portrait import group_layers_and_extent
+from gemapi_qgis.report_pdf import _map
+from gemapi_qgis.report_synthetic_portrait import group_layers_and_extent
 
 
 class ReportMapTests(unittest.TestCase):
@@ -73,7 +73,7 @@ class ReportMapTests(unittest.TestCase):
             "famille":"vegetation","objet_id":"zone","wkt":None}]})[0][:2], ("POINT(0 0)", "propre"))
 
     def test_offline_basemap_falls_back(self):
-        with patch("gemapi_app.report_maps.urlopen", side_effect=OSError("offline")):
+        with patch("gemapi_qgis.report_maps.urlopen", side_effect=OSError("offline")):
             self.assertIsNone(background("epure"))
             self.assertIsNone(background("ortho"))
 

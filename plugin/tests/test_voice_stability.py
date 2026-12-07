@@ -26,8 +26,8 @@ def child(scenario):
     from qgis.core import QgsApplication
     sys.path.insert(0, str(ROOT / 'plugin'))
     import test_voice as fixtures
-    from gemapi_app.voice import Recorder, Speaker, _CAPTURES, _PLAYBACKS, parse_speech
-    from gemapi_app.assistant_dialog import AssistantDialog
+    from gemapi_qgis.voice import Recorder, Speaker, _CAPTURES, _PLAYBACKS, parse_speech
+    from gemapi_qgis.assistant_dialog import AssistantDialog
     from test_assistant import CATALOG, FULL, COMPLETE_PHRASE, response
     app = QgsApplication([], True)
     app.initQgis()
@@ -62,8 +62,8 @@ def child(scenario):
             side_effect=output_device if native else lambda: device), patch(
             'qgis.PyQt.QtMultimedia.QAudioInput', QAudioInput if native else fixtures.FakeAudio), patch(
             'qgis.PyQt.QtMultimedia.QAudioOutput', QAudioOutput if native else SlowOutput), patch(
-            'gemapi_app.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)), patch(
-            'gemapi_app.assistant_dialog.read_api_key', return_value='simulated-key'):
+            'gemapi_qgis.assistant_dialog.load_catalog', return_value=copy.deepcopy(CATALOG)), patch(
+            'gemapi_qgis.assistant_dialog.read_api_key', return_value='simulated-key'):
         try:
             if native:
                 parent = QObject()

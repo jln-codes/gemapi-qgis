@@ -7,7 +7,7 @@ import unittest
 from uuid import uuid4
 
 from model.generer import build
-from plugin.gemapi_app.spatialite import connect, transaction
+from plugin.gemapi_qgis.spatialite import connect, transaction
 
 
 class Secteurs(unittest.TestCase):

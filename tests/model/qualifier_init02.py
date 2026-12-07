@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 from qgis.core import QgsApplication, QgsExpression, QgsProject
 from model.migrer_init02 import DIMENSIONS, migrate
-from plugin.gemapi_app.spatialite import connect
+from plugin.gemapi_qgis.spatialite import connect
 
 
 def hashes(directory):
