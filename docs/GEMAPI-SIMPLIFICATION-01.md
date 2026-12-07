@@ -94,7 +94,7 @@ Environnement réellement exécuté : Windows, cmd.exe, QGIS 3.44.13-Solothurn, 
 - [Projets vierges](../plugin/tests/qualifier_projets_901.py) : dix projets valides ; premiers objets en 2154, 3946 et 3950 avec affichage 4326 ; déplacement dans un dossier avec espaces.
 - [Comparaison historique](../tests/model/test_montagny_901.py) : tous les champs communs conservés, exceptions explicites de reconstruction, 98 désordres inchangés et révisions des cinq sections reprises.
 - [Multiparties](../plugin/tests/test_simplification_reports_901.py) : recouvrements, bornes communes, traversées, parent multipartie, conservation des captures, absence de doubles comptes et invariance au redécoupage.
-- Suite de 96 tests ciblés : contrats des objets liés, transactions, prestations, assistant, interprétation linguistique, rapports, regroupements hydrographiques, photos et proximité.
+- Socle de 96 tests ciblés, complété par 14 contrôles de capture, session, connexion et libellés, soit 110 tests dans le lanceur principal : contrats des objets liés, transactions, prestations, assistant, interprétation linguistique, rapports, regroupements hydrographiques, photos et proximité.
 - Outils conservés : capture, prévisualisation, accrochage et tracé avec changement de SCR ; sélecteur de types et d’UUID. Les tests de voix utilisent des réponses simulées et vérifient l’annulation, les erreurs, les sessions répétées et le maintien du brouillon.
 - [ZIP extrait](../plugin/tests/qualifier_distribution_901.py) : profil vierge, ressource intégrée vérifiée, deux démos indépendantes et collecte après fermeture, constructeur CC50, rejet des versions 800/900 sans écriture.
 - [PDF](../plugin/tests/qualifier_rapports_901.py) : 24 fiches avec les vingt mentions « Photographie indisponible », synthèse de trois pages, registre de 161 visites sur dix pages et bilan des cinq digues.
@@ -103,8 +103,20 @@ Les [PDF de qualification](qualification-901/) accompagnent cette livraison. Les
 
 La commande de recette complète est : python plugin/tests/qualifier_901.py dist audits/recette-901 --temoin-900 audits/temoin-900.sqlite, exécutée avec le Python de QGIS. Le témoin se récupère par git show c0590c2:dist/montagny.sqlite. Omettre --temoin-900 pour les contrôles sans comparaison historique.
 
+## Reproductibilité et produits
+
+Deux constructions indépendantes du commit 127470d, dont une depuis un clone propre sans fichiers locaux, produisent exactement les mêmes douze fichiers. Les fins de ligne des ressources embarquées et notices sont fixées pour les clones Windows et Linux. La comparaison exécutée utilise le même environnement Windows/QGIS ; elle ne prouve pas l’identité binaire avec une autre version de SQLite ou de compression.
+
+- ZIP installable : [gemapi-app-0.9.1.zip](../dist/gemapi-app-0.9.1.zip), 4 224 958 octets, SHA-256 72bfa5c0937359e375d16b94b6fb279b3fe212b752c6bfcecd94459f5721319d.
+- Base autonome : SHA-256 38dfc28030dab2d40b125271ac21fa592b8e34d2e754554764a54c60be8ff0c9.
+- Projet : SHA-256 f141048c8154c7cac9d9a0b4231501c0bccb8ebec77021c9390ce9f1d97ffff8.
+
+Le dossier dist/ contient uniquement les produits 0.9.1 : ZIP, base, projet, cinq JPEG et quatre notices. Les PDF sont fournis séparément dans docs/qualification-901/. Le test complet du paquet vérifie également classFactory, l’activation, l’accueil adaptatif, l’ouverture de la démo, l’assistant et le déchargement du plugin extrait.
+
 ## Compatibilité et limites
 
 Les bases 800 et 900 restent avec leurs extensions 0.8.16 et 0.9.0. Aucune migration silencieuse. Les sources et distributions historiques restent accessibles dans Git. La nouvelle distribution remplace exclusivement les produits présents dans dist/.
 
-La recette interactive sur poste Windows réel reste à effectuer, notamment les enchaînements de formulaires natifs et les périphériques audio. La qualification Linux de cette version n’a pas été exécutée dans cet environnement Windows ; les résultats Linux 3.44.15 historiques concernent le modèle 900. Les tests de l’assistant vérifient les échanges simulés, sans requête payante ni transmission de données à un service externe. Les anciens scripts explicitement dédiés aux modèles précédents restent historiques et ne constituent pas la recette 901.
+La recette interactive sur poste Windows réel reste à effectuer, notamment les enchaînements de formulaires natifs et les périphériques audio. La qualification Linux de cette version n’a pas été exécutée dans cet environnement Windows ; les résultats Linux 3.44.15 historiques concernent le modèle 900. Le banc de tests audio Windows reste instable : les 37 assertions de voix ont réussi dans un processus isolé, mais une répétition depuis le clone propre a été interrompue nativement pendant ce module. Les quatre scénarios de stabilité ont également réussi séparément. Cette observation ne permet pas de déclarer l’audio qualifié sous Windows. Le lanceur principal exécute les 110 tests métier et de cycle de vie indépendants ; --include-voice ajoute les 41 tests audio, dont tout échec reste bloquant pour cette exécution. Le code fonctionnel de voix est conservé.
+
+Les tests de l’assistant vérifient les échanges simulés, sans requête payante ni transmission de données à un service externe. Les anciens scripts explicitement dédiés aux modèles précédents restent historiques et ne constituent pas la recette 901.

@@ -1,7 +1,8 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
-Cette édition utilise le modèle GEMAPI 900 et l’extension 0.9.0.
-Les bases du modèle 800 restent consultables avec l’extension 0.8.16.
+Cette édition utilise le modèle GEMAPI 901 et l’extension 0.9.1.
+Les bases des modèles 800 et 900 restent consultables avec leurs extensions
+0.8.16 et 0.9.0. Aucune migration automatique n’est effectuée.
 
 Avec l’extension installée, ouvrir le panneau GEMAPI-App depuis sa barre
 d’outils. Dans un projet vide ou personnel, « Ouvrir la démo » ouvre une

@@ -31,3 +31,7 @@ Les six prestataires fictifs possèdent des UUID propres au scénario, détermin
 ## Reconstruction 08B
 
 La livraison INIT-06 au commit `d66cabe` fournit la référence de reprise. Les cinq tracés propres sont inscrits explicitement dans le lot patrimoine en conservant les interruptions aux confluences. Les trois structures et les cinq secteurs illustratifs portent de nouveaux UUID. Les douze emprises récupérées sur les anciens parents et les 88 dessins antérieurs sont figés dans le lot prestations. Le rapport de reprise par UUID figure dans les sources, sous `docs/reconstruction-montagny-900.md`.
+
+## Reconstruction 901
+
+La démonstration 900 distribuée au commit c0590c2 est le témoin de reprise. Les neuf cheminements et deux désordres sont adaptés selon les décisions fictives de reconstruction-901.json. Les géométries conservées, captures de prestations, UUID, dates et révisions sont repris exactement. Les associations descriptives aux cours d’eau proviennent exclusivement des anciens liens non ambigus. Aucun jeu professionnel ni nouvelle illustration n’est ajouté.

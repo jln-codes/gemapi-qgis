@@ -40,10 +40,8 @@ class WatercourseLabels(unittest.TestCase):
         self.assertEqual(river.findtext("provider"), "spatialite")
         related = [r for r in root.findall("./relations/relation") if r.get("referencedLayer") == river.findtext("id")]
         self.assertTrue(any(r.find("fieldRef").get("referencingField") == "cours_eau_id" for r in related))
-        expression_fields=[field for field in root.findall('.//expressionfields/field')
-                           if field.get('name')=='libelle_cours_eau']
-        self.assertTrue(expression_fields)
-        self.assertTrue(all(f.get('expression')==QGIS_LABEL for f in expression_fields))
+        self.assertEqual(river.findtext('previewExpression'), QGIS_LABEL)
+        self.assertFalse(any(f.get('name')=='libelle_cours_eau' for f in river.findall('expressionfields/field')))
 
 
 if __name__=='__main__':unittest.main()

@@ -15,3 +15,7 @@ LICENSE text eol=lf
 NOTICE text eol=lf
 demo/LISEZ-MOI.txt text eol=lf
 demo/data/SOURCES.md text eol=lf
+dist/LICENSE text eol=lf
+dist/NOTICE text eol=lf
+dist/LISEZ-MOI.txt text eol=lf
+dist/SOURCES.md text eol=lf
