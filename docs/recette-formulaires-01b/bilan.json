@@ -1,0 +1,20 @@
+{
+  "formulaires": {
+    "demandes_python": 0,
+    "politique": "Demander",
+    "fermeture_normale": true,
+    "formulaires_affiches": 90
+  },
+  "mise-a-niveau": {
+    "demandes_python": 0,
+    "politique": "Demander",
+    "fermeture_normale": true,
+    "formulaires_affiches": 30
+  },
+  "crayon": {
+    "demandes_python": 0,
+    "politique": "Demander",
+    "fermeture_normale": true,
+    "formulaires_affiches": null
+  }
+}

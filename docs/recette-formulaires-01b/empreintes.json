@@ -1,0 +1,11 @@
+{
+  "type": "Recette Windows 0.9.5 ; construction canonique Linux à qualifier",
+  "fichiers": {
+    "gemapi-qgis-0.9.5.zip": "fa0fdc6e9aea4a5ed4abf89ee8c0f1351f02c6d2c8a37c65e33c711e82f58e33",
+    "prestations_demo.qgz": "60721eae5cd6fc6c971a32dbfa815894815111a1887a2b7442ef6152a10f415e",
+    "montagny.sqlite": "f6cc60b5ae54ecec5eff36d7848ff89b4e3a273e1e45c91c1df2854045fd7802"
+  },
+  "schema_sql_sha256": "3d13a2ef34af482b774bc7b630b47236562c4dc113ceb4d1c129d0c7c2450897",
+  "tar_sha256": "4c9ea7e1b16203fbc27040b1bfb703afdc9e7a05dab0e9781928e72a27b44e06",
+  "tar_taille": 5744640
+}

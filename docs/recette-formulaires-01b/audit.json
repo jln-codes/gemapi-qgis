@@ -1,0 +1,153 @@
+{
+  "avant": {
+    "couches": 67,
+    "relations": 184,
+    "initialisations_actives": [
+      {
+        "table": "ah_sections",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ah",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ah_ouvrage",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ah_stockage",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "digues",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "sites_terrestres",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_particuliers",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "cheminements",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "vegetation",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_particuliers",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "vegetation",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_particuliers",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "vegetation",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_particuliers",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "vegetation",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "systemes",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "parties_physiques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "parties_physiques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "parties_physiques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "structures_constitutives",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "structures_constitutives",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "structures_constitutives",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_hydrauliques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_hydrauliques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_hydrauliques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "ouvrages_hydrauliques",
+        "fonction": "gemapi_form"
+      },
+      {
+        "table": "equipements_mesure",
+        "fonction": "gemapi_form"
+      }
+    ],
+    "macros_projet": [],
+    "actions_python": {
+      "Modifier la section…": 1,
+      "Supprimer la section…": 1,
+      "Signaler un désordre…": 25,
+      "Consigner une visite…": 25,
+      "Créer une section manuelle…": 1,
+      "Modifier la digue…": 1,
+      "Supprimer la digue…": 1,
+      "Éditer le tracé et les tronçons virtuels…": 2,
+      "Modifier cette prestation": 3,
+      "Ouvrir la fiche…": 6,
+      "Consigner une observation…": 4,
+      "Ajouter une photographie…": 1
+    },
+    "widgets_patrimoniaux": 0
+  },
+  "apres": {
+    "couches": 67,
+    "relations": 184,
+    "initialisations_actives": [],
+    "macros_projet": [],
+    "actions_python": {
+      "Modifier la section…": 1,
+      "Supprimer la section…": 1,
+      "Signaler un désordre…": 25,
+      "Consigner une visite…": 25,
+      "Créer une section manuelle…": 1,
+      "Modifier la digue…": 1,
+      "Supprimer la digue…": 1,
+      "Éditer le tracé et les tronçons virtuels…": 2,
+      "Modifier cette prestation": 3,
+      "Ouvrir la fiche…": 6,
+      "Consigner une observation…": 4,
+      "Ajouter une photographie…": 1
+    },
+    "widgets_patrimoniaux": 20
+  }
+}

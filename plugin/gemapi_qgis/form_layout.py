@@ -28,18 +28,10 @@ LABELS = {'nom': 'Nom', 'designation': 'Désignation', 'libelle': 'Libellé',
           'population_protegee': 'Population protégée', 'niveau_protection': 'Niveau de protection',
           'dimension_horizontale': 'Dimension horizontale (m)',
           'dimension_verticale': 'Dimension verticale (m)', 'categorie': 'Catégorie'}
-NOTICE = ('Le rattachement nécessite gemapi-qgis 0.9.4 actif et les fonctions Python du formulaire. '
+PARENT_WIDGET = 'GemapiPatrimonyParent'
+NOTICE = ('Le rattachement nécessite gemapi-qgis 0.9.5 actif. '
           'Si les deux listes ne sont pas visibles, fermez la fiche et activez l’extension. '
           'Aucun rattachement ne doit être saisi ici sous forme d’UUID.')
-BOOTSTRAP = '''def gemapi_form(dialog, layer, feature):
-    try:
-        from gemapi_qgis.patrimony_forms import install
-        install(dialog, layer, feature)
-    except Exception:
-        from qgis.core import QgsMessageLog, Qgis
-        import traceback
-        QgsMessageLog.logMessage(traceback.format_exc(), 'gemapi-qgis', Qgis.Critical)
-'''
 
 
 def node(parent, tag, **attrs):
@@ -98,15 +90,14 @@ def configure(root, db):
         if editable is None: editable = node(layer, 'editable')
         parents = [TARGETS[p].fk for p in SUPPORTS.get(table, ())]
         by_name = {f.get('name'): f for f in configs.findall('field')}
-        # Native field widgets are retained even when omitted from the layout:
-        # QgsAttributeForm.changeAttribute feeds them and its normal save path.
+        # One native multi-field wrapper owns all alternative foreign keys.
         for field in columns:
             if field not in by_name:
                 continue  # Geometry and computed/provider fields stay out of forms.
             cfg = by_name[field]
             widget = cfg.find('editWidget')
             if field in parents:
-                widget.clear(); widget.set('type', 'Hidden')
+                widget.clear(); widget.set('type', PARENT_WIDGET if field == parents[0] else 'Hidden')
                 continue
             if field in ('ah_id','systeme_endiguement_id','cours_eau_id'):
                 target, display = {'ah_id':('ah','nom'), 'systeme_endiguement_id':('systemes','libelle'),
@@ -175,16 +166,13 @@ def configure(root, db):
         # Put the designation before classification, irrespective of SQL column order.
         identification[:] = sorted(identification, key=lambda x: x.get('name') not in ('nom','designation','libelle'))
         if parents:
-            hidden = container(sheet, 'Rattachements techniques')
-            hidden.set('visibilityExpressionEnabled','1')
-            hidden.set('visibilityExpression','false')
-            for field in parents:
-                node(hidden, 'attributeEditorField', name=field, index=columns.index(field), showLabel=0)
+            node(parent, 'attributeEditorField', name=parents[0], index=columns.index(parents[0]), showLabel=0)
             notice = node(parent, 'attributeEditorTextElement', name='gemapi_parent_notice', showLabel=0)
             notice.text = NOTICE
         for group in (identification, parent, details, notes):
             if not len(group): sheet.remove(group)
         set_text(layer, 'editorlayout', 'tablayout')
-        set_text(layer, 'editforminit', 'gemapi_form')
-        set_text(layer, 'editforminitcodesource', '2')  # QgsEditFormConfig.CodeSourceDialog
-        set_text(layer, 'editforminitcode', BOOTSTRAP)
+        set_text(layer, 'editforminit', '')
+        set_text(layer, 'editforminitcodesource', '0')
+        set_text(layer, 'editforminitcode', '')
+        set_text(layer, 'editforminitfilepath', '')

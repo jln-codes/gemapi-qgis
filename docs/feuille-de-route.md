@@ -1,6 +1,6 @@
 # Feuille de route GEMAPI-QGIS
 
-**GEMAPI-FORMULAIRES-01** est livré sur development en recette Windows 0.9.4, modèle 902. [Résultats et limites](GEMAPI-FORMULAIRES-01.md). Main conserve la version stable Desktop 0.9.3. Les chantiers suivants ne sont pas commencés.
+**GEMAPI-FORMULAIRES-01B** corrige les demandes Python répétées dans la recette Windows 0.9.5, modèle 902. [Correctif et qualification](GEMAPI-FORMULAIRES-01B.md). La refonte initiale reste décrite dans [FORMULAIRES-01](GEMAPI-FORMULAIRES-01.md). Main conserve la version stable Desktop 0.9.3. Les chantiers suivants ne sont pas commencés.
 
 ## GEMAPI-FORMULAIRES-01 — Livré en recette Windows
 

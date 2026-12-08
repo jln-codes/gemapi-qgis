@@ -3,12 +3,15 @@ from contextlib import closing
 from copy import deepcopy
 from pathlib import Path
 import hashlib
+import shutil
+from tempfile import TemporaryDirectory
 import unittest
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from qgis.core import QgsDataSourceUri, QgsApplication
-from gemapi_qgis.form_layout import configure, STRUCTURAL
+from qgis.core import (QgsDataSourceUri, QgsApplication, QgsVectorLayer, QgsProject, Qgis,
+                       QgsAttributeEditorContainer, QgsAttributeEditorField)
+from gemapi_qgis.form_layout import configure, STRUCTURAL, PARENT_WIDGET
 from gemapi_qgis.linked_objects import SUPPORTS, AUTONOMOUS
 from gemapi_qgis.record import TARGETS
 from gemapi_qgis.spatialite import connect
@@ -56,12 +59,20 @@ class PatrimonyLayout(unittest.TestCase):
             if table not in SUPPORTS: continue
             names={TARGETS[t].fk for t in SUPPORTS[table]}
             form=layer.find('attributeEditorForm')
-            hidden=form.find(".//attributeEditorContainer[@name='Rattachements techniques']")
-            self.assertEqual(hidden.get('visibilityExpression'),'false')
-            self.assertEqual({f.get('name') for f in hidden},names)
+            primary=TARGETS[SUPPORTS[table][0]].fk
+            self.assertEqual({f.get('name') for f in form.findall('.//attributeEditorField')} & names,{primary})
             for name in names:
-                self.assertEqual(layer.find(f"fieldConfiguration/field[@name='{name}']/editWidget").get('type'),'Hidden')
-            self.assertEqual(layer.findtext('editforminit'),'gemapi_form')
+                self.assertEqual(layer.find(f"fieldConfiguration/field[@name='{name}']/editWidget").get('type'),
+                                 PARENT_WIDGET if name==primary else 'Hidden')
+
+    def test_no_executable_form_initialization(self):
+        for layer in self.after.findall('projectlayers/maplayer'):
+            self.assertFalse(layer.findtext('editforminit'))
+            if QgsDataSourceUri(layer.findtext('datasource')).table() in SUPPORTS.keys() | STRUCTURAL:
+                self.assertFalse(layer.findtext('editforminitcode'))
+                self.assertEqual(layer.findtext('editforminitcodesource'),'0')
+                self.assertFalse(layer.findtext('editforminitfilepath'))
+        self.assertFalse(self.after.findtext('.//pythonCode'))
 
     def test_canonical_data_and_repeatable_project(self):
         self.assertEqual(hashlib.sha256((ROOT/'dist/montagny.sqlite').read_bytes()).hexdigest(),
@@ -71,6 +82,37 @@ class PatrimonyLayout(unittest.TestCase):
         expected=project_bytes(ROOT/'dist/prestations_demo.qgz')
         self.assertEqual(expected,project_bytes(ROOT/'dist/prestations_demo.qgz'))
         self.assertEqual(expected,(ROOT/'dist/prestations_demo.qgz').read_bytes())
+
+    def test_only_exact_094_bootstrap_is_upgraded(self):
+        from gemapi_qgis.patrimony_forms import FormsPresentation,LEGACY_FORM_INIT
+        source=next(l.findtext('datasource') for l in self.after.findall('projectlayers/maplayer')
+                    if QgsDataSourceUri(l.findtext('datasource')).table()=='parties_physiques')
+        temporary=TemporaryDirectory(dir=ROOT/'audits',prefix='forms01b-upgrade-')
+        self.addCleanup(temporary.cleanup)
+        database=Path(temporary.name)/'montagny.sqlite'
+        shutil.copyfile(ROOT/'dist/montagny.sqlite',database)
+        uri=QgsDataSourceUri(source);uri.setDatabase(str(database))
+        layer=QgsVectorLayer(uri.uri(),'Recette','spatialite');self.assertTrue(layer.isValid())
+        config=layer.editFormConfig()
+        root=config.invisibleRootContainer();root.clear()
+        group=QgsAttributeEditorContainer('Rattachement',root);root.addChildElement(group)
+        hidden=QgsAttributeEditorContainer('Rattachements techniques',root);root.addChildElement(hidden)
+        hidden.addChildElement(QgsAttributeEditorField('digue_id',layer.fields().indexOf('digue_id'),hidden))
+        config.setInitFunction('gemapi_form');config.setInitCodeSource(Qgis.AttributeFormPythonInitCodeSource(2))
+        changed=LEGACY_FORM_INIT+'\n# Initialisation personnelle à préserver\n'
+        config.setInitCode(changed);layer.setEditFormConfig(config)
+        FormsPresentation.upgrade_known_forms([layer])
+        self.assertEqual(layer.editFormConfig().initCode(),changed)
+        config=layer.editFormConfig();config.setInitCode(LEGACY_FORM_INIT);layer.setEditFormConfig(config)
+        FormsPresentation.upgrade_known_forms([layer])
+        self.assertFalse(layer.editFormConfig().initFunction())
+        self.assertFalse(layer.editFormConfig().initCode())
+        self.assertEqual(layer.editorWidgetSetup(layer.fields().indexOf('digue_id')).type(),PARENT_WIDGET)
+        groups=layer.editFormConfig().invisibleRootContainer().children()
+        self.assertEqual(len(groups[1].children()),0)
+        self.assertEqual(groups[0].children()[0].name(),'digue_id')
+        FormsPresentation.upgrade_known_forms([layer])
+        self.assertEqual(len(layer.editFormConfig().invisibleRootContainer().children()[0].children()),1)
 
 
 if __name__=='__main__':unittest.main()

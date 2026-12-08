@@ -1,0 +1,130 @@
+{
+  "politique": "1",
+  "demandes": 0,
+  "nom_politique": "Demander",
+  "preautorisation": false,
+  "parametres_inchanges": true,
+  "details": [],
+  "formulaires_affiches": [
+    {
+      "table": "parties_physiques",
+      "mode": 1
+    },
+    {
+      "table": "ah",
+      "mode": 0
+    },
+    {
+      "table": "ah",
+      "mode": 1
+    },
+    {
+      "table": "ah_ouvrage",
+      "mode": 0
+    },
+    {
+      "table": "ah_ouvrage",
+      "mode": 1
+    },
+    {
+      "table": "ah_sections",
+      "mode": 0
+    },
+    {
+      "table": "ah_sections",
+      "mode": 1
+    },
+    {
+      "table": "ah_stockage",
+      "mode": 0
+    },
+    {
+      "table": "ah_stockage",
+      "mode": 1
+    },
+    {
+      "table": "digues",
+      "mode": 0
+    },
+    {
+      "table": "digues",
+      "mode": 1
+    },
+    {
+      "table": "sites_terrestres",
+      "mode": 0
+    },
+    {
+      "table": "sites_terrestres",
+      "mode": 1
+    },
+    {
+      "table": "systemes",
+      "mode": 0
+    },
+    {
+      "table": "systemes",
+      "mode": 1
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    },
+    {
+      "table": "digues",
+      "mode": 0
+    },
+    {
+      "table": "cheminements",
+      "mode": 0
+    },
+    {
+      "table": "observations",
+      "mode": 0
+    },
+    {
+      "table": "desordres",
+      "mode": 0
+    },
+    {
+      "table": "equipements_mesure",
+      "mode": 0
+    },
+    {
+      "table": "ouvrages_hydrauliques",
+      "mode": 0
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    },
+    {
+      "table": "structures_constitutives",
+      "mode": 0
+    },
+    {
+      "table": "qgis_troncons_virtuels_carte",
+      "mode": 0
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    },
+    {
+      "table": "parties_physiques",
+      "mode": 0
+    }
+  ]
+}

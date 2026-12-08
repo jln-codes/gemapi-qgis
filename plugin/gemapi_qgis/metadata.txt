@@ -1,12 +1,12 @@
 [general]
 name=gemapi-qgis
 qgisMinimumVersion=3.44
-version=0.9.4
+version=0.9.5
 author=SIG Milieux
 license=GPL-2.0-or-later
 email=
-description=Formulaires patrimoniaux natifs avec sélection Famille → Patrimoine ; prestations, rapports PDF et assistant facultatif. Version 0.9.4 en recette Windows.
+description=Formulaires patrimoniaux natifs sans demandes Python répétées, sélection Famille → Patrimoine ; prestations, rapports PDF et assistant facultatif. Version 0.9.5 en recette Windows.
 category=Vector
-about=Écosystème QGIS et SpatiaLite : formulaires patrimoniaux, prestations avec captures historiques et rapports PDF. Modèle 902. Distribution 0.9.4 de recette Windows ; construction canonique Linux à qualifier.
+about=Écosystème QGIS et SpatiaLite : formulaires patrimoniaux, prestations avec captures historiques et rapports PDF. Modèle 902. Distribution 0.9.5 de recette Windows ; construction canonique Linux à qualifier.
 experimental=True
 icon=icons/icon.png

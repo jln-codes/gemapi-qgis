@@ -52,10 +52,10 @@ if __name__ == "__main__" and "GEMAPI_NATIVE_RECETTE" not in os.environ:
 
 from osgeo import osr
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QMetaObject, QPoint, Qt, QTimer
+from qgis.PyQt.QtCore import QMetaObject, QPoint, Qt, QTimer, QObject, QEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QWidget, QAbstractButton
-from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
+from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QWidget, QMessageBox
+from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRectangle, QgsSettings, Qgis
 from qgis.gui import QgsAttributeForm, QgsRelationEditorWidget
 from qgis.utils import iface
 
@@ -63,9 +63,15 @@ output = Path(os.environ["GEMAPI_NATIVE_RECETTE"])
 project = QgsProject.instance()
 canvas = iface.mapCanvas()
 state = {}
+authorization_requests=[]
 
 
 def finish(error=None):
+    import json
+    mode=QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)
+    (output/'securite-python.json').write_text(json.dumps({'politique':'Demander','demandes':len(authorization_requests),'preautorisation':False}),encoding='utf-8')
+    if authorization_requests or mode!=Qgis.PythonEmbeddedMode.Ask:
+        error=(error or '')+'\nDemande Python détectée ou politique modifiée.'
     if error:
         (output / "echec.txt").write_text(error)
     else:
@@ -187,10 +193,11 @@ def accept_form():
     assert form is not None, [(w.metaObject().className(), w.objectName()) for w in widgets][:50]
     if state.get("target") is None:
         form.changeAttribute("designation", "Témoin Desktop")
-        # 0.9.4 requests an explicit autonomous choice in the native form.
-        selector = form.findChild(QWidget, 'gemapi_parent_selector')
-        if selector is not None:
-            selector.family.setCurrentIndex(selector.family.findData('autonomous'))
+        # QGIS names the registered editor widget after its primary field.
+        from gemapi_qgis.patrimony_forms import ParentSelector
+        selector = form.findChild(ParentSelector)
+        assert selector is not None, 'Sélecteur patrimonial absent du formulaire natif'
+        selector.family.setCurrentIndex(selector.family.findData('autonomous'))
         name = "ouvrage"
     elif state["target"] == state["visit"]:
         form.changeAttribute("designation", "Visite Desktop")
@@ -228,6 +235,7 @@ def start():
     from qgis.utils import plugins
     import gemapi_qgis
     assert "profiles" in Path(gemapi_qgis.__file__).parts and "gemapi_qgis" in plugins
+    assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
     layer, = project.mapLayersByName("Ouvrages particuliers (points)")
     state.update(layer=layer, attempts=0)
     project.layerTreeRoot().findLayer(layer.id()).setItemVisibilityCheckedParentRecursive(True)
@@ -244,15 +252,12 @@ def start():
     QTimer.singleShot(800, lambda: attempt(click))
 
 
-def allow_recipe_form():
-    for box in QApplication.topLevelWidgets():
-        if box.windowTitle() == 'Macros Python':
-            for button in box.findChildren(QAbstractButton):
-                if button.text().replace('&','') == 'Oui':
-                    QTimer.singleShot(150,allow_recipe_form)
-                    button.click(); return
-
-macro_timer = QTimer()
-macro_timer.timeout.connect(allow_recipe_form)
-macro_timer.start(150)
+class AuthorizationMonitor(QObject):
+    def eventFilter(self,watched,event):
+        if event.type()==QEvent.Show and isinstance(watched,QMessageBox) and 'python' in (watched.windowTitle()+' '+watched.text()).lower():
+            authorization_requests.append(watched.text())
+            QTimer.singleShot(0,watched.reject)
+        return False
+authorization_monitor=AuthorizationMonitor()
+QApplication.instance().installEventFilter(authorization_monitor)
 QTimer.singleShot(1000, lambda: attempt(start))

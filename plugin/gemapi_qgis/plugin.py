@@ -93,6 +93,7 @@ class SigMilieuxUX(QObject):
         self._watched_layers = {}
         self.browser_timer = None
         self.native_editing = None
+        self._forms_presentation = None
 
     @profiled("plugin.init_gui")
     def initGui(self):
@@ -100,6 +101,8 @@ class SigMilieuxUX(QObject):
         if self.action is not None:
             return
         _active_plugin = self
+        from .patrimony_forms import activate
+        self._forms_presentation = activate()
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Critical),
             lambda: self.session.invalidate_native(), self.session.project)
@@ -331,6 +334,9 @@ class SigMilieuxUX(QObject):
         self._unloading = True
         from .patrimony_forms import deactivate
         deactivate()
+        if self._forms_presentation is not None:
+            self._forms_presentation.close()
+            self._forms_presentation = None
         for form in tuple(self._retired_forms):
             form.shutdown()
         self.close_linked()
