@@ -28,7 +28,7 @@ Le défaut observé est ainsi rattaché à la séquence de fermeture de l’auto
 
 Au départ, les deux worktrees sont propres : le principal sur feat/gemapi-schema-08b à c0531f7, le second sur experiment/qfield-prestations à 1bb68e1. Fetch, worktree list, branch -avv et les deux status sont rejoués. Main et development sont à e83b086 ; legacy est à 103bd5a. Les contrôles d’ascendance confirment les avances rapides possibles pour Desktop et le départ de QField depuis 10bdead.
 
-Le commit Desktop qui contient ce rapport et la seule correction du banc est préparé pour une promotion par --ff-only vers development puis main. Aucun développement QField expérimental n’entre dans cette promotion. L’extension conserve le ZIP 0.9.3, Montagny et le QGZ canoniques Linux. Les opérations Git exécutées après ce commit seront consignées dans la suite du rapport sur development, sans intégrer QField dans main.
+Le commit Desktop cb86296 qui contient ce rapport et la seule correction du banc a été promu par --ff-only vers development puis main. Aucun développement QField expérimental n’entre dans cette promotion. L’extension conserve le ZIP 0.9.3, Montagny et le QGZ canoniques Linux. La suite du rapport sur development consigne les opérations suivantes, sans intégrer QField dans main.
 
 ## Produits de référence
 
@@ -55,4 +55,33 @@ Le contrôle exact du QML a détecté une conversion CRLF par Git sous Windows. 
 
 La [doctrine architecturale](architecture-ecosysteme.md) et la [feuille de route](feuille-de-route.md) sont appliquées aux documents généraux sur development seulement. Les quatre chantiers sont documentés, sans début de développement fonctionnel. Le prochain est GEMAPI-FORMULAIRES-01.
 
-Les contrôles de conservation du schéma, du plugin et des douze produits Desktop sont effectués par comparaison avec main. L’intégration n’exige pas de rejouer les qualifications Desktop réussies : ses sources et produits restent identiques. Les historiques temporaires doivent être accessibles depuis les branches locales et distantes conservées avant retrait du worktree et suppression des branches ; le résultat de ce nettoyage est consigné après son exécution.
+Les contrôles de conservation du schéma, du plugin et des douze produits Desktop sont effectués par comparaison avec main et avec le manifeste SHA-256 du premier chantier : tous sont identiques. L’intégration n’exige pas de rejouer les qualifications Desktop réussies : ses sources et produits restent identiques.
+
+## Conservation des historiques et nettoyage exécuté
+
+Le commit de fusion publié est **629eb3c2ac650478c0f62365ff8fbffdafb721e6**. Ses deux parents conservent la lignée Desktop cb86296 et la lignée QField 1bb68e1. Les contrôles git merge-base --is-ancestor réussissent vers origin/main pour le sommet Desktop et vers origin/development pour le sommet QField ; main est aussi ancêtre de development. Ces contrôles portent sur tous les ancêtres des sommets, y compris les commits Windows c0531f7 et les deux commits QField. Aucun historique n’est réécrit.
+
+Avant retrait du worktree QField, son chemin résolu a été vérifié exactement comme C:/Users/julien.lorion/gemapi-qgis-qfield, sans lien symbolique ni jonction. L’inventaire contient 349 fichiers suivis, aucun fichier supplémentaire et aucun état Git local ou ignoré à préserver. git clean -ndx ne propose rien. L’inventaire est conservé dans audits/stabilisation02-avant-nettoyage.json du répertoire principal ; aucun résultat utile n’est perdu.
+
+Opérations réalisées après ces contrôles :
+
+1. Retrait du worktree QField avec git worktree remove, sans --force.
+2. Suppression distante de feat/gemapi-schema-08b et experiment/qfield-prestations, puis suppression locale avec git branch -d, sans -D.
+3. Création du seul pointeur local legacy avec suivi origin/legacy au commit historique inchangé ; aucun checkout, commit ou push de legacy.
+4. Fetch avec prune, contrôle de worktree list, branch -avv, status et ls-remote --heads.
+
+## État final
+
+| Branche durable | Contenu et référence |
+| --- | --- |
+| main / origin/main | Desktop 0.9.3, modèle 902, cb862969d15a89e6fa7fd6a12c883b42783255cf ; aucune ressource QField expérimentale |
+| development / origin/development | Desktop + prototype QField, fusion 629eb3c2ac650478c0f62365ff8fbffdafb721e6, puis commit documentaire qui clôt le présent bilan |
+| legacy / origin/legacy | 103bd5ac6f77d0c7347f2a8dc349a2e4787ac9b2, strictement inchangée |
+
+Ces trois branches sont les seules branches locales et distantes restantes. Le seul worktree Windows est C:/Users/julien.lorion/gemapi-qgis, positionné sur development et suivant origin/development. L’arbre a été vérifié propre après la fusion et le nettoyage ; le commit documentaire final et son push sont suivis d’une dernière vérification. Les sorties ignorées de recette restent sous audits/. Les contrôles publics ont précédé chaque commit et les index ont été examinés avant publication.
+
+Lors du prochain retour sous Linux, examiner séparément les anciens worktrees, leurs fichiers non suivis et leurs éventuels résultats de recette ; sauvegarder ce qui est utile, puis retirer proprement les worktrees devenus inutiles et actualiser les références. Les opérations Windows ne suppriment aucun répertoire Linux. Ne pas forcer une suppression pour contourner un état local non résolu.
+
+Réserves maintenues : audio matériel Windows non qualifié, recette interactive Desktop complète non revendiquée, contrôles matériels Android détaillés encore à consigner. Le parcours graphique automatique Windows a réussi après correction limitée au banc ; la cause C++ précise de l’ancien arrêt n’est pas prétendue connue. Ces réserves restent visibles et les arbitrages du chantier autorisent la publication sans annoncer une qualification exhaustive.
+
+La consolidation est terminée. Aucun chantier fonctionnel supplémentaire n’est engagé ; **GEMAPI-FORMULAIRES-01 est le prochain chantier**.
