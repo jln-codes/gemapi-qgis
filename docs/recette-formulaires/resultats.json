@@ -1,0 +1,86 @@
+[
+  {
+    "famille": "parties_physiques",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": false,
+    "creation_enfant_relation": true
+  },
+  {
+    "famille": "structures_constitutives",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": false,
+    "creation_enfant_relation": true
+  },
+  {
+    "famille": "ouvrages_hydrauliques",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": false,
+    "creation_enfant_relation": true
+  },
+  {
+    "famille": "ouvrages_particuliers",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": true,
+    "creation_enfant_relation": true
+  },
+  {
+    "famille": "equipements_mesure",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": true,
+    "creation_enfant_relation": true
+  },
+  {
+    "famille": "cheminements",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": false,
+    "creation_enfant_relation": true
+  },
+  {
+    "famille": "vegetation",
+    "creation": true,
+    "relecture_independante": true,
+    "reouverture": true,
+    "changement_famille": true,
+    "annulation": true,
+    "parent_absent_invalide_refuse": true,
+    "geometrie_conservee": true,
+    "autonome": false,
+    "creation_enfant_relation": true
+  }
+]

@@ -329,6 +329,8 @@ class SigMilieuxUX(QObject):
         if self._unloading:
             return
         self._unloading = True
+        from .patrimony_forms import deactivate
+        deactivate()
         for form in tuple(self._retired_forms):
             form.shutdown()
         self.close_linked()

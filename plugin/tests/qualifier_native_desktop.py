@@ -54,7 +54,7 @@ from osgeo import osr
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QMetaObject, QPoint, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QWidget
+from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QWidget, QAbstractButton
 from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
 from qgis.gui import QgsAttributeForm, QgsRelationEditorWidget
 from qgis.utils import iface
@@ -187,6 +187,10 @@ def accept_form():
     assert form is not None, [(w.metaObject().className(), w.objectName()) for w in widgets][:50]
     if state.get("target") is None:
         form.changeAttribute("designation", "Témoin Desktop")
+        # 0.9.4 requests an explicit autonomous choice in the native form.
+        selector = form.findChild(QWidget, 'gemapi_parent_selector')
+        if selector is not None:
+            selector.family.setCurrentIndex(selector.family.findData('autonomous'))
         name = "ouvrage"
     elif state["target"] == state["visit"]:
         form.changeAttribute("designation", "Visite Desktop")
@@ -240,4 +244,15 @@ def start():
     QTimer.singleShot(800, lambda: attempt(click))
 
 
+def allow_recipe_form():
+    for box in QApplication.topLevelWidgets():
+        if box.windowTitle() == 'Macros Python':
+            for button in box.findChildren(QAbstractButton):
+                if button.text().replace('&','') == 'Oui':
+                    QTimer.singleShot(150,allow_recipe_form)
+                    button.click(); return
+
+macro_timer = QTimer()
+macro_timer.timeout.connect(allow_recipe_form)
+macro_timer.start(150)
 QTimer.singleShot(1000, lambda: attempt(start))

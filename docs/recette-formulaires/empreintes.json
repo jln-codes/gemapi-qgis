@@ -1,0 +1,49 @@
+{
+  "statut": "Recette Windows 0.9.4 ; construction canonique Linux à qualifier",
+  "produits": {
+    "dist/montagny.sqlite": {
+      "bytes": 3579904,
+      "sha256": "f6cc60b5ae54ecec5eff36d7848ff89b4e3a273e1e45c91c1df2854045fd7802"
+    },
+    "dist/prestations_demo.qgz": {
+      "bytes": 157316,
+      "sha256": "b0aaeac45724a8ce9de8c9913c96b0f40f064e12c14f7380adbe018ccd885697"
+    },
+    "dist/gemapi-qgis-0.9.4.zip": {
+      "bytes": 4298166,
+      "sha256": "0ae9927ea7667e08bbf255eb179364cfe6811c2da1afb5c5c7fcbaa647f7ce5b"
+    },
+    "model/schema.sql": {
+      "bytes": 267452,
+      "sha256": "3d13a2ef34af482b774bc7b630b47236562c4dc113ceb4d1c129d0c7c2450897"
+    },
+    "experiments/qfield/montagny_terrain.zip": {
+      "bytes": 3050670,
+      "sha256": "54efa81e5a29dc57ceebfaa437378147bfc14611bad1b0c9dfa3ba8874a1616f"
+    },
+    "dist/photos/photo_16x9.jpg": {
+      "bytes": 398846,
+      "sha256": "eed126c8a7052c8a0360732753bd1898d819435fe03101406aae07a39724245e"
+    },
+    "dist/photos/photo_1x1.jpg": {
+      "bytes": 392329,
+      "sha256": "5aa47d7a987a573150091288ae4888cee8bfdbdda6c51151b0332aa6d80912bf"
+    },
+    "dist/photos/photo_3x4.jpg": {
+      "bytes": 398911,
+      "sha256": "6eac21f17c62b9e42a0a172ce25c3ac1b7ed1e9dbd43dc24bc7de7c0235a50ae"
+    },
+    "dist/photos/photo_4x3.jpg": {
+      "bytes": 405483,
+      "sha256": "999b2b893621219db51c5192fd43a13404d28a13cd5282a7c67b6bd17826032a"
+    },
+    "dist/photos/photo_9x16.jpg": {
+      "bytes": 405336,
+      "sha256": "1e6269eee44a96b5bf7dbc5ee2fb2585c0863bdefa883d0634ad0c5f3e421938"
+    },
+    "TAR embarqué": {
+      "bytes": 5744640,
+      "sha256": "9b61f51a295b4311f4ec3e1b95ace06411174a1de0090572f0f0004dbb42a2b4"
+    }
+  }
+}

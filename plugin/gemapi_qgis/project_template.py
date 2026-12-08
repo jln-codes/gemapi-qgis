@@ -13,6 +13,7 @@ from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform,
 
 from .crs import EPSG_2154
 from .project_resources import resource_path
+from .form_layout import configure
 from .spatialite import connect, installed_srid
 
 
@@ -95,6 +96,7 @@ def project_bytes(destination, database=None):
     root = ET.fromstring(xml)
     with closing(connect(database, "Construction du projet", readonly=True)) as db:
         srid = installed_srid(db)
+        configure(root, db)
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_schema WHERE type IN ('table','view')")}
         for layer in root.findall("./projectlayers/maplayer"):
             if layer.findtext("provider") == "spatialite":
@@ -102,6 +104,7 @@ def project_bytes(destination, database=None):
                 if uri.database() != "@BASE_RELATIVE@" or uri.table() not in tables:
                     raise ValueError(f"Source introuvable pour {layer.findtext('layername')}")
         if demo_profile and srid == EPSG_2154.srid:
+            xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
             xml = xml.replace(b"@BASE_RELATIVE@", b"./montagny.sqlite")
         else:
             relative = Path(os.path.relpath(database.resolve(), destination.parent.resolve())).as_posix()

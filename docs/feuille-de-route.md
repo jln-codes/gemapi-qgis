@@ -1,8 +1,8 @@
 # Feuille de route GEMAPI-QGIS
 
-Le prochain chantier est **GEMAPI-FORMULAIRES-01**. Les lots ci-dessous sont documentés et ne sont pas commencés dans les stabilisations 01 et 02. La stabilisation conserve Desktop 0.9.3 et le modèle 902.
+**GEMAPI-FORMULAIRES-01** est livré sur development en recette Windows 0.9.4, modèle 902. [Résultats et limites](GEMAPI-FORMULAIRES-01.md). Main conserve la version stable Desktop 0.9.3. Les chantiers suivants ne sont pas commencés.
 
-## GEMAPI-FORMULAIRES-01 — Prochain chantier
+## GEMAPI-FORMULAIRES-01 — Livré en recette Windows
 
 Reformater les formulaires natifs QGIS. Fournir un sélecteur patrimonial intelligent **Famille → Objet** pour les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, équipements de mesure, cheminements et végétation. Éliminer l’affichage simultané des multiples FK et des UUID techniques.
 

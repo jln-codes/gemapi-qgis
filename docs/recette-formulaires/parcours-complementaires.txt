@@ -1,0 +1,1 @@
+7 structurants ; table attributaire avec persistance ; mode identification ; réouverture ; désactivation et rechargement.
