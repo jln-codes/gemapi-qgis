@@ -18,9 +18,9 @@ Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci
 
 Pour les ouvertures successives de formulaires natifs sous Linux, consulter le [réglage du profil Montagny](plugin/README.md#formulaires-natifs-successifs-sous-linux). La recette a révélé un blocage avec la limite QGIS par défaut de quatre connexions.
 
-Le minimum déclaré est QGIS 3.44 avec le fournisseur SpatiaLite et le module chargeable SpatiaLite 5 pour le Python de QGIS. La recette du modèle 902 utilise QGIS 3.44.15 sous Linux. La recette interactive Windows reste à effectuer. Le projet utilise le fichier local sans serveur de base de données. Le fond OSM, les cartes IGN et l’assistant IA utilisent leurs services réseau respectifs. [Installation, sauvegarde et limites](plugin/README.md)
+Le minimum déclaré est QGIS 3.44 avec le fournisseur SpatiaLite et le module chargeable SpatiaLite 5 pour le Python de QGIS. La recette du modèle 902 utilise QGIS 3.44.15 sous Linux. Les tests Windows utilisent QGIS 3.44.13, Python 3.12.13, SQLite 3.53.4 et SpatiaLite 5.1.0, dont le parcours graphique automatisé ouvrage → observation → photo et sa fermeture. La recette interactive Desktop complète n’est pas revendiquée ; l’audio matériel Windows reste non qualifié. [Résultats et réserves Windows](docs/GEMAPI-STABILISATION-02.md). Le projet utilise le fichier local sans serveur de base de données. Le fond OSM, les cartes IGN et l’assistant IA utilisent leurs services réseau respectifs. [Installation, sauvegarde et limites](plugin/README.md)
 
-Pour reconstruire toute la distribution depuis la racine du clone, avec le Python de QGIS et SpatiaLite 5, exécuter la commande suivante. [Sources, destination alternative et archive facultative](demo/README.md)
+Linux constitue l’environnement canonique de construction des distributions. L’identité binaire d’une reconstruction avec les dépendances Windows n’est pas exigée ; conserver les produits canoniques distribués. Pour reconstruire toute la distribution depuis la racine du clone sous Linux, avec le Python de QGIS et SpatiaLite 5, exécuter la commande suivante. [Sources, destination alternative et archive facultative](demo/README.md)
 
 ```sh
 /usr/bin/python3 plugin/tools/build_plugin.py --distribution dist

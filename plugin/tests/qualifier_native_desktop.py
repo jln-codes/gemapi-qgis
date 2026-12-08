@@ -52,10 +52,10 @@ if __name__ == "__main__" and "GEMAPI_NATIVE_RECETTE" not in os.environ:
 
 from osgeo import osr
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QPoint, Qt, QTimer
+from qgis.PyQt.QtCore import QMetaObject, QPoint, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QWidget
-from qgis.core import QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
+from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
 from qgis.gui import QgsAttributeForm, QgsRelationEditorWidget
 from qgis.utils import iface
 
@@ -73,9 +73,31 @@ def finish(error=None):
     for layer in project.mapLayers().values():
         if hasattr(layer, "isEditable") and layer.isEditable():
             layer.rollBack()
-    project.clear()
+    # The harness owns its forms; QGIS owns project/map-tool teardown.
+    # Clearing the project while its capture tool and forms still reference
+    # layers bypasses the normal Desktop shutdown order.
+    canvas.stopRendering()
+    iface.actionPan().trigger()
+    state.clear()
     project.setDirty(False)
-    QTimer.singleShot(0, QApplication.instance().quit)
+    tasks = QgsApplication.taskManager()
+    (output / "taches-fermeture.txt").write_text(
+        "\n".join(task.description() for task in tasks.activeTasks()), encoding="utf-8")
+    tasks.cancelAll()
+    state["shutdown_attempts"] = 0
+    wait_for_shutdown()
+
+
+def wait_for_shutdown():
+    if QgsApplication.taskManager().countActiveTasks():
+        state["shutdown_attempts"] += 1
+        if state["shutdown_attempts"] < 120:
+            QTimer.singleShot(500, wait_for_shutdown)
+            return
+        (output / "echec.txt").write_text("Tâches QGIS encore actives après annulation (60 s).")
+        return
+    # Return from the Python callback before QGIS handles its close event.
+    QMetaObject.invokeMethod(iface.mainWindow(), "close", Qt.QueuedConnection)
 
 
 def attempt(callback):
@@ -130,6 +152,7 @@ def add_child(parent, child):
 def after_child():
     parent = state.pop("parent_form")
     parent.reject()
+    parent.deleteLater()
     if state["target"] == state["visit"]:
         add_child(state["visit"], state["photo"])
         return

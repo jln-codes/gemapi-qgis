@@ -1,0 +1,42 @@
+# GEMAPI-STABILISATION-02 — Finalisation de la publication
+
+Le 8 décembre 2026, la version Desktop **0.9.3**, modèle **902**, est retenue pour publication avec ses produits Linux existants. Cette finalisation reprend les résultats de [STABILISATION-01](GEMAPI-STABILISATION-01.md), sans rejouer les qualifications réussies. Le code fonctionnel du plugin, le SQL et les fichiers distribués restent inchangés.
+
+## Arbitrages et limites de qualification
+
+Linux est l’environnement canonique de construction des distributions. L’identité binaire Linux/Windows n’est pas exigée. Les différences de versions SQLite et de métadonnées SpatiaLite relevées lors de la reconstruction Windows ne justifient ni remplacement du ZIP ni affaiblissement du contrôle d’empreinte.
+
+L’audio matériel Windows reste non qualifié : le scénario natif du premier chantier échoue en attendant le microphone. Cette réserve est acceptée pour la publication ; les quatre scénarios audio simulés réussis ne valent pas recette matérielle.
+
+Les tests Windows précédemment réussis sont conservés comme preuves : 66 parcours natifs, dix projets, 33 tests actuels Prestations/modèle, extraction du ZIP, mise à jour 0.9.2 → 0.9.3, cycles de démonstration et rapports PDF. La recette interactive humaine Desktop complète n’est pas revendiquée. Le présent chantier autorise explicitement la publication avec ces limites ; le premier essai utilisateur Android reste une preuve distincte.
+
+## Investigation ciblée de la fermeture 0xC0000005
+
+Environnement inchangé : Windows 10.0.26300.9974, QGIS 3.44.13-Solothurn, Python 3.12.13, SQLite 3.53.4, SpatiaLite 5.1.0. Commandes exécutées exclusivement avec cmd.exe.
+
+Le banc initial vide directement le projet alors que ses formulaires et son outil de capture référencent encore des couches, puis appelle QApplication.quit. Les écritures et les jointures sont validées avant l’arrêt anormal. Le diagnostic a été limité à des profils jetables et au banc graphique existant ; aucune refonte du plugin n’a été entreprise.
+
+Les témoins de fermeture normale avec et sans gemapi-qgis atteignent une boîte QGIS « Tâches actives » et dépassent leur délai de 60 secondes. Les traces montrent cette boîte également sans le plugin : le blocage n’est pas propre à son cycle de vie. Ces témoins sont des diagnostics automatisés, pas des manipulations utilisateur. Les premières sondes dont le code ne s’exécutait pas correctement n’ont pas été retenues comme preuves.
+
+La correction est limitée à plugin/tests/qualifier_native_desktop.py : le banc libère les formulaires qu’il crée, quitte l’outil de capture, arrête le rendu, annule et attend les tâches de son instance, puis met en file la fermeture native de la fenêtre QGIS. Le projet est libéré par le cycle normal de QGIS. Le code de sortie reste contrôlé ; aucune sortie forcée ne masque un plantage.
+
+Le rejeu ciblé final dans audits/stabilisation02-desktop-tasks se termine avec **code 0**, sans echec.txt. Il a créé l’ouvrage en CC50 depuis un affichage EPSG:4326, puis l’observation et la photo par les relations natives, contrôlé les coordonnées par PROJ et les enregistrements par une connexion indépendante, puis fermé QGIS. Les journaux du banc et des témoins sont conservés sous audits/.
+
+Le défaut observé est ainsi rattaché à la séquence de fermeture de l’automatisation. Son mécanisme C++ exact n’a pas été établi et aucune qualification exhaustive de QGIS n’est revendiquée. Aucun plantage reproductible en utilisation interactive normale ni risque d’altération des données n’a été identifié dans cette investigation. Le résultat ne tient pas lieu de recette manuelle du gestionnaire.
+
+## Audit et promotion Desktop
+
+Au départ, les deux worktrees sont propres : le principal sur feat/gemapi-schema-08b à c0531f7, le second sur experiment/qfield-prestations à 1bb68e1. Fetch, worktree list, branch -avv et les deux status sont rejoués. Main et development sont à e83b086 ; legacy est à 103bd5a. Les contrôles d’ascendance confirment les avances rapides possibles pour Desktop et le départ de QField depuis 10bdead.
+
+Le commit Desktop qui contient ce rapport et la seule correction du banc est préparé pour une promotion par --ff-only vers development puis main. Aucun développement QField expérimental n’entre dans cette promotion. L’extension conserve le ZIP 0.9.3, Montagny et le QGZ canoniques Linux. Les opérations Git exécutées après ce commit seront consignées dans la suite du rapport sur development, sans intégrer QField dans main.
+
+## Produits de référence
+
+| Produit | SHA-256 conservé |
+| --- | --- |
+| ZIP Desktop 0.9.3 | 4beae5c8577b7bf92f5d8cbc42b9331425c07fc83e1a34bdbfad87a48bfeb4b8 |
+| QGZ Desktop | 04a20c95a4152168996b4446b5d2818b5a37c5c51017745d21f99592ff6863f7 |
+| Montagny 902 | f6cc60b5ae54ecec5eff36d7848ff89b4e3a273e1e45c91c1df2854045fd7802 |
+| Schéma SQL 902 | 3d13a2ef34af482b774bc7b630b47236562c4dc113ceb4d1c129d0c7c2450897 |
+
+Aucune reconstruction de ces produits n’est effectuée sous Windows dans ce chantier. Les cinq JPEG originaux et les vingt références volontairement introuvables restent conformes à leur scénario de recette.

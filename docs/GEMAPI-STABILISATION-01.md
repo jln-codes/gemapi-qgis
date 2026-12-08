@@ -1,5 +1,7 @@
 # GEMAPI-STABILISATION-01 — Qualification Windows, publication et consolidation Git
 
+**Suite du chantier :** les arbitrages et la résolution du parcours graphique automatisé sont consignés dans [GEMAPI-STABILISATION-02](GEMAPI-STABILISATION-02.md). Les réserves et blocages ci-dessous décrivent l’état historique du premier chantier, avant cette finalisation.
+
 Le 8 décembre 2026, les qualifications automatisées des écritures natives, des projets, des prestations, des rapports et des démonstrations temporaires ont été rejouées sur Windows. **La publication stable reste suspendue** : le parcours graphique enregistre ses résultats mais QGIS termine sur une violation d’accès à la fermeture ; la recette interactive Desktop du gestionnaire n’est pas confirmée. L’audio matériel reste non qualifié. Ce rapport ne vaut pas validation utilisateur.
 
 ## Environnement réel
