@@ -31,6 +31,9 @@ def verifier(archive, audit):
 
     with ZipFile(archive) as source:
         assert source.testzip() is None
+        scripts = [name for name in source.namelist() if name.endswith(".qml")]
+        assert scripts == ["montagny_terrain.qml"]
+        assert source.read(scripts[0]) == Path(__file__).with_name(scripts[0]).read_bytes()
         assert all(not Path(name).is_absolute() and ".." not in Path(name).parts for name in source.namelist())
         source.extractall(audit / "extraction")
     extracted, = (audit / "extraction").rglob("montagny_terrain.qgz")

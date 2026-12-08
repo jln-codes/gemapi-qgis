@@ -36,6 +36,8 @@ ALIASES = {
     'designation': 'Désignation', 'commentaire': 'Commentaire', 'type_prestation': 'Type de prestation',
     'prestataire': 'Prestataire', 'technicien': 'Technicien', 'statut': 'Statut', 'libelle': 'Désignation',
     'origine_mesures': 'Origine de la géométrie', 'capture_le': 'Date de capture',
+    'type_ecoulement': 'Type d’écoulement', 'source_trace': 'Source du tracé',
+    'categorie': 'Catégorie', 'insee': 'Code INSEE',
     'nombre_points': 'Nombre de points', 'longueur_m': 'Longueur (m)', 'surface_m2': 'Surface (m²)',
 }
 GROUPS = {
@@ -313,6 +315,10 @@ def main():
     for filename in ('montagny.sqlite', 'NOTICE', 'LICENSE', 'SOURCES.md'):
         shutil.copyfile(dist / filename, folder / filename)
     shutil.copytree(dist / 'photos', folder / 'photos')
+    # Le plugin de projet porte le même nom que le QGZ. Il est proposé par QField
+    # lors de l'ouverture et reste facultatif pour la saisie par formulaire.
+    shortcut = Path(__file__).with_name('montagny_terrain.qml')
+    shutil.copyfile(shortcut, folder / shortcut.name)
     create_store(folder)
     audits = ROOT / 'audits'
     audits.mkdir(exist_ok=True)
