@@ -80,6 +80,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
+| `nom` | TEXT | non | — | TEXT |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 
 ### `categories_desordre`
@@ -144,6 +145,7 @@ Unicité supplémentaire sur (`insee`).
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
+| `nom` | TEXT | non | — | TEXT |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 
 ### `cotes`

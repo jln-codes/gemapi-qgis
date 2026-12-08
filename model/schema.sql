@@ -681,11 +681,13 @@ CREATE TABLE prestations (
 
 CREATE TABLE contour_administratif (
     id INTEGER PRIMARY KEY CHECK(id=1),
+    nom TEXT,
     geom BLOB NOT NULL CHECK(ST_IsValid(geom)=1 AND ST_IsEmpty(geom)=0)
 ) STRICT;
 
 CREATE TABLE bassin_hydrographique (
     id INTEGER PRIMARY KEY CHECK(id=1),
+    nom TEXT,
     geom BLOB NOT NULL CHECK(ST_IsValid(geom)=1 AND ST_IsEmpty(geom)=0)
 ) STRICT;
 

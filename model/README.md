@@ -4,7 +4,7 @@ Les huit familles à géométrie simple ou multiple disposent d’une colonne Mu
 
 [Construire un projet depuis l’extension installée](../plugin/gemapi_qgis/constructeur.md)
 
-[Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf)
+[Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf) · [Signature du catalogue](catalogue.sha256)
 
 Le SQL installe les 48 tables du contrat 08B, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les 21 nomenclatures sont installés avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
 
@@ -17,6 +17,10 @@ python3 -m model.diagrammes audits/complet.sqlite
 ```
 
 Omettre `--demo` pour une installation vide avec référentiels. Le rendu des diagrammes requiert ReportLab 4.2.5 dans l’environnement de documentation. Le rendu, le MMD et le dictionnaire lisent les colonnes et les relations sur l’installation effective. La base contrôle les règles différées et les révisions. Les clés des relations métier sont des UUID ou des codes de référentiel ; les FID de QGIS sont locaux aux couches.
+
+Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` ; les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut. Le modèle reste numéroté 902 ; aucune migration n’est prévue.
+
+La comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Les deux seules colonnes supplémentaires sont `contour_administratif.nom` et `bassin_hydrographique.nom`, toutes deux à `NULL` dans la démonstration. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
 
 ## Construire un projet dans le SCR de son territoire
 

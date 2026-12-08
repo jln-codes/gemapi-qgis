@@ -34,6 +34,8 @@ Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpk
 
 Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 902.
 
+Les champs facultatifs `contour_administratif.nom` et `bassin_hydrographique.nom` restent à `NULL` dans Montagny. Le projet conserve les libellés génériques de la légende ; aucun renommage automatique n’est implémenté.
+
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
 Le [rapport des corrections DEMO-HYDRO-03](../docs/historique/montagny/hydro-03/corrections.html) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](../docs/historique/montagny/hydro-03/extension.html) décrit le scénario dispersé retenu pour DEMO-HYDRO-04. Le [rapport DEMO-HYDRO-02](../docs/historique/montagny/rapport.html) décrit l’implantation antérieure à ces retouches.

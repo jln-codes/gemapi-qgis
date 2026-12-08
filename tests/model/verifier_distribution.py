@@ -2,6 +2,7 @@
 import argparse
 import configparser
 from contextlib import closing
+from hashlib import sha256
 import shutil
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
@@ -12,7 +13,7 @@ from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
 from plugin.tools.build_plugin import NOTICES, check_files, manifest, validate_archive, validate_plugin
-from plugin.gemapi_qgis.spatialite import connect
+from plugin.gemapi_qgis.spatialite import connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = re.compile(rb"(?:/home/|/Users/|/mnt/[a-z]/|/tmp/|[A-Za-z]:[\\/]Users[\\/]|"
@@ -63,6 +64,17 @@ def verify(distribution, folder, reference):
     with closing(connect(db_path, "Distribution", readonly=True)) as db:
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        catalogue = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
+                               "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
+        payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
+                          for row in catalogue).encode("utf-8")
+        expected = (ROOT / "model/catalogue.sha256").read_text(encoding="ascii").split()[0]
+        assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
+        for table in ("contour_administratif", "bassin_hydrographique"):
+            fields = {row[1]: row for row in db.execute(f"PRAGMA table_xinfo({table})")}
+            column = fields["nom"]
+            assert column[2] == "TEXT" and column[3] == 0 and column[4] is None
+            assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
         assert db.execute("SELECT CheckSpatialMetaData()").fetchone() == (3,)
         originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
         photos = {"photos/" + name for name in originals}
@@ -107,6 +119,30 @@ def verify(distribution, folder, reference):
         for table, field, _, _, indexed in geometry:
             if indexed:
                 assert db.execute("SELECT CheckSpatialIndex(?,?)", (table, field)).fetchone() == (1,), (table, field)
+    # Vérifier les permissions et la saisie des libellés sur une copie jetable.
+    named_path = folder / "nom-test.sqlite"
+    shutil.copyfile(db_path, named_path)
+    with closing(sqlite3.connect(named_path)) as raw:
+        raw.enable_load_extension(True)
+        raw.load_extension("mod_spatialite")
+        raw.enable_load_extension(False)
+        try:
+            raw.execute("UPDATE contour_administratif SET nom='refusé'")
+        except sqlite3.DatabaseError:
+            raw.rollback()
+        else:
+            raise AssertionError("Modification sans contexte GEMAPI acceptée")
+    names = {"contour_administratif": "Contour de recette",
+             "bassin_hydrographique": "Bassin de recette"}
+    with closing(connect(named_path, "Recette")) as db:
+        with transaction(db):
+            for table, name in names.items():
+                db.execute(f"UPDATE {table} SET nom=?", (name,))
+    with closing(connect(named_path, "Recette", readonly=True)) as db:
+        for table, name in names.items():
+            assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
     print(f"Modèle 902, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
           f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 

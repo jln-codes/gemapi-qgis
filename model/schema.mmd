@@ -57,6 +57,7 @@ erDiagram
     ah ||--o{ ah_stockage : "ah_id"
     bassin_hydrographique {
         INTEGER id PK
+        TEXT nom
         BLOB geom
     }
     categories_desordre {
@@ -103,6 +104,7 @@ erDiagram
     }
     contour_administratif {
         INTEGER id PK
+        TEXT nom
         BLOB geom
     }
     cotes {
