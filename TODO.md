@@ -1,5 +1,9 @@
 # TODO — SIG-Prestations
 
+La [feuille de route actuelle](docs/feuille-de-route.md) définit les prochains lots. **GEMAPI-FORMULAIRES-01** est le prochain chantier ; Surveillance et les évolutions QField sont documentées, sans démarrage dans la stabilisation. La [doctrine de l’écosystème](docs/architecture-ecosysteme.md) fixe le contrat métier commun et les adaptations physiques possibles.
+
+Les notes ci-dessous sont historiques et restent à réévaluer dans les lots concernés ; elles ne constituent pas une autorisation d’engager de nouveaux développements pendant la stabilisation.
+
 ## Stabilisation avant démonstration
 - [ ] **Gel fonctionnel** : aucun nouveau chantier ; corriger uniquement les anomalies bloquantes.
 - [ ] Corriger `digitize.py` : `CaptureTool` reçoit encore des événements après destruction de `_snap_marker` (`AttributeError: NoneType.hide`) ; tester fin, annulation et retour à l'outil QGIS précédent.

@@ -2,6 +2,8 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
+Sur development, appliquer la [doctrine de l’écosystème QGIS, extension et QField](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le prochain chantier est GEMAPI-FORMULAIRES-01 ; sa documentation ne vaut pas démarrage. Les développements QField expérimentaux restent hors de main.
+
 Ce dépôt développe deux éditions autonomes pour QGIS Desktop et SpatiaLite. `development` porte l’édition complète, `main` sa version stable et `legacy` l’édition historique à 16 tables. Développer et qualifier chaque édition dans sa lignée. Promouvoir la complète de development vers main après qualification. Ne pas synchroniser automatiquement les branches. Préserver les historiques sans force-push.
 
 Le SQL natif dans `model/schema.sql` définit le modèle de la branche. Régénérer dictionnaire et diagrammes depuis le catalogue installé. Conserver les UUID, les règles transactionnelles, les formulaires et les références photographiques relatives. Le plugin et les tests utilisent une base locale. La démo doit être reconstruite sur un clone propre avec les seules sources fictives et territoriales documentées.

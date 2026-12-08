@@ -1,5 +1,7 @@
 # GEMAPI-QGIS · architecture des projets et plan de qualification
 
+La [doctrine actuelle de l’écosystème](architecture-ecosysteme.md) et la [feuille de route](feuille-de-route.md) complètent ce document. Les lots et constats ci-dessous conservent leur contexte historique ; le prochain chantier est GEMAPI-FORMULAIRES-01.
+
 Décisions validées pour l’édition complète. INIT-02 traite les limites et les objets liés de la livraison en Lambert-93. Les étapes suivantes décrivent le développement et les recettes à réaliser. Le panneau compact, ses fenêtres métier et l’édition des prestations par l’extension restent la base de l’interface.
 
 ## Le même panneau dans deux états

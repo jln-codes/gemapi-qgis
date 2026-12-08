@@ -40,3 +40,19 @@ Le commit Desktop qui contient ce rapport et la seule correction du banc est pr�
 | Schéma SQL 902 | 3d13a2ef34af482b774bc7b630b47236562c4dc113ceb4d1c129d0c7c2450897 |
 
 Aucune reconstruction de ces produits n’est effectuée sous Windows dans ce chantier. Les cinq JPEG originaux et les vingt références volontairement introuvables restent conformes à leur scénario de recette.
+
+## Opérations effectivement exécutées sur development
+
+Le commit Desktop **cb862969d15a89e6fa7fd6a12c883b42783255cf** a été promu par avance rapide de feat/gemapi-schema-08b vers development puis main. Les deux branches ont été poussées sans force-push. Main conserve ce sommet Desktop et ne contient pas experiments/qfield.
+
+La fusion normale de experiment/qfield-prestations (1bb68e12f5dc992e64f2aa6b3f4c4b28ac253da0) dans development est sans conflit. Les deux lignées et tous les fichiers expérimentaux sont conservés : constructeur, formulaires, catalogue, raccourci QML, scripts, tests, captures, documentation et ZIP Android. Le ZIP reste au SHA-256 54efa81e5a29dc57ceebfaa437378147bfc14611bad1b0c9dfa3ba8874a1616f.
+
+Après fusion, les quatre tests existants de réintégration QField réussissent : treize familles et trois dimensions, 113 prestations après import, UUID et coordonnées binaires conservés, médias et commentaires, refus atomique des collisions et chemins extérieurs, conservation d’une capture héritée malgré déplacement du parent. Les premiers lancements avaient réussi leurs assertions mais échoué au nettoyage Windows : create_store utilisait le contexte transactionnel SQLite sans fermeture explicite. Une correction limitée à contextlib.closing libère maintenant ses deux connexions ; les quatre tests passent, nettoyage compris. Cette correction de ressource concerne exclusivement l’outil expérimental sur development, sans modification du plugin distribué.
+
+Le vérificateur de formulaires existant a également été appelé sur une extraction déplacée du ZIP Android dans un profil PyQGIS Windows isolé : 28 couches et 15 relations valides, 168 objets, treize familles sur trois couches, listes filtrées, contraintes, valeurs initiales et widgets photo relatifs. Le QML, les cinq JPEG et Montagny sont identiques aux références après la lecture. Le lanceur local fournit l’environnement Windows ; le CLI historique du vérificateur conserve ses chemins Linux. Aucun nouveau lancement de QField Android n’est revendiqué.
+
+Le contrôle exact du QML a détecté une conversion CRLF par Git sous Windows. La règle experiments/qfield/** text=auto eol=lf conserve désormais les octets canoniques des sources textuelles. Le QML est rétabli depuis le contenu vérifié du ZIP ; aucun code QML ni contenu de l’archive Android n’est changé.
+
+La [doctrine architecturale](architecture-ecosysteme.md) et la [feuille de route](feuille-de-route.md) sont appliquées aux documents généraux sur development seulement. Les quatre chantiers sont documentés, sans début de développement fonctionnel. Le prochain est GEMAPI-FORMULAIRES-01.
+
+Les contrôles de conservation du schéma, du plugin et des douze produits Desktop sont effectués par comparaison avec main. L’intégration n’exige pas de rejouer les qualifications Desktop réussies : ses sources et produits restent identiques. Les historiques temporaires doivent être accessibles depuis les branches locales et distantes conservées avant retrait du worktree et suppression des branches ; le résultat de ce nettoyage est consigné après son exécution.

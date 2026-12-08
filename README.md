@@ -1,8 +1,16 @@
 # GEMAPI-QGIS
 
-**gemapi-qgis** est l’application bureautique autonome de gestion du patrimoine GEMAPI. QGIS Desktop ouvre le projet, lit et modifie une base SpatiaLite locale et résout les photographies à côté de cette base. Cette branche contient l’édition complète à 48 tables. La branche `legacy` porte l’édition historique distincte à 16 tables.
+**gemapi-qgis** est un écosystème autonome de gestion du patrimoine GEMAPI : QGIS Desktop, extension métier gemapi-qgis, QField, SQLite/SpatiaLite et outils de préparation et de réintégration des données terrain. Son objectif est une expérience métier aussi fonctionnelle et fluide que gemapi-app, autant que possible, sans infrastructure serveur obligatoire. Projets, bases et photographies restent dans des dossiers locaux autonomes.
+
+Le modèle métier canonique reste commun avec PostgreSQL ; les implémentations physiques peuvent s’adapter à chaque écosystème. L’aplatissement du modèle historique, les UUID, nomenclatures, relations, règles d’intégrité et captures historiques restent les invariants. PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis sont mobilisables lorsqu’ils apportent un bénéfice ergonomique démontré.
+
+`main` distribue Desktop stable ; `development` associe ce socle au prototype QField expérimental. L’édition complète conserve 48 tables et le modèle 902. `legacy` reste l’édition historique distincte à 16 tables. [Doctrine architecturale](docs/architecture-ecosysteme.md) · [Feuille de route](docs/feuille-de-route.md)
 
 [Édition native 0.9.3](docs/GEMAPI-NATIVE-EDIT-01.md) · [Identité et correctif 0.9.2](docs/GEMAPI-IDENTITY-01.md) · [Rapport de simplification 901](docs/GEMAPI-SIMPLIFICATION-01.md) · [Convergence historique 900](docs/GEMAPI-CONVERGENCE-02.md)
+
+## Terrain QField
+
+Pour la saisie terrain, le [prototype QField](docs/GEMAPI-QFIELD-01.md) a reçu une première validation ergonomique utilisateur très positive sous Android : ses formulaires sont jugés très simples à utiliser. Il comprend le constructeur de projet, le catalogue patrimonial, le raccourci QML « Depuis cet objet », le [ZIP Android](experiments/qfield/montagny_terrain.zip) et les scripts de retour vers une nouvelle copie de Montagny. La réintégration reste explicite par scripts ; les conflits, suppressions et collectes multiappareils ne forment pas encore un système de synchronisation multiagent industrialisé. Le prochain chantier est **GEMAPI-FORMULAIRES-01**.
 
 ## Créer un projet vierge
 

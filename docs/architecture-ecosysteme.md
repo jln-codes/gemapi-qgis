@@ -1,0 +1,19 @@
+# Doctrine architecturale de GEMAPI-QGIS
+
+Gemapi-qgis constitue un écosystème autonome associant QGIS Desktop, l’extension métier gemapi-qgis, QField, SQLite/SpatiaLite et les outils de préparation et de réintégration des données terrain. Son objectif est une expérience métier aussi fonctionnelle et fluide que gemapi-app, autant que possible, sans infrastructure serveur obligatoire. Les services réseau facultatifs conservent leurs propres dépendances.
+
+## Contrat métier commun, implémentations adaptées
+
+Le modèle métier canonique reste commun avec PostgreSQL. Les implémentations physiques peuvent être adaptées aux contraintes de chaque écosystème ; la convergence physique absolue n’est pas exigée. Préserver les principes d’aplatissement du modèle historique, les UUID, les nomenclatures, les relations, l’intégrité et les captures historiques. Le modèle physique de cette stabilisation reste 902 ; aucune évolution de schéma n’est engagée.
+
+L’ergonomie exploite pleinement QGIS, QField et Qt : PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis. Aucune technologie n’est exclue par principe lorsqu’elle apporte un bénéfice ergonomique démontré. Les choix se qualifient sur des gestes métier observables, avec correction d’une erreur de rattachement et conservation des identités et médias après retour au bureau.
+
+## Produits et branches
+
+Main distribue la version Desktop stable avec son ZIP installable, sa base Montagny et son QGZ autonome. Development ajoute le prototype QField expérimental et ses outils. Legacy conserve l’édition historique à 16 tables, sans synchronisation automatique. Linux est l’environnement canonique de construction des distributions ; l’identité binaire de constructions entre Linux et Windows n’est pas exigée.
+
+Le prototype QField bénéficie d’un premier essai utilisateur Android très positif, notamment pour la simplicité des formulaires. Il conserve son catalogue patrimonial, son raccourci QML « Depuis cet objet », ses formulaires natifs, scripts, tests, captures et archive Android. La collecte est rapatriée puis intégrée explicitement dans une nouvelle copie de Montagny. La gestion des conflits, suppressions et patrimoines ayant évolué ainsi que la synchronisation multiagent restent à concevoir et qualifier. Ce prototype n’est pas présenté comme un système industrialisé.
+
+Les bases personnelles et médias restent locaux. Les données institutionnelles et configurations privées restent hors du dépôt public ; les recettes utilisent uniquement les données fictives et géographiques publiques documentées. Les rapports distinguent automatisation, parcours graphiques et validations humaines.
+
+[Rapport du prototype](GEMAPI-QFIELD-01.md) · [Stabilisation](GEMAPI-STABILISATION-02.md) · [Prochains chantiers](feuille-de-route.md) · [Architecture des projets et historique des lots](architecture-projets.md)

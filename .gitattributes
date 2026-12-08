@@ -11,6 +11,7 @@ demo/projet/*.qgs.in text eol=lf whitespace=-blank-at-eol
 
 # Octets du paquet identiques dans les clones Windows et Linux.
 plugin/gemapi_qgis/** text=auto eol=lf
+experiments/qfield/** text=auto eol=lf
 LICENSE text eol=lf
 NOTICE text eol=lf
 demo/LISEZ-MOI.txt text eol=lf
