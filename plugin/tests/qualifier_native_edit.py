@@ -244,3 +244,5 @@ if __name__ == "__main__":
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
             shutil.copyfile(source / name, dest / name)
         run(dest / "prestations_demo.qgz", dest / "montagny.sqlite")
+        # Windows refuses removal while the SpatiaLite connection pool is alive.
+        app.exitQgis()

@@ -14,6 +14,7 @@ def launch():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("sortie", type=Path, help="Nouveau dossier de recette")
+    parser.add_argument("--qgis", default="qgis", help="Exécutable QGIS Desktop")
     args = parser.parse_args()
     output = args.sortie.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -27,7 +28,8 @@ def launch():
         "[PythonPlugins]\ngemapi_qgis=true\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n"
         "[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n")
     env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
+    if os.name != "nt":
+        env.pop("PYTHONPATH", None)
     prepare = ("from qgis.core import QgsApplication; from pathlib import Path; import sys; "
                "a=QgsApplication([],False);a.initQgis();sys.path.insert(0,sys.argv[1]); "
                "from gemapi_qgis.project_service import create_project; "
@@ -35,7 +37,7 @@ def launch():
     subprocess.run([sys.executable, "-c", prepare, str(modules)], cwd=output,
                    env={**env, "QT_QPA_PLATFORM": "offscreen"}, check=True)
     env["GEMAPI_NATIVE_RECETTE"] = str(output)
-    subprocess.run(["qgis", "--nologo", "--noversioncheck", "--profiles-path", str(profiles),
+    subprocess.run([args.qgis, "--nologo", "--noversioncheck", "--profiles-path", str(profiles),
                     "--project", str(output / "Recette/Recette.qgz"), "--code", str(Path(__file__).resolve())],
                    cwd=output, env=env, check=True, timeout=900)
     if (output / "echec.txt").exists():
