@@ -39,12 +39,12 @@
       <customproperties>
         <Option />
       </customproperties>
-      <layer-tree-layer name="Contour administratif" providerKey="spatialite" legend_exp="" checked="Qt::Unchecked" patch_size="-1,-1" source="dbname='@BASE_RELATIVE@' key='id' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;contour_administratif&quot; (geom)" expanded="1" id="montagny_contour_administratif" legend_split_behavior="0">
+      <layer-tree-layer name="Contour administratif" providerKey="spatialite" legend_exp="" checked="Qt::Checked" patch_size="-1,-1" source="dbname='@BASE_RELATIVE@' key='id' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;contour_administratif&quot; (geom)" expanded="1" id="montagny_contour_administratif" legend_split_behavior="0">
         <customproperties>
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-layer name="Bassin versant" providerKey="spatialite" legend_exp="" checked="Qt::Unchecked" patch_size="-1,-1" source="dbname='@BASE_RELATIVE@' key='id' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;bassin_hydrographique&quot; (geom)" expanded="1" id="montagny_bassin_hydrographique" legend_split_behavior="0">
+      <layer-tree-layer name="Bassin versant" providerKey="spatialite" legend_exp="" checked="Qt::Checked" patch_size="-1,-1" source="dbname='@BASE_RELATIVE@' key='id' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;bassin_hydrographique&quot; (geom)" expanded="1" id="montagny_bassin_hydrographique" legend_split_behavior="0">
         <customproperties>
           <Option />
         </customproperties>
@@ -821,14 +821,14 @@
   <projectModels />
   <legend updateDrawingOrder="false">
     <legendgroup checked="Qt::Checked" name="Territoire" open="true">
-      <legendlayer checked="Qt::Unchecked" drawingOrder="0" showFeatureCount="0" name="Contour administratif" open="true">
+      <legendlayer checked="Qt::Checked" drawingOrder="0" showFeatureCount="0" name="Contour administratif" open="true">
         <filegroup hidden="false" open="true">
-          <legendlayerfile isInOverview="0" layerid="montagny_contour_administratif" visible="0"/>
+          <legendlayerfile isInOverview="0" layerid="montagny_contour_administratif" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Unchecked" drawingOrder="1" showFeatureCount="0" name="Bassin versant" open="true">
+      <legendlayer checked="Qt::Checked" drawingOrder="1" showFeatureCount="0" name="Bassin versant" open="true">
         <filegroup hidden="false" open="true">
-          <legendlayerfile isInOverview="0" layerid="montagny_bassin_hydrographique" visible="0"/>
+          <legendlayerfile isInOverview="0" layerid="montagny_bassin_hydrographique" visible="1"/>
         </filegroup>
       </legendlayer>
     </legendgroup>
