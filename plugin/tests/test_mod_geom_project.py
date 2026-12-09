@@ -138,6 +138,10 @@ class NativeProjectTests(unittest.TestCase):
             self.assertFalse(layer.readOnly())
             self.assertEqual(QgsDataSourceUri(layer.source()).table(), table)
             self.assertEqual(layer.featureCount(), 1)
+            surface = next(layer.getFeatures())["surface_km2_numerique"]
+            self.assertEqual(surface, round(self.db.execute(f"SELECT surface_km2 FROM {table}").fetchone()[0], 2))
+            self.assertIn("surface_km2_numerique", {column.name for column in layer.attributeTableConfig().columns()
+                                                    if not column.hidden})
             style = layer.renderer().symbol().symbolLayer(0)
             self.assertEqual(style.brushStyle(), Qt.NoBrush)
             self.assertEqual(style.strokeColor().name(), color)
@@ -161,6 +165,7 @@ class NativeProjectTests(unittest.TestCase):
         basin = next(storage.getFeatures())
         polygon = QgsGeometry.fromWkt("POLYGON((833450 6508420,833550 6508420,833550 6508520,833450 6508520,833450 6508420))")
         self.assertTrue(storage.changeGeometry(basin.id(), polygon))
+        self.assertTrue(storage.changeAttributeValue(basin.id(), storage.fields().indexOf("nom"), "Stockage redessiné"))
         parent = next(ah.getFeatures())
         old = next(works.getFeatures())
         geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
@@ -175,8 +180,9 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT commentaire,version,modifie_par FROM systemes WHERE id=?",
                                          (identifier,)).fetchone(),
                          ("Table native", original["version"] + 1, self.session.connection().actor))
-        self.assertEqual(self.db.execute("SELECT surface_ha FROM ah_stockage WHERE id=?",
-                                         (basin["id"],)).fetchone(), (polygon.area() / 10000.0,))
+        self.assertEqual(self.db.execute("SELECT nom,surface_m2,surface_ha,surface_km2 FROM ah_stockage WHERE id=?",
+                                         (basin["id"],)).fetchone(),
+                         ("Stockage redessiné", polygon.area(), polygon.area() / 10000.0, polygon.area() / 1000000.0))
         self.assertEqual(self.db.execute("SELECT ah_id,ST_Length(geom) FROM ah_ouvrage WHERE id=?",
                                          (new_id,)).fetchone(), (parent["id"], geometry.length()))
         self.assertEqual(self.db.execute("SELECT AsWKT(geom,17) FROM ah_ouvrage WHERE id=?",
@@ -195,6 +201,25 @@ class NativeProjectTests(unittest.TestCase):
                          geometry.asWkt().upper().replace(" ", ""))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
+        self.assertFalse(self.messages)
+
+    def test_native_territory_areas(self):
+        from qgis.core import QgsCoordinateReferenceSystem
+
+        self.project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+        for label, table in (("Contour administratif", "contour_administratif"),
+                             ("Bassin versant", "bassin_hydrographique")):
+            layer = self.layer(label)
+            self.assertTrue(layer.startEditing())
+            item = next(layer.getFeatures())
+            figure = QgsGeometry.fromWkt("MULTIPOLYGON(((830000 6500000,831000 6500000,831000 6501000,"
+                                         "830000 6501000,830000 6500000)))")
+            self.assertTrue(layer.changeGeometry(item.id(), figure))
+            self.assertTrue(layer.changeAttributeValue(item.id(), layer.fields().indexOf("nom"), "Périmètre redessiné"))
+            self.assertEqual(layer.getFeature(item.id())["surface_km2_numerique"], 1.0)
+            self.assertTrue(layer.commitChanges(), layer.commitErrors())
+            self.assertEqual(self.db.execute(f"SELECT nom,surface_km2 FROM {table}").fetchall(),
+                             [("Périmètre redessiné", 1.0)])
         self.assertFalse(self.messages)
 
     def test_native_fk_immediate_and_digue_without_hydro_reference(self):

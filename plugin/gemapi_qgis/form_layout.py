@@ -244,7 +244,7 @@ def configure_table(layer, table, db, ids):
             if table in TERRITORIAL:
                 expression = f'round({expression}, 2)'
             node(expressions, 'field', name=name, expression=expression,
-                 type=6, typeName='double', length=0, precision=2, subType=0, comment='')
+                 type=6, typeName='double', length=0, precision=0, subType=0, comment='')
             fields.remove(field)
             fields.add(name)
     for field, formula in [('gemapi_parent', parent_expression(table,ids)),

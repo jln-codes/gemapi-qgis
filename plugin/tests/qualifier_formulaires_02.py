@@ -53,7 +53,7 @@ if __name__ == '__main__' and 'GEMAPI_FORM02' not in os.environ:
 from qgis import utils
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer, Qt
-from qgis.PyQt.QtWidgets import QApplication, QMessageBox, QWidget, QTabWidget, QTableWidget, QComboBox, QAbstractButton, QSplitter
+from qgis.PyQt.QtWidgets import QApplication, QMessageBox, QWidget, QTabWidget, QTableWidget, QComboBox, QAbstractButton, QLabel, QSplitter
 from qgis.core import (QgsProject, QgsFeatureRequest, QgsExpression, QgsDataSourceUri, Qgis, QgsSettings,
                        QgsVectorLayerUtils)
 from qgis.gui import QgsDualView, QgsAttributeDialog, QgsAttributeEditorContext, QgsAttributeForm
@@ -445,6 +445,20 @@ def storage_area():
         assert isclose(item['surface_ha_numerique'],values.pop(item['id']),rel_tol=1e-10)
     assert not values
     report['surface_qgis_conforme_au_stockage_sql'] = True
+    if report['extension'] == '0.9.7':
+        for table in ('contour_administratif', 'bassin_hydrographique'):
+            layer = layer_for(table)
+            item = next(layer.getFeatures())
+            expected = round(item.geometry().area() / 1000000, 2)
+            assert item['surface_km2_numerique'] == expected
+            dialog = iface.getFeatureForm(layer, item)
+            dialog.show()
+            settle()
+            labels = {label.text() for label in dialog.findChildren(QLabel) if label.isVisibleTo(dialog)}
+            assert any('Surface (km²)' in label for label in labels), labels
+            assert any('Un seul multipolygone autorisé.' in label for label in labels), labels
+            grab(dialog, table)
+            close(dialog)
 
 
 def run():
@@ -454,16 +468,19 @@ def run():
             assert utils.loadPlugin('gemapi_qgis') and utils.startPlugin('gemapi_qgis')
         assert 'gemapi_qgis' in utils.plugins
         report['extension'] = utils.pluginMetadata('gemapi_qgis','version')
-        assert report['extension'] == ('0.9.5' if avant else '0.9.6')
+        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7'))
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out/'Montagny de recette/prestations_demo.qgz'))
         step('Projet chargé')
         fold = os.environ.get('GEMAPI_FORM02_NAV') == '1'
+        if report['extension'] == '0.9.7' and not fold:
+            storage_area()
         if not fold:
             benchmark()
         navigation(fold)
         if not avant and not fold:
-            storage_area()
+            if report['extension'] == '0.9.6':
+                storage_area()
             exercise_route()
             summary_transaction()
             volume()

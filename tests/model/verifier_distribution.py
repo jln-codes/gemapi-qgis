@@ -56,6 +56,9 @@ def verify(distribution, folder, reference):
         note = layer.find("attributeEditorForm/attributeEditorTextElement[@name='Note :']")
         assert note is not None and note.text == "Un seul multipolygone autorisé."
         assert layer.find("attributeEditorForm/attributeEditorField[@name='nom']") is not None
+        assert [f.get('name') for f in layer.findall('attributeEditorForm/attributeEditorField')] == [
+            'nom', 'surface_km2_numerique']
+        assert layer.find("attributetableconfig/columns/column[@name='surface_km2_numerique']").get("hidden") == "0"
         tree_layer = xml.find(f".//layer-tree-layer[@id='montagny_{table}']")
         assert tree_layer is not None and tree_layer.get("checked") == "Qt::Checked"
         assert layer.find("attributetableconfig/columns/column[@name='nom']") is not None
@@ -85,11 +88,13 @@ def verify(distribution, folder, reference):
             column = fields["nom"]
             assert column[2] == "TEXT" and column[3] == 0 and column[4] is None
             assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
-        assert db.execute("PRAGMA user_version").fetchone() == (903,)
+            assert fields["surface_km2"][6] == 2
+            assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
+        assert db.execute("PRAGMA user_version").fetchone() == (904,)
         assert db.execute("SELECT categorie, count(*) FROM ah GROUP BY categorie ORDER BY categorie").fetchall() == [
             ("RC", 2), ("ZEC", 3)]
         storage = {row[1]: row for row in db.execute("PRAGMA table_xinfo(ah_stockage)")}
-        assert "categorie" not in storage and storage["surface_ha"][6] == 2
+        assert "categorie" not in storage and all(storage[f"surface_{u}"][6] == 2 for u in ("m2", "ha", "km2"))
         assert db.execute("SELECT COUNT(*) FROM ah_stockage WHERE surface_ha IS NOT ST_Area(geom)/10000.0").fetchone() == (0,)
         urgency = next(row for row in db.execute("PRAGMA table_info(observations)") if row[1] == "urgence_id")
         assert urgency[3:5] == (1, "'RefUrgence:99'")
@@ -162,7 +167,7 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
-    print(f"Modèle 903, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+    print(f"Modèle 904, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
           f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":

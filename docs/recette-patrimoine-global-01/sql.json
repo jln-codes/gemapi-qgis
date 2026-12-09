@@ -1,0 +1,206 @@
+{
+  "sqlite": "3.45.1",
+  "spatialite": "5.1.0",
+  "montagny": {
+    "objets": 548,
+    "liens": 429,
+    "racines": 119,
+    "feuilles": 377,
+    "membres_administratifs": 328
+  },
+  "mesures_montagny": {
+    "systemes_vue_903": {
+      "ms": 16.817,
+      "lignes": 17
+    },
+    "systemes_vue_904": {
+      "ms": 12.216,
+      "lignes": 17
+    },
+    "systemes_agregation_904": {
+      "ms": 8.513,
+      "lignes": 17
+    },
+    "ah_vue_903": {
+      "ms": 14.797,
+      "lignes": 20
+    },
+    "ah_vue_904": {
+      "ms": 16.996,
+      "lignes": 20
+    },
+    "ah_agregation_904": {
+      "ms": 12.086,
+      "lignes": 20
+    },
+    "inventaire": {
+      "ms": 14.316,
+      "lignes": 548
+    },
+    "enfants_digue": {
+      "ms": 0.361,
+      "lignes": 15
+    },
+    "ancetres_photo": {
+      "ms": 1.038,
+      "lignes": 5
+    },
+    "descendants_digue": {
+      "ms": 5.454,
+      "lignes": 54
+    },
+    "descendants_digue_cte": {
+      "ms": 9.207,
+      "lignes": 54
+    },
+    "photos_se": {
+      "ms": 18.547,
+      "lignes": 3
+    }
+  },
+  "charge": {
+    "objets": 10548,
+    "liens": 10429,
+    "racines": 119,
+    "feuilles": 10374,
+    "membres_administratifs": 9078
+  },
+  "mesures_charge": {
+    "systemes_vue_903": {
+      "ms": 1161.644,
+      "lignes": 17
+    },
+    "systemes_vue_904": {
+      "ms": 1460.707,
+      "lignes": 17
+    },
+    "systemes_agregation_904": {
+      "ms": 152.252,
+      "lignes": 17
+    },
+    "ah_vue_903": {
+      "ms": 2221.154,
+      "lignes": 20
+    },
+    "ah_vue_904": {
+      "ms": 2463.008,
+      "lignes": 20
+    },
+    "ah_agregation_904": {
+      "ms": 107.727,
+      "lignes": 20
+    },
+    "inventaire": {
+      "ms": 500.142,
+      "lignes": 10548
+    },
+    "enfants_digue": {
+      "ms": 24.894,
+      "lignes": 640
+    },
+    "ancetres_photo": {
+      "ms": 5.433,
+      "lignes": 5
+    },
+    "descendants_digue": {
+      "ms": 119.684,
+      "lignes": 679
+    },
+    "descendants_digue_cte": {
+      "ms": 369.934,
+      "lignes": 679
+    },
+    "photos_se": {
+      "ms": 339.863,
+      "lignes": 3
+    }
+  },
+  "plan_enfants": [
+    "SEARCH digues USING INDEX digues_systeme_endiguement_idx (systeme_endiguement_id=?)",
+    "SEARCH ah_sections USING INDEX ah_sections_ah_idx (ah_id=?)",
+    "SEARCH ah_ouvrage USING INDEX ah_ouvrage_ah_idx (ah_id=?)",
+    "SEARCH ah_stockage USING INDEX ah_stockage_ah_id_idx (ah_id=?)",
+    "SEARCH ouvrages_particuliers USING INDEX ouvrages_particuliers_site_terrestre_id_idx (site_terrestre_id=?)",
+    "SEARCH cheminements USING INDEX cheminements_site_terrestre_id_idx (site_terrestre_id=?)",
+    "SEARCH vegetation USING INDEX vegetation_site_terrestre_id_idx (site_terrestre_id=?)",
+    "SEARCH desordres USING INDEX desordres_site_terrestre_id_idx (site_terrestre_id=?)",
+    "SEARCH observations USING INDEX observations_site_terrestre_id_idx (site_terrestre_id=?)",
+    "SEARCH prestations USING INDEX prestations_site_terrestre_id_idx (site_terrestre_id=?)",
+    "SEARCH prestations USING INDEX prestations_cours_eau_id_idx (cours_eau_id=?)",
+    "SEARCH photos USING INDEX photos_observation_id_idx (observation_id=?)",
+    "SEARCH troncons_virtuels USING INDEX sqlite_autoindex_troncons_virtuels_2 (digue_id=?)",
+    "SEARCH parties_physiques USING INDEX parties_physiques_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH parties_physiques USING INDEX parties_physiques_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH parties_physiques USING INDEX parties_physiques_digue_id_idx (digue_id=?)",
+    "SEARCH structures_constitutives USING INDEX structures_constitutives_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH structures_constitutives USING INDEX structures_constitutives_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH structures_constitutives USING INDEX structures_constitutives_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH structures_constitutives USING INDEX structures_constitutives_digue_id_idx (digue_id=?)",
+    "SEARCH ouvrages_hydrauliques USING INDEX ouvrages_hydrauliques_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH ouvrages_hydrauliques USING INDEX ouvrages_hydrauliques_digue_id_idx (digue_id=?)",
+    "SEARCH ouvrages_hydrauliques USING INDEX ouvrages_hydrauliques_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH ouvrages_hydrauliques USING INDEX ouvrages_hydrauliques_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH ouvrages_particuliers USING INDEX ouvrages_particuliers_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH ouvrages_particuliers USING INDEX ouvrages_particuliers_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH ouvrages_particuliers USING INDEX ouvrages_particuliers_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH ouvrages_particuliers USING INDEX ouvrages_particuliers_digue_id_idx (digue_id=?)",
+    "SEARCH equipements_mesure USING INDEX equipements_mesure_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH equipements_mesure USING INDEX equipements_mesure_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH equipements_mesure USING INDEX equipements_mesure_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH equipements_mesure USING INDEX equipements_mesure_digue_id_idx (digue_id=?)",
+    "SEARCH cheminements USING INDEX cheminements_digue_id_idx (digue_id=?)",
+    "SEARCH cheminements USING INDEX cheminements_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH cheminements USING INDEX cheminements_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH cheminements USING INDEX cheminements_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH vegetation USING INDEX vegetation_digue_id_idx (digue_id=?)",
+    "SEARCH vegetation USING INDEX vegetation_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH vegetation USING INDEX vegetation_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH vegetation USING INDEX vegetation_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH desordres USING INDEX desordres_structure_id_idx (structure_id=?)",
+    "SEARCH desordres USING INDEX desordres_vegetation_id_idx (vegetation_id=?)",
+    "SEARCH desordres USING INDEX desordres_cheminement_id_idx (cheminement_id=?)",
+    "SEARCH desordres USING INDEX desordres_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH desordres USING INDEX desordres_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH desordres USING INDEX desordres_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH desordres USING INDEX desordres_digue_id_idx (digue_id=?)",
+    "SEARCH desordres USING INDEX desordres_partie_physique_id_idx (partie_physique_id=?)",
+    "SEARCH desordres USING INDEX desordres_ouvrage_particulier_id_idx (ouvrage_particulier_id=?)",
+    "SEARCH desordres USING INDEX desordres_ouvrage_hydraulique_id_idx (ouvrage_hydraulique_id=?)",
+    "SEARCH desordres USING INDEX desordres_equipement_mesure_id_idx (equipement_mesure_id=?)",
+    "SEARCH observations USING INDEX observations_structure_id_idx (structure_id=?)",
+    "SEARCH observations USING INDEX observations_digue_id_idx (digue_id=?)",
+    "SEARCH observations USING INDEX observations_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH observations USING INDEX observations_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH observations USING INDEX observations_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH observations USING INDEX observations_ouvrage_particulier_id_idx (ouvrage_particulier_id=?)",
+    "SEARCH observations USING INDEX observations_vegetation_id_idx (vegetation_id=?)",
+    "SEARCH observations USING INDEX observations_cheminement_id_idx (cheminement_id=?)",
+    "SEARCH observations USING INDEX observations_equipement_mesure_id_idx (equipement_mesure_id=?)",
+    "SEARCH observations USING INDEX observations_ouvrage_hydraulique_id_idx (ouvrage_hydraulique_id=?)",
+    "SEARCH observations USING INDEX observations_partie_physique_id_idx (partie_physique_id=?)",
+    "SEARCH observations USING INDEX observations_desordre_id_idx (desordre_id=?)",
+    "SEARCH prestations USING INDEX prestations_equipement_mesure_id_idx (equipement_mesure_id=?)",
+    "SEARCH prestations USING INDEX prestations_ouvrage_hydraulique_id_idx (ouvrage_hydraulique_id=?)",
+    "SEARCH prestations USING INDEX prestations_ouvrage_particulier_id_idx (ouvrage_particulier_id=?)",
+    "SEARCH prestations USING INDEX prestations_structure_id_idx (structure_id=?)",
+    "SEARCH prestations USING INDEX prestations_ah_section_id_idx (ah_section_id=?)",
+    "SEARCH prestations USING INDEX prestations_vegetation_id_idx (vegetation_id=?)",
+    "SEARCH prestations USING INDEX prestations_cheminement_id_idx (cheminement_id=?)",
+    "SEARCH prestations USING INDEX prestations_partie_physique_id_idx (partie_physique_id=?)",
+    "SEARCH prestations USING INDEX prestations_ah_ouvrage_id_idx (ah_ouvrage_id=?)",
+    "SEARCH prestations USING INDEX prestations_ah_stockage_id_idx (ah_stockage_id=?)",
+    "SEARCH prestations USING INDEX prestations_digue_id_idx (digue_id=?)"
+  ],
+  "scr_surfaces": [
+    2154,
+    3942,
+    3943,
+    3944,
+    3945,
+    3946,
+    3947,
+    3948,
+    3949,
+    3950
+  ]
+}

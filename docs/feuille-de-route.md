@@ -1,8 +1,10 @@
 # Feuille de route GEMAPI-QGIS
 
-**GEMAPI-FORMULAIRES-02** porte la recette Desktop sur la version 0.9.6, modèle 903. Elle introduit les synthèses SE et AH, les listes d’enfants directs et le sélecteur patrimonial dans le suivi. [Rapport et procédure de recette](GEMAPI-FORMULAIRES-02.md).
+**GEMAPI-PATRIMOINE-GLOBAL-01** porte la recette Desktop sur la version 0.9.7, modèle 904. Elle livre les surfaces calculées et le parcours de filiation réutilisable. [Infrastructure et qualification](GEMAPI-PATRIMOINE-GLOBAL-01.md).
 
-La stabilisation de la politique de sécurité des formulaires 0.9.5 reste documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main conserve la version Desktop stable 0.9.3.
+**GEMAPI-FORMULAIRES-02** a introduit les synthèses SE et AH, les listes d’enfants directs et le sélecteur patrimonial dans le suivi. [Rapport et procédure de recette 0.9.6](GEMAPI-FORMULAIRES-02.md).
+
+La stabilisation de la politique de sécurité des formulaires 0.9.5 reste documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main distribue la version Desktop 0.9.6.
 
 ## GEMAPI-FORMULAIRES-01 — Livré en recette Windows
 

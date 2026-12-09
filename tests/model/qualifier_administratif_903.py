@@ -50,11 +50,22 @@ def reconcile(db):
     return len(expected)
 
 
-def storage_crs(path, srid):
+def storage_crs(path, srid, *, modele=903):
     build(path, srid=srid)
     with closing(connect(path, 'Recette')) as writer, closing(connect(path, 'Lecture', readonly=True)) as reader:
         source, target, first, second = [str(uuid4()) for _ in range(4)]
         square = 'POLYGON((0 0,100 0,100 100,0 100,0 0))'
+        if modele == 904:
+            for table in ('contour_administratif', 'bassin_hydrographique'):
+                with transaction(writer):
+                    writer.execute(f'INSERT INTO {table}(id,geom) VALUES(1,CastToMultiPolygon(GeomFromText(?,?)))',
+                                   (square, srid))
+                    assert not reader.execute(f'SELECT id FROM {table}').fetchall()
+                assert reader.execute(f'SELECT surface_km2 FROM {table}').fetchall() == [(0.01,)]
+                with transaction(writer):
+                    writer.execute(f"""UPDATE {table} SET nom='Contour témoin',
+                        geom=GeomFromText('MULTIPOLYGON(((0 0,200 0,200 200,0 200,0 0)))',?)""", (srid,))
+                assert reader.execute(f'SELECT nom,surface_km2 FROM {table}').fetchall() == [('Contour témoin', 0.04)]
         with transaction(writer):
             writer.executemany("INSERT INTO ah(id,nom) VALUES(?,'AH de recette')", [(source,), (target,)])
         assert not reader.execute('SELECT * FROM v_patrimoine_administratif').fetchall()
@@ -64,6 +75,11 @@ def storage_crs(path, srid):
                 [(uid, source, square, srid) for uid in (first, second)])
             assert writer.execute(AREA, (source,)).fetchone() == (2,)
             assert reader.execute(AREA, (source,)).fetchone() == (0,)
+            if modele == 904:
+                assert writer.execute('SELECT surface_m2,surface_ha,surface_km2 FROM v_ah_surfaces WHERE ah_id=?',
+                                      (source,)).fetchone() == (20000, 2, 0.02)
+                assert writer.execute('SELECT surface_m2,surface_ha,surface_km2 FROM ah_stockage WHERE id=?',
+                                      (first,)).fetchone() == (10000, 1, 0.01)
         assert reader.execute(AREA, (source,)).fetchone() == (2,)
         assert reconcile(reader) == 2
         with transaction(writer):
@@ -87,6 +103,13 @@ def storage_crs(path, srid):
             writer.execute('DELETE FROM ah_stockage WHERE id=?', (first,))
             writer.execute("INSERT INTO observations(ah_stockage_id,date_observation) VALUES(?,'2026-01-01')", (second,))
         assert reader.execute(AREA, (target,)).fetchone() == (0,)
+        if modele == 904:
+            assert reader.execute('SELECT surface_m2,surface_ha,surface_km2 FROM v_ah_surfaces WHERE ah_id=?',
+                                  (target,)).fetchone() == (0, 0, 0)
+            with transaction(writer):
+                writer.execute("UPDATE ah_stockage SET nom='Nouveau libellé' WHERE id=?", (second,))
+            assert reader.execute('SELECT nom,surface_m2,surface_ha,surface_km2 FROM ah_stockage WHERE id=?',
+                                  (second,)).fetchone() == ('Nouveau libellé', 10000, 1, 0.01)
         assert reader.execute('SELECT urgence_id FROM observations').fetchone() == ('RefUrgence:99',)
         for sql in ('UPDATE observations SET urgence_id=NULL', 'UPDATE ah_stockage SET surface_ha=0'):
             try:
