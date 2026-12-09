@@ -157,8 +157,8 @@ class NativeProjectTests(unittest.TestCase):
 
         storage = self.layer("ah_stockage")
         basin = next(storage.getFeatures())
-        surface = "12.500000000000000000001"
-        self.assertTrue(storage.changeAttributeValue(basin.id(), storage.fields().indexOf("surface_ha"), surface))
+        polygon = QgsGeometry.fromWkt("POLYGON((833450 6508420,833550 6508420,833550 6508520,833450 6508520,833450 6508420))")
+        self.assertTrue(storage.changeGeometry(basin.id(), polygon))
         parent = next(ah.getFeatures())
         old = next(works.getFeatures())
         geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
@@ -174,7 +174,7 @@ class NativeProjectTests(unittest.TestCase):
                                          (identifier,)).fetchone(),
                          ("Table native", original["version"] + 1, self.session.connection().actor))
         self.assertEqual(self.db.execute("SELECT surface_ha FROM ah_stockage WHERE id=?",
-                                         (basin["id"],)).fetchone(), (surface,))
+                                         (basin["id"],)).fetchone(), (polygon.area() / 10000.0,))
         self.assertEqual(self.db.execute("SELECT ah_id,ST_Length(geom) FROM ah_ouvrage WHERE id=?",
                                          (new_id,)).fetchone(), (parent["id"], geometry.length()))
         self.assertEqual(self.db.execute("SELECT AsWKT(geom,17) FROM ah_ouvrage WHERE id=?",

@@ -1,8 +1,8 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 902
+# Dictionnaire SpatiaLite GEMAPI · modèle 903
 
 Catalogue des 48 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
-Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). Les deux champs numériques à précision décimale sont conservés sous forme de texte décimal pour éviter un arrondi binaire.
+Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule la surface des stockages en hectares.
 
 ## Tables et champs
 
@@ -30,6 +30,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `nom` | TEXT | oui | — | TEXT |
+| `categorie` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
@@ -68,8 +69,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `nom` | TEXT | oui | — | TEXT |
-| `categorie` | TEXT | non | — | TEXT |
-| `surface_ha` | TEXT | non | — | TEXT |
+| `surface_ha` | REAL | non | — | Colonne calculée par la base |
 | `geom` | BLOB | oui | — | POLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -361,7 +361,7 @@ Valeurs distribuées
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
-| `urgence_id` | TEXT | non | — | TEXT → urgences.id (RESTRICT) |
+| `urgence_id` | TEXT | oui | 'RefUrgence:99' | TEXT → urgences.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
 | `date_observation` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `evolution` | TEXT | non | — | TEXT |
@@ -1076,6 +1076,14 @@ Valeurs distribuées
 ### `prestations_fiches`
 
 `id`, `intitule`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+
+### `v_liens_patrimoine`
+
+`parent_famille`, `parent_id`, `famille`, `objet_id`.
+
+### `v_patrimoine_administratif`
+
+`unite`, `unite_id`, `composante`, `composante_id`, `famille`, `objet_id`.
 
 ### `prestations__ah`
 

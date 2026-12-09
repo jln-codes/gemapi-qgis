@@ -56,8 +56,8 @@ def document(db):
          "Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur "
          "l’installation neuve. Les CHECK composés et les expressions générées figurent dans "
          "le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont "
-         "dans le [schéma canonique](schema.sql). Les deux champs numériques à précision décimale sont "
-         "conservés sous forme de texte décimal pour éviter un arrondi binaire.",
+         "dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale "
+         "sous forme de texte. La base calcule la surface des stockages en hectares.",
          "## Tables et champs"]
     for table in tables:
         out.append(f"### `{table}`")
@@ -86,7 +86,7 @@ def document(db):
             out.append("Valeurs distribuées\n\n"+ "\n".join(f"- `{key}` — {cell(value).rstrip()}" for key,value in
                        db.execute(f"SELECT id,{label} FROM {table} ORDER BY id")))
     out.append("## Vues métier")
-    for name in re.findall(r"^CREATE VIEW (\w+) AS",ddl,re.M):
+    for name in re.findall(r"^CREATE VIEW (\w+)\b",ddl,re.M):
         if not name.startswith(("_", "qgis_")):
             fields=", ".join(f"`{row[1]}`" for row in db.execute(f"PRAGMA table_xinfo({name})"))
             out.extend([f"### `{name}`",fields+"."])

@@ -87,7 +87,9 @@ class Fiche(QDialog):
             value = values.get(field)
             if field in REFS or field == 'valid':
                 widget = QComboBox()
-                if field != 'valid' or self.table == 'desordres':
+                if field == 'urgence_id':
+                    value = value or 'RefUrgence:99'
+                elif field != 'valid' or self.table == 'desordres':
                     widget.addItem('—', None)
                 options = ((0, 'Non'), (1, 'Oui')) if field == 'valid' else self.db.execute(
                     f'SELECT id,libelle FROM {REFS[field]} ORDER BY libelle,id')

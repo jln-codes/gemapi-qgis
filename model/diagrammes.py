@@ -61,25 +61,25 @@ def diagrams(db, output):
             page = Drawing(WIDTH, HEIGHT)
             pages.append(page)
             page.add(String(32, HEIGHT-42, "Relations du modèle", fontName="Helvetica-Bold", fontSize=22, fillColor=INK))
-            page.add(String(32, HEIGHT-62, caption, fontSize=10, fillColor=TEAL))
+            page.add(String(32, HEIGHT-62, caption, fontName="Helvetica", fontSize=10, fillColor=TEAL))
             y = HEIGHT - 85
         page.add(Rect(32, y-height+5, WIDTH-64, height-7, strokeColor=colors.HexColor("#c1d5d9"), fillColor=colors.white))
         page.add(String(45, y-18, table, fontName="Helvetica-Bold", fontSize=12, fillColor=BLUE))
         if not relations:
-            page.add(String(45, y-36, "Aucune clé étrangère sortante", fontSize=9, fillColor=INK))
+            page.add(String(45, y-36, "Aucune clé étrangère sortante", fontName="Helvetica", fontSize=9, fillColor=INK))
         for i, (field, parent, key, required, unique) in enumerate(relations):
             line = y-36-i*15
-            page.add(String(52, line, field, fontSize=9, fillColor=INK))
+            page.add(String(52, line, field, fontName="Helvetica", fontSize=9, fillColor=INK))
             page.add(Line(285,line+3,346,line+3,strokeColor=TEAL))
             page.add(Polygon([346,line+3,340,line+6,340,line],strokeColor=TEAL,fillColor=TEAL))
-            page.add(String(360,line,f"{parent}.{key}",fontSize=9,fillColor=INK))
-            page.add(String(585,line,("obligatoire" if required else "facultative") + (" · unique" if unique else ""),fontSize=9,fillColor=TEAL))
+            page.add(String(360,line,f"{parent}.{key}",fontName="Helvetica", fontSize=9,fillColor=INK))
+            page.add(String(585,line,("obligatoire" if required else "facultative") + (" · unique" if unique else ""),fontName="Helvetica", fontSize=9,fillColor=TEAL))
         y -= height+3
     pdf = Canvas(str(output/"schema.pdf"), pagesize=(WIDTH, HEIGHT), invariant=1)
     pdf.setTitle(caption)
     full = Drawing(WIDTH, HEIGHT*len(pages))
     for number, sheet in enumerate(pages, 1):
-        sheet.add(String(WIDTH-82, 22, f"{number} / {len(pages)}", fontSize=9, fillColor=INK))
+        sheet.add(String(WIDTH-82, 22, f"{number} / {len(pages)}", fontName="Helvetica", fontSize=9, fillColor=INK))
         renderPDF.draw(sheet,pdf,0,0)
         pdf.showPage()
         group = Group(*sheet.contents)

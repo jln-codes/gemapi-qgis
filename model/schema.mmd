@@ -15,6 +15,7 @@ erDiagram
         TEXT id PK
         TEXT cours_eau_id FK
         TEXT nom
+        TEXT categorie
         TEXT cree_le
         TEXT modifie_par
         TEXT date_modification
@@ -47,8 +48,7 @@ erDiagram
         TEXT id PK
         TEXT ah_id FK
         TEXT nom
-        TEXT categorie
-        TEXT surface_ha
+        REAL surface_ha
         BLOB geom
         TEXT cree_le
         TEXT modifie_par
@@ -286,7 +286,7 @@ erDiagram
     sites_terrestres |o--o{ observations : "site_terrestre_id"
     structures_constitutives |o--o{ observations : "structure_id"
     suites_apporter |o--o{ observations : "suite_apporter_id"
-    urgences |o--o{ observations : "urgence_id"
+    urgences ||--o{ observations : "urgence_id"
     vegetation |o--o{ observations : "vegetation_id"
     ouvrages_hydrauliques {
         TEXT id PK

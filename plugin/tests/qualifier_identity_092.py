@@ -88,8 +88,9 @@ def main():
         assert all(l.isValid() for l in project.mapLayers().values())
         assert all(r.isValid() for r in project.relationManager().relations().values())
     valid()
+    from gemapi_qgis.spatialite import VERSION
     with sqlite3.connect((demo/'montagny.sqlite').as_uri()+'?mode=ro',uri=True) as db:
-        assert db.execute('PRAGMA user_version').fetchone()[0]==902
+        assert db.execute('PRAGMA user_version').fetchone()[0]==VERSION
         assert db.execute('SELECT count(*) FROM prestations').fetchone()[0]==100
     # Tous les imports des actions réelles, puis un parcours non destructif par entrée métier.
     executed=[];imports=set();done=set();actions=0
@@ -139,7 +140,7 @@ def main():
     from gemapi_qgis.project_service import create_project,create_associated_project,inspect_source
     from gemapi_qgis.project_open import open_in_qgis
     print('Construction base vierge',flush=True)
-    blank=create_project('Territoire 902',work,2154)
+    blank=create_project(f'Territoire {VERSION}',work,2154)
     print('Ouverture base vierge',flush=True)
     assert inspect_source(blank).kind=='qgz' and open_in_qgis(iface,blank)
     app.processEvents();valid()
@@ -171,7 +172,7 @@ def main():
             'actions_imported':actions,'action_modules':sorted(imports),'actions_executed':executed,
             'business_tables_unchanged':len(before),
             'checks':['profil vierge','activation/accueil/démo','formulaires','rapports/assistant',
-                      'base vierge 902 et ouverture base seule','désactivation','isolation sentinelles',
+                      f'base vierge {VERSION} et ouverture base seule','désactivation','isolation sentinelles',
                       'données métier démo inchangées']}
     (args.sortie/'identity-results.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2),flush=True)

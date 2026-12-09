@@ -1,0 +1,27 @@
+{
+  "sqlite": "3.45.1",
+  "spatialite": "5.1.0",
+  "scr": 10,
+  "membres_montagny": 328,
+  "montagny": {
+    "systemes": {
+      "mediane_ms": 12.51,
+      "lignes": 90
+    },
+    "ah": {
+      "mediane_ms": 13.12,
+      "lignes": 83
+    }
+  },
+  "membres_synthetiques": 10328,
+  "montagny_plus_10000_observations": {
+    "systemes": {
+      "mediane_ms": 667.35,
+      "lignes": 5090
+    },
+    "ah": {
+      "mediane_ms": 1173.59,
+      "lignes": 5083
+    }
+  }
+}

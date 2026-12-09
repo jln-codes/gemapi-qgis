@@ -203,6 +203,7 @@ CREATE TABLE ah (
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     cours_eau_id TEXT REFERENCES cours_eau(id) ON DELETE RESTRICT,
     nom TEXT NOT NULL,
+    categorie TEXT,
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     modifie_par TEXT,
     date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-'))))
@@ -212,8 +213,7 @@ CREATE TABLE ah_stockage (
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     ah_id TEXT NOT NULL REFERENCES ah(id) ON DELETE RESTRICT CHECK(length(ah_id)=36 AND ah_id=lower(ah_id) AND length(replace(ah_id,'-',''))=32 AND replace(ah_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_id,9,1)||substr(ah_id,14,1)||substr(ah_id,19,1)||substr(ah_id,24,1)='----'),
     nom TEXT NOT NULL,
-    categorie TEXT,
-    surface_ha TEXT CHECK(surface_ha IS NULL OR (CASE WHEN json_valid(surface_ha) THEN json_type(surface_ha) IN ('integer','real') ELSE surface_ha IN ('NaN','Infinity','-Infinity') END)),
+    surface_ha REAL GENERATED ALWAYS AS (ST_Area(geom)/10000.0) VIRTUAL,
     geom BLOB NOT NULL,
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     modifie_par TEXT,
@@ -589,7 +589,7 @@ CREATE TABLE observations (
     cheminement_id TEXT REFERENCES cheminements(id) ON DELETE RESTRICT CHECK(length(cheminement_id)=36 AND cheminement_id=lower(cheminement_id) AND length(replace(cheminement_id,'-',''))=32 AND replace(cheminement_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(cheminement_id,9,1)||substr(cheminement_id,14,1)||substr(cheminement_id,19,1)||substr(cheminement_id,24,1)='----'),
     vegetation_id TEXT REFERENCES vegetation(id) ON DELETE RESTRICT CHECK(length(vegetation_id)=36 AND vegetation_id=lower(vegetation_id) AND length(replace(vegetation_id,'-',''))=32 AND replace(vegetation_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(vegetation_id,9,1)||substr(vegetation_id,14,1)||substr(vegetation_id,19,1)||substr(vegetation_id,24,1)='----'),
     ouvrage_particulier_id TEXT REFERENCES ouvrages_particuliers(id) ON DELETE RESTRICT CHECK(length(ouvrage_particulier_id)=36 AND ouvrage_particulier_id=lower(ouvrage_particulier_id) AND length(replace(ouvrage_particulier_id,'-',''))=32 AND replace(ouvrage_particulier_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ouvrage_particulier_id,9,1)||substr(ouvrage_particulier_id,14,1)||substr(ouvrage_particulier_id,19,1)||substr(ouvrage_particulier_id,24,1)='----'),
-    urgence_id TEXT REFERENCES urgences(id) ON DELETE RESTRICT,
+    urgence_id TEXT NOT NULL DEFAULT 'RefUrgence:99' REFERENCES urgences(id) ON DELETE RESTRICT,
     designation TEXT,
     date_observation TEXT NOT NULL CHECK(date_observation IS NULL OR (length(date_observation)=10 AND date(date_observation,'+0 days') IS date_observation)),
     evolution TEXT,
@@ -950,24 +950,153 @@ JOIN prestataires AS pr ON pr.id = p.prestataire_id
 JOIN statuts_prestations AS s ON s.id = p.statut_id
 JOIN techniciens AS t ON t.id = p.technicien_id;
 
+CREATE VIEW v_liens_patrimoine (parent_famille, parent_id, famille, objet_id) AS
+SELECT 'digues', digue_id, 'troncons_virtuels', id FROM troncons_virtuels WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'parties_physiques', id FROM parties_physiques WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'parties_physiques', id FROM parties_physiques WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'parties_physiques', id FROM parties_physiques WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'structures_constitutives', id FROM structures_constitutives WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'structures_constitutives', id FROM structures_constitutives WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'structures_constitutives', id FROM structures_constitutives WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'structures_constitutives', id FROM structures_constitutives WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'ouvrages_hydrauliques', id FROM ouvrages_hydrauliques WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'ouvrages_hydrauliques', id FROM ouvrages_hydrauliques WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'ouvrages_hydrauliques', id FROM ouvrages_hydrauliques WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'ouvrages_hydrauliques', id FROM ouvrages_hydrauliques WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'ouvrages_particuliers', id FROM ouvrages_particuliers WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'ouvrages_particuliers', id FROM ouvrages_particuliers WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'ouvrages_particuliers', id FROM ouvrages_particuliers WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'ouvrages_particuliers', id FROM ouvrages_particuliers WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'equipements_mesure', id FROM equipements_mesure WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'equipements_mesure', id FROM equipements_mesure WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'equipements_mesure', id FROM equipements_mesure WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'equipements_mesure', id FROM equipements_mesure WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'cheminements', id FROM cheminements WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'cheminements', id FROM cheminements WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'cheminements', id FROM cheminements WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'cheminements', id FROM cheminements WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'vegetation', id FROM vegetation WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'vegetation', id FROM vegetation WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'vegetation', id FROM vegetation WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'vegetation', id FROM vegetation WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'structures_constitutives', structure_id, 'desordres', id FROM desordres WHERE structure_id IS NOT NULL
+UNION ALL
+SELECT 'vegetation', vegetation_id, 'desordres', id FROM desordres WHERE vegetation_id IS NOT NULL
+UNION ALL
+SELECT 'cheminements', cheminement_id, 'desordres', id FROM desordres WHERE cheminement_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'desordres', id FROM desordres WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'desordres', id FROM desordres WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'desordres', id FROM desordres WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'desordres', id FROM desordres WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'parties_physiques', partie_physique_id, 'desordres', id FROM desordres WHERE partie_physique_id IS NOT NULL
+UNION ALL
+SELECT 'ouvrages_particuliers', ouvrage_particulier_id, 'desordres', id FROM desordres WHERE ouvrage_particulier_id IS NOT NULL
+UNION ALL
+SELECT 'ouvrages_hydrauliques', ouvrage_hydraulique_id, 'desordres', id FROM desordres WHERE ouvrage_hydraulique_id IS NOT NULL
+UNION ALL
+SELECT 'equipements_mesure', equipement_mesure_id, 'desordres', id FROM desordres WHERE equipement_mesure_id IS NOT NULL
+UNION ALL
+SELECT 'structures_constitutives', structure_id, 'observations', id FROM observations WHERE structure_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'observations', id FROM observations WHERE digue_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'observations', id FROM observations WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'observations', id FROM observations WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'observations', id FROM observations WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'ouvrages_particuliers', ouvrage_particulier_id, 'observations', id FROM observations WHERE ouvrage_particulier_id IS NOT NULL
+UNION ALL
+SELECT 'vegetation', vegetation_id, 'observations', id FROM observations WHERE vegetation_id IS NOT NULL
+UNION ALL
+SELECT 'cheminements', cheminement_id, 'observations', id FROM observations WHERE cheminement_id IS NOT NULL
+UNION ALL
+SELECT 'equipements_mesure', equipement_mesure_id, 'observations', id FROM observations WHERE equipement_mesure_id IS NOT NULL
+UNION ALL
+SELECT 'ouvrages_hydrauliques', ouvrage_hydraulique_id, 'observations', id FROM observations WHERE ouvrage_hydraulique_id IS NOT NULL
+UNION ALL
+SELECT 'parties_physiques', partie_physique_id, 'observations', id FROM observations WHERE partie_physique_id IS NOT NULL
+UNION ALL
+SELECT 'desordres', desordre_id, 'observations', id FROM observations WHERE desordre_id IS NOT NULL
+UNION ALL
+SELECT 'equipements_mesure', equipement_mesure_id, 'prestations', id FROM prestations WHERE equipement_mesure_id IS NOT NULL
+UNION ALL
+SELECT 'ouvrages_hydrauliques', ouvrage_hydraulique_id, 'prestations', id FROM prestations WHERE ouvrage_hydraulique_id IS NOT NULL
+UNION ALL
+SELECT 'ouvrages_particuliers', ouvrage_particulier_id, 'prestations', id FROM prestations WHERE ouvrage_particulier_id IS NOT NULL
+UNION ALL
+SELECT 'structures_constitutives', structure_id, 'prestations', id FROM prestations WHERE structure_id IS NOT NULL
+UNION ALL
+SELECT 'ah_sections', ah_section_id, 'prestations', id FROM prestations WHERE ah_section_id IS NOT NULL
+UNION ALL
+SELECT 'vegetation', vegetation_id, 'prestations', id FROM prestations WHERE vegetation_id IS NOT NULL
+UNION ALL
+SELECT 'cheminements', cheminement_id, 'prestations', id FROM prestations WHERE cheminement_id IS NOT NULL
+UNION ALL
+SELECT 'parties_physiques', partie_physique_id, 'prestations', id FROM prestations WHERE partie_physique_id IS NOT NULL
+UNION ALL
+SELECT 'ah_ouvrage', ah_ouvrage_id, 'prestations', id FROM prestations WHERE ah_ouvrage_id IS NOT NULL
+UNION ALL
+SELECT 'ah_stockage', ah_stockage_id, 'prestations', id FROM prestations WHERE ah_stockage_id IS NOT NULL
+UNION ALL
+SELECT 'digues', digue_id, 'prestations', id FROM prestations WHERE digue_id IS NOT NULL;
+
+CREATE VIEW v_patrimoine_administratif AS
+WITH RECURSIVE membres(unite, unite_id, composante, composante_id, famille, objet_id) AS (
+    SELECT 'systemes', systeme_endiguement_id, 'digues', id, 'digues', id FROM digues
+    UNION ALL
+    SELECT 'ah', ah_id, 'ah_sections', id, 'ah_sections', id FROM ah_sections
+    UNION ALL
+    SELECT 'ah', ah_id, 'ah_ouvrage', id, 'ah_ouvrage', id FROM ah_ouvrage
+    UNION ALL
+    SELECT 'ah', ah_id, 'ah_stockage', id, 'ah_stockage', id FROM ah_stockage
+    UNION
+    SELECT m.unite, m.unite_id, m.composante, m.composante_id, l.famille, l.objet_id
+    FROM membres m JOIN v_liens_patrimoine l
+      ON l.parent_famille=m.famille AND l.parent_id=m.objet_id
+)
+SELECT * FROM membres;
+
 CREATE VIEW prestations__ah AS
 SELECT substr(h,1,8)||'-'||substr(h,9,4)||'-'||substr(h,13,4)||'-'||substr(h,17,4)||'-'||substr(h,21) AS id, prestation_id, ah_id
 FROM (
-SELECT MD5Checksum('prestations__ah:' || links.prestation_id || ':' || links.ah_id) AS h,
-       links.prestation_id, links.ah_id
-FROM (
-    SELECT l.id AS prestation_id, s.ah_id
-    FROM prestations AS l
-    JOIN ah_stockage AS s ON s.id = l.ah_stockage_id
-    UNION
-    SELECT l.id AS prestation_id, o.ah_id
-    FROM prestations AS l
-    JOIN ah_ouvrage AS o ON o.id = l.ah_ouvrage_id
-    UNION
-    SELECT l.id AS prestation_id, s.ah_id
-    FROM prestations AS l
-    JOIN ah_sections AS s ON s.id = l.ah_section_id
-) AS links
+    SELECT MD5Checksum('prestations__ah:' || objet_id || ':' || unite_id) AS h,
+           objet_id AS prestation_id, unite_id AS ah_id
+    FROM v_patrimoine_administratif WHERE unite='ah' AND famille='prestations'
 );
 
 CREATE VIEW prestations__sites_terrestres AS
@@ -1958,7 +2087,7 @@ END;
 CREATE TRIGGER auteur_ah_INSERT AFTER INSERT ON ah BEGIN
 UPDATE ah SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 END;
-CREATE TRIGGER auteur_ah_UPDATE AFTER UPDATE OF cours_eau_id,id,nom,cree_le ON ah BEGIN
+CREATE TRIGGER auteur_ah_UPDATE AFTER UPDATE OF cours_eau_id,id,nom,categorie,cree_le ON ah BEGIN
 UPDATE ah SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -1997,7 +2126,7 @@ END;
 CREATE TRIGGER auteur_ah_stockage_INSERT AFTER INSERT ON ah_stockage BEGIN
 UPDATE ah_stockage SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 END;
-CREATE TRIGGER auteur_ah_stockage_UPDATE AFTER UPDATE OF id,ah_id,nom,categorie,surface_ha,geom,cree_le ON ah_stockage BEGIN
+CREATE TRIGGER auteur_ah_stockage_UPDATE AFTER UPDATE OF id,ah_id,nom,geom,cree_le ON ah_stockage BEGIN
 UPDATE ah_stockage SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -2953,5 +3082,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=902;
+PRAGMA user_version=903;
 COMMIT;

@@ -1,4 +1,4 @@
-# Modèle GEMAPI complet 902
+# Modèle GEMAPI complet 903
 
 Les huit familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés. [Édition native dans QGIS](../docs/GEMAPI-NATIVE-EDIT-01.md)
 
@@ -18,9 +18,9 @@ python3 -m model.diagrammes audits/complet.sqlite
 
 Omettre `--demo` pour une installation vide avec référentiels. Le rendu des diagrammes requiert ReportLab 4.2.5 dans l’environnement de documentation. Le rendu, le MMD et le dictionnaire lisent les colonnes et les relations sur l’installation effective. La base contrôle les règles différées et les révisions. Les clés des relations métier sont des UUID ou des codes de référentiel ; les FID de QGIS sont locaux aux couches.
 
-Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` ; les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut. Le modèle reste numéroté 902 ; aucune migration n’est prévue.
+Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` ; les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut. La version 903 ajoute les règles administratives et d’urgence décrites dans le [contrat des données](../docs/GEMAPI-FORMULAIRES-02-POSTGRESQL.md).
 
-La comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Les deux seules colonnes supplémentaires sont `contour_administratif.nom` et `bassin_hydrographique.nom`, toutes deux à `NULL` dans la démonstration. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
+La comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Le contrôle vérifie les noms facultatifs des deux périmètres, le transfert de la catégorie au parent AH, la surface issue de la géométrie et la reprise des urgences manquantes. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
 
 [Recette de la distribution Montagny avec les nouveaux champs](../docs/GEMAPI-NOM-TERRITOIRES-01.md)
 
