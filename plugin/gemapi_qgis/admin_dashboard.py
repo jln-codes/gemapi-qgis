@@ -48,7 +48,7 @@ def number(value):
 def indicator_card(title, icon, tint, values):
     icon_path = f':/images/themes/default/{icon}.svg'
     parts = [
-        f'<td valign="top" width="33%"><table width="100%" cellspacing="0" cellpadding="5">',
+        f'<td valign="top" width="33%"><table width="100%" cellspacing="0" cellpadding="3">',
         f'<tr bgcolor="{tint}"><td colspan="2"><img width="19" height="19" src="{icon_path}">'
         f' &nbsp;<b>{title}</b></td></tr>',
     ]
@@ -70,7 +70,7 @@ def component_table(family, rows, counts):
     if is_digue:
         headings.append('Tronçons')
     headings.extend(('Désordres', 'Prestations'))
-    parts = [title, '<table width="100%" cellspacing="1" cellpadding="4"><tr bgcolor="#dae3e8">',
+    parts = [title, '<table width="98%" cellspacing="1" cellpadding="3"><tr bgcolor="#dae3e8">',
              ''.join(f'<th>{heading}</th>' for heading in headings), '</tr>']
     for index, (_, uid, designation, size) in enumerate(members):
         children = counts[(family, uid)]
@@ -103,11 +103,12 @@ def render(db, table, feature):
         course = db.execute("SELECT nom FROM cours_eau WHERE id=?", (str(feature['cours_eau_id']),)).fetchone()
         details = [('Catégorie', feature['categorie']), ('Cours d’eau principal', course[0] if course else None)]
     administrative = ' &nbsp; · &nbsp; '.join(
-        f'{label} <b>{escape(str(value))}</b>' for label, value in details if value is not None and value != NULL)
+        f'{label} <b>{escape(str(value)) if value is not None and value != NULL else "—"}</b>'
+        for label, value in details)
     title = 'Système d’endiguement' if se else 'Aménagement hydraulique'
     name = escape(str(feature['libelle' if se else 'nom']))
     parts = [f'<small>{title}</small><h2>{name}</h2>', f'<p>{administrative}</p>' if administrative else '',
-             '<table width="100%" cellspacing="4" cellpadding="0"><tr>',
+             '<table width="98%" cellspacing="3" cellpadding="0"><tr>',
              indicator_card('Patrimoine structurant' if se else 'Composantes AH',
                             'mActionMeasure' if se else 'mActionMeasureArea', '#d2e8de', structure),
              indicator_card('Inventaire patrimonial', 'mIconLayerTree', '#d4e6f4',
@@ -169,7 +170,9 @@ class Summary(QgsAttributeFormInterface):
                 request = QgsFeatureRequest().setFilterExpression(expression)
                 feature = next(layer.getFeatures(request), None)
                 if feature is not None:
-                    iface.openFeatureForm(layer, feature)
+                    dialog = iface.getFeatureForm(layer, feature)
+                    dialog.exec_()
+                    dialog.deleteLater()
                     self.refresh()
                 return
 

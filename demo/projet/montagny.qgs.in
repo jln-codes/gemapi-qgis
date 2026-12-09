@@ -2520,7 +2520,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-      <field name="cours_eau_id" configurationFlags="None"><editWidget type="RelationReference"><config><Option type="Map"><Option name="Relation" value="fk_901_ah_cours_eau" type="QString" /><Option name="AllowNULL" value="true" type="bool" /><Option name="ShowForm" value="true" type="bool" /><Option name="OrderByValue" value="true" type="bool" /></Option></config></editWidget></field></fieldConfiguration>
+      <field name="cours_eau_id" configurationFlags="None"><editWidget type="RelationReference"><config><Option type="Map"><Option name="Relation" value="fk_901_ah_cours_eau" type="QString" /><Option name="AllowNULL" value="true" type="bool" /><Option name="ShowForm" value="true" type="bool" /><Option name="OrderByValue" value="true" type="bool" /></Option></config></editWidget></field><field name="categorie" configurationFlags="NoFlag"><editWidget type="TextEdit"><config><Option /></config></editWidget></field></fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
         <alias name="" index="2" field="nom" />
@@ -3641,13 +3641,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="categorie" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option />
-            </config>
-          </editWidget>
-        </field>
         <field name="surface_ha" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
@@ -3680,7 +3673,6 @@ def my_form_open(dialog, layer, feature):
       <aliases>
         <alias name="" index="0" field="id" />
         <alias name="" index="2" field="nom" />
-        <alias name="" index="3" field="categorie" />
         <alias name="" index="4" field="surface_ha" />
         <alias name="" index="7" field="modifie_par" />
         <alias name="" index="8" field="date_modification" />
@@ -3689,7 +3681,6 @@ def my_form_open(dialog, layer, feature):
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
         <default expression="" applyOnUpdate="0" field="ah_id" />
         <default expression="" applyOnUpdate="0" field="nom" />
-        <default expression="" applyOnUpdate="0" field="categorie" />
         <default expression="" applyOnUpdate="0" field="surface_ha" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
@@ -3698,7 +3689,6 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="1" field="ah_id" constraints="3" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="1" field="nom" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="categorie" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="surface_ha" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
@@ -3707,7 +3697,6 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="id" exp="" />
         <constraint desc="" field="ah_id" exp="" />
         <constraint desc="" field="nom" exp="" />
-        <constraint desc="" field="categorie" exp="" />
         <constraint desc="" field="surface_ha" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="date_modification" exp="" />
@@ -3720,7 +3709,6 @@ def my_form_open(dialog, layer, feature):
         <columns>
           <column name="id" hidden="1" width="271" type="field" />
           <column name="nom" hidden="0" width="201" type="field" />
-          <column name="categorie" hidden="0" width="66" type="field" />
           <column name="surface_ha" hidden="0" width="74" type="field" />
           <column name="modifie_par" hidden="0" width="100" type="field" />
           <column name="date_modification" hidden="0" width="147" type="field" />
@@ -3769,11 +3757,6 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
             </labelStyle>
           </attributeEditorField>
-          <attributeEditorField name="categorie" index="3" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
           <attributeEditorField name="surface_ha" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
@@ -3814,16 +3797,14 @@ def my_form_open(dialog, layer, feature):
       <attributeEditorContainer name="Patrimoine et suivi" columnCount="1" groupBox="0" showLabel="1" type="Tab"><attributeEditorRelation name="structures_constitutives__ah_stockage_id" relation="structures_constitutives__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="ouvrages_particuliers__ah_stockage_id" relation="ouvrages_particuliers__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="ouvrages_hydrauliques__ah_stockage_id" relation="ouvrages_hydrauliques__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="equipements_mesure__ah_stockage_id" relation="equipements_mesure__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="cheminements__ah_stockage_id" relation="cheminements__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="vegetation__ah_stockage_id" relation="vegetation__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="desordres__ah_stockage_id" relation="desordres__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="observations__ah_stockage_id" relation="observations__ah_stockage_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /></attributeEditorContainer></attributeEditorForm>
       <editable>
         <field name="ah_id" editable="1" />
-        <field name="categorie" editable="1" />
         <field name="date_modification" editable="0" />
         <field name="id" editable="0" />
         <field name="modifie_par" editable="0" />
         <field name="nom" editable="1" />
-        <field name="surface_ha" editable="1" />
+        <field name="surface_ha" editable="0" />
       <field name="cree_le" editable="0" /></editable>
       <labelOnTop>
         <field name="ah_id" labelOnTop="0" />
-        <field name="categorie" labelOnTop="0" />
         <field name="date_modification" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
@@ -3832,7 +3813,6 @@ def my_form_open(dialog, layer, feature):
       </labelOnTop>
       <reuseLastValue>
         <field name="ah_id" reuseLastValue="0" />
-        <field name="categorie" reuseLastValue="0" />
         <field name="date_modification" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />

@@ -1,0 +1,67 @@
+"""Contrats de consultation des formulaires patrimoniaux et du suivi."""
+from qgis.core import QgsDataSourceUri
+from .record import TARGETS, Target
+from .linked_objects import SUPPORTS
+
+FORM_TARGETS = {**TARGETS, 'desordres': Target('Désordre', 'desordre_id', 'designation', 'geometry')}
+PATRIMONY = tuple(key for key in TARGETS if key != 'cours_eau')
+FORM_SUPPORTS = {**SUPPORTS, 'desordres': PATRIMONY, 'observations': (*PATRIMONY, 'desordres')}
+TITLES = {
+    'systemes': 'Systèmes d’endiguement', 'ah': 'Aménagements hydrauliques',
+    'ah_sections': 'Sections AH', 'ah_ouvrage': 'Ouvrages AH', 'ah_stockage': 'Stockages AH',
+    'digues': 'Digues', 'sites_terrestres': 'Sites terrestres', 'troncons_virtuels': 'Tronçons virtuels',
+    'parties_physiques': 'Parties physiques', 'structures_constitutives': 'Structures constitutives',
+    'ouvrages_hydrauliques': 'Ouvrages hydrauliques', 'ouvrages_particuliers': 'Ouvrages particuliers',
+    'equipements_mesure': 'Équipements de mesure', 'cheminements': 'Cheminements', 'vegetation': 'Végétation',
+    'prestations': 'Prestations', 'desordres': 'Désordres', 'observations': 'Observations', 'photos': 'Photographies',
+}
+LAYER_TABLE = {'prestations': 'qgis_prestations_fiches', 'troncons_virtuels': 'qgis_troncons_virtuels_carte'}
+RELATIONS = {'systemes': ('digues', 'troncons_virtuels'), 'ah': ('ah_sections','ah_ouvrage','ah_stockage'),
+             'desordres': ('observations',), 'observations': ('photos',)}
+for family in PATRIMONY:
+    linked = tuple(key for key, parents in SUPPORTS.items() if family in parents)
+    RELATIONS[family] = (('troncons_virtuels',) if family == 'digues' else ()) + linked + ('prestations','desordres','observations')
+
+
+def reference_layer_ids(layers):
+    ids = {}
+    for layer in layers:
+        uri = QgsDataSourceUri(layer.findtext('datasource'))
+        # Une couche sans filtre représente chaque objet quelle que soit sa forme.
+        if not uri.sql() or uri.table() not in ids:
+            ids[uri.table()] = layer.findtext('id')
+    return ids
+
+
+def business_expression(table, fields, ids):
+    if table == 'ah_sections':
+        name = f"attribute(get_feature('{ids['ah']}', 'id', \"ah_id\"), 'nom')"
+        return f"concat({name}, ' · section ', format_number(length($geometry),0), ' m', if(\"commentaire\" IS NULL,'',' · ' || \"commentaire\"))"
+    if table == 'observations':
+        return """coalesce(nullif(trim("designation"),''),concat('Observation du ',format_date(to_date("date_observation"),'dd/MM/yyyy'),' ', "observateur"))"""
+    if table == 'photos':
+        return """coalesce(nullif(trim("designation"),''),file_name("storage_key"),'Photographie')"""
+    if table in ('qgis_prestations__ah', 'qgis_prestations__sites_terrestres'):
+        ref = ids['qgis_prestations_fiches']
+        return f"""coalesce(attribute(get_feature('{ref}','id',"prestation_id"),'intitule'),'Prestation')"""
+    if table == 'qgis_troncons_virtuels_carte':
+        return '''concat('Tronçon ',format_number("debut_m",0),' – ',format_number("fin_m",0),' m')'''
+    for field in ('libelle', 'nom', 'intitule', 'designation', 'storage_key'):
+        if field in fields:
+            fallback = FORM_TARGETS[table].label if table in FORM_TARGETS else 'Sans désignation'
+            return f"""coalesce(nullif(trim("{field}"),''),'{fallback.replace(chr(39), chr(39)*2)}')"""
+    return None
+
+
+def parent_expression(table, ids):
+    parts = []
+    families = FORM_SUPPORTS.get(table, ())
+    if table == 'qgis_prestations_fiches' or table.startswith('qgis_prestations_carte_'):
+        families = TARGETS
+    for family in families:
+        parent = FORM_TARGETS[family]
+        column = parent.name if family != 'ah_sections' else 'gemapi_section'
+        label = parent.label.replace("'", "''")
+        ref = f"""get_feature('{ids[family]}','id',"{parent.fk}")"""
+        parts.append(f"""WHEN "{parent.fk}" IS NOT NULL THEN concat('{label}', ' · ',coalesce(attribute({ref},'{column}'),'Sans désignation'))""")
+    return 'CASE ' + ' '.join(parts) + ' END' if parts else None

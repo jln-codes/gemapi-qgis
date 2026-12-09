@@ -1,10 +1,10 @@
-"""Présentation des formulaires 902, indépendante des écritures métier."""
-from copy import deepcopy
+"""Présentation des formulaires GEMAPI, indépendante des écritures métier."""
 from xml.etree import ElementTree as ET
 from qgis.core import QgsDataSourceUri
 
 from .linked_objects import SUPPORTS, AUTONOMOUS, CLASSIFICATION, OPTIONAL_TYPE
-from .record import TARGETS
+from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, RELATIONS, business_expression,
+                           parent_expression, reference_layer_ids)
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
               'ah_stockage', 'sites_terrestres'}
@@ -28,8 +28,9 @@ LABELS = {'nom': 'Nom', 'designation': 'Désignation', 'libelle': 'Libellé',
           'population_protegee': 'Population protégée', 'niveau_protection': 'Niveau de protection',
           'dimension_horizontale': 'Dimension horizontale (m)',
           'dimension_verticale': 'Dimension verticale (m)', 'categorie': 'Catégorie'}
+PRESENTATION_WIDGET = 'GemapiFeatureForm'
 PARENT_WIDGET = 'GemapiPatrimonyParent'
-NOTICE = ('Le rattachement nécessite gemapi-qgis 0.9.5 actif. '
+NOTICE = ('Le rattachement nécessite gemapi-qgis actif. '
           'Si les deux listes ne sont pas visibles, fermez la fiche et activez l’extension. '
           'Aucun rattachement ne doit être saisi ici sous forme d’UUID.')
 
@@ -52,22 +53,23 @@ def container(parent, name, tab=False, columns=1):
 
 def configure(root, db):
     """Appliquer une présentation commune aux variantes géométriques du projet."""
-    names = {l.findtext('id'): l.findtext('layername') for l in root.findall('projectlayers/maplayer')}
-    relation_names = {r.get('id'): names.get(r.get('referencingLayer'), 'Objets liés')
-                      for r in root.findall('relations/relation')}
-    layers_by_table = {}
-    for candidate in root.findall('projectlayers/maplayer'):
-        layers_by_table.setdefault(QgsDataSourceUri(candidate.findtext('datasource')).table(),candidate.findtext('id'))
-    for layer in root.findall('projectlayers/maplayer'):
+    layers = root.findall('projectlayers/maplayer')
+    layers_by_table = reference_layer_ids(layers)
+    for layer in layers:
         table = QgsDataSourceUri(layer.findtext('datasource')).table()
-        if table not in SUPPORTS and table not in STRUCTURAL:
+        if not table or table in ('contour_administratif', 'bassin_hydrographique'):
             continue
-        catalogue = list(db.execute(f'PRAGMA table_info("{table}")'))
+        configure_table(layer, table, db, layers_by_table)
+        if table not in FORM_SUPPORTS and table not in STRUCTURAL and table != 'photos':
+            continue
+        catalogue = list(db.execute(f'PRAGMA table_xinfo("{table}")'))
         columns = [row[1] for row in catalogue]
         required_fields = {row[1] for row in catalogue if row[3]}
         foreign_keys = {row[3]:(row[2],row[4]) for row in db.execute(f'PRAGMA foreign_key_list("{table}")')}
         old = layer.find('attributeEditorForm')
-        relations = [deepcopy(r) for r in old.iter('attributeEditorRelation')] if old is not None else []
+        if table == 'ah_stockage':
+            for field in layer.findall("fieldConfiguration/field[@name='categorie']"):
+                layer.find('fieldConfiguration').remove(field)
         if old is not None:
             layer.remove(old)
         form = node(layer, 'attributeEditorForm')
@@ -76,36 +78,53 @@ def configure(root, db):
         parent = container(sheet, 'Rattachement', columns=1)
         details = container(sheet, 'Caractéristiques', columns=2)
         notes = container(sheet, 'Informations complémentaires', columns=1)
-        linked = container(form, 'Relations', tab=True) if relations else None
-        for relation in relations:
-            # Preserve the existing editor configuration, including Prestations read-only.
-            group = container(linked, relation.get('label') or relation_names.get(relation.get('relation'), 'Objets liés'))
-            group.set('collapsed', '1')
-            group.append(relation)
+        if table in RELATIONS:
+            linked = container(form, 'Relations', tab=True)
+            hint = node(linked, 'attributeEditorTextElement', name='gemapi_relations', showLabel=0)
+            hint.text = 'Activez gemapi-qgis pour consulter les objets liés.'
         trace = container(form, 'Traçabilité', tab=True)
         configs = layer.find('fieldConfiguration')
         aliases = layer.find('aliases')
         editable = layer.find('editable')
         if aliases is None: aliases = node(layer, 'aliases')
         if editable is None: editable = node(layer, 'editable')
-        parents = [TARGETS[p].fk for p in SUPPORTS.get(table, ())]
+        parents = [FORM_TARGETS[p].fk for p in FORM_SUPPORTS.get(table, ())]
         by_name = {f.get('name'): f for f in configs.findall('field')}
         # One native multi-field wrapper owns all alternative foreign keys.
         for field in columns:
             if field not in by_name:
-                continue  # Geometry and computed/provider fields stay out of forms.
-            cfg = by_name[field]
-            widget = cfg.find('editWidget')
+                if (table, field) not in {('ah','categorie'), ('ah_stockage','surface_ha')}:
+                    continue
+                cfg = node(configs,'field',name=field)
+                widget = node(cfg,'editWidget',type='TextEdit')
+                node(widget,'config')
+            else:
+                cfg = by_name[field]
+                widget = cfg.find('editWidget')
+            if field == 'id':
+                widget.set('type', PRESENTATION_WIDGET)
+            if table == 'ah_stockage' and field == 'surface_ha':
+                lock = editable.find("field[@name='surface_ha']")
+                if lock is None:
+                    lock = node(editable,'field',name=field)
+                lock.set('editable','0')
+            if table == 'observations' and field == 'urgence_id':
+                defaults = layer.find('defaults')
+                default = defaults.find("default[@field='urgence_id']")
+                if default is None:
+                    default = node(defaults,'default',field=field,applyOnUpdate='0')
+                default.set('expression', "'RefUrgence:99'")
             if field in parents:
                 widget.clear(); widget.set('type', PARENT_WIDGET if field == parents[0] else 'Hidden')
                 continue
-            if field in ('ah_id','systeme_endiguement_id','cours_eau_id'):
+            if field in ('ah_id','systeme_endiguement_id','cours_eau_id','observation_id'):
                 target, display = {'ah_id':('ah','nom'), 'systeme_endiguement_id':('systemes','libelle'),
-                                   'cours_eau_id':('cours_eau','nom')}[field]
+                                   'cours_eau_id':('cours_eau','nom'),
+                                   'observation_id':('observations','designation')}[field]
                 widget.clear();widget.set('type','ValueRelation')
                 options = node(node(widget,'config'),'Option',type='Map')
                 for key,val,typ in [('Layer',layers_by_table[target],'QString'),('Key','id','QString'),
-                                    ('Value',display,'QString'),('AllowNull','true','bool'),
+                                    ('Value',display,'QString'),('AllowNull','false' if field in required_fields else 'true','bool'),
                                     ('OrderByValue','true','bool'),('UseCompleter','false','bool')]:
                     node(options,'Option',name=key,value=val,type=typ)
             if widget.get('type')=='ValueRelation':
@@ -113,7 +132,7 @@ def configure(root, db):
                     option.set('value','false')
             if field in foreign_keys:
                 target,key=foreign_keys[field]
-                if target in layers_by_table and target not in STRUCTURAL and target not in SUPPORTS:
+                if target in layers_by_table and target not in STRUCTURAL and target not in FORM_SUPPORTS:
                     target_fields={row[1] for row in db.execute(f'PRAGMA table_info("{target}")')}
                     if 'libelle' in target_fields:
                         widget.clear();widget.set('type','ValueRelation')
@@ -123,7 +142,7 @@ def configure(root, db):
                                         ('AllowNull','false' if field in required_fields else 'true','bool'),
                                         ('UseCompleter','false','bool')]:
                             node(options,'Option',name=k,value=v,type=typ)
-            label = LABELS.get(field, field.replace('_', ' ').capitalize())
+            label = field_label(field)
             required = table in CLASSIFICATION and field == CLASSIFICATION[table][0] and table not in OPTIONAL_TYPE
             required |= table in ('cheminements', 'vegetation') and field == 'designation'
             required |= field in required_fields and field not in TRACE and field != 'valid'
@@ -139,23 +158,28 @@ def configure(root, db):
             elif field in ('nom', 'designation', 'libelle', 'type_id', 'type_partie_id',
                            'type_structure_id', 'type_cheminement_id', 'famille_vegetation'):
                 dest = identification
-            elif field in ('ah_id', 'systeme_endiguement_id', 'cours_eau_id'):
+            elif field in ('ah_id', 'systeme_endiguement_id', 'cours_eau_id','observation_id'):
                 dest = parent
             elif field in ('commentaire', 'source_id', 'source_trace', 'valid', 'valide_par', 'date_validation'):
                 dest = notes
             else:
                 dest = details
-            node(dest, 'attributeEditorField', name=field, index=columns.index(field), showLabel=1)
+            display_field = 'surface_ha_numerique' if (table, field) == ('ah_stockage','surface_ha') else field
+            node(dest, 'attributeEditorField', name=display_field, index=columns.index(field), showLabel=1)
             if field == 'commentaire':
                 widget.clear(); widget.set('type', 'TextEdit')
                 options = node(node(widget, 'config'), 'Option', type='Map')
                 node(options, 'Option', name='IsMultiline', type='bool', value='true')
-            if field.startswith('date_') and field not in TRACE:
+            if field == 'date_validation':
+                # La valeur ISO conserve la zone et les fractions de seconde du modèle.
+                widget.clear()
+                widget.set('type','TextEdit')
+            if field in ('date_debut','date_fin','date_observation','date_photo'):
                 widget.clear(); widget.set('type', 'DateTime')
                 options = node(node(widget, 'config'), 'Option', type='Map')
                 for key, value, typ in [('field_format','yyyy-MM-dd','QString'),
                                          ('display_format','dd/MM/yyyy','QString'),
-                                         ('calendar_popup','true','bool'),('allow_null','true','bool')]:
+                                         ('calendar_popup','true','bool'),('allow_null','false' if field in required_fields else 'true','bool')]:
                     node(options, 'Option', name=key, type=typ, value=value)
             if field in ('population_protegee','annee_construction'):
                 widget.clear();widget.set('type','Range')
@@ -176,3 +200,77 @@ def configure(root, db):
         set_text(layer, 'editforminitcodesource', '0')
         set_text(layer, 'editforminitcode', '')
         set_text(layer, 'editforminitfilepath', '')
+
+
+def field_label(field):
+    extra = {'urgence_id':'Urgence', 'categorie_desordre_id':'Catégorie de désordre',
+             'type_desordre_id':'Type de désordre', 'suite_apporter_id':'Suite à apporter',
+             'type_prestation_id':'Type de prestation', 'storage_key':'Photographie',
+             'observation_id':'Observation', 'prestation_id':'Prestation', 'site_terrestre_id':'Site terrestre',
+             'type_prestation_id':'Type de prestation', 'technicien_id':'Technicien', 'statut_id':'Statut', 'prestataire_id':'Prestataire',
+             'lieu_dit':'Lieu-dit', 'classement':'Classement', 'debut_m':'Début (m)', 'fin_m':'Fin (m)', 'date_observation':'Date de visite',
+             'date_photo':'Date de prise de vue', 'evolution':'Évolution', 'type_geometrie':'Géométrie',
+             'nombre_desordres':'Nombre de désordres', 'longueur_m':'Longueur (m)',
+             'surface_m2':'Surface (m²)', 'surface_ha_numerique':'Surface (ha)', 'gemapi_parent':'Rattachement', 'gemapi_section':'Section'}
+    return LABELS.get(field) or extra.get(field) or field.removesuffix('_id').replace('_',' ').capitalize()
+
+
+def configure_table(layer, table, db, ids):
+    fields = {r[1] for r in db.execute(f'PRAGMA table_xinfo("{table}")') if r[2].upper()!='BLOB'}
+    if not fields:
+        return
+    expression = business_expression(table, fields, ids)
+    if expression:
+        set_text(layer,'previewExpression',expression)
+    expressions = layer.find('expressionfields')
+    if expressions is None:
+        expressions = node(layer,'expressionfields')
+    if 'quantite' in fields and table.startswith('qgis_prestations_'):
+        node(expressions, 'field', name='quantite_numerique',
+             expression="""try(to_real(replace(trim("quantite"), ',', '.')), NULL)""",
+             type=6, typeName='double', length=0, precision=0, subType=0, comment='')
+        fields.add('quantite_numerique')
+    if table == 'ah_stockage':
+        fields.discard('surface_ha')
+        fields.add('surface_ha_numerique')
+        node(expressions,'field',name='surface_ha_numerique',expression='area($geometry) / 10000',
+             type=6,typeName='double',length=0,precision=0,subType=0,comment='')
+    for field, formula in [('gemapi_parent', parent_expression(table,ids)),
+                           ('gemapi_section',expression if table=='ah_sections' else None)]:
+        if formula:
+            node(expressions,'field',name=field,expression=formula,type=10,typeName='text',
+                 length=0,precision=0,subType=0,comment='')
+            fields.add(field)
+    config = layer.find('attributetableconfig')
+    if config is None:
+        config = node(layer,'attributetableconfig')
+    columns = config.find('columns')
+    if columns is None:
+        columns = node(config,'columns')
+    columns.clear()
+    ordered = ['libelle','nom','intitule','designation','gemapi_section','gemapi_parent',
+               'ah_id','systeme_endiguement_id','cours_eau_id','type_prestation','prestataire','statut','technicien',
+               'type_prestation_id','prestataire_id','statut_id','technicien_id','type_desordre_id','urgence_id','type_partie_id','type_structure_id','type_id',
+               'type_cheminement_id','famille_vegetation','categorie','classement','population_protegee',
+               'niveau_protection','date_debut','date_fin','date_observation','date_photo','observateur',
+               'longueur_m','surface_ha','surface_ha_numerique','debut_m','fin_m','abrege','insee','quantite','unite','storage_key']
+    aliases = layer.find('aliases')
+    if aliases is None:
+        aliases = node(layer,'aliases')
+    visible = [field for field in ordered if field in fields]
+    if table == 'qgis_prestations_fiches':
+        visible = [name for name in visible if name not in ('type_prestation_id','prestataire_id','statut_id','technicien_id','cours_eau_id')]
+    elif table.startswith('qgis_prestations_carte_') and 'cours_eau_id' in visible:
+        visible.remove('cours_eau_id')
+    if 'prestation_id' in fields:
+        visible = ['prestation_id', *(f for f in ('site_terrestre_id','ah_id') if f in fields)]
+    for field in visible:
+        width = 225 if field in ordered[:9] else 145
+        node(columns,'column',type='field',name=field,hidden=0,width=width)
+        alias = aliases.find(f"alias[@field='{field}']")
+        if alias is None:
+            alias = node(aliases,'alias',field=field)
+        alias.set('name',field_label(field))
+    for field in sorted(fields.difference(visible)):
+        node(columns,'column',type='field',name=field,hidden=1,width=-1)
+    node(columns,'column',type='actions',hidden=1,width=-1)
