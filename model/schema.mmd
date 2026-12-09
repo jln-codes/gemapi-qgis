@@ -48,7 +48,9 @@ erDiagram
         TEXT id PK
         TEXT ah_id FK
         TEXT nom
+        REAL surface_m2
         REAL surface_ha
+        REAL surface_km2
         BLOB geom
         TEXT cree_le
         TEXT modifie_par
@@ -58,6 +60,7 @@ erDiagram
     bassin_hydrographique {
         INTEGER id PK
         TEXT nom
+        REAL surface_km2
         BLOB geom
     }
     categories_desordre {
@@ -105,6 +108,7 @@ erDiagram
     contour_administratif {
         INTEGER id PK
         TEXT nom
+        REAL surface_km2
         BLOB geom
     }
     cotes {

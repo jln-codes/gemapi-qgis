@@ -213,7 +213,9 @@ CREATE TABLE ah_stockage (
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     ah_id TEXT NOT NULL REFERENCES ah(id) ON DELETE RESTRICT CHECK(length(ah_id)=36 AND ah_id=lower(ah_id) AND length(replace(ah_id,'-',''))=32 AND replace(ah_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_id,9,1)||substr(ah_id,14,1)||substr(ah_id,19,1)||substr(ah_id,24,1)='----'),
     nom TEXT NOT NULL,
-    surface_ha REAL GENERATED ALWAYS AS (ST_Area(geom)/10000.0) VIRTUAL,
+    surface_m2 REAL GENERATED ALWAYS AS (ST_Area(geom)) VIRTUAL,
+    surface_ha REAL GENERATED ALWAYS AS (surface_m2/10000.0) VIRTUAL,
+    surface_km2 REAL GENERATED ALWAYS AS (surface_m2/1000000.0) VIRTUAL,
     geom BLOB NOT NULL,
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     modifie_par TEXT,
@@ -682,12 +684,14 @@ CREATE TABLE prestations (
 CREATE TABLE contour_administratif (
     id INTEGER PRIMARY KEY CHECK(id=1),
     nom TEXT,
+    surface_km2 REAL GENERATED ALWAYS AS (ST_Area(geom)/1000000.0) VIRTUAL,
     geom BLOB NOT NULL CHECK(ST_IsValid(geom)=1 AND ST_IsEmpty(geom)=0)
 ) STRICT;
 
 CREATE TABLE bassin_hydrographique (
     id INTEGER PRIMARY KEY CHECK(id=1),
     nom TEXT,
+    surface_km2 REAL GENERATED ALWAYS AS (ST_Area(geom)/1000000.0) VIRTUAL,
     geom BLOB NOT NULL CHECK(ST_IsValid(geom)=1 AND ST_IsEmpty(geom)=0)
 ) STRICT;
 
@@ -796,6 +800,7 @@ SELECT CreateSpatialIndex('vegetation','geom_lignes');
 SELECT CreateSpatialIndex('vegetation','geom_polygones');
 
 CREATE INDEX ah_sections_ah_idx ON ah_sections (ah_id);
+CREATE INDEX ah_ouvrage_ah_idx ON ah_ouvrage (ah_id);
 CREATE INDEX ah_stockage_ah_id_idx ON ah_stockage (ah_id);
 CREATE INDEX cheminements_ah_ouvrage_id_idx ON cheminements (ah_ouvrage_id) WHERE (ah_ouvrage_id IS NOT NULL);
 CREATE INDEX cheminements_ah_section_id_idx ON cheminements (ah_section_id) WHERE (ah_section_id IS NOT NULL);
@@ -950,7 +955,38 @@ JOIN prestataires AS pr ON pr.id = p.prestataire_id
 JOIN statuts_prestations AS s ON s.id = p.statut_id
 JOIN techniciens AS t ON t.id = p.technicien_id;
 
+CREATE VIEW v_ah_surfaces AS
+SELECT ah_id, surface_m2, surface_m2/10000.0 AS surface_ha, surface_m2/1000000.0 AS surface_km2
+FROM (
+    SELECT a.id AS ah_id, coalesce(sum(s.surface_m2),0.0) AS surface_m2
+    FROM ah a LEFT JOIN ah_stockage s ON s.ah_id=a.id GROUP BY a.id
+);
+
 CREATE VIEW v_liens_patrimoine (parent_famille, parent_id, famille, objet_id) AS
+SELECT 'systemes', systeme_endiguement_id, 'digues', id FROM digues WHERE systeme_endiguement_id IS NOT NULL
+UNION ALL
+SELECT 'ah', ah_id, 'ah_sections', id FROM ah_sections WHERE ah_id IS NOT NULL
+UNION ALL
+SELECT 'ah', ah_id, 'ah_ouvrage', id FROM ah_ouvrage WHERE ah_id IS NOT NULL
+UNION ALL
+SELECT 'ah', ah_id, 'ah_stockage', id FROM ah_stockage WHERE ah_id IS NOT NULL
+UNION ALL
+SELECT 'sites_terrestres', site_terrestre_id, 'ouvrages_particuliers', id FROM ouvrages_particuliers WHERE site_terrestre_id IS NOT NULL
+UNION ALL
+SELECT 'sites_terrestres', site_terrestre_id, 'cheminements', id FROM cheminements WHERE site_terrestre_id IS NOT NULL
+UNION ALL
+SELECT 'sites_terrestres', site_terrestre_id, 'vegetation', id FROM vegetation WHERE site_terrestre_id IS NOT NULL
+UNION ALL
+SELECT 'sites_terrestres', site_terrestre_id, 'desordres', id FROM desordres WHERE site_terrestre_id IS NOT NULL
+UNION ALL
+SELECT 'sites_terrestres', site_terrestre_id, 'observations', id FROM observations WHERE site_terrestre_id IS NOT NULL
+UNION ALL
+SELECT 'sites_terrestres', site_terrestre_id, 'prestations', id FROM prestations WHERE site_terrestre_id IS NOT NULL
+UNION ALL
+SELECT 'cours_eau', cours_eau_id, 'prestations', id FROM prestations WHERE cours_eau_id IS NOT NULL
+UNION ALL
+SELECT 'observations', observation_id, 'photos', id FROM photos WHERE observation_id IS NOT NULL
+UNION ALL
 SELECT 'digues', digue_id, 'troncons_virtuels', id FROM troncons_virtuels WHERE digue_id IS NOT NULL
 UNION ALL
 SELECT 'ah_sections', ah_section_id, 'parties_physiques', id FROM parties_physiques WHERE ah_section_id IS NOT NULL
@@ -1077,19 +1113,44 @@ SELECT 'digues', digue_id, 'prestations', id FROM prestations WHERE digue_id IS 
 
 CREATE VIEW v_patrimoine_administratif AS
 WITH RECURSIVE membres(unite, unite_id, composante, composante_id, famille, objet_id) AS (
-    SELECT 'systemes', systeme_endiguement_id, 'digues', id, 'digues', id FROM digues
-    UNION ALL
-    SELECT 'ah', ah_id, 'ah_sections', id, 'ah_sections', id FROM ah_sections
-    UNION ALL
-    SELECT 'ah', ah_id, 'ah_ouvrage', id, 'ah_ouvrage', id FROM ah_ouvrage
-    UNION ALL
-    SELECT 'ah', ah_id, 'ah_stockage', id, 'ah_stockage', id FROM ah_stockage
+    SELECT parent_famille, parent_id, famille, objet_id, famille, objet_id
+    FROM v_liens_patrimoine WHERE parent_famille IN ('systemes', 'ah')
     UNION
     SELECT m.unite, m.unite_id, m.composante, m.composante_id, l.famille, l.objet_id
     FROM membres m JOIN v_liens_patrimoine l
       ON l.parent_famille=m.famille AND l.parent_id=m.objet_id
+    WHERE l.famille <> 'photos'
 )
 SELECT * FROM membres;
+
+CREATE VIEW v_objets_patrimoine (famille, objet_id, designation) AS
+SELECT 'systemes', id, coalesce(nullif(trim(libelle),''),'Système d’endiguement') FROM systemes
+UNION ALL SELECT 'ah', id, coalesce(nullif(trim(nom),''),'Aménagement hydraulique') FROM ah
+UNION ALL SELECT 'sites_terrestres', id, coalesce(nullif(trim(nom),''),'Site terrestre') FROM sites_terrestres
+UNION ALL SELECT 'cours_eau', id, nom FROM cours_eau
+UNION ALL SELECT 'digues', id, nom FROM digues
+UNION ALL SELECT 'troncons_virtuels', id, printf('Tronçon %.2f – %.2f m',debut_m,fin_m) FROM troncons_virtuels
+UNION ALL SELECT 'ah_sections', s.id, 'Section de ' || a.nom
+    || coalesce(' · ' || nullif(trim(s.commentaire),''),'')
+    FROM ah_sections s JOIN ah a ON a.id=s.ah_id
+UNION ALL SELECT 'ah_ouvrage', id, coalesce(nullif(trim(nom),''),'Ouvrage AH') FROM ah_ouvrage
+UNION ALL SELECT 'ah_stockage', id, coalesce(nullif(trim(nom),''),'Stockage AH') FROM ah_stockage
+UNION ALL SELECT 'parties_physiques', id, coalesce(nullif(trim(designation),''),'Partie physique') FROM parties_physiques
+UNION ALL SELECT 'structures_constitutives', id, coalesce(nullif(trim(designation),''),'Structure constitutive') FROM structures_constitutives
+UNION ALL SELECT 'ouvrages_hydrauliques', id, coalesce(nullif(trim(designation),''),'Ouvrage hydraulique') FROM ouvrages_hydrauliques
+UNION ALL SELECT 'ouvrages_particuliers', id, coalesce(nullif(trim(designation),''),'Ouvrage particulier') FROM ouvrages_particuliers
+UNION ALL SELECT 'equipements_mesure', id, coalesce(nullif(trim(designation),''),'Équipement de mesure') FROM equipements_mesure
+UNION ALL SELECT 'cheminements', id, coalesce(nullif(trim(designation),''),'Cheminement') FROM cheminements
+UNION ALL SELECT 'vegetation', id, coalesce(nullif(trim(designation),''),'Végétation') FROM vegetation
+UNION ALL SELECT 'prestations', id, coalesce(nullif(trim(intitule),''),'Prestation') FROM prestations
+UNION ALL SELECT 'desordres', id, coalesce(nullif(trim(designation),''),'Désordre') FROM desordres
+UNION ALL SELECT 'observations', id, coalesce(nullif(trim(designation),''),'Observation du ' || date_observation) FROM observations
+UNION ALL SELECT 'photos', id, coalesce(nullif(trim(designation),''),nullif(trim(storage_key),''),'Photographie') FROM photos;
+
+CREATE VIEW v_references_photographiques (famille, objet_id, emplacement, chemin, commentaire) AS
+SELECT 'photos', id, 1, storage_key, commentaire FROM photos WHERE nullif(trim(storage_key),'') IS NOT NULL
+UNION ALL SELECT 'prestations', id, 1, photo_1, photo_1_commentaire FROM prestations WHERE nullif(trim(photo_1),'') IS NOT NULL
+UNION ALL SELECT 'prestations', id, 2, photo_2, photo_2_commentaire FROM prestations WHERE nullif(trim(photo_2),'') IS NOT NULL;
 
 CREATE VIEW prestations__ah AS
 SELECT substr(h,1,8)||'-'||substr(h,9,4)||'-'||substr(h,13,4)||'-'||substr(h,17,4)||'-'||substr(h,21) AS id, prestation_id, ah_id
@@ -3082,5 +3143,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=903;
+PRAGMA user_version=904;
 COMMIT;

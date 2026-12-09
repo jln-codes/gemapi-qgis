@@ -16,6 +16,9 @@ def domain(table, field, typ, geo, generated):
     if (table,field) in geo:
         return geo[table,field]
     if generated:
+        if table in ('ah_stockage', 'contour_administratif', 'bassin_hydrographique') and field.startswith('surface_'):
+            unit = {'surface_m2': 'm²', 'surface_ha': 'ha', 'surface_km2': 'km²'}[field]
+            return f"Aire plane virtuelle en {unit}, dans le SCR métrique de stockage"
         return "Colonne calculée par la base"
     if field=="storage_key" or field in ("photo_1","photo_2"):
         return "Clé ou chemin photographique relatif, texte"
@@ -57,7 +60,8 @@ def document(db):
          "l’installation neuve. Les CHECK composés et les expressions générées figurent dans "
          "le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont "
          "dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale "
-         "sous forme de texte. La base calcule la surface des stockages en hectares.",
+         "sous forme de texte. La base calcule les surfaces des stockages et des périmètres "
+         "dans leur SCR métrique de stockage.",
          "## Tables et champs"]
     for table in tables:
         out.append(f"### `{table}`")

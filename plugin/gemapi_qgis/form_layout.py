@@ -30,6 +30,8 @@ LABELS = {'nom': 'Nom', 'designation': 'Désignation', 'libelle': 'Libellé',
           'dimension_verticale': 'Dimension verticale (m)', 'categorie': 'Catégorie'}
 PRESENTATION_WIDGET = 'GemapiFeatureForm'
 PARENT_WIDGET = 'GemapiPatrimonyParent'
+TERRITORIAL = ('contour_administratif', 'bassin_hydrographique')
+AREA_DIVISORS = {'surface_m2': 1, 'surface_ha': 10000, 'surface_km2': 1000000}
 NOTICE = ('Le rattachement nécessite gemapi-qgis actif. '
           'Si les deux listes ne sont pas visibles, fermez la fiche et activez l’extension. '
           'Aucun rattachement ne doit être saisi ici sous forme d’UUID.')
@@ -57,9 +59,13 @@ def configure(root, db):
     layers_by_table = reference_layer_ids(layers)
     for layer in layers:
         table = QgsDataSourceUri(layer.findtext('datasource')).table()
-        if not table or table in ('contour_administratif', 'bassin_hydrographique'):
+        if not table:
             continue
         configure_table(layer, table, db, layers_by_table)
+        if table in TERRITORIAL:
+            node(layer.find('attributeEditorForm'), 'attributeEditorField',
+                 name='surface_km2_numerique', index=2, showLabel=1)
+            continue
         if table not in FORM_SUPPORTS and table not in STRUCTURAL and table != 'photos':
             continue
         catalogue = list(db.execute(f'PRAGMA table_xinfo("{table}")'))
@@ -92,8 +98,10 @@ def configure(root, db):
         by_name = {f.get('name'): f for f in configs.findall('field')}
         # One native multi-field wrapper owns all alternative foreign keys.
         for field in columns:
+            if table == 'ah_stockage' and field in AREA_DIVISORS:
+                continue
             if field not in by_name:
-                if (table, field) not in {('ah','categorie'), ('ah_stockage','surface_ha')}:
+                if (table, field) != ('ah','categorie'):
                     continue
                 cfg = node(configs,'field',name=field)
                 widget = node(cfg,'editWidget',type='TextEdit')
@@ -103,11 +111,6 @@ def configure(root, db):
                 widget = cfg.find('editWidget')
             if field == 'id':
                 widget.set('type', PRESENTATION_WIDGET)
-            if table == 'ah_stockage' and field == 'surface_ha':
-                lock = editable.find("field[@name='surface_ha']")
-                if lock is None:
-                    lock = node(editable,'field',name=field)
-                lock.set('editable','0')
             if table == 'observations' and field == 'urgence_id':
                 defaults = layer.find('defaults')
                 default = defaults.find("default[@field='urgence_id']")
@@ -164,8 +167,7 @@ def configure(root, db):
                 dest = notes
             else:
                 dest = details
-            display_field = 'surface_ha_numerique' if (table, field) == ('ah_stockage','surface_ha') else field
-            node(dest, 'attributeEditorField', name=display_field, index=columns.index(field), showLabel=1)
+            node(dest, 'attributeEditorField', name=field, index=columns.index(field), showLabel=1)
             if field == 'commentaire':
                 widget.clear(); widget.set('type', 'TextEdit')
                 options = node(node(widget, 'config'), 'Option', type='Map')
@@ -187,6 +189,9 @@ def configure(root, db):
                 for key,val,typ in [('Min','-2147483648','int'),('Max','2147483647','int'),
                                     ('Step','1','int'),('AllowNull','true','bool'),('Style','SpinBox','QString')]:
                     node(options,'Option',name=key,value=val,type=typ)
+        if table == 'ah_stockage':
+            for index, field in enumerate(AREA_DIVISORS, start=len(columns) - len(AREA_DIVISORS)):
+                node(details, 'attributeEditorField', name=field + '_numerique', index=index, showLabel=1)
         # Put the designation before classification, irrespective of SQL column order.
         identification[:] = sorted(identification, key=lambda x: x.get('name') not in ('nom','designation','libelle'))
         if parents:
@@ -211,7 +216,9 @@ def field_label(field):
              'lieu_dit':'Lieu-dit', 'classement':'Classement', 'debut_m':'Début (m)', 'fin_m':'Fin (m)', 'date_observation':'Date de visite',
              'date_photo':'Date de prise de vue', 'evolution':'Évolution', 'type_geometrie':'Géométrie',
              'nombre_desordres':'Nombre de désordres', 'longueur_m':'Longueur (m)',
-             'surface_m2':'Surface (m²)', 'surface_ha_numerique':'Surface (ha)', 'gemapi_parent':'Rattachement', 'gemapi_section':'Section'}
+             'surface_m2':'Surface (m²)', 'surface_m2_numerique':'Surface (m²)',
+             'surface_ha_numerique':'Surface (ha)', 'surface_km2_numerique':'Surface (km²)',
+             'gemapi_parent':'Rattachement', 'gemapi_section':'Section'}
     return LABELS.get(field) or extra.get(field) or field.removesuffix('_id').replace('_',' ').capitalize()
 
 
@@ -230,11 +237,16 @@ def configure_table(layer, table, db, ids):
              expression="""try(to_real(replace(trim("quantite"), ',', '.')), NULL)""",
              type=6, typeName='double', length=0, precision=0, subType=0, comment='')
         fields.add('quantite_numerique')
-    if table == 'ah_stockage':
-        fields.discard('surface_ha')
-        fields.add('surface_ha_numerique')
-        node(expressions,'field',name='surface_ha_numerique',expression='area($geometry) / 10000',
-             type=6,typeName='double',length=0,precision=0,subType=0,comment='')
+    if table == 'ah_stockage' or table in TERRITORIAL:
+        for field in (field for field in AREA_DIVISORS if field in fields):
+            name = field + '_numerique'
+            expression = f'area($geometry) / {AREA_DIVISORS[field]}'
+            if table in TERRITORIAL:
+                expression = f'round({expression}, 2)'
+            node(expressions, 'field', name=name, expression=expression,
+                 type=6, typeName='double', length=0, precision=2, subType=0, comment='')
+            fields.remove(field)
+            fields.add(name)
     for field, formula in [('gemapi_parent', parent_expression(table,ids)),
                            ('gemapi_section',expression if table=='ah_sections' else None)]:
         if formula:
@@ -253,7 +265,8 @@ def configure_table(layer, table, db, ids):
                'type_prestation_id','prestataire_id','statut_id','technicien_id','type_desordre_id','urgence_id','type_partie_id','type_structure_id','type_id',
                'type_cheminement_id','famille_vegetation','categorie','classement','population_protegee',
                'niveau_protection','date_debut','date_fin','date_observation','date_photo','observateur',
-               'longueur_m','surface_ha','surface_ha_numerique','debut_m','fin_m','abrege','insee','quantite','unite','storage_key']
+               'longueur_m','surface_ha_numerique','surface_m2_numerique','surface_km2_numerique',
+               'debut_m','fin_m','abrege','insee','quantite','unite','storage_key']
     aliases = layer.find('aliases')
     if aliases is None:
         aliases = node(layer,'aliases')

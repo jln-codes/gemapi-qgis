@@ -1,8 +1,8 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 903
+# Dictionnaire SpatiaLite GEMAPI · modèle 904
 
 Catalogue des 48 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
-Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule la surface des stockages en hectares.
+Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule les surfaces des stockages et des périmètres dans leur SCR métrique de stockage.
 
 ## Tables et champs
 
@@ -69,7 +69,9 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `nom` | TEXT | oui | — | TEXT |
-| `surface_ha` | REAL | non | — | Colonne calculée par la base |
+| `surface_m2` | REAL | non | — | Aire plane virtuelle en m², dans le SCR métrique de stockage |
+| `surface_ha` | REAL | non | — | Aire plane virtuelle en ha, dans le SCR métrique de stockage |
+| `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | POLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -81,6 +83,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
 | `nom` | TEXT | non | — | TEXT |
+| `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 
 ### `categories_desordre`
@@ -146,6 +149,7 @@ Unicité supplémentaire sur (`insee`).
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
 | `nom` | TEXT | non | — | TEXT |
+| `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 
 ### `cotes`
@@ -1077,6 +1081,10 @@ Valeurs distribuées
 
 `id`, `intitule`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
 
+### `v_ah_surfaces`
+
+`ah_id`, `surface_m2`, `surface_ha`, `surface_km2`.
+
 ### `v_liens_patrimoine`
 
 `parent_famille`, `parent_id`, `famille`, `objet_id`.
@@ -1084,6 +1092,14 @@ Valeurs distribuées
 ### `v_patrimoine_administratif`
 
 `unite`, `unite_id`, `composante`, `composante_id`, `famille`, `objet_id`.
+
+### `v_objets_patrimoine`
+
+`famille`, `objet_id`, `designation`.
+
+### `v_references_photographiques`
+
+`famille`, `objet_id`, `emplacement`, `chemin`, `commentaire`.
 
 ### `prestations__ah`
 
@@ -1102,6 +1118,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | Objet | Nature | Table ou vue |
 | --- | --- | --- |
 | `ah_cours_eau_idx` | index | `ah` |
+| `ah_ouvrage_ah_idx` | index | `ah_ouvrage` |
 | `ah_sections_ah_idx` | index | `ah_sections` |
 | `ah_stockage_ah_id_idx` | index | `ah_stockage` |
 | `cheminements_ah_ouvrage_id_idx` | index | `cheminements` |

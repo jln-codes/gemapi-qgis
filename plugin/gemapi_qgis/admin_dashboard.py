@@ -11,6 +11,7 @@ from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 from qgis.utils import iface
 
 from .spatialite import connect
+from .patrimoine import descendants
 
 COMPONENTS = {'digues': 'Digues', 'ah_sections': 'Sections AH', 'ah_ouvrage': 'Ouvrages AH',
               'ah_stockage': 'Stockages AH'}
@@ -23,12 +24,10 @@ FOLLOW = {'desordres': 'Désordres', 'observations': 'Observations', 'prestation
 def snapshot(db, table, uid):
     counts = {}
     total = Counter()
-    for component, key, family, n in db.execute("""
-        SELECT composante,composante_id,famille,COUNT(DISTINCT objet_id)
-        FROM v_patrimoine_administratif WHERE unite=? AND unite_id=?
-        GROUP BY composante,composante_id,famille""", (table, uid)):
-        counts.setdefault((component, key), {})[family] = n
-        total[family] += n
+    for membre in descendants(db, (table, uid), inclure_photos=False):
+        family, _ = membre.objet
+        counts.setdefault(membre.composante, Counter())[family] += 1
+        total[family] += 1
     if table == 'systemes':
         sql = "SELECT 'digues',id,nom,ST_Length(geom) FROM digues WHERE systeme_endiguement_id=?"
         args = (uid,)
@@ -98,8 +97,11 @@ def render(db, table, feature):
             ('Classement', 'classement'), ('Population protégée', 'population_protegee'),
             ('Niveau de protection', 'niveau_protection'))]
     else:
-        area = sum(row[3] for row in rows if row[0] == 'ah_stockage')
-        structure.append(('Surface des stockages', number(area) + ' ha'))
+        m2, ha, km2 = db.execute(
+            'SELECT surface_m2,surface_ha,surface_km2 FROM v_ah_surfaces WHERE ah_id=?',
+            (str(feature['id']),)).fetchone()
+        structure.append(('Surface des stockages', number(ha) + ' ha'))
+        structure.append(('Autres unités', f'<small>{number(m2)} m² · {number(km2)} km²</small>'))
         course = db.execute("SELECT nom FROM cours_eau WHERE id=?", (str(feature['cours_eau_id']),)).fetchone()
         details = [('Catégorie', feature['categorie']), ('Cours d’eau principal', course[0] if course else None)]
     administrative = ' &nbsp; · &nbsp; '.join(

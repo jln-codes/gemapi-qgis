@@ -188,9 +188,9 @@ Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’e
 
 Toutes les familles spatiales exigent une géométrie valide et non vide. Les formulaires proposent seulement les dimensions permises et permettent les formes multiples lorsqu’elles sont autorisées. Les parties physiques n’ont plus d’axe de repérage séparé.
 
-## Formulaires patrimoniaux 0.9.6
+## Formulaires patrimoniaux
 
-Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Cliquer sur la désignation d’une composante ouvre sa fiche. Pour saisir les informations administratives, utiliser **Fiche**. Le modèle 903 place la catégorie sur l’AH et calcule les hectares de chaque stockage depuis son polygone.
+Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Cliquer sur la désignation d’une composante ouvre sa fiche. Pour saisir les informations administratives, utiliser **Fiche**. L’AH affiche le total des stockages en hectares, mètres carrés et kilomètres carrés. Chaque stockage présente son aire dans les mêmes unités. Les formulaires des deux périmètres territoriaux présentent leur aire en kilomètres carrés.
 
 Pour une partie physique, structure constitutive, ouvrage hydraulique, ouvrage particulier, équipement de mesure, cheminement ou objet de végétation : activer le crayon QGIS, créer ou ouvrir la fiche, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Un changement de famille efface le précédent choix ; sélectionner explicitement le nouvel objet. **Objet autonome** est proposé uniquement pour les ouvrages particuliers et équipements de mesure. **Annuler** abandonne les changements de la fiche. Enregistrer ensuite la session d’édition native pour valider la transaction.
 
