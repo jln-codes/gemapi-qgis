@@ -2,6 +2,7 @@
 from contextlib import closing
 from copy import deepcopy
 from pathlib import Path
+import os
 import sqlite3
 import shutil
 from tempfile import TemporaryDirectory
@@ -18,7 +19,7 @@ from gemapi_qgis.spatialite import connect
 from gemapi_qgis.project_template import project_bytes
 
 ROOT=Path(__file__).resolve().parents[2]
-DIST=ROOT/'dist'
+DIST=Path(os.environ.get('GEMAPI_RECETTE_DIST', ROOT/'dist'))
 
 
 class PatrimonyLayout(unittest.TestCase):
@@ -91,6 +92,31 @@ class PatrimonyLayout(unittest.TestCase):
         expected=project_bytes(DIST/'prestations_demo.qgz')
         self.assertEqual(expected,project_bytes(DIST/'prestations_demo.qgz'))
         self.assertEqual(expected,(DIST/'prestations_demo.qgz').read_bytes())
+
+    def test_relation_rows_match_database_for_each_family(self):
+        from gemapi_qgis.form_relations import related
+        with TemporaryDirectory(dir=ROOT/'audits',prefix='relations-903-') as folder:
+            for name in ('montagny.sqlite','prestations_demo.qgz'):
+                shutil.copyfile(DIST/name,Path(folder)/name)
+            project=QgsProject.instance()
+            self.assertTrue(project.read(str(Path(folder)/'prestations_demo.qgz')))
+            try:
+                layers=project.mapLayers().values()
+                with closing(connect(Path(folder)/'montagny.sqlite','Relations',readonly=True)) as db:
+                    for parent, families in RELATIONS.items():
+                        anchor=next(l for l in layers if QgsDataSourceUri(l.source()).table()==parent)
+                        uid=db.execute(f'SELECT id FROM "{parent}" ORDER BY id LIMIT 1').fetchone()[0]
+                        for family in families:
+                            if parent=='systemes' and family=='troncons_virtuels':
+                                sql='SELECT t.id FROM troncons_virtuels t JOIN digues d ON d.id=t.digue_id WHERE d.systeme_endiguement_id=?'
+                            else:
+                                fk=next(r[3] for r in db.execute(f'PRAGMA foreign_key_list("{family}")') if r[2]==parent)
+                                sql=f'SELECT id FROM "{family}" WHERE "{fk}"=?'
+                            expected=sorted(row[0] for row in db.execute(sql,(uid,)))
+                            actual=sorted(feature['id'] for _,feature in related(anchor,parent,uid,family))
+                            self.assertEqual(actual,expected,(parent,family))
+            finally:
+                project.clear()
 
     def test_only_exact_094_bootstrap_is_upgraded(self):
         from gemapi_qgis.patrimony_forms import FormsPresentation,LEGACY_FORM_INIT

@@ -4,7 +4,7 @@ Gemapi-qgis constitue un écosystème autonome associant QGIS Desktop, l’exten
 
 ## Contrat métier commun, implémentations adaptées
 
-Le modèle métier canonique reste commun avec PostgreSQL. Les implémentations physiques peuvent être adaptées aux contraintes de chaque écosystème ; la convergence physique absolue n’est pas exigée. Préserver les principes d’aplatissement du modèle historique, les UUID, les nomenclatures, les relations, l’intégrité et les captures historiques. Le modèle physique de cette stabilisation reste 902 ; aucune évolution de schéma n’est engagée.
+Le modèle métier canonique reste commun avec PostgreSQL. Les implémentations physiques peuvent être adaptées aux contraintes de chaque écosystème ; la convergence physique absolue n’est pas exigée. Préserver les principes d’aplatissement du modèle historique, les UUID, les nomenclatures, les relations, l’intégrité et les captures historiques. La stabilisation 0.9.3 utilise le modèle 902. Sur development, [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) introduit le modèle 903 pour la catégorie des AH, la surface des stockages et l’urgence des observations.
 
 L’ergonomie exploite pleinement QGIS, QField et Qt : PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis. Aucune technologie n’est exclue par principe lorsqu’elle apporte un bénéfice ergonomique démontré. Les choix se qualifient sur des gestes métier observables, avec correction d’une erreur de rattachement et conservation des identités et médias après retour au bureau.
 

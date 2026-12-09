@@ -1,6 +1,8 @@
 # Feuille de route GEMAPI-QGIS
 
-**GEMAPI-FORMULAIRES-01B** corrige les demandes Python répétées dans la recette Windows 0.9.5, modèle 902. [Correctif et qualification](GEMAPI-FORMULAIRES-01B.md). La refonte initiale reste décrite dans [FORMULAIRES-01](GEMAPI-FORMULAIRES-01.md). Main conserve la version stable Desktop 0.9.3. Les chantiers suivants ne sont pas commencés.
+**GEMAPI-FORMULAIRES-02** porte la recette Desktop sur la version 0.9.6, modèle 903. Elle introduit les synthèses SE et AH, les listes d’enfants directs et le sélecteur patrimonial dans le suivi. [Rapport et procédure de recette](GEMAPI-FORMULAIRES-02.md).
+
+La stabilisation de la politique de sécurité des formulaires 0.9.5 reste documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main conserve la version Desktop stable 0.9.3.
 
 ## GEMAPI-FORMULAIRES-01 — Livré en recette Windows
 

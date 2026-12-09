@@ -1,0 +1,108 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "archive_sha256": "568dc477b803c1c721b27ef05238ef3fa0e4843a671a5aa419784946a8ebe0ff",
+  "demandes_python": [],
+  "secondes": {
+    "systemes": {
+      "ouverture": 5.109619308961555,
+      "calcul_et_html": 0.3226156649761833,
+      "affichage_html": 0.35018691199366003,
+      "changement": 0.23627398302778602,
+      "relations": 0.05133760900935158
+    },
+    "ah": {
+      "ouverture": 1.0976778829935938,
+      "calcul_et_html": 0.14677741401828825,
+      "affichage_html": 0.20131853595376015,
+      "changement": 0.2864254970336333,
+      "relations": 0.028024048020597547
+    },
+    "digues": {
+      "ouverture": 0.5440308060497046,
+      "changement": 0.044873088016174734,
+      "relations": 0.028455901017878205
+    },
+    "ah_sections": {
+      "ouverture": 0.4676912549766712,
+      "changement": 0.05258660501567647,
+      "relations": 0.025175363989546895
+    },
+    "parties_physiques": {
+      "ouverture": 1.1192984929657541,
+      "changement": 0.15343030099757016,
+      "relations": 0.06131746800383553
+    },
+    "desordres": {
+      "ouverture": 1.0648952159681357,
+      "changement": 0.1537381039815955,
+      "relations": 0.04906480497447774
+    },
+    "observations": {
+      "ouverture": 0.8020833400078118,
+      "changement": 0.18710847198963165,
+      "relations": 0.1484767480287701
+    },
+    "photos": {
+      "ouverture": 2.024602639954537,
+      "changement": 0.0951418390031904
+    }
+  },
+  "captures": [
+    "systemes",
+    "systemes-relations",
+    "ah",
+    "ah-relations",
+    "digues",
+    "digues-relations",
+    "ah_sections",
+    "ah_sections-relations",
+    "parties_physiques",
+    "parties_physiques-relations",
+    "desordres",
+    "desordres-relations",
+    "observations",
+    "observations-relations",
+    "photos",
+    "table",
+    "navigation",
+    "observation-photos"
+  ],
+  "extension": "0.9.6",
+  "ouverture_depuis_synthese": true,
+  "navigation": {
+    "objets_filtres": 2,
+    "largeurs_visibles": [
+      256
+    ],
+    "modification_conservee_avant_rollback": true
+  },
+  "surface_qgis_conforme_au_stockage_sql": true,
+  "ouverture_enfant_s": {
+    "digues": 0.8027773100184277,
+    "desordres": 1.4601638710009865,
+    "observations": 1.7815988000365905,
+    "photos": 1.4254092950141057
+  },
+  "creation_observation_depuis_desordre": true,
+  "synthese_rafraichie_apres_commit_et_rollback": true,
+  "volume_10000": {
+    "systemes": {
+      "ouverture": 2.143886313016992,
+      "relations": 0.2652677919832058
+    },
+    "ah": {
+      "ouverture": 2.707002065028064,
+      "relations": 0.05382972297957167
+    }
+  },
+  "rattachements_persistes": {
+    "desordres": [
+      "parties_physiques",
+      "digues"
+    ],
+    "observations": [
+      "desordres",
+      "digues"
+    ]
+  }
+}

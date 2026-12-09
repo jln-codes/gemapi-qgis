@@ -23,6 +23,7 @@ __pycache__/
 !/docs/recette-native/formulaire-*.png
 !/docs/recette-formulaires/*.png
 !/docs/recette-formulaires-01b/*.png
+!/docs/recette-formulaires-02/*.png
 /docs/**/*.csv
 /docs/**/*.qgz
 /MISTRAL_API_KEY.txt

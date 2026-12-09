@@ -1,0 +1,61 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "extension": "0.9.5",
+  "demandes_python": [],
+  "secondes": {
+    "systemes": {
+      "ouverture": 5.416050280968193,
+      "changement": 0.41117271000985056,
+      "relations": 10.389236262999475
+    },
+    "ah": {
+      "ouverture": 3.2264677599887364,
+      "changement": 0.08791452198056504,
+      "relations": 28.338168782996945
+    },
+    "digues": {
+      "ouverture": 6.037314420973416,
+      "changement": 0.10975588404107839,
+      "relations": 47.23119778605178
+    },
+    "ah_sections": {
+      "ouverture": 2.264513264002744,
+      "changement": 0.04067394998855889,
+      "relations": 18.147445311013144
+    },
+    "parties_physiques": {
+      "ouverture": 6.023632938042283,
+      "changement": 0.41021224803989753,
+      "relations": 4.4500058539561
+    },
+    "desordres": {
+      "ouverture": 15.618080968037248,
+      "changement": 0.4565403559827246
+    },
+    "observations": {
+      "ouverture": 9.37450810300652,
+      "changement": 0.3495170960086398
+    },
+    "photos": {
+      "ouverture": 2.780786585994065,
+      "changement": 0.07213695999234915
+    }
+  },
+  "captures": [
+    "systemes",
+    "systemes-relations",
+    "ah",
+    "ah-relations",
+    "digues",
+    "digues-relations",
+    "ah_sections",
+    "ah_sections-relations",
+    "parties_physiques",
+    "parties_physiques-relations",
+    "desordres",
+    "observations",
+    "photos",
+    "table",
+    "navigation"
+  ]
+}

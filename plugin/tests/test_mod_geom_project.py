@@ -11,8 +11,8 @@ from uuid import uuid4
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
-from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsExpression,
-                       QgsExpressionContext, QgsGeometry, QgsProject,
+from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsFeatureRequest,
+                       QgsGeometry, QgsProject, QgsVariantUtils,
                        QgsVectorLayer, QgsVectorLayerUtils)
 
 from gemapi_qgis.native_edit import NativeEditing
@@ -71,6 +71,7 @@ class NativeProjectTests(unittest.TestCase):
                           for name in ("points", "lignes", "polygones")], [34, 33, 33])
         self.assertEqual(len(self.project.layoutManager().layouts()), 1)
         widgets = []
+        photo_widgets = set()
         for layer in vector_layers:
             with self.subTest(layer=layer.name()):
                 self.assertTrue(layer.isValid())
@@ -82,26 +83,27 @@ class NativeProjectTests(unittest.TestCase):
                     setup = layer.editorWidgetSetup(idx)
                     if setup.type() in ("RelationReference", "ValueRelation", "ExternalResource"):
                         widgets.append(setup.type())
+                    if setup.type() == "ExternalResource":
+                        photo_widgets.add((layer.name(), layer.fields()[idx].name()))
         self.assertTrue(widgets.count("RelationReference") > 0)
         # Chaque widget a sa propre FK vérifiée indépendamment dans test_qgis_native_ux.
-        self.assertEqual(widgets.count("ExternalResource"), 8)
+        expected = {(name, slot) for name in ("prestations-points", "prestations-lignes",
+                    "prestations-polygones", "prestations_fiches") for slot in ("photo_1", "photo_2")}
+        self.assertEqual(photo_widgets, expected | {("Photos des observations", "storage_key")})
         self.assertFalse(self.messages)
         map_layer = self.layer("prestations-points")
         feature = next(map_layer.getFeatures())
         self.assertEqual(resolve_map_prestation(self.project, map_layer.id(), feature["id"]), feature["id"])
-        for layer, field in ((self.layer("ah_stockage"), "surface_ha"), (map_layer, "quantite")):
-            name = f"{field}_numerique"
-            values = [f[name] for f in layer.getFeatures() if isinstance(f[name], (int, float))]
+        # La quantité décimale reste du texte exact. Le stockage expose une aire QGIS calculée.
+        for layer, name, expression in ((self.layer("ah_stockage"), "surface_ha_numerique", '"surface_ha_numerique"'),
+                                        (map_layer, "quantite", 'to_real("quantite")')):
+            values = [(f["id"], float(f[name])) for f in layer.getFeatures()
+                      if not QgsVariantUtils.isNull(f[name])]
             self.assertTrue(values)
-            threshold = min(values)
-            expression = QgsExpression(f'"{name}" > {threshold}')
-            context = QgsExpressionContext()
-            result = []
-            for item in layer.getFeatures():
-                context.setFeature(item)
-                if expression.evaluate(context):
-                    result.append(item[name])
-            self.assertEqual(sorted(result), sorted(value for value in values if value > threshold))
+            threshold = min(value for _, value in values)
+            criteria = QgsFeatureRequest().setFilterExpression(f"{expression} > {threshold!r}")
+            self.assertEqual({f["id"] for f in layer.getFeatures(criteria)},
+                             {uid for uid, value in values if value > threshold})
         paths = self.db.execute("""SELECT storage_key FROM photos UNION
             SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
         found, missing = set(), set()
@@ -131,7 +133,7 @@ class NativeProjectTests(unittest.TestCase):
         for node, table, color in zip(group.children(), ("contour_administratif", "bassin_hydrographique"),
                                       ("#de1414", "#000000")):
             layer = node.layer()
-            self.assertFalse(node.itemVisibilityChecked())
+            self.assertTrue(node.itemVisibilityChecked())
             self.assertTrue(layer.isValid())
             self.assertFalse(layer.readOnly())
             self.assertEqual(QgsDataSourceUri(layer.source()).table(), table)
@@ -196,16 +198,17 @@ class NativeProjectTests(unittest.TestCase):
         self.assertFalse(self.messages)
 
     def test_native_fk_immediate_and_digue_without_hydro_reference(self):
-        digues = self.layer("digues")
+        digues = self.layer("Tracés propres des digues")
         systems = self.layer("Systèmes d’endiguement")
         self.assertTrue(digues.startEditing())
         name = digues.fields().indexOf("nom")
         parent = digues.fields().indexOf("systeme_endiguement_id")
-        invalid = QgsVectorLayerUtils.createFeature(digues, attributes={
+        geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
+        invalid = QgsVectorLayerUtils.createFeature(digues, geometry, attributes={
             name: "Orpheline immédiate", parent: "e518f196-5dd6-4e31-b574-0e22c978fe66",
         })
         self.assertFalse(digues.addFeature(invalid))
-        without_reference = QgsVectorLayerUtils.createFeature(digues, attributes={
+        without_reference = QgsVectorLayerUtils.createFeature(digues, geometry, attributes={
             name: "Digue sans repère", parent: next(systems.getFeatures())["id"],
         })
         self.assertTrue(digues.addFeature(without_reference))
@@ -213,10 +216,9 @@ class NativeProjectTests(unittest.TestCase):
         self.app.processEvents()
         self.assertFalse(digues.isEditable())
         self.assertFalse(self.messages)
-        self.assertEqual(self.db.execute("SELECT id,geom FROM digues WHERE id=?", (without_reference["id"],)).fetchone(),
-                         (without_reference["id"], None))
-        self.assertEqual(self.db.execute("SELECT count(*) FROM digues_reperes WHERE digue_id=?",
-                                         (without_reference["id"],)).fetchone(), (0,))
+        self.assertEqual(self.db.execute("SELECT cours_eau_id,ST_Length(geom) FROM digues WHERE id=?",
+                                         (without_reference["id"],)).fetchone(), (None, geometry.length()))
+        self.assertIsNone(self.db.execute("SELECT id FROM digues WHERE id=?", (invalid["id"],)).fetchone())
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
 
@@ -227,11 +229,12 @@ class NativeProjectTests(unittest.TestCase):
             db.load_extension("mod_spatialite")
             db.executescript("""
                 CREATE VIEW _sonde_ouvrage AS
-                SELECT *,rowid AS qgis_fid FROM ouvrages_particuliers WHERE site_terrestre_id IS NOT NULL AND ST_Dimension(geometry)=0;
+                SELECT id,designation,site_terrestre_id,type_id,geom_points AS geometry,rowid AS qgis_fid
+                FROM ouvrages_particuliers WHERE site_terrestre_id IS NOT NULL AND geom_points IS NOT NULL;
                 INSERT INTO views_geometry_columns VALUES
-                    ('_sonde_ouvrage','geometry','qgis_fid','_qgis_types','points',0);
+                    ('_sonde_ouvrage','geometry','qgis_fid','ouvrages_particuliers','geom_points',0);
                 CREATE TRIGGER _sonde_insert INSTEAD OF INSERT ON _sonde_ouvrage BEGIN
-                    INSERT INTO ouvrages_particuliers(id,designation,site_terrestre_id,geometry,type_id)
+                    INSERT INTO ouvrages_particuliers(id,designation,site_terrestre_id,geom_points,type_id)
                     VALUES (NEW.id,NEW.designation,NEW.site_terrestre_id,NEW.geometry,NEW.type_id);
                 END;
             """)
@@ -251,10 +254,15 @@ class NativeProjectTests(unittest.TestCase):
         })
         self.assertTrue(layer.addFeature(feature))
         self.assertTrue(layer.commitChanges())
-        actual, = self.db.execute("SELECT rowid FROM ouvrages_particuliers WHERE id=?", (identifier,)).fetchone()
+        actual, parent, kind = self.db.execute("""SELECT rowid,site_terrestre_id,GeometryType(geom_points)
+            FROM ouvrages_particuliers WHERE id=?""", (identifier,)).fetchone()
+        self.assertEqual((parent, kind), (initial["site_terrestre_id"], "MULTIPOINT"))
+        self.assertEqual(layer.getFeature(actual)["id"], identifier)
         print(f"Vue éditable : FID annoncé {feature.id()}, FID persisté {actual}")
         self.assertNotEqual(actual, initial.id())
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "archive_sha256": "568dc477b803c1c721b27ef05238ef3fa0e4843a671a5aa419784946a8ebe0ff",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "table",
+    "navigation"
+  ],
+  "extension": "0.9.6",
+  "largeurs_avant_ouverture": [
+    0,
+    636
+  ],
+  "navigation": {
+    "objets_filtres": 2,
+    "largeurs_visibles": [
+      206
+    ],
+    "modification_conservee_avant_rollback": true
+  }
+}
