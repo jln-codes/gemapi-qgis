@@ -19901,14 +19901,14 @@ def my_form_open(dialog, layer, feature):
       <legend type="default-vector" showLabelLegend="0" />
       <fieldConfiguration>
         <field name="id" configurationFlags="NoFlag">
-          <editWidget type="">
+          <editWidget type="Hidden">
             <config>
               <Option />
             </config>
           </editWidget>
         </field>
         <field name="nom" configurationFlags="NoFlag">
-          <editWidget type="TextEdit"><config><Option /></config></editWidget>
+          <editWidget type="TextEdit"><config><Option type="Map"><Option name="IsMultiline" type="bool" value="false" /><Option name="UseHtml" type="bool" value="false" /></Option></config></editWidget>
         </field>
       </fieldConfiguration>
       <aliases>
@@ -19940,7 +19940,11 @@ def my_form_open(dialog, layer, feature):
       <editforminitfilepath />
       <editforminitcode />
       <featformsuppress>0</featformsuppress>
-      <editorlayout>generatedlayout</editorlayout>
+      <editorlayout>tablayout</editorlayout>
+      <attributeEditorForm>
+        <attributeEditorTextElement name="Note :" showLabel="1">Un seul multipolygone autorisé.</attributeEditorTextElement>
+        <attributeEditorField name="nom" index="1" showLabel="1" />
+      </attributeEditorForm>
       <editable><field name="id" editable="0" /></editable>
       <labelOnTop />
       <reuseLastValue />
@@ -20219,14 +20223,14 @@ def my_form_open(dialog, layer, feature):
       <legend type="default-vector" showLabelLegend="0" />
       <fieldConfiguration>
         <field name="id" configurationFlags="NoFlag">
-          <editWidget type="">
+          <editWidget type="Hidden">
             <config>
               <Option />
             </config>
           </editWidget>
         </field>
         <field name="nom" configurationFlags="NoFlag">
-          <editWidget type="TextEdit"><config><Option /></config></editWidget>
+          <editWidget type="TextEdit"><config><Option type="Map"><Option name="IsMultiline" type="bool" value="false" /><Option name="UseHtml" type="bool" value="false" /></Option></config></editWidget>
         </field>
       </fieldConfiguration>
       <aliases>
@@ -20258,7 +20262,11 @@ def my_form_open(dialog, layer, feature):
       <editforminitfilepath />
       <editforminitcode />
       <featformsuppress>0</featformsuppress>
-      <editorlayout>generatedlayout</editorlayout>
+      <editorlayout>tablayout</editorlayout>
+      <attributeEditorForm>
+        <attributeEditorTextElement name="Note :" showLabel="1">Un seul multipolygone autorisé.</attributeEditorTextElement>
+        <attributeEditorField name="nom" index="1" showLabel="1" />
+      </attributeEditorForm>
       <editable><field name="id" editable="0" /></editable>
       <labelOnTop />
       <reuseLastValue />
