@@ -9,7 +9,7 @@ from qgis.core import QgsApplication, QgsGeometry, QgsProject, QgsVectorLayerUti
 from model.generer import build
 from plugin.tools.projet_qgis import generate
 from gemapi_qgis.assistant import OBJECT_QUERIES
-from gemapi_qgis.linked_objects import parent_query
+from gemapi_qgis.linked_objects import ALLOWED_KINDS, parent_query
 from gemapi_qgis.native_edit import NativeEditing
 from gemapi_qgis.patrimony_spatial import candidate_query
 from gemapi_qgis.record import LINKED_OBJECTS, TARGETS
@@ -98,11 +98,14 @@ class Init02(unittest.TestCase):
                     wkt, = db.execute(f"SELECT AsText(ST_PointOnSurface(geometry)) FROM {table} WHERE id=?", (child,)).fetchone()
                     hits = db.execute(candidate_query(wkt, 1)).fetchall()
                     self.assertIn((table, child), {(r[0], r[1]) for r in hits})
-                catalog, = project.mapLayersByName(f"{label} (catalogue)")
-                self.assertEqual({f['id'] for f in catalog.getFeatures()}, ids)
+                dimensions = {"point": "points", "line": "lignes", "polygon": "polygones"}
+                kinds = ALLOWED_KINDS.get(table, dimensions)
+                if len(kinds) > 1:
+                    catalog, = project.mapLayersByName(f"{label} (catalogue)")
+                    self.assertEqual({f['id'] for f in catalog.getFeatures()}, ids)
                 shown = []
-                for dim in ("points", "lignes", "polygones"):
-                    layer, = project.mapLayersByName(f"{label} ({dim})")
+                for kind in kinds:
+                    layer, = project.mapLayersByName(f"{label} ({dimensions[kind]})")
                     extent = layer.extent().buffered(0.001)
                     for feature in layer.getFeatures():
                         self.assertTrue(extent.contains(feature.geometry().boundingBox()), layer.name())

@@ -15,7 +15,7 @@ print(projet)
 
 Le résultat est le chemin du QGZ. Le nouveau dossier `Rivière du Nord` contient `Rivière du Nord.qgz`, `Rivière du Nord.sqlite` et un dossier `photos/` vide. Choisir **Projet → Ouvrir…** pour ouvrir le QGZ. QGIS gère alors les modifications en cours dans le projet précédent. À l’ouverture, l’extension inscrit la base auprès de l’explorateur SpatiaLite du profil. Les chemins relatifs permettent de déplacer ensemble les trois éléments après fermeture du projet et de ses accès à la base.
 
-La version 0.9.3 construit le modèle 902. Les bases d’une autre version sont signalées à l’ouverture. Le constructeur admet EPSG:2154 (défaut) et EPSG:3942 à EPSG:3950 inclus. Les coordonnées sont stockées dans ce SCR. Le QGZ adopte le même SCR au départ et cadre le domaine de la projection. Le SCR d’affichage peut ensuite être changé dans QGIS. La base contient le modèle complet et ses référentiels. Le territoire et le patrimoine sont à saisir.
+La version 0.9.6 construit le modèle 903. Les bases d’une autre version sont signalées à l’ouverture. Le constructeur admet EPSG:2154 (défaut) et EPSG:3942 à EPSG:3950 inclus. Les coordonnées sont stockées dans ce SCR. Le QGZ adopte le même SCR au départ et cadre le domaine de la projection. Le SCR d’affichage peut ensuite être changé dans QGIS. La base contient le modèle complet et ses référentiels. Le territoire et le patrimoine sont à saisir.
 
 ## Examiner un fichier existant
 

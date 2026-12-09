@@ -30,7 +30,7 @@ PACKAGE_NAME = "gemapi_qgis"
 ARCHIVE_NAME = "gemapi-qgis"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('digues.py', 'permissions.py', 'prestation_focus.py', 'assistant.py', 'assistant_dialog.py', 'voice.py'))
-REQUIRED_FILES.update(('form_layout.py', 'patrimony_forms.py'))
+REQUIRED_FILES.update(('form_layout.py', 'patrimony_forms.py', 'admin_dashboard.py', 'form_catalog.py', 'form_relations.py'))
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
@@ -38,7 +38,7 @@ ALLOWED_IMPORTS.update(('digues', 'permissions', 'prestation_focus', 'assistant'
 REQUIRED_FILES.update(("linear_dialog.py", "suivi.py", "report_analytics.py", "secteurs.py", "crs.py", "linked_dialog.py", "linked_objects.py", "browser_connection.py", "spatialite.py", "spatialite_operations.py", "native_edit.py"))
 ALLOWED_IMPORTS.update(("linear_dialog", "suivi", "html", "report_analytics", "secteurs", "crs", "__future__", "types", "argparse", "linked_dialog", "linked_objects", "browser_connection", "copy", "getpass", "native_edit", "sqlite3", "spatialite", "spatialite_operations"))
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
-ALLOWED_IMPORTS.update(('form_layout', 'patrimony_forms', 'weakref'))
+ALLOWED_IMPORTS.update(('form_layout', 'patrimony_forms', 'admin_dashboard', 'form_catalog', 'form_relations', 'weakref'))
 
 
 EXTERNAL_FILES = {

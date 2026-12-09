@@ -1,6 +1,6 @@
 # Jeu de données de démonstration GEMAPI
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 902, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 903, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
@@ -32,7 +32,7 @@ Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpk
 /usr/bin/python3 demo/data/generer_patrimoine.py --verifier
 ```
 
-Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 902.
+Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 903.
 
 Les champs facultatifs `contour_administratif.nom` et `bassin_hydrographique.nom` restent à `NULL` dans Montagny. Le projet conserve les libellés génériques de la légende ; aucun renommage automatique n’est implémenté.
 

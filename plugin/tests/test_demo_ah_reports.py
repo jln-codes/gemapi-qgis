@@ -1,4 +1,4 @@
-"""Rapports du patrimoine fictif de démonstration sur une base neuve du cluster de test."""
+"""Rapports du patrimoine fictif de démonstration sur une copie indépendante de Montagny."""
 from contextlib import closing
 import os
 from pathlib import Path
@@ -22,61 +22,44 @@ class DemoAhReports(unittest.TestCase):
         self.db = connect(path, "Recette PDF")
         self.addCleanup(self.db.close)
 
-    def indirect(self, cursor):
-        # La géométrie de ce témoin croise une section dans la transaction du test.
-        uid = "d6dd30f8-d2d8-54bd-bc8d-6fd0f239139a"
-        cursor.execute("""SELECT p.cours_eau_id, s.ah_id, s.id
-                           FROM prestations p JOIN ah_sections s USING(cours_eau_id)
-                           WHERE p.id=? AND p.ah_stockage_id IS NULL AND p.ah_ouvrage_id IS NULL""", (uid,))
-        river, parent, section = cursor.fetchone()
-        cursor.execute("""UPDATE prestations AS p SET geom=ST_Translate(p.geom,
-            ST_X(anchor)-ST_X(ST_PointOnSurface(p.geom)), ST_Y(anchor)-ST_Y(ST_PointOnSurface(p.geom)),0)
-            FROM (SELECT ST_Line_Interpolate_Point(ST_LineMerge(geom_reference),0.5) anchor
-                  FROM ah_sections WHERE id=?) s WHERE p.id=?""", (section, uid))
-        return uid, river, parent
-
     def test_memberships_and_snapshot(self):
+        from gemapi_qgis.report_maps import location
+
         with transaction(self.db), closing(self.db.cursor()) as q:
-            q.execute(build_report_query({}, include_geometry=True))
-            records = prepare_rows(q.fetchall())
-            self.assertEqual(len(records), len({r["id"] for r in records}))
+            records = prepare_rows(q.execute(build_report_query({}, include_geometry=True)).fetchall())
             self.assertEqual(len(records), 100)
-            q.execute("SELECT id,nom FROM ah ORDER BY nom")
-            for uid, name in q.fetchall():
+            self.assertEqual(len({record["id"] for record in records}), len(records))
+            for parent, name in q.execute("SELECT id,nom FROM ah ORDER BY nom").fetchall():
                 with self.subTest(name=name):
-                    q.execute("""SELECT prestation_id FROM prestations__ah WHERE ah_id=?
-                                 UNION SELECT p.id FROM prestations p JOIN ah_sections_carte s USING(cours_eau_id)
-                                 WHERE s.ah_id=? AND s.etat_reference='CONFORME' AND s.cours_eau_qualifie
-                                 AND ST_Intersects(p.geom,s.geom_reference)=1""", (uid, uid))
-                    expected = {r[0] for r in q.fetchall()}
-                    # Inclure les prestations sur les composants portés par un ouvrage, stockage ou section AH.
-                    from gemapi_qgis.linked_objects import SUPPORTS
-                    from gemapi_qgis.record import TARGETS
-                    for component, supports in SUPPORTS.items():
-                        for support in set(supports) & {"ah_ouvrage", "ah_stockage", "ah_sections"}:
-                            q.execute(f"SELECT p.id FROM prestations p JOIN {component} c ON c.id=p.{TARGETS[component].fk} "
-                                      f"JOIN {support} s ON s.id=c.{TARGETS[support].fk} WHERE s.ah_id=?", (uid,))
-                            expected.update(row[0] for row in q.fetchall())
-                    q.execute(build_report_query({"ah":[str(uid)]}, include_geometry=True))
-                    self.assertEqual({str(r["id"]) for r in prepare_rows(q.fetchall())}, expected)
-            from gemapi_qgis.report_maps import location
-            uid, river, parent = self.indirect(q)
-            for scope in ({"cours_eau": [river]}, {"ah": [parent]}):
-                q.execute(build_report_query(scope, include_geometry=True))
-                (row,) = [r for r in prepare_rows(q.fetchall()) if str(r["id"]) == uid]
-                self.assertEqual((float(row["quantite"]), row["unite"]), (96, "m²"))
-                self.assertEqual(location(row)[0][0], row["own_wkt"])
-            for family in ("ah_stockage", "ah_ouvrage"):
-                q.execute("SELECT id FROM " + family + " WHERE ah_id=?", (parent,))
-                children = [r[0] for r in q.fetchall()]
-                self.assertTrue(children)
-                q.execute(build_report_query({family: children}, include_geometry=True))
-                self.assertNotIn(uid, {str(r["id"]) for r in prepare_rows(q.fetchall())})
-            q.execute("SELECT id,cours_eau_id,geom_cours_eau_signature FROM ah_sections ORDER BY id LIMIT 1")
-            section, river, signature = q.fetchone()
+                    expected = {uid for uid, in q.execute(
+                        "SELECT prestation_id FROM prestations__ah WHERE ah_id=?", (parent,))}
+                    records = prepare_rows(q.execute(build_report_query({"ah": [parent]})).fetchall())
+                    self.assertEqual({row["id"] for row in records}, expected)
+
+            # Une prestation du cours d'eau touche la section. Seule sa FK définit son rattachement.
+            uid = "d6dd30f8-d2d8-54bd-bc8d-6fd0f239139a"
+            river, parent, section, shape = q.execute(
+                """SELECT p.cours_eau_id,a.id,s.id,ST_StartPoint(s.geom_reference) FROM prestations p
+                   JOIN ah a ON a.cours_eau_id=p.cours_eau_id JOIN ah_sections s ON s.ah_id=a.id
+                   WHERE p.id=? ORDER BY s.id LIMIT 1""", (uid,)).fetchone()
+            q.execute("UPDATE prestations SET geom=? WHERE id=?", (shape, uid))
+            intersects, = q.execute("SELECT ST_Intersects(geom_reference,?) FROM ah_sections WHERE id=?",
+                                    (shape, section)).fetchone()
+            self.assertEqual(intersects, 1)
+            rows = prepare_rows(q.execute(build_report_query({"cours_eau": [river]}, include_geometry=True)).fetchall())
+            row, = [r for r in rows if r["id"] == uid]
+            self.assertEqual((float(row["quantite"]), row["unite"]), (96, "m²"))
+            self.assertEqual(location(row)[0][0], row["own_wkt"])
+            for criterion, key in (("ah", parent), ("ah_sections", section)):
+                rows = prepare_rows(q.execute(build_report_query({criterion: [key]})).fetchall())
+                self.assertNotIn(uid, {r["id"] for r in rows})
+
+            # L'axe du cours d'eau peut évoluer indépendamment des tracés historiques.
+            section_before = q.execute("SELECT geom_reference,version FROM ah_sections WHERE id=?", (section,)).fetchone()
             q.execute("UPDATE cours_eau SET geom=ST_Translate(geom,1,0,0) WHERE id=?", (river,))
-            q.execute("SELECT etat_reference,geom_cours_eau_signature FROM ah_sections_carte WHERE id=?", (section,))
-            self.assertEqual(q.fetchone(), ("REFERENTIEL_MODIFIE",signature))
+            section_after = q.execute("SELECT geom_reference,version FROM ah_sections WHERE id=?", (section,)).fetchone()
+            self.assertEqual(section_before, section_after)
+            self.assertEqual(q.execute("SELECT geom FROM prestations WHERE id=?", (uid,)).fetchone(), (shape,))
 
     @unittest.skipUnless(os.getenv("DEMO_AH_PDFS") == "1", "Génération PDF explicite")
     def test_pdf_100(self):
@@ -95,13 +78,16 @@ class DemoAhReports(unittest.TestCase):
             layer = QgsVectorLayer("Polygon?crs=EPSG:2154", "Fond de test", "memory")
             export_synthetic_portrait_report(records, {}, str(path), basemap_layer=layer)
             self.assertTrue(path.read_bytes().startswith(b"%PDF"))
-            uid, _, parent = self.indirect(q)
+            uid, parent = q.execute("""SELECT p.id,r.ah_id FROM prestations__ah r
+                JOIN prestations p ON p.id=r.prestation_id WHERE p.ah_stockage_id IS NULL
+                AND p.ah_ouvrage_id IS NULL AND p.ah_section_id IS NULL AND p.intitule IS NOT NULL
+                ORDER BY p.id LIMIT 1""").fetchone()
             q.execute(build_report_query({"ah": [parent]}, include_geometry=True))
             (row,) = [r for r in prepare_rows(q.fetchall()) if str(r["id"]) == uid]
             detail = Path(folder) / "prestation-indirecte.pdf"
             export_detailed_report([row], str(detail), export_dpi=90, _shared_basemap=layer)
             contents = subprocess.check_output(["pdftotext", "-layout", str(detail), "-"], text=True)
-            self.assertIn("reconnaissance indirecte", contents)
+            self.assertIn(row["intitule"].split(" — ")[0], " ".join(contents.split()))
             self.assertNotRegex(contents, r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
             self.assertEqual(len([p for p in contents.split("\f") if p.strip()]), 1)
 

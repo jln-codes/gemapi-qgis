@@ -15,12 +15,16 @@ def check_project(project):
                   "ouvrages_particuliers", "equipements_mesure", "cheminements", "vegetation"}
     sources = {QgsDataSourceUri(layer.source()).table() for layer in layers.values()
                if layer.providerType() == "spatialite"}
-    required = components | {"contour_administratif", "bassin_hydrographique", "digues", "digues_reperes",
-                             "ah_sections", "desordres", "observations", "photos", "qgis_prestations_fiches",
-                             "troncons_virtuels", "qgis_troncons_virtuels_carte"}
-    required.update(f"qgis_{table}_{geometry}" for table in components for geometry in ("points", "lignes", "polygones"))
+    required = components | {"contour_administratif", "bassin_hydrographique", "digues", "systemes",
+                             "ah", "ah_ouvrage", "ah_stockage", "ah_sections", "desordres",
+                             "observations", "photos", "qgis_prestations_fiches", "qgis_troncons_virtuels_carte"}
+    required.update(f"qgis_prestations_carte_{geometry}" for geometry in ("points", "lignes", "polygones"))
     assert required <= sources, sorted(required - sources)
-    assert {"troncons", "mobilier"}.isdisjoint(sources)
+    assert {"troncons", "mobilier", "digues_reperes"}.isdisjoint(sources)
+    # Les variantes éditables actuelles utilisent leurs tables physiques, filtrées par dimension.
+    for table in components:
+        variants = [layer for layer in layers.values() if QgsDataSourceUri(layer.source()).table() == table]
+        assert any(layer.isSpatial() and not layer.readOnly() for layer in variants), table
     relations = project.relationManager().relations()
     assert relations and set(relations) == {relation.get("id") for relation in template.findall("relations/relation")}
     assert all(relation.isValid() for relation in relations.values()), [k for k, v in relations.items() if not v.isValid()]

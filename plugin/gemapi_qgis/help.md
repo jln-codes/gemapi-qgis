@@ -187,9 +187,10 @@ Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’e
 **Éditer le tracé et les tronçons virtuels…** permet de définir les abscisses métriques. Une correction du tracé avec des tronçons existants exige leur revalidation dans la même transaction. Une digue ne peut pas être enregistrée sans tracé.
 
 Toutes les familles spatiales exigent une géométrie valide et non vide. Les formulaires proposent seulement les dimensions permises et permettent les formes multiples lorsqu’elles sont autorisées. Les parties physiques n’ont plus d’axe de repérage séparé.
-# Formulaires patrimoniaux 0.9.5
 
-La version 0.9.5 est livrée en **recette Windows**, sur le modèle 902. La construction canonique Linux reste à qualifier. Les projets créés avec cette version et la démonstration embarquée proposent trois espaces : **Fiche**, **Relations** et **Traçabilité**. Après installation du ZIP 0.9.5, fermer les anciennes fiches puis rouvrir le projet ou la démonstration. L’extension remplace en mémoire l’initialisation exacte produite par 0.9.4 ; enregistrer le projet pour conserver cette présentation. Une initialisation personnelle différente n’est ni exécutée automatiquement ni modifiée par ce correctif.
+## Formulaires patrimoniaux 0.9.6
+
+Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Cliquer sur la désignation d’une composante ouvre sa fiche. Pour saisir les informations administratives, utiliser **Fiche**. Le modèle 903 place la catégorie sur l’AH et calcule les hectares de chaque stockage depuis son polygone.
 
 Pour une partie physique, structure constitutive, ouvrage hydraulique, ouvrage particulier, équipement de mesure, cheminement ou objet de végétation : activer le crayon QGIS, créer ou ouvrir la fiche, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Un changement de famille efface le précédent choix ; sélectionner explicitement le nouvel objet. **Objet autonome** est proposé uniquement pour les ouvrages particuliers et équipements de mesure. **Annuler** abandonne les changements de la fiche. Enregistrer ensuite la session d’édition native pour valider la transaction.
 
@@ -197,4 +198,4 @@ Les listes utilisent les objets du projet, y compris les parents déjà créés 
 
 Le composant est fourni par l’extension active : aucune autorisation de macros ou de fonctions Python de projet n’est nécessaire à ces formulaires. Conserver la politique de sécurité habituelle de QGIS. L’extension ne change jamais la politique Python du profil. Si les deux listes ne sont pas visibles, la notice de rattachement explique de fermer la fiche et d’activer l’extension. Après désactivation ou rechargement, rouvrir les fiches ; ne pas poursuivre dans une ancienne fiche. Le changement de rattachement en modification multiple n’est pas proposé : traiter les fiches une par une.
 
-Les prestations gardent leur fenêtre spécialisée. Les relations vers les observations, désordres, photographies et prestations restent accessibles ; leur refonte fonctionnelle n’est pas incluse. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
+Dans **Relations**, choisir la famille puis ouvrir sa fiche. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
