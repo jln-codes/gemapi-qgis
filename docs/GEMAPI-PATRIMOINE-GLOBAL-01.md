@@ -129,3 +129,25 @@ La copie de charge ajoute 10 000 observations à quatre types de parents. Les ob
 `EXPLAIN QUERY PLAN` montre que le filtre direct sur le couple parent se propage aux branches de la vue. Les index des FK sont utilisés dans ces branches. Un index a été ajouté sur `ah_ouvrage.ah_id` après observation d’un scan. Le parcours ascendant peut utiliser la clé primaire de la famille de départ. Sur le scénario de charge, les projections administratives globales 904 restent coûteuses avec un filtre ajouté à la sortie, avec 1 461 ms pour le SE et 2 463 ms pour l’AH. Le chemin interactif contourne ce coût en limitant chaque requête aux UUID de la frontière, avec les mêmes liens métier. [Mesures et plans bruts](recette-patrimoine-global-01/sql.json).
 
 La qualification des surfaces exerce les dix SCR de stockage. Elle vérifie deux polygones superposés, le changement de parent, la modification du nom et de la géométrie, les suppressions, COMMIT et ROLLBACK avec deux connexions. Les deux périmètres ont également fait l’objet d’une modification native avec EPSG:4326 pour le projet et EPSG:2154 pour le stockage. Le calcul conserve l’aire de stockage. Le contrôle des PDF retrouve les cinq JPEG et les vingt messages « Photographie indisponible » attendus.
+
+Depuis la racine du dépôt sous Linux, reproduire le contrôle SQL sur la distribution et sa référence 903. Seules les copies temporaires du banc reçoivent les données de charge.
+
+```sh
+mkdir -p audits/patrimoine-global
+git show e313ddd:dist/montagny.sqlite > audits/patrimoine-global/montagny-903.sqlite
+/usr/bin/python3 tests/model/qualifier_patrimoine_904.py \
+  dist/montagny.sqlite audits/patrimoine-global/montagny-903.sqlite \
+  audits/patrimoine-global/mesures.json --surfaces
+```
+
+Le banc graphique démarre QGIS Desktop 3.44.15 dans un profil vierge et charge le projet déplacé depuis le ZIP. Il confirme l’ouverture des fiches enfants dans des fenêtres distinctes, la navigation filtrée, les changements de famille de rattachement et le rafraîchissement après COMMIT et ROLLBACK. Aucune demande Python n’a été observée avec la politique « Demander ». L’ouverture complète des synthèses sur Montagny a pris 1,40 s pour le SE et 0,99 s pour l’AH. Sur le scénario de charge du banc graphique, qui ajoute 5 000 observations à une digue et 5 000 à un stockage, ces durées ont été de 3,58 s et 2,09 s. Ce sont des mesures unitaires, distinctes du banc SQL. La validation humaine Windows reste à effectuer. [Résultats Desktop](recette-patrimoine-global-01/desktop.json).
+
+La distribution a été reconstruite sous Linux depuis un clone propre des sources `eb31517`. Le QGZ, la base, le ZIP installable et les cinq JPEG sont identiques octet pour octet à ceux du candidat qualifié. [Distribution Montagny](../dist/).
+
+- [Synthèse AH et trois unités](recette-patrimoine-global-01/ah.png)
+- [Contour administratif](recette-patrimoine-global-01/contour_administratif.png) et [bassin versant](recette-patrimoine-global-01/bassin_hydrographique.png)
+
+```sh
+xvfb-run -a /usr/bin/python3 plugin/tests/qualifier_formulaires_02.py \
+  dist/gemapi-qgis-0.9.7.zip audits/patrimoine-global/desktop
+```
