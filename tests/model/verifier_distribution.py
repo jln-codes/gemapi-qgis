@@ -49,6 +49,11 @@ def verify(distribution, folder, reference):
     template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
     assert {layer.findtext("id") for layer in layers} == {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
     assert {r.get("id") for r in xml.findall("relations/relation")} == {r.get("id") for r in template.findall("relations/relation")}
+    for table in ("contour_administratif", "bassin_hydrographique"):
+        layer = next(layer for layer in layers if layer.findtext("id") == f"montagny_{table}")
+        assert layer.find("fieldConfiguration/field[@name='nom']") is not None
+        assert layer.find("aliases/alias[@field='nom']") is not None
+        assert layer.find("attributetableconfig/columns/column[@name='nom']") is not None
     assert all(layer.findtext("datasource").startswith("dbname='./montagny.sqlite' ") for layer in vectors)
     other, = [layer for layer in layers if layer not in vectors]
     assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")

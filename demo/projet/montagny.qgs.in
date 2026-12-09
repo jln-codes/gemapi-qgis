@@ -819,437 +819,373 @@
     <expressionContextScope />
   </mapcanvas>
   <projectModels />
-  <legend><legendgroup name="Territoire" checked="Qt::Checked" open="false">
-      <legendlayer name="Contour administratif" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="montagny_contour_administratif" visible="0" />
+  <legend updateDrawingOrder="false">
+    <legendgroup checked="Qt::Checked" name="Territoire" open="true">
+      <legendlayer checked="Qt::Unchecked" drawingOrder="0" showFeatureCount="0" name="Contour administratif" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="montagny_contour_administratif" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="Bassin versant" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="montagny_bassin_hydrographique" visible="0" />
-        </filegroup>
-      </legendlayer>
-    </legendgroup>
-    <legendgroup name="Prestations" checked="Qt::Unchecked" open="false">
-      <legendlayer name="prestations-polygones" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="prestations-lignes" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="prestations-points" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="prestations_fiches" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" visible="0" />
+      <legendlayer checked="Qt::Unchecked" drawingOrder="1" showFeatureCount="0" name="Bassin versant" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="montagny_bassin_hydrographique" visible="0"/>
         </filegroup>
       </legendlayer>
     </legendgroup>
-    <legendgroup name="Aménagements hydrauliques" checked="Qt::Checked" open="false">
-      <legendlayer name="ah_sections_carte" showFeatureCount="0" checked="Qt::Checked" open="false">
+    <legendgroup checked="Qt::Unchecked" name="Prestations" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="2" showFeatureCount="0" name="prestations-polygones" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="ah_ouvrage" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="3" showFeatureCount="0" name="prestations-lignes" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="ah_stockage" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="4" showFeatureCount="0" name="prestations-points" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="ah" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="ah_fbc320ed_6dbc_4574_8022_e098f433846c" visible="0" />
-        </filegroup>
-      </legendlayer>
-    </legendgroup>
-    <legendgroup name="Digues" checked="Qt::Checked" open="false">
-      <legendlayer name="Tracés propres des digues" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="Systèmes d’endiguement" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="systemes_60b84020_75ee_4121_a71a_3230ccb911dd" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="digues" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="Repères hydrographiques" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="digues_reperes_gemapi" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="Tronçons virtuels" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="qgis_troncons_virtuels_carte_gemapi" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendlayer name="Tronçons virtuels (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="qgis_troncons_virtuels_carte_gemapi" visible="0" />
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="prestations_fiches" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" visible="0"/>
         </filegroup>
       </legendlayer>
     </legendgroup>
-    <legendgroup name="Composants du patrimoine" checked="Qt::Checked" open="false">
-      <legendgroup name="Parties physiques" checked="Qt::Checked" open="false">
-        <legendlayer name="Parties physiques (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
+    <legendgroup checked="Qt::Checked" name="Aménagements hydrauliques" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="31" showFeatureCount="0" name="ah_sections_carte" open="false">
+        <filegroup hidden="false" open="false">
+          <legendlayerfile isInOverview="0" layerid="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" visible="1"/>
+        </filegroup>
+      </legendlayer>
+      <legendlayer checked="Qt::Checked" drawingOrder="18" showFeatureCount="0" name="ah_ouvrage" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" visible="1"/>
+        </filegroup>
+      </legendlayer>
+      <legendlayer checked="Qt::Checked" drawingOrder="19" showFeatureCount="0" name="ah_stockage" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="1"/>
+        </filegroup>
+      </legendlayer>
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="ah" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="ah_fbc320ed_6dbc_4574_8022_e098f433846c" visible="1"/>
+        </filegroup>
+      </legendlayer>
+    </legendgroup>
+    <legendgroup checked="Qt::Checked" name="Digues" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="17" showFeatureCount="0" name="Tracés propres des digues" open="false">
+        <filegroup hidden="false" open="false">
+          <legendlayerfile isInOverview="0" layerid="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" visible="1"/>
+        </filegroup>
+      </legendlayer>
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="Systèmes d’endiguement" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="systemes_60b84020_75ee_4121_a71a_3230ccb911dd" visible="1"/>
+        </filegroup>
+      </legendlayer>
+      <legendlayer checked="Qt::Checked" drawingOrder="5" showFeatureCount="0" name="Tronçons virtuels" open="false">
+        <filegroup hidden="false" open="false">
+          <legendlayerfile isInOverview="0" layerid="qgis_troncons_virtuels_carte_gemapi" visible="1"/>
+        </filegroup>
+      </legendlayer>
+    </legendgroup>
+    <legendgroup checked="Qt::Checked" name="Composants du patrimoine" open="true">
+      <legendgroup checked="Qt::Checked" name="Parties physiques" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="6" showFeatureCount="0" name="Parties physiques (lignes)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_parties_physiques_points_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_parties_physiques_lignes_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Parties physiques (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="7" showFeatureCount="0" name="Parties physiques (polygones)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_parties_physiques_lignes_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_parties_physiques_polygones_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Parties physiques (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Parties physiques (catalogue)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_parties_physiques_polygones_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Parties physiques (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="parties_physiques_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Axes de repérage des parties" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="axes_parties_physiques_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-      </legendgroup>
-      <legendgroup name="Structures constitutives" checked="Qt::Checked" open="false">
-        <legendlayer name="Structures constitutives (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_structures_constitutives_points_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Structures constitutives (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_structures_constitutives_lignes_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Structures constitutives (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_structures_constitutives_polygones_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Structures constitutives (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="structures_constitutives_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-      </legendgroup>
-      <legendgroup name="Ouvrages particuliers" checked="Qt::Checked" open="false">
-        <legendlayer name="Ouvrages particuliers (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_points_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Ouvrages particuliers (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_lignes_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Ouvrages particuliers (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_polygones_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Ouvrages particuliers (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_catalogue_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="parties_physiques_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
       </legendgroup>
-      <legendgroup name="Ouvrages hydrauliques" checked="Qt::Checked" open="false">
-        <legendlayer name="Ouvrages hydrauliques (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendgroup checked="Qt::Checked" name="Structures constitutives" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="8" showFeatureCount="0" name="Structures constitutives (lignes)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_ouvrages_hydrauliques_points_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_structures_constitutives_lignes_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Ouvrages hydrauliques (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="9" showFeatureCount="0" name="Structures constitutives (polygones)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_ouvrages_hydrauliques_lignes_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_structures_constitutives_polygones_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Ouvrages hydrauliques (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Structures constitutives (catalogue)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_ouvrages_hydrauliques_polygones_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Ouvrages hydrauliques (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="ouvrages_hydrauliques_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="structures_constitutives_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
       </legendgroup>
-      <legendgroup name="Équipements de mesure" checked="Qt::Checked" open="false">
-        <legendlayer name="Équipements de mesure (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendgroup checked="Qt::Checked" name="Ouvrages particuliers" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="20" showFeatureCount="0" name="Ouvrages particuliers (points)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_equipements_mesure_points_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_points_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Équipements de mesure (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="22" showFeatureCount="0" name="Ouvrages particuliers (lignes)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_equipements_mesure_lignes_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_lignes_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Équipements de mesure (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="25" showFeatureCount="0" name="Ouvrages particuliers (polygones)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_equipements_mesure_polygones_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_polygones_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Équipements de mesure (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Ouvrages particuliers (catalogue)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="qgis_equipements_mesure_points_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-      </legendgroup>
-      <legendgroup name="Cheminements" checked="Qt::Checked" open="false">
-        <legendlayer name="Cheminements (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="cheminements_points_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Cheminements (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="cheminements_lignes_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Cheminements (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="cheminements_polygones_gemapi" visible="0" />
-          </filegroup>
-        </legendlayer>
-        <legendlayer name="Cheminements (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="cheminements_lignes_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="ouvrages_particuliers_catalogue_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
       </legendgroup>
-      <legendgroup name="Végétation" checked="Qt::Checked" open="false">
-        <legendlayer name="Végétation (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendgroup checked="Qt::Checked" name="Ouvrages hydrauliques" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="10" showFeatureCount="0" name="Ouvrages hydrauliques (points)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="vegetation_points_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_ouvrages_hydrauliques_points_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Végétation (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="11" showFeatureCount="0" name="Ouvrages hydrauliques (lignes)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="vegetation_lignes_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_ouvrages_hydrauliques_lignes_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Végétation (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="12" showFeatureCount="0" name="Ouvrages hydrauliques (polygones)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="vegetation_polygones_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="qgis_ouvrages_hydrauliques_polygones_gemapi" visible="1"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Végétation (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Ouvrages hydrauliques (catalogue)" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="vegetation_catalogue_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="ouvrages_hydrauliques_gemapi" visible="0"/>
+          </filegroup>
+        </legendlayer>
+      </legendgroup>
+      <legendgroup checked="Qt::Checked" name="Équipements de mesure" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="13" showFeatureCount="0" name="Équipements de mesure (points)" open="false">
+          <filegroup hidden="false" open="false">
+            <legendlayerfile isInOverview="0" layerid="qgis_equipements_mesure_points_gemapi" visible="1"/>
+          </filegroup>
+        </legendlayer>
+      </legendgroup>
+      <legendgroup checked="Qt::Checked" name="Cheminements" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="23" showFeatureCount="0" name="Cheminements (lignes)" open="false">
+          <filegroup hidden="false" open="false">
+            <legendlayerfile isInOverview="0" layerid="cheminements_lignes_gemapi" visible="1"/>
+          </filegroup>
+        </legendlayer>
+      </legendgroup>
+      <legendgroup checked="Qt::Checked" name="Végétation" open="false">
+        <legendlayer checked="Qt::Checked" drawingOrder="21" showFeatureCount="0" name="Végétation (points)" open="false">
+          <filegroup hidden="false" open="false">
+            <legendlayerfile isInOverview="0" layerid="vegetation_points_gemapi" visible="1"/>
+          </filegroup>
+        </legendlayer>
+        <legendlayer checked="Qt::Checked" drawingOrder="24" showFeatureCount="0" name="Végétation (lignes)" open="false">
+          <filegroup hidden="false" open="false">
+            <legendlayerfile isInOverview="0" layerid="vegetation_lignes_gemapi" visible="1"/>
+          </filegroup>
+        </legendlayer>
+        <legendlayer checked="Qt::Checked" drawingOrder="26" showFeatureCount="0" name="Végétation (polygones)" open="false">
+          <filegroup hidden="false" open="false">
+            <legendlayerfile isInOverview="0" layerid="vegetation_polygones_gemapi" visible="1"/>
+          </filegroup>
+        </legendlayer>
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Végétation (catalogue)" open="false">
+          <filegroup hidden="false" open="false">
+            <legendlayerfile isInOverview="0" layerid="vegetation_catalogue_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
       </legendgroup>
     </legendgroup>
-    <legendgroup name="Suivi du patrimoine" checked="Qt::Checked" open="false">
-      <legendlayer name="Désordres (points)" showFeatureCount="0" checked="Qt::Checked" open="false">
+    <legendgroup checked="Qt::Checked" name="Suivi du patrimoine" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="14" showFeatureCount="0" name="Désordres (points)" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="qgis_desordres_points_gemapi" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="qgis_desordres_points_gemapi" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="Désordres (lignes)" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="15" showFeatureCount="0" name="Désordres (lignes)" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="qgis_desordres_lignes_gemapi" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="qgis_desordres_lignes_gemapi" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="Désordres (polygones)" showFeatureCount="0" checked="Qt::Checked" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="16" showFeatureCount="0" name="Désordres (polygones)" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="qgis_desordres_polygones_gemapi" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="qgis_desordres_polygones_gemapi" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="Désordres (catalogue)" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+      <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Désordres (catalogue)" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="desordres_gemapi" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="desordres_gemapi" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="Observations" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+      <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Observations" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="observations_gemapi" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="observations_gemapi" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="Photos des observations" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+      <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Photos des observations" open="false">
         <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="photos_gemapi" visible="0" />
+          <legendlayerfile isInOverview="0" layerid="photos_gemapi" visible="0"/>
         </filegroup>
       </legendlayer>
     </legendgroup>
-    <legendlayer name="sites_terrestres" showFeatureCount="0" checked="Qt::Checked" open="false">
-      <filegroup hidden="false" open="false">
-        <legendlayerfile isInOverview="0" layerid="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="0" />
+    <legendlayer checked="Qt::Checked" drawingOrder="27" showFeatureCount="0" name="sites_terrestres" open="true">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="1"/>
       </filegroup>
     </legendlayer>
-    <legendlayer name="Cours d'eau" showFeatureCount="0" checked="Qt::Checked" open="false">
+    <legendlayer checked="Qt::Checked" drawingOrder="28" showFeatureCount="0" name="Cours d'eau" open="false">
       <filegroup hidden="false" open="false">
-        <legendlayerfile isInOverview="0" layerid="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" visible="0" />
+        <legendlayerfile isInOverview="0" layerid="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" visible="1"/>
       </filegroup>
     </legendlayer>
-    <legendlayer name="Communes" showFeatureCount="0" checked="Qt::Checked" open="false">
-      <filegroup hidden="false" open="false">
-        <legendlayerfile isInOverview="0" layerid="communes_4baeaec5_8a87_4f6f_a64e_fa4a05208c2a" visible="0" />
+    <legendlayer checked="Qt::Checked" drawingOrder="29" showFeatureCount="0" name="Communes" open="true">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="communes_4baeaec5_8a87_4f6f_a64e_fa4a05208c2a" visible="1"/>
       </filegroup>
     </legendlayer>
-    <legendlayer name="OSM Standard" showFeatureCount="0" checked="Qt::Checked" open="false">
-      <filegroup hidden="false" open="false">
-        <legendlayerfile isInOverview="0" layerid="OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859" visible="0" />
+    <legendlayer checked="Qt::Checked" drawingOrder="30" showFeatureCount="0" name="OSM Standard" open="true">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859" visible="1"/>
       </filegroup>
     </legendlayer>
-    <legendgroup name="Tables et référentiels" checked="Qt::Checked" open="false">
-      <legendlayer name="techniciens" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="techniciens_5cdf8aeb_a1e0_44fe_9823_09d90cd750b3" visible="0" />
+    <legendgroup checked="Qt::Checked" name="Tables et référentiels" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="techniciens" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="techniciens_5cdf8aeb_a1e0_44fe_9823_09d90cd750b3" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="prestataires" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestataires_fbc320ed_6dbc_4574_8022_e098f433846c" visible="0" />
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="prestataires" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="prestataires_fbc320ed_6dbc_4574_8022_e098f433846c" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="statuts_prestations" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136" visible="0" />
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="statuts_prestations" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="types_prestations" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab" visible="0" />
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="types_prestations" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="prestations__ah" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestations__ah_1de507e0_743a_4f6d_88f6_94717e5d4261" visible="0" />
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="prestations__ah" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="prestations__ah_1de507e0_743a_4f6d_88f6_94717e5d4261" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="prestations__sites_terrestres" showFeatureCount="0" checked="Qt::Checked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a" visible="0" />
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="prestations__sites_terrestres" open="true">
+        <filegroup hidden="false" open="true">
+          <legendlayerfile isInOverview="0" layerid="prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer name="ah_sections" showFeatureCount="0" checked="Qt::Unchecked" open="false">
-        <filegroup hidden="false" open="false">
-          <legendlayerfile isInOverview="0" layerid="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" visible="0" />
-        </filegroup>
-      </legendlayer>
-      <legendgroup name="Nomenclatures" checked="Qt::Checked" open="false">
-        <legendlayer name="Categories desordre" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+      <legendgroup checked="Qt::Checked" name="Nomenclatures" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Categories desordre" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="categories_desordre_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="categories_desordre_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Cotes" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Cotes" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="cotes_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="cotes_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Familles vegetation" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Familles vegetation" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="familles_vegetation_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="familles_vegetation_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Fonctions structure" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Fonctions structure" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="fonctions_structure_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="fonctions_structure_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Materiaux structure" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Materiaux structure" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="materiaux_structure_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="materiaux_structure_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Positions" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Positions" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="positions_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="positions_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Rives" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Rives" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="rives_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="rives_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Sources information" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Sources information" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="sources_information_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="sources_information_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Suites apporter" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Suites apporter" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="suites_apporter_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="suites_apporter_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types cheminement" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types cheminement" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_cheminement_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_cheminement_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types desordre" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types desordre" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_desordre_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_desordre_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types equipement mesure" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types equipement mesure" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_equipement_mesure_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_equipement_mesure_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types ouvrage hydraulique" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types ouvrage hydraulique" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_ouvrage_hydraulique_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_ouvrage_hydraulique_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types ouvrage particulier" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types ouvrage particulier" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_ouvrage_particulier_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_ouvrage_particulier_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types partie physique" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types partie physique" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_partie_physique_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_partie_physique_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Types structure" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types structure" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="types_structure_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="types_structure_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Typologies troncon" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Typologies troncon" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="typologies_troncon_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="typologies_troncon_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
-        <legendlayer name="Urgences" showFeatureCount="0" checked="Qt::Unchecked" open="false">
+        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Urgences" open="false">
           <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="urgences_gemapi" visible="0" />
+            <legendlayerfile isInOverview="0" layerid="urgences_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
       </legendgroup>
     </legendgroup>
-    </legend><mapViewDocks />
+  </legend><mapViewDocks />
   <main-annotation-layer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="annotation" minScale="1e+08">
     <id>Annotations_b5bb1016_2b64_493e_891f_6684e3becf58</id>
     <datasource />
@@ -19971,9 +19907,13 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
+        <field name="nom" configurationFlags="NoFlag">
+          <editWidget type="TextEdit"><config><Option /></config></editWidget>
+        </field>
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
+        <alias name="Nom" index="1" field="nom" />
       </aliases>
       <defaults>
         <default expression="1" field="id" applyOnUpdate="0" />
@@ -19987,7 +19927,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions />
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
-        <columns />
+        <columns><column type="field" name="nom" width="-1" hidden="0" /></columns>
       </attributetableconfig>
       <conditionalstyles>
         <rowstyles />
@@ -20285,9 +20225,13 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
+        <field name="nom" configurationFlags="NoFlag">
+          <editWidget type="TextEdit"><config><Option /></config></editWidget>
+        </field>
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
+        <alias name="Nom" index="1" field="nom" />
       </aliases>
       <defaults>
         <default expression="1" field="id" applyOnUpdate="0" />
@@ -20301,7 +20245,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions />
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
-        <columns />
+        <columns><column type="field" name="nom" width="-1" hidden="0" /></columns>
       </attributetableconfig>
       <conditionalstyles>
         <rowstyles />

@@ -22,6 +22,8 @@ Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. E
 
 La comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Les deux seules colonnes supplémentaires sont `contour_administratif.nom` et `bassin_hydrographique.nom`, toutes deux à `NULL` dans la démonstration. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
 
+[Recette de la distribution Montagny avec les nouveaux champs](../docs/GEMAPI-NOM-TERRITOIRES-01.md)
+
 ## Construire un projet dans le SCR de son territoire
 
 Avec le Python de QGIS, choisir EPSG:2154 (valeur par défaut) ou l’une des neuf zones CC42 à CC50 (EPSG:3942 à EPSG:3950). Depuis la racine des sources, l’exemple suivant crée un territoire vide en CC50. Utiliser des noms de sortie libres.
