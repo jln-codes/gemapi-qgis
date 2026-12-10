@@ -118,14 +118,13 @@ class LocationLabels(unittest.TestCase):
                 result.dataProvider().addFeatures([feature])
             return result
         parent = layer(('id', 'designation'), [(AH, 'AH parent métier')])
-        levee = layer(('digue_id', 'digue_nom', 'riviere_id', 'riviere_nom'),
-                      [(DIGUE, 'Digue métier', RIVER, 'Rivière test')])
+        levee = layer(('id', 'designation', 'cours_eau_id'),
+                      [(DIGUE, 'Digue métier', RIVER)])
         stock = layer(('id', 'designation', 'ah_id'), [(OBJECT, 'Enfant technique', AH)])
         empty = layer(('id', 'designation', 'ah_id'))
         tables = {'cours_eau': self.layer, 'digues': levee, 'ah_stockage': stock,
                   'ah_ouvrage': empty, 'sites_terrestres': empty}
-        connection = SimpleNamespace(executeSql=lambda query: [
-            (AH, RIVER, 'AH parent métier', 'LINESTRING(20 0,80 0)')])
+        connection = SimpleNamespace(executeSql=lambda query: [])
         option = SimpleNamespace(ids=(RIVER,), fids=(self.fid,), label='Rivière test',
                                  search='riviere test', named=True)
         with patch.object(self.form, '_connection', return_value=connection), \
@@ -134,7 +133,7 @@ class LocationLabels(unittest.TestCase):
              patch.object(self.form, '_hydro_options', return_value=(option,)):
             CreationDialog._load_objects(self.form)
         labels = {(family, ids[0]): text for family, ids, text, _, _, _ in self.form.objects}
-        self.assertEqual(labels['digues', DIGUE], 'Rivière test (Digue métier)')
+        self.assertEqual(labels['digues', DIGUE], 'Digue métier')
         self.assertEqual(labels['ah_stockage', OBJECT], 'AH parent métier — Stockage AH : Enfant technique')
         self.assertEqual(self.form._associations(), [])
 

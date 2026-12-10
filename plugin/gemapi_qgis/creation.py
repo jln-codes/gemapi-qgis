@@ -234,7 +234,7 @@ class CreationDialog(QDialog):
         selected_column.addWidget(self.removeButton)
         self.selectedList.setMinimumHeight(85)
         self.selectedList.setMaximumHeight(115)
-        self.selectedLabel.setText("Rattachements retenus — au moins un obligatoire")
+        self.selectedLabel.setText("Rattachement patrimonial (obligatoire)")
         contents.addLayout(selected_column)
         self.geometryGroup.setTitle("Géométrie de la prestation")
         self.associationGroup.setTitle("Patrimoine concerné")
@@ -913,7 +913,7 @@ class CreationDialog(QDialog):
                 if name:
                     label = f"{name} — {label}"
                 objects.append((table, (uid,), label, (feature.id(),), search_key(label), layer))
-        # Une fiche autonome ou sans forme reste un choix de rattachement valide.
+        # Les fiches sans géométrie restent accessibles dans le sélecteur.
         for uid, designation in self._connection().executeSql(
                 f"SELECT id,designation FROM {table} WHERE geometry IS NULL"):
             label = f"{TARGETS[table].label} : {designation or uid} (sans géométrie)"
@@ -1003,14 +1003,14 @@ class CreationDialog(QDialog):
             inconsistent = [(table, uid) for table, uid in self._associations()
                             if table in ("cours_eau", "digues", "ah_sections") and uid not in spatial[table]]
             self.selectedLabel.setText(
-                "Rattachements retenus — au moins un obligatoire ; à vérifier" if inconsistent
-                else "Rattachements retenus — au moins un obligatoire")
+                "Rattachement patrimonial (obligatoire) — à vérifier" if inconsistent
+                else "Rattachement patrimonial (obligatoire)")
             self.selectedLabel.setToolTip(
-                "Vérifiez la cohérence des rattachements avec la nouvelle géométrie."
+                "Vérifiez la cohérence du rattachement avec la nouvelle géométrie."
                 if inconsistent else "")
         else:
             self.spatialWarning.hide()
-            self.selectedLabel.setText("Rattachements retenus — au moins un obligatoire")
+            self.selectedLabel.setText("Rattachement patrimonial (obligatoire)")
             self.selectedLabel.setToolTip("")
         self._update_association_actions()
 
@@ -1248,7 +1248,7 @@ class CreationDialog(QDialog):
                                                        selected_ids, full_ids), self.selectedList)
             item.setData(Qt.UserRole, ("cours_eau", selected_ids, option.label, full_ids))
             item.setToolTip(item.text())
-        self.selectedLabel.setText("Rattachements retenus")
+        self.selectedLabel.setText("Rattachement patrimonial (obligatoire)")
         self.selectedLabel.setToolTip("")
         self.coteCombo.setCurrentIndex(self.coteCombo.findData(row[25]))
         self.positionCombo.setCurrentIndex(
@@ -1543,7 +1543,7 @@ class CreationDialog(QDialog):
         self.positionCombo.setCurrentIndex(0)
         self.riveCombo.setCurrentIndex(0)
         self._update_position_state()
-        self.selectedLabel.setText("Rattachements retenus")
+        self.selectedLabel.setText("Rattachement patrimonial (obligatoire)")
         self.selectedLabel.setToolTip("")
         self.nearbyOnly.setChecked(False)
         self.distanceSpin.setValue(500)
