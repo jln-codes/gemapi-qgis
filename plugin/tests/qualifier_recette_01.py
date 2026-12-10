@@ -24,7 +24,7 @@ from qualifier_formulaires_02 import (Qgis, QgsSettings, QTimer, QLabel, close, 
 from gemapi_qgis.form_catalog import PRESTATION_VIEWS
 from gemapi_qgis.form_layout import PRESTATION_NOTICE
 from gemapi_qgis.form_relations import request_equal
-from gemapi_qgis.linked_objects import SUPPORTS, free_objects
+from gemapi_qgis.linked_objects import SUPPORTS
 from gemapi_qgis.patrimoine import parent
 from gemapi_qgis.record import TARGETS
 from gemapi_qgis.spatialite import connect, transaction
@@ -137,47 +137,57 @@ def reparent(database, db):
     assert layer.rollBack()
     assert parent(db, ('parties_physiques', uid)) == proposed
 
-    family = 'ouvrages_particuliers'
-    keys = [TARGETS[support].fk for support in SUPPORTS[family]]
-    free, = db.execute(f'SELECT id FROM {family} ORDER BY id LIMIT 1').fetchone()
-    with closing(connect(database, 'Préparation fictive')) as writer, transaction(writer):
-        writer.execute(f'UPDATE {family} SET ' + ','.join(f'{key}=NULL' for key in keys) + ' WHERE id=?', (free,))
-    assert [key for key, _ in free_objects(db, family)] == [free]
-    digues = layer_for('digues')
-    digue = next(digues.getFeatures())
-    dialog = open_form(digues, digue)
-    parent_form = dialog.attributeForm()
-    assert select(tabs_of(parent_form), 'Relations')
-    selection = parent_form.findChild(QComboBox, 'gemapi_child_family')
-    attach = parent_form.findChild(QPushButton, 'gemapi_attach_child')
-    selection.setCurrentIndex(selection.findData('parties_physiques'))
-    assert not attach.isVisibleTo(dialog)
-    selection.setCurrentIndex(selection.findData(family))
-    assert attach.isVisibleTo(dialog)
-    with patch.object(QInputDialog, 'getItem', side_effect=lambda *args: (args[3][0], True)):
-        attach.click()
-        settle()
-    operation = plugin.reparent_dialog
-    assert operation.uid == free and operation.current is None
-    assert parent(db, (family, free)) is None
-    grab(operation, 'rattachement-objet-libre')
-    operation.confirm.click()
+    report['transfert_confirme'] = True
+
+
+def intervention(db):
+    from qgis.PyQt.QtCore import QDate
+    plugin = utils.plugins['gemapi_qgis']
+    plugin.show_creation()
+    form = plugin.creation
+    assert form is not None
+    family = 'cours_eau'
+    uid, label = db.execute('SELECT id,designation FROM cours_eau ORDER BY id LIMIT 1').fetchone()
+    form._add_selection(family, (uid,), label)
+    form._update_position_state()
+    for combo in (form.typeCombo, form.statutCombo, form.technicienCombo, form.prestataireCombo):
+        combo.setCurrentIndex(1)
+    for date in (form.debutDate, form.finDate):
+        date.setDate(QDate.currentDate())
+    form.intituleEdit.setText('Inspection de recette 905')
+    for combo, key in ((form.coteCombo, 'RefCote:2'), (form.riveCombo, 'RefRive:1'),
+                       (form.positionCombo, 'RefPosition:6')):
+        combo.setCurrentIndex(combo.findData(key))
+        assert combo.currentData() == key
+    assert form.riveCombo.isVisibleTo(form)
+    form._update_save_state()
+    form.formScroll.ensureWidgetVisible(form.coteCombo)
     settle()
-    assert parent(db, (family, free)) == ('digues', digue['id'])
-    close(dialog)
-    report['transfert_et_rattachement'] = True
+    grab(form, 'prestation-localisation')
+    form.saveButton.click()
+    assert form._save_completed, form.statusLabel.text()
+    key = form.saved_prestation_id
+    sql = 'SELECT designation,cote_id,position_id,rive_id FROM prestations WHERE id=?'
+    assert db.execute(sql, (key,)).fetchone() == ('Inspection de recette 905','RefCote:2','RefPosition:6','RefRive:1')
+    form = plugin.open_prestation(key)
+    form.intituleEdit.setText('Inspection confirmée')
+    form.saveButton.click()
+    assert db.execute(sql, (key,)).fetchone()[0] == 'Inspection confirmée', form.statusLabel.text()
+    close(form)
+    report['creation_modification_prestation'] = True
 
 
 def run():
     try:
         report['extension'] = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert report['extension'] == '0.9.11'
+        assert report['extension'] == '0.9.12'
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out / 'Montagny de recette' / 'prestations_demo.qgz'))
         database = Path(project.fileName()).parent / 'montagny.sqlite'
         with closing(connect(database, 'Relecture indépendante', readonly=True)) as db:
             prestations(db)
             reparent(database, db)
+            intervention(db)
         assert not errors, errors
         assert not report['demandes_python']
         (out/'resultat.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')

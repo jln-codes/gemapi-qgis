@@ -13,7 +13,7 @@ from .spatialite_operations import Conflit
 class Target:
     label: str
     fk: str
-    name: str = "nom"
+    name: str = "designation"
     geometry: str = "geom"
 
 
@@ -35,15 +35,11 @@ TARGETS = {
 LINKED_OBJECTS = tuple(table for table, target in TARGETS.items() if target.geometry == "geometry")
 LINKS = {table: ("prestations", target.fk) for table, target in TARGETS.items()}
 CATEGORIES = tuple((target.label, table) for table, target in TARGETS.items())
-POSITIONS = (
-    "Indéfini", "Berge", "Talus côté rivière / stockage",
-    "Crête", "Talus côté terre",
-)
-RIVES = ("Indéfinie", "Gauche", "Droite", "Les deux")
+LOCATION_DEFAULTS = {"cote_id": "RefCote:99", "position_id": "RefPosition:99", "rive_id": "RefRive:99"}
 FIELDS = (
-    "intitule", "type_prestation_id", "prestataire_id", "statut_id",
+    "designation", "type_prestation_id", "prestataire_id", "statut_id",
     "technicien_id",
-    "date_debut", "date_fin", "quantite", "unite", "description", "position", "rive",
+    "date_debut", "date_fin", "quantite", "unite", "description", "cote_id", "position_id", "rive_id",
     "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
 )
 
@@ -52,12 +48,8 @@ def validate(values, associations, geometry_wkt=None, *, existing_quantity=None)
     values = {key: (values.get(key) or "").strip() for key in FIELDS}
     if any("\x00" in value for value in values.values()):
         raise ValueError("Un champ contient un caractère non valide.")
-    values["position"] = values["position"] or "Indéfini"
-    values["rive"] = values["rive"] or "Indéfinie"
-    if values["position"] not in POSITIONS:
-        raise ValueError("Position inconnue.")
-    if values["rive"] not in RIVES:
-        raise ValueError("Rive inconnue.")
+    for field, default in LOCATION_DEFAULTS.items():
+        values[field] = values[field] or default
     if not values["type_prestation_id"]:
         raise ValueError("Le type de prestation est obligatoire.")
     if not values["prestataire_id"]:
@@ -96,10 +88,8 @@ def validate(values, associations, geometry_wkt=None, *, existing_quantity=None)
         raise ValueError("Une seule catégorie patrimoniale est autorisée par prestation.")
     if len(normalized) > 1:
         raise ValueError("Une prestation doit avoir un seul rattachement patrimonial.")
-    if values["position"] != "Indéfini" and not families.intersection(("cours_eau", "digues", "ah_sections", "ah_ouvrage")):
-        raise ValueError("Cette position nécessite un cours d'eau, une digue, une section AH ou un ouvrage hydraulique.")
-    if values["rive"] != "Indéfinie" and not families.intersection(("cours_eau", "digues", "ah_sections", "ah_ouvrage")):
-        raise ValueError("Cette rive nécessite un cours d'eau, une digue, une section AH ou un ouvrage hydraulique.")
+    if values["rive_id"] != LOCATION_DEFAULTS["rive_id"] and families != {"cours_eau"}:
+        raise ValueError("La rive se renseigne uniquement sur un cours d’eau.")
     return values, sorted(normalized)
 
 

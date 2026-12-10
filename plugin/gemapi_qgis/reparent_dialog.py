@@ -9,7 +9,7 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsC
 from .feature_details import designation, geometry_details
 from .form_catalog import TITLES
 from .linked_dialog import FAMILIES, check_linked_write
-from .linked_objects import (AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS, SUPPORTS,
+from .linked_objects import (CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS, SUPPORTS,
                              change_parent, linked_record, parent_values)
 from .form_layout import field_label
 from .patrimoine import ancetres
@@ -28,7 +28,7 @@ def readonly_label(value):
 class ReparentDialog(QDialog):
     saved = pyqtSignal(str)
 
-    def __init__(self, iface, session, table, uid, proposed=None):
+    def __init__(self, iface, session, table, uid):
         super().__init__(iface.mainWindow())
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.setObjectName('gemapi_reparent')
@@ -38,14 +38,9 @@ class ReparentDialog(QDialog):
         record = linked_record(self.db, table, uid)
         self.revision = record['revision']
         self.current = parent_values(table, record)
-        if proposed is not None and (table not in AUTONOMOUS or self.current is not None):
-            raise ValueError('Seuls les objets libres de cette famille peuvent être rattachés depuis le parent.')
-        if proposed is None and self.current is None:
-            raise ValueError('Sélectionnez un objet déjà rattaché pour effectuer un transfert.')
-        if proposed is not None and proposed[0] not in SUPPORTS[table]:
-            raise ValueError('Ce patrimoine est incompatible avec cette famille d’objet.')
-        self.fixed = proposed
-        self.setWindowTitle('Transférer vers un autre patrimoine' if self.current else 'Rattacher un objet libre')
+        if self.current is None:
+            raise ValueError('Le transfert exige un parent enregistré.')
+        self.setWindowTitle('Transférer vers un autre patrimoine')
 
         body = QWidget(self)
         content = QVBoxLayout(body)
@@ -54,17 +49,16 @@ class ReparentDialog(QDialog):
         form.addRow('Rattachement actuel', readonly_label(self.caption(self.current)))
         self.preview = readonly_label(None)
         self.preview.setObjectName('gemapi_proposed_parent')
-        if self.fixed is None:
-            self.family, self.target = QComboBox(), QComboBox()
-            self.family.setObjectName('gemapi_transfer_family')
-            self.target.setObjectName('gemapi_transfer_target')
-            self.family.addItem('Choisir une famille…', None)
-            for family in SUPPORTS[table]:
-                self.family.addItem(TARGETS[family].label, family)
-            self.family.currentIndexChanged.connect(self.load_targets)
-            self.target.currentIndexChanged.connect(self.show_proposal)
-            form.addRow('Famille proposée', self.family)
-            form.addRow('Patrimoine proposé', self.target)
+        self.family, self.target = QComboBox(), QComboBox()
+        self.family.setObjectName('gemapi_transfer_family')
+        self.target.setObjectName('gemapi_transfer_target')
+        self.family.addItem('Choisir une famille…', None)
+        for family in SUPPORTS[table]:
+            self.family.addItem(TARGETS[family].label, family)
+        self.family.currentIndexChanged.connect(self.load_targets)
+        self.target.currentIndexChanged.connect(self.show_proposal)
+        form.addRow('Famille proposée', self.family)
+        form.addRow('Patrimoine proposé', self.target)
         form.addRow('Nouveau rattachement', self.preview)
         self.explanation = readonly_label(None)
         form.addRow(self.explanation)
@@ -113,7 +107,7 @@ class ReparentDialog(QDialog):
         self.status = readonly_label('')
         self.status.clear()
         self.buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
-        label = 'Confirmer le changement de rattachement' if self.current else 'Confirmer le rattachement'
+        label = 'Confirmer le changement de rattachement'
         self.confirm = self.buttons.addButton(label, QDialogButtonBox.AcceptRole)
         self.confirm.setObjectName('gemapi_confirm_parent')
         self.confirm.clicked.connect(self.apply)
@@ -132,8 +126,6 @@ class ReparentDialog(QDialog):
         return row[0] if row else identifier
 
     def caption(self, identity):
-        if identity is None:
-            return 'Objet autonome'
         trail = [row[:2] for row in reversed(ancetres(self.db, identity))] + [identity]
         return '  ›  '.join(f'{TARGETS[f].label if f in TARGETS else TITLES[f]} · {designation(self.db, (f, u))}'
                             for f, u in trail)
@@ -152,7 +144,7 @@ class ReparentDialog(QDialog):
         self.show_proposal()
 
     def proposed(self):
-        return self.fixed or (self.family.currentData(), self.target.currentData())
+        return (self.family.currentData(), self.target.currentData())
 
     def show_proposal(self):
         proposed = self.proposed()
@@ -163,10 +155,8 @@ class ReparentDialog(QDialog):
         message = ''
         if unchanged:
             message = 'Cet objet est déjà rattaché à ce patrimoine. Aucune modification nécessaire.'
-        elif complete and self.current:
-            message = 'La confirmation remplacera le rattachement actuel.'
         elif complete:
-            message = 'La confirmation rattachera cet objet actuellement autonome.'
+            message = 'La confirmation remplacera le rattachement actuel.'
         self.explanation.setText(message)
 
     def locate(self):

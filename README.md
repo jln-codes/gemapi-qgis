@@ -1,12 +1,12 @@
 # GEMAPI-QGIS
 
-La branche `development` fournit la version **0.9.11**, modèle SQLite **904**. Elle harmonise les quatre fiches de prestations et introduit des parcours dédiés pour rattacher un objet libre ou transférer un objet déjà rattaché. [Rapport de qualification](docs/GEMAPI-RECETTE-01.md).
+La branche `development` fournit la version **0.9.12**, modèle SQLite **905**. Chaque descendant possède un parent et une désignation métier. Les formulaires utilisent les référentiels communs de localisation relative. [Rapport de qualification](docs/GEMAPI-MODELE-905.md).
 
 **gemapi-qgis** est un écosystème autonome de gestion du patrimoine GEMAPI : QGIS Desktop, extension métier gemapi-qgis, QField, SQLite/SpatiaLite et outils de préparation et de réintégration des données terrain. Son objectif est une expérience métier aussi fonctionnelle et fluide que gemapi-app, autant que possible, sans infrastructure serveur obligatoire. Projets, bases et photographies restent dans des dossiers locaux autonomes.
 
 Le modèle métier canonique reste commun avec PostgreSQL ; les implémentations physiques peuvent s’adapter à chaque écosystème. L’aplatissement du modèle historique, les UUID, nomenclatures, relations, règles d’intégrité et captures historiques restent les invariants. PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis sont mobilisables lorsqu’ils apportent un bénéfice ergonomique démontré.
 
-`main` distribue Desktop stable ; `development` associe ce socle au prototype QField expérimental. L’édition complète conserve 48 tables et le modèle 904. `legacy` reste l’édition historique distincte à 16 tables. [Doctrine architecturale](docs/architecture-ecosysteme.md) · [Feuille de route](docs/feuille-de-route.md)
+`main` distribue Desktop stable ; `development` associe ce socle au prototype QField expérimental. L’édition complète conserve 47 tables et le modèle 905. `legacy` reste l’édition historique distincte à 16 tables. [Doctrine architecturale](docs/architecture-ecosysteme.md) · [Feuille de route](docs/feuille-de-route.md)
 
 [Édition native 0.9.3](docs/GEMAPI-NATIVE-EDIT-01.md) · [Identité et correctif 0.9.2](docs/GEMAPI-IDENTITY-01.md) · [Rapport de simplification 901](docs/GEMAPI-SIMPLIFICATION-01.md) · [Convergence historique 900](docs/GEMAPI-CONVERGENCE-02.md)
 
@@ -16,13 +16,13 @@ Pour la saisie terrain, le [prototype QField](docs/GEMAPI-QFIELD-01.md) a reçu 
 
 ## Créer un projet vierge
 
-Installer l’extension 0.9.11 de recette, ouvrir le panneau gemapi-qgis puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, à la surveillance, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_qgis/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
+Installer l’extension 0.9.12 de recette, ouvrir le panneau gemapi-qgis puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, à la surveillance, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_qgis/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
 
 ## Installer Montagny
 
-Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.11.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
+Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.12.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
 
-1. Installer le ZIP via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. [ZIP 0.9.11](dist/gemapi-qgis-0.9.11.zip).
+1. Installer le ZIP via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. [ZIP 0.9.12](dist/gemapi-qgis-0.9.12.zip).
 2. Ouvrir le panneau gemapi-qgis et choisir **Ouvrir la démo**. Le ZIP contient le QGZ, la base et les cinq JPEG. Ils sont extraits ensemble dans un dossier temporaire.
 3. Déclarer l’auteur via **Extensions → gemapi-qgis → Auteur local…** pour essayer les écritures. [Guide d’installation et extraction autonome](demo/README.md).
 

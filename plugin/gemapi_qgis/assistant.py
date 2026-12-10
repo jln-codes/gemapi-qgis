@@ -24,7 +24,7 @@ LABELS = {
     "type_prestation": "type de prestation", "categorie": "catégorie",
     "prestataire": "prestataire", "technicien": "technicien", "statut": "statut",
     "date_debut": "date de début", "date_fin": "date de fin",
-    "intitule": "intitulé", "description": "description", "quantite": "quantité", "unite": "unité",
+    "designation": "désignation", "description": "description", "quantite": "quantité", "unite": "unité",
 }
 REFERENCES = {"type_prestation": "type_prestation_id", "prestataire": "prestataire_id",
               "technicien": "technicien_id", "statut": "statut_id"}
@@ -427,13 +427,13 @@ REFERENCE_QUERIES = {
     "statut": "SELECT id,libelle,'' FROM statuts_prestations ORDER BY libelle,id",
 }
 OBJECT_QUERIES = {
-    "ah_ouvrage": "SELECT o.id,o.nom,a.nom FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
-    "ah_stockage": "SELECT o.id,o.nom,a.nom FROM ah_stockage o JOIN ah a ON a.id=o.ah_id ORDER BY o.nom,o.id",
-    "ah_sections": f"SELECT o.id,{section_label_sql()},a.nom FROM ah_sections o "
+    "ah_ouvrage": "SELECT o.id,o.designation,a.designation FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id ORDER BY o.designation,o.id",
+    "ah_stockage": "SELECT o.id,o.designation,a.designation FROM ah_stockage o JOIN ah a ON a.id=o.ah_id ORDER BY o.designation,o.id",
+    "ah_sections": f"SELECT o.id,{section_label_sql()},a.designation FROM ah_sections o "
                    "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id ORDER BY 2,1",
-    "digues": "SELECT d.id,d.nom,s.libelle FROM digues d JOIN systemes s ON s.id=d.systeme_endiguement_id ORDER BY 2,1",
-    "cours_eau": "SELECT id,nom,'' FROM cours_eau ORDER BY nom,id",
-    "sites_terrestres": "SELECT id,nom,'' FROM sites_terrestres ORDER BY nom,id",
+    "digues": "SELECT d.id,d.designation,s.designation FROM digues d JOIN systemes s ON s.id=d.systeme_endiguement_id ORDER BY 2,1",
+    "cours_eau": "SELECT id,designation,'' FROM cours_eau ORDER BY designation,id",
+    "sites_terrestres": "SELECT id,designation,'' FROM sites_terrestres ORDER BY designation,id",
 }
 for family in LINKED_OBJECTS:
     _, _, parent_name, joins = parent_columns(family)
@@ -990,7 +990,7 @@ class Draft:
         values, associations = None, None
         if not issues:
             values = {key: self.names.get(key, "") for key in
-                      ("date_debut", "date_fin", "intitule", "description", "quantite", "unite")}
+                      ("date_debut", "date_fin", "designation", "description", "quantite", "unite")}
             values.update({column: verified[key][0] for key, column in REFERENCES.items()})
             try:
                 values, associations = validate(values, [(family, verified["patrimoine"][0])], None)

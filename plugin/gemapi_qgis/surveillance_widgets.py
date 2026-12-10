@@ -52,7 +52,8 @@ class Attributes(QWidget):
                 widget = DateField(value, required=key == 'date_observation')
             elif key in REFS or key == 'valid':
                 widget = QComboBox()
-                if key == 'urgence_id': value = value or 'RefUrgence:99'
+                if key in ('urgence_id', 'cote_id', 'position_id'):
+                    value = value or {'urgence_id':'RefUrgence:99', 'cote_id':'RefCote:99', 'position_id':'RefPosition:99'}[key]
                 elif key != 'valid' or table == 'desordres': widget.addItem('Non renseigné', None)
                 options = ((0, 'Non'), (1, 'Oui')) if key == 'valid' else db.execute(
                     f'SELECT id,libelle FROM {REFS[key]} ORDER BY libelle,id').fetchall()

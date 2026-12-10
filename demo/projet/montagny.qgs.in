@@ -209,7 +209,7 @@
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-group name="Nomenclatures" checked="Qt::Checked" groupLayer="" expanded="0"><customproperties><Option /></customproperties><layer-tree-layer name="Categories desordre" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;categories_desordre&quot;" id="categories_desordre_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Cotes" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;cotes&quot;" id="cotes_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Familles vegetation" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;familles_vegetation&quot;" id="familles_vegetation_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Fonctions structure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;fonctions_structure&quot;" id="fonctions_structure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Materiaux structure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;materiaux_structure&quot;" id="materiaux_structure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Positions" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;positions&quot;" id="positions_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Rives" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;rives&quot;" id="rives_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Sources information" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;sources_information&quot;" id="sources_information_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Suites apporter" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;suites_apporter&quot;" id="suites_apporter_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types cheminement" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_cheminement&quot;" id="types_cheminement_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types desordre" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_desordre&quot;" id="types_desordre_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types equipement mesure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_equipement_mesure&quot;" id="types_equipement_mesure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types ouvrage hydraulique" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_ouvrage_hydraulique&quot;" id="types_ouvrage_hydraulique_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types ouvrage particulier" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_ouvrage_particulier&quot;" id="types_ouvrage_particulier_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types partie physique" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_partie_physique&quot;" id="types_partie_physique_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types structure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_structure&quot;" id="types_structure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Typologies troncon" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;typologies_troncon&quot;" id="typologies_troncon_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Urgences" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;urgences&quot;" id="urgences_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer></layer-tree-group></layer-tree-group>
+      <layer-tree-group name="Nomenclatures" checked="Qt::Checked" groupLayer="" expanded="0"><customproperties><Option /></customproperties><layer-tree-layer name="Categories desordre" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;categories_desordre&quot;" id="categories_desordre_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Cotes" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;cotes&quot;" id="cotes_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Familles vegetation" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;familles_vegetation&quot;" id="familles_vegetation_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Fonctions structure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;fonctions_structure&quot;" id="fonctions_structure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Materiaux structure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;materiaux_structure&quot;" id="materiaux_structure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Positions" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;positions&quot;" id="positions_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Rives" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;rives&quot;" id="rives_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Sources information" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;sources_information&quot;" id="sources_information_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Suites apporter" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;suites_apporter&quot;" id="suites_apporter_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types cheminement" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_cheminement&quot;" id="types_cheminement_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types desordre" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_desordre&quot;" id="types_desordre_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types equipement mesure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_equipement_mesure&quot;" id="types_equipement_mesure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types ouvrage hydraulique" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_ouvrage_hydraulique&quot;" id="types_ouvrage_hydraulique_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types ouvrage particulier" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_ouvrage_particulier&quot;" id="types_ouvrage_particulier_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types partie physique" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_partie_physique&quot;" id="types_partie_physique_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Types structure" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;types_structure&quot;" id="types_structure_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer><layer-tree-layer name="Urgences" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;urgences&quot;" id="urgences_gemapi" checked="Qt::Unchecked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer></layer-tree-group></layer-tree-group>
     <custom-order enabled="1">
       <item>montagny_contour_administratif</item><item>montagny_bassin_hydrographique</item><item>prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb</item>
       <item>prestations_0a5ca420_93da_4cf1_ad62_496724ae508c</item>
@@ -446,20 +446,11 @@
     <relation name="Parties physiques (catalogue) → ah_ouvrage" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="parties_physiques__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
-    <relation name="Parties physiques (catalogue) → Positions" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="positions_gemapi" id="parties_physiques__position_id">
-      <fieldRef referencingField="position_id" referencedField="id" />
-    </relation>
     <relation name="Parties physiques (catalogue) → Cotes" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="cotes_gemapi" id="parties_physiques__cote_id">
       <fieldRef referencingField="cote_id" referencedField="id" />
     </relation>
     <relation name="Parties physiques (catalogue) → Sources information" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="sources_information_gemapi" id="parties_physiques__source_id">
       <fieldRef referencingField="source_id" referencedField="id" />
-    </relation>
-    <relation name="Parties physiques (catalogue) → Typologies troncon" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="typologies_troncon_gemapi" id="parties_physiques__typologie_troncon_id">
-      <fieldRef referencingField="typologie_troncon_id" referencedField="id" />
-    </relation>
-    <relation name="Parties physiques (catalogue) → Rives" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="rives_gemapi" id="parties_physiques__type_rive_id">
-      <fieldRef referencingField="type_rive_id" referencedField="id" />
     </relation>
     <relation name="Parties physiques (catalogue) → digues" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="parties_physiques__digue_id">
       <fieldRef referencingField="digue_id" referencedField="id" />
@@ -1171,11 +1162,6 @@
         <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Types structure" open="false">
           <filegroup hidden="false" open="false">
             <legendlayerfile isInOverview="0" layerid="types_structure_gemapi" visible="0"/>
-          </filegroup>
-        </legendlayer>
-        <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Typologies troncon" open="false">
-          <filegroup hidden="false" open="false">
-            <legendlayerfile isInOverview="0" layerid="typologies_troncon_gemapi" visible="0"/>
           </filegroup>
         </legendlayer>
         <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Urgences" open="false">
@@ -2470,7 +2456,7 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
           <Option name="variableNames" type="invalid" />
@@ -2493,7 +2479,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="nom" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -2523,35 +2509,35 @@ def my_form_open(dialog, layer, feature):
       <field name="cours_eau_id" configurationFlags="None"><editWidget type="RelationReference"><config><Option type="Map"><Option name="Relation" value="fk_901_ah_cours_eau" type="QString" /><Option name="AllowNULL" value="true" type="bool" /><Option name="ShowForm" value="true" type="bool" /><Option name="OrderByValue" value="true" type="bool" /></Option></config></editWidget></field><field name="categorie" configurationFlags="NoFlag"><editWidget type="TextEdit"><config><Option /></config></editWidget></field></fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
-        <alias name="" index="2" field="nom" />
+        <alias name="" index="2" field="designation" />
         <alias name="" index="4" field="modifie_par" />
         <alias name="" index="5" field="date_modification" />
       </aliases>
       <splitPolicies>
         <policy field="id" policy="DefaultValue" />
-        <policy field="nom" policy="DefaultValue" />
+        <policy field="designation" policy="DefaultValue" />
         <policy field="modifie_par" policy="DefaultValue" />
       </splitPolicies>
       <mergePolicies>
         <policy field="id" policy="DefaultValue" />
-        <policy field="nom" policy="DefaultValue" />
+        <policy field="designation" policy="DefaultValue" />
         <policy field="modifie_par" policy="DefaultValue" />
       </mergePolicies>
       <defaults>
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="nom" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
       <default field="cree_le" expression="to_string(to_datetime('1970-01-01T00:00:00Z') + make_interval(seconds:=epoch(now())/1000))" applyOnUpdate="0" /></defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="1" field="nom" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="designation" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="nom" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="date_modification" exp="" />
       </constraintExpressions>
@@ -2567,7 +2553,7 @@ def my_form_open(dialog, layer, feature):
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="268" type="field" />
-          <column name="nom" hidden="0" width="155" type="field" />
+          <column name="designation" hidden="0" width="155" type="field" />
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column hidden="0" width="-1" type="actions" />
@@ -2605,7 +2591,7 @@ def my_form_open(dialog, layer, feature):
         <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
           <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
         </labelStyle>
-        <attributeEditorField name="nom" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
+        <attributeEditorField name="designation" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
           </labelStyle>
@@ -2682,19 +2668,19 @@ def my_form_open(dialog, layer, feature):
         <field name="date_modification" editable="0" />
         <field name="id" editable="0" />
         <field name="modifie_par" editable="0" />
-        <field name="nom" editable="1" />
+        <field name="designation" editable="1" />
       <field name="cree_le" editable="0" /></editable>
       <labelOnTop>
         <field name="date_modification" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="nom" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
       </labelOnTop>
       <reuseLastValue>
         <field name="date_modification" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="nom" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
       </reuseLastValue>
       <dataDefinedFieldProperties />
       <widgets>
@@ -2711,7 +2697,7 @@ def my_form_open(dialog, layer, feature):
           </config>
         </widget>
       </widgets>
-      <previewExpression>COALESCE( "nom", '&lt;NULL&gt;' )</previewExpression>
+      <previewExpression>COALESCE( "designation", '&lt;NULL&gt;' )</previewExpression>
       <mapTip enabled="1" />
     </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="LineString" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Line" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -3066,7 +3052,7 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="COALESCE(&quot;nom&quot;, 'sans nom - ' || left(to_string(&quot;id&quot;), 8))" type="QString" />
+            <Option value="COALESCE(&quot;designation&quot;, 'sans nom - ' || left(to_string(&quot;id&quot;), 8))" type="QString" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
           <Option name="variableNames" type="invalid" />
@@ -3094,7 +3080,7 @@ def my_form_open(dialog, layer, feature):
         </field>
         <field name="ah_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_ah_id_ah_fbc320ed_6dbc_4574_8022_e098f433846c_id" /><Option type="bool" name="AllowNULL" value="true" /></Option></config></editWidget></field>
-        <field name="nom" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -3128,28 +3114,28 @@ def my_form_open(dialog, layer, feature):
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
-        <alias name="" index="2" field="nom" />
+        <alias name="" index="2" field="designation" />
         <alias name="" index="5" field="modifie_par" />
         <alias name="" index="6" field="date_modification" />
       </aliases>
       <defaults>
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
         <default expression="" applyOnUpdate="0" field="ah_id" />
-        <default expression="" applyOnUpdate="0" field="nom" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
       <default field="cree_le" expression="to_string(to_datetime('1970-01-01T00:00:00Z') + make_interval(seconds:=epoch(now())/1000))" applyOnUpdate="0" /></defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="1" field="ah_id" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="nom" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="designation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
         <constraint desc="" field="ah_id" exp="" />
-        <constraint desc="" field="nom" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="date_modification" exp="" />
       </constraintExpressions>
@@ -3157,10 +3143,10 @@ def my_form_open(dialog, layer, feature):
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
       </attributeactions>
-      <attributetableconfig sortExpression="&quot;nom&quot;" sortOrder="0" actionWidgetStyle="dropDown">
+      <attributetableconfig sortExpression="&quot;designation&quot;" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="-1" type="field" />
-          <column name="nom" hidden="0" width="162" type="field" />
+          <column name="designation" hidden="0" width="162" type="field" />
           <column name="modifie_par" hidden="0" width="81" type="field" />
           <column name="date_modification" hidden="0" width="173" type="field" />
           <column name="ah_id" hidden="0" width="-1" type="field" />
@@ -3203,7 +3189,7 @@ def my_form_open(dialog, layer, feature):
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
-          <attributeEditorField name="nom" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="designation" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -3246,21 +3232,21 @@ def my_form_open(dialog, layer, feature):
         <field name="date_modification" editable="0" />
         <field name="id" editable="0" />
         <field name="modifie_par" editable="0" />
-        <field name="nom" editable="1" />
+        <field name="designation" editable="1" />
       <field name="cree_le" editable="0" /></editable>
       <labelOnTop>
         <field name="ah_id" labelOnTop="0" />
         <field name="date_modification" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="nom" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
       </labelOnTop>
       <reuseLastValue>
         <field name="ah_id" reuseLastValue="0" />
         <field name="date_modification" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="nom" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
       </reuseLastValue>
       <dataDefinedFieldProperties />
       <widgets>
@@ -3277,7 +3263,7 @@ def my_form_open(dialog, layer, feature):
           </config>
         </widget>
       </widgets>
-      <previewExpression>COALESCE("nom", 'sans nom - ' || left(to_string("id"), 8))</previewExpression>
+      <previewExpression>COALESCE("designation", 'sans nom - ' || left(to_string("id"), 8))</previewExpression>
       <mapTip enabled="1" />
     </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="Polygon" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Polygon" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -3600,7 +3586,7 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="COALESCE(&quot;nom&quot;, 'sans nom - ' || left(to_string(&quot;id&quot;), 8))" type="QString" />
+            <Option value="COALESCE(&quot;designation&quot;, 'sans nom - ' || left(to_string(&quot;id&quot;), 8))" type="QString" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
           <Option name="variableNames" type="invalid" />
@@ -3634,7 +3620,7 @@ def my_form_open(dialog, layer, feature):
         </field>
         <field name="ah_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_ah_id_ah_fbc320ed_6dbc_4574_8022_e098f433846c_id" /><Option type="bool" name="AllowNULL" value="true" /></Option></config></editWidget></field>
-        <field name="nom" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option />
@@ -3672,7 +3658,7 @@ def my_form_open(dialog, layer, feature):
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
-        <alias name="" index="2" field="nom" />
+        <alias name="" index="2" field="designation" />
         <alias name="" index="4" field="surface_ha" />
         <alias name="" index="7" field="modifie_par" />
         <alias name="" index="8" field="date_modification" />
@@ -3680,7 +3666,7 @@ def my_form_open(dialog, layer, feature):
       <defaults>
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
         <default expression="" applyOnUpdate="0" field="ah_id" />
-        <default expression="" applyOnUpdate="0" field="nom" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="surface_ha" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
@@ -3688,7 +3674,7 @@ def my_form_open(dialog, layer, feature):
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="1" field="ah_id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="1" field="nom" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="designation" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="surface_ha" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
@@ -3696,7 +3682,7 @@ def my_form_open(dialog, layer, feature):
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
         <constraint desc="" field="ah_id" exp="" />
-        <constraint desc="" field="nom" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="surface_ha" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="date_modification" exp="" />
@@ -3705,10 +3691,10 @@ def my_form_open(dialog, layer, feature):
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
       </attributeactions>
-      <attributetableconfig sortExpression="&quot;nom&quot;" sortOrder="0" actionWidgetStyle="dropDown">
+      <attributetableconfig sortExpression="&quot;designation&quot;" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="271" type="field" />
-          <column name="nom" hidden="0" width="201" type="field" />
+          <column name="designation" hidden="0" width="201" type="field" />
           <column name="surface_ha" hidden="0" width="74" type="field" />
           <column name="modifie_par" hidden="0" width="100" type="field" />
           <column name="date_modification" hidden="0" width="147" type="field" />
@@ -3752,7 +3738,7 @@ def my_form_open(dialog, layer, feature):
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
-          <attributeEditorField name="nom" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="designation" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
             </labelStyle>
@@ -3800,7 +3786,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_modification" editable="0" />
         <field name="id" editable="0" />
         <field name="modifie_par" editable="0" />
-        <field name="nom" editable="1" />
+        <field name="designation" editable="1" />
         <field name="surface_ha" editable="0" />
       <field name="cree_le" editable="0" /></editable>
       <labelOnTop>
@@ -3808,7 +3794,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_modification" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="nom" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         <field name="surface_ha" labelOnTop="0" />
       </labelOnTop>
       <reuseLastValue>
@@ -3816,7 +3802,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_modification" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="nom" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         <field name="surface_ha" reuseLastValue="0" />
       </reuseLastValue>
       <dataDefinedFieldProperties />
@@ -3834,7 +3820,7 @@ def my_form_open(dialog, layer, feature):
           </config>
         </widget>
       </widgets>
-      <previewExpression>COALESCE("nom", 'sans nom - ' || left(to_string("id"), 8))</previewExpression>
+      <previewExpression>COALESCE("designation", 'sans nom - ' || left(to_string("id"), 8))</previewExpression>
       <mapTip enabled="1" />
     </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="MultiPolygon" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Polygon" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -4917,7 +4903,7 @@ def my_form_open(dialog, layer, feature):
       </selection>
       <labeling type="simple">
         <settings calloutType="simple">
-          <text-style legendString="Aa" fontUnderline="0" fontKerning="1" textColor="50,50,50,255,rgb:0.1960784,0.1960784,0.1960784,1" forcedItalic="0" tabStopDistanceUnit="Point" isExpression="0" namedStyle="Regular" blendMode="0" capitalization="0" fontSizeMapUnitScale="3x:0,0,0,0,0,0" multilineHeightUnit="Percentage" fieldName="nom" textOrientation="horizontal" multilineHeight="1" tabStopDistanceMapUnitScale="3x:0,0,0,0,0,0" fontSizeUnit="Point" forcedBold="0" allowHtml="0" fontFamily="Arial" fontStrikeout="0" textOpacity="1" fontSize="9" fontWeight="50" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1" fontItalic="0" fontLetterSpacing="0" fontWordSpacing="0" useSubstitutions="0" tabStopDistance="80">
+          <text-style legendString="Aa" fontUnderline="0" fontKerning="1" textColor="50,50,50,255,rgb:0.1960784,0.1960784,0.1960784,1" forcedItalic="0" tabStopDistanceUnit="Point" isExpression="0" namedStyle="Regular" blendMode="0" capitalization="0" fontSizeMapUnitScale="3x:0,0,0,0,0,0" multilineHeightUnit="Percentage" fieldName="designation" textOrientation="horizontal" multilineHeight="1" tabStopDistanceMapUnitScale="3x:0,0,0,0,0,0" fontSizeUnit="Point" forcedBold="0" allowHtml="0" fontFamily="Arial" fontStrikeout="0" textOpacity="1" fontSize="9" fontWeight="50" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1" fontItalic="0" fontLetterSpacing="0" fontWordSpacing="0" useSubstitutions="0" tabStopDistance="80">
             <families />
             <text-buffer bufferSize="0.69999999999999996" bufferSizeUnits="MM" bufferJoinStyle="128" bufferNoFill="1" bufferDraw="1" bufferOpacity="1" bufferSizeMapUnitScale="3x:0,0,0,0,0,0" bufferBlendMode="0" bufferColor="250,250,250,255,rgb:0.9803922,0.9803922,0.9803922,1" />
             <text-mask maskEnabled="0" maskJoinStyle="128" maskedSymbolLayers="" maskSize="1.5" maskSize2="1.5" maskType="0" maskSizeUnits="MM" maskOpacity="1" maskSizeMapUnitScale="3x:0,0,0,0,0,0" />
@@ -5056,16 +5042,16 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="COALESCE(&quot;nom&quot;, 'sans nom - ' || left(to_string(&quot;id&quot;), 8))" type="QString" />
+            <Option value="COALESCE(&quot;designation&quot;, 'sans nom - ' || left(to_string(&quot;id&quot;), 8))" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
           <Option name="variableNames" />
@@ -5091,7 +5077,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="nom" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -5157,7 +5143,7 @@ def my_form_open(dialog, layer, feature):
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
-        <alias name="" index="1" field="nom" />
+        <alias name="" index="1" field="designation" />
         <alias name="" index="2" field="type_ecoulement" />
         <alias name="" index="3" field="direction" />
         <alias name="" index="4" field="source" />
@@ -5166,7 +5152,7 @@ def my_form_open(dialog, layer, feature):
       </aliases>
       <defaults>
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="nom" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="type_ecoulement" />
         <default expression="" applyOnUpdate="0" field="direction" />
         <default expression="" applyOnUpdate="0" field="source" />
@@ -5175,7 +5161,7 @@ def my_form_open(dialog, layer, feature):
       <default field="cree_le" expression="to_string(to_datetime('1970-01-01T00:00:00Z') + make_interval(seconds:=epoch(now())/1000))" applyOnUpdate="0" /></defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="0" field="nom" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="designation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="type_ecoulement" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="direction" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="source" constraints="1" unique_strength="0" />
@@ -5184,7 +5170,7 @@ def my_form_open(dialog, layer, feature):
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="nom" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="type_ecoulement" exp="" />
         <constraint desc="" field="direction" exp="" />
         <constraint desc="" field="source" exp="" />
@@ -5195,10 +5181,10 @@ def my_form_open(dialog, layer, feature):
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
       </attributeactions>
-      <attributetableconfig sortExpression="&quot;nom&quot;" sortOrder="0" actionWidgetStyle="dropDown">
+      <attributetableconfig sortExpression="&quot;designation&quot;" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="0" width="-1" type="field" />
-          <column name="nom" hidden="0" width="168" type="field" />
+          <column name="designation" hidden="0" width="168" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="type_ecoulement" hidden="0" width="-1" type="field" />
@@ -5239,7 +5225,7 @@ def my_form_open(dialog, layer, feature):
         <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
           <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
         </labelStyle>
-        <attributeEditorField name="nom" index="1" showLabel="1" verticalStretch="0" horizontalStretch="0">
+        <attributeEditorField name="designation" index="1" showLabel="1" verticalStretch="0" horizontalStretch="0">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -5286,7 +5272,7 @@ def my_form_open(dialog, layer, feature):
         <field name="direction" editable="1" />
         <field name="id" editable="0" />
         <field name="modifie_par" editable="0" />
-        <field name="nom" editable="1" />
+        <field name="designation" editable="1" />
         <field name="source" editable="1" />
         <field name="type_ecoulement" editable="1" />
         <field name="cree_le" editable="0" /></editable>
@@ -5295,7 +5281,7 @@ def my_form_open(dialog, layer, feature):
         <field name="direction" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="nom" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         <field name="source" labelOnTop="0" />
         <field name="type_ecoulement" labelOnTop="0" />
         </labelOnTop>
@@ -5304,7 +5290,7 @@ def my_form_open(dialog, layer, feature):
         <field name="direction" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="nom" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         <field name="source" reuseLastValue="0" />
         <field name="type_ecoulement" reuseLastValue="0" />
         </reuseLastValue>
@@ -5323,7 +5309,7 @@ def my_form_open(dialog, layer, feature):
           </config>
         </widget>
       </widgets>
-      <previewExpression>"nom"</previewExpression>
+      <previewExpression>"designation"</previewExpression>
       <mapTip enabled="1" />
     </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="1" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="75000" wkbType="LineString" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Line" type="vector" labelsEnabled="1" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -5663,7 +5649,7 @@ def my_form_open(dialog, layer, feature):
       </selection>
       <labeling type="simple">
         <settings calloutType="simple">
-          <text-style legendString="Aa" fontUnderline="0" fontKerning="1" textColor="36,52,62,255,rgb:0.1411765,0.2039216,0.2431373,1" forcedItalic="0" tabStopDistanceUnit="Percentage" isExpression="1" namedStyle="Regular" blendMode="0" capitalization="0" fontSizeMapUnitScale="3x:0,0,0,0,0,0" multilineHeightUnit="Percentage" fieldName="nom" textOrientation="horizontal" multilineHeight="1" tabStopDistanceMapUnitScale="3x:0,0,0,0,0,0" fontSizeUnit="Point" forcedBold="0" allowHtml="0" fontFamily="Arial" fontStrikeout="0" textOpacity="1" fontSize="9" fontWeight="50" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1" fontItalic="0" fontLetterSpacing="0" fontWordSpacing="0" useSubstitutions="0" tabStopDistance="6">
+          <text-style legendString="Aa" fontUnderline="0" fontKerning="1" textColor="36,52,62,255,rgb:0.1411765,0.2039216,0.2431373,1" forcedItalic="0" tabStopDistanceUnit="Percentage" isExpression="1" namedStyle="Regular" blendMode="0" capitalization="0" fontSizeMapUnitScale="3x:0,0,0,0,0,0" multilineHeightUnit="Percentage" fieldName="designation" textOrientation="horizontal" multilineHeight="1" tabStopDistanceMapUnitScale="3x:0,0,0,0,0,0" fontSizeUnit="Point" forcedBold="0" allowHtml="0" fontFamily="Arial" fontStrikeout="0" textOpacity="1" fontSize="9" fontWeight="50" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1" fontItalic="0" fontLetterSpacing="0" fontWordSpacing="0" useSubstitutions="0" tabStopDistance="6">
             <families />
             <text-buffer bufferSize="0.69999999999999996" bufferSizeUnits="MM" bufferJoinStyle="128" bufferNoFill="1" bufferDraw="1" bufferOpacity="1" bufferSizeMapUnitScale="3x:0,0,0,0,0,0" bufferBlendMode="0" bufferColor="255,255,255,255,rgb:1,1,1,1" />
             <text-mask maskEnabled="0" maskJoinStyle="128" maskedSymbolLayers="" maskSize="1.5" maskSize2="1.5" maskType="0" maskSizeUnits="MM" maskOpacity="1" maskSizeMapUnitScale="3x:0,0,0,0,0,0" />
@@ -5808,7 +5794,7 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="&quot;nom&quot;" type="QString" />
+            <Option value="&quot;designation&quot;" type="QString" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
           <Option name="variableNames" type="invalid" />
@@ -5863,7 +5849,7 @@ def my_form_open(dialog, layer, feature):
       <editorlayout>tablayout</editorlayout>
       <dataDefinedFieldProperties />
       <widgets />
-      <previewExpression>"nom"</previewExpression>
+      <previewExpression>"designation"</previewExpression>
       <mapTip enabled="1" />
     <labelOnTop>
         <field name="commentaire" labelOnTop="0" />
@@ -5871,7 +5857,7 @@ def my_form_open(dialog, layer, feature):
         <field name="id" labelOnTop="0" />
         <field name="identifiant_externe" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="nom" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
       </labelOnTop>
       <reuseLastValue>
         <field name="commentaire" reuseLastValue="0" />
@@ -5879,12 +5865,12 @@ def my_form_open(dialog, layer, feature):
         <field name="id" reuseLastValue="0" />
         <field name="identifiant_externe" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="nom" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
       </reuseLastValue>
       <attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="cours_eau_id" index="2" showLabel="1" />
-          <attributeEditorField name="nom" index="3" showLabel="1" />
+          <attributeEditorField name="designation" index="3" showLabel="1" />
           <attributeEditorField name="identifiant_externe" index="4" showLabel="1" />
           <attributeEditorField name="commentaire" index="5" showLabel="1" />
           <attributeEditorField name="source_trace" index="10" showLabel="1" />
@@ -5946,7 +5932,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="nom" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -6014,7 +6000,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="id" name="Identifiant" index="0" />
         <alias field="systeme_endiguement_id" name="Système d’endiguement" index="1" />
         <alias field="cours_eau_id" name="Cours d’eau principal" index="2" />
-        <alias field="nom" name="Nom" index="3" />
+        <alias field="designation" name="Désignation" index="3" />
         <alias field="identifiant_externe" name="Identifiant externe" index="4" />
         <alias field="commentaire" name="Commentaire" index="5" />
         <alias field="cree_le" name="Création" index="6" />
@@ -6029,7 +6015,7 @@ def my_form_open(dialog, layer, feature):
         <field name="id" editable="0" />
         <field name="systeme_endiguement_id" editable="1" />
         <field name="cours_eau_id" editable="1" />
-        <field name="nom" editable="1" />
+        <field name="designation" editable="1" />
         <field name="identifiant_externe" editable="1" />
         <field name="commentaire" editable="1" />
         <field name="cree_le" editable="0" />
@@ -6920,7 +6906,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="intitule" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -7086,7 +7072,7 @@ def my_form_open(dialog, layer, feature):
         </field>
         <field name="technicien_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_technicien_id_techniciens_5cdf8aeb_a1e0_44fe_9823_09d90cd750b3_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="position" configurationFlags="NoFlag">
+        <field name="position_id" configurationFlags="NoFlag">
           <editWidget type="ValueMap">
             <config>
               <Option type="Map">
@@ -7111,7 +7097,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="rive" configurationFlags="NoFlag">
+        <field name="rive_id" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -7164,7 +7150,7 @@ def my_form_open(dialog, layer, feature):
         </fieldConfiguration>
       <aliases>
         <alias name="" index="8" field="id" />
-        <alias name="" index="9" field="intitule" />
+        <alias name="" index="9" field="designation" />
         <alias name="" index="12" field="statut_id" />
         <alias name="" index="15" field="quantite" />
         <alias name="" index="16" field="unite" />
@@ -7174,12 +7160,12 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="22" field="photo_2" />
         <alias name="" index="23" field="photo_2_commentaire" />
         <alias name="" index="25" field="technicien_id" />
-        <alias name="" index="18" field="position" />
-        <alias name="" index="19" field="rive" />
+        <alias name="" index="18" field="position_id" />
+        <alias name="" index="19" field="rive_id" />
         </aliases>
       <defaults>
         <default expression="" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="intitule" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="type_prestation_id" />
         <default expression="" applyOnUpdate="0" field="prestataire_id" />
         <default expression="" applyOnUpdate="0" field="statut_id" />
@@ -7195,8 +7181,8 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="date_modification" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="technicien_id" />
-        <default expression="" applyOnUpdate="0" field="position" />
-        <default expression="" applyOnUpdate="0" field="rive" />
+        <default expression="" applyOnUpdate="0" field="position_id" />
+        <default expression="" applyOnUpdate="0" field="rive_id" />
         <default expression="" applyOnUpdate="0" field="cours_eau_id" />
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
@@ -7209,7 +7195,7 @@ def my_form_open(dialog, layer, feature):
       </defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="0" field="intitule" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="designation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="type_prestation_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="prestataire_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="statut_id" constraints="1" unique_strength="0" />
@@ -7225,8 +7211,8 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="technicien_id" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="1" field="position" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="1" field="rive" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="position_id" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="rive_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="cours_eau_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
@@ -7239,7 +7225,7 @@ def my_form_open(dialog, layer, feature):
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="intitule" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="type_prestation_id" exp="" />
         <constraint desc="" field="prestataire_id" exp="" />
         <constraint desc="" field="statut_id" exp="" />
@@ -7255,8 +7241,8 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="date_modification" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="technicien_id" exp="" />
-        <constraint desc="" field="position" exp="" />
-        <constraint desc="" field="rive" exp="" />
+        <constraint desc="" field="position_id" exp="" />
+        <constraint desc="" field="rive_id" exp="" />
         <constraint desc="" field="cours_eau_id" exp="" />
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
@@ -7274,7 +7260,7 @@ def my_form_open(dialog, layer, feature):
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="0" width="-1" type="field" />
-          <column name="intitule" hidden="0" width="-1" type="field" />
+          <column name="designation" hidden="0" width="-1" type="field" />
           <column name="type_prestation_id" hidden="0" width="-1" type="field" />
           <column name="prestataire_id" hidden="0" width="-1" type="field" />
           <column name="statut_id" hidden="0" width="-1" type="field" />
@@ -7290,8 +7276,8 @@ def my_form_open(dialog, layer, feature):
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="technicien_id" hidden="0" width="-1" type="field" />
-          <column name="position" hidden="0" width="-1" type="field" />
-          <column name="rive" hidden="0" width="-1" type="field" />
+          <column name="position_id" hidden="0" width="-1" type="field" />
+          <column name="rive_id" hidden="0" width="-1" type="field" />
           <column name="cours_eau_id" hidden="0" width="-1" type="field" />
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
@@ -7423,12 +7409,12 @@ def my_form_open(dialog, layer, feature):
                 <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
               </labelStyle>
             </attributeEditorField>
-            <attributeEditorField name="position" index="18" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <attributeEditorField name="position_id" index="18" showLabel="1" verticalStretch="0" horizontalStretch="0">
               <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
                 <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
               </labelStyle>
             </attributeEditorField>
-            <attributeEditorField name="rive" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <attributeEditorField name="rive_id" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
               <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
                 <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
               </labelStyle>
@@ -7474,7 +7460,7 @@ def my_form_open(dialog, layer, feature):
               </labelStyle>
             </attributeEditorField>
           </attributeEditorContainer>
-          <attributeEditorField name="intitule" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="designation" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -7551,16 +7537,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" editable="1" />
         <field name="digue_id" editable="1" />
         <field name="id" editable="1" />
-        <field name="intitule" editable="1" />
+        <field name="designation" editable="1" />
         <field name="modifie_par" editable="1" />
         <field name="photo_1" editable="1" />
         <field name="photo_1_commentaire" editable="1" />
         <field name="photo_2" editable="1" />
         <field name="photo_2_commentaire" editable="1" />
-        <field name="position" editable="1" />
+        <field name="position_id" editable="1" />
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
-        <field name="rive" editable="1" />
+        <field name="rive_id" editable="1" />
         <field name="site_terrestre_id" editable="1" />
         <field name="ouvrage_particulier_id" editable="1" />
         <field name="cheminement_id" editable="1" />
@@ -7581,16 +7567,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" labelOnTop="0" />
         <field name="digue_id" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
-        <field name="intitule" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
         <field name="photo_1" labelOnTop="0" />
         <field name="photo_1_commentaire" labelOnTop="0" />
         <field name="photo_2" labelOnTop="0" />
         <field name="photo_2_commentaire" labelOnTop="0" />
-        <field name="position" labelOnTop="0" />
+        <field name="position_id" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
-        <field name="rive" labelOnTop="0" />
+        <field name="rive_id" labelOnTop="0" />
         <field name="site_terrestre_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
@@ -7611,16 +7597,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" reuseLastValue="0" />
         <field name="digue_id" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
-        <field name="intitule" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
         <field name="photo_1" reuseLastValue="0" />
         <field name="photo_1_commentaire" reuseLastValue="0" />
         <field name="photo_2" reuseLastValue="0" />
         <field name="photo_2_commentaire" reuseLastValue="0" />
-        <field name="position" reuseLastValue="0" />
+        <field name="position_id" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
-        <field name="rive" reuseLastValue="0" />
+        <field name="rive_id" reuseLastValue="0" />
         <field name="site_terrestre_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
@@ -8574,7 +8560,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="intitule" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -8740,7 +8726,7 @@ def my_form_open(dialog, layer, feature):
         </field>
         <field name="technicien_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_technicien_id_techniciens_5cdf8aeb_a1e0_44fe_9823_09d90cd750b3_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="position" configurationFlags="NoFlag">
+        <field name="position_id" configurationFlags="NoFlag">
           <editWidget type="ValueMap">
             <config>
               <Option type="Map">
@@ -8765,7 +8751,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="rive" configurationFlags="NoFlag">
+        <field name="rive_id" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -8818,7 +8804,7 @@ def my_form_open(dialog, layer, feature):
         </fieldConfiguration>
       <aliases>
         <alias name="" index="8" field="id" />
-        <alias name="" index="9" field="intitule" />
+        <alias name="" index="9" field="designation" />
         <alias name="" index="12" field="statut_id" />
         <alias name="" index="15" field="quantite" />
         <alias name="" index="16" field="unite" />
@@ -8828,12 +8814,12 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="22" field="photo_2" />
         <alias name="" index="23" field="photo_2_commentaire" />
         <alias name="" index="25" field="technicien_id" />
-        <alias name="" index="18" field="position" />
-        <alias name="" index="19" field="rive" />
+        <alias name="" index="18" field="position_id" />
+        <alias name="" index="19" field="rive_id" />
         </aliases>
       <defaults>
         <default expression="" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="intitule" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="type_prestation_id" />
         <default expression="" applyOnUpdate="0" field="prestataire_id" />
         <default expression="" applyOnUpdate="0" field="statut_id" />
@@ -8849,8 +8835,8 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="date_modification" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="technicien_id" />
-        <default expression="" applyOnUpdate="0" field="position" />
-        <default expression="" applyOnUpdate="0" field="rive" />
+        <default expression="" applyOnUpdate="0" field="position_id" />
+        <default expression="" applyOnUpdate="0" field="rive_id" />
         <default expression="" applyOnUpdate="0" field="cours_eau_id" />
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
@@ -8863,7 +8849,7 @@ def my_form_open(dialog, layer, feature):
       </defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="0" field="intitule" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="designation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="type_prestation_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="prestataire_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="statut_id" constraints="1" unique_strength="0" />
@@ -8879,8 +8865,8 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="technicien_id" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="1" field="position" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="1" field="rive" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="position_id" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="rive_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="cours_eau_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
@@ -8893,7 +8879,7 @@ def my_form_open(dialog, layer, feature):
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="intitule" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="type_prestation_id" exp="" />
         <constraint desc="" field="prestataire_id" exp="" />
         <constraint desc="" field="statut_id" exp="" />
@@ -8909,8 +8895,8 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="date_modification" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="technicien_id" exp="" />
-        <constraint desc="" field="position" exp="" />
-        <constraint desc="" field="rive" exp="" />
+        <constraint desc="" field="position_id" exp="" />
+        <constraint desc="" field="rive_id" exp="" />
         <constraint desc="" field="cours_eau_id" exp="" />
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
@@ -8928,7 +8914,7 @@ def my_form_open(dialog, layer, feature):
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="0" width="-1" type="field" />
-          <column name="intitule" hidden="0" width="-1" type="field" />
+          <column name="designation" hidden="0" width="-1" type="field" />
           <column name="type_prestation_id" hidden="0" width="-1" type="field" />
           <column name="prestataire_id" hidden="0" width="-1" type="field" />
           <column name="statut_id" hidden="0" width="-1" type="field" />
@@ -8944,8 +8930,8 @@ def my_form_open(dialog, layer, feature):
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="technicien_id" hidden="0" width="-1" type="field" />
-          <column name="position" hidden="0" width="-1" type="field" />
-          <column name="rive" hidden="0" width="-1" type="field" />
+          <column name="position_id" hidden="0" width="-1" type="field" />
+          <column name="rive_id" hidden="0" width="-1" type="field" />
           <column name="cours_eau_id" hidden="0" width="-1" type="field" />
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
@@ -9077,12 +9063,12 @@ def my_form_open(dialog, layer, feature):
                 <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
               </labelStyle>
             </attributeEditorField>
-            <attributeEditorField name="position" index="18" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <attributeEditorField name="position_id" index="18" showLabel="1" verticalStretch="0" horizontalStretch="0">
               <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
                 <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
               </labelStyle>
             </attributeEditorField>
-            <attributeEditorField name="rive" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <attributeEditorField name="rive_id" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
               <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
                 <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
               </labelStyle>
@@ -9128,7 +9114,7 @@ def my_form_open(dialog, layer, feature):
               </labelStyle>
             </attributeEditorField>
           </attributeEditorContainer>
-          <attributeEditorField name="intitule" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="designation" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -9205,16 +9191,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" editable="1" />
         <field name="digue_id" editable="1" />
         <field name="id" editable="1" />
-        <field name="intitule" editable="1" />
+        <field name="designation" editable="1" />
         <field name="modifie_par" editable="1" />
         <field name="photo_1" editable="1" />
         <field name="photo_1_commentaire" editable="1" />
         <field name="photo_2" editable="1" />
         <field name="photo_2_commentaire" editable="1" />
-        <field name="position" editable="1" />
+        <field name="position_id" editable="1" />
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
-        <field name="rive" editable="1" />
+        <field name="rive_id" editable="1" />
         <field name="site_terrestre_id" editable="1" />
         <field name="ouvrage_particulier_id" editable="1" />
         <field name="cheminement_id" editable="1" />
@@ -9235,16 +9221,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" labelOnTop="0" />
         <field name="digue_id" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
-        <field name="intitule" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
         <field name="photo_1" labelOnTop="0" />
         <field name="photo_1_commentaire" labelOnTop="0" />
         <field name="photo_2" labelOnTop="0" />
         <field name="photo_2_commentaire" labelOnTop="0" />
-        <field name="position" labelOnTop="0" />
+        <field name="position_id" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
-        <field name="rive" labelOnTop="0" />
+        <field name="rive_id" labelOnTop="0" />
         <field name="site_terrestre_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
@@ -9265,16 +9251,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" reuseLastValue="0" />
         <field name="digue_id" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
-        <field name="intitule" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
         <field name="photo_1" reuseLastValue="0" />
         <field name="photo_1_commentaire" reuseLastValue="0" />
         <field name="photo_2" reuseLastValue="0" />
         <field name="photo_2_commentaire" reuseLastValue="0" />
-        <field name="position" reuseLastValue="0" />
+        <field name="position_id" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
-        <field name="rive" reuseLastValue="0" />
+        <field name="rive_id" reuseLastValue="0" />
         <field name="site_terrestre_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
@@ -10352,8 +10338,8 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="COALESCE( &quot;intitule&quot;, '&lt;NULL&gt;' )" type="QString" />
-            <Option value="COALESCE( &quot;intitule&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
@@ -10380,7 +10366,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="intitule" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -10546,7 +10532,7 @@ def my_form_open(dialog, layer, feature):
         </field>
         <field name="technicien_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_technicien_id_techniciens_5cdf8aeb_a1e0_44fe_9823_09d90cd750b3_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="position" configurationFlags="NoFlag">
+        <field name="position_id" configurationFlags="NoFlag">
           <editWidget type="ValueMap">
             <config>
               <Option type="Map">
@@ -10571,7 +10557,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="rive" configurationFlags="NoFlag">
+        <field name="rive_id" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map">
@@ -10624,7 +10610,7 @@ def my_form_open(dialog, layer, feature):
         </fieldConfiguration>
       <aliases>
         <alias name="" index="8" field="id" />
-        <alias name="" index="9" field="intitule" />
+        <alias name="" index="9" field="designation" />
         <alias name="" index="12" field="statut_id" />
         <alias name="" index="15" field="quantite" />
         <alias name="" index="16" field="unite" />
@@ -10634,12 +10620,12 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="22" field="photo_2" />
         <alias name="" index="23" field="photo_2_commentaire" />
         <alias name="" index="25" field="technicien_id" />
-        <alias name="" index="18" field="position" />
-        <alias name="" index="19" field="rive" />
+        <alias name="" index="18" field="position_id" />
+        <alias name="" index="19" field="rive_id" />
         </aliases>
       <splitPolicies>
         <policy field="id" policy="DefaultValue" />
-        <policy field="intitule" policy="DefaultValue" />
+        <policy field="designation" policy="DefaultValue" />
         <policy field="type_prestation_id" policy="DefaultValue" />
         <policy field="prestataire_id" policy="DefaultValue" />
         <policy field="statut_id" policy="DefaultValue" />
@@ -10655,8 +10641,8 @@ def my_form_open(dialog, layer, feature):
         <policy field="date_modification" policy="DefaultValue" />
         <policy field="modifie_par" policy="DefaultValue" />
         <policy field="technicien_id" policy="DefaultValue" />
-        <policy field="position" policy="DefaultValue" />
-        <policy field="rive" policy="DefaultValue" />
+        <policy field="position_id" policy="DefaultValue" />
+        <policy field="rive_id" policy="DefaultValue" />
         <policy field="cours_eau_id" policy="DefaultValue" />
         <policy field="digue_id" policy="DefaultValue" />
         <policy field="ah_stockage_id" policy="DefaultValue" />
@@ -10669,7 +10655,7 @@ def my_form_open(dialog, layer, feature):
       </splitPolicies>
       <defaults>
         <default expression="" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="intitule" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="type_prestation_id" />
         <default expression="" applyOnUpdate="0" field="prestataire_id" />
         <default expression="" applyOnUpdate="0" field="statut_id" />
@@ -10685,8 +10671,8 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="date_modification" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="technicien_id" />
-        <default expression="" applyOnUpdate="0" field="position" />
-        <default expression="" applyOnUpdate="0" field="rive" />
+        <default expression="" applyOnUpdate="0" field="position_id" />
+        <default expression="" applyOnUpdate="0" field="rive_id" />
         <default expression="" applyOnUpdate="0" field="cours_eau_id" />
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
@@ -10699,7 +10685,7 @@ def my_form_open(dialog, layer, feature):
       </defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="0" field="intitule" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="designation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="type_prestation_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="prestataire_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="statut_id" constraints="1" unique_strength="0" />
@@ -10715,8 +10701,8 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="technicien_id" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="1" field="position" constraints="1" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="1" field="rive" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="position_id" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="rive_id" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="cours_eau_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
@@ -10729,7 +10715,7 @@ def my_form_open(dialog, layer, feature):
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="intitule" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="type_prestation_id" exp="" />
         <constraint desc="" field="prestataire_id" exp="" />
         <constraint desc="" field="statut_id" exp="" />
@@ -10745,8 +10731,8 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="date_modification" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="technicien_id" exp="" />
-        <constraint desc="" field="position" exp="" />
-        <constraint desc="" field="rive" exp="" />
+        <constraint desc="" field="position_id" exp="" />
+        <constraint desc="" field="rive_id" exp="" />
         <constraint desc="" field="cours_eau_id" exp="" />
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
@@ -10764,7 +10750,7 @@ def my_form_open(dialog, layer, feature):
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="0" width="-1" type="field" />
-          <column name="intitule" hidden="0" width="-1" type="field" />
+          <column name="designation" hidden="0" width="-1" type="field" />
           <column name="type_prestation_id" hidden="0" width="-1" type="field" />
           <column name="prestataire_id" hidden="0" width="-1" type="field" />
           <column name="statut_id" hidden="0" width="-1" type="field" />
@@ -10780,8 +10766,8 @@ def my_form_open(dialog, layer, feature):
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="technicien_id" hidden="0" width="-1" type="field" />
-          <column name="position" hidden="0" width="-1" type="field" />
-          <column name="rive" hidden="0" width="-1" type="field" />
+          <column name="position_id" hidden="0" width="-1" type="field" />
+          <column name="rive_id" hidden="0" width="-1" type="field" />
           <column name="cours_eau_id" hidden="0" width="-1" type="field" />
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
@@ -10913,12 +10899,12 @@ def my_form_open(dialog, layer, feature):
                 <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
               </labelStyle>
             </attributeEditorField>
-            <attributeEditorField name="position" index="18" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <attributeEditorField name="position_id" index="18" showLabel="1" verticalStretch="0" horizontalStretch="0">
               <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
                 <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
               </labelStyle>
             </attributeEditorField>
-            <attributeEditorField name="rive" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
+            <attributeEditorField name="rive_id" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
               <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
                 <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
               </labelStyle>
@@ -10964,7 +10950,7 @@ def my_form_open(dialog, layer, feature):
               </labelStyle>
             </attributeEditorField>
           </attributeEditorContainer>
-          <attributeEditorField name="intitule" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="designation" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -11041,16 +11027,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" editable="1" />
         <field name="digue_id" editable="1" />
         <field name="id" editable="1" />
-        <field name="intitule" editable="1" />
+        <field name="designation" editable="1" />
         <field name="modifie_par" editable="1" />
         <field name="photo_1" editable="1" />
         <field name="photo_1_commentaire" editable="1" />
         <field name="photo_2" editable="1" />
         <field name="photo_2_commentaire" editable="1" />
-        <field name="position" editable="1" />
+        <field name="position_id" editable="1" />
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
-        <field name="rive" editable="1" />
+        <field name="rive_id" editable="1" />
         <field name="site_terrestre_id" editable="1" />
         <field name="ouvrage_particulier_id" editable="1" />
         <field name="cheminement_id" editable="1" />
@@ -11071,16 +11057,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" labelOnTop="0" />
         <field name="digue_id" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
-        <field name="intitule" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
         <field name="photo_1" labelOnTop="0" />
         <field name="photo_1_commentaire" labelOnTop="0" />
         <field name="photo_2" labelOnTop="0" />
         <field name="photo_2_commentaire" labelOnTop="0" />
-        <field name="position" labelOnTop="0" />
+        <field name="position_id" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
-        <field name="rive" labelOnTop="0" />
+        <field name="rive_id" labelOnTop="0" />
         <field name="site_terrestre_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
@@ -11101,16 +11087,16 @@ def my_form_open(dialog, layer, feature):
         <field name="description" reuseLastValue="0" />
         <field name="digue_id" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
-        <field name="intitule" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
         <field name="photo_1" reuseLastValue="0" />
         <field name="photo_1_commentaire" reuseLastValue="0" />
         <field name="photo_2" reuseLastValue="0" />
         <field name="photo_2_commentaire" reuseLastValue="0" />
-        <field name="position" reuseLastValue="0" />
+        <field name="position_id" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
-        <field name="rive" reuseLastValue="0" />
+        <field name="rive_id" reuseLastValue="0" />
         <field name="site_terrestre_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
@@ -11204,9 +11190,9 @@ def my_form_open(dialog, layer, feature):
       <dataDependencies />
       <expressionfields>
         <field name="quantite_numerique" expression="try(to_real(replace(trim(&quot;quantite&quot;), ',', '.')), NULL)" type="6" typeName="double" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Section AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'gemapi_section'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'nom'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'nom'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'nom'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'nom'),'Sans désignation')) WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN concat('Site terrestre', ' · ',coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'nom'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Section AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'gemapi_section'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation')) WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN concat('Site terrestre', ' · ',coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
         <field name="gemapi_parent_family" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN 'Section AH' WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN 'Stockage AH' WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN 'Ouvrage AH' WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN 'Cours d''eau' WHEN &quot;digue_id&quot; IS NOT NULL THEN 'Digue' WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN 'Site terrestre' WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN 'Partie physique' WHEN &quot;structure_id&quot; IS NOT NULL THEN 'Structure constitutive' WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN 'Ouvrage hydraulique' WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN 'Ouvrage particulier' WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN 'Équipement de mesure' WHEN &quot;cheminement_id&quot; IS NOT NULL THEN 'Cheminement' WHEN &quot;vegetation_id&quot; IS NOT NULL THEN 'Végétation' END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent_name" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'gemapi_section'),'Sans désignation') WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'nom'),'Sans désignation') WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'nom'),'Sans désignation') WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'nom'),'Sans désignation') WHEN &quot;digue_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'nom'),'Sans désignation') WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'nom'),'Sans désignation') WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation') WHEN &quot;structure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation') WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation') WHEN &quot;cheminement_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation') WHEN &quot;vegetation_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation') END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent_name" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'gemapi_section'),'Sans désignation') WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation') WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation') WHEN &quot;digue_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation') WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation') WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation') WHEN &quot;structure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation') WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation') WHEN &quot;cheminement_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation') WHEN &quot;vegetation_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation') END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
       </expressionfields>
       
       
@@ -11400,7 +11386,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="intitule">
+        <field name="designation">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map" />
@@ -11589,14 +11575,14 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="position">
+        <field name="position_id">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="rive">
+        <field name="rive_id">
           <editWidget type="TextEdit">
             <config>
               <Option type="Map" />
@@ -11758,8 +11744,8 @@ def my_form_open(dialog, layer, feature):
         <alias name="Référence photographique 1" index="11" field="photo_1" />
         <alias name="Référence photographique 2" index="13" field="photo_2" />
         <alias name="Dernier auteur" index="25" field="modifie_par" />
-        <alias name="Rive" index="27" field="rive" />
-        <alias field="intitule" name="Intitulé" />
+        <alias name="Rive" index="27" field="rive_id" />
+        <alias field="designation" name="Désignation" />
         <alias field="gemapi_parent" name="Rattachement" />
         <alias field="type_prestation" name="Type prestation" />
         <alias field="prestataire" name="Prestataire" />
@@ -11783,7 +11769,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="type_geometrie_postgis" name="Type geometrie postgis" />
         <alias field="surface_m2" name="Surface (m²)" />
         <alias field="surface_ha" name="Surface (ha)" />
-        <alias field="position" name="Position" />
+        <alias field="position_id" name="Position" />
         <alias field="cours_eau_id" name="Cours d’eau" />
         <alias field="digue_id" name="Digue" />
         <alias field="ah_stockage_id" name="Ah stockage" />
@@ -11810,7 +11796,7 @@ def my_form_open(dialog, layer, feature):
       
       <splitPolicies>
         <policy field="id" policy="DefaultValue" />
-        <policy field="intitule" policy="DefaultValue" />
+        <policy field="designation" policy="DefaultValue" />
         <policy field="type_prestation" policy="DefaultValue" />
         <policy field="prestataire" policy="DefaultValue" />
         <policy field="statut" policy="DefaultValue" />
@@ -11831,7 +11817,7 @@ def my_form_open(dialog, layer, feature):
         <policy field="longueur_m" policy="DefaultValue" />
         <policy field="surface_ha" policy="DefaultValue" />
         <policy field="modifie_par" policy="DefaultValue" />
-        <policy field="position" policy="DefaultValue" />
+        <policy field="position_id" policy="DefaultValue" />
         <policy field="cours_eau_id" policy="DefaultValue" />
         <policy field="digue_id" policy="DefaultValue" />
         <policy field="ah_stockage_id" policy="DefaultValue" />
@@ -11840,7 +11826,7 @@ def my_form_open(dialog, layer, feature):
       </splitPolicies>
       <mergePolicies>
         <policy field="id" policy="DefaultValue" />
-        <policy field="intitule" policy="DefaultValue" />
+        <policy field="designation" policy="DefaultValue" />
         <policy field="type_prestation" policy="DefaultValue" />
         <policy field="prestataire" policy="DefaultValue" />
         <policy field="statut" policy="DefaultValue" />
@@ -11861,7 +11847,7 @@ def my_form_open(dialog, layer, feature):
         <policy field="longueur_m" policy="DefaultValue" />
         <policy field="surface_ha" policy="DefaultValue" />
         <policy field="modifie_par" policy="DefaultValue" />
-        <policy field="position" policy="DefaultValue" />
+        <policy field="position_id" policy="DefaultValue" />
         <policy field="cours_eau_id" policy="DefaultValue" />
         <policy field="digue_id" policy="DefaultValue" />
         <policy field="ah_stockage_id" policy="DefaultValue" />
@@ -11870,7 +11856,7 @@ def my_form_open(dialog, layer, feature):
       </mergePolicies>
       <defaults>
         <default expression="" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="intitule" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="type_prestation" />
         <default expression="" applyOnUpdate="0" field="prestataire" />
         <default expression="" applyOnUpdate="0" field="statut" />
@@ -11895,8 +11881,8 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="surface_m2" />
         <default expression="" applyOnUpdate="0" field="surface_ha" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
-        <default expression="" applyOnUpdate="0" field="position" />
-        <default expression="" applyOnUpdate="0" field="rive" />
+        <default expression="" applyOnUpdate="0" field="position_id" />
+        <default expression="" applyOnUpdate="0" field="rive_id" />
         <default expression="" applyOnUpdate="0" field="cours_eau_id" />
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
@@ -11909,7 +11895,7 @@ def my_form_open(dialog, layer, feature):
       </defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="0" field="intitule" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="designation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="type_prestation" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="prestataire" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="statut" constraints="0" unique_strength="0" />
@@ -11934,8 +11920,8 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="surface_m2" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="surface_ha" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="position" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="rive" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="position_id" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="rive_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="cours_eau_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
@@ -11948,7 +11934,7 @@ def my_form_open(dialog, layer, feature):
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="intitule" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="type_prestation" exp="" />
         <constraint desc="" field="prestataire" exp="" />
         <constraint desc="" field="statut" exp="" />
@@ -11973,8 +11959,8 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="surface_m2" exp="" />
         <constraint desc="" field="surface_ha" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
-        <constraint desc="" field="position" exp="" />
-        <constraint desc="" field="rive" exp="" />
+        <constraint desc="" field="position_id" exp="" />
+        <constraint desc="" field="rive_id" exp="" />
         <constraint desc="" field="cours_eau_id" exp="" />
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
@@ -11991,7 +11977,7 @@ def my_form_open(dialog, layer, feature):
       </attributeactions>
       <attributetableconfig sortExpression="&quot;site_terrestre_id&quot;" sortOrder="1" actionWidgetStyle="dropDown">
         <columns>
-          <column name="intitule" hidden="0" width="220" type="field" />
+          <column name="designation" hidden="0" width="220" type="field" />
           <column name="type_prestation" hidden="0" width="180" type="field" />
           <column name="prestataire" hidden="0" width="200" type="field" />
           <column name="statut" hidden="0" width="120" type="field" />
@@ -12017,8 +12003,8 @@ def my_form_open(dialog, layer, feature):
           <column name="technicien_id" hidden="1" width="-1" type="field" />
           <column name="type_geometrie_postgis" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
-          <column name="position" hidden="0" width="-1" type="field" />
-          <column name="rive" hidden="0" width="-1" type="field" />
+          <column name="position_id" hidden="0" width="-1" type="field" />
+          <column name="rive_id" hidden="0" width="-1" type="field" />
           <column name="cours_eau_id" hidden="0" width="-1" type="field" />
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
@@ -12067,7 +12053,7 @@ def my_form_open(dialog, layer, feature):
         <attributeEditorTextElement name="gemapi_prestation_notice" showLabel="0">Vue en lecture seule. La création et l’édition des prestations se font depuis l’extension gemapi-qgis.</attributeEditorTextElement>
         <attributeEditorContainer name="Fiche" type="Tab" groupBox="0" columnCount="1" showLabel="1">
           <attributeEditorContainer name="Identification" type="GroupBox" groupBox="1" columnCount="1" showLabel="1">
-            <attributeEditorField name="intitule" index="1" showLabel="1" />
+            <attributeEditorField name="designation" index="1" showLabel="1" />
             <attributeEditorField name="type_prestation" index="2" showLabel="1" />
             <attributeEditorField name="statut" index="4" showLabel="1" />
             <attributeEditorField name="date_debut" index="6" showLabel="1" />
@@ -12082,8 +12068,8 @@ def my_form_open(dialog, layer, feature):
             <attributeEditorField name="technicien" index="5" showLabel="1" />
             <attributeEditorField name="quantite" index="8" showLabel="1" />
             <attributeEditorField name="unite" index="9" showLabel="1" />
-            <attributeEditorField name="position" index="26" showLabel="1" />
-            <attributeEditorField name="rive" index="27" showLabel="1" />
+            <attributeEditorField name="position_id" index="26" showLabel="1" />
+            <attributeEditorField name="rive_id" index="27" showLabel="1" />
           </attributeEditorContainer>
           <attributeEditorContainer name="Description" type="GroupBox" groupBox="1" columnCount="1" showLabel="1">
             <attributeEditorField name="description" index="10" showLabel="1" />
@@ -12120,18 +12106,18 @@ def my_form_open(dialog, layer, feature):
         <field name="description" editable="0" />
         <field name="digue_id" editable="0" />
         <field name="id" editable="0" />
-        <field name="intitule" editable="0" />
+        <field name="designation" editable="0" />
         <field name="longueur_m" editable="0" />
         <field name="modifie_par" editable="0" />
         <field name="photo_1" editable="0" />
         <field name="photo_1_commentaire" editable="0" />
         <field name="photo_2" editable="0" />
         <field name="photo_2_commentaire" editable="0" />
-        <field name="position" editable="0" />
+        <field name="position_id" editable="0" />
         <field name="prestataire" editable="0" />
         <field name="prestataire_id" editable="0" />
         <field name="quantite" editable="0" />
-        <field name="rive" editable="0" />
+        <field name="rive_id" editable="0" />
         <field name="site_terrestre_id" editable="0" />
         <field name="ouvrage_particulier_id" editable="0" />
         <field name="cheminement_id" editable="0" />
@@ -12174,18 +12160,18 @@ def my_form_open(dialog, layer, feature):
         <field name="description" labelOnTop="0" />
         <field name="digue_id" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
-        <field name="intitule" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         <field name="longueur_m" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
         <field name="photo_1" labelOnTop="0" />
         <field name="photo_1_commentaire" labelOnTop="0" />
         <field name="photo_2" labelOnTop="0" />
         <field name="photo_2_commentaire" labelOnTop="0" />
-        <field name="position" labelOnTop="0" />
+        <field name="position_id" labelOnTop="0" />
         <field name="prestataire" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
-        <field name="rive" labelOnTop="0" />
+        <field name="rive_id" labelOnTop="0" />
         <field name="site_terrestre_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
@@ -12213,18 +12199,18 @@ def my_form_open(dialog, layer, feature):
         <field name="description" reuseLastValue="0" />
         <field name="digue_id" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
-        <field name="intitule" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         <field name="longueur_m" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
         <field name="photo_1" reuseLastValue="0" />
         <field name="photo_1_commentaire" reuseLastValue="0" />
         <field name="photo_2" reuseLastValue="0" />
         <field name="photo_2_commentaire" reuseLastValue="0" />
-        <field name="position" reuseLastValue="0" />
+        <field name="position_id" reuseLastValue="0" />
         <field name="prestataire" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
-        <field name="rive" reuseLastValue="0" />
+        <field name="rive_id" reuseLastValue="0" />
         <field name="site_terrestre_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
@@ -12565,7 +12551,7 @@ def my_form_open(dialog, layer, feature):
       </selection>
       <labeling type="simple">
         <settings calloutType="simple">
-          <text-style legendString="Aa" fontUnderline="0" fontKerning="1" textColor="51,160,44,255,rgb:0.2,0.627451,0.172549,1" forcedItalic="0" tabStopDistanceUnit="Point" isExpression="0" namedStyle="Bold" blendMode="0" capitalization="0" fontSizeMapUnitScale="3x:0,0,0,0,0,0" multilineHeightUnit="Percentage" fieldName="nom" textOrientation="horizontal" multilineHeight="1" tabStopDistanceMapUnitScale="3x:0,0,0,0,0,0" fontSizeUnit="Point" forcedBold="0" allowHtml="0" fontFamily="Arial" fontStrikeout="0" textOpacity="1" fontSize="12" fontWeight="75" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1" fontItalic="0" fontLetterSpacing="0" fontWordSpacing="0" useSubstitutions="0" tabStopDistance="80">
+          <text-style legendString="Aa" fontUnderline="0" fontKerning="1" textColor="51,160,44,255,rgb:0.2,0.627451,0.172549,1" forcedItalic="0" tabStopDistanceUnit="Point" isExpression="0" namedStyle="Bold" blendMode="0" capitalization="0" fontSizeMapUnitScale="3x:0,0,0,0,0,0" multilineHeightUnit="Percentage" fieldName="designation" textOrientation="horizontal" multilineHeight="1" tabStopDistanceMapUnitScale="3x:0,0,0,0,0,0" fontSizeUnit="Point" forcedBold="0" allowHtml="0" fontFamily="Arial" fontStrikeout="0" textOpacity="1" fontSize="12" fontWeight="75" previewBkgrdColor="255,255,255,255,rgb:1,1,1,1" fontItalic="0" fontLetterSpacing="0" fontWordSpacing="0" useSubstitutions="0" tabStopDistance="80">
             <families />
             <text-buffer bufferSize="1" bufferSizeUnits="MM" bufferJoinStyle="128" bufferNoFill="1" bufferDraw="0" bufferOpacity="1" bufferSizeMapUnitScale="3x:0,0,0,0,0,0" bufferBlendMode="0" bufferColor="250,250,250,255,rgb:0.9803922,0.9803922,0.9803922,1" />
             <text-mask maskEnabled="0" maskJoinStyle="128" maskedSymbolLayers="" maskSize="1.5" maskSize2="1.5" maskType="0" maskSizeUnits="MM" maskOpacity="1" maskSizeMapUnitScale="3x:0,0,0,0,0,0" />
@@ -12704,14 +12690,14 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/tracking_time_requirement_interval_seconds" value="30" type="int" />
           <Option name="QFieldSync/value_map_button_interface_threshold" value="0" type="int" />
           <Option name="dualview/previewExpressions" type="List">
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
-            <Option value="COALESCE( &quot;nom&quot;, '&lt;NULL&gt;' )" type="QString" />
+            <Option value="COALESCE( &quot;designation&quot;, '&lt;NULL&gt;' )" type="QString" />
             <Option type="invalid" />
           </Option>
           <Option name="embeddedWidgets/count" value="0" type="int" />
@@ -12744,7 +12730,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="nom" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
               <Option />
@@ -12778,23 +12764,23 @@ def my_form_open(dialog, layer, feature):
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
-        <alias name="" index="1" field="nom" />
+        <alias name="" index="1" field="designation" />
         </aliases>
       <defaults>
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="nom" />
+        <default expression="" applyOnUpdate="0" field="designation" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
       <default field="cree_le" expression="to_string(to_datetime('1970-01-01T00:00:00Z') + make_interval(seconds:=epoch(now())/1000))" applyOnUpdate="0" /></defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
-        <constraint exp_strength="0" notnull_strength="1" field="nom" constraints="1" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="1" field="designation" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
-        <constraint desc="" field="nom" exp="" />
+        <constraint desc="" field="designation" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="date_modification" exp="" />
       </constraintExpressions>
@@ -12805,7 +12791,7 @@ def my_form_open(dialog, layer, feature):
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="0" width="-1" type="field" />
-          <column name="nom" hidden="0" width="-1" type="field" />
+          <column name="designation" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="date_modification" hidden="0" width="147" type="field" />
           <column hidden="1" width="-1" type="actions" />
@@ -12843,7 +12829,7 @@ def my_form_open(dialog, layer, feature):
         <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
           <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
         </labelStyle>
-        <attributeEditorField name="nom" index="1" showLabel="1" verticalStretch="0" horizontalStretch="0">
+        <attributeEditorField name="designation" index="1" showLabel="1" verticalStretch="0" horizontalStretch="0">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
           </labelStyle>
@@ -12907,19 +12893,19 @@ def my_form_open(dialog, layer, feature):
         <field name="date_modification" editable="0" />
         <field name="id" editable="0" />
         <field name="modifie_par" editable="0" />
-        <field name="nom" editable="1" />
+        <field name="designation" editable="1" />
         <field name="cree_le" editable="0" /></editable>
       <labelOnTop>
         <field name="date_modification" labelOnTop="0" />
         <field name="id" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="nom" labelOnTop="0" />
+        <field name="designation" labelOnTop="0" />
         </labelOnTop>
       <reuseLastValue>
         <field name="date_modification" reuseLastValue="0" />
         <field name="id" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="nom" reuseLastValue="0" />
+        <field name="designation" reuseLastValue="0" />
         </reuseLastValue>
       <dataDefinedFieldProperties />
       <widgets>
@@ -12930,7 +12916,7 @@ def my_form_open(dialog, layer, feature):
           </config>
         </widget>
       </widgets>
-      <previewExpression>COALESCE("nom", 'sans nom - ' || left(to_string("id"), 8))</previewExpression>
+      <previewExpression>COALESCE("designation", 'sans nom - ' || left(to_string("id"), 8))</previewExpression>
       <mapTip enabled="1" />
     </maplayer>
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="0" minScale="1e+08" geometry="No geometry">
@@ -14434,7 +14420,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -14448,7 +14434,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -14462,7 +14448,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -15615,7 +15601,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -15641,7 +15627,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -15716,7 +15702,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -16272,7 +16258,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -16286,7 +16272,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -16300,7 +16286,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -16835,7 +16821,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -16861,7 +16847,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -16936,7 +16922,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -18414,7 +18400,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -18428,7 +18414,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -18442,7 +18428,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -18967,7 +18953,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -18993,7 +18979,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -19068,7 +19054,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -19342,7 +19328,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="libelle" configurationFlags="NoFlag">
+        <field name="designation" configurationFlags="NoFlag">
           <editWidget type="">
             <config>
               <Option />
@@ -19356,13 +19342,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="designation" configurationFlags="NoFlag">
-          <editWidget type="">
-            <config>
-              <Option />
-            </config>
-          </editWidget>
-        </field>
+        
         <field name="population_protegee" configurationFlags="NoFlag">
           <editWidget type="">
             <config>
@@ -19422,9 +19402,9 @@ def my_form_open(dialog, layer, feature):
       </fieldConfiguration>
       <aliases>
         <alias index="0" name="" field="id" />
-        <alias index="1" name="" field="libelle" />
+        <alias index="1" name="" field="designation" />
         <alias index="2" name="" field="commentaire" />
-        <alias index="3" name="" field="designation" />
+        
         <alias index="4" name="" field="population_protegee" />
         <alias index="5" name="" field="classement" />
         <alias index="6" name="" field="niveau_protection" />
@@ -19436,9 +19416,9 @@ def my_form_open(dialog, layer, feature):
       </aliases>
       <defaults>
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
-        <default expression="" applyOnUpdate="0" field="libelle" />
-        <default expression="" applyOnUpdate="0" field="commentaire" />
         <default expression="" applyOnUpdate="0" field="designation" />
+        <default expression="" applyOnUpdate="0" field="commentaire" />
+        
         <default expression="" applyOnUpdate="0" field="population_protegee" />
         <default expression="" applyOnUpdate="0" field="classement" />
         <default expression="" applyOnUpdate="0" field="niveau_protection" />
@@ -19450,9 +19430,9 @@ def my_form_open(dialog, layer, feature):
       </defaults>
       <constraints>
         <constraint notnull_strength="1" field="id" unique_strength="1" constraints="3" exp_strength="0" />
-        <constraint notnull_strength="1" field="libelle" unique_strength="0" constraints="1" exp_strength="0" />
+        <constraint notnull_strength="1" field="designation" unique_strength="0" constraints="1" exp_strength="0" />
         <constraint notnull_strength="0" field="commentaire" unique_strength="0" constraints="0" exp_strength="0" />
-        <constraint notnull_strength="0" field="designation" unique_strength="0" constraints="0" exp_strength="0" />
+        
         <constraint notnull_strength="0" field="population_protegee" unique_strength="0" constraints="0" exp_strength="0" />
         <constraint notnull_strength="0" field="classement" unique_strength="0" constraints="0" exp_strength="0" />
         <constraint notnull_strength="0" field="niveau_protection" unique_strength="0" constraints="0" exp_strength="0" />
@@ -19464,9 +19444,9 @@ def my_form_open(dialog, layer, feature):
       </constraints>
       <constraintExpressions>
         <constraint exp="" field="id" desc="" />
-        <constraint exp="" field="libelle" desc="" />
-        <constraint exp="" field="commentaire" desc="" />
         <constraint exp="" field="designation" desc="" />
+        <constraint exp="" field="commentaire" desc="" />
+        
         <constraint exp="" field="population_protegee" desc="" />
         <constraint exp="" field="classement" desc="" />
         <constraint exp="" field="niveau_protection" desc="" />
@@ -19504,11 +19484,11 @@ def my_form_open(dialog, layer, feature):
       <reuseLastValue />
       <dataDefinedFieldProperties />
       <widgets />
-      <previewExpression>"libelle"</previewExpression>
+      <previewExpression>"designation"</previewExpression>
       <mapTip enabled="1" />
       <attributeEditorForm>
-        <attributeEditorField name="libelle" index="1" showLabel="1" />
-        <attributeEditorField name="designation" index="3" showLabel="1" />
+        <attributeEditorField name="designation" index="1" showLabel="1" />
+        
         <attributeEditorField name="commentaire" index="2" showLabel="1" />
         <attributeEditorField name="population_protegee" index="4" showLabel="1" />
         <attributeEditorField name="classement" index="5" showLabel="1" />
@@ -20259,12 +20239,12 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="date_fin" index="4" showLabel="1" />
           <attributeEditorField name="commentaire" index="5" showLabel="1" />
           <attributeEditorField name="designation" index="6" showLabel="1" />
-          <attributeEditorField name="type_rive_id" index="7" showLabel="1" />
-          <attributeEditorField name="typologie_troncon_id" index="8" showLabel="1" />
+          
+          
           <attributeEditorField name="valid" index="13" showLabel="1" />
           <attributeEditorField name="source_id" index="15" showLabel="1" />
           <attributeEditorField name="cote_id" index="16" showLabel="1" />
-          <attributeEditorField name="position_id" index="17" showLabel="1" />
+          
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="digue_id" index="2" showLabel="1" />
@@ -20312,7 +20292,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -20362,34 +20342,8 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="type_rive_id" configurationFlags="NoFlag">
-          <editWidget type="ValueRelation">
-            <config>
-              <Option type="Map">
-                <Option name="Layer" type="QString" value="rives_gemapi" />
-                <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="libelle" />
-                <Option name="AllowNull" type="bool" value="true" />
-                <Option name="OrderByValue" type="bool" value="true" />
-                <Option name="UseCompleter" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="typologie_troncon_id" configurationFlags="NoFlag">
-          <editWidget type="ValueRelation">
-            <config>
-              <Option type="Map">
-                <Option name="Layer" type="QString" value="typologies_troncon_gemapi" />
-                <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="libelle" />
-                <Option name="AllowNull" type="bool" value="true" />
-                <Option name="OrderByValue" type="bool" value="true" />
-                <Option name="UseCompleter" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
+        
+        
         <field name="valid" configurationFlags="NoFlag">
           <editWidget type="CheckBox">
             <config>
@@ -20438,20 +20392,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="position_id" configurationFlags="NoFlag">
-          <editWidget type="ValueRelation">
-            <config>
-              <Option type="Map">
-                <Option name="Layer" type="QString" value="positions_gemapi" />
-                <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="libelle" />
-                <Option name="AllowNull" type="bool" value="true" />
-                <Option name="OrderByValue" type="bool" value="true" />
-                <Option name="UseCompleter" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
+        
         <field name="cree_le" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
@@ -20485,7 +20426,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -20516,13 +20457,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="4" />
         <alias field="commentaire" name="Commentaire" index="5" />
         <alias field="designation" name="Désignation" index="6" />
-        <alias field="type_rive_id" name="Rive" index="7" />
-        <alias field="typologie_troncon_id" name="Typologie troncon" index="8" />
+        
+        
         <alias field="valid" name="Validé" index="13" />
         <alias field="version" name="Révision" index="14" />
         <alias field="source_id" name="Source de l’information" index="15" />
         <alias field="cote_id" name="Côté" index="16" />
-        <alias field="position_id" name="Position" index="17" />
+        
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
@@ -20540,13 +20481,13 @@ def my_form_open(dialog, layer, feature):
         <field name="date_fin" editable="1" />
         <field name="commentaire" editable="1" />
         <field name="designation" editable="1" />
-        <field name="type_rive_id" editable="1" />
-        <field name="typologie_troncon_id" editable="1" />
+        
+        
         <field name="valid" editable="1" />
         <field name="version" editable="0" />
         <field name="source_id" editable="1" />
         <field name="cote_id" editable="1" />
-        <field name="position_id" editable="1" />
+        
         <field name="cree_le" editable="0" />
         <field name="modifie_par" editable="0" />
         <field name="date_modification" editable="0" />
@@ -20642,12 +20583,12 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="date_fin" index="4" showLabel="1" />
           <attributeEditorField name="commentaire" index="5" showLabel="1" />
           <attributeEditorField name="designation" index="6" showLabel="1" />
-          <attributeEditorField name="type_rive_id" index="7" showLabel="1" />
-          <attributeEditorField name="typologie_troncon_id" index="8" showLabel="1" />
+          
+          
           <attributeEditorField name="valid" index="13" showLabel="1" />
           <attributeEditorField name="source_id" index="15" showLabel="1" />
           <attributeEditorField name="cote_id" index="16" showLabel="1" />
-          <attributeEditorField name="position_id" index="17" showLabel="1" />
+          
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="digue_id" index="2" showLabel="1" />
@@ -20695,7 +20636,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -20745,34 +20686,8 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="type_rive_id" configurationFlags="NoFlag">
-          <editWidget type="ValueRelation">
-            <config>
-              <Option type="Map">
-                <Option name="Layer" type="QString" value="rives_gemapi" />
-                <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="libelle" />
-                <Option name="AllowNull" type="bool" value="true" />
-                <Option name="OrderByValue" type="bool" value="true" />
-                <Option name="UseCompleter" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="typologie_troncon_id" configurationFlags="NoFlag">
-          <editWidget type="ValueRelation">
-            <config>
-              <Option type="Map">
-                <Option name="Layer" type="QString" value="typologies_troncon_gemapi" />
-                <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="libelle" />
-                <Option name="AllowNull" type="bool" value="true" />
-                <Option name="OrderByValue" type="bool" value="true" />
-                <Option name="UseCompleter" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
+        
+        
         <field name="valid" configurationFlags="NoFlag">
           <editWidget type="CheckBox">
             <config>
@@ -20821,20 +20736,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="position_id" configurationFlags="NoFlag">
-          <editWidget type="ValueRelation">
-            <config>
-              <Option type="Map">
-                <Option name="Layer" type="QString" value="positions_gemapi" />
-                <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="libelle" />
-                <Option name="AllowNull" type="bool" value="true" />
-                <Option name="OrderByValue" type="bool" value="true" />
-                <Option name="UseCompleter" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
+        
         <field name="cree_le" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
@@ -20868,7 +20770,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -20899,13 +20801,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="4" />
         <alias field="commentaire" name="Commentaire" index="5" />
         <alias field="designation" name="Désignation" index="6" />
-        <alias field="type_rive_id" name="Rive" index="7" />
-        <alias field="typologie_troncon_id" name="Typologie troncon" index="8" />
+        
+        
         <alias field="valid" name="Validé" index="13" />
         <alias field="version" name="Révision" index="14" />
         <alias field="source_id" name="Source de l’information" index="15" />
         <alias field="cote_id" name="Côté" index="16" />
-        <alias field="position_id" name="Position" index="17" />
+        
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
@@ -20923,13 +20825,13 @@ def my_form_open(dialog, layer, feature):
         <field name="date_fin" editable="1" />
         <field name="commentaire" editable="1" />
         <field name="designation" editable="1" />
-        <field name="type_rive_id" editable="1" />
-        <field name="typologie_troncon_id" editable="1" />
+        
+        
         <field name="valid" editable="1" />
         <field name="version" editable="0" />
         <field name="source_id" editable="1" />
         <field name="cote_id" editable="1" />
-        <field name="position_id" editable="1" />
+        
         <field name="cree_le" editable="0" />
         <field name="modifie_par" editable="0" />
         <field name="date_modification" editable="0" />
@@ -20980,12 +20882,12 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="date_fin" index="4" showLabel="1" />
           <attributeEditorField name="commentaire" index="5" showLabel="1" />
           <attributeEditorField name="designation" index="6" showLabel="1" />
-          <attributeEditorField name="type_rive_id" index="7" showLabel="1" />
-          <attributeEditorField name="typologie_troncon_id" index="8" showLabel="1" />
+          
+          
           <attributeEditorField name="valid" index="13" showLabel="1" />
           <attributeEditorField name="source_id" index="15" showLabel="1" />
           <attributeEditorField name="cote_id" index="16" showLabel="1" />
-          <attributeEditorField name="position_id" index="17" showLabel="1" />
+          
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="digue_id" index="2" showLabel="1" />
@@ -21079,30 +20981,8 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="type_rive_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
-            <config>
-              <Option type="Map">
-                <Option name="Relation" type="QString" value="parties_physiques__type_rive_id" />
-                <Option name="AllowNULL" type="bool" value="true" />
-                <Option name="ReadOnly" type="bool" value="false" />
-                <Option name="OrderByValue" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="typologie_troncon_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
-            <config>
-              <Option type="Map">
-                <Option name="Relation" type="QString" value="parties_physiques__typologie_troncon_id" />
-                <Option name="AllowNULL" type="bool" value="true" />
-                <Option name="ReadOnly" type="bool" value="false" />
-                <Option name="OrderByValue" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
+        
+        
         <field name="valid" configurationFlags="NoFlag">
           <editWidget type="CheckBox">
             <config>
@@ -21147,18 +21027,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="position_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference">
-            <config>
-              <Option type="Map">
-                <Option name="Relation" type="QString" value="parties_physiques__position_id" />
-                <Option name="AllowNULL" type="bool" value="true" />
-                <Option name="ReadOnly" type="bool" value="false" />
-                <Option name="OrderByValue" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
+        
         <field name="cree_le" configurationFlags="NoFlag">
           <editWidget type="TextEdit">
             <config>
@@ -21219,13 +21088,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="4" />
         <alias field="commentaire" name="Commentaire" index="5" />
         <alias field="designation" name="Désignation" index="6" />
-        <alias field="type_rive_id" name="Rive" index="7" />
-        <alias field="typologie_troncon_id" name="Typologie troncon" index="8" />
+        
+        
         <alias field="valid" name="Validé" index="13" />
         <alias field="version" name="Révision" index="14" />
         <alias field="source_id" name="Source de l’information" index="15" />
         <alias field="cote_id" name="Côté" index="16" />
-        <alias field="position_id" name="Position" index="17" />
+        
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
@@ -21243,13 +21112,13 @@ def my_form_open(dialog, layer, feature):
         <field name="date_fin" editable="1" />
         <field name="commentaire" editable="1" />
         <field name="designation" editable="1" />
-        <field name="type_rive_id" editable="1" />
-        <field name="typologie_troncon_id" editable="1" />
+        
+        
         <field name="valid" editable="1" />
         <field name="version" editable="0" />
         <field name="source_id" editable="1" />
         <field name="cote_id" editable="1" />
-        <field name="position_id" editable="1" />
+        
         <field name="cree_le" editable="0" />
         <field name="modifie_par" editable="0" />
         <field name="date_modification" editable="0" />
@@ -21574,7 +21443,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -21588,7 +21457,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -21602,7 +21471,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -21974,7 +21843,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -21988,7 +21857,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -22002,7 +21871,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -22598,7 +22467,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -22612,7 +22481,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -22700,7 +22569,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -22966,7 +22835,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -22980,7 +22849,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -23068,7 +22937,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -23318,7 +23187,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -23332,7 +23201,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -23420,7 +23289,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24357,7 +24226,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24371,7 +24240,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24399,7 +24268,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24413,7 +24282,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24905,7 +24774,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24919,7 +24788,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24947,7 +24816,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -24961,7 +24830,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -25437,7 +25306,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -25451,7 +25320,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -25479,7 +25348,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -25493,7 +25362,7 @@ def my_form_open(dialog, layer, feature):
               <Option type="Map">
                 <Option name="Layer" type="QString" value="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
-                <Option name="Value" type="QString" value="nom" />
+                <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
                 <Option name="OrderByValue" type="bool" value="true" />
                 <Option name="UseCompleter" type="bool" value="true" />
@@ -27404,33 +27273,7 @@ def my_form_open(dialog, layer, feature):
       <editorlayout>generatedlayout</editorlayout>
       <previewExpression>coalesce("libelle","id")</previewExpression>
       </maplayer>
-    <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="1" minScale="1e+08" geometry="No geometry">
-      <id>typologies_troncon_gemapi</id>
-      <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="typologies_troncon"</datasource>
-      <layername>Typologies troncon</layername>
-      <srs>
-        <spatialrefsys nativeFormat="Wkt">
-          <wkt />
-          <proj4 />
-          <srsid>0</srsid>
-          <srid>0</srid>
-          <authid />
-          <description />
-          <projectionacronym />
-          <ellipsoidacronym />
-          <geographicflag>false</geographicflag>
-        </spatialrefsys>
-      </srs>
-      <provider encoding="">spatialite</provider>
-      <flags>
-        <Identifiable>1</Identifiable>
-        <Removable>1</Removable>
-        <Searchable>1</Searchable>
-        <Private>0</Private>
-      </flags>
-      <editorlayout>generatedlayout</editorlayout>
-      <previewExpression>coalesce("libelle","id")</previewExpression>
-      </maplayer>
+    
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="1" minScale="1e+08" geometry="No geometry">
       <id>urgences_gemapi</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="urgences"</datasource>

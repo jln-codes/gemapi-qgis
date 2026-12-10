@@ -73,7 +73,7 @@
       <item row="5" column="0" colspan="2"><widget class="QComboBox" name="positionCombo"/></item>
       <item row="5" column="2" colspan="2"><widget class="QComboBox" name="riveCombo"/></item>
       <item row="6" column="0" colspan="4"><layout class="QHBoxLayout" name="amountLayout">
-       <item stretch="6"><layout class="QVBoxLayout" name="intituleLayout"><item><widget class="QLabel" name="intituleLabel"><property name="text"><string>Intitulé (facultatif)</string></property></widget></item><item><widget class="QLineEdit" name="intituleEdit"/></item></layout></item>
+       <item stretch="6"><layout class="QVBoxLayout" name="intituleLayout"><item><widget class="QLabel" name="intituleLabel"><property name="text"><string>Désignation (facultatif)</string></property></widget></item><item><widget class="QLineEdit" name="intituleEdit"/></item></layout></item>
        <item stretch="2"><layout class="QVBoxLayout" name="quantiteLayout"><item><widget class="QLabel" name="quantiteLabel"><property name="text"><string>Quantité</string></property></widget></item><item><widget class="QLineEdit" name="quantiteEdit"/></item></layout></item>
        <item stretch="2"><layout class="QVBoxLayout" name="uniteLayout"><item><widget class="QLabel" name="uniteLabel"><property name="text"><string>Unité</string></property></widget></item><item><widget class="QLineEdit" name="uniteEdit"/></item></layout></item>
       </layout></item>

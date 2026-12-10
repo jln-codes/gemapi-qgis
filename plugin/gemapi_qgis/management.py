@@ -33,7 +33,7 @@ def load_prestation(connection, prestation_id):
     """Return fields and stored links selected by one validated UUID."""
     uid = str(UUID(str(prestation_id)))
     rows = connection.executeSql(
-        "SELECT id, intitule, type_prestation_id, prestataire_id, "
+        "SELECT id, designation, type_prestation_id, prestataire_id, "
         "statut_id, date_debut, date_fin, quantite, unite, "
         "description, photo_1, photo_1_commentaire, photo_2, "
         "photo_2_commentaire, AsWKT(geom,17), "
@@ -42,9 +42,9 @@ def load_prestation(connection, prestation_id):
         "(SELECT libelle FROM statuts_prestations WHERE id = p.statut_id), "
         "p.date_modification, p.technicien_id, "
         "(SELECT concat_ws(' ', prenom, nom) FROM techniciens "
-        "WHERE id = p.technicien_id), p.position, p.rive, p.origine_mesures, p.capture_le "
+        "WHERE id = p.technicien_id), p.position_id, p.rive_id, p.origine_mesures, p.capture_le, p.cote_id "
         f"FROM prestations p WHERE p.id = '{uid}'")
-    if len(rows) != 1 or len(rows[0]) != 25 or str(rows[0][0]) != uid:
+    if len(rows) != 1 or len(rows[0]) != 26 or str(rows[0][0]) != uid:
         raise ValueError("Prestation introuvable ou réponse SpatiaLite inattendue.")
     parts = []
     for _, table in CATEGORIES:

@@ -38,18 +38,18 @@ def reference_layer_ids(layers):
 
 def business_expression(table, fields, ids):
     if table == 'ah_sections':
-        name = f"attribute(get_feature('{ids['ah']}', 'id', \"ah_id\"), 'nom')"
-        return f"concat({name}, ' · section ', format_number(length($geometry),0), ' m', if(\"commentaire\" IS NULL,'',' · ' || \"commentaire\"))"
+        name = f"attribute(get_feature('{ids['ah']}', 'id', \"ah_id\"), 'designation')"
+        return f"coalesce(nullif(trim(\"designation\"),''),concat({name}, ' · section ', format_number(length($geometry),0), ' m', if(\"commentaire\" IS NULL,'',' · ' || \"commentaire\")))"
     if table == 'observations':
         return """coalesce(nullif(trim("designation"),''),concat('Observation du ',format_date(to_date("date_observation"),'dd/MM/yyyy'),' ', "observateur"))"""
     if table == 'photos':
         return """coalesce(nullif(trim("designation"),''),file_name("storage_key"),'Photographie')"""
     if table in ('qgis_prestations__ah', 'qgis_prestations__sites_terrestres'):
         ref = ids['qgis_prestations_fiches']
-        return f"""coalesce(attribute(get_feature('{ref}','id',"prestation_id"),'intitule'),'Prestation')"""
+        return f"""coalesce(attribute(get_feature('{ref}','id',"prestation_id"),'designation'),'Prestation')"""
     if table == 'qgis_troncons_virtuels_carte':
-        return '''concat('Tronçon ',format_number("debut_m",0),' – ',format_number("fin_m",0),' m')'''
-    for field in ('libelle', 'nom', 'intitule', 'designation', 'storage_key'):
+        return '''coalesce(nullif(trim("designation"),''),concat('Tronçon ',format_number("debut_m",0),' – ',format_number("fin_m",0),' m'))'''
+    for field in ('libelle', 'nom', 'designation', 'storage_key'):
         if field in fields:
             fallback = FORM_TARGETS[table].label if table in FORM_TARGETS else 'Sans désignation'
             return f"""coalesce(nullif(trim("{field}"),''),'{fallback.replace(chr(39), chr(39)*2)}')"""

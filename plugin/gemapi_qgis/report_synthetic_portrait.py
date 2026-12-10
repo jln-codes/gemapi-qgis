@@ -188,7 +188,7 @@ def _cell_lines(record, grouped):
     def pieces(parts, width):
         return [line for part in parts if part for line in _lines(part, width)] or ["—"]
 
-    prestation = [record.get("intitule") or "Sans intitulé"]
+    prestation = [record.get("designation") or "Sans désignation"]
     if "type" not in grouped:
         prestation.append("Type : " + str(record.get("type") or "—"))
     if "status" not in grouped:
@@ -210,9 +210,11 @@ def _cell_lines(record, grouped):
         territory.append("Filiation patrimoniale vers l’AH du groupe.")
     else:
         territory.extend(recognition)
+    if record.get("cote") and record["cote"] != "Indéfini":
+        territory.append("Côté : " + str(record["cote"]))
     if record.get("position") and record["position"] != "Indéfini":
         territory.append("Position : " + str(record["position"]))
-    if record.get("rive") and record["rive"] != "Indéfinie":
+    if record.get("rive") and record["rive"] != "Indéfini":
         territory.append("Rive : " + str(record["rive"]))
     territory.extend(measure_lines(record))
     if 'troncons_virtuels' in grouped:

@@ -4,8 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from gemapi_qgis.linked_objects import (AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
-                                      SUPPORTS, delete_linked, linked_record, parent_query, save_linked)
+from gemapi_qgis.linked_objects import (CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
+                                      SUPPORTS, change_parent, parent_values, delete_linked, linked_record, parent_query, save_linked)
 from gemapi_qgis.record import TARGETS
 from gemapi_qgis.spatialite import connect
 from gemapi_qgis.spatialite_operations import Conflit
@@ -30,8 +30,12 @@ def exercise(path):
             values = dict(designation="Objet de contrôle", type_id=type_id, commentaire="Test",
                           date_debut="2020-01-01", date_fin="2020-12-31", valid=1, srid=2154, fields=fields)
             uid = revision = None
-            for kind in (*SUPPORTS[table], *((None,) if table in AUTONOMOUS else ())):
+            for kind in SUPPORTS[table]:
                 parent = db.execute(f"SELECT id FROM {kind} ORDER BY id LIMIT 1").fetchone()[0] if kind else None
+                if uid:
+                    current = linked_record(db, table, uid)
+                    change_parent(writer, table, uid, revision, parent_values(table, current), (kind, parent))
+                    revision = linked_record(db, table, uid)["revision"]
                 uid = save_linked(writer, table, uid, revision, **values, parent=kind, parent_id=parent,
                                   geometry_wkb=None if uid else geom)
                 row = linked_record(db, table, uid)

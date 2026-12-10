@@ -484,7 +484,7 @@ class SigMilieuxUX(QObject):
     def _linked_closed(self, *_):
         self.linked_dialog = None
 
-    def open_reparent(self, layer, table, uid, proposed=None):
+    def open_reparent(self, layer, table, uid):
         from .reparent_dialog import ReparentDialog
         try:
             db = self.session.connection()
@@ -492,7 +492,7 @@ class SigMilieuxUX(QObject):
                 raise ValueError("La couche ne correspond pas à la base active.")
             if self.reparent_dialog is not None:
                 raise ValueError("Terminez ou fermez le rattachement déjà ouvert.")
-            dialog = ReparentDialog(self.iface, self.session, table, uid, proposed)
+            dialog = ReparentDialog(self.iface, self.session, table, uid)
             self.reparent_dialog = dialog
             dialog.finished.connect(self._reparent_closed)
             dialog.saved.connect(lambda family: self._linked_saved(family, db))

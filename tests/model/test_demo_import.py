@@ -91,13 +91,13 @@ def check_database(cursor):
     for uid, kind, delta, inside, complete, stored in sections:
         assert kind == "LINESTRING" and delta < 0.000001 and (inside,complete,stored) == (1,1,1), uid
     # Le scénario conserve les interruptions physiques aux confluences.
-    assert not rows("""SELECT d.id,c.nom FROM digues d JOIN cours_eau c ON c.id<>d.cours_eau_id
+    assert not rows("""SELECT d.id,c.designation FROM digues d JOIN cours_eau c ON c.id<>d.cours_eau_id
                        WHERE ST_Intersects(d.geom,c.geom)""")
-    assert not rows("""SELECT t.id,c.nom FROM parties_physiques t JOIN digues d ON d.id=t.digue_id
+    assert not rows("""SELECT t.id,c.designation FROM parties_physiques t JOIN digues d ON d.id=t.digue_id
                        JOIN cours_eau c ON c.id<>d.cours_eau_id WHERE ST_Intersects(t.geometry,c.geom)""")
     ds = ogr.Open(str(ROOT / "demo/gpkg/cours_eau.gpkg"), 0)
     sources = {f["id"]: f for f in ds.GetLayerByName("cours_eau")}
-    axes = {str(uid): (name, bytes(wkb)) for uid, name, wkb in rows("SELECT id, nom, AsBinary(geom) FROM cours_eau")}
+    axes = {str(uid): (name, bytes(wkb)) for uid, name, wkb in rows("SELECT id, designation, AsBinary(geom) FROM cours_eau")}
     assert set(axes) == set(sources)
     with (ROOT / "demo/data/cours_eau_identites.csv").open() as stream:
         identity = {r["CdOH"]: r["id"] for r in csv.DictReader(stream)}
@@ -114,9 +114,9 @@ def check_database(cursor):
         assert name == f["nom"] and wkb == bytes(f.GetGeometryRef().ExportToWkb(ogr.wkbNDR))
     assert rows("SELECT count(*) FROM digues WHERE ST_IsSimple(geom) AND ST_Length(geom)>0") == [(5,)]
     from qgis.core import QgsGeometry, QgsPointXY
-    for name, work_wkb, river_wkb in rows("SELECT p.intitule,AsBinary(p.geom),AsBinary(c.geom) "
+    for name, work_wkb, river_wkb in rows("SELECT p.designation,AsBinary(p.geom),AsBinary(c.geom) "
                                           "FROM prestations p JOIN cours_eau c ON c.id=p.cours_eau_id "
-                                          "WHERE p.intitule LIKE '%rive droite' OR p.intitule LIKE '%rive gauche'"):
+                                          "WHERE p.designation LIKE '%rive droite' OR p.designation LIKE '%rive gauche'"):
         work = QgsGeometry()
         work.fromWkb(work_wkb)
         river = QgsGeometry()

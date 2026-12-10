@@ -1,6 +1,6 @@
-# Modèle GEMAPI complet 904
+# Modèle GEMAPI complet 905
 
-Les surfaces générées et les liens de filiation sont documentés dans le [contrat du modèle 904](../docs/GEMAPI-PATRIMOINE-GLOBAL-01.md).
+La [convention 905](../docs/GEMAPI-MODELE-905.md) définit les désignations, la filiation obligatoire et les FK de localisation. Les surfaces générées et les liens de filiation sont documentés dans le [contrat du modèle 904](../docs/GEMAPI-PATRIMOINE-GLOBAL-01.md).
 
 Les huit familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés. [Édition native dans QGIS](../docs/GEMAPI-NATIVE-EDIT-01.md)
 
@@ -8,7 +8,7 @@ Les huit familles à géométrie simple ou multiple disposent d’une colonne Mu
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf) · [Signature du catalogue](catalogue.sha256)
 
-Le SQL installe les 48 tables du contrat 08B, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les 21 nomenclatures sont installés avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
+Le SQL installe les 47 tables du modèle 905, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
 
 Depuis la racine du clone, exécuter avec le Python de QGIS et une destination neuve :
 
@@ -22,7 +22,7 @@ Omettre `--demo` pour une installation vide avec référentiels. Le rendu des di
 
 Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` ; les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut. La version 903 ajoute les règles administratives et d’urgence décrites dans le [contrat des données](../docs/GEMAPI-FORMULAIRES-02-POSTGRESQL.md).
 
-La comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Le contrôle vérifie les noms facultatifs des deux périmètres, le transfert de la catégorie au parent AH, la surface issue de la géométrie et la reprise des urgences manquantes. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
+Pour les versions antérieures au modèle 905, la comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Le contrôle vérifie les noms facultatifs des deux périmètres, le transfert de la catégorie au parent AH, la surface issue de la géométrie et la reprise des urgences manquantes. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
 
 [Recette de la distribution Montagny avec les nouveaux champs](../docs/GEMAPI-NOM-TERRITOIRES-01.md)
 

@@ -72,7 +72,7 @@ def sector_balances(db):
     result = {
         uid: {"id": uid, "nom": name, "count": 0, "points": 0, "longueur": 0.,
               "surface": 0., "parties": 0, "quantites": {}, "quantites_non_finies": [], "secteurs": []}
-        for uid, name in db.executeSql("SELECT id,nom FROM digues ORDER BY nom,id")}
+        for uid, name in db.executeSql("SELECT id,designation FROM digues ORDER BY designation,id")}
     for uid, points, length, area, quantity, unit, parts in db.executeSql(
             linked + "SELECT c.digue_id,p.nombre_points,p.longueur_m,p.surface_m2,p.quantite,p.unite,ST_NumGeometries(p.geom) "
             "FROM cible c JOIN prestations p ON p.id=c.id ORDER BY p.id"):

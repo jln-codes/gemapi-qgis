@@ -12,7 +12,7 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometr
 from qgis.gui import QgsMapLayerAction
 
 from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_part_count
-from .linked_objects import (ALLOWED_KINDS, AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
+from .linked_objects import (ALLOWED_KINDS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
                              REQUIRED_GEOMETRY, SUPPORTS, delete_linked, linked_record, save_linked)
 from .record import TARGETS
 from .watercourse_labels import section_label_sql
@@ -180,8 +180,6 @@ class LinkedDialog(QDialog):
         self.kind.setCurrentIndex(max(0, self.kind.findData(previous)))
         self.parent_kind.blockSignals(True)
         self.parent_kind.clear()
-        if self.table in AUTONOMOUS:
-            self.parent_kind.addItem("Objet autonome", None)
         for key in SUPPORTS[self.table]:
             self.parent_kind.addItem(TARGETS[key].label, key)
         self.parent_kind.blockSignals(False)
@@ -193,9 +191,12 @@ class LinkedDialog(QDialog):
             if field in REFERENCE_FIELDS:
                 label, table = REFERENCE_FIELDS[field]
                 widget = QComboBox()
-                widget.addItem("Non renseigné", None)
+                if field not in ("position_id", "cote_id"):
+                    widget.addItem("Non renseigné", None)
                 for key, name in self.db.execute(f"SELECT id,libelle FROM {table} ORDER BY libelle,id"):
                     widget.addItem(name or key, key)
+                    if field in ("position_id", "cote_id") and key.endswith(":99"):
+                        widget.setCurrentIndex(widget.count() - 1)
             else:
                 label = NUMERIC_FIELDS[field]
                 widget = QLineEdit()
@@ -223,7 +224,7 @@ class LinkedDialog(QDialog):
             query = (f"SELECT s.id,{section_label_sql('s','r','a')} FROM ah_sections s "
                      "JOIN ah a ON a.id=s.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id ORDER BY 2,1")
         else:
-            query = f"SELECT id,coalesce(nom,id) FROM {kind} ORDER BY 2,1"
+            query = f"SELECT id,coalesce(designation,id) FROM {kind} ORDER BY 2,1"
         rows = self.db.execute(query).fetchall()
         self.parent_object.addItem("Choisir un parent…" if rows else "Aucun parent de cette famille", None)
         for uid, label in rows:

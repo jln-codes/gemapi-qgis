@@ -49,7 +49,7 @@ def build_options(features):
             raise ValueError("Cours d'eau sans UUID dans la couche QGIS.")
         geom = QgsGeometry(feature.geometry())
         fid = feature.id()
-        name = _field(feature, "nom")
+        name = _field(feature, "designation")
         if not name or not name.strip():
             raise ValueError("Nom de cours d’eau obligatoire : mettre à jour les données avant utilisation.")
         kind = _field(feature, "type_ecoulement")

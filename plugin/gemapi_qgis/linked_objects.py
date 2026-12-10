@@ -28,7 +28,6 @@ SUPPORTS = {
     "cheminements": PARENTS,
     "vegetation": PARENTS,
 }
-AUTONOMOUS = {"ouvrages_particuliers", "equipements_mesure"}
 REQUIRED_GEOMETRY = set(CLASSIFICATION)
 ALLOWED_KINDS = {
     "parties_physiques": ("line", "polygon"),
@@ -38,14 +37,15 @@ ALLOWED_KINDS = {
 }
 OPTIONAL_TYPE = {"ouvrages_particuliers", "ouvrages_hydrauliques"}
 EXTRA_FIELDS = {
-    "parties_physiques": ("type_rive_id", "typologie_troncon_id", "cote_id", "position_id", "source_id"),
+    "parties_physiques": ("cote_id", "source_id"),
     "structures_constitutives": ("fonction_id", "materiau_id", "cote_id", "position_id", "source_id"),
     "equipements_mesure": ("dimension_horizontale", "dimension_verticale", "cote_id", "position_id", "source_id"),
-    "ouvrages_hydrauliques": ("longueur", "largeur_max", "hauteur", "annee_construction"),
+    "ouvrages_hydrauliques": ("longueur", "largeur_max", "hauteur", "annee_construction", "cote_id", "position_id"),
+    "ouvrages_particuliers": ("cote_id", "position_id"),
+    "vegetation": ("cote_id", "position_id"),
+    "cheminements": ("cote_id", "position_id"),
 }
 REFERENCE_FIELDS = {
-    "type_rive_id": ("Rive", "rives"),
-    "typologie_troncon_id": ("Typologie", "typologies_troncon"),
     "cote_id": ("Côté", "cotes"),
     "position_id": ("Position", "positions"),
     "source_id": ("Source", "sources_information"),
@@ -64,7 +64,7 @@ def parent_columns(table):
             joins.append(f"LEFT JOIN ah amenagement ON amenagement.id={alias}.ah_id")
             name = section_label_sql(alias, "axe", "amenagement")
         else:
-            name = f"COALESCE({alias}.nom, {alias}.id)"
+            name = f"COALESCE({alias}.designation, {alias}.id)"
         kind = "site_terrestre" if key == "sites_terrestres" else key
         kinds.append(f"WHEN {parent_id} IS NOT NULL THEN '{kind}'")
         names.append(f"WHEN {parent_id} IS NOT NULL THEN {name}")
@@ -88,19 +88,11 @@ def parent_values(table, record):
                  if record[TARGETS[family].fk] is not None), None)
 
 
-def free_objects(db, table):
-    if table not in AUTONOMOUS:
-        return []
-    where = ' AND '.join(f'{TARGETS[family].fk} IS NULL' for family in SUPPORTS[table])
-    return db.execute(f"""SELECT id,coalesce(nullif(trim(designation),''),'Sans désignation')
-                          FROM {table} WHERE {where} ORDER BY 2,1""").fetchall()
-
-
 def change_parent(db, table, uid, version, current, proposed):
     """Appliquer uniquement les FK du parent, avec contrôle du mode et de la révision."""
     if table not in SUPPORTS or proposed[0] not in SUPPORTS[table] or not proposed[1]:
         raise ValueError("Ce patrimoine est incompatible avec cette famille d’objet.")
-    if current is None and table not in AUTONOMOUS:
+    if current is None:
         raise ValueError("Cette famille exige un rattachement permanent.")
     revision = revision_field(table)
     keys = [TARGETS[family].fk for family in SUPPORTS[table]]
@@ -162,9 +154,7 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
                 date_fin, valid, parent, parent_id, geometry_wkb, srid, fields=None,
                 clear_geometry=False):
     type_field, _ = CLASSIFICATION[table]
-    if parent is None and table in AUTONOMOUS and parent_id is None:
-        pass
-    elif parent not in SUPPORTS[table] or not parent_id:
+    if parent not in SUPPORTS[table] or not parent_id:
         raise ValueError("Choisissez un parent autorisé pour cet objet.")
     if not type_id and table not in OPTIONAL_TYPE:
         raise ValueError("Renseignez le type.")
@@ -191,6 +181,12 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
               "date_debut": date_debut, "date_fin": date_fin, "valid": valid, **fields}
     values.update({TARGETS[p].fk: parent_id if p == parent else None for p in SUPPORTS[table]})
     with transaction(db):
+        if not creating:
+            previous = linked_record(db, table, uid)
+            if previous["revision"] != version:
+                raise Conflit("Cet objet a changé. Rouvrez sa fiche.")
+            if parent_values(table, previous) != (parent, parent_id):
+                raise ValueError("Utilisez le transfert depuis la fiche de l’objet.")
         if clear_geometry:
             values["geometry"] = None
         elif geometry_wkb is not None:

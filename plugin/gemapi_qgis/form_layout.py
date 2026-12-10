@@ -2,7 +2,7 @@
 from xml.etree import ElementTree as ET
 from qgis.core import QgsDataSourceUri
 
-from .linked_objects import SUPPORTS, AUTONOMOUS, CLASSIFICATION, OPTIONAL_TYPE
+from .linked_objects import SUPPORTS, CLASSIFICATION, OPTIONAL_TYPE
 from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATIONS, business_expression,
                            parent_expression, reference_layer_ids)
 
@@ -18,8 +18,8 @@ LABELS = {'nom': 'Nom', 'designation': 'Désignation', 'libelle': 'Libellé',
           'systeme_endiguement_id': 'Système d’endiguement', 'cours_eau_id': 'Cours d’eau',
           'type_partie_id': 'Type de partie', 'type_structure_id': 'Type de structure',
           'type_id': 'Type', 'type_cheminement_id': 'Type de cheminement',
-          'famille_vegetation': 'Famille de végétation', 'type_rive_id': 'Rive',
-          'typologie_troncon_id': 'Typologie du tronçon', 'fonction_id': 'Fonction',
+          'famille_vegetation': 'Famille de végétation', 'rive_id': 'Rive',
+          'fonction_id': 'Fonction',
           'materiau_id': 'Matériau', 'position_id': 'Position', 'cote_id': 'Côté',
           'source_id': 'Source de l’information', 'source_trace': 'Source du tracé',
           'identifiant_externe': 'Référence externe', 'surface_ha': 'Surface (ha)',
@@ -104,7 +104,7 @@ def configure(root, db):
             if table == 'ah_stockage' and field in AREA_DIVISORS:
                 continue
             if field not in by_name:
-                if (table, field) != ('ah','categorie'):
+                if field not in ('designation','cote_id','position_id') and (table, field) != ('ah','categorie'):
                     continue
                 cfg = node(configs,'field',name=field)
                 widget = node(cfg,'editWidget',type='TextEdit')
@@ -114,18 +114,18 @@ def configure(root, db):
                 widget = cfg.find('editWidget')
             if field == 'id':
                 widget.set('type', PRESENTATION_WIDGET)
-            if table == 'observations' and field == 'urgence_id':
+            if field in ('cote_id','position_id') or (table == 'observations' and field == 'urgence_id'):
                 defaults = layer.find('defaults')
-                default = defaults.find("default[@field='urgence_id']")
+                default = defaults.find(f"default[@field='{field}']")
                 if default is None:
                     default = node(defaults,'default',field=field,applyOnUpdate='0')
-                default.set('expression', "'RefUrgence:99'")
+                default.set('expression', repr({'urgence_id':'RefUrgence:99','cote_id':'RefCote:99','position_id':'RefPosition:99'}[field]))
             if field in parents:
                 widget.clear(); widget.set('type', PARENT_WIDGET if field == parents[0] else 'Hidden')
                 continue
             if field in ('ah_id','systeme_endiguement_id','cours_eau_id','observation_id'):
-                target, display = {'ah_id':('ah','nom'), 'systeme_endiguement_id':('systemes','libelle'),
-                                   'cours_eau_id':('cours_eau','nom'),
+                target, display = {'ah_id':('ah','designation'), 'systeme_endiguement_id':('systemes','designation'),
+                                   'cours_eau_id':('cours_eau','designation'),
                                    'observation_id':('observations','designation')}[field]
                 widget.clear();widget.set('type','ValueRelation')
                 options = node(node(widget,'config'),'Option',type='Map')
@@ -271,7 +271,7 @@ def configure_table(layer, table, db, ids):
     if columns is None:
         columns = node(config,'columns')
     columns.clear()
-    ordered = ['libelle','nom','intitule','designation','gemapi_section','gemapi_parent',
+    ordered = ['libelle','nom','designation','gemapi_section','gemapi_parent',
                'ah_id','systeme_endiguement_id','cours_eau_id','type_prestation','prestataire','statut','technicien',
                'type_prestation_id','prestataire_id','statut_id','technicien_id','type_desordre_id','urgence_id','type_partie_id','type_structure_id','type_id',
                'type_cheminement_id','famille_vegetation','categorie','classement','population_protegee',
@@ -340,10 +340,10 @@ def configure_prestation_form(layer, table, db, ids):
     note.text = PRESTATION_NOTICE
     sheet = container(form, 'Fiche', tab=True)
     groups = [
-        (container(sheet,'Identification'), ('intitule',)),
+        (container(sheet,'Identification'), ('designation',)),
         (container(sheet,'Rattachement',columns=2), ('gemapi_parent_family','gemapi_parent_name')),
         (container(sheet,'Intervention',columns=2), ('type_prestation','statut','date_debut','date_fin',
-                                                     'prestataire','technicien','quantite','unite','position','rive')),
+                                                     'prestataire','technicien','quantite','unite','cote_id','position_id','rive_id')),
         (container(sheet,'Description'), ('description',)),
         (container(form,'Photographies',tab=True,columns=2), ('photo_1','photo_1_commentaire','photo_2','photo_2_commentaire')),
         (container(form,'Mesures historiques',tab=True,columns=2), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
@@ -359,6 +359,11 @@ def configure_prestation_form(layer, table, db, ids):
         options = node(node(widget,'config'),'Option',type='Map')
         if field in ('description','photo_1_commentaire','photo_2_commentaire'):
             node(options,'Option',name='IsMultiline',type='bool',value='true')
+        localization = {'cote_id':'cotes', 'position_id':'positions', 'rive_id':'rives'}
+        if field in localization:
+            widget.set('type','ValueRelation')
+            for key, val in [('Layer',ids[localization[field]]),('Key','id'),('Value','libelle')]:
+                node(options,'Option',name=key,value=val,type='QString')
         if field in ('date_debut','date_fin'):
             widget.set('type','DateTime')
             for key, val, typ in [('field_format','yyyy-MM-dd','QString'),('display_format','dd/MM/yyyy','QString'),
@@ -367,7 +372,7 @@ def configure_prestation_form(layer, table, db, ids):
         alias = aliases.find(f"alias[@field='{field}']")
         if alias is None: alias=node(aliases,'alias',field=field)
         label = {'gemapi_parent_family':'Famille du patrimoine','gemapi_parent_name':'Patrimoine de rattachement',
-                 'quantite':'Quantité déclarée','unite':'Unité déclarée','intitule':'Intitulé',
+                 'quantite':'Quantité déclarée','unite':'Unité déclarée','designation':'Désignation',
                  'photo_1':'Référence photographique 1','photo_2':'Référence photographique 2',
                  'photo_1_commentaire':'Commentaire de la photographie 1',
                  'photo_2_commentaire':'Commentaire de la photographie 2',

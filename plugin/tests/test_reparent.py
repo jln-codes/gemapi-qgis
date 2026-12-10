@@ -1,10 +1,11 @@
 """Vérifier sur une copie de Montagny les limites de l'écriture de rattachement."""
 from pathlib import Path
 import shutil
+import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 
-from gemapi_qgis.linked_objects import (AUTONOMOUS, SUPPORTS, change_parent, free_objects,
+from gemapi_qgis.linked_objects import (SUPPORTS, change_parent,
                                        linked_record, parent_values, revision_field)
 from gemapi_qgis.patrimoine import descendants
 from gemapi_qgis.record import TARGETS
@@ -83,23 +84,27 @@ class ReparentTests(unittest.TestCase):
             change_parent(self.writer, table, uid, record['revision'], previous, ('digues', self.target('digues')))
         self.assertEqual(snapshot, self.snapshot(table, uid))
 
-    def test_free_only_for_autonomous_families(self):
+    def test_relative_location_constraints(self):
+        for table in (*SUPPORTS, 'desordres', 'prestations'):
+            uid = self.target(table)
+            columns = {r[1] for r in self.reader.execute(f'PRAGMA table_info({table})')}
+            for column in columns & {'cote_id', 'position_id', 'rive_id'}:
+                for invalid in (None, 'Référence absente'):
+                    with self.subTest(table=table, column=column, invalid=invalid):
+                        with self.assertRaises(sqlite3.IntegrityError), transaction(self.writer):
+                            self.writer.execute(f'UPDATE {table} SET {column}=? WHERE id=?', (invalid, uid))
+        uid, = self.reader.execute('SELECT id FROM prestations WHERE cours_eau_id IS NULL LIMIT 1').fetchone()
+        with self.assertRaises(sqlite3.IntegrityError), transaction(self.writer):
+            self.writer.execute("UPDATE prestations SET rive_id='RefRive:1' WHERE id=?", (uid,))
+        self.assertEqual(self.reader.execute('SELECT rive_id FROM prestations WHERE id=?', (uid,)).fetchone(),
+                         ('RefRive:99',))
+
+    def test_no_secondary_object_can_lose_its_parent(self):
         for table, allowed in SUPPORTS.items():
             with self.subTest(table=table):
-                if table not in AUTONOMOUS:
-                    self.assertEqual(free_objects(self.reader, table), [])
-                    continue
                 uid = self.target(table)
-                keys = [TARGETS[family].fk for family in allowed]
-                with transaction(self.writer):
-                    self.writer.execute(f'UPDATE {table} SET ' + ','.join(f'{key}=NULL' for key in keys)
-                                        + ' WHERE id=?', (uid,))
-                self.assertIn(uid, {key for key, _ in free_objects(self.reader, table)})
-                record = linked_record(self.reader, table, uid)
-                self.assertIsNone(parent_values(table, record))
-                proposed = ('digues', self.target('digues'))
-                self.assertTrue(change_parent(self.writer, table, uid, record['revision'], None, proposed))
-                self.assertNotIn(uid, {key for key, _ in free_objects(self.reader, table)})
-                current = linked_record(self.reader, table, uid)
-                with self.assertRaises(Conflit):
-                    change_parent(self.writer, table, uid, current['revision'], None, proposed)
+                before = self.snapshot(table, uid)
+                assignments = ','.join(TARGETS[family].fk + '=NULL' for family in allowed)
+                with self.assertRaises(sqlite3.IntegrityError), transaction(self.writer):
+                    self.writer.execute(f'UPDATE {table} SET {assignments} WHERE id=?', (uid,))
+                self.assertEqual(self.snapshot(table, uid), before)

@@ -192,9 +192,9 @@ Toutes les familles spatiales exigent une géométrie valide et non vide. Les fo
 
 Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Cliquer sur la désignation d’une composante ouvre sa fiche. Pour saisir les informations administratives, utiliser **Fiche**. L’AH affiche le total des stockages en hectares, mètres carrés et kilomètres carrés. Chaque stockage présente son aire dans les mêmes unités. Les formulaires des deux périmètres territoriaux présentent leur aire en kilomètres carrés.
 
-À la création d’un objet secondaire en édition native, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. **Objet autonome** est proposé aux ouvrages particuliers et aux équipements de mesure. Pour modifier ensuite les caractéristiques, ouvrir la fiche et activer le crayon QGIS.
+À la création d’un objet secondaire en édition native, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Chaque objet secondaire exige exactement un parent. Pour modifier ensuite les caractéristiques, ouvrir la fiche et activer le crayon QGIS.
 
-Dans **Relations**, **Créer depuis cette fiche…** préremplit le parent. **Rattacher un objet libre…** présente les objets autonomes des familles autorisées. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer vers un autre patrimoine…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le rattachement ou le transfert.
+Dans **Relations**, **Créer depuis cette fiche…** préremplit le parent. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer vers un autre patrimoine…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
 
 Les listes utilisent les objets du projet, y compris les parents déjà créés dans sa transaction non encore enregistrée. Les composantes AH indiquent leur AH ; les homonymes reçoivent une référence complémentaire. Les UUID et révisions sont en lecture seule dans Traçabilité. Les astérisques signalent les champs obligatoires ; les contraintes de la base restent applicables.
 

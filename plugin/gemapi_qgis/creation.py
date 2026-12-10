@@ -8,7 +8,7 @@ from pathlib import Path
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QDate, QEvent, QSignalBlocker, Qt, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices, QImageReader, QPixmap
-from qgis.PyQt.QtWidgets import (QDialog, QFileDialog, QGroupBox, QHBoxLayout, QToolButton,
+from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QFileDialog, QGroupBox, QHBoxLayout, QToolButton,
                                 QLabel, QLayout, QListWidgetItem, QMessageBox,
                                 QSizePolicy, QVBoxLayout)
 from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessageLog,
@@ -47,7 +47,7 @@ from .hydro_groups import build_options, search_key
 from .watercourse_labels import section_label_sql, location_label
 from .patrimony_spatial import candidate_query, resolve_candidates
 from .linked_objects import ALLOWED_KINDS, parent_query
-from .record import LINKED_OBJECTS, TARGETS, CATEGORIES, LINKS, POSITIONS, RIVES, insert_prestation, update_prestation, PrestationAbsente, validate
+from .record import LINKED_OBJECTS, TARGETS, CATEGORIES, LINKS, LOCATION_DEFAULTS, insert_prestation, update_prestation, PrestationAbsente, validate
 from .spatialite_operations import Conflit
 from .photo_paths import reference_for, resolve_photo
 from .management import load_prestation
@@ -88,6 +88,7 @@ class CreationDialog(QDialog):
         super().__init__(parent)
         uic.loadUi(str(Path(__file__).with_name("create.ui")), self)
         self._arrange_location()
+        self.coteCombo = QComboBox(self.detailsGroup)
         self._arrange_details()
         for index, stretch in enumerate((2, 1, 1)):
             self.amountLayout.setStretch(index, stretch)
@@ -117,8 +118,6 @@ class CreationDialog(QDialog):
         self._edit_refresh_warning = ""
         self.objects = []
         self._object_load_failures = ()
-        self._active_patrimony_family = None
-        self._pending_location_values = None
         self._object_layers = {}
         self._spatial_cache = None
         self._location_details = {}
@@ -145,10 +144,10 @@ class CreationDialog(QDialog):
         self.prestataireCombo.addItem("— Choisir un prestataire —", "")
         self.statutCombo.addItem("— Choisir un statut —", "")
         self.technicienCombo.addItem("— Choisir un technicien responsable —", "")
-        for position in POSITIONS:
-            self.positionCombo.addItem(position, position)
-        for rive in RIVES:
-            self.riveCombo.addItem(rive, rive)
+        for table, field, combo in (("positions", "position_id", self.positionCombo),
+                                    ("cotes", "cote_id", self.coteCombo), ("rives", "rive_id", self.riveCombo)):
+            for uid, label in self._connection().executeSql(f"SELECT id,libelle FROM {table} ORDER BY id != ?,libelle", (LOCATION_DEFAULTS[field],)):
+                combo.addItem(label, uid)
         self._load_types()
         self._load_reference("prestataires", self.prestataireCombo, "nom")
         self._load_statuses()
@@ -278,6 +277,7 @@ class CreationDialog(QDialog):
         for column, (label, widget) in enumerate((
                 (self.debutLabel, self.debutDate),
                 (self.finLabel, self.finDate),
+                (QLabel("Côté", self.detailsGroup), self.coteCombo),
                 (self.positionLabel, self.positionCombo),
                 (self.riveLabel, self.riveCombo))):
             grid.addWidget(label, 3, column)
@@ -809,10 +809,10 @@ class CreationDialog(QDialog):
         def parent_names(table):
             layer = self._canonical_layer(table)
             if layer is not None:
-                return {str(feature["id"]): str(feature["nom"])
+                return {str(feature["id"]): str(feature["designation"])
                         for feature in layer.getFeatures()}
             rows = self._connection().executeSql(
-                f"SELECT id,nom FROM {table}")
+                f"SELECT id,designation FROM {table}")
             return {str(uid): str(name) for uid, name in rows}
 
         try:
@@ -1088,23 +1088,11 @@ class CreationDialog(QDialog):
 
     def _update_position_state(self):
         families = {table for table, _ in self._associations()}
-        eligible = len(families) == 1 and next(iter(families)) in ("cours_eau", "digues", "ah_sections", "ah_ouvrage")
-        family = next(iter(families)) if len(families) == 1 else None
-        if family is None and self._active_patrimony_family in ("cours_eau", "digues", "ah_sections", "ah_ouvrage"):
-            self._pending_location_values = (self.positionCombo.currentData(), self.riveCombo.currentData())
+        eligible = families == {"cours_eau"}
+        self.riveLabel.setVisible(eligible)
+        self.riveCombo.setVisible(eligible)
         if not eligible:
-            self.positionCombo.setCurrentIndex(self.positionCombo.findData("Indéfini"))
-            self.riveCombo.setCurrentIndex(self.riveCombo.findData("Indéfinie"))
-            if family is not None:
-                self._pending_location_values = None
-        elif self._pending_location_values is not None:
-            position, rive = self._pending_location_values
-            self.positionCombo.setCurrentIndex(self.positionCombo.findData(position))
-            self.riveCombo.setCurrentIndex(self.riveCombo.findData(rive))
-            self._pending_location_values = None
-        self._active_patrimony_family = family
-        self.positionCombo.setEnabled(self.mode != "view" and eligible)
-        self.riveCombo.setEnabled(self.mode != "view" and eligible)
+            self.riveCombo.setCurrentIndex(self.riveCombo.findData(LOCATION_DEFAULTS["rive_id"]))
 
     @profiled("form.qt.add_objects")
     def _add_objects(self, *_):
@@ -1159,7 +1147,7 @@ class CreationDialog(QDialog):
         self.setWindowTitle("Assistant IA — vérifier la prestation avant enregistrement")
         for field, column in REFERENCES.items():
             combos[field].setCurrentIndex(combos[field].findData(values[column]))
-        self.intituleEdit.setText(values["intitule"])
+        self.intituleEdit.setText(values["designation"])
         self.descriptionEdit.setPlainText(values["description"])
         self.quantiteEdit.setText(values["quantite"])
         self.uniteEdit.setText(values["unite"])
@@ -1168,7 +1156,6 @@ class CreationDialog(QDialog):
         self._geometry_srid = None
         self.geometry = None
         self._add_selection(family, (uid,), obj[2])
-        self._active_patrimony_family = family
         self._update_position_state()
         self._filter_objects()
         self._update_geometry_status()
@@ -1252,10 +1239,11 @@ class CreationDialog(QDialog):
             item.setToolTip(item.text())
         self.selectedLabel.setText("Rattachements retenus")
         self.selectedLabel.setToolTip("")
+        self.coteCombo.setCurrentIndex(self.coteCombo.findData(row[25]))
         self.positionCombo.setCurrentIndex(
-            max(0, self.positionCombo.findData(str(row[21] or "Indéfini"))))
+            max(0, self.positionCombo.findData(str(row[21] or LOCATION_DEFAULTS["position_id"]))))
         self.riveCombo.setCurrentIndex(
-            max(0, self.riveCombo.findData(str(row[22] or "Indéfinie"))))
+            max(0, self.riveCombo.findData(str(row[22] or LOCATION_DEFAULTS["rive_id"]))))
         self._update_position_state()
         self._update_geometry_status()
         self._saved_snapshot = self._snapshot()
@@ -1306,7 +1294,7 @@ class CreationDialog(QDialog):
 
     def _values(self):
         return {
-            "intitule": self.intituleEdit.text(),
+            "designation": self.intituleEdit.text(),
             "type_prestation_id": self.typeCombo.currentData() or "",
             "prestataire_id": self.prestataireCombo.currentData() or "",
             "statut_id": self.statutCombo.currentData() or "",
@@ -1316,8 +1304,9 @@ class CreationDialog(QDialog):
             "quantite": self.quantiteEdit.text(),
             "unite": self.uniteEdit.text(),
             "description": self.descriptionEdit.toPlainText(),
-            "position": self.positionCombo.currentData() or "Indéfini",
-            "rive": self.riveCombo.currentData() or "Indéfinie",
+            "position_id": self.positionCombo.currentData(),
+            "cote_id": self.coteCombo.currentData(),
+            "rive_id": self.riveCombo.currentData(),
             "photo_1": self.photo_references[0],
             "photo_1_commentaire": self.photo1Comment.text(),
             "photo_2": self.photo_references[1],
@@ -1519,8 +1508,6 @@ class CreationDialog(QDialog):
         self.geometry_kind = None
         self._map_reference = None
         self._spatial_cache = None
-        self._active_patrimony_family = None
-        self._pending_location_values = None
         self.current_prestation_id = None
         self._loaded_version = None
         self._edit_connection = None
@@ -1541,6 +1528,7 @@ class CreationDialog(QDialog):
         self.debutDate.setDate(self._empty_date)
         self.finDate.setDate(self._empty_date)
         self.selectedList.clear()
+        self.coteCombo.setCurrentIndex(0)
         self.positionCombo.setCurrentIndex(0)
         self.riveCombo.setCurrentIndex(0)
         self._update_position_state()

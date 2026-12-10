@@ -93,7 +93,7 @@ def render(db, objet):
              f'<p>{context(db, objet)}</p>']
     measures = geometry_details(db, objet)
     if family == 'digues':
-        course = db.execute('SELECT c.nom FROM digues d JOIN cours_eau c ON c.id=d.cours_eau_id WHERE d.id=?', (uid,)).fetchone()
+        course = db.execute('SELECT c.designation FROM digues d JOIN cours_eau c ON c.id=d.cours_eau_id WHERE d.id=?', (uid,)).fetchone()
         if course:
             measures.append(('Cours d’eau principal', text(course[0])))
     if family == 'ah_stockage':

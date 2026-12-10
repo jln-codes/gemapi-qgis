@@ -4,7 +4,7 @@ Chaque jalon livre une extension installable et utilisable. Un seul chantier fon
 
 ## 1. Finalisation Desktop
 
-Intégrer les corrections issues de la recette humaine de 0.9.10. L’audit sémantique des référentiels historiques suit son propre calendrier et ses conclusions restent à arbitrer. [RECETTE-01](GEMAPI-RECETTE-01.md).
+La recette Desktop 0.9.11 a établi le transfert confirmé. Le modèle 905 harmonise les désignations et la localisation relative. Une réflexion distincte porte sur les parcours de navigation. [RECETTE-01](GEMAPI-RECETTE-01.md) · [Modèle 905](GEMAPI-MODELE-905.md).
 
 La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérarchie du modèle 904, les fiches contextuelles, les rapports structurants et la surveillance intégrée. [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) · [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) · [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md) · [RAPPORTS-01A](GEMAPI-RAPPORTS-01A.md) · [SURVEILLANCE-01](GEMAPI-SURVEILLANCE-01.md).
 

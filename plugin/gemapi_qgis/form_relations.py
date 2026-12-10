@@ -1,6 +1,4 @@
 """Consultation des enfants directs, avec une seule fiche QGIS par fenêtre."""
-from collections import Counter
-from sqlite3 import Error as SqlError
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QSize
 from qgis.PyQt.QtGui import QIcon, QImageReader, QPixmap
@@ -10,7 +8,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLab
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, TITLES
-from .linked_objects import AUTONOMOUS, SUPPORTS, free_objects
+from .linked_objects import SUPPORTS
 from .patrimony_forms import matching_layers, value
 from .photo_paths import resolve_photo
 
@@ -43,7 +41,7 @@ def related(layer, table, uid, family):
     rows = {}
     for child in sources(layer, family):
         fields = child.fields()
-        names = ('id','libelle','nom','intitule','designation','storage_key','date_photo',
+        names = ('id','libelle','nom','designation','storage_key','date_photo',
                  'date_observation','observateur','type_prestation','commentaire','date_debut',
                  'ah_id','debut_m','fin_m')
         if family != 'ah_sections':
@@ -93,14 +91,12 @@ class Relations(QWidget):
         self.open.setObjectName('gemapi_open_child')
         self.create = QPushButton('Créer depuis cette fiche…', self)
         self.create.setObjectName('gemapi_add_child')
-        self.attach = QPushButton('Rattacher un objet libre…', self)
-        self.attach.setObjectName('gemapi_attach_child')
         bar = QHBoxLayout()
         bar.addWidget(self.family)
         bar.addWidget(self.count)
         bar.addStretch()
         actions = QHBoxLayout()
-        for button in (self.open, self.create, self.attach):
+        for button in (self.open, self.create):
             actions.addWidget(button)
         actions.addStretch()
         layout = QVBoxLayout(self)
@@ -112,7 +108,6 @@ class Relations(QWidget):
         self.listing.itemDoubleClicked.connect(self.open_child)
         self.open.clicked.connect(self.open_child)
         self.create.clicked.connect(self.create_child)
-        self.attach.clicked.connect(self.attach_child)
         self.tabs.currentChanged.connect(self.refresh)
 
     def uid(self):
@@ -126,8 +121,6 @@ class Relations(QWidget):
         family = self.family.currentData()
         uid = self.uid()
         self.create.setEnabled(bool(uid) and not (self.table == 'systemes' and family == 'troncons_virtuels'))
-        self.attach.setVisible(family in AUTONOMOUS)
-        self.attach.setEnabled(bool(uid))
         columns = ('Photographie', 'Date') if family == 'photos' else ('Désignation', 'Précisions')
         self.listing.setHorizontalHeaderLabels(columns)
         rows = related(self.form.layer(), self.table, uid, family) if uid else []
@@ -201,29 +194,6 @@ class Relations(QWidget):
         dlg.setObjectName('gemapi_child_dialog')
         dlg.setAttribute(Qt.WA_DeleteOnClose)
         dlg.show()
-
-    def attach_child(self):
-        from qgis.PyQt.QtWidgets import QInputDialog
-        from .plugin import _active_plugin
-        family, uid = self.family.currentData(), self.uid()
-        if not uid or family not in AUTONOMOUS or self.table not in SUPPORTS[family]:
-            return
-        layer = self.form.layer()
-        try:
-            choices = dict(free_objects(_active_plugin.session.connection(), family))
-        except (ValueError, OSError, SqlError) as error:
-            self.count.setText(str(error))
-            return
-        if not choices:
-            self.count.setText('Aucun objet libre de cette famille.')
-            return
-        counts = Counter(choices.values())
-        ordered = sorted(choices, key=lambda key: (choices[key],key))
-        labels = [choices[key] if counts[choices[key]] == 1
-                  else choices[key] + ' · réf. ' + key[:8] for key in ordered]
-        choice, ok = QInputDialog.getItem(self, 'Rattacher un objet libre', 'Objet à rattacher', labels, 0, False)
-        if ok:
-            self.keep_dialog(_active_plugin.open_reparent(layer, family, ordered[labels.index(choice)], (self.table, uid)))
 
     def prefill_linked(self, plugin, family, uid):
         dlg = self.keep_dialog(plugin.open_linked(family, layer=self.form.layer()))

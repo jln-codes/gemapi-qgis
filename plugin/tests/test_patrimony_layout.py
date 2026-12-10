@@ -14,7 +14,7 @@ from plugin.tools.demo_reference import demo_directory
 from qgis.core import (QgsDataSourceUri, QgsApplication, QgsVectorLayer, QgsProject, Qgis,
                        QgsAttributeEditorContainer, QgsAttributeEditorField)
 from gemapi_qgis.form_layout import configure, STRUCTURAL, PARENT_WIDGET
-from gemapi_qgis.linked_objects import SUPPORTS, AUTONOMOUS
+from gemapi_qgis.linked_objects import SUPPORTS
 from gemapi_qgis.form_catalog import FORM_TARGETS as TARGETS, FORM_SUPPORTS, RELATIONS
 from gemapi_qgis.spatialite import connect
 from gemapi_qgis.project_template import project_bytes
@@ -71,7 +71,7 @@ class PatrimonyLayout(unittest.TestCase):
             for column in after.findall("attributetableconfig/columns/column[@hidden='0']"):
                 self.assertNotEqual(column.get('name'),'id')
         self.assertEqual(ET.tostring(self.before.find('relations')),ET.tostring(self.after.find('relations')))
-        self.assertEqual(len(self.after.findall('relations/relation')),184)
+        self.assertEqual(len(self.after.findall('relations/relation')),181)
 
     def test_alternative_keys_never_visible(self):
         for layer in self.after.findall('projectlayers/maplayer'):
@@ -96,7 +96,7 @@ class PatrimonyLayout(unittest.TestCase):
 
     def test_canonical_data_and_repeatable_project(self):
         with closing(sqlite3.connect(DIST/'montagny.sqlite')) as db:
-            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],904)
+            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],905)
             self.assertFalse(db.execute('SELECT id FROM observations WHERE urgence_id IS NULL').fetchall())
         expected=project_bytes(DIST/'prestations_demo.qgz')
         self.assertEqual(expected,project_bytes(DIST/'prestations_demo.qgz'))

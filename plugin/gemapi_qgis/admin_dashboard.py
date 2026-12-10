@@ -29,13 +29,13 @@ def snapshot(db, table, uid):
         counts.setdefault(membre.composante, Counter())[family] += 1
         total[family] += 1
     if table == 'systemes':
-        sql = "SELECT 'digues',id,nom,ST_Length(geom) FROM digues WHERE systeme_endiguement_id=?"
+        sql = "SELECT 'digues',id,designation,ST_Length(geom) FROM digues WHERE systeme_endiguement_id=?"
         args = (uid,)
     else:
-        sql = """SELECT 'ah_sections',id,coalesce(nullif(commentaire,''),'Section'),ST_Length(geom_reference)
+        sql = """SELECT 'ah_sections',id,coalesce(nullif(trim(designation),''),nullif(commentaire,''),'Section'),ST_Length(geom_reference)
                  FROM ah_sections WHERE ah_id=? UNION ALL
-                 SELECT 'ah_ouvrage',id,coalesce(nom,'Ouvrage'),ST_Length(geom) FROM ah_ouvrage WHERE ah_id=?
-                 UNION ALL SELECT 'ah_stockage',id,nom,surface_ha FROM ah_stockage WHERE ah_id=?"""
+                 SELECT 'ah_ouvrage',id,coalesce(designation,'Ouvrage'),ST_Length(geom) FROM ah_ouvrage WHERE ah_id=?
+                 UNION ALL SELECT 'ah_stockage',id,designation,surface_ha FROM ah_stockage WHERE ah_id=?"""
         args = (uid, uid, uid)
     return total, counts, list(db.execute(sql + ' ORDER BY 1,3,2', args))
 
@@ -102,13 +102,13 @@ def render(db, table, feature):
             (str(feature['id']),)).fetchone()
         structure.append(('Surface des stockages', number(ha) + ' ha'))
         structure.append(('Autres unités', f'<small>{number(m2)} m² · {number(km2)} km²</small>'))
-        course = db.execute("SELECT nom FROM cours_eau WHERE id=?", (str(feature['cours_eau_id']),)).fetchone()
+        course = db.execute("SELECT designation FROM cours_eau WHERE id=?", (str(feature['cours_eau_id']),)).fetchone()
         details = [('Catégorie', feature['categorie']), ('Cours d’eau principal', course[0] if course else None)]
     administrative = ' &nbsp; · &nbsp; '.join(
         f'{label} <b>{escape(str(value)) if value is not None and value != NULL else "—"}</b>'
         for label, value in details)
     title = 'Système d’endiguement' if se else 'Aménagement hydraulique'
-    name = escape(str(feature['libelle' if se else 'nom']))
+    name = escape(str(feature['designation']))
     parts = [f'<small>{title}</small><h2>{name}</h2>', f'<p>{administrative}</p>' if administrative else '',
              '<table width="98%" cellspacing="3" cellpadding="0"><tr>',
              indicator_card('Patrimoine structurant' if se else 'Composantes AH',

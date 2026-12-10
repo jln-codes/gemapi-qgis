@@ -87,8 +87,8 @@ class Fiche(QDialog):
             value = values.get(field)
             if field in REFS or field == 'valid':
                 widget = QComboBox()
-                if field == 'urgence_id':
-                    value = value or 'RefUrgence:99'
+                if field in ('urgence_id','cote_id','position_id'):
+                    value = value or {'urgence_id':'RefUrgence:99','cote_id':'RefCote:99','position_id':'RefPosition:99'}[field]
                 elif field != 'valid' or self.table == 'desordres':
                     widget.addItem('—', None)
                 options = ((0, 'Non'), (1, 'Oui')) if field == 'valid' else self.db.execute(

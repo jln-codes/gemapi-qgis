@@ -36,7 +36,7 @@ def sector_contacts_sql(scope='true'):
         WHERE n.digue_id=s.digue_id AND n.debut_m=s.fin_m) AS terminal
         FROM qgis_troncons_virtuels_carte s WHERE {scope}
     ), intersections AS (
-        SELECT s.id,s.digue_id,s.debut_m,s.fin_m,ST_EndPoint(s.geom) AS fin,s.terminal,
+        SELECT s.id,s.digue_id,s.debut_m,s.fin_m,s.designation,ST_EndPoint(s.geom) AS fin,s.terminal,
         ST_UnaryUnion(ST_Intersection(p.geom,s.geom)) AS g
         FROM decoupage s WHERE ST_Intersects(p.geom,s.geom)=1 AND EXISTS (
         {ancestry_sql()} SELECT 1 FROM ascendants WHERE famille='digues' AND objet_id=s.digue_id)
@@ -44,7 +44,7 @@ def sector_contacts_sql(scope='true'):
         SELECT *, ST_CollectionExtract(g,1) AS ponctuels,coalesce(ST_Length(g),0) AS longueur FROM intersections
     ) SELECT id,digue_id,debut_m,fin_m,coalesce(ST_NumGeometries(ponctuels),0)
         - CASE WHEN NOT terminal AND ST_Intersects(ponctuels,fin)=1 THEN 1 ELSE 0 END AS points,
-        longueur FROM contacts"""
+        longueur,designation FROM contacts"""
 
 
 def selection_sql(filters):
@@ -76,4 +76,4 @@ def parents_sql():
 
 def sectors_json_sql(ids=()):
     scope='s.id IN ('+','.join(literal(uid) for uid in ids)+')' if ids else 'true'
-    return "(SELECT coalesce(json_group_array(json_object('kind','troncons_virtuels','id',x.id,'nom',d.nom || ' — ' || x.debut_m || ' à ' || x.fin_m || ' m','in_scope',json('true'),'points',x.points,'longueur',x.longueur)),'[]') FROM ("+sector_contacts_sql(scope)+") x JOIN digues d ON d.id=x.digue_id WHERE x.points>0 OR x.longueur>0)"
+    return "(SELECT coalesce(json_group_array(json_object('kind','troncons_virtuels','id',x.id,'nom',coalesce(nullif(trim(x.designation),''),d.designation || ' — ' || x.debut_m || ' à ' || x.fin_m || ' m'),'in_scope',json('true'),'points',x.points,'longueur',x.longueur)),'[]') FROM ("+sector_contacts_sql(scope)+") x JOIN digues d ON d.id=x.digue_id WHERE x.points>0 OR x.longueur>0)"
