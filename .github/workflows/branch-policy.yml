@@ -65,6 +65,7 @@ jobs:
           /usr/bin/python3 plugin/tools/build_plugin.py --distribution dist
           /usr/bin/python3 plugin/tools/build_plugin.py --distribution "$RUNNER_TEMP/seconde"
           diff -qr dist "$RUNNER_TEMP/seconde"
-          PYTHONPATH=. /usr/bin/python3 tests/model/verifier_distribution.py dist --reference "$GITHUB_WORKSPACE/dist/montagny.sqlite"
-          diff -qr --exclude=montagny.sqlite dist "$GITHUB_WORKSPACE/dist"
+          /usr/bin/python3 plugin/tools/build_plugin.py --extraire "$GITHUB_WORKSPACE"/dist/gemapi-qgis-*.zip --sortie "$RUNNER_TEMP/montagny-publie"
+          PYTHONPATH=. /usr/bin/python3 tests/model/verifier_distribution.py dist --reference "$RUNNER_TEMP/montagny-publie/montagny.sqlite"
+          diff -qr dist "$GITHUB_WORKSPACE/dist"
           PYTHONPATH=. /usr/bin/python3 tests/model/test_demo_import.py

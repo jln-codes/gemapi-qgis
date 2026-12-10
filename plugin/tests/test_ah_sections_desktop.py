@@ -468,7 +468,8 @@ def main():
         else:
             sys.path.insert(0, str(ROOT / "plugin/tools"))
             from build_plugin import validate_archive, validate_plugin, write_archive
-            shutil.copytree(ROOT / "dist", demo)
+            from plugin.tools.demo_reference import demo_directory
+            shutil.copytree(demo_directory(), demo)
             archive = write_archive(validate_plugin(), root / "gemapi-qgis.zip")
             validate_archive(archive)
             with ZipFile(archive) as package:

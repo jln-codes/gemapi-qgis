@@ -3,6 +3,7 @@ from contextlib import closing
 from pathlib import Path
 import sys,tempfile,unittest,shutil,os
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication
 from gemapi_qgis.spatialite import connect,transaction
 from gemapi_qgis.report_data import build_report_query,prepare_rows,grouped_entries,normalized_filters
@@ -19,7 +20,7 @@ class Scope904(unittest.TestCase):
         cls.app=QgsApplication.instance() or QgsApplication([],False);cls.app.initQgis()
 
     def test_all_structural_objects_against_physical_fk_oracle(self):
-        with closing(connect(ROOT/'dist/montagny.sqlite','Recette',readonly=True)) as db:
+        with closing(connect(demo_directory()/'montagny.sqlite','Recette',readonly=True)) as db:
             parents={}
             families=set(TARGETS)|{'systemes','ah','prestations'}
             for family in families:
@@ -58,7 +59,7 @@ class Scope904(unittest.TestCase):
 
     def test_autonomous_prestation_is_preserved(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'audits') as folder:
-            path=Path(folder)/'montagny.sqlite';shutil.copyfile(ROOT/'dist/montagny.sqlite',path)
+            path=Path(folder)/'montagny.sqlite';shutil.copyfile(demo_directory()/'montagny.sqlite',path)
             with closing(connect(path,'Recette')) as db:
                 uid,owner=db.execute('SELECT id,ouvrage_particulier_id FROM prestations WHERE ouvrage_particulier_id IS NOT NULL LIMIT 1').fetchone()
                 with transaction(db):

@@ -4,13 +4,14 @@ import os
 from pathlib import Path
 import unittest
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsGeometry
 
 from gemapi_qgis.patrimony_spatial import candidate_query, resolve_candidates
 from gemapi_qgis.spatialite import connect
 
 ROOT = Path(__file__).resolve().parents[2]
-DIST = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
+DIST = demo_directory()
 
 
 class SpatialCandidatesTests(unittest.TestCase):

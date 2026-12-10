@@ -7,6 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.report_data import build_report_query, prepare_rows
 from gemapi_qgis.spatialite import connect, transaction
 
@@ -18,7 +19,7 @@ class DemoAhReports(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(os.environ.get("GEMAPI_RECETTE_MONTAGNY", ROOT / "dist/montagny.sqlite"), path)
+        shutil.copyfile(os.environ.get("GEMAPI_RECETTE_MONTAGNY") or demo_directory() / "montagny.sqlite", path)
         self.db = connect(path, "Recette PDF")
         self.addCleanup(self.db.close)
 
@@ -69,7 +70,7 @@ class DemoAhReports(unittest.TestCase):
         from tempfile import TemporaryDirectory
         app = QgsApplication.instance() or QgsApplication([], False)
         app.initQgis()
-        QgsProject.instance().setFileName(str(ROOT / "dist/prestations_demo.qgz"))
+        QgsProject.instance().setFileName(str(demo_directory() / "prestations_demo.qgz"))
         with transaction(self.db), closing(self.db.cursor()) as q, TemporaryDirectory(dir=ROOT / "audits") as folder:
             q.execute(build_report_query({}, include_geometry=True))
             records = prepare_rows(q.fetchall())

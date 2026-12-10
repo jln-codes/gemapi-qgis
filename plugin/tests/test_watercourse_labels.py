@@ -9,6 +9,7 @@ from xml.etree import ElementTree as E
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'plugin'))
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.watercourse_labels import label_sql, labels_query_sql, location_label, QGIS_LABEL
 from gemapi_qgis.report_data import filter_option_queries, build_report_query
 
@@ -33,7 +34,7 @@ class WatercourseLabels(unittest.TestCase):
 
 
     def test_projects_keep_relations_and_plain_name_expression(self):
-        dist = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
+        dist = demo_directory()
         with ZipFile(dist / "prestations_demo.qgz") as z:
             root=E.fromstring(next(z.read(n) for n in z.namelist() if n.endswith('.qgs')))
         river, = [l for l in root.findall("./projectlayers/maplayer") if l.findtext("layername") == "Cours d'eau"]

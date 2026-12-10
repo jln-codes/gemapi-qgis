@@ -83,6 +83,47 @@ def revision_field(table):
     return "date_modification" if table == "ouvrages_hydrauliques" else "version"
 
 
+def parent_values(table, record):
+    return next(((family, record[TARGETS[family].fk]) for family in SUPPORTS[table]
+                 if record[TARGETS[family].fk] is not None), None)
+
+
+def free_objects(db, table):
+    if table not in AUTONOMOUS:
+        return []
+    where = ' AND '.join(f'{TARGETS[family].fk} IS NULL' for family in SUPPORTS[table])
+    return db.execute(f"""SELECT id,coalesce(nullif(trim(designation),''),'Sans désignation')
+                          FROM {table} WHERE {where} ORDER BY 2,1""").fetchall()
+
+
+def change_parent(db, table, uid, version, current, proposed):
+    """Appliquer uniquement les FK du parent, avec contrôle du mode et de la révision."""
+    if table not in SUPPORTS or proposed[0] not in SUPPORTS[table] or not proposed[1]:
+        raise ValueError("Ce patrimoine est incompatible avec cette famille d’objet.")
+    if current is None and table not in AUTONOMOUS:
+        raise ValueError("Cette famille exige un rattachement permanent.")
+    revision = revision_field(table)
+    keys = [TARGETS[family].fk for family in SUPPORTS[table]]
+
+    def check_current():
+        row = db.execute(f"SELECT {revision},{','.join(keys)} FROM {table} WHERE id=?", (uid,)).fetchone()
+        if row is None or row[0] != version or parent_values(table, dict(zip(keys, row[1:]))) != current:
+            raise Conflit("Le rattachement ou la révision a changé. Rouvrez la fiche.")
+
+    if current == proposed:
+        check_current()
+        return False
+    with transaction(db):
+        check_current()
+        family, identifier = proposed
+        if db.execute(f"SELECT 1 FROM {family} WHERE id=?", (identifier,)).fetchone() is None:
+            raise ValueError("Le patrimoine proposé n’existe plus.")
+        values = [identifier if candidate == family else None for candidate in SUPPORTS[table]]
+        assignments = ','.join(f'{key}=?' for key in keys)
+        db.execute(f"UPDATE {table} SET {assignments} WHERE id=?", (*values, uid))
+    return True
+
+
 def linked_record(db, table, uid):
     type_field, _ = CLASSIFICATION[table]
     columns = ["id", "designation", type_field, "commentaire", "date_debut", "date_fin", "valid",

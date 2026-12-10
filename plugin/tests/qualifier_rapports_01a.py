@@ -1,7 +1,8 @@
 """Mesures et PDF fictifs des deux rapports de prestations 0.9.9."""
 from contextlib import closing
 from pathlib import Path
-import json,sys,time,subprocess,hashlib,statistics
+import json,sys,time,subprocess,shutil,statistics
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication,QgsProject,Qgis
 from gemapi_qgis.spatialite import connect
 from gemapi_qgis.report_data import *
@@ -9,12 +10,11 @@ from gemapi_qgis.report_scope import STRUCTURAL
 from gemapi_qgis.report_pdf import export_detailed_report
 from gemapi_qgis.report_synthetic_portrait import export_synthetic_portrait_report
 
-root=Path(__file__).resolve().parents[2]
 out=Path(sys.argv[1]).resolve();out.mkdir(parents=True,exist_ok=False)
 app=QgsApplication([],False);app.initQgis()
-QgsProject.instance().setFileName(str(root/'dist/prestations_demo.qgz'))
+QgsProject.instance().setFileName(str(demo_directory()/'prestations_demo.qgz'))
 report={'qgis':Qgis.QGIS_VERSION,'mesures_ms':{},'pdf':{}}
-with closing(connect(root/'dist/montagny.sqlite','Recette',readonly=True)) as db:
+with closing(connect(demo_directory()/'montagny.sqlite','Recette',readonly=True)) as db:
     def measured(name,fn):
         values=[]
         for i in range(4):
@@ -43,7 +43,7 @@ with closing(connect(root/'dist/montagny.sqlite','Recette',readonly=True)) as db
         path=out/('synthese-'+label+'.pdf')
         pages,maps=export_synthetic_portrait_report(sets[label],filters,str(path),map_background='sans')
         report['pdf'][path.name]={'pages':pages,'cartes':maps,'uuid':[r['id'] for r in sets[label]]}
-extractor=Path.home()/'AppData/Local/Programs/Git/mingw64/bin/pdftotext.exe'
+extractor=shutil.which('pdftotext') or Path.home()/'AppData/Local/Programs/Git/mingw64/bin/pdftotext.exe'
 for path in out.glob('*.pdf'):
     result=subprocess.run([str(extractor),'-enc','UTF-8','-layout',str(path),'-'],capture_output=True,check=True)
     (out/(path.stem+'.txt')).write_bytes(result.stdout)

@@ -1,0 +1,194 @@
+"""Recette des vues de prestations et des rattachements dans QGIS Desktop."""
+import os
+import sys
+from pathlib import Path
+
+if 'GEMAPI_FORM02' not in os.environ:
+    import subprocess
+    raise SystemExit(subprocess.call([sys.executable, str(Path(__file__).with_name('qualifier_formulaires_02.py')),
+                                     *sys.argv[1:], '--script', str(Path(__file__).resolve())]))
+
+os.environ['GEMAPI_FORM03'] = '1'
+sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
+
+from contextlib import closing
+import json
+import traceback
+from unittest.mock import patch
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtWidgets import QComboBox, QGroupBox, QInputDialog, QPushButton, QScrollArea
+from qualifier_formulaires_02 import (Qgis, QgsSettings, QTimer, QLabel, close, errors, grab, iface,
+                                     layer_for, monitor, out, project, report, select, settle, step, tabs_of, utils)
+
+from gemapi_qgis.form_catalog import PRESTATION_VIEWS
+from gemapi_qgis.form_layout import PRESTATION_NOTICE
+from gemapi_qgis.form_relations import request_equal
+from gemapi_qgis.linked_objects import SUPPORTS, free_objects
+from gemapi_qgis.patrimoine import parent
+from gemapi_qgis.record import TARGETS
+from gemapi_qgis.spatialite import connect, transaction
+
+
+def feature_for(layer, key):
+    return next(layer.getFeatures(request_equal('id', key)))
+
+
+def open_form(layer, feature):
+    dialog = iface.getFeatureForm(layer, feature)
+    dialog.show()
+    settle()
+    dialog.resize(940, 720)
+    settle()
+    return dialog
+
+
+def prestations(db):
+    plugin = utils.plugins['gemapi_qgis']
+    paths = {key for key, in db.execute('SELECT storage_key FROM photos')}
+    for table in PRESTATION_VIEWS:
+        step(table)
+        layer = layer_for(table)
+        assert layer.readOnly() and not layer.startEditing()
+        items = sorted(layer.getFeatures(), key=lambda row: (
+            -sum(row[key] in paths for key in ('photo_1', 'photo_2')), str(row['id'])))
+        dialog = open_form(layer, items[0])
+        form = dialog.attributeForm()
+        tracked = plugin._forms_presentation.forms[sip.unwrapinstance(form)]
+        details = tracked._gemapi_details
+        tabs = tabs_of(form)
+        assert [tabs.tabText(i) for i in range(tabs.count())] == [
+            'Fiche', 'Photographies', 'Mesures historiques', 'Traçabilité']
+        assert len([w for w in form.findChildren(QLabel) if w.text() == PRESTATION_NOTICE and w.isVisibleTo(form)]) == 1
+        assert not any(w.title() == 'Rattachement' and w.isVisibleTo(form) for w in form.findChildren(QGroupBox))
+        family, uid = parent(db, ('prestations', items[0]['id']))
+        assert f'{family}/{uid}' in details.browser.toHtml()
+        assert items[0]['type_prestation'] == db.execute(
+            'SELECT type_prestation FROM prestations_fiches WHERE id=?', (items[0]['id'],)).fetchone()[0]
+        assert not details.page.rows
+        grab(dialog, table.replace('qgis_', ''))
+        assert select(tabs, 'Photographies')
+        assert len(details.page.rows) == 2
+        assert 'gemapi-thumbnail:' in details.page.browser.toHtml()
+        if table == 'qgis_prestations_fiches':
+            grab(dialog, 'prestations_photographies')
+            index = next(i for i, record in enumerate(details.page.rows) if record[4] in paths)
+            details.page.navigate(QUrl(f'image/{index}'))
+            settle()
+            viewer = next(iter(details.page.dialogs))
+            assert viewer.objectName() == 'gemapi_photo_viewer'
+            close(viewer)
+        assert select(tabs, 'Mesures historiques')
+        assert select(tabs, 'Traçabilité')
+        form.setFeature(items[1])
+        settle()
+        assert form.feature()['id'] == items[1]['id']
+        close(dialog)
+    report['prestations'] = list(PRESTATION_VIEWS)
+
+
+def reparent(database, db):
+    plugin = utils.plugins['gemapi_qgis']
+    layer = layer_for('parties_physiques')
+    candidates = [f for f in layer.getFeatures() if parent(db, ('parties_physiques', f['id']))[0] == 'digues']
+    feature = candidates[0]
+    uid = feature['id']
+    current = parent(db, ('parties_physiques', uid))
+    dialog = open_form(layer, feature)
+    button = dialog.findChild(QPushButton, 'gemapi_transfer')
+    assert button.isVisibleTo(dialog)
+    button.click()
+    settle()
+    transfer = plugin.reparent_dialog
+    assert transfer.current == current
+    assert not any(w.text().startswith(('Redessiner', 'Supprimer', 'Ajouter une partie', 'Enregistrer'))
+                   for w in transfer.findChildren(QPushButton))
+    transfer.family.setCurrentIndex(transfer.family.findData('digues'))
+    transfer.target.setCurrentIndex(transfer.target.findData(current[1]))
+    assert not transfer.confirm.isEnabled()
+    transfer.family.setCurrentIndex(transfer.family.findData('ah_sections'))
+    transfer.target.setCurrentIndex(1)
+    assert transfer.confirm.isEnabled()
+    assert parent(db, ('parties_physiques', uid)) == current
+    proposed = transfer.proposed()
+    grab(transfer, 'transfert-partie-physique')
+    scroll = transfer.findChild(QScrollArea).verticalScrollBar()
+    scroll.setValue(scroll.maximum())
+    grab(transfer, 'caracteristiques-transfert')
+    close(transfer)
+    assert parent(db, ('parties_physiques', uid)) == current
+    button.click()
+    settle()
+    transfer = plugin.reparent_dialog
+    transfer.family.setCurrentIndex(transfer.family.findData(proposed[0]))
+    transfer.target.setCurrentIndex(transfer.target.findData(proposed[1]))
+    transfer.confirm.click()
+    settle()
+    assert parent(db, ('parties_physiques', uid)) == proposed
+    assert feature_for(layer, uid)['ah_section_id'] == proposed[1]
+    close(dialog)
+    assert layer.startEditing()
+    dialog = open_form(layer, feature_for(layer, uid))
+    form = dialog.attributeForm()
+    assert not form.findChild(QComboBox, 'gemapi_parent_family').isEnabled()
+    form.changeAttribute('designation', 'Modification native temporaire')
+    assert form.save()
+    close(dialog)
+    assert layer.rollBack()
+    assert parent(db, ('parties_physiques', uid)) == proposed
+
+    family = 'ouvrages_particuliers'
+    keys = [TARGETS[support].fk for support in SUPPORTS[family]]
+    free, = db.execute(f'SELECT id FROM {family} ORDER BY id LIMIT 1').fetchone()
+    with closing(connect(database, 'Préparation fictive')) as writer, transaction(writer):
+        writer.execute(f'UPDATE {family} SET ' + ','.join(f'{key}=NULL' for key in keys) + ' WHERE id=?', (free,))
+    assert [key for key, _ in free_objects(db, family)] == [free]
+    digues = layer_for('digues')
+    digue = next(digues.getFeatures())
+    dialog = open_form(digues, digue)
+    parent_form = dialog.attributeForm()
+    assert select(tabs_of(parent_form), 'Relations')
+    selection = parent_form.findChild(QComboBox, 'gemapi_child_family')
+    attach = parent_form.findChild(QPushButton, 'gemapi_attach_child')
+    selection.setCurrentIndex(selection.findData('parties_physiques'))
+    assert not attach.isVisibleTo(dialog)
+    selection.setCurrentIndex(selection.findData(family))
+    assert attach.isVisibleTo(dialog)
+    with patch.object(QInputDialog, 'getItem', side_effect=lambda *args: (args[3][0], True)):
+        attach.click()
+        settle()
+    operation = plugin.reparent_dialog
+    assert operation.uid == free and operation.current is None
+    assert parent(db, (family, free)) is None
+    grab(operation, 'rattachement-objet-libre')
+    operation.confirm.click()
+    settle()
+    assert parent(db, (family, free)) == ('digues', digue['id'])
+    close(dialog)
+    report['transfert_et_rattachement'] = True
+
+
+def run():
+    try:
+        report['extension'] = utils.pluginMetadata('gemapi_qgis', 'version')
+        assert report['extension'] == '0.9.11'
+        assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
+        assert project.read(str(out / 'Montagny de recette' / 'prestations_demo.qgz'))
+        database = Path(project.fileName()).parent / 'montagny.sqlite'
+        with closing(connect(database, 'Relecture indépendante', readonly=True)) as db:
+            prestations(db)
+            reparent(database, db)
+        assert not errors, errors
+        assert not report['demandes_python']
+        (out/'resultat.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        project.setDirty(False)
+        iface.actionExit().trigger()
+    except Exception:
+        (out/'echec.txt').write_text(traceback.format_exc() + '\n' + str(errors), encoding='utf-8')
+        os._exit(1)
+
+
+timer = QTimer(iface.mainWindow())
+timer.timeout.connect(monitor)
+timer.start(100)
+QTimer.singleShot(1000, run)

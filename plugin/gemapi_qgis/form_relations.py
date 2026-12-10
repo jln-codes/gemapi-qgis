@@ -1,5 +1,6 @@
 """Consultation des enfants directs, avec une seule fiche QGIS par fenêtre."""
 from collections import Counter
+from sqlite3 import Error as SqlError
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QSize
 from qgis.PyQt.QtGui import QIcon, QImageReader, QPixmap
@@ -9,7 +10,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLab
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, TITLES
-from .linked_objects import SUPPORTS
+from .linked_objects import AUTONOMOUS, SUPPORTS, free_objects
 from .patrimony_forms import matching_layers, value
 from .photo_paths import resolve_photo
 
@@ -92,7 +93,7 @@ class Relations(QWidget):
         self.open.setObjectName('gemapi_open_child')
         self.create = QPushButton('Créer depuis cette fiche…', self)
         self.create.setObjectName('gemapi_add_child')
-        self.attach = QPushButton('Rattacher un objet existant…', self)
+        self.attach = QPushButton('Rattacher un objet libre…', self)
         self.attach.setObjectName('gemapi_attach_child')
         bar = QHBoxLayout()
         bar.addWidget(self.family)
@@ -125,7 +126,7 @@ class Relations(QWidget):
         family = self.family.currentData()
         uid = self.uid()
         self.create.setEnabled(bool(uid) and not (self.table == 'systemes' and family == 'troncons_virtuels'))
-        self.attach.setVisible(family in SUPPORTS)
+        self.attach.setVisible(family in AUTONOMOUS)
         self.attach.setEnabled(bool(uid))
         columns = ('Photographie', 'Date') if family == 'photos' else ('Désignation', 'Précisions')
         self.listing.setHorizontalHeaderLabels(columns)
@@ -205,27 +206,27 @@ class Relations(QWidget):
         from qgis.PyQt.QtWidgets import QInputDialog
         from .plugin import _active_plugin
         family, uid = self.family.currentData(), self.uid()
-        if not uid or family not in SUPPORTS:
+        if not uid or family not in AUTONOMOUS or self.table not in SUPPORTS[family]:
             return
         layer = self.form.layer()
-        choices = {}
-        for candidate in sources(layer, family):
-            for feature in candidate.getFeatures():
-                if value(feature,parent_field(self.table)) != uid:
-                    choices[str(feature['id'])] = display(candidate, feature)
+        try:
+            choices = dict(free_objects(_active_plugin.session.connection(), family))
+        except (ValueError, OSError, SqlError) as error:
+            self.count.setText(str(error))
+            return
         if not choices:
-            self.count.setText('Aucun autre objet de cette famille.')
+            self.count.setText('Aucun objet libre de cette famille.')
             return
         counts = Counter(choices.values())
         ordered = sorted(choices, key=lambda key: (choices[key],key))
         labels = [choices[key] if counts[choices[key]] == 1
                   else choices[key] + ' · réf. ' + key[:8] for key in ordered]
-        choice, ok = QInputDialog.getItem(self, 'Rattacher un objet', 'Objet à rattacher', labels, 0, False)
+        choice, ok = QInputDialog.getItem(self, 'Rattacher un objet libre', 'Objet à rattacher', labels, 0, False)
         if ok:
-            self.prefill_linked(_active_plugin, family, uid, ordered[labels.index(choice)])
+            self.keep_dialog(_active_plugin.open_reparent(layer, family, ordered[labels.index(choice)], (self.table, uid)))
 
-    def prefill_linked(self, plugin, family, uid, existing=None):
-        dlg = self.keep_dialog(plugin.open_linked(family, uid=existing, layer=self.form.layer()))
+    def prefill_linked(self, plugin, family, uid):
+        dlg = self.keep_dialog(plugin.open_linked(family, layer=self.form.layer()))
         if dlg is not None:
             dlg.parent_kind.setCurrentIndex(dlg.parent_kind.findData(self.table))
             dlg.parent_object.setCurrentIndex(dlg.parent_object.findData(uid))

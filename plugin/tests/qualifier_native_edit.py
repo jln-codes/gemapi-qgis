@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "plugin"), str(ROOT / "tests/model"), str(ROOT)]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsDataSourceUri,
                        QgsGeometry, QgsProject, QgsVectorLayerUtils)
 from gemapi_qgis.native_edit import NativeEditing
@@ -240,7 +241,7 @@ if __name__ == "__main__":
         for srid in (2154, 3950):
             qgz = create_project(f"Territoire {srid}", dest, srid)
             run(qgz, qgz.with_suffix(".sqlite"))
-        source = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist"
+        source = Path(sys.argv[1]) if len(sys.argv) > 1 else demo_directory()
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
             shutil.copyfile(source / name, dest / name)
         run(dest / "prestations_demo.qgz", dest / "montagny.sqlite")

@@ -11,6 +11,7 @@ from qgis.gui import QgsMapCanvas
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "plugin"))
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.creation import CreationDialog  # noqa: E402
 
 
@@ -45,7 +46,7 @@ def main():
     iface = Interface()
     output = ROOT / "audits/qgis-tests"
     output.mkdir(exist_ok=True)
-    photos = (Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist")) / "photos").resolve()
+    photos = (demo_directory() / "photos").resolve()
     try:
         for mode, filename in (("create", "ux_photos_01_creation.png"),
                                ("edit", "ux_photos_01_edition.png")):

@@ -10,13 +10,14 @@ import sqlite3
 
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QTimer, Qt
-from qgis.PyQt.QtWidgets import QTextBrowser, QTabWidget, QPushButton, QLabel
+from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, QHBoxLayout,
+                                 QFrame, QGroupBox, QToolButton, QStyle)
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 
 from . import patrimoine
 from .admin_dashboard import number, indicator_card, INVENTORY, FOLLOW
-from .form_catalog import FORM_TARGETS, TITLES, RELATIONS
+from .form_catalog import FORM_TARGETS, PRESTATION_VIEWS, TITLES, RELATIONS
 from .linked_objects import SUPPORTS
 from .spatialite import connect
 
@@ -181,8 +182,10 @@ class Details(QgsAttributeFormInterface):
             tabs.insertTab(0, self.browser, 'Synthèse')
             tabs.setCurrentIndex(0)
         else:
-            self.browser.setFixedHeight(65)
-            form.layout().insertWidget(0, self.browser)
+            self.browser.setFrameShape(QFrame.NoFrame)
+            self.browser.setFixedHeight(32)
+            self.browser.document().documentLayout().documentSizeChanged.connect(
+                lambda size: self.browser.setFixedHeight(max(32, min(80, int(size.height()) + 4))))
         if family == 'desordres':
             self.page = QTextBrowser(tabs)
             self.page.setObjectName('gemapi_history')
@@ -192,13 +195,33 @@ class Details(QgsAttributeFormInterface):
         elif family in ('observations','prestations','photos'):
             from .photo_gallery import Gallery
             self.page = Gallery(form, family)
-            tabs.insertTab(1, self.page, 'Photographies')
-        self.refresh_button = QPushButton('Actualiser les informations enregistrées', form)
-        form.layout().insertWidget(1 if family not in STRUCTURES else 0, self.refresh_button)
+            index = next((i for i in range(tabs.count()) if tabs.tabText(i) == 'Photographies'), 1)
+            if tabs.tabText(index) == 'Photographies':
+                fallback = tabs.widget(index)
+                tabs.removeTab(index)
+                fallback.hide()
+            tabs.insertTab(index, self.page, 'Photographies')
+        bar = QHBoxLayout()
+        if family not in STRUCTURES:
+            bar.addWidget(self.browser, 1)
+        else:
+            bar.addStretch()
+        self.transfer = None
+        if family in SUPPORTS:
+            self.transfer = QPushButton('Transférer vers un autre patrimoine…', form)
+            self.transfer.setObjectName('gemapi_transfer')
+            self.transfer.hide()
+            self.transfer.clicked.connect(self.open_transfer)
+            bar.addWidget(self.transfer, alignment=Qt.AlignTop)
+        self.refresh_button = QToolButton(form)
+        self.refresh_button.setIcon(form.style().standardIcon(QStyle.SP_BrowserReload))
+        self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
+        self.refresh_button.setToolTip(self.refresh_button.accessibleName())
+        bar.addWidget(self.refresh_button, alignment=Qt.AlignTop)
+        form.layout().insertLayout(0, bar)
         self.refresh_button.clicked.connect(self.refresh)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         from .surveillance_data import PARENTS
-        from qgis.PyQt.QtWidgets import QHBoxLayout
         self.surveillance_buttons = []
         operations = [('Signaler un désordre', 'signaler'), ('Consigner une visite', 'visiter')] if family in PARENTS else (
             [('Modifier le désordre', 'éditer'), ('Ajouter une observation', 'visiter')] if family == 'desordres' else
@@ -220,6 +243,9 @@ class Details(QgsAttributeFormInterface):
                 native_note.setWordWrap(True)
                 form.layout().insertWidget(0, native_note)
                 native_note.show()
+            for group in form.findChildren(QGroupBox):
+                if group.title() == 'Rattachement':
+                    group.hide()
         tabs.currentChanged.connect(self.refresh)
         form.modeChanged.connect(self.schedule)
         form.attributeChanged.connect(self.pending)
@@ -245,7 +271,21 @@ class Details(QgsAttributeFormInterface):
         ouvrir(iface, self.form.layer().id(), str(self.form.feature()['id']), operation)
 
     def pending(self, *_):
-        self.refresh_button.setText('Informations enregistrées · actualiser après validation')
+        self.refresh_button.setToolTip('Informations enregistrées · actualiser après validation')
+
+    def open_transfer(self):
+        from .form_relations import request_equal
+        from .plugin import _active_plugin
+        layer = self.form.layer()
+        key = str(self.form.feature()['id'])
+        dialog = _active_plugin.open_reparent(layer, self.family, key)
+        if dialog is not None:
+            def reload_feature(_):
+                if not sip.isdeleted(self.form) and str(self.form.feature()['id']) == key:
+                    feature = next(layer.getFeatures(request_equal('id', key)), None)
+                    if feature is not None:
+                        self.form.setFeature(feature)
+            dialog.saved.connect(reload_feature)
 
     def featureChanged(self):
         self.offset = 0
@@ -258,6 +298,8 @@ class Details(QgsAttributeFormInterface):
             return
         feature = self.form.feature()
         if self.form.mode() == QgsAttributeEditorContext.AddFeatureMode or not feature.isValid():
+            if self.transfer is not None:
+                self.transfer.hide()
             self.browser.setText('Nouvel objet : le contexte et les mesures seront disponibles après enregistrement.')
             if self.family in STRUCTURES and self.tabs.currentWidget() == self.browser:
                 self.tabs.setCurrentIndex(1)
@@ -274,14 +316,17 @@ class Details(QgsAttributeFormInterface):
                         self.browser.setHtml(render(db, objet))
                 else:
                     measures = ' · '.join(f'{label} : {val}' for label, val in geometry_details(db, objet))
-                    self.browser.setHtml(f'<b>Contexte patrimonial enregistré</b><br>{context(db, objet)}'
-                                         f'<br><small>{measures}</small>')
+                    self.browser.setHtml(f'<small><b>Patrimoine enregistré</b></small> · {context(db, objet)}'
+                                         + (f'<br><small>{measures}</small>' if measures else ''))
+                if self.transfer is not None:
+                    self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
+                    self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
                 if self.page is not None and self.tabs.currentWidget() == self.page:
                     if self.family == 'desordres':
                         self.page.setHtml(history(db, objet[1], self.offset))
                     else:
                         self.page.load(db, objet[1])
-            self.refresh_button.setText('Actualiser les informations enregistrées')
+            self.refresh_button.setToolTip(self.refresh_button.accessibleName())
         except (sqlite3.Error, ValueError):
             self.browser.setText('Informations indisponibles. Enregistrez la session puis actualisez.')
             if self.page is not None and hasattr(self.page, 'clear'): self.page.clear()
@@ -311,11 +356,13 @@ class Details(QgsAttributeFormInterface):
                 widget.setEnabled(False)
         for button in self.surveillance_buttons:
             button.setEnabled(False)
+        if self.transfer is not None:
+            self.transfer.setEnabled(False)
         self.browser.setText('Activez gemapi-qgis puis rouvrez cette fiche pour consulter son contexte.')
 
 
 def install(form, table):
-    family = 'prestations' if table == 'qgis_prestations_fiches' else table
+    family = 'prestations' if table in PRESTATION_VIEWS else table
     if family not in FAMILIES or hasattr(form, '_gemapi_details'):
         return
     tabs = next((w for w in form.findChildren(QTabWidget) if w.tabText(0) == 'Fiche'), None)

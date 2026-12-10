@@ -1,4 +1,4 @@
-# gemapi-qgis 0.9.10 pour QGIS — recette Windows
+# gemapi-qgis 0.9.11 pour QGIS Desktop
 
 Les fiches SE et AH présentent les indicateurs du modèle 904. [Formulaires et qualification](../docs/GEMAPI-FORMULAIRES-02.md).
 
@@ -8,19 +8,19 @@ Cette extension utilise le modèle 904 et le projet fictif de référence. Le me
 
 ## Installation et dépendances
 
-Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.10.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
+Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.11.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
 
 Copier le dossier de distribution indiqué dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **gemapi-qgis** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **gemapi-qgis**, indique la version et le fichier Python chargé.
 
-**Sans extension**, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…** dans le même panneau. [Guide natif](../dist/LISEZ-MOI.txt)
+Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**. [Guide natif](../dist/LISEZ-MOI.txt).
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.10 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.11 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
 Les contrôles natifs utilisent QGIS 3.44.15 sous Linux. La recette interactive Windows reste à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-La [procédure de construction](../demo/README.md) produit le projet, la base, les photographies, les notices et le ZIP installable dans `dist/`.
+La procédure de construction embarque le projet, la base et les photographies dans le ZIP installable. Le dossier `dist/` contient le ZIP et ses notices. [Construction et extraction](../demo/README.md).
 
 ### Assistant IA facultatif
 
@@ -41,7 +41,7 @@ par UUID.
 
 ## Projet de démonstration
 
-Ouvrir [prestations_demo.qgz](../dist/prestations_demo.qgz) dans le dossier complet. Le projet comprend 66 couches SpatiaLite, un fond OSM et 184 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md)
+Choisir **Ouvrir la démo** depuis le panneau gemapi-qgis. Le projet comprend 66 couches SpatiaLite, un fond OSM et 184 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md).
 
 Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → gemapi-qgis → Auteur local…** permet de le modifier dans le profil QGIS.
 
@@ -70,14 +70,14 @@ Les couches cartographiques du patrimoine et des désordres acceptent la numéri
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --distribution audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi-qgis-0.9.11.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 
 La commande suivante compare les réglages sur deux copies compatibles. L’option `--appliquer` reporte les modifications après sauvegarde de la destination.
 
 ```sh
-/usr/bin/python3 plugin/tools/projet_qgis.py --simuler --source dist/prestations_demo.qgz audits/montagny-neuf/mon_projet.qgz
+/usr/bin/python3 plugin/tools/projet_qgis.py --simuler --source audits/montagny-neuf/prestations_demo.qgz audits/montagny-neuf/mon_projet.qgz
 ```
 
 ## Tracés propres et tronçons virtuels

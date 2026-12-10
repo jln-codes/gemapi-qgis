@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
-from plugin.tools.build_plugin import NOTICES, check_files, manifest, validate_archive, validate_plugin
+from plugin.tools.build_plugin import NOTICES, check_files, extract_demo, manifest, validate_archive, validate_plugin
 from plugin.gemapi_qgis.spatialite import connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +32,7 @@ def check_content(package):
 
 def verify(distribution, folder, reference):
     version = validate_plugin()
-    check_files(distribution, manifest(distribution, version))
+    check_files(distribution, manifest(version))
     plugin = distribution / f"gemapi-qgis-{version}.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
@@ -41,7 +41,9 @@ def verify(distribution, folder, reference):
         metadata.read_string(package.read("gemapi_qgis/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
         assert metadata["general"]["version"] == version
-    with ZipFile(distribution / "prestations_demo.qgz") as project:
+    demo = folder / "Montagny"
+    extract_demo(plugin, demo)
+    with ZipFile(demo / "prestations_demo.qgz") as project:
         check_content(project)
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
     layers = xml.findall("./projectlayers/maplayer")
@@ -69,8 +71,6 @@ def verify(distribution, folder, reference):
         for value in (element.text or "", *element.attrib.values()):
             assert not re.match(r"^(?:file:|/[^/]|[a-zA-Z]:[\\/]|\\\\)", value.strip()), element.tag
 
-    demo = folder / "Montagny"
-    shutil.copytree(distribution, demo)
     db_path = demo / "montagny.sqlite"
     if reference:
         compare_fixture(db_path, reference)
@@ -120,10 +120,11 @@ def verify(distribution, folder, reference):
                     present.append(path)
         assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
         assert len(present) == 85 and set(present) == photos
-        sources = dict(NOTICES)
-        sources.update({"photos/" + name: p for name, p in originals.items()})
-        for name, source in sources.items():
-            assert (demo / name).read_bytes() == source.read_bytes(), name
+        for name, source in NOTICES.items():
+            assert (distribution / name).read_bytes() == source.read_bytes(), name
+        assert {file.name for file in (demo / "photos").iterdir()} == set(originals)
+        for name, source in originals.items():
+            assert (demo / "photos" / name).read_bytes() == source.read_bytes(), name
         assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
         views = dict(db.execute("SELECT view_name,read_only FROM views_geometry_columns"))
         assert views and all(views.values())

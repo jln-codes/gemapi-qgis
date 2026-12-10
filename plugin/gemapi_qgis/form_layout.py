@@ -3,7 +3,7 @@ from xml.etree import ElementTree as ET
 from qgis.core import QgsDataSourceUri
 
 from .linked_objects import SUPPORTS, AUTONOMOUS, CLASSIFICATION, OPTIONAL_TYPE
-from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, RELATIONS, business_expression,
+from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATIONS, business_expression,
                            parent_expression, reference_layer_ids)
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
@@ -62,8 +62,8 @@ def configure(root, db):
         if not table:
             continue
         configure_table(layer, table, db, layers_by_table)
-        if table == 'qgis_prestations_fiches':
-            configure_prestation_form(layer, db, layers_by_table)
+        if table in PRESTATION_VIEWS:
+            configure_prestation_form(layer, table, db, layers_by_table)
             continue
         if table in TERRITORIAL:
             node(layer.find('attributeEditorForm'), 'attributeEditorField',
@@ -304,11 +304,19 @@ PRESTATION_NOTICE = ('Vue en lecture seule. La création et l’édition des pre
                     'se font depuis l’extension gemapi-qgis.')
 
 
-def configure_prestation_form(layer, db, ids):
+def configure_prestation_form(layer, table, db, ids):
     """Vue native strictement consultative, sans les treize FK alternatives."""
     from .record import TARGETS
-    columns = [row[1] for row in db.execute('PRAGMA table_xinfo(qgis_prestations_fiches)')]
+    columns = [row[1] for row in db.execute(f'PRAGMA table_xinfo({table})')]
     expressions = layer.find('expressionfields')
+    # Les vues géométriques portent les codes. Le catalogue fournit les mêmes
+    # libellés que dans la fiche de consultation, par UUID métier.
+    for name in ('type_prestation', 'statut', 'prestataire', 'technicien'):
+        if name not in columns:
+            catalogue = ids['qgis_prestations_fiches']
+            node(expressions, 'field', name=name, type=10, typeName='text', length=0,
+                 precision=0, subType=0, comment='',
+                 expression=f"""attribute(get_feature('{catalogue}', 'id', "id"), '{name}')""")
     for expression_field in list(expressions):
         if expression_field.get('name') in ('gemapi_parent_family','gemapi_parent_name'):
             expressions.remove(expression_field)
@@ -332,13 +340,14 @@ def configure_prestation_form(layer, db, ids):
     note.text = PRESTATION_NOTICE
     sheet = container(form, 'Fiche', tab=True)
     groups = [
-        (container(sheet,'Identification'), ('intitule','type_prestation','statut','date_debut','date_fin')),
-        (container(sheet,'Rattachement'), ('gemapi_parent_family','gemapi_parent_name')),
-        (container(sheet,'Intervention',columns=2), ('prestataire','technicien','quantite','unite','position','rive')),
+        (container(sheet,'Identification'), ('intitule',)),
+        (container(sheet,'Rattachement',columns=2), ('gemapi_parent_family','gemapi_parent_name')),
+        (container(sheet,'Intervention',columns=2), ('type_prestation','statut','date_debut','date_fin',
+                                                     'prestataire','technicien','quantite','unite','position','rive')),
         (container(sheet,'Description'), ('description',)),
-        (container(form,'Mesures historiques',tab=True), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
-        (container(form,'Documentation',tab=True), ('photo_1','photo_1_commentaire','photo_2','photo_2_commentaire')),
-        (container(form,'Traçabilité',tab=True), ('id','date_modification','modifie_par')),
+        (container(form,'Photographies',tab=True,columns=2), ('photo_1','photo_1_commentaire','photo_2','photo_2_commentaire')),
+        (container(form,'Mesures historiques',tab=True,columns=2), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
+        (container(form,'Traçabilité',tab=True,columns=2), ('id','date_modification','modifie_par')),
     ]
     configs, aliases, editable = (layer.find(tag) for tag in ('fieldConfiguration','aliases','editable'))
     shown = {field for _, fields in groups for field in fields}

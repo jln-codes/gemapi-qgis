@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsProject
 from qgis.PyQt.QtWidgets import QMainWindow, QMessageBox
 from qgis.gui import QgsMapCanvas, QgsMessageBar
@@ -16,7 +17,7 @@ from gemapi_qgis.assistant import load_catalog
 from gemapi_qgis.plugin import dispatch_map_edit
 
 ROOT = Path(__file__).resolve().parents[2]
-DIST = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
+DIST = demo_directory()
 
 
 class Interface:

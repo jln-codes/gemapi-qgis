@@ -1,44 +1,33 @@
 # Feuille de route GEMAPI-QGIS
 
-Ordre retenu : RAPPORTS-01A → SURVEILLANCE-01 → RAPPORTS-01B → QFIELD-02 → QFIELD-03 → IMPORT-01.
+Chaque jalon livre une extension installable et utilisable. Un seul chantier fonctionnel est engagé à la fois. La qualification multiplateforme fait partie de la livraison et distingue les tests automatisés, les parcours graphiques automatisés et la recette interactive humaine. QGIS constitue la cible commune à Linux et Windows. La construction canonique se fait sous Linux. Les outils complémentaires viennent après la consolidation du cœur métier.
 
-## GEMAPI-RAPPORTS-01A — Recette Windows 0.9.9
+## 1. Finalisation Desktop
 
-Rationaliser les rapports de prestations : deux types, périmètres structurants et tronçons virtuels en présélection et regroupement. Conserver les véritables rattachements et les mesures historiques. [Livraison et qualification](GEMAPI-RAPPORTS-01A.md).
+Intégrer les corrections issues de la recette humaine de 0.9.10. L’audit sémantique des référentiels historiques suit son propre calendrier et ses conclusions restent à arbitrer. [RECETTE-01](GEMAPI-RECETTE-01.md).
 
-## GEMAPI-FORMULAIRES-03 — Recette Desktop 0.9.8, modèle 904
+La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérarchie du modèle 904, les fiches contextuelles, les rapports structurants et la surveillance intégrée. [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) · [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) · [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md) · [RAPPORTS-01A](GEMAPI-RAPPORTS-01A.md) · [SURVEILLANCE-01](GEMAPI-SURVEILLANCE-01.md).
 
-Enrichissement intelligent des fiches patrimoniales : synthèses proportionnées des digues et composantes AH, contexte hiérarchique des objets secondaires, historique des désordres, galerie photographique des observations et fiche de consultation des prestations. Les tableaux de bord SE et AH et l’édition native restent les références. [Livraison, mesures et limites](GEMAPI-FORMULAIRES-03.md).
+## 2. MEDIAS-01
 
-Acquis : [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) a supprimé les imbrications en cascade et introduit les synthèses administratives ; [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) fournit la filiation indexée et les surfaces du modèle 904. La politique de sécurité des formulaires est documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main conserve sa version stable ; la recette 0.9.8 reste sur development.
+Définir et qualifier une convention photographique commune à QGIS Desktop et QField.
 
-## GEMAPI-SURVEILLANCE-01 — Recette Windows 0.9.10
+## 3. QFIELD-02
 
-Le module intégré propose signalement et modification d’un désordre, observations successives, visites directes, correction des observations et import de plusieurs photographies. Il réutilise la capture des Prestations, la filiation 904, les historiques et les galeries. Les écritures combinées disposent d’une transaction SQL et d’une compensation spécifique des fichiers. [Livraison, qualification et limites](GEMAPI-SURVEILLANCE-01.md). La recette humaine et la construction canonique Linux restent à effectuer.
+Développer une extension complémentaire dans ce dépôt pour les échanges bureau-terrain. Préparer des dossiers terrain sélectifs, exporter les photographies nécessaires et réintégrer les collectes avec contrôle des collisions. Le premier cycle complet concerne les prestations.
 
-- Signaler un désordre.
-- Ajouter une observation à un désordre existant.
-- Observer directement un patrimoine.
-- Associer plusieurs photographies.
+## 4. QFIELD-03
 
-Les formulaires natifs QGIS restent l’interface principale de saisie des autres objets patrimoniaux. Ce module spécialisé n’est pas développé dans FORMULAIRES-03.
+Étendre le cycle bureau-terrain au patrimoine secondaire, aux désordres, aux observations et aux photographies.
 
-## GEMAPI-RAPPORTS-01B — Après SURVEILLANCE-01
+## 5. RAPPORTS-01B
 
-Porter prioritairement les fiches de désordres de gemapi-app, jugées plus abouties par l’utilisateur, en examinant [desordre_pdf.py](https://github.com/jln-codes/gemapi-app/blob/development/webapp/backend/gemapi_webapp/desordre_pdf.py). Examiner également sirs-suite lorsque pertinent. Adapter les acquis à SQLite, SpatiaLite et QGIS ; reprendre la présélection patrimoniale de RAPPORTS-01A comme référence commune. Le registre historique des visites est un composant à examiner, sans présumer sa conservation comme produit. Aucun nouveau rapport de surveillance n’est livré dans RAPPORTS-01A.
+Reprendre en priorité les fiches de désordres de gemapi-app après la finalisation du cœur QGIS/QField.
 
-## GEMAPI-QFIELD-02
+## 6. IMPORT-01
 
-Préparer les projets terrain et réintégrer les collectes depuis l’extension Desktop. Prévoir contrôles de lot, prévisualisation et gestion explicite des collisions et conflits, en conservant UUID, référentiels et transactions.
+Faciliter l’import de données vectorielles territoriales et patrimoniales structurantes au moyen d’une extension complémentaire.
 
-## GEMAPI-QFIELD-03
+## 7. Outils environnementaux
 
-Étendre la collecte mobile aux familles pertinentes et à la surveillance. Reprendre les principes ergonomiques validés sur Android : sélection progressive du patrimoine, contexte lisible, suivi daté et médias à la demande. Les interfaces Desktop et mobiles peuvent employer des technologies différentes ; ne pas transposer artificiellement les tableaux de bord Qt vers QField.
-
-## GEMAPI-IMPORT-01 — Ancien INIT-07, reporté en fin de développement
-
-Faciliter l’initialisation d’une base par import massif de données vectorielles. Limiter principalement le périmètre initial aux contours administratifs, bassins versants, communes, cours d’eau, systèmes d’endiguement, digues, AH, sections, ouvrages et stockages AH, et sites terrestres.
-
-Ne pas imposer l’import générique de toutes les familles secondaires, désordres, observations et prestations historiques. L’opportunité d’une extension QGIS séparée, hébergée dans ce dépôt, reste à examiner. Les outils externes de migration satisfont déjà les besoins personnels de reprise : cet assistant n’est pas prioritaire.
-
-SURVEILLANCE-01 est livré en recette Windows. RAPPORTS-01B, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent leurs propres instructions et qualifications. Aucun de ces lots suivants n’est commencé.
+Développer en fin de parcours l’outillage LiDAR HD et les autres compléments retenus. Les extensions complémentaires pourront partager une barre d’outils GEMAPI.

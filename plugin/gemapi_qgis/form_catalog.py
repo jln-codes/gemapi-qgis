@@ -3,6 +3,9 @@ from qgis.core import QgsDataSourceUri
 from .record import TARGETS, Target
 from .linked_objects import SUPPORTS
 
+PRESTATION_VIEWS = ('qgis_prestations_fiches', 'qgis_prestations_carte_points',
+                    'qgis_prestations_carte_lignes', 'qgis_prestations_carte_polygones')
+
 FORM_TARGETS = {**TARGETS, 'desordres': Target('Désordre', 'desordre_id', 'designation', 'geometry')}
 PATRIMONY = tuple(key for key in TARGETS if key != 'cours_eau')
 FORM_SUPPORTS = {**SUPPORTS, 'desordres': PATRIMONY, 'observations': (*PATRIMONY, 'desordres')}
@@ -56,7 +59,7 @@ def business_expression(table, fields, ids):
 def parent_expression(table, ids):
     parts = []
     families = FORM_SUPPORTS.get(table, ())
-    if table == 'qgis_prestations_fiches' or table.startswith('qgis_prestations_carte_'):
+    if table in PRESTATION_VIEWS:
         families = TARGETS
     for family in families:
         parent = FORM_TARGETS[family]

@@ -84,7 +84,7 @@ if __name__ == "__main__":
     app.initQgis()
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("destination", type=Path, help="Nouveau dossier d’audit pour le projet et sa copie de la base")
-    cli.add_argument("--base", type=Path, default=ROOT / "dist/montagny.sqlite")
+    cli.add_argument("--base", type=Path, required=True, help="Base de travail compatible avec cet audit.")
     args = cli.parse_args()
     directory = args.destination.resolve()
     directory.mkdir(parents=True, exist_ok=False)

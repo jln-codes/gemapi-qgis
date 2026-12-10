@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsGeometry, QgsProject
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.spatialite_operations import Conflit
@@ -31,12 +32,12 @@ class Surveillance(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'audits',prefix='surveillance-')
         self.root=Path(self.tmp.name);self.path=self.root/'montagny.sqlite'
-        shutil.copyfile(ROOT/'dist/montagny.sqlite',self.path)
+        shutil.copyfile(demo_directory()/'montagny.sqlite',self.path)
         self.db=connect(self.path,'Recette surveillance')
         self.parent=('digues',self.db.execute('SELECT id FROM digues LIMIT 1').fetchone()[0])
         self.external=self.root/'exterieur';self.external.mkdir()
         self.images=[]
-        for source in sorted((ROOT/'dist/photos').glob('*.jpg'))[:2]:
+        for source in sorted((demo_directory()/'photos').glob('*.jpg'))[:2]:
             target=self.external/source.name;shutil.copyfile(source,target);self.images.append(str(target))
         assert len(self.images)==2
 
@@ -108,7 +109,7 @@ class Surveillance(unittest.TestCase):
         uid,_=save(self.db,'observations',OBS,self.parent,photos=self.photo_items())
         relocated=self.root/'Projet déplacé';relocated.mkdir()
         shutil.copyfile(self.path,relocated/'montagny.sqlite')
-        shutil.copyfile(ROOT/'dist/prestations_demo.qgz',relocated/'prestations_demo.qgz')
+        shutil.copyfile(demo_directory()/'prestations_demo.qgz',relocated/'prestations_demo.qgz')
         shutil.copytree(self.root/'photos',relocated/'photos')
         project=QgsProject.instance();previous=project.fileName()
         project.setFileName(str(relocated/'prestations_demo.qgz'))

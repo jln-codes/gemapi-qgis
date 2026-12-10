@@ -1,5 +1,6 @@
 """QGIS entry point for prestation management and reports."""
 from pathlib import Path
+from sqlite3 import Error as SqlError
 import traceback
 from uuid import UUID
 
@@ -68,6 +69,7 @@ class SigMilieuxUX(QObject):
         self.menu_action = None
         self.report_action = None
         self.linked_dialog = None
+        self.reparent_dialog = None
         self.linked_actions = []
         self.linked_feature = None
         self.digue_action = None
@@ -442,6 +444,8 @@ class SigMilieuxUX(QObject):
     def close_linked(self, *_):
         if self.linked_dialog is not None:
             self.linked_dialog.reject()
+        if self.reparent_dialog is not None:
+            self.reparent_dialog.reject()
 
     def create_linked(self, *_):
         layer = self.iface.activeLayer()
@@ -480,8 +484,28 @@ class SigMilieuxUX(QObject):
     def _linked_closed(self, *_):
         self.linked_dialog = None
 
-    def _linked_saved(self, table):
-        db = self.linked_dialog.db
+    def open_reparent(self, layer, table, uid, proposed=None):
+        from .reparent_dialog import ReparentDialog
+        try:
+            db = self.session.connection()
+            if self.session.project.mapLayer(layer.id()) is not layer or source_path(QgsDataSourceUri(layer.source())) != db.path:
+                raise ValueError("La couche ne correspond pas à la base active.")
+            if self.reparent_dialog is not None:
+                raise ValueError("Terminez ou fermez le rattachement déjà ouvert.")
+            dialog = ReparentDialog(self.iface, self.session, table, uid, proposed)
+            self.reparent_dialog = dialog
+            dialog.finished.connect(self._reparent_closed)
+            dialog.saved.connect(lambda family: self._linked_saved(family, db))
+            dialog.show()
+            return dialog
+        except (ValueError, OSError, SqlError) as error:
+            self.iface.messageBar().pushWarning("Rattachement", str(error))
+
+    def _reparent_closed(self, *_):
+        self.reparent_dialog = None
+
+    def _linked_saved(self, table, db=None):
+        db = db or self.linked_dialog.db
         self.session.invalidate_native()
         try:
             for layer in self.session.project.mapLayers().values():

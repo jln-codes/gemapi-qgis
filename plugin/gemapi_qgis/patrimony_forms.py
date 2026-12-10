@@ -13,7 +13,7 @@ from qgis.core import (NULL, QgsDataSourceUri, QgsProject, QgsVectorLayer, QgsFe
 from qgis.gui import (QgsAttributeForm, QgsAttributeFormInterface, QgsAttributeEditorContext,
                       QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
 
-from .linked_objects import AUTONOMOUS
+from .linked_objects import AUTONOMOUS, SUPPORTS as LINKED_SUPPORTS
 from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
 from .form_layout import PARENT_WIDGET, PRESENTATION_WIDGET, NOTICE, STRUCTURAL
 
@@ -127,6 +127,14 @@ class ParentSelector(QWidget):
             QgsAttributeEditorContext.SingleEditMode, QgsAttributeEditorContext.AddFeatureMode,
             QgsAttributeEditorContext.IdentifyMode)
         self.setEnabled(editable and active() and not self.retired)
+        staged = self.wrapper.formFeature().id() < 0
+        can_select = (self.table not in LINKED_SUPPORTS or staged
+                      or self.form.mode() == QgsAttributeEditorContext.AddFeatureMode)
+        self.family.setEnabled(can_select)
+        self.parent_object.setEnabled(can_select and self.family.currentData() in self.supports)
+        hint = '' if can_select else 'Utilisez l’action de transfert ou le rattachement depuis la fiche du parent.'
+        self.family.setToolTip(hint)
+        self.parent_object.setToolTip(hint)
         if self.form.mode() == QgsAttributeEditorContext.MultiEditMode:
             self.message.setText('Rattachement : modifier les fiches une par une.')
 

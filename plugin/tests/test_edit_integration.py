@@ -9,6 +9,7 @@ import os
 from tempfile import TemporaryDirectory
 import unittest
 
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.assistant import load_catalog
 from gemapi_qgis.management import load_prestation
 from gemapi_qgis.record import (FIELDS, LINKS, PrestationAbsente, delete_prestation,
@@ -25,7 +26,7 @@ class PrestationWrites(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist")) / "montagny.sqlite", self.path)
+        shutil.copyfile(demo_directory() / "montagny.sqlite", self.path)
         self.db = connect(self.path, "Atelier d’essai")
         self.addCleanup(self.db.close)
         self.values = dict(

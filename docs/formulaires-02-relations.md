@@ -1,5 +1,7 @@
 # Relations patrimoniales dans les fiches Desktop
 
+Depuis la version 0.9.11, les actions de rattachement et de transfert suivent la [recette RECETTE-01](GEMAPI-RECETTE-01.md#créer-rattacher-transférer). Les parcours ci-dessous documentent la version 0.9.6.
+
 Depuis [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md), les fiches proposent également un contexte ascendant navigable, l’historique des observations d’un désordre et une galerie photographique paginée. Ces compléments de consultation ne remplacent pas les listes directes et leurs commandes décrites ci-dessous.
 
 ## Parcours depuis une fiche

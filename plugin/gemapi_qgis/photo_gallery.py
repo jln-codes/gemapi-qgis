@@ -1,7 +1,7 @@
 """Galerie locale paginée : miniatures à la demande, références non dupliquées."""
 from html import escape
 
-from qgis.PyQt.QtCore import Qt, QSize, QUrl
+from qgis.PyQt.QtCore import Qt, QSize, QTimer, QUrl
 from qgis.PyQt.QtGui import QImageReader, QPixmap, QTextDocument
 from qgis.PyQt.QtWidgets import (QTextBrowser, QVBoxLayout, QWidget, QDialog, QLabel,
                                  QScrollArea, QPushButton, QHBoxLayout)
@@ -48,13 +48,23 @@ class Gallery(QWidget):
         self.form, self.family = form, family
         self.offset = 0
         self.rows = []
+        self.total = 0
         self.dialogs = set()
         self.browser = QTextBrowser(self)
         self.browser.setObjectName('gemapi_gallery')
         self.browser.setOpenLinks(False)
         self.browser.anchorClicked.connect(self.navigate)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.browser)
+        self.resize_timer = QTimer(self)
+        self.resize_timer.setSingleShot(True)
+        self.resize_timer.timeout.connect(self.render)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.family == 'prestations' and self.rows:
+            self.resize_timer.start(100)
 
     def reset(self):
         self.offset = 0
@@ -62,37 +72,46 @@ class Gallery(QWidget):
 
     def clear(self):
         self.rows = []
+        self.total = 0
         self.browser.clear()
 
     def load(self, db, uid):
-        from .feature_details import date_label
-        total, self.rows = records(db, self.family, uid, self.offset)
-        if self.offset >= total and self.offset:
+        self.total, self.rows = records(db, self.family, uid, self.offset)
+        if self.offset >= self.total and self.offset:
             self.offset = 0
-            total, self.rows = records(db, self.family, uid, 0)
+            self.total, self.rows = records(db, self.family, uid, 0)
+        self.render()
+
+    def render(self):
+        from .feature_details import date_label
+        total = self.total
         self.browser.clear()
         parts = [f'<h3>Photographies ({total})</h3>']
         if not total:
             self.browser.setHtml('<p>Aucune photographie associée.</p>')
             return
         parts.append('<table width="98%" cellpadding="6" cellspacing="4">')
+        columns = 2 if self.family != 'prestations' or self.browser.viewport().width() >= 520 else 1
+        width = min(390, max(120, self.browser.viewport().width() // columns - 42))
+        size = QSize(width, 265) if self.family == 'prestations' else QSize(250, 150)
         for index, (key, name, date, comment, path) in enumerate(self.rows):
-            if index % 2 == 0: parts.append('<tr>')
-            image, message = thumbnail(path)
+            if index % columns == 0: parts.append('<tr>')
+            image, message = thumbnail(path, size)
             if image is not None:
                 url = QUrl(f'gemapi-thumbnail:{index}')
                 self.browser.document().addResource(QTextDocument.ImageResource, url, image)
                 visual = f'<a href="image/{index}"><img src="{url.toString()}"></a>'
             else:
                 visual = f'<p><i>{message}</i></p>'
-            parts.append(f'<td width="50%" valign="top" bgcolor="#edf3f5">{visual}<br>'
-                         f'<b>{escape(name or "Photographie")}</b><br>{date_label(date)}'
+            date_line = f'<br>{date_label(date)}' if date else ''
+            parts.append(f'<td width="{100 // columns}%" valign="top" align="center" bgcolor="#edf3f5">{visual}<br>'
+                         f'<b>{escape(name or "Photographie")}</b>{date_line}'
                          f'<p>{escape(comment or "")}</p>')
             if key:
                 parts.append(f'<a href="photos/{key}">Ouvrir la fiche photographique</a>')
             parts.append('</td>')
-            if index % 2 == 1: parts.append('</tr>')
-        if len(self.rows) % 2: parts.append('<td></td></tr>')
+            if index % columns == columns - 1: parts.append('</tr>')
+        if len(self.rows) % columns: parts.append('<td></td></tr>')
         parts.append('</table>')
         if self.offset: parts.append(f'<a href="page/{max(0,self.offset-PAGE_SIZE)}">← Précédentes</a> &nbsp; ')
         if self.offset + PAGE_SIZE < total: parts.append(f'<a href="page/{self.offset+PAGE_SIZE}">Suivantes →</a>')

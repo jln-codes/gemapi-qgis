@@ -10,6 +10,7 @@ import unittest
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import (QgsDataSourceUri, QgsApplication, QgsVectorLayer, QgsProject, Qgis,
                        QgsAttributeEditorContainer, QgsAttributeEditorField)
 from gemapi_qgis.form_layout import configure, STRUCTURAL, PARENT_WIDGET
@@ -19,7 +20,7 @@ from gemapi_qgis.spatialite import connect
 from gemapi_qgis.project_template import project_bytes
 
 ROOT=Path(__file__).resolve().parents[2]
-DIST=Path(os.environ.get('GEMAPI_RECETTE_DIST', ROOT/'dist'))
+DIST=demo_directory()
 
 
 class PatrimonyLayout(unittest.TestCase):

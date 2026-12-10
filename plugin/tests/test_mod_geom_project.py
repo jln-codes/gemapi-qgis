@@ -11,6 +11,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsFeatureRequest,
                        QgsGeometry, QgsProject, QgsVariantUtils,
                        QgsVectorLayer, QgsVectorLayerUtils)
@@ -34,7 +35,7 @@ class NativeProjectTests(unittest.TestCase):
         folder = TemporaryDirectory(prefix="Montagny déplacé ", dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.directory = Path(folder.name)
-        dist = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
+        dist = demo_directory()
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
             shutil.copyfile(dist / name, self.directory / name)
         shutil.copytree(dist / "photos", self.directory / "photos")
@@ -87,9 +88,7 @@ class NativeProjectTests(unittest.TestCase):
                         photo_widgets.add((layer.name(), layer.fields()[idx].name()))
         self.assertTrue(widgets.count("RelationReference") > 0)
         # Chaque widget a sa propre FK vérifiée indépendamment dans test_qgis_native_ux.
-        expected = {(name, slot) for name in ("prestations-points", "prestations-lignes",
-                    "prestations-polygones", "prestations_fiches") for slot in ("photo_1", "photo_2")}
-        self.assertEqual(photo_widgets, expected | {("Photos des observations", "storage_key")})
+        self.assertEqual(photo_widgets, {("Photos des observations", "storage_key")})
         self.assertFalse(self.messages)
         map_layer = self.layer("prestations-points")
         feature = next(map_layer.getFeatures())

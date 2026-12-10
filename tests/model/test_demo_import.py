@@ -5,6 +5,7 @@ from pathlib import Path
 
 from osgeo import ogr
 from contextlib import closing
+from plugin.tools.demo_reference import demo_directory
 from plugin.gemapi_qgis.spatialite import connect
 
 from test_demo_topologie import ROOT, territories
@@ -58,7 +59,7 @@ def check_database(cursor):
     for uid, slot, key in rows("""SELECT id,0,storage_key FROM photos
             UNION ALL SELECT id,1,photo_1 FROM prestations WHERE photo_1 IS NOT NULL
             UNION ALL SELECT id,2,photo_2 FROM prestations WHERE photo_2 IS NOT NULL"""):
-        path = ROOT / "dist" / key
+        path = demo_directory() / key
         if slot and key == f"photos/absente-test-pdf-{uid}-{slot}.jpg":
             assert not path.exists()
         else:
@@ -137,7 +138,7 @@ def check_database(cursor):
 
 
 def test_montagny():
-    with closing(connect(ROOT / "dist/montagny.sqlite", "Qualification", readonly=True)) as db:
+    with closing(connect(demo_directory() / "montagny.sqlite", "Qualification", readonly=True)) as db:
         check_database(db.cursor())
 
 

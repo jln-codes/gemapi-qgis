@@ -23,7 +23,6 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 from plugin.gemapi_qgis.project_template import generate
 
-REFERENCE = ROOT / "dist/prestations_demo.qgz"
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
               'Annotations', 'mapViewDocks', 'mapcanvas/extent', 'mapcanvas/destinationsrs',
               'ProjectViewSettings/DefaultViewExtent', 'ProjectViewSettings/PresetFullExtent',
@@ -365,7 +364,7 @@ def compare(source, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
-    parser.add_argument('--source', type=Path, default=REFERENCE)
+    parser.add_argument('--source', type=Path)
     parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--generer', action='store_true', help='Assembler le projet sur --base, ou reproduire la présentation de Montagny.')
@@ -377,7 +376,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.generer:
-            if args.source != REFERENCE or args.rapport:
+            if args.source is not None or args.rapport:
                 parser.error('La génération utilise le modèle de demo/projet.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
@@ -389,6 +388,9 @@ def main():
             return
         if args.base:
             parser.error("--base accompagne --generer")
+        if args.source is None:
+            from plugin.tools.demo_reference import demo_directory
+            args.source = demo_directory() / 'prestations_demo.qgz'
         plan = compare(args.source, args.destination)
         if args.rapport and (args.rapport.suffix.lower() != '.json' or args.rapport.resolve()
                             in {args.source.resolve(),args.destination.resolve()}):

@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsProject, QgsDataSourceUri, QgsVectorLayer, QgsCoordinateReferenceSystem
 from gemapi_qgis.project_service import create_project
 from gemapi_qgis.project_template import project_bytes
@@ -24,19 +25,19 @@ app=QgsApplication([],False);app.initQgis()
 reuse='--reuse' in sys.argv
 output=Path(sys.argv[1]).resolve();output.mkdir(parents=True,exist_ok=reuse)
 report={'srid':[],'empreintes':{}}
-for path in [ROOT/'model/schema.sql',ROOT/'dist/montagny.sqlite',*sorted((ROOT/'dist/photos').glob('*.jpg'))]:
+for path in [ROOT/'model/schema.sql',demo_directory()/'montagny.sqlite',*sorted((demo_directory()/'photos').glob('*.jpg'))]:
     original=subprocess.check_output(['git','show','0cda2ee:'+path.relative_to(ROOT).as_posix()],cwd=ROOT)
     assert original==path.read_bytes(),path
     report['empreintes'][path.relative_to(ROOT).as_posix()]=sha256(original).hexdigest()
 version=next(line.split('=',1)[1] for line in (ROOT/'plugin/gemapi_qgis/metadata.txt').read_text(encoding='utf-8').splitlines() if line.startswith('version='))
 archive=ROOT/f'dist/gemapi-qgis-{version}.zip'
 validate_archive(archive)
-assert project_bytes(ROOT/'dist/prestations_demo.qgz')==(ROOT/'dist/prestations_demo.qgz').read_bytes()
-repeat=write_archive(version,output/'reproduction.zip',demo=ROOT/'dist')
+assert project_bytes(demo_directory()/'prestations_demo.qgz')==(demo_directory()/'prestations_demo.qgz').read_bytes()
+repeat=write_archive(version,output/'reproduction.zip',demo=demo_directory())
 assert repeat.read_bytes()==archive.read_bytes()
 with ZipFile(archive) as z, tarfile.open(fileobj=BytesIO(verified_tar(z.read('gemapi_qgis/resources/montagny.tar.xz')))) as tar:
     for member in tar.getmembers():
-        assert tar.extractfile(member).read()==(ROOT/'dist'/member.name).read_bytes()
+        assert tar.extractfile(member).read()==(demo_directory()/member.name).read_bytes()
     assert z.read('gemapi_qgis/resources/project.qgs.in')==(ROOT/'demo/projet/montagny.qgs.in').read_bytes()
 report['zip_reproductible']=True
 project=QgsProject.instance()
@@ -69,8 +70,8 @@ for srid in (2154,*range(3942,3951)):
 from gemapi_qgis.report_data import build_report_query, prepare_rows
 from gemapi_qgis.report_pdf import export_detailed_report
 from gemapi_qgis.photo_paths import resolve_photo
-project.setFileName(str(ROOT/'dist/prestations_demo.qgz'))
-with closing(connect(ROOT/'dist/montagny.sqlite','Recette PDF',readonly=True)) as db:
+project.setFileName(str(demo_directory()/'prestations_demo.qgz'))
+with closing(connect(demo_directory()/'montagny.sqlite','Recette PDF',readonly=True)) as db:
     records=prepare_rows(db.execute(build_report_query({},include_geometry=True)).fetchall())
     absent={uid for uid, in db.execute("SELECT id FROM prestations WHERE photo_1 LIKE '%absente-test-pdf-%' OR photo_2 LIKE '%absente-test-pdf-%'")}
     rows=[r for r in records if r['id'] in absent]

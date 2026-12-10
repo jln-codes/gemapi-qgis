@@ -8,6 +8,7 @@ import unittest
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsProject, QgsDataSourceUri
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QImage
@@ -29,7 +30,7 @@ class FeatureDetails(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(dir=ROOT/'audits', prefix='details03-')
         self.root = Path(self.tmp.name)
         self.database = self.root/'montagny.sqlite'
-        shutil.copyfile(ROOT/'dist/montagny.sqlite', self.database)
+        shutil.copyfile(demo_directory()/'montagny.sqlite', self.database)
         self.db = connect(self.database, 'Qualification')
 
     def tearDown(self):
@@ -130,7 +131,7 @@ class FeatureDetails(unittest.TestCase):
             self.assertAlmostEqual(small.width()/small.height(),w/h,places=1)
 
     def test_prestation_native_form_is_read_only_without_python(self):
-        with ZipFile(ROOT/'dist/prestations_demo.qgz') as archive:
+        with ZipFile(demo_directory()/'prestations_demo.qgz') as archive:
             root=ET.fromstring(archive.read(next(n for n in archive.namelist() if n.endswith('.qgs'))))
         layer=next(l for l in root.findall('projectlayers/maplayer') if QgsDataSourceUri(l.findtext('datasource')).table()=='qgis_prestations_fiches')
         form=layer.find('attributeEditorForm')

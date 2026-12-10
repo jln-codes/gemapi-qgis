@@ -17,7 +17,7 @@ import tarfile
 # Empreinte du TAR canonique des sept fichiers de Montagny, indépendante de liblzma.
 REFERENCE_NAME = "montagny.tar.xz"
 TAR_SIZE = 5754880
-TAR_SHA256 = "bcc356ddbb9e96719dffa973b6706c763550070e80029b6b4deda56194854936"
+TAR_SHA256 = "db002a8903da5ee3333eb35dbe1ece400bde5a429f113d6b958cb48869a68f33"
 
 
 def verified_tar(payload):
@@ -38,7 +38,11 @@ def verified_tar(payload):
 
 def extract_reference(folder):
     resource = Path(__file__).with_name("resources") / REFERENCE_NAME
-    with tarfile.open(fileobj=BytesIO(verified_tar(resource.read_bytes())), mode="r:") as archive:
+    extract_payload(resource.read_bytes(), folder)
+
+
+def extract_payload(payload, folder):
+    with tarfile.open(fileobj=BytesIO(verified_tar(payload)), mode="r:") as archive:
         (folder / "photos").mkdir()
         for member in archive:
             if not member.isfile() or not re.fullmatch(
