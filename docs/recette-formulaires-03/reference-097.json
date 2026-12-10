@@ -1,0 +1,135 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "93dc7cc1488937626ea0324b2667faa675618af646335d1e260c81cc4d2c19d7",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "digues",
+    "ah_sections",
+    "ah_ouvrage",
+    "ah_stockage",
+    "sites_terrestres",
+    "ouvrages_hydrauliques",
+    "equipements_mesure",
+    "desordres",
+    "observations",
+    "qgis_prestations_fiches"
+  ],
+  "extension": "0.9.7",
+  "mesures": {
+    "montagny": {
+      "digues": {
+        "construction_s": 0.059646399999110145,
+        "affichage_s": 0.8463067000002411,
+        "navigation_s": 0.03103499999997439
+      },
+      "ah_sections": {
+        "construction_s": 0.05103140000028361,
+        "affichage_s": 0.11715730000014446,
+        "navigation_s": 0.05390900000020338
+      },
+      "ah_ouvrage": {
+        "construction_s": 0.056087499999193824,
+        "affichage_s": 0.1499058999997942,
+        "navigation_s": 0.05874359999961598
+      },
+      "ah_stockage": {
+        "construction_s": 0.07172679999985121,
+        "affichage_s": 0.16007780000018101,
+        "navigation_s": 0.06624970000029862
+      },
+      "sites_terrestres": {
+        "construction_s": 0.03906989999995858,
+        "affichage_s": 0.14082599999983358,
+        "navigation_s": 0.011285100000350212
+      },
+      "ouvrages_hydrauliques": {
+        "construction_s": 0.10512530000050901,
+        "affichage_s": 0.15138349999961065
+      },
+      "equipements_mesure": {
+        "construction_s": 0.13435819999995147,
+        "affichage_s": 0.16015870000046561,
+        "navigation_s": 0.03844680000020162
+      },
+      "desordres": {
+        "construction_s": 0.14222509999945032,
+        "affichage_s": 0.14546859999973094,
+        "navigation_s": 0.04493290000027628
+      },
+      "observations": {
+        "construction_s": 0.11545099999966624,
+        "affichage_s": 0.1468684999999823,
+        "navigation_s": 0.04774300000008225
+      },
+      "qgis_prestations_fiches": {
+        "construction_s": 1.0296846000001096,
+        "affichage_s": 0.30466509999951086,
+        "navigation_s": 0.16787399999975605
+      }
+    },
+    "charge_2000": {
+      "digues": {
+        "construction_s": 0.06048720000035246,
+        "affichage_s": 0.09710489999997662,
+        "navigation_s": 0.024436400000013236
+      },
+      "ah_sections": {
+        "construction_s": 0.050207700000100886,
+        "affichage_s": 0.3297592999997505,
+        "navigation_s": 0.06567710000035731
+      },
+      "ah_ouvrage": {
+        "construction_s": 0.1360554000002594,
+        "affichage_s": 0.28658980000000156,
+        "navigation_s": 0.06930389999979525
+      },
+      "ah_stockage": {
+        "construction_s": 0.06261209999956918,
+        "affichage_s": 0.2773568000002342,
+        "navigation_s": 0.1101890000009007
+      },
+      "sites_terrestres": {
+        "construction_s": 0.05315640000026178,
+        "affichage_s": 0.3666573000000426,
+        "navigation_s": 0.01165969999965455
+      },
+      "ouvrages_hydrauliques": {
+        "construction_s": 0.20385369999985414,
+        "affichage_s": 0.31223469999986264
+      },
+      "equipements_mesure": {
+        "construction_s": 0.18305979999968258,
+        "affichage_s": 0.25184640000043146,
+        "navigation_s": 0.06766009999955713
+      },
+      "desordres": {
+        "construction_s": 0.27923139999984414,
+        "affichage_s": 0.19491389999984676,
+        "navigation_s": 0.05326659999991534
+      },
+      "observations": {
+        "construction_s": 0.11452339999959804,
+        "affichage_s": 0.19481220000034227,
+        "navigation_s": 0.09320860000025277
+      },
+      "qgis_prestations_fiches": {
+        "construction_s": 0.8422062999998161,
+        "affichage_s": 0.2575335999999879,
+        "navigation_s": 0.16411489999973128
+      }
+    }
+  },
+  "objets_mesures": {
+    "digues": "0b603afc-4782-5b91-a191-1e679fcce037",
+    "ah_sections": "9f4b02cf-58f1-5940-bdf7-01d9d54d39a3",
+    "ah_ouvrage": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
+    "ah_stockage": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+    "sites_terrestres": "05446c45-bafe-4260-61dc-06a83477dfc1",
+    "ouvrages_hydrauliques": "fa31f0ec-1a72-58e0-a7cb-ecc4851f7f1d",
+    "equipements_mesure": "26928aa2-367c-5cc3-bbf3-d25711b7b0b4",
+    "desordres": "05e6987c-88b6-502f-abcd-149493b56a48",
+    "observations": "0290f4c0-7aca-5b34-b00d-00c0d4c0c366",
+    "qgis_prestations_fiches": "00221c14-259e-51c7-94b6-4c3cbc66fb9d"
+  }
+}

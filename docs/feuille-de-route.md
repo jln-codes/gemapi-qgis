@@ -1,33 +1,34 @@
 # Feuille de route GEMAPI-QGIS
 
-**GEMAPI-PATRIMOINE-GLOBAL-01** porte la recette Desktop sur la version 0.9.7, modèle 904. Elle livre les surfaces calculées et le parcours de filiation réutilisable. [Infrastructure et qualification](GEMAPI-PATRIMOINE-GLOBAL-01.md).
+## GEMAPI-FORMULAIRES-03 — Recette Desktop 0.9.8, modèle 904
 
-**GEMAPI-FORMULAIRES-02** a introduit les synthèses SE et AH, les listes d’enfants directs et le sélecteur patrimonial dans le suivi. [Rapport et procédure de recette 0.9.6](GEMAPI-FORMULAIRES-02.md).
+Enrichissement intelligent des fiches patrimoniales : synthèses proportionnées des digues et composantes AH, contexte hiérarchique des objets secondaires, historique des désordres, galerie photographique des observations et fiche de consultation des prestations. Les tableaux de bord SE et AH et l’édition native restent les références. [Livraison, mesures et limites](GEMAPI-FORMULAIRES-03.md).
 
-La stabilisation de la politique de sécurité des formulaires 0.9.5 reste documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main distribue la version Desktop 0.9.6.
+Acquis : [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) a supprimé les imbrications en cascade et introduit les synthèses administratives ; [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) fournit la filiation indexée et les surfaces du modèle 904. La politique de sécurité des formulaires est documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main conserve sa version stable ; la recette 0.9.8 reste sur development.
 
-## GEMAPI-FORMULAIRES-01 — Livré en recette Windows
+## GEMAPI-SURVEILLANCE-01 — Sur instruction distincte
 
-Reformater les formulaires natifs QGIS. Fournir un sélecteur patrimonial intelligent **Famille → Objet** pour les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, équipements de mesure, cheminements et végétation. Éliminer l’affichage simultané des multiples FK et des UUID techniques.
+Étendre l’extension à la saisie et au suivi opérationnel des désordres. Réutiliser autant que possible la sélection du patrimoine, la capture géométrique, la validation, les transactions et la gestion des médias du module Prestations, ainsi que les acquis de `suivi.py`.
 
-Améliorer également la présentation des formulaires des patrimoines structurants, dont la création reste réservée au bureau. Les prestations et le module Surveillance disposent de parcours spécialisés.
+- Signaler un désordre.
+- Ajouter une observation à un désordre existant.
+- Observer directement un patrimoine.
+- Associer plusieurs photographies.
 
-## GEMAPI-SURVEILLANCE-01
-
-Étendre l’extension gemapi-qgis à la gestion des désordres, observations et photographies, avec trois parcours :
-
-- signalement d’un nouveau désordre ;
-- ajout d’une observation et de photographies à un désordre existant ;
-- observation directe d’un patrimoine sans désordre.
-
-Réutiliser les fonctionnalités pertinentes du module Prestations et le code suivi.py existant. Ce lot n’est pas engagé par la consolidation Git.
+Les formulaires natifs QGIS restent l’interface principale de saisie des autres objets patrimoniaux. Ce module spécialisé n’est pas développé dans FORMULAIRES-03.
 
 ## GEMAPI-QFIELD-02
 
-Industrialiser la préparation des projets terrain et la réintégration des collectes depuis l’extension Desktop. Prévoir les contrôles de lot, la prévisualisation et la gestion explicite des collisions et conflits ; conserver les garanties transactionnelles et les identités.
+Préparer les projets terrain et réintégrer les collectes depuis l’extension Desktop. Prévoir contrôles de lot, prévisualisation et gestion explicite des collisions et conflits, en conservant UUID, référentiels et transactions.
 
 ## GEMAPI-QFIELD-03
 
-Étendre la saisie terrain aux composants patrimoniaux secondaires et à la surveillance. Adapter les formulaires mobiles à partir des principes ergonomiques validés dans le premier prototype.
+Étendre la collecte mobile aux familles pertinentes et à la surveillance. Reprendre les principes ergonomiques validés sur Android : sélection progressive du patrimoine, contexte lisible, suivi daté et médias à la demande. Les interfaces Desktop et mobiles peuvent employer des technologies différentes ; ne pas transposer artificiellement les tableaux de bord Qt vers QField.
 
-La refonte fonctionnelle du plugin, INIT-07, les outils environnementaux et une nouvelle évolution du schéma physique ne font pas partie des stabilisations. Les fonctionnalités ci-dessus nécessitent leurs propres décisions de périmètre et qualifications.
+## GEMAPI-IMPORT-01 — Ancien INIT-07, reporté en fin de développement
+
+Faciliter l’initialisation d’une base par import massif de données vectorielles. Limiter principalement le périmètre initial aux contours administratifs, bassins versants, communes, cours d’eau, systèmes d’endiguement, digues, AH, sections, ouvrages et stockages AH, et sites terrestres.
+
+Ne pas imposer l’import générique de toutes les familles secondaires, désordres, observations et prestations historiques. L’opportunité d’une extension QGIS séparée, hébergée dans ce dépôt, reste à examiner. Les outils externes de migration satisfont déjà les besoins personnels de reprise : cet assistant n’est pas prioritaire.
+
+SURVEILLANCE-01, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent leurs propres instructions et qualifications. Aucun n’est engagé par FORMULAIRES-03.

@@ -8,6 +8,10 @@ Le modèle métier canonique reste commun avec PostgreSQL. Les implémentations 
 
 Le modèle 904 sur development expose l’inventaire par famille et UUID, les liens de filiation métier et les surfaces calculées. Les tableaux de bord exploitent ces liens pour suivre le sous-arbre d’une unité. [Contrats et exemples SQL](GEMAPI-PATRIMOINE-GLOBAL-01.md).
 
+Gemapi-qgis et gemapi-app disposent d’architectures techniques indépendantes. La WebApp et sa PWA peuvent devenir les interfaces métier principales de gemapi-app, QGIS y jouant un rôle complémentaire de cartographie et d’analyse. Aucune parité des interfaces, extensions, vues SQL ou mécanismes statistiques n’est imposée. FORMULAIRES-03 ne nécessite aucune modification PostgreSQL ni transmission technique détaillée vers cet écosystème.
+
+Les fiches Desktop adaptent leur contenu à la vocation de l’objet : pilotage administratif, patrimoine structurant, inventaire secondaire, suivi ou documentation. Une fiche simple conserve son édition native et un contexte compact. Les synthèses exploitent les parcours existants, sans seconde infrastructure statistique. [Composants et qualification 0.9.8](GEMAPI-FORMULAIRES-03.md).
+
 L’ergonomie exploite pleinement QGIS, QField et Qt : PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis. Aucune technologie n’est exclue par principe lorsqu’elle apporte un bénéfice ergonomique démontré. Les choix se qualifient sur des gestes métier observables, avec correction d’une erreur de rattachement et conservation des identités et médias après retour au bureau.
 
 ## Produits et branches

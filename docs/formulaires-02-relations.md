@@ -1,5 +1,7 @@
 # Relations patrimoniales dans les fiches Desktop
 
+Depuis [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md), les fiches proposent également un contexte ascendant navigable, l’historique des observations d’un désordre et une galerie photographique paginée. Ces compléments de consultation ne remplacent pas les listes directes et leurs commandes décrites ci-dessous.
+
 ## Parcours depuis une fiche
 
 Dans l’onglet **Relations**, choisir la famille puis double-cliquer sur la ligne ou utiliser **Ouvrir la fiche**. Une fenêtre distincte s’ouvre. Fermer cette fenêtre ramène au parent avec la même famille sélectionnée. L’affichage présente la désignation et, lorsqu’il existe, le commentaire, le type ou la date. La table de photographies d’une observation présente une vignette et la date de prise de vue.

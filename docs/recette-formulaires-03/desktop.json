@@ -1,0 +1,259 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "6b4041ddfd34b97264267e2528c5a640f2da47643e29afadd34d10e2684e2065",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "digues",
+    "ah_sections",
+    "ah_ouvrage",
+    "ah_stockage",
+    "sites_terrestres",
+    "ouvrages_hydrauliques",
+    "equipements_mesure",
+    "desordres",
+    "observation-galerie",
+    "visionneuse",
+    "observations",
+    "qgis_prestations_fiches",
+    "navigation-unite",
+    "desordre-historique",
+    "table",
+    "navigation",
+    "observation-photos"
+  ],
+  "extension": "0.9.8",
+  "mesures": {
+    "montagny": {
+      "digues": {
+        "construction_s": 0.062403400000221154,
+        "affichage_s": 0.8390917999995509,
+        "lecture_sql_s": 0.012361400000372669,
+        "rendu_html_s": 0.015366699999503908,
+        "navigation_s": 0.054969599999822094
+      },
+      "ah_sections": {
+        "construction_s": 0.04630720000022848,
+        "affichage_s": 0.20284200000060082,
+        "lecture_sql_s": 0.004427500000019791,
+        "rendu_html_s": 0.051163399999495596,
+        "navigation_s": 0.09138230000007752
+      },
+      "ah_ouvrage": {
+        "construction_s": 0.041949299999942014,
+        "affichage_s": 0.17417489999934332,
+        "lecture_sql_s": 0.01004800000009709,
+        "rendu_html_s": 0.050464300000385265,
+        "navigation_s": 0.08585880000009638
+      },
+      "ah_stockage": {
+        "construction_s": 0.05699029999959748,
+        "affichage_s": 0.17854280000028666,
+        "lecture_sql_s": 0.00835570000072039,
+        "rendu_html_s": 0.009525399999802175,
+        "navigation_s": 0.05810320000000502
+      },
+      "sites_terrestres": {
+        "construction_s": 0.031026299999211915,
+        "affichage_s": 0.11485710000033578,
+        "lecture_sql_s": 0.00726570000006177,
+        "rendu_html_s": 0.00687610000022687,
+        "navigation_s": 0.045745800000077
+      },
+      "ouvrages_hydrauliques": {
+        "construction_s": 0.11016339999969205,
+        "affichage_s": 0.20147670000005746,
+        "lecture_sql_s": 0.0029616000001624343
+      },
+      "equipements_mesure": {
+        "construction_s": 0.16060490000018035,
+        "affichage_s": 0.23220860000037646,
+        "lecture_sql_s": 0.003057200000512239,
+        "navigation_s": 0.08919430000059947
+      },
+      "desordres": {
+        "construction_s": 0.1665302999999767,
+        "affichage_s": 0.2407510999992155,
+        "lecture_sql_s": 0.002779700000246521,
+        "navigation_s": 0.08107300000028772
+      },
+      "observations": {
+        "construction_s": 0.124717700000474,
+        "affichage_s": 0.18946309999955702,
+        "lecture_sql_s": 0.0023830000000089058,
+        "chargement_galerie_s": 0.23220639999999548,
+        "navigation_s": 0.07361730000047828
+      },
+      "qgis_prestations_fiches": {
+        "construction_s": 0.23415679999925487,
+        "affichage_s": 0.1611373999994612,
+        "lecture_sql_s": 0.002533699999730743,
+        "navigation_s": 0.16111220000038884
+      }
+    },
+    "charge_2000": {
+      "digues": {
+        "construction_s": 0.05560949999926379,
+        "affichage_s": 0.14787499999965803,
+        "lecture_sql_s": 0.012892599999759113,
+        "rendu_html_s": 0.02206930000011198,
+        "navigation_s": 0.05691079999996873
+      },
+      "ah_sections": {
+        "construction_s": 0.04548049999993964,
+        "affichage_s": 0.1772910999998203,
+        "lecture_sql_s": 0.006362300000546384,
+        "rendu_html_s": 0.058892699999887554,
+        "navigation_s": 0.08853730000009818
+      },
+      "ah_ouvrage": {
+        "construction_s": 0.04062840000005963,
+        "affichage_s": 0.22875849999945785,
+        "lecture_sql_s": 0.010241099999802827,
+        "rendu_html_s": 0.05207780000000639,
+        "navigation_s": 0.051679999999578285
+      },
+      "ah_stockage": {
+        "construction_s": 0.05703610000000481,
+        "affichage_s": 0.1493214000001899,
+        "lecture_sql_s": 0.010122400000000198,
+        "rendu_html_s": 0.010894699999880686,
+        "navigation_s": 0.05741310000030353
+      },
+      "sites_terrestres": {
+        "construction_s": 0.03269860000000335,
+        "affichage_s": 0.13115649999963352,
+        "lecture_sql_s": 0.007945599999402475,
+        "rendu_html_s": 0.007538599999861617,
+        "navigation_s": 0.044704400000227906
+      },
+      "ouvrages_hydrauliques": {
+        "construction_s": 0.09486649999962538,
+        "affichage_s": 0.1728651000003083,
+        "lecture_sql_s": 0.002454800000123214
+      },
+      "equipements_mesure": {
+        "construction_s": 0.12133979999998701,
+        "affichage_s": 0.18556339999940974,
+        "lecture_sql_s": 0.00274489999992511,
+        "navigation_s": 0.05689760000041133
+      },
+      "desordres": {
+        "construction_s": 0.12867779999942286,
+        "affichage_s": 0.179240800000116,
+        "lecture_sql_s": 0.0028831999998146784,
+        "navigation_s": 0.070560199999818
+      },
+      "observations": {
+        "construction_s": 0.10452249999980268,
+        "affichage_s": 0.1855915999994977,
+        "lecture_sql_s": 0.002429499999379914,
+        "chargement_galerie_s": 0.2130448999996588,
+        "navigation_s": 0.06726330000037706
+      },
+      "qgis_prestations_fiches": {
+        "construction_s": 0.23671490000015183,
+        "affichage_s": 0.17288210000060644,
+        "lecture_sql_s": 0.0024778999995760387,
+        "navigation_s": 0.15499290000025212
+      }
+    }
+  },
+  "objets_mesures": {
+    "digues": "0b603afc-4782-5b91-a191-1e679fcce037",
+    "ah_sections": "9f4b02cf-58f1-5940-bdf7-01d9d54d39a3",
+    "ah_ouvrage": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
+    "ah_stockage": "19880be4-f81e-58a8-be6a-4b09b031fd31",
+    "sites_terrestres": "05446c45-bafe-4260-61dc-06a83477dfc1",
+    "ouvrages_hydrauliques": "fa31f0ec-1a72-58e0-a7cb-ecc4851f7f1d",
+    "equipements_mesure": "26928aa2-367c-5cc3-bbf3-d25711b7b0b4",
+    "desordres": "05e6987c-88b6-502f-abcd-149493b56a48",
+    "observations": "0290f4c0-7aca-5b34-b00d-00c0d4c0c366",
+    "qgis_prestations_fiches": "00221c14-259e-51c7-94b6-4c3cbc66fb9d"
+  },
+  "navigation_vers_unite_s": 0.2436200000001918,
+  "navigation": {
+    "objets_filtres": 2,
+    "largeurs_visibles": [
+      256
+    ],
+    "modification_conservee_avant_rollback": true
+  },
+  "ouverture_enfant_s": {
+    "digues": 0.2332579000003534,
+    "desordres": 0.38116809999974066,
+    "observations": 0.372743800000535,
+    "photos": 0.9004369000003862
+  },
+  "creation_observation_depuis_desordre": true,
+  "synthese_rafraichie_apres_commit_et_rollback": true,
+  "rattachements_persistes": {
+    "desordres": [
+      "parties_physiques",
+      "digues"
+    ],
+    "observations": [
+      "desordres",
+      "digues"
+    ]
+  },
+  "ecritures_natives": {
+    "parties_physiques": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    },
+    "structures_constitutives": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    },
+    "ouvrages_hydrauliques": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    },
+    "ouvrages_particuliers": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    },
+    "equipements_mesure": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    },
+    "cheminements": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    },
+    "vegetation": {
+      "creation": true,
+      "rattachement": true,
+      "annulation": true,
+      "geometrie_conservee": true,
+      "reouverture": true
+    }
+  },
+  "prestations_parents_100_et_navigation_cours_eau": true,
+  "desactivation_reactivation": true,
+  "environnement": {
+    "python": "3.12.13 (main, Jul 10 2026, 00:56:33) [MSC v.1944 64 bit (AMD64)]",
+    "sqlite": "3.53.4",
+    "spatialite": "5.1.0",
+    "systeme": "Windows-11-10.0.26300-SP0"
+  }
+}
