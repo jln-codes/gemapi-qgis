@@ -50,8 +50,6 @@ def context(db, objet):
     ancestors = patrimoine.ancetres(db, objet)
     if ancestors:
         return ' &nbsp;›&nbsp; '.join(link(db, row[:2]) for row in reversed(ancestors))
-    if objet[0] in ('ouvrages_particuliers', 'equipements_mesure'):
-        return 'Objet autonome'
     if objet[0] == 'sites_terrestres':
         return 'Site terrestre · racine patrimoniale'
     return 'Aucun parent enregistré'

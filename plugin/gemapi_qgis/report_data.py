@@ -209,8 +209,8 @@ def _object_names_sql():
     return (
         "(SELECT group_concat(r.famille || ' : ' || "
         "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre','digues','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
-        "THEN COALESCE(r.parent_nom,'Sans nom') || ' — ' || COALESCE(r.nom,'Sans nom') "
-        "ELSE COALESCE(r.nom,'Sans nom') END, "
+        "THEN COALESCE(r.parent_nom,'Sans désignation') || ' — ' || COALESCE(r.nom,'Sans désignation') "
+        "ELSE COALESCE(r.nom,'Sans désignation') END, "
         "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM ("
         "SELECT DISTINCT famille,objet_id,nom,parent_kind,parent_id,parent_nom FROM relations "
         "WHERE prestation_id=p.id AND direct ORDER BY famille,objet_id,nom) r)"
@@ -241,7 +241,7 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         )
     for key, (_, _, _, table) in PATRIMONY.items():
         if key in ("ah_stockage", "ah_ouvrage"):
-            queries[key] = (f"SELECT o.id,a.designation || ' — ' || COALESCE(o.designation,'Sans nom') "
+            queries[key] = (f"SELECT o.id,a.designation || ' — ' || COALESCE(o.designation,'Sans désignation') "
                             f"FROM {table} o JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "ah_sections":
             queries[key] = (f"SELECT o.id,{section_label_sql()} FROM ah_sections o "
@@ -251,9 +251,9 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         elif key in LINKED_OBJECTS:
             _, _, parent_name, joins = parent_columns(key)
             queries[key] = (f"SELECT o.id,coalesce(({parent_name}) || ' — ','') || "
-                            f"coalesce(o.designation,'Sans nom') FROM {table} o {joins} ORDER BY 2,1")
+                            f"coalesce(o.designation,'Sans désignation') FROM {table} o {joins} ORDER BY 2,1")
         else:
-            queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans nom') "
+            queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans désignation') "
                             f"FROM {table} ORDER BY 2,1")
     queries['systemes']="SELECT id,designation FROM systemes ORDER BY designation,id"
     queries['troncons_virtuels']="SELECT t.id,coalesce(nullif(trim(t.designation),''),d.designation || ' — ' || t.debut_m || ' à ' || t.fin_m || ' m') FROM troncons_virtuels t JOIN digues d ON d.id=t.digue_id ORDER BY d.designation,t.debut_m,t.id"
@@ -450,7 +450,7 @@ def direct_attachment_label(record):
 
 
 def ah_recognition_lines(record, explain=False):
-    return ["Aménagement de rattachement : " + str(parent.get("nom") or "Sans nom") +
+    return ["Aménagement de rattachement : " + str(parent.get("nom") or "Sans désignation") +
             " — filiation patrimoniale."
             for parent in record.get("parents") or []
             if parent["kind"] == "ah" and parent.get("direct") is False
@@ -535,7 +535,7 @@ def group_values(record, criterion):
         return names or ("Commune non déterminée",)
     if criterion in PATRIMONY_GROUPS:
         names = tuple(dict.fromkeys(
-            f"{p['nom'] or 'Sans nom'} [{p['id']}]" for p in (record.get("sectors", []) if criterion=="troncons_virtuels" else record.get("parents", []))
+            f"{p['nom'] or 'Sans désignation'} [{p['id']}]" for p in (record.get("sectors", []) if criterion=="troncons_virtuels" else record.get("parents", []))
             if p["kind"] == criterion and p.get("in_scope", True)))
         return names or (("Aucun tronçon rencontré" if criterion=='troncons_virtuels' else "Sans unité structurante de ce type"),)
     field = {"type":"type","technician":"technician","provider":"provider",

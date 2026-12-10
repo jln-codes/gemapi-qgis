@@ -159,7 +159,7 @@ def exercise(iface, output, demo, blank):
         dlg.save()
         revised, bounds = secteurs.read_sectors(reader, digue)
         assert revised[3] != original[3] and ids == [row[0] for row in bounds]
-        assert bounds[0][1:] == (0,400)
+        assert bounds[0][1:3] == (0,400)
         dlg = secteurs.ouvrir(iface, anchor.id(), digue)
         dlg.add_row(str(uuid4()), 100, 200)
         dlg.save()
@@ -320,7 +320,7 @@ def exercise(iface, output, demo, blank):
         assert plugin.linked_dialog is form and "parent" in form.status.text()
         form.reject()
         with transaction(independent):
-            independent.execute("INSERT INTO sites_terrestres(nom,geom) VALUES('Premier site',"
+            independent.execute("INSERT INTO sites_terrestres(designation,geom) VALUES('Premier site',"
                                 "GeomFromText('MULTIPOLYGON(((830000 6500000,830500 6500000,"
                                 "830500 6500500,830000 6500000)))',2154))")
         for table, shape in (("ouvrages_particuliers", "point"), ("cheminements", "line"), ("vegetation", "polygon")):

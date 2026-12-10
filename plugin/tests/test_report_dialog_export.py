@@ -30,7 +30,7 @@ class Connection:
         if "count(DISTINCT p.id)" in query:
             return [[self.count]]
         record = dict.fromkeys(ROW_FIELDS)
-        record.update(id=str(uuid4()), storage_srid=2154, intitule="Prestation de test",
+        record.update(id=str(uuid4()), storage_srid=2154, designation="Prestation de test",
                       date_debut="2027-01-01", date_fin="2027-01-15",
                       type="Test", technician="Technicien", provider="Prestataire",
                       statut="Planifié", description="Description", unite="",

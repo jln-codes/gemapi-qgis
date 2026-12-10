@@ -446,11 +446,11 @@ def load_catalog(connection, family, for_interpretation=False):
     queries = dict(REFERENCE_QUERIES)
     if family in OBJECT_QUERIES:
         queries["patrimoine"] = OBJECT_QUERIES[family]
-    catalog = {key: [(str(UUID(str(uid))), str(label or "Objet sans nom"), str(context or ""))
+    catalog = {key: [(str(UUID(str(uid))), str(label or "Objet sans désignation"), str(context or ""))
                   for uid, label, context in connection.executeSql(query)]
             for key, query in queries.items()}
     if for_interpretation:
-        catalog["patrimoines"] = {key: [(str(UUID(str(uid))), str(label or "Objet sans nom"), str(context or ""))
+        catalog["patrimoines"] = {key: [(str(UUID(str(uid))), str(label or "Objet sans désignation"), str(context or ""))
             for uid, label, context in connection.executeSql(query)] for key, query in OBJECT_QUERIES.items()}
     return catalog
 

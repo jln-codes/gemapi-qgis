@@ -144,10 +144,7 @@ class CreationDialog(QDialog):
         self.prestataireCombo.addItem("— Choisir un prestataire —", "")
         self.statutCombo.addItem("— Choisir un statut —", "")
         self.technicienCombo.addItem("— Choisir un technicien responsable —", "")
-        for table, field, combo in (("positions", "position_id", self.positionCombo),
-                                    ("cotes", "cote_id", self.coteCombo), ("rives", "rive_id", self.riveCombo)):
-            for uid, label in self._connection().executeSql(f"SELECT id,libelle FROM {table} ORDER BY id != ?,libelle", (LOCATION_DEFAULTS[field],)):
-                combo.addItem(label, uid)
+        self._load_locations()
         self._load_types()
         self._load_reference("prestataires", self.prestataireCombo, "nom")
         self._load_statuses()
@@ -743,6 +740,20 @@ class CreationDialog(QDialog):
                 traceback.format_exc(), "gemapi-qgis", Qgis.Critical)
             self.statusLabel.setText("Référentiel des types et catégories indisponible.")
 
+    def _load_locations(self):
+        try:
+            db = self._connection()
+            for table, field, combo in (("positions", "position_id", self.positionCombo),
+                                        ("cotes", "cote_id", self.coteCombo),
+                                        ("rives", "rive_id", self.riveCombo)):
+                rows = db.executeSql(f"SELECT id,libelle FROM {table} ORDER BY id != ?,libelle",
+                                     (LOCATION_DEFAULTS[field],))
+                for uid, label in rows:
+                    combo.addItem(label, uid)
+        except Exception:
+            QgsMessageLog.logMessage(traceback.format_exc(), "gemapi-qgis", Qgis.Warning)
+            self.statusLabel.setText("Référentiels de localisation indisponibles.")
+
     @profiled("form.reference")
     def _load_reference(self, table, combo, label_field):
         try:
@@ -869,7 +880,7 @@ class CreationDialog(QDialog):
                     else:
                         object_id = str(feature["id"])
                         name = feature[TARGETS[table].name]
-                        label = str(name) if name else "Objet sans nom"
+                        label = str(name) if name else "Objet sans désignation"
                         if table in ("ah_stockage", "ah_ouvrage"):
                             parent = str(feature['ah_id'])
                             self._location_details[table, object_id] = '\nObjet AH : ' + label

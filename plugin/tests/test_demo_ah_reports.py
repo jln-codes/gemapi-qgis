@@ -81,14 +81,14 @@ class DemoAhReports(unittest.TestCase):
             self.assertTrue(path.read_bytes().startswith(b"%PDF"))
             uid, parent = q.execute("""SELECT p.id,r.ah_id FROM prestations__ah r
                 JOIN prestations p ON p.id=r.prestation_id WHERE p.ah_stockage_id IS NULL
-                AND p.ah_ouvrage_id IS NULL AND p.ah_section_id IS NULL AND p.intitule IS NOT NULL
+                AND p.ah_ouvrage_id IS NULL AND p.ah_section_id IS NULL AND p.designation IS NOT NULL
                 ORDER BY p.id LIMIT 1""").fetchone()
             q.execute(build_report_query({"ah": [parent]}, include_geometry=True))
             (row,) = [r for r in prepare_rows(q.fetchall()) if str(r["id"]) == uid]
             detail = Path(folder) / "prestation-indirecte.pdf"
             export_detailed_report([row], str(detail), export_dpi=90, _shared_basemap=layer)
             contents = subprocess.check_output(["pdftotext", "-layout", str(detail), "-"], text=True)
-            self.assertIn(row["intitule"].split(" — ")[0], " ".join(contents.split()))
+            self.assertIn(row["designation"].split(" — ")[0], " ".join(contents.split()))
             self.assertNotRegex(contents, r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
             self.assertEqual(len([p for p in contents.split("\f") if p.strip()]), 1)
 

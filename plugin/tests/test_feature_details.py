@@ -77,17 +77,12 @@ class FeatureDetails(unittest.TestCase):
                 areas=self.db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?',(uid,)).fetchone()
                 for area,unit in zip(areas,('ha','m²','km²')): self.assertIn(details.number(area)+' '+unit,markup)
 
-    def test_context_uses_real_ancestors_and_autonomy(self):
+    def test_context_uses_real_ancestors(self):
         for family in details.SUPPORTS:
             uid, = self.db.execute(f'SELECT id FROM {family} LIMIT 1').fetchone()
             markup = details.context(self.db,(family,uid))
             for parent, key, _ in details.patrimoine.ancetres(self.db,(family,uid)):
                 self.assertIn(f'{parent}/{key}', markup)
-        for family in ('ouvrages_particuliers','equipements_mesure'):
-            parents=details.SUPPORTS[family]
-            query=' AND '.join(details.FORM_TARGETS[p].fk+' IS NULL' for p in parents)
-            row=self.db.execute(f'SELECT id FROM {family} WHERE {query} LIMIT 1').fetchone()
-            if row: self.assertEqual(details.context(self.db,(family,row[0])), 'Objet autonome')
 
     def test_history_chronology_latest_urgency_and_counts(self):
         uid, = self.db.execute('SELECT id FROM desordres LIMIT 1').fetchone()

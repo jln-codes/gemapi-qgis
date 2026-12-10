@@ -132,7 +132,7 @@ class FocusTests(unittest.TestCase):
             self.assertIs(connection, self.db)
             return ([identifier, self.db.title, TYPE, PROVIDER, STATUS, '2026-11-11', '2026-11-11', '', '', '',
                      '', '', '', '', None, 'Entretien', 'Entreprise test', 'Terminé', str(self.db.version),
-                     TECH, 'Technicien test', 'Indéfini', 'Indéfinie', 'Patrimoine de rattachement', self.db.clock()], [('ah_ouvrage', OBJECT, 'Ouvrage test')])
+                     TECH, 'Technicien test', 'RefPosition:99', 'RefRive:99', 'Patrimoine de rattachement', self.db.clock(), 'RefCote:99'], [('ah_ouvrage', OBJECT, 'Ouvrage test')])
         self.load = self.stack.enter_context(patch('gemapi_qgis.creation.load_prestation', side_effect=load))
         self.plugin.show_dialog()
         self.app.processEvents()

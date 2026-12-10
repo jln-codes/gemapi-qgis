@@ -22,7 +22,12 @@ Omettre `--demo` pour une installation vide avec référentiels. Le rendu des di
 
 Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` ; les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut. La version 903 ajoute les règles administratives et d’urgence décrites dans le [contrat des données](../docs/GEMAPI-FORMULAIRES-02-POSTGRESQL.md).
 
-Pour les versions antérieures au modèle 905, la comparaison avec Montagny SQLite 901 porte sur les 48 tables et leurs colonnes communes. Le contrôle vérifie les noms facultatifs des deux périmètres, le transfert de la catégorie au parent AH, la surface issue de la géométrie et la reprise des urgences manquantes. Pour reproduire le contrôle, extraire le témoin 901 de `e613acd:dist/montagny.sqlite` dans `audits/` puis exécuter `python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite`.
+Le comparateur de Montagny accepte les témoins distribués 901 à 904 et une reconstruction 905. Il compare dans les deux sens les données de 45 tables, y compris les géométries, les désignations reprises, les localisations, les urgences et les transferts de catégorie AH. Il vérifie aussi les surfaces calculées, les noms facultatifs des deux périmètres et la disparition de `typologies_troncon`. Les deux catalogues remaniés, `cotes` et `positions`, sont contrôlés par la qualification du modèle 905. Pour rejouer la comparaison historique depuis la racine du dépôt, utiliser le témoin versionné et le chemin de la base reconstruite.
+
+```sh
+git show e613acd:dist/montagny.sqlite > audits/temoin-901.sqlite
+python3 tests/model/compare_native_montagny.py audits/temoin-901.sqlite audits/complet.sqlite
+```
 
 [Recette de la distribution Montagny avec les nouveaux champs](../docs/GEMAPI-NOM-TERRITOIRES-01.md)
 

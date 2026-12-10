@@ -61,7 +61,7 @@ class PluginLifecycle(unittest.TestCase):
         catalog = load_catalog(self.db, "ah_stockage")
         values = {field + "_id": catalog[field][0][0]
                   for field in ("type_prestation", "prestataire", "statut", "technicien")}
-        values.update(date_debut="2027-03-01", date_fin="2027-03-05", intitule="Brouillon de recette",
+        values.update(date_debut="2027-03-01", date_fin="2027-03-05", designation="Brouillon de recette",
                       description="Projet fictif", quantite="12,50", unite="m²")
         parents = [("ah_stockage", catalog["patrimoine"][0][0])]
         form = self.plugin.open_creation_draft(values, parents)

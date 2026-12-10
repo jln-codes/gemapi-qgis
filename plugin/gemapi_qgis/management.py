@@ -57,7 +57,7 @@ def load_prestation(connection, prestation_id):
                 "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id "
                 f"WHERE {predicate}")
             continue
-        name = label_sql("o") if table == "cours_eau" else f"COALESCE(NULLIF(trim(o.{TARGETS[table].name}), ''), 'Objet sans nom')"
+        name = label_sql("o") if table == "cours_eau" else f"COALESCE(NULLIF(trim(o.{TARGETS[table].name}), ''), 'Objet sans désignation')"
         parts.append(
             f"SELECT '{table}' AS famille, l.{foreign_key} AS objet_id, "
             f"{name} AS nom "
@@ -394,7 +394,7 @@ class ManageDialog(QDialog):
             self.statusLabel.setText(str(error) if isinstance(error, ValueError)
                                      else "Vérification SpatiaLite impossible.")
             return
-        label = item.text().strip() or "Prestation sans intitulé"
+        label = item.text().strip() or "Prestation sans désignation"
         answer = QMessageBox.question(
             self, "Supprimer une prestation",
             f"Supprimer définitivement « {label} » ?\nUUID : {prestation_id}\n"

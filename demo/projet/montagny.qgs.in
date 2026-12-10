@@ -11109,7 +11109,7 @@ def my_form_open(dialog, layer, feature):
       </reuseLastValue>
       <dataDefinedFieldProperties />
       <widgets />
-      <previewExpression>COALESCE( "intitule", '&lt;NULL&gt;' )</previewExpression>
+      <previewExpression>COALESCE( "designation", '&lt;NULL&gt;' )</previewExpression>
       <mapTip enabled="1" />
     <extent>
         <xmin>833488.7696781806</xmin>

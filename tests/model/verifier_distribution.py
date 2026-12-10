@@ -174,7 +174,7 @@ def verify(distribution, folder, reference):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--reference", type=Path, help="Base témoin pour les 48 tables et le catalogue")
+    parser.add_argument("--reference", type=Path, help="Base témoin pour les tables de la démonstration et le catalogue")
     args = parser.parse_args()
     with TemporaryDirectory(dir=ROOT / "audits") as folder:
         verify(args.distribution, Path(folder), args.reference)

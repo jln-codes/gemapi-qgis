@@ -23,14 +23,14 @@ class RecordTests(unittest.TestCase):
     def test_section_accepts_snapshot_or_own_geometry(self):
         links = [("ah_sections", OBJECT)]
         self.assertEqual(validate(REQUIRED, links)[1], links)
-        values = {**REQUIRED, "position": "Berge", "rive": "Gauche"}
+        values = {**REQUIRED, "position_id": "RefPosition:11", "rive_id": "RefRive:99"}
         self.assertEqual(validate(values, links, "POINT(0 0)")[1], links)
         for other in ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "sites_terrestres", "vegetation"):
             with self.subTest(other=other), self.assertRaises(ValueError):
                 validate(values, links + [(other, OBJECT)], "POINT(0 0)")
 
     def test_required_fields_and_association(self):
-        for values, links in (({}, []), ({"intitule": "Travaux"}, [("ah_stockage", OBJECT)]),
+        for values, links in (({}, []), ({"designation": "Travaux"}, [("ah_stockage", OBJECT)]),
                               (REQUIRED, [])):
             with self.assertRaises(ValueError):
                 validate(values, links)
@@ -45,10 +45,10 @@ class RecordTests(unittest.TestCase):
             validate(values, [("ah_stockage", OBJECT)], "POINT(0 0)")
 
     def test_decimal_and_deduplication(self):
-        values = {**REQUIRED, "intitule": "L'étang", "quantite": "12,5"}
+        values = {**REQUIRED, "designation": "L'étang", "quantite": "12,5"}
         validated, links = validate(values, [("ah_stockage", OBJECT), ("ah_stockage", OBJECT)])
         self.assertEqual(validated["quantite"], "12.5")
-        self.assertEqual(validated["intitule"], "L'étang")
+        self.assertEqual(validated["designation"], "L'étang")
         self.assertEqual(links, [("ah_stockage", OBJECT)])
 
     def test_rejects_unknown_category_and_nul(self):
@@ -81,13 +81,12 @@ class RecordTests(unittest.TestCase):
     def test_category_and_position_rules(self):
         with self.assertRaisesRegex(ValueError, "Une seule catégorie"):
             validate(REQUIRED, [("cours_eau", OBJECT), ("ah_stockage", OBJECT)], "POINT(0 0)")
-        with self.assertRaisesRegex(ValueError, "nécessite un cours d'eau"):
-            validate({**REQUIRED, "position": "Berge"},
-                         [("ah_stockage", OBJECT)], "POINT(0 0)")
-        with self.assertRaisesRegex(ValueError, "Position inconnue"):
-            validate({**REQUIRED, "position": "Amont"}, [], "POINT(0 0)")
-        values, _ = validate({**REQUIRED, "position": "Crête"}, [("cours_eau", OBJECT)], "POINT(0 0)")
-        self.assertEqual(values["position"], "Crête")
+        with self.assertRaisesRegex(ValueError, "rive"):
+            validate({**REQUIRED, "rive_id":"RefRive:1"}, [("ah_stockage", OBJECT)])
+        for parent in LINKS:
+            values, _ = validate({**REQUIRED, "position_id":"RefPosition:8"}, [(parent, OBJECT)])
+            self.assertEqual(values["position_id"], "RefPosition:8")
+            self.assertEqual(values["cote_id"], "RefCote:99")
 
     def test_single_patrimony_including_zones(self):
         second = "66666666-6666-6666-6666-666666666666"

@@ -164,13 +164,13 @@ class NativeProjectTests(unittest.TestCase):
         basin = next(storage.getFeatures())
         polygon = QgsGeometry.fromWkt("POLYGON((833450 6508420,833550 6508420,833550 6508520,833450 6508520,833450 6508420))")
         self.assertTrue(storage.changeGeometry(basin.id(), polygon))
-        self.assertTrue(storage.changeAttributeValue(basin.id(), storage.fields().indexOf("nom"), "Stockage redessiné"))
+        self.assertTrue(storage.changeAttributeValue(basin.id(), storage.fields().indexOf("designation"), "Stockage redessiné"))
         parent = next(ah.getFeatures())
         old = next(works.getFeatures())
         geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
         fields = works.fields()
         drawn = QgsVectorLayerUtils.createFeature(works, geometry, {
-            fields.indexOf("ah_id"): parent["id"], fields.indexOf("nom"): "Ouvrage numérisé",
+            fields.indexOf("ah_id"): parent["id"], fields.indexOf("designation"): "Ouvrage numérisé",
         })
         new_id = drawn["id"]
         self.assertTrue(works.addFeature(drawn))
@@ -179,7 +179,7 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT commentaire,version,modifie_par FROM systemes WHERE id=?",
                                          (identifier,)).fetchone(),
                          ("Table native", original["version"] + 1, self.session.connection().actor))
-        self.assertEqual(self.db.execute("SELECT nom,surface_m2,surface_ha,surface_km2 FROM ah_stockage WHERE id=?",
+        self.assertEqual(self.db.execute("SELECT designation,surface_m2,surface_ha,surface_km2 FROM ah_stockage WHERE id=?",
                                          (basin["id"],)).fetchone(),
                          ("Stockage redessiné", polygon.area(), polygon.area() / 10000.0, polygon.area() / 1000000.0))
         self.assertEqual(self.db.execute("SELECT ah_id,ST_Length(geom) FROM ah_ouvrage WHERE id=?",
@@ -225,7 +225,7 @@ class NativeProjectTests(unittest.TestCase):
         digues = self.layer("Tracés propres des digues")
         systems = self.layer("Systèmes d’endiguement")
         self.assertTrue(digues.startEditing())
-        name = digues.fields().indexOf("nom")
+        name = digues.fields().indexOf("designation")
         parent = digues.fields().indexOf("systeme_endiguement_id")
         geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
         invalid = QgsVectorLayerUtils.createFeature(digues, geometry, attributes={

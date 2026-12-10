@@ -697,7 +697,7 @@ def export_detailed_report(records, destination, include_photos=False,
         line("FICHE DE PRESTATION", 14, base + 35, 175, 9, True, BLUE)
         title = _lines(record.get("designation"), 75)
         if len(title) > 1:
-            raise ValueError("Intitulé trop long pour la fiche détaillée.")
+            raise ValueError("Désignation trop longue pour la fiche détaillée.")
         for n, part in enumerate(title):
             line(part, 14, base + 42 + n * 5, 182, 10, True, DARK_BLUE)
         line("Type", 14, base + 51, 20, 7, True, GRAY)

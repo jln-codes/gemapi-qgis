@@ -28,7 +28,7 @@ class SyntheticReportTests(unittest.TestCase):
         for index in range(40):
             records.append({
                 "id": f"00000000-0000-4000-8000-{index + 1:012d}",
-                "intitule": f"Prestation {index + 1:02d}",
+                "designation": f"Prestation {index + 1:02d}",
                 "date_debut": "2026-01-01", "date_fin": "2026-01-15",
                 "type": "Entretien" if index % 2 else "Étude",
                 "statut": "Terminé" if index % 3 else "Planifié",

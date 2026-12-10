@@ -20,7 +20,7 @@ WORKER = Path(__file__).resolve().parents[1] / "gemapi_qgis" / "report_worker.py
 
 def main():
     record = {
-        "id": "00000000-0000-4000-8000-000000000001", "intitule": "Essai d’export",
+        "id": "00000000-0000-4000-8000-000000000001", "designation": "Essai d’export",
         "date_debut": "2027-01-01", "date_fin": "2027-01-15",
         "type": "Test", "statut": "Planifié",
         "technician": "Technicien", "provider": "Prestataire", "communes": "Montagné",
@@ -126,7 +126,7 @@ def main():
         for number in range(1, 13):
             entry = dict(record)
             entry["id"] = f"00000000-0000-4000-8000-{number:012d}"
-            entry["intitule"] = f"Essai d’export {number:02d}"
+            entry["designation"] = f"Essai d’export {number:02d}"
             entry["photo_1"] = ""
             entry["photo_1_commentaire"] = ""
             records.append(entry)

@@ -7,6 +7,7 @@ from qgis.core import QgsApplication, QgsProject
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "plugin"))
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.creation import CreationDialog  # noqa: E402
 from test_photo_ui import Interface  # noqa: E402
 
@@ -14,6 +15,7 @@ from test_photo_ui import Interface  # noqa: E402
 def main():
     app = QgsApplication([], True)
     app.initQgis()
+    assert QgsProject.instance().read(str(demo_directory() / 'prestations_demo.qgz'))
     iface = Interface()
     output = ROOT / "audits/qgis-tests"
     output.mkdir(exist_ok=True)
@@ -29,7 +31,7 @@ def main():
                                              dialog.statutCombo, dialog.technicienCombo)):
                 assert grid.itemAtPosition(2, column).widget() is widget
             for column, widget in enumerate((dialog.debutDate, dialog.finDate,
-                                             dialog.positionCombo, dialog.riveCombo)):
+                                             dialog.coteCombo, dialog.positionCombo, dialog.riveCombo)):
                 assert grid.itemAtPosition(4, column).widget() is widget
             assert grid.itemAtPosition(6, 0).layout() is dialog.amountLayout
             assert grid.itemAtPosition(8, 0).widget() is dialog.descriptionEdit
@@ -38,16 +40,16 @@ def main():
             assert all(label.text().endswith("*") for label in (
                 dialog.typeLabel, dialog.prestataireLabel, dialog.statutLabel,
                 dialog.technicienLabel, dialog.debutLabel, dialog.finLabel))
-            assert not dialog.positionCombo.isEnabled() and not dialog.riveCombo.isEnabled()
+            assert dialog.positionCombo.isEnabled() and dialog.riveCombo.isHidden()
             dialog._add_selection("cours_eau", ("11111111-1111-1111-1111-111111111111",), "Rivière test")
             dialog._update_position_state()
-            assert dialog.positionCombo.isEnabled() and dialog.riveCombo.isEnabled()
+            assert dialog.positionCombo.isEnabled() and dialog.riveCombo.isVisible()
             dialog.selectedList.clear()
             dialog._add_selection("ah_stockage", ("22222222-2222-2222-2222-222222222222",), "Stockage test")
             dialog._update_position_state()
-            assert not dialog.positionCombo.isEnabled() and not dialog.riveCombo.isEnabled()
-            assert dialog.positionCombo.currentData() == "Indéfini"
-            assert dialog.riveCombo.currentData() == "Indéfinie"
+            assert dialog.positionCombo.isEnabled() and dialog.riveCombo.isHidden()
+            assert dialog.positionCombo.currentData() == "RefPosition:99"
+            assert dialog.riveCombo.currentData() == "RefRive:99"
             dialog.intituleEdit.setText("Intitulé facultatif")
             dialog.quantiteEdit.setText("12,5")
             dialog.uniteEdit.setText("m²")

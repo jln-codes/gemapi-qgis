@@ -19,7 +19,7 @@ from gemapi_qgis.report_pdf import _restore_qgis_pdf_metadata
 def record(number, *, year=2026, kind="Curage", status="En cours",
            communes="Dury", geometry="POINT(870000 6510000)"):
     return {"id": f"00000000-0000-4000-8000-{number:012d}",
-            "intitule": f"Prestation {number}", "date_debut": f"{year}-01-01",
+            "designation": f"Prestation {number}", "date_debut": f"{year}-01-01",
             "date_fin": f"{year}-01-15", "type": kind, "statut": status,
             "technician": "Technicien A", "provider": "Prestataire B",
             "communes": communes, "objects": "", "quantite": number,

@@ -162,7 +162,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertNotIn("ST_DWithin", digue)
         self.assertNotIn("type_ecoulement", options["cours_eau"])
         self.assertNotIn("IS NOT NULL", options["cours_eau"])
-        self.assertEqual(options["cours_eau"], "SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1")
+        self.assertEqual(options["cours_eau"], "SELECT c.id,c.designation FROM cours_eau c ORDER BY 2,1")
         self.assertNotIn("fosses", options)
         record = {"id": ID1, "date_debut": "2027-01-01", "type": "Travaux",
                   "own_length": 12.0, "own_area": None,
@@ -174,7 +174,7 @@ class ReportDataTests(unittest.TestCase):
 
     def test_deduplication_and_measure_sources(self):
         row = [None] * len(ROW_FIELDS)
-        values = {"id": ID1, "intitule": "Prestation ponctuelle", "type": "Type",
+        values = {"id": ID1, "designation": "Prestation ponctuelle", "type": "Type",
                   "technician": "Tech", "provider": "Prestataire",
                   "has_geometry": True, "origine_mesures": "Prestation", "communes": "A; B"}
         for key, value in values.items():

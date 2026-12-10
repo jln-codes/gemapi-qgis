@@ -132,7 +132,7 @@ la référence. Modifier le rayon recalcule les propositions ; décocher Distanc
 suspend la restriction. Sans géométrie ni point cliqué, Distance est inactif.
 Les propositions ne créent aucun rattachement automatiquement.
 
-Les digues portent leur nom propre. Les sections affichent le nom de leur AH et un identifiant court pour distinguer leurs fiches. Le sélecteur conserve l’UUID de l’objet choisi. La recherche de proximité utilise sa géométrie propre ; elle ne crée aucun rattachement automatiquement. Le cours d’eau principal d’une digue ou d’un AH est une association descriptive facultative, sans contrainte de proximité ni règle de revalidation.
+Les digues et les sections affichent leur désignation. Pour une section sans désignation, la fiche affiche celle de son AH et un identifiant court. Le sélecteur conserve l’UUID de l’objet choisi. La recherche de proximité utilise sa géométrie propre ; elle ne crée aucun rattachement automatiquement. Le cours d’eau principal d’une digue ou d’un AH est une association descriptive facultative, sans contrainte de proximité ni règle de revalidation.
 
 **3. Renseigner la prestation**
 
@@ -182,7 +182,7 @@ Dans la fiche du parent AH, choisir **Créer une section manuelle…**, dessiner
 
 ## Créer et gérer une digue
 
-Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’endiguement, renseigner le nom et dessiner le tracé orienté. Le cours d’eau principal est facultatif et descriptif. **Modifier la digue…** et **Supprimer la digue…** utilisent l’UUID et contrôlent les modifications concurrentes.
+Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’endiguement, renseigner la désignation et dessiner le tracé orienté. Le cours d’eau principal est facultatif et descriptif. **Modifier la digue…** et **Supprimer la digue…** utilisent l’UUID et contrôlent les modifications concurrentes.
 
 **Éditer le tracé et les tronçons virtuels…** permet de définir les abscisses métriques. Une correction du tracé avec des tronçons existants exige leur revalidation dans la même transaction. Une digue ne peut pas être enregistrée sans tracé.
 
