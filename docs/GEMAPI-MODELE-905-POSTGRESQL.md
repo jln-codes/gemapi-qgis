@@ -51,6 +51,19 @@ Les anciennes chaînes de prestation « Berge », « Crête » et « Indéfini �
 
 Les racines sont `systemes`, `ah`, `cours_eau` et `sites_terrestres`. Chacun des autres objets exige un parent unique parmi ses FK patrimoniales préexistantes. Les ouvrages particuliers admettent digue, ouvrage AH, stockage AH, section AH ou site terrestre. Les équipements de mesure admettent les quatre premiers. Un cours d’eau descriptif sur un AH ou une digue reste une localisation. Le transfert présente les deux parents, contrôle la révision, puis remplace ensemble les FK dans une transaction. Tout échec conserve la filiation antérieure.
 
+| Enfant | Parents patrimoniaux autorisés, exactement un par objet |
+| --- | --- |
+| Digue | Système d’endiguement |
+| Tronçon virtuel | Digue |
+| Section, ouvrage ou stockage AH | Aménagement hydraulique |
+| Partie physique | Digue, section AH, ouvrage AH |
+| Structure constitutive, ouvrage hydraulique, équipement de mesure | Digue, section AH, ouvrage AH, stockage AH |
+| Ouvrage particulier, cheminement, végétation | Digue, section AH, ouvrage AH, stockage AH, site terrestre |
+| Désordre | Digue, section AH, ouvrage AH, stockage AH, site terrestre ou une des sept familles secondaires |
+| Observation | Les douze parents possibles d’un désordre, ou un désordre |
+| Prestation | Les douze parents possibles d’un désordre, ou un cours d’eau |
+| Photographie de surveillance | Observation |
+
 Les vingt familles de l’inventaire disposent de `designation`, libellé « Désignation ». Pour `ah`, `ah_ouvrage`, `ah_stockage`, `digues`, `cours_eau` et `sites_terrestres`, il reprend `nom`. Pour `prestations`, il reprend `intitule`. Les sections AH et tronçons virtuels disposent d’une désignation facultative, avec un libellé calculé en son absence. Les systèmes conservent dans Montagny leurs quatre anciens `libelle`. Le choix entre un libellé et une désignation historiques tous deux renseignés relève de la migration institutionnelle. Les nomenclatures, prestataires, techniciens, communes et contours territoriaux conservent leurs conventions.
 
 Les vues QGIS, le contexte d’écriture SpatiaLite et le contrôle différé de la prestation sont des choix d’implémentation locaux. Les vérifications effectuées et les conditions de recette se trouvent dans le [rapport SQLite](GEMAPI-MODELE-905.md).

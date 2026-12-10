@@ -144,7 +144,7 @@ class DetailedReportTests(unittest.TestCase):
                 "id": "11111111-1111-1111-1111-111111111111",
                 "designation": "Prestation de test", "date_debut": "2026-01-01",
                 "date_fin": "2026-01-15", "type": "Restauration écologique", "statut": "Terminé",
-                "position": "Talus côté rivière / stockage",
+                "position": "Talus", "cote": "Côté eau",
                 "provider": "Entreprise A", "technician": "Responsable différent",
                 "quantite": 3, "unite": "arbres", "communes": "Commune A",
                 "description": "Description métier complète", "objects": "Cible A",
@@ -170,7 +170,8 @@ class DetailedReportTests(unittest.TestCase):
                                   "Responsable différent", "Description métier complète",
                                   "Cible A", "Quantité déclarée", "3 arbres", "LOCALISATION"):
                         self.assertIn(value, text)
-                    self.assertIn("Position : Talus côté rivière / stockage", text)
+                    self.assertIn("Position : Talus", text)
+                    self.assertIn("Côté : Côté eau", text)
                     self.assertNotIn("Photo 1", text)
                     self.assertEqual("Aucune photographie associée" in text, count == 0)
                     self.assertIn("PHOTOGRAPHIES", text)

@@ -108,7 +108,7 @@ class SyntheticPortraitTests(unittest.TestCase):
                    for i in range(1, 19)]
         for row in records:
             row["objects"] = "Objet lié de démonstration, " * 8
-        records[0]["position"] = "Talus côté rivière / stockage"
+        records[0].update(position="Talus", cote="Côté eau")
         basemap = QgsVectorLayer("Polygon?crs=EPSG:2154", "Fond de test", "memory")
         self.assertTrue(basemap.isValid())
         with tempfile.TemporaryDirectory() as directory:
@@ -125,8 +125,8 @@ class SyntheticPortraitTests(unittest.TestCase):
                             ["pdftotext", "-layout", str(output), "-"], text=True)
                         self.assertEqual(content.count("© IGN - Géoplateforme"), 1)
                         self.assertIn("Quantité déclarée", content)
-                        self.assertIn("Position : Talus côté rivière / stockage",
-                                      " ".join(content.split()))
+                        self.assertIn("Position : Talus", " ".join(content.split()))
+                        self.assertIn("Côté : Côté eau", " ".join(content.split()))
                         self.assertIn("Somme des longueurs cartographiées", content)
                         self.assertGreaterEqual(content.count("Dates"), pages)
                         self.assertNotIn("Photographies", content)

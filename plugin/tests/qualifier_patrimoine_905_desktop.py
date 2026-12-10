@@ -1,4 +1,4 @@
-"""Créer un équipement depuis sa digue dans le projet installé."""
+"""Créer un équipement et modifier sa digue dans le formulaire natif du projet installé."""
 import json
 import os
 from pathlib import Path
@@ -20,6 +20,32 @@ from qgis.PyQt.QtWidgets import QComboBox, QDialogButtonBox, QPushButton
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, layer_for, monitor, out,
                                      project, report, select, settle, tabs_of, utils)
 from gemapi_qgis.spatialite import connect
+
+
+def edit_dike(database, layer, feature):
+    previous = feature['designation']
+    updated = previous + ' — édition native de recette'
+    assert layer.startEditing()
+    dialog = iface.getFeatureForm(layer, feature)
+    dialog.show()
+    settle()
+    form = dialog.attributeForm()
+    assert select(tabs_of(form), 'Fiche')
+    form.changeAttribute('designation', updated)
+    grab(dialog, 'digue-edition-native')
+    assert form.save()
+    close(dialog)
+    assert layer.getFeature(feature.id())['designation'] == updated
+    sql = 'SELECT designation, geom FROM digues WHERE id=?'
+    with closing(connect(database, 'Contrôle indépendant', readonly=True)) as db:
+        before, geometry = db.execute(sql, (feature['id'],)).fetchone()
+    assert before == previous
+    assert layer.commitChanges(), layer.commitErrors()
+    with closing(connect(database, 'Relecture indépendante', readonly=True)) as db:
+        after, stored_geometry = db.execute(sql, (feature['id'],)).fetchone()
+    assert after == updated and stored_geometry == geometry
+    report['edition_native_digue'] = {'id': feature['id'], 'avant_commit': before,
+                                     'apres_commit': after, 'geometrie_conservee': True}
 
 
 def qualify():
@@ -68,6 +94,7 @@ def qualify():
             assert row == [(parent['id'], 'RefCote:2', 'RefPosition:6', 'POINT')], row
             report['lecture_independante'] = dict(zip(('digue_id', 'cote_id', 'position_id', 'geometrie'), row[0]))
         close(dialog)
+        edit_dike(folder / 'montagny.sqlite', layer, parent)
         assert not errors, errors
         assert not report['demandes_python'], report['demandes_python']
         report['creation_depuis_digue'] = True

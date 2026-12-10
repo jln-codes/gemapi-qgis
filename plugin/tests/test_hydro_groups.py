@@ -5,13 +5,12 @@ import unittest
 from pathlib import Path
 from uuid import uuid5, NAMESPACE_URL
 
-from qgis.core import QgsApplication, QgsFeature, QgsGeometry, QgsVectorLayer
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gemapi_qgis.hydro_groups import build_options, search_key  # noqa: E402
-
+from qgis.core import QgsApplication, QgsDataSourceUri, QgsFeature, QgsGeometry, QgsVectorLayer
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / 'plugin')]
+from plugin.tools.demo_reference import demo_directory
+from gemapi_qgis.hydro_groups import build_options, search_key  # noqa: E402
 
 
 class HydroGroupTests(unittest.TestCase):
@@ -19,8 +18,10 @@ class HydroGroupTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QgsApplication([], False)
         cls.app.initQgis()
-        cls.demo = QgsVectorLayer(str(ROOT / "demo/gpkg/cours_eau.gpkg"),
-                                  "cours_eau", "ogr")
+        uri = QgsDataSourceUri()
+        uri.setDatabase(str(demo_directory() / "montagny.sqlite"))
+        uri.setDataSource("", "cours_eau", "geom", "", "rowid")
+        cls.demo = QgsVectorLayer(uri.uri(False), "cours_eau", "spatialite")
         assert cls.demo.isValid()
 
     @classmethod
@@ -40,9 +41,9 @@ class HydroGroupTests(unittest.TestCase):
 
     def test_missing_names_are_rejected(self):
         for name in (None, "", "  ", "\t\n"):
-            layer = QgsVectorLayer("MultiLineString?crs=EPSG:3950&field=id:string&field=nom:string", "fiction", "memory")
+            layer = QgsVectorLayer("MultiLineString?crs=EPSG:3950&field=id:string&field=designation:string", "fiction", "memory")
             feature = QgsFeature(layer.fields()); feature['id'] = str(uuid5(NAMESPACE_URL, 'missing-name'))
-            feature['nom'] = name
+            feature['designation'] = name
             feature.setGeometry(QgsGeometry.fromWkt('MULTILINESTRING((0 0,10 0))'))
             layer.dataProvider().addFeatures([feature])
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'obligatoire'):
@@ -67,7 +68,7 @@ class HydroGroupTests(unittest.TestCase):
         for key, name, wkt in cases:
             feature = QgsFeature(layer.fields())
             feature.setAttribute("id", str(uuid5(NAMESPACE_URL, "ux-hydro-" + key)))
-            feature.setAttribute("nom", name)
+            feature.setAttribute("designation", name)
             feature.setAttribute("type_ecoulement", "ruisseau")
             feature.setAttribute("source", "DEMO_TEST")
             feature.setGeometry(QgsGeometry.fromWkt(wkt))

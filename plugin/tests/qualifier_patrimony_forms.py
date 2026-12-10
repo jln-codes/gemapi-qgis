@@ -319,7 +319,7 @@ def run():
         parent_sample=next(f for f in parent_layer.getFeatures() if f.hasGeometry())
         parent_feature=QgsVectorLayerUtils.createFeature(parent_layer,parent_sample.geometry(),{
             parent_layer.fields().indexOf('ah_id'):parent_sample['ah_id'],
-            parent_layer.fields().indexOf('nom'):'Ouvrage parent en session'})
+            parent_layer.fields().indexOf('designation'):'Ouvrage parent en session'})
         assert parent_layer.addFeature(parent_feature)
         parent_uid=parent_feature['id']
         with closing(connect(database,'Parent non validé',readonly=True)) as db:

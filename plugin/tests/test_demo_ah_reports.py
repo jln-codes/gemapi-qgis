@@ -30,7 +30,7 @@ class DemoAhReports(unittest.TestCase):
             records = prepare_rows(q.execute(build_report_query({}, include_geometry=True)).fetchall())
             self.assertEqual(len(records), 100)
             self.assertEqual(len({record["id"] for record in records}), len(records))
-            for parent, name in q.execute("SELECT id,nom FROM ah ORDER BY nom").fetchall():
+            for parent, name in q.execute("SELECT id,designation FROM ah ORDER BY designation").fetchall():
                 with self.subTest(name=name):
                     expected = {uid for uid, in q.execute(
                         "SELECT prestation_id FROM prestations__ah WHERE ah_id=?", (parent,))}
