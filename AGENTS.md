@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur development, appliquer la [doctrine de l’écosystème QGIS, extension et QField](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). GEMAPI-FORMULAIRES-02 livre 0.9.6 en recette Windows, modèle 903. Le constructeur et la recette graphique automatisée ont été qualifiés sous Linux avec QGIS Desktop 3.44.15. GEMAPI-SURVEILLANCE-01 et les lots suivants nécessitent une instruction distincte. Les développements QField expérimentaux restent hors de main.
+Sur development, appliquer la [doctrine de l’écosystème QGIS, extension et QField](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). [GEMAPI-FORMULAIRES-03](docs/GEMAPI-FORMULAIRES-03.md) livre 0.9.8 en recette Windows, modèle 904 inchangé. Les tests ciblés et les parcours graphiques automatisés utilisent QGIS Desktop 3.44.13. La construction canonique Linux 0.9.8 et la recette interactive humaine restent à effectuer ; la version 0.9.7 a été qualifiée sous Linux avec QGIS Desktop 3.44.15. Les réserves PDF sont consignées dans le rapport FORMULAIRES-03. GEMAPI-SURVEILLANCE-01, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent une instruction distincte. Les développements QField expérimentaux restent hors de main.
 
 Ce dépôt développe deux éditions autonomes pour QGIS Desktop et SpatiaLite. `development` porte l’édition complète, `main` sa version stable et `legacy` l’édition historique à 16 tables. Développer et qualifier chaque édition dans sa lignée. Promouvoir la complète de development vers main après qualification. Ne pas synchroniser automatiquement les branches. Préserver les historiques sans force-push.
 
