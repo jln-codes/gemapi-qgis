@@ -1,6 +1,6 @@
 # GEMAPI-FORMULAIRES-02 — Recette Desktop 0.9.6
 
-Le projet Montagny de development utilise le modèle 903. Les fiches **Système d’endiguement** et **Aménagement hydraulique** s’ouvrent sur une synthèse du patrimoine. Une création commence sur la fiche administrative. Les attributs restent éditables avec le crayon QGIS. [Dossier autonome et ZIP installable](../dist/).
+Le projet Montagny de development utilise le modèle 903. Les fiches **Système d’endiguement** et **Aménagement hydraulique** s’ouvrent sur une synthèse du patrimoine. Une création commence sur la fiche administrative. Les attributs restent éditables avec le crayon QGIS. [Dossier autonome et ZIP installable](https://github.com/jln-codes/gemapi-qgis/tree/e313ddd3bae9fd5bc3a7b3b5dbad101a0bb2f5aa/dist).
 
 ## Fiches, navigation et relations
 

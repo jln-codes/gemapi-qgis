@@ -1,0 +1,19 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "archive_sha256": "53c9f724d3f9b11e213b604609ad23d343aabe240b6c0a5135c16a76f9856a3b",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "preselection",
+    "troncons-regroupements"
+  ],
+  "effectif_troncon": 1,
+  "deux_types": true,
+  "groupes": [
+    "systemes",
+    "digues",
+    "troncons_virtuels"
+  ],
+  "export_demarre": true,
+  "worker_export": true
+}

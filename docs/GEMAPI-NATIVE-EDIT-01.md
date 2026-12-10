@@ -2,7 +2,7 @@
 
 La livraison 0.9.3 ouvre la numérisation et les formulaires relationnels de QGIS pour douze familles. Les essais ont porté sur les écritures du fournisseur SpatiaLite dans deux bases neuves et une copie de Montagny. Les douze familles ont été créées, modifiées, enregistrées, relues par une seconde connexion et supprimées après libération des relations. Le modèle passe de 901 à **902**. Le ZIP et le QGZ forment une livraison avec la nouvelle base.
 
-- [Extension installable 0.9.3](../dist/gemapi-qgis-0.9.3.zip) · [Dossier autonome Montagny](../dist/) · [Projet de démonstration](../dist/prestations_demo.qgz)
+- [Extension installable 0.9.3](https://github.com/jln-codes/gemapi-qgis/blob/10bdead61a45368597e220e3f857ffdbb1ef14cb/dist/gemapi-qgis-0.9.3.zip) · [Dossier autonome Montagny](https://github.com/jln-codes/gemapi-qgis/tree/10bdead61a45368597e220e3f857ffdbb1ef14cb/dist) · [Projet de démonstration](https://github.com/jln-codes/gemapi-qgis/blob/10bdead61a45368597e220e3f857ffdbb1ef14cb/dist/prestations_demo.qgz)
 - [Matrice des 67 couches, capacités avant et après, actions, formulaires et relations](GEMAPI-NATIVE-EDIT-01-couches.md)
 - [Schéma canonique](../model/schema.sql) · [Dictionnaire régénéré](../model/dictionnaire.md) · [Diagramme du catalogue installé](../model/schema.svg)
 

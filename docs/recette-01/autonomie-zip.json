@@ -1,0 +1,31 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "python": "3.12.3",
+  "layers": 67,
+  "relations": 184,
+  "actions_imported": 10,
+  "action_modules": [
+    "gemapi_qgis.ah_sections",
+    "gemapi_qgis.digues",
+    "gemapi_qgis.plugin",
+    "gemapi_qgis.secteurs"
+  ],
+  "actions_executed": [
+    "Modifier la section…",
+    "Modifier la digue…",
+    "Éditer le tracé et les tronçons virtuels…",
+    "Modifier cette prestation"
+  ],
+  "business_tables_unchanged": 49,
+  "checks": [
+    "profil vierge",
+    "activation/accueil/démo",
+    "formulaires",
+    "rapports/assistant",
+    "base vierge 904 et ouverture base seule",
+    "désactivation",
+    "isolation sentinelles",
+    "données métier démo inchangées",
+    "collecte après fermeture du processus QGIS"
+  ]
+}

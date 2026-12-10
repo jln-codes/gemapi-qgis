@@ -4,9 +4,9 @@ Le correctif **0.9.5 de recette Windows** conserve le sélecteur **Famille → P
 
 ## Reprendre la recette
 
-Installer [gemapi-qgis 0.9.5](../dist/gemapi-qgis-0.9.5.zip) depuis le gestionnaire d’extensions. Fermer les anciennes fiches, puis rouvrir le projet ou ouvrir une nouvelle démonstration depuis le plugin. Conserver la politique Python habituelle de QGIS, notamment **Demander**.
+Installer [gemapi-qgis 0.9.5](https://github.com/jln-codes/gemapi-qgis/blob/1690d6242bab0019fdd1b159c574063d2024b3c5/dist/gemapi-qgis-0.9.5.zip) depuis le gestionnaire d’extensions. Fermer les anciennes fiches, puis rouvrir le projet ou ouvrir une nouvelle démonstration depuis le plugin. Conserver la politique Python habituelle de QGIS, notamment **Demander**.
 
-Le [QGZ livré](../dist/prestations_demo.qgz) et les projets vierges nouvellement générés désignent le widget `GemapiPatrimonyParent`. Pour un QGZ 0.9.4 existant, l’extension remplace en mémoire uniquement l’initialisation exacte produite par FORMULAIRES-01, lors de son activation ou du chargement des couches. Enregistrer le projet pour conserver la nouvelle présentation. Le fichier personnel n’est pas écrasé automatiquement ; une initialisation personnalisée différente est préservée et reste soumise à la politique habituelle de QGIS.
+Le [QGZ livré](https://github.com/jln-codes/gemapi-qgis/blob/1690d6242bab0019fdd1b159c574063d2024b3c5/dist/prestations_demo.qgz) et les projets vierges nouvellement générés désignent le widget `GemapiPatrimonyParent`. Pour un QGZ 0.9.4 existant, l’extension remplace en mémoire uniquement l’initialisation exacte produite par FORMULAIRES-01, lors de son activation ou du chargement des couches. Enregistrer le projet pour conserver la nouvelle présentation. Le fichier personnel n’est pas écrasé automatiquement ; une initialisation personnalisée différente est préservée et reste soumise à la politique habituelle de QGIS.
 
 Les listes nécessitent l’extension active. Après désactivation ou mise à jour, rouvrir les fiches ; une ancienne fiche est désactivée et doit rester fermée après réactivation. En l’absence du composant, suivre la notice du formulaire et ne pas saisir de rattachement sous forme d’UUID. Les contraintes transactionnelles de la base restent inchangées.
 

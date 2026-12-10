@@ -6,7 +6,7 @@ Le 8 décembre 2026, development livre **gemapi-qgis 0.9.4 en recette Windows**,
 
 ## Utiliser la livraison
 
-Installer [le ZIP de recette Windows courant](../dist/gemapi-qgis-0.9.5.zip), puis ouvrir la nouvelle démonstration depuis l’extension ou copier le dossier dist complet et ouvrir [le QGZ](../dist/prestations_demo.qgz). La base Montagny et les cinq JPEG sont conservés à l’identique. Un projet vierge créé par l’extension reçoit les mêmes formulaires.
+Installer [le ZIP de recette Windows courant](https://github.com/jln-codes/gemapi-qgis/blob/1690d6242bab0019fdd1b159c574063d2024b3c5/dist/gemapi-qgis-0.9.5.zip), puis ouvrir la nouvelle démonstration depuis l’extension ou copier le dossier dist complet et ouvrir [le QGZ](https://github.com/jln-codes/gemapi-qgis/blob/1690d6242bab0019fdd1b159c574063d2024b3c5/dist/prestations_demo.qgz). La base Montagny et les cinq JPEG sont conservés à l’identique. Un projet vierge créé par l’extension reçoit les mêmes formulaires.
 
 Activer le crayon natif, créer ou ouvrir une fiche, choisir sa famille puis son parent, valider la fiche et enregistrer la session QGIS. Le changement de famille vide les anciennes FK et ne choisit aucun nouvel objet. Annuler une fiche ne modifie pas l’objet initial. Les identifiants et révisions restent dans Traçabilité, en lecture seule. Les relations sont conservées dans un onglet dédié ; les digues, sections AH et prestations gardent leurs outils spécialisés.
 

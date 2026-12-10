@@ -29,6 +29,7 @@ __pycache__/
 !/docs/recette-rapports-01a/*.pdf
 !/docs/recette-surveillance-01/*.png
 !/docs/recette-patrimoine-global-01/*.png
+!/docs/recette-01/*.png
 /docs/**/*.csv
 /docs/**/*.qgz
 /MISTRAL_API_KEY.txt

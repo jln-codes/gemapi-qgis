@@ -32,4 +32,25 @@ Le constructeur canonique Linux utilise `--distribution dist` pour produire le Z
 
 ## Vérifications
 
+La recette graphique ouvre les quatre fiches réelles, vérifie la même note de lecture seule, les quatre onglets, l’absence des clés étrangères visibles et le refus d’édition. Elle ouvre la galerie, annule un transfert, confirme son changement de parent, vérifie que les champs métier restent accessibles en édition native et rattache un équipement libre. [Résultats et version du ZIP testé](recette-01/formulaires-desktop.json).
+
+| Écran dans QGIS Desktop | Captures |
+| --- | --- |
+| Fiches de prestations | [Catalogue](recette-01/prestations_fiches.png) · [Points](recette-01/prestations_carte_points.png) · [Lignes](recette-01/prestations_carte_lignes.png) · [Polygones](recette-01/prestations_carte_polygones.png) |
+| Photographies | [Miniatures et commentaires](recette-01/prestations_photographies.png) |
+| Rattachement et transfert | [Objet libre](recette-01/rattachement-objet-libre.png) · [Parent enregistré et destination](recette-01/transfert-partie-physique.png) · [Caractéristiques en lecture seule](recette-01/caracteristiques-transfert.png) |
+
 Le banc de rattachement compare les lignes physiques avant et après depuis une connexion indépendante. Il couvre les sept familles, les transferts au sein d’une famille de parents et entre familles, les objets libres, les propositions identiques, les destinations incompatibles ou absentes et les conflits de révision. Il compare les valeurs métier, la géométrie binaire et les descendants.
+
+Les contrôles ciblés sous Linux couvrent les formulaires natifs et les transactions, le suivi avec plusieurs photographies et les périmètres des rapports. Le parcours Surveillance installe le ZIP dans un profil vierge, signale un désordre et relit deux observations successives et quatre photographies par une connexion indépendante. Le banc RAPPORTS-01A a généré quatre PDF pour les présélections SE et tronçon virtuel sans avertissement Poppler. L’export du dialogue QGIS a également abouti. Le scénario des photographies a produit 24 fiches et retrouvé les vingt mentions « Photographie indisponible » prévues. Des pages représentatives des fiches et du rapport synthétique ont été rendues et relues. [Résultats Surveillance](recette-01/surveillance-desktop.json) · [Export depuis QGIS Desktop](recette-01/rapports-desktop.json).
+
+Le vérificateur de distribution extrait le ZIP dans un emplacement distinct. Il contrôle la signature du catalogue 904, les références relatives, les 184 relations, les 26 index spatiaux, l’intégrité SQLite et les cinq JPEG. La base reconstruite est identique octet pour octet à celle de la version 0.9.10.
+
+Le dossier public a été reconstruit sous Linux depuis un clone propre des sources `9b9509a`. Le ZIP reconstruit est identique à l’archive de recette. Son SHA-256 est `53c9f724d3f9b11e213b604609ad23d343aabe240b6c0a5135c16a76f9856a3b`. Une extraction autonome, un archivage de travail et un démarrage dans un profil vierge ont été vérifiés. Le banc d’identité confirme la création du projet personnel, l’ouverture d’une base seule et le nettoyage de la démonstration temporaire après fermeture de QGIS. [ZIP installable](../dist/gemapi-qgis-0.9.11.zip) · [Contrôles d’autonomie](recette-01/autonomie-zip.json).
+
+La recette automatisée utilise le véritable QGIS Desktop 3.44.15 sous Linux, avec Qt hors écran pour les captures. La validation interactive de l’ergonomie sur le poste de l’utilisateur et la recette Windows restent à effectuer.
+
+```sh
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/bin/python3 \
+  plugin/tests/qualifier_recette_01.py dist/gemapi-qgis-0.9.11.zip audits/recette-011-desktop
+```

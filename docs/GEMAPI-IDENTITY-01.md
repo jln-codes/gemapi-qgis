@@ -4,8 +4,8 @@ Livraison du 7 décembre 2026 sur `feat/gemapi-schema-08b`, à partir de `127470
 
 ## Livraison et transition
 
-- [ZIP installable gemapi-qgis-0.9.2.zip](../dist/gemapi-qgis-0.9.2.zip), paquet et répertoire QGIS `gemapi_qgis/`.
-- [Projet QGZ](../dist/prestations_demo.qgz), [base Montagny](../dist/montagny.sqlite), cinq JPEG originaux et notices dans `dist/`.
+- [ZIP installable gemapi-qgis-0.9.2.zip](https://github.com/jln-codes/gemapi-qgis/blob/5411d3361b237152c2cbb6c83c0da9a6853af03b/dist/gemapi-qgis-0.9.2.zip), paquet et répertoire QGIS `gemapi_qgis/`.
+- [Projet QGZ](https://github.com/jln-codes/gemapi-qgis/blob/5411d3361b237152c2cbb6c83c0da9a6853af03b/dist/prestations_demo.qgz), [base Montagny](https://github.com/jln-codes/gemapi-qgis/blob/5411d3361b237152c2cbb6c83c0da9a6853af03b/dist/montagny.sqlite), cinq JPEG originaux et notices dans `dist/`.
 - [Résultats et empreintes comparatives SHA-256](GEMAPI-IDENTITY-01-resultats.json).
 
 La transition depuis l’ancienne extension SQLite 0.9.1 est manuelle : désinstaller celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer le nouveau ZIP. Renseigner à nouveau les préférences locales. Le code ne migre aucun ancien paramètre et ne supprime jamais une extension `gemapi_app`. Cet identifiant, ainsi que gemapi-app et gemapi.app, est réservé au produit PostgreSQL/webapp.

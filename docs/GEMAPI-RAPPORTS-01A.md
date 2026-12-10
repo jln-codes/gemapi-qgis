@@ -1,6 +1,6 @@
 # GEMAPI-RAPPORTS-01A — Recette Windows 0.9.9
 
-Le dialogue propose **Fiches de prestations** et **Rapport synthétique**. Les sept sélecteurs secondaires sont remplacés par les unités structurantes et les tronçons virtuels. Le modèle 904, Montagny, ses cinq JPEG et le QGZ 0.9.8 restent identiques octet pour octet. [ZIP de recette](../dist/gemapi-qgis-0.9.9.zip) · [Intégrité et empreintes](recette-rapports-01a/integrite.json).
+Le dialogue propose **Fiches de prestations** et **Rapport synthétique**. Les sept sélecteurs secondaires sont remplacés par les unités structurantes et les tronçons virtuels. Le modèle 904, Montagny, ses cinq JPEG et le QGZ 0.9.8 restent identiques octet pour octet. [ZIP de recette](https://github.com/jln-codes/gemapi-qgis/blob/f759a38ee81f0692f6ff4975d3c2338ea1986656/dist/gemapi-qgis-0.9.9.zip) · [Intégrité et empreintes](recette-rapports-01a/integrite.json).
 
 ## Sélection, regroupement et véritable rattachement
 

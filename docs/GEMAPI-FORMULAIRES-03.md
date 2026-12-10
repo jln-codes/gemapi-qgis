@@ -1,6 +1,6 @@
 # GEMAPI-FORMULAIRES-03 — Fiches patrimoniales, recette Windows 0.9.8
 
-La version 0.9.8 enrichit les formulaires natifs du modèle **904 inchangé**. Elle est livrée sur development avec le [ZIP installable de recette](../dist/gemapi-qgis-0.9.8.zip) et le [QGZ](../dist/prestations_demo.qgz). La base Montagny canonique et les cinq JPEG sont conservés octet pour octet. La construction canonique Linux 0.9.8 et la recette interactive humaine restent à effectuer.
+La version 0.9.8 enrichit les formulaires natifs du modèle **904 inchangé**. Elle est livrée sur development avec le [ZIP installable de recette](https://github.com/jln-codes/gemapi-qgis/blob/082f3c597e06ace0ee17e7ce6cd8b34468401cfa/dist/gemapi-qgis-0.9.8.zip) et le [QGZ](https://github.com/jln-codes/gemapi-qgis/blob/082f3c597e06ace0ee17e7ce6cd8b34468401cfa/dist/prestations_demo.qgz). La base Montagny canonique et les cinq JPEG sont conservés octet pour octet. La construction canonique Linux 0.9.8 et la recette interactive humaine restent à effectuer.
 
 ## Fiches livrées
 

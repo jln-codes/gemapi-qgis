@@ -1,0 +1,24 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "archive_sha256": "53c9f724d3f9b11e213b604609ad23d343aabe240b6c0a5135c16a76f9856a3b",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "prestations_fiches",
+    "prestations_photographies",
+    "prestations_carte_points",
+    "prestations_carte_lignes",
+    "prestations_carte_polygones",
+    "transfert-partie-physique",
+    "caracteristiques-transfert",
+    "rattachement-objet-libre"
+  ],
+  "extension": "0.9.11",
+  "prestations": [
+    "qgis_prestations_fiches",
+    "qgis_prestations_carte_points",
+    "qgis_prestations_carte_lignes",
+    "qgis_prestations_carte_polygones"
+  ],
+  "transfert_et_rattachement": true
+}

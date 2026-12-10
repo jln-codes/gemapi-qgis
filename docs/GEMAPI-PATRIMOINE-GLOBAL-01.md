@@ -142,7 +142,7 @@ git show e313ddd:dist/montagny.sqlite > audits/patrimoine-global/montagny-903.sq
 
 Le banc graphique démarre QGIS Desktop 3.44.15 dans un profil vierge et charge le projet déplacé depuis le ZIP. Il confirme l’ouverture des fiches enfants dans des fenêtres distinctes, la navigation filtrée, les changements de famille de rattachement et le rafraîchissement après COMMIT et ROLLBACK. Aucune demande Python n’a été observée avec la politique « Demander ». L’ouverture complète des synthèses sur Montagny a pris 1,40 s pour le SE et 0,99 s pour l’AH. Sur le scénario de charge du banc graphique, qui ajoute 5 000 observations à une digue et 5 000 à un stockage, ces durées ont été de 3,58 s et 2,09 s. Ce sont des mesures unitaires, distinctes du banc SQL. La validation humaine Windows reste à effectuer. [Résultats Desktop](recette-patrimoine-global-01/desktop.json).
 
-La distribution a été reconstruite sous Linux depuis un clone propre des sources `eb31517`. Le QGZ, la base, le ZIP installable et les cinq JPEG sont identiques octet pour octet à ceux du candidat qualifié. [Distribution Montagny](../dist/).
+La distribution a été reconstruite sous Linux depuis un clone propre des sources `eb31517`. Le QGZ, la base, le ZIP installable et les cinq JPEG sont identiques octet pour octet à ceux du candidat qualifié. [Distribution Montagny](https://github.com/jln-codes/gemapi-qgis/tree/0cda2ee592ab506048eafaf7652e2fc7f17f9786/dist).
 
 - [Synthèse AH et trois unités](recette-patrimoine-global-01/ah.png)
 - [Contour administratif](recette-patrimoine-global-01/contour_administratif.png) et [bassin versant](recette-patrimoine-global-01/bassin_hydrographique.png)
