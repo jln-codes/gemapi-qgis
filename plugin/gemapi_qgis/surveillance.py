@@ -1,0 +1,480 @@
+"""Module Surveillance : mêmes fiches pour l’accueil, la carte et les relations."""
+from pathlib import Path
+from sqlite3 import Error as SqlError
+from uuid import UUID
+from qgis.PyQt.QtCore import Qt, QObject, pyqtSignal
+from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+    QDialogButtonBox, QTabWidget, QWidget, QComboBox, QCheckBox, QLineEdit,
+    QTextBrowser, QMessageBox, QListWidget, QListWidgetItem, QInputDialog)
+from qgis.core import QgsProject, QgsDataSourceUri, QgsGeometry, QgsCoordinateReferenceSystem
+from qgis.gui import QgsMapLayerAction
+from . import patrimoine
+from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_part_count, geometry_from_vertices
+from .linear_dialog import ensure_saved
+from .session_data import business_table, source_path, connection_for_layer, installed_srid
+from .surveillance_data import PARENTS, read_record, save
+from .surveillance_widgets import ParentSelector, Attributes, PendingPhotos
+from .surveillance_media import pending, recover
+from .feature_details import history, open_object, context, link
+from .photo_gallery import Gallery
+from .photo_paths import project_root
+
+_dialogs = set()
+
+
+class Events(QObject):
+    changed = pyqtSignal(str)
+
+
+events = Events()
+
+
+def anchor_layer():
+    for layer in QgsProject.instance().mapLayers().values():
+        if layer.isValid() and layer.providerType() == 'spatialite' and business_table(QgsDataSourceUri(layer.source())) in PARENTS:
+            ensure_saved(layer, layer.source())
+            return layer
+    raise ValueError('Ouvrez un projet GEMAPI compatible.')
+
+
+def selected(iface):
+    layer = iface.activeLayer()
+    if layer is None or layer.providerType() != 'spatialite' or layer.selectedFeatureCount() != 1:
+        raise ValueError('Sélectionnez un seul patrimoine ou désordre sur la carte.')
+    ensure_saved(layer, layer.source())
+    family = business_table(QgsDataSourceUri(layer.source()))
+    if family not in (*PARENTS, 'desordres', 'observations'):
+        raise ValueError('Cette famille ne constitue pas un support de surveillance.')
+    return layer, (family, str(UUID(str(next(layer.getSelectedFeatures())['id']))))
+
+
+def refresh(db, tables):
+    for layer in QgsProject.instance().mapLayers().values():
+        if layer.providerType() == 'spatialite':
+            uri = QgsDataSourceUri(layer.source())
+            if source_path(uri) == db.path and business_table(uri) in tables:
+                layer.reload(); layer.updateExtents(True); layer.triggerRepaint()
+    from .plugin import _active_plugin
+    from qgis.PyQt import sip
+    from .form_relations import Relations
+    presentation = _active_plugin._forms_presentation if _active_plugin else None
+    for form in tuple(presentation.forms.values()) if presentation else ():
+        if not sip.isdeleted(form) and form.layer() and form.layer().providerType()=='spatialite' and source_path(QgsDataSourceUri(form.layer().source()))==db.path:
+            details=getattr(form,'_gemapi_details',None)
+            if details: details.schedule()
+            summary=getattr(form,'_gemapi_summary',None)
+            if summary: summary.featureChanged()
+            for panel in form.findChildren(Relations): panel.refresh()
+    events.changed.emit(str(db.path))
+
+
+class SurveillanceDialog(QDialog):
+    saved = pyqtSignal(str, str)
+
+    def __init__(self, iface, anchor, table, *, uid=None, parent=None):
+        super().__init__(iface.mainWindow())
+        ensure_saved(anchor, anchor.source())
+        self.iface, self.anchor, self.source, self.table = iface, anchor, anchor.source(), table
+        self.db = connection_for_layer(anchor, (*PARENTS, 'desordres', 'observations'))
+        self.file_identity = (self.db.path.stat().st_dev, self.db.path.stat().st_ino)
+        self.project_file = QgsProject.instance().fileName()
+        self.uid, self.revision = uid, None
+        self.geometry, self.capture, self.geometry_changed = None, None, False
+        self.dialogs, self.committed, self.retired = set(), False, False
+        self.history_offset = 0
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowTitle(('Modifier le désordre' if uid else 'Signaler un désordre') if table == 'desordres' else
+                            ('Corriger une observation' if uid else 'Consigner une observation / visite'))
+        self.resize(900, 690)
+        try:
+            values = read_record(self.db, table, uid) if uid else {}
+            if uid:
+                self.revision = values['version']; parent = patrimoine.parent(self.db, (table, uid))
+                if table == 'desordres':
+                    self.geometry = QgsGeometry()
+                    self.geometry.fromWkb(self.db.execute('SELECT AsBinary(geometry) FROM desordres WHERE id=?',(uid,)).fetchone()[0])
+            self.build(values, parent)
+        except Exception:
+            self.db.close(); raise
+        self.initial_state = self.state()
+        self.finished.connect(self.closed)
+        events.changed.connect(self.on_change)
+        _dialogs.add(self)
+
+    def layer(self): return self.anchor
+
+    def on_change(self, path):
+        if path==str(self.db.path): self.refresh()
+
+    def build(self, values, parent):
+        layout = QVBoxLayout(self)
+        self.tabs = QTabWidget(); layout.addWidget(self.tabs)
+        page = QWidget(); body = QVBoxLayout(page)
+        self.parent_selector = ParentSelector(self.db, disorders=self.table=='observations')
+        self.parent_selector.context.anchorClicked.connect(self.navigate)
+        self.parent_selector.set_parent(parent); body.addWidget(self.parent_selector)
+        button = QPushButton('Reprendre l’objet sélectionné sur la carte')
+        button.clicked.connect(self.from_map); body.addWidget(button)
+        self.attributes = Attributes(self.db, self.table, values); body.addWidget(self.attributes); body.addStretch()
+        self.tabs.addTab(page, 'Patrimoine et désordre' if self.table=='desordres' else 'Observation')
+        self.initial = None
+        if self.table == 'desordres':
+            page = QWidget(); geom = QVBoxLayout(page)
+            self.kind = QComboBox()
+            for key, name in KINDS.items(): self.kind.addItem(name,key)
+            geom.addWidget(QLabel('Localisez le désordre sur la carte. La géométrie est indépendante du rattachement.'))
+            geom.addWidget(self.kind)
+            bar = QHBoxLayout()
+            self.draw = QPushButton('Dessiner / redessiner'); self.append = QPushButton('Ajouter une partie')
+            self.coordinates = QPushButton('Saisir des coordonnées…')
+            for button in (self.draw,self.append,self.coordinates): bar.addWidget(button)
+            geom.addLayout(bar)
+            self.draw.clicked.connect(lambda: self.draw_geometry(False)); self.append.clicked.connect(lambda: self.draw_geometry(True))
+            self.coordinates.clicked.connect(self.enter_coordinates)
+            self.geometry_label = QLabel(); self.geometry_label.setWordWrap(True); geom.addWidget(self.geometry_label)
+            geom.addWidget(QLabel('Accrochage et tracé : réglages du canevas QGIS. Échap annule le dessin en conservant la géométrie précédente.'))
+            geom.addStretch(); self.tabs.addTab(page,'Localisation'); self.geometry_status()
+            if not self.uid:
+                page = QWidget(); body = QVBoxLayout(page)
+                self.initial = QCheckBox('Renseigner une première observation (facultatif)')
+                body.addWidget(self.initial); self.observation = Attributes(self.db,'observations')
+                self.observation.setEnabled(False); self.initial.toggled.connect(self.observation.setEnabled)
+                body.addWidget(self.observation); body.addStretch(); self.tabs.addTab(page,'Observation initiale')
+        self.photos = PendingPhotos(self.db)
+        self.photos_index = self.tabs.addTab(self.photos,'Photographies à ajouter')
+        if self.table=='desordres':
+            self.tabs.setTabEnabled(self.photos_index,False)
+            if self.initial: self.initial.toggled.connect(lambda enabled:self.tabs.setTabEnabled(self.photos_index,enabled))
+            else: self.tabs.removeTab(self.photos_index)
+        self.history_browser = QTextBrowser(); self.history_browser.setOpenLinks(False)
+        self.history_browser.anchorClicked.connect(self.navigate)
+        self.history_index = self.tabs.addTab(self.history_browser,'Historique enregistré')
+        self.gallery = Gallery(self,'observations')
+        self._gemapi_details = self  # Contrat de pagination de la galerie existante.
+        self.gallery_index = self.tabs.addTab(self.gallery,'Galerie enregistrée')
+        self.tabs.setTabVisible(self.history_index,self.table=='desordres' and bool(self.uid) or bool(parent and parent[0]=='desordres'))
+        self.tabs.setTabVisible(self.gallery_index,self.table=='observations' and bool(self.uid))
+        self.tabs.currentChanged.connect(self.refresh)
+        self.parent_selector.changed.connect(self.refresh)
+        self.last_observation=QLabel();self.last_observation.setWordWrap(True)
+        layout.addWidget(self.last_observation)
+        self.message = QLabel(); self.message.setWordWrap(True); layout.addWidget(self.message)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        self.buttons.accepted.connect(self.save); self.buttons.rejected.connect(self.reject); layout.addWidget(self.buttons)
+        if self.db.readonly:
+            self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+            self.message.setText('Base ouverte en lecture seule : aucun enregistrement possible.')
+        self.refresh()
+
+    def state(self):
+        return repr((self.parent_selector.value(), self.attributes.values(),
+            self.geometry.asWkt() if self.geometry else None,
+            self.initial.isChecked() if self.initial else None,
+            self.observation.values() if self.initial else None, self.photos.values()))
+
+    def check_context(self):
+        if self.retired: raise ValueError('Le contexte a changé. Rouvrez ce parcours dans le projet actif.')
+        ensure_saved(self.anchor, self.source)
+        stat = self.db.path.stat()
+        if self.file_identity != (stat.st_dev, stat.st_ino) or QgsProject.instance().fileName()!=self.project_file:
+            raise ValueError('Le fichier du projet ou de la base a changé. Rouvrez ce parcours.')
+
+    def from_map(self):
+        try:
+            self.check_context(); _, parent = selected(self.iface)
+            if self.parent_selector.family.findData(parent[0])<0: raise ValueError('Ce parent n’est pas autorisé pour cette fiche.')
+            self.parent_selector.set_parent(parent)
+        except (ValueError, RuntimeError) as error: self.message.setText(str(error))
+
+    def geometry_status(self):
+        from qgis.core import QgsWkbTypes
+        self.geometry_label.setText(f'{QgsWkbTypes.displayString(self.geometry.wkbType())} · {geometry_part_count(self.geometry)} partie(s) · SCR de stockage EPSG:{installed_srid(self.db)}'
+                                   if self.geometry else 'Une géométrie valide et non vide est obligatoire.')
+
+    def draw_geometry(self, append):
+        try:
+            self.check_context()
+            if append and self.geometry is None: raise ValueError('Dessinez d’abord une première partie.')
+            kind = ('point','line','polygon')[self.geometry.type()] if append else self.kind.currentData()
+            def completed(geometry,message):
+                self.capture = None
+                try:
+                    self.check_context()
+                    if geometry is not None:
+                        self.geometry = append_geometry_part(self.geometry,geometry) if append else geometry
+                        self.geometry_changed = True; self.geometry_status()
+                except (ValueError, RuntimeError) as error: message = str(error)
+                self.message.setText(message); self.show()
+            self.capture = GeometryCapture(self.iface.mapCanvas(),kind,completed,
+                QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db)))
+            self.hide(); self.capture.start()
+        except (ValueError, RuntimeError) as error: self.message.setText(str(error))
+
+    def enter_coordinates(self):
+        from qgis.core import QgsPointXY
+        text, ok = QInputDialog.getMultiLineText(self,'Coordonnées','Coordonnées X Y dans le SCR d’affichage, un sommet par ligne :')
+        if not ok: return
+        try:
+            self.check_context()
+            points = [QgsPointXY(*map(float,line.split())) for line in text.splitlines() if line.strip()]
+            self.geometry = geometry_from_vertices(self.kind.currentData(),points,self.iface.mapCanvas().mapSettings().destinationCrs(),
+                QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db)))
+            self.geometry_changed = True; self.geometry_status()
+        except (ValueError, TypeError, RuntimeError) as error: self.message.setText(str(error))
+
+    def save(self):
+        try:
+            self.check_context()
+            root = project_root()
+            if self.photos.values() and root is None: raise ValueError('Enregistrez le projet avant d’importer des photographies.')
+            uid, observation = save(self.db,self.table,self.attributes.values(),self.parent_selector.value(),
+                uid=self.uid,revision=self.revision,geometry=self.geometry if self.geometry_changed or not self.uid else None,
+                initial=self.observation.values() if self.initial and self.initial.isChecked() else None,
+                photos=self.photos.values() if self.table=='observations' or self.initial and self.initial.isChecked() else (),media_root=root)
+        except (ValueError, OSError, SqlError, RuntimeError) as error:
+            self.message.setText(str(error)); return
+        self.uid, self.committed = uid, True
+        self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.buttons.button(QDialogButtonBox.Cancel).setText('Fermer')
+        self.tabs.widget(0).setEnabled(False)
+        for i in range(1,self.history_index): self.tabs.widget(i).setEnabled(False)
+        self.message.setText('Enregistrement validé. Consultez l’historique ou la galerie ; fermez pour commencer une autre opération.')
+        self.tabs.setTabVisible(self.history_index,self.table=='desordres')
+        self.tabs.setTabVisible(self.gallery_index,self.table=='observations' or bool(observation))
+        self.gallery_uid = observation
+        try:
+            refresh(self.db,{'desordres','observations','photos'})
+            self.refresh(); self.saved.emit(self.table,uid)
+        except (ValueError, RuntimeError, SqlError) as error:
+            self.message.setText('Enregistrement validé ; actualisation incomplète : '+str(error))
+
+    def refresh(self,*_):
+        if self.retired: return
+        parent = self.parent_selector.value()
+        disorder = self.uid if self.table=='desordres' else (parent[1] if parent and parent[0]=='desordres' else None)
+        from .feature_details import observation_rows, date_label
+        latest=observation_rows(self.db,disorder,limit=1) if disorder else []
+        self.last_observation.setText('Dernière observation : '+date_label(latest[0][1])+' · '+str(latest[0][3] or 'Sans désignation')+
+            ' · Urgence de cette observation : '+str(latest[0][4] or 'Indéfini') if latest else '')
+        self.tabs.setTabVisible(self.history_index,bool(disorder))
+        if self.tabs.currentIndex()==self.history_index and disorder:
+            self.history_browser.setHtml(history(self.db,disorder,self.history_offset))
+        if self.tabs.currentIndex()==self.gallery_index:
+            uid = getattr(self,'gallery_uid',None) or (self.uid if self.table=='observations' else None)
+            if uid: self.gallery.load(self.db,uid)
+
+    def navigate(self,url):
+        pieces = url.path().split('/',1)
+        if len(pieces)!=2:return
+        family,uid=pieces
+        if family=='page': self.history_offset=int(uid); self.refresh()
+        else: open_object(self,family,uid,self.dialogs)
+
+    def reject(self):
+        try: dirty=self.state()!=self.initial_state
+        except ValueError: dirty=True
+        if not self.committed and not self.retired and dirty and QMessageBox.question(self,'Annuler la saisie',
+            'Abandonner ce brouillon ? Aucun fichier original ne sera modifié.',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:
+            return
+        super().reject()
+
+    def retire(self):
+        self.retired=True
+        if self.capture: self.capture.cancel(notify=False); self.capture=None
+        self.tabs.setEnabled(False); self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.message.setText('Projet changé ou extension désactivée. Brouillon conservé à l’écran, écriture désactivée. Copiez les informations utiles avant de fermer.')
+        self.show()
+
+    def closed(self,*_):
+        events.changed.disconnect(self.on_change)
+        if self.capture:self.capture.cancel(notify=False)
+        for dialog in tuple(self.dialogs): dialog.close()
+        self.db.close(); _dialogs.discard(self)
+
+
+def open_editor(iface, anchor, table, **kwargs):
+    from qgis.PyQt import sip
+    from .plugin import _active_plugin
+    if any(isinstance(form,SurveillanceDialog) and not form.committed and not form.retired for form in _dialogs):
+        raise ValueError('Terminez ou fermez la fiche de surveillance déjà ouverte.')
+    dialog=SurveillanceDialog(iface,anchor,table,**kwargs)
+    origins={form for form in _dialogs if form is not dialog and form.isVisible()}
+    presentation=_active_plugin._forms_presentation if _active_plugin else None
+    if presentation:
+        for form in tuple(presentation.forms.values()):
+            if not sip.isdeleted(form) and form.isVisible() and form.layer() and form.layer().providerType()=='spatialite' and source_path(QgsDataSourceUri(form.layer().source()))==dialog.db.path:
+                window=form.window()
+                if window is not iface.mainWindow() and window.isWindow():origins.add(window)
+    path=dialog.db.path
+    def restore():
+        from .session_data import _connection_info
+        try:
+            if _connection_info(QgsProject.instance())!=path:return
+        except ValueError:return
+        for window in origins:
+            if sip.isdeleted(window):continue
+            if isinstance(window,(SurveillanceHome,SurveillanceDialog)) and window not in _dialogs:continue
+            window.show()
+    dialog.finished.connect(restore)
+    for window in origins:window.hide()
+    if _active_plugin:
+        dialog.installEventFilter(_active_plugin)
+        _active_plugin._last_functional=dialog
+    dialog.show();return dialog
+
+
+class SurveillanceHome(QDialog):
+    def __init__(self, iface):
+        super().__init__(iface.mainWindow())
+        self.iface,self.anchor=iface,anchor_layer()
+        self.db=connection_for_layer(self.anchor,PARENTS)
+        self.source=self.anchor.source();self.offset=0;self.children=set()
+        self.setWindowTitle('Surveillance du patrimoine');self.resize(900,670)
+        layout=QVBoxLayout(self);bar=QHBoxLayout()
+        self.signal=QPushButton('Signaler un désordre');self.visit=QPushButton('Consigner une visite')
+        self.map=QPushButton('Depuis la sélection sur la carte…')
+        for button in (self.signal,self.visit,self.map):bar.addWidget(button)
+        layout.addLayout(bar)
+        self.scope=ParentSelector(self.db);layout.addWidget(self.scope)
+        self.scope.context.setMaximumHeight(55)
+        self.scope.context.anchorClicked.connect(self.navigate)
+        filters=QHBoxLayout();self.family=QComboBox();self.family.addItem('Désordres','desordres');self.family.addItem('Observations / visites','observations')
+        self.search=QLineEdit();self.search.setPlaceholderText('Rechercher une désignation… Entrée pour rechercher')
+        filters.addWidget(self.family);filters.addWidget(self.search);layout.addLayout(filters)
+        self.list=QListWidget();layout.addWidget(self.list)
+        self.count=QLabel();layout.addWidget(self.count)
+        actions=QHBoxLayout()
+        self.edit=QPushButton('Modifier la fiche');self.observe=QPushButton('Ajouter une observation');self.open=QPushButton('Fiche, historique et galerie')
+        self.prev=QPushButton('←');self.next=QPushButton('→')
+        for button in (self.prev,self.next,self.edit,self.observe,self.open):actions.addWidget(button)
+        layout.addLayout(actions)
+        self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
+        self.recovery=QPushButton('Examiner les imports interrompus…');layout.addWidget(self.recovery)
+        close=QPushButton('Retour à l’accueil');close.clicked.connect(self.reject);layout.addWidget(close)
+        self.signal.clicked.connect(lambda:self.create('desordres'));self.visit.clicked.connect(lambda:self.create('observations'))
+        self.map.clicked.connect(self.from_map);self.edit.clicked.connect(self.modify);self.observe.clicked.connect(self.add_observation)
+        self.open.clicked.connect(self.details);self.list.itemDoubleClicked.connect(self.details)
+        self.scope.changed.connect(self.reset);self.family.currentIndexChanged.connect(self.reset);self.search.returnPressed.connect(self.reset)
+        self.prev.clicked.connect(lambda:self.page(-100));self.next.clicked.connect(lambda:self.page(100))
+        self.recovery.clicked.connect(self.recover)
+        self.finished.connect(self.closed);events.changed.connect(self.on_change)
+        _dialogs.add(self);self.refresh()
+
+    def layer(self):return self.anchor
+
+    def reset(self,*_):self.offset=0;self.refresh()
+    def page(self,delta):self.offset=max(0,self.offset+delta);self.refresh()
+
+    def refresh(self,*_):
+        family=self.family.currentData();parent=self.scope.value()
+        where='casefold(coalesce(designation,\'\')) LIKE casefold(?)';args=['%'+self.search.text().strip()+'%']
+        if parent:
+            # Les liens directs sont indexés ; aucun balayage du sous-arbre complet.
+            where+=' AND id IN (SELECT objet_id FROM v_liens_patrimoine WHERE famille=? AND parent_famille=? AND parent_id=?)'
+            args.extend((family,*parent))
+        total=self.db.execute(f'SELECT count(*) FROM {family} WHERE '+where,args).fetchone()[0]
+        order='date_observation DESC,' if family=='observations' else ''
+        rows=self.db.execute(f'SELECT id,designation FROM {family} WHERE '+where+f' ORDER BY {order}designation,id LIMIT 100 OFFSET ?',(*args,self.offset)).fetchall()
+        self.list.clear()
+        for uid,name in rows:
+            item=QListWidgetItem((name or ('Observation' if family=='observations' else 'Désordre'))+' · réf. '+uid[:8]);item.setData(Qt.UserRole,uid);self.list.addItem(item)
+        self.count.setText(f'{total} fiche(s)'+(' directement rattachée(s) au patrimoine choisi' if parent else '')+f' · affichage {self.offset+1 if rows else 0} à {self.offset+len(rows)}')
+        self.prev.setEnabled(self.offset>0);self.next.setEnabled(self.offset+len(rows)<total)
+        self.observe.setEnabled(family=='desordres')
+        self.recovery.setVisible(bool(pending(project_root() or self.db.path.parent)))
+
+    def on_change(self,path):
+        if path==str(self.db.path):self.refresh()
+
+    def keep(self,dialog):
+        self.children.add(dialog);dialog.finished.connect(lambda:self.children.discard(dialog));return dialog
+
+    def launch(self,table,**kwargs):
+        try:
+            ensure_saved(self.anchor,self.source)
+            return self.keep(open_editor(self.iface,self.anchor,table,**kwargs))
+        except (ValueError,SqlError,RuntimeError) as error:self.message.setText(str(error))
+
+    def create(self,table):return self.launch(table,parent=self.scope.value())
+
+    def chosen(self):
+        item=self.list.currentItem()
+        return (self.family.currentData(),item.data(Qt.UserRole)) if item else None
+
+    def modify(self):
+        chosen=self.chosen()
+        if chosen:return self.launch(chosen[0],uid=chosen[1])
+
+    def add_observation(self):
+        chosen=self.chosen()
+        if chosen and chosen[0]=='desordres':return self.launch('observations',parent=chosen)
+
+    def details(self,*_):
+        chosen=self.chosen()
+        if chosen:open_object(self,*chosen,self.children)
+
+    def navigate(self,url):
+        pieces=url.path().split('/',1)
+        if len(pieces)==2:open_object(self,*pieces,self.children)
+
+    def from_map(self):
+        try:
+            _,obj=selected(self.iface)
+            if obj[0]=='observations':return self.launch('observations',uid=obj[1])
+            if obj[0]=='desordres':return self.launch('observations',parent=obj)
+            self.scope.set_parent(obj)
+            choice,ok=QInputDialog.getItem(self,'Depuis ce patrimoine','Opération',('Signaler un désordre','Consigner une visite'),0,False)
+            if ok:return self.launch('desordres' if choice.startswith('Signaler') else 'observations',parent=obj)
+        except (ValueError,RuntimeError) as error:self.message.setText(str(error))
+
+    def recover(self):
+        root=project_root() or self.db.path.parent;journals=pending(root)
+        if QMessageBox.question(self,'Imports interrompus',
+            f'{len(journals)} lot(s) à examiner. Retirer seulement les copies intactes sans référence en base ? Les fichiers référencés ou modifiés seront conservés.',
+            QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        try:
+            ensure_saved(self.anchor,self.source)
+            # Réserver la base pendant la vérification des références et le nettoyage.
+            from .spatialite import transaction
+            with transaction(self.db):
+                count=sum(recover(self.db,root,journal) for journal in journals)
+            self.message.setText(f'{count} copie(s) inutilisée(s) retirée(s).');self.refresh()
+        except (ValueError,OSError,SqlError) as error:self.message.setText(str(error))
+
+    def closed(self,*_):
+        events.changed.disconnect(self.on_change);self.db.close();_dialogs.discard(self)
+
+
+def dispatch(iface,layer_id,uid,operation):
+    layer=QgsProject.instance().mapLayer(layer_id)
+    if layer is None:raise ValueError('La couche a été retirée.')
+    family=business_table(QgsDataSourceUri(layer.source()));uid=str(UUID(str(uid)))
+    from .suivi import destination
+    destination(family, operation)
+    if operation=='éditer':return open_editor(iface,layer,family,uid=uid)
+    if operation=='photographier':return open_editor(iface,layer,'observations',uid=uid)
+    return open_editor(iface,layer,'desordres' if operation=='signaler' else 'observations',parent=(family,uid))
+
+
+def close_dialogs():
+    for dialog in tuple(_dialogs):
+        if isinstance(dialog,SurveillanceDialog):dialog.retire()
+        else:dialog.close()
+
+
+class SurveillanceAction(QgsMapLayerAction):
+    def __init__(self,iface,operation):
+        labels={'signaler':'Surveillance · Signaler un désordre','visiter':'Surveillance · Consigner une observation','éditer':'Surveillance · Modifier la fiche'}
+        super().__init__(labels[operation],iface.mainWindow())
+        self.operation=operation;self.iface=iface
+        self.triggeredForFeature.connect(self.run)
+
+    def canRunUsingLayer(self,layer,context=None):
+        if layer is None or layer.providerType()!='spatialite':return False
+        family=business_table(QgsDataSourceUri(layer.source()))
+        return family in (('desordres','observations') if self.operation=='éditer' else
+                          (*PARENTS,'desordres') if self.operation=='visiter' else PARENTS)
+
+    def run(self,layer,feature,*_):
+        try:return dispatch(self.iface,layer.id(),feature['id'],self.operation)
+        except (ValueError,SqlError,RuntimeError) as error:self.iface.messageBar().pushWarning('Surveillance',str(error))

@@ -28,10 +28,11 @@ for path in [ROOT/'model/schema.sql',ROOT/'dist/montagny.sqlite',*sorted((ROOT/'
     original=subprocess.check_output(['git','show','0cda2ee:'+path.relative_to(ROOT).as_posix()],cwd=ROOT)
     assert original==path.read_bytes(),path
     report['empreintes'][path.relative_to(ROOT).as_posix()]=sha256(original).hexdigest()
-archive=ROOT/'dist/gemapi-qgis-0.9.8.zip'
+version=next(line.split('=',1)[1] for line in (ROOT/'plugin/gemapi_qgis/metadata.txt').read_text(encoding='utf-8').splitlines() if line.startswith('version='))
+archive=ROOT/f'dist/gemapi-qgis-{version}.zip'
 validate_archive(archive)
 assert project_bytes(ROOT/'dist/prestations_demo.qgz')==(ROOT/'dist/prestations_demo.qgz').read_bytes()
-repeat=write_archive('0.9.8',output/'reproduction.zip',demo=ROOT/'dist')
+repeat=write_archive(version,output/'reproduction.zip',demo=ROOT/'dist')
 assert repeat.read_bytes()==archive.read_bytes()
 with ZipFile(archive) as z, tarfile.open(fileobj=BytesIO(verified_tar(z.read('gemapi_qgis/resources/montagny.tar.xz')))) as tar:
     for member in tar.getmembers():
@@ -53,6 +54,16 @@ for srid in (2154,*range(3942,3951)):
         with transaction(db):
             uid,=db.execute("INSERT INTO sites_terrestres(nom,geom) VALUES ('Site fictif',GeomFromText('MULTIPOLYGON(((0 0,10 0,10 10,0 0)))',?)) RETURNING id",(srid,)).fetchone()
         assert geometry_details(db,('sites_terrestres',uid))==[('Surface géométrique','0,01 ha · 50,00 m²')]
+        if '--surveillance' in sys.argv:
+            from gemapi_qgis.surveillance_data import save
+            from gemapi_qgis.digitize import geometry_from_vertices
+            from qgis.core import QgsPointXY
+            shape=geometry_from_vertices('point',[QgsPointXY(3,46)],QgsCoordinateReferenceSystem('EPSG:4326'),QgsCoordinateReferenceSystem.fromEpsgId(srid))
+            disorder,observation=save(db,'desordres',{},('sites_terrestres',uid),geometry=shape,
+                initial={'date_observation':'2026-12-10','urgence_id':'RefUrgence:99','valid':0})
+            with closing(connect(path.with_suffix('.sqlite'),'Contrôle surveillance',readonly=True)) as reader:
+                assert reader.execute('SELECT ST_SRID(geometry),site_terrestre_id FROM desordres WHERE id=?',(disorder,)).fetchone()==(srid,uid)
+                assert reader.execute('SELECT desordre_id FROM observations WHERE id=?',(observation,)).fetchone()==(disorder,)
     project.clear()
     report['srid'].append(srid)
 from gemapi_qgis.report_data import build_report_query, prepare_rows

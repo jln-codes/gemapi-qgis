@@ -114,14 +114,18 @@ def render(db, objet):
     return ''.join(parts)
 
 
-def history(db, uid, offset=0):
-    total, = db.execute('SELECT count(*) FROM observations WHERE desordre_id=?', (uid,)).fetchone()
-    rows = db.execute('''SELECT o.id,o.date_observation,o.observateur,o.designation,u.libelle,o.evolution,
+def observation_rows(db, uid, offset=0, limit=PAGE_SIZE):
+    return db.execute('''SELECT o.id,o.date_observation,o.observateur,o.designation,u.libelle,o.evolution,
                          s.libelle,o.suite,(SELECT count(*) FROM photos p WHERE p.observation_id=o.id)
                          FROM observations o LEFT JOIN urgences u ON u.id=o.urgence_id
                          LEFT JOIN suites_apporter s ON s.id=o.suite_apporter_id
                          WHERE o.desordre_id=? ORDER BY o.date_observation DESC,o.id LIMIT ? OFFSET ?''',
-                      (uid, PAGE_SIZE, offset)).fetchall()
+                      (uid, limit, offset)).fetchall()
+
+
+def history(db, uid, offset=0):
+    total, = db.execute('SELECT count(*) FROM observations WHERE desordre_id=?', (uid,)).fetchone()
+    rows = observation_rows(db, uid, offset)
     parts = [f'<h3>Historique des observations ({total})</h3>']
     if not rows:
         return '<p>Aucune observation enregistrée pour ce désordre.</p>'
@@ -192,6 +196,20 @@ class Details(QgsAttributeFormInterface):
         self.refresh_button = QPushButton('Actualiser les informations enregistrées', form)
         form.layout().insertWidget(1 if family not in STRUCTURES else 0, self.refresh_button)
         self.refresh_button.clicked.connect(self.refresh)
+        # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
+        from .surveillance_data import PARENTS
+        from qgis.PyQt.QtWidgets import QHBoxLayout
+        self.surveillance_buttons = []
+        operations = [('Signaler un désordre', 'signaler'), ('Consigner une visite', 'visiter')] if family in PARENTS else (
+            [('Modifier le désordre', 'éditer'), ('Ajouter une observation', 'visiter')] if family == 'desordres' else
+            [('Corriger / ajouter des photographies', 'éditer')] if family == 'observations' else [])
+        if operations:
+            bar = QHBoxLayout()
+            for title, operation in operations:
+                button = QPushButton(title, form)
+                button.clicked.connect(lambda _, op=operation: self.surveillance(op))
+                bar.addWidget(button); self.surveillance_buttons.append(button)
+            form.layout().insertLayout(2, bar)
         if family == 'prestations':
             from .form_layout import PRESTATION_NOTICE
             native_note = next((w for w in form.findChildren(QLabel) if w.text()==PRESTATION_NOTICE), None)
@@ -217,6 +235,14 @@ class Details(QgsAttributeFormInterface):
     def schedule(self, *_):
         if not self.closed:
             self.timer.start(0)
+
+    def surveillance(self, operation):
+        from .suivi import ouvrir
+        from qgis.utils import iface
+        if self.closed or self.form.mode() == QgsAttributeEditorContext.AddFeatureMode:
+            iface.messageBar().pushWarning('Surveillance', 'Enregistrez le patrimoine avant de démarrer son suivi.')
+            return
+        ouvrir(iface, self.form.layer().id(), str(self.form.feature()['id']), operation)
 
     def pending(self, *_):
         self.refresh_button.setText('Informations enregistrées · actualiser après validation')
@@ -283,6 +309,8 @@ class Details(QgsAttributeFormInterface):
         for widget in (self.browser, self.page, self.refresh_button):
             if widget is not None:
                 widget.setEnabled(False)
+        for button in self.surveillance_buttons:
+            button.setEnabled(False)
         self.browser.setText('Activez gemapi-qgis puis rouvrez cette fiche pour consulter son contexte.')
 
 

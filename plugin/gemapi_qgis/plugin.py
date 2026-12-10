@@ -80,6 +80,8 @@ class SigMilieuxUX(QObject):
         self.creation = None
         self.assistant = None
         self.report = None
+        self.surveillance = None
+        self.surveillance_actions = []
         self._creation_origin = None
         self._unloading = False
         self._map_after_save = False
@@ -103,6 +105,11 @@ class SigMilieuxUX(QObject):
         _active_plugin = self
         from .patrimony_forms import activate
         self._forms_presentation = activate()
+        from .surveillance import SurveillanceAction
+        for operation in ('signaler', 'visiter', 'éditer'):
+            action = SurveillanceAction(self.iface, operation)
+            QgsGui.mapLayerActionRegistry().addMapLayerAction(action)
+            self.surveillance_actions.append(action)
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Critical),
             lambda: self.session.invalidate_native(), self.session.project)
@@ -189,7 +196,7 @@ class SigMilieuxUX(QObject):
     def _release_forms(self):
         from sys import modules
         self.close_linked()
-        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+        for module in ("ah_sections", "digues", "secteurs", "suivi", "surveillance"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -269,7 +276,7 @@ class SigMilieuxUX(QObject):
         if self.home is not None:
             for button in (self.home.newBaseButton, self.home.openBaseButton, self.home.demoButton):
                 button.setVisible(not active)
-            for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton):
+            for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton, self.home.surveillanceButton):
                 button.setVisible(active)
             self.home.createButton.setVisible(active)
             self.home.createButton.setEnabled(writable)
@@ -332,6 +339,10 @@ class SigMilieuxUX(QObject):
         if self._unloading:
             return
         self._unloading = True
+        for action in self.surveillance_actions:
+            QgsGui.mapLayerActionRegistry().removeMapLayerAction(action)
+            action.deleteLater()
+        self.surveillance_actions.clear()
         from .patrimony_forms import deactivate
         deactivate()
         if self._forms_presentation is not None:
@@ -369,7 +380,7 @@ class SigMilieuxUX(QObject):
         if _active_plugin is self:
             _active_plugin = None
         from sys import modules
-        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+        for module in ("ah_sections", "digues", "secteurs", "suivi", "surveillance"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -499,6 +510,11 @@ class SigMilieuxUX(QObject):
 
     @profiled("plugin.open_home")
     def show_dialog(self, *_):
+        from .surveillance import _dialogs, SurveillanceDialog
+        current = next((form for form in _dialogs if isinstance(form,SurveillanceDialog) and not form.retired),None)
+        if current is not None:
+            self._show_functional(current)
+            return
         for dialog in (() if self._map_after_save else (self.report, self.creation, self.manage)):
             if dialog is not None and dialog.isVisible() and not getattr(dialog, "_save_completed", False):
                 if dialog is self.creation:
@@ -514,6 +530,7 @@ class SigMilieuxUX(QObject):
             self.home.createButton.clicked.connect(self.show_creation)
             self.home.manageButton.clicked.connect(self.show_management)
             self.home.reportButton.clicked.connect(self.show_report)
+            self.home.surveillanceButton.clicked.connect(self.show_surveillance)
             self.home.helpButton.clicked.connect(self.show_help)
             self.home.assistantButton.clicked.connect(self.show_assistant)
             self.home.newBaseButton.clicked.connect(lambda: self._start_project("new"))
@@ -523,7 +540,28 @@ class SigMilieuxUX(QObject):
         self._show_home()
 
     def _functional_windows(self):
-        return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock)
+        from .surveillance import _dialogs, SurveillanceDialog
+        editors=tuple(form for form in _dialogs if isinstance(form,SurveillanceDialog) and not form.retired)
+        return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock, self.surveillance, *editors)
+
+    def show_surveillance(self, *_):
+        from .surveillance import SurveillanceHome
+        from sqlite3 import Error as SqlError
+        try:
+            if self.surveillance is None:
+                self.surveillance = SurveillanceHome(self.iface)
+                self.surveillance.finished.connect(self._surveillance_closed)
+            self._show_functional(self.surveillance)
+            return self.surveillance
+        except (ValueError, RuntimeError, SqlError, OSError) as error:
+            self.iface.messageBar().pushWarning('Surveillance', str(error))
+
+    def _surveillance_closed(self, *_):
+        closed, self.surveillance = self.surveillance, None
+        if closed is not None:
+            closed.deleteLater()
+        if self.home is not None and not self._unloading:
+            self._show_home()
 
     def eventFilter(self, watched, event):
         if event.type() in (QEvent.Show, QEvent.Hide, QEvent.Close, QEvent.WindowStateChange):

@@ -2054,7 +2054,7 @@
           <actionScope id="AttributeTableRow" />
           <actionScope id="AttributeForm" />
         </actionsetting>
-      <actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{c7249a91-c301-5e8f-959b-5b0ca9a6d425}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{ce3cf93c-a446-5b15-8861-0cd2aa858e51}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      </attributeactions>
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="version" hidden="0" width="65" type="field" />
@@ -3156,7 +3156,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-      <actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{0a67459d-1d3d-54eb-b9a4-bda52bd978f0}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{c6c22e97-0106-5552-b480-1e0265116992}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      </attributeactions>
       <attributetableconfig sortExpression="&quot;nom&quot;" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="-1" type="field" />
@@ -3704,7 +3704,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-      <actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{762662c2-4154-5ebb-8ae3-b51f123d35a5}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{7f21755c-8a08-5137-be23-c3979ae7a270}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      </attributeactions>
       <attributetableconfig sortExpression="&quot;nom&quot;" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="271" type="field" />
@@ -5826,7 +5826,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-      <actionsetting name="Modifier la digue…" action="from gemapi_qgis.digues import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;edit&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Modifier la digue…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{59567ec6-fe84-5b2e-af2e-d454766178d6}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Supprimer la digue…" action="from gemapi_qgis.digues import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;delete&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Supprimer la digue…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{91372ddf-329e-5622-8a0b-ad6becfd5242}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{9f0c33ee-a155-57d9-94e6-d66336ea9039}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{c0b21fd4-a2ba-5218-9bd5-e75841a0a9e8}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Éditer le tracé et les tronçons virtuels…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons virtuels…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      <actionsetting name="Modifier la digue…" action="from gemapi_qgis.digues import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;edit&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Modifier la digue…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{59567ec6-fe84-5b2e-af2e-d454766178d6}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Supprimer la digue…" action="from gemapi_qgis.digues import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;delete&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Supprimer la digue…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{91372ddf-329e-5622-8a0b-ad6becfd5242}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Éditer le tracé et les tronçons virtuels…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons virtuels…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="100" type="field" />
@@ -12801,7 +12801,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-      <actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{3fdc986d-6b9a-5d8b-84d9-8e23f83ad3c3}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{62da4333-dbf4-5a88-b8ef-62bd9e6e7be9}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      </attributeactions>
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="0" width="-1" type="field" />
@@ -14288,7 +14288,7 @@ def my_form_open(dialog, layer, feature):
       <dataDefinedFieldProperties />
       <previewExpression>coalesce("designation","id")</previewExpression>
       <mapTip enabled="1" />
-    <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{9ba1ec07-1e2a-50bb-bb98-a1b921fbe942}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{be1da047-cbda-5a63-9b0b-c1aa39c81939}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+    <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -14908,7 +14908,7 @@ def my_form_open(dialog, layer, feature):
       <dataDefinedFieldProperties />
       <previewExpression>coalesce("designation","id")</previewExpression>
       <mapTip enabled="1" />
-    <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{91cf911e-cbe4-5beb-ac63-1418a1e1efc0}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{4f07578e-536e-5512-b64c-c1223347168a}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+    <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="type_cheminement_id" index="2" showLabel="1" />
@@ -15516,7 +15516,7 @@ def my_form_open(dialog, layer, feature):
       <dataDefinedFieldProperties />
       <previewExpression>coalesce("designation","id")</previewExpression>
       <mapTip enabled="1" />
-    <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{b38123e0-77e9-5e02-a24b-248f8550fcfc}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{272f1a14-fd53-53ed-9827-845acfc0d533}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+    <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="famille_vegetation" index="2" showLabel="1" />
@@ -16126,7 +16126,7 @@ def my_form_open(dialog, layer, feature):
         <xmax>839429.1103389872</xmax>
         <ymax>6511267.884405262</ymax>
       </extent>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{475057c8-3e5c-51cf-8322-e09c8dc64464}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{5e5a2d2b-c185-5299-844f-b973c7085db3}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -16736,7 +16736,7 @@ def my_form_open(dialog, layer, feature):
         <xmax>840761.363303415</xmax>
         <ymax>6513601.1083252765</ymax>
       </extent>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{7b8fac97-6273-5a6c-9ee2-c52af6e08eb3}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{17e8c39c-46d1-51e1-bd57-25489d490346}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="famille_vegetation" index="2" showLabel="1" />
@@ -17212,7 +17212,7 @@ def my_form_open(dialog, layer, feature):
       <dataDefinedFieldProperties />
       <previewExpression>coalesce("designation","id")</previewExpression>
       <mapTip enabled="1" />
-    <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{0713b9cd-189f-506e-9cab-58b01177e98d}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{330d1bb0-f73b-56c9-9ef3-5901f897d9df}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+    <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -17678,7 +17678,7 @@ def my_form_open(dialog, layer, feature):
       <dataDefinedFieldProperties />
       <previewExpression>coalesce("designation","id")</previewExpression>
       <mapTip enabled="1" />
-    <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{34ec1a8a-ed60-5ac3-b2b0-a3364755fe8d}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{f9b28773-0bf7-5d05-b25a-da8fcbe6ea1e}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+    <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="famille_vegetation" index="2" showLabel="1" />
@@ -18268,7 +18268,7 @@ def my_form_open(dialog, layer, feature):
         <xmax>839429.1103389872</xmax>
         <ymax>6511267.884405262</ymax>
       </extent>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{36f56947-6f16-5c15-99c2-8e378df3826c}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{15da6352-5af6-568c-9ded-759855d2424e}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -18868,7 +18868,7 @@ def my_form_open(dialog, layer, feature):
         <xmax>840761.363303415</xmax>
         <ymax>6513601.1083252765</ymax>
       </extent>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{2967f7a7-416d-5fbf-b5bb-55f8939c503f}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{16533347-03c4-5298-a4cf-2efe77344dc7}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="famille_vegetation" index="2" showLabel="1" />
@@ -20252,7 +20252,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{dd3b3f77-38f2-5edd-a53e-b333c5baa5b3}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{01b03c94-cda1-54c4-8c57-c5e97dfa7b89}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_partie_id" index="1" showLabel="1" />
           <attributeEditorField name="date_debut" index="3" showLabel="1" />
@@ -20635,7 +20635,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{aa19ab80-3d74-56a4-8af3-ba33b8d57a57}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{5849a5ae-3660-52e4-9610-400a22f4d611}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_partie_id" index="1" showLabel="1" />
           <attributeEditorField name="date_debut" index="3" showLabel="1" />
@@ -20973,7 +20973,7 @@ def my_form_open(dialog, layer, feature):
       </flags>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{6fb6308a-a08e-5cd6-963c-5e217a94ec52}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{2fdf302d-18a3-5d7b-b1c0-5f8d6d00a616}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_partie_id" index="1" showLabel="1" />
           <attributeEditorField name="date_debut" index="3" showLabel="1" />
@@ -21354,7 +21354,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{c4342ac5-a7b2-5df4-9324-6c837b90a7d1}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{4806bac7-1ced-5f13-9d17-c913a8997690}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -21754,7 +21754,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{63dd95d3-47c7-584b-bd35-a50bc7197267}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{3980ed61-9032-5d14-ae61-b3ace5cf21df}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -22109,7 +22109,7 @@ def my_form_open(dialog, layer, feature):
       </flags>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{36faa73d-2603-597a-bc71-6168987323e9}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{95100d3f-186d-51c1-9882-2d615c320794}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="designation" index="1" showLabel="1" />
           <attributeEditorField name="commentaire" index="2" showLabel="1" />
@@ -22497,7 +22497,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{bcb925d2-af9b-5019-bd00-39f223d32588}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{665799b1-21fc-59d0-9577-0331d4de5d5a}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_id" index="1" showLabel="1" />
           <attributeEditorField name="designation" index="2" showLabel="1" />
@@ -22865,7 +22865,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{319ae0be-cd87-5d98-a825-67573ca41b99}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{ceef5b34-4892-5095-8139-447fede33211}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_id" index="1" showLabel="1" />
           <attributeEditorField name="designation" index="2" showLabel="1" />
@@ -23217,7 +23217,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{275fd6da-26da-5896-8297-7c0c494168d4}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{434d0b77-7847-517a-82de-c5dac33ecf4b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_id" index="1" showLabel="1" />
           <attributeEditorField name="designation" index="2" showLabel="1" />
@@ -23524,7 +23524,7 @@ def my_form_open(dialog, layer, feature):
       </flags>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{299070e1-2ba6-5c66-aaa4-2c1d9e53a6f8}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{5c82a87d-eabb-55df-89d8-b6430785f7d0}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_id" index="1" showLabel="1" />
           <attributeEditorField name="designation" index="2" showLabel="1" />
@@ -23874,7 +23874,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Signaler un désordre…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;signaler&quot;)" shortTitle="Signaler un désordre…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{b2f0ed3c-0d8b-53d9-8d79-ac56e86a66f0}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une visite…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une visite…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{9ba767e9-2e92-55d9-89f2-27cdd7e156da}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_id" index="1" showLabel="1" />
           <attributeEditorField name="designation" index="2" showLabel="1" />
@@ -24255,7 +24255,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Ouvrir la fiche…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;éditer&quot;)" shortTitle="Ouvrir la fiche…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{bd7c7870-1bdc-5814-8828-449868c135c2}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une observation…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une observation…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{d387f5ef-06d8-578f-a755-42ccc296a503}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_desordre_id" index="10" showLabel="1" />
           <attributeEditorField name="categorie_desordre_id" index="11" showLabel="1" />
@@ -24803,7 +24803,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Ouvrir la fiche…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;éditer&quot;)" shortTitle="Ouvrir la fiche…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{d2482af5-5924-5d97-a21a-c7233989f440}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une observation…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une observation…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{2a5f900c-ea6b-56d0-8446-d93840b9e1a1}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_desordre_id" index="10" showLabel="1" />
           <attributeEditorField name="categorie_desordre_id" index="11" showLabel="1" />
@@ -25335,7 +25335,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Ouvrir la fiche…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;éditer&quot;)" shortTitle="Ouvrir la fiche…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{80d8cc24-7125-5abb-ad5d-09f7ff0ee2cf}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une observation…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une observation…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{5e97d4f3-9273-5fc1-8072-3b1d46e3a552}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_desordre_id" index="10" showLabel="1" />
           <attributeEditorField name="categorie_desordre_id" index="11" showLabel="1" />
@@ -25822,7 +25822,7 @@ def my_form_open(dialog, layer, feature):
       </flags>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Ouvrir la fiche…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;éditer&quot;)" shortTitle="Ouvrir la fiche…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{640a4319-7715-542a-b41f-30a3d1542c22}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Consigner une observation…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;visiter&quot;)" shortTitle="Consigner une observation…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{6bf85119-e027-5e1e-b979-f02f0baa0d16}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="type_desordre_id" index="10" showLabel="1" />
           <attributeEditorField name="categorie_desordre_id" index="11" showLabel="1" />
@@ -26363,7 +26363,7 @@ def my_form_open(dialog, layer, feature):
       </flags>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Ouvrir la fiche…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;éditer&quot;)" shortTitle="Ouvrir la fiche…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{c33956a7-973b-5b4d-a9f6-e1ff6bd910ef}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Ajouter une photographie…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;photographier&quot;)" shortTitle="Ajouter une photographie…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{23cb849d-633a-5bf3-ab2e-15f1b058c5a6}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="urgence_id" index="8" showLabel="1" />
           <attributeEditorField name="designation" index="9" showLabel="1" />
@@ -26791,7 +26791,7 @@ def my_form_open(dialog, layer, feature):
       </flags>
       <editorlayout>tablayout</editorlayout>
       <previewExpression>coalesce("designation","id")</previewExpression>
-      <attributeactions><actionsetting name="Ouvrir la fiche…" action="from gemapi_qgis.suivi import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;, &quot;éditer&quot;)" shortTitle="Ouvrir la fiche…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{8e0faea7-e482-5a8f-a98b-099b5dd0d98b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><attributeEditorForm>
+      <attributeactions></attributeactions><attributeEditorForm>
         <attributeEditorContainer name="Fiche" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="date_photo" index="2" showLabel="1" />
           <attributeEditorField name="designation" index="3" showLabel="1" />

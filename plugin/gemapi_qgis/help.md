@@ -199,3 +199,14 @@ Les listes utilisent les objets du projet, y compris les parents déjà créés 
 Le composant est fourni par l’extension active : aucune autorisation de macros ou de fonctions Python de projet n’est nécessaire à ces formulaires. Conserver la politique de sécurité habituelle de QGIS. L’extension ne change jamais la politique Python du profil. Si les deux listes ne sont pas visibles, la notice de rattachement explique de fermer la fiche et d’activer l’extension. Après désactivation ou rechargement, rouvrir les fiches ; ne pas poursuivre dans une ancienne fiche. Le changement de rattachement en modification multiple n’est pas proposé : traiter les fiches une par une.
 
 Dans **Relations**, choisir la famille puis ouvrir sa fiche. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
+# Surveillance du patrimoine
+
+Depuis l’accueil, **Surveillance du patrimoine** ouvre les signalements, observations et visites. **Signaler un désordre** demande une famille et un patrimoine, puis les caractéristiques et une localisation sur la carte. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+
+Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier la fiche** corrige un enregistrement existant. **Consigner une visite** permet une observation directe d’un patrimoine, même sans désordre.
+
+Les fiches patrimoniales, leurs relations et les actions de la carte permettent de démarrer ces mêmes parcours avec le patrimoine prérempli. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
+
+Dans **Photographies à ajouter**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer du brouillon** annule seulement l’ajout prévu. Les photographies enregistrées sont consultables dans la galerie ; leur fiche permet de corriger les métadonnées.
+
+Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.

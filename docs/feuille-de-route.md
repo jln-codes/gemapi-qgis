@@ -12,9 +12,9 @@ Enrichissement intelligent des fiches patrimoniales : synthèses proportionnées
 
 Acquis : [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) a supprimé les imbrications en cascade et introduit les synthèses administratives ; [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) fournit la filiation indexée et les surfaces du modèle 904. La politique de sécurité des formulaires est documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main conserve sa version stable ; la recette 0.9.8 reste sur development.
 
-## GEMAPI-SURVEILLANCE-01 — Sur instruction distincte
+## GEMAPI-SURVEILLANCE-01 — Recette Windows 0.9.10
 
-Étendre l’extension à la saisie et au suivi opérationnel des désordres. Réutiliser autant que possible la sélection du patrimoine, la capture géométrique, la validation, les transactions et la gestion des médias du module Prestations, ainsi que les acquis de `suivi.py`.
+Le module intégré propose signalement et modification d’un désordre, observations successives, visites directes, correction des observations et import de plusieurs photographies. Il réutilise la capture des Prestations, la filiation 904, les historiques et les galeries. Les écritures combinées disposent d’une transaction SQL et d’une compensation spécifique des fichiers. [Livraison, qualification et limites](GEMAPI-SURVEILLANCE-01.md). La recette humaine et la construction canonique Linux restent à effectuer.
 
 - Signaler un désordre.
 - Ajouter une observation à un désordre existant.
@@ -25,7 +25,7 @@ Les formulaires natifs QGIS restent l’interface principale de saisie des autre
 
 ## GEMAPI-RAPPORTS-01B — Après SURVEILLANCE-01
 
-Définir les rapports de surveillance et les fiches de désordres après examen comparatif des fiches de gemapi-app et sirs-suite. Le registre historique des visites est un composant à examiner, sans présumer sa conservation comme produit. Aucun nouveau rapport de surveillance n’est livré dans RAPPORTS-01A.
+Porter prioritairement les fiches de désordres de gemapi-app, jugées plus abouties par l’utilisateur, en examinant [desordre_pdf.py](https://github.com/jln-codes/gemapi-app/blob/development/webapp/backend/gemapi_webapp/desordre_pdf.py). Examiner également sirs-suite lorsque pertinent. Adapter les acquis à SQLite, SpatiaLite et QGIS ; reprendre la présélection patrimoniale de RAPPORTS-01A comme référence commune. Le registre historique des visites est un composant à examiner, sans présumer sa conservation comme produit. Aucun nouveau rapport de surveillance n’est livré dans RAPPORTS-01A.
 
 ## GEMAPI-QFIELD-02
 
@@ -41,4 +41,4 @@ Faciliter l’initialisation d’une base par import massif de données vectorie
 
 Ne pas imposer l’import générique de toutes les familles secondaires, désordres, observations et prestations historiques. L’opportunité d’une extension QGIS séparée, hébergée dans ce dépôt, reste à examiner. Les outils externes de migration satisfont déjà les besoins personnels de reprise : cet assistant n’est pas prioritaire.
 
-SURVEILLANCE-01, RAPPORTS-01B, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent leurs propres instructions et qualifications. Aucun n’est engagé par FORMULAIRES-03.
+SURVEILLANCE-01 est livré en recette Windows. RAPPORTS-01B, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent leurs propres instructions et qualifications. Aucun de ces lots suivants n’est commencé.

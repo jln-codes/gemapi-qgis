@@ -27,6 +27,7 @@ __pycache__/
 !/docs/recette-formulaires-03/*.png
 !/docs/recette-rapports-01a/*.png
 !/docs/recette-rapports-01a/*.pdf
+!/docs/recette-surveillance-01/*.png
 !/docs/recette-patrimoine-global-01/*.png
 /docs/**/*.csv
 /docs/**/*.qgz

@@ -1,0 +1,16 @@
+{
+  "preserves": {
+    "model/schema.sql": "1e79eb72b83962fcd89a4bf2b41ae3856f526eef807967c6f4a785974adc0cec",
+    "dist/montagny.sqlite": "b1106209fbe71ba26a23d717eb27fa4cbc01e5c50e1a65b7b702c8bb61122a34",
+    "dist/photos/photo_16x9.jpg": "eed126c8a7052c8a0360732753bd1898d819435fe03101406aae07a39724245e",
+    "dist/photos/photo_1x1.jpg": "5aa47d7a987a573150091288ae4888cee8bfdbdda6c51151b0332aa6d80912bf",
+    "dist/photos/photo_3x4.jpg": "6eac21f17c62b9e42a0a172ce25c3ac1b7ed1e9dbd43dc24bc7de7c0235a50ae",
+    "dist/photos/photo_4x3.jpg": "999b2b893621219db51c5192fd43a13404d28a13cd5282a7c67b6bd17826032a",
+    "dist/photos/photo_9x16.jpg": "1e6269eee44a96b5bf7dbc5ee2fb2585c0863bdefa883d0634ad0c5f3e421938"
+  },
+  "actions_python_suivi_retirees": 61,
+  "autres_elements_projet_identiques": true,
+  "qgz_sha256": "7d08c0df9dda7bf077c86a0de92827e9681da8e2698c166ee6738da1e2dd2b31",
+  "zip_sha256": "80b7153ab616d9b16e1181c8f0aea7e798ec7b0e894c03238bf3d5a2e55a7a8a",
+  "agents_contexte_seul": true
+}

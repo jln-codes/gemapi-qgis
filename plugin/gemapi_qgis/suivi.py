@@ -215,12 +215,8 @@ class Fiche(QDialog):
         except (ValueError, SqlError, RuntimeError) as error:
             self.message.setText(str(error))
             return
-        for layer in QgsProject.instance().mapLayers().values():
-            if layer.providerType() == 'spatialite':
-                uri = QgsDataSourceUri(layer.source())
-                if source_path(uri) == self.db.path and business_table(uri) == self.table:
-                    layer.reload()
-                    layer.triggerRepaint()
+        from .surveillance import refresh
+        refresh(self.db, {self.table})
         self.accept()
 
     def closed(self, *_):
@@ -236,6 +232,10 @@ def ouvrir(iface, layer_id, object_id, operation):
         if layer is None:
             raise ValueError('La couche a été retirée.')
         ensure_saved(layer, layer.source())
+        source = business_table(QgsDataSourceUri(layer.source()))
+        if source != 'photos':
+            from .surveillance import dispatch
+            return dispatch(iface, layer_id, object_id, operation)
         dlg = Fiche(iface, layer, business_table(QgsDataSourceUri(layer.source())), str(UUID(object_id)), operation)
         dlg.show()
         return dlg

@@ -19,6 +19,7 @@ BUTTONS = (("createButton", "Créer une prestation", "show_creation"),
            ("manageButton", "Gérer les prestations", "show_management"),
            ("reportButton", "Éditer un rapport", "show_report"),
            ("assistantButton", "Assistant IA", "show_assistant"),
+           ("surveillanceButton", "Surveillance du patrimoine", "show_surveillance"),
            ("helpButton", "Aide", "show_help"))
 
 
@@ -169,7 +170,8 @@ class HomeLayoutTests(unittest.TestCase):
         # A peer action represents any independent plugin sharing the toolbar.
         iface = Interface()
         toolbar = QToolBar("SIG-Milieux", iface.window)
-        toolbar.setObjectName("SIGMilieuxToolbar")
+        from gemapi_qgis.plugin import TOOLBAR_NAME
+        toolbar.setObjectName(TOOLBAR_NAME)
         iface.window.addToolBar(toolbar)
         stable_action = QAction("SIG-Prestations", iface.window)
         toolbar.addAction(stable_action)
@@ -183,7 +185,7 @@ class HomeLayoutTests(unittest.TestCase):
             plugin.initGui()
             self.assertIs(plugin.action, action)
             self.assertEqual(toolbar.actions().count(action), 1)
-            self.assertEqual(len(iface.window.findChildren(QToolBar, "SIGMilieuxToolbar")), 1)
+            self.assertEqual(len(iface.window.findChildren(QToolBar, TOOLBAR_NAME)), 1)
             with patch.object(plugin.session, "connection", return_value=object()), patch(
                     "gemapi_qgis.plugin.prestation_permissions", return_value={"insert": True}):
                 action.trigger()
@@ -213,7 +215,7 @@ class HomeLayoutTests(unittest.TestCase):
             plugin.unload()
             self.assertNotIn(action, toolbar.actions())
             self.assertEqual(toolbar.actions(), [stable_action])
-            self.assertIs(iface.window.findChild(QToolBar, "SIGMilieuxToolbar"), toolbar)
+            self.assertIs(iface.window.findChild(QToolBar, TOOLBAR_NAME), toolbar)
             # Re-enable the standard plugin while the other plugins remain loaded.
             plugin = classFactory(iface)
             plugin.initGui()
