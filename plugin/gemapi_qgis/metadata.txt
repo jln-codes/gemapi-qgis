@@ -1,11 +1,11 @@
 [general]
 name=gemapi-qgis
 qgisMinimumVersion=3.44
-version=0.9.7
+version=0.9.8
 author=SIG Milieux
 license=GPL-2.0-or-later
 email=
-description=Tableaux de bord SE et AH, surfaces calculées, formulaires patrimoniaux, suivi et prestations.
+description=Fiches patrimoniales enrichies, historique des désordres, galerie photographique et tableaux de bord SE et AH.
 category=Vector
 about=Gestion locale du patrimoine GEMAPI avec QGIS et SpatiaLite. Modèle 904, filiations patrimoniales, captures historiques et rapports PDF.
 experimental=True

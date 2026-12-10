@@ -22,6 +22,7 @@ def launch():
     cli.add_argument('--avant', action='store_true')
     cli.add_argument('--navigation', action='store_true', help='Rejouer le cas du volet des entités replié')
     cli.add_argument('--qgis', default='qgis')
+    cli.add_argument('--script', type=Path, default=Path(__file__), help='Parcours Desktop utilisant ce lanceur')
     args = cli.parse_args()
     output = args.sortie.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -40,9 +41,10 @@ def launch():
         f'[PythonPlugins]\ngemapi_qgis={enabled}\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n'
         '[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n')
     env = dict(os.environ, GEMAPI_FORM02=str(output), GEMAPI_FORM02_AVANT=str(int(args.avant)),
+               GEMAPI_TEST_SCRIPT=str(args.script.resolve()),
                GEMAPI_FORM02_NAV=str(int(args.navigation)), GEMAPI_FORM02_ZIP=sha256(args.archive.read_bytes()).hexdigest())
     subprocess.run([args.qgis, '--nologo', '--noversioncheck', '--profiles-path', str(profiles),
-                    '--code', str(Path(__file__).resolve())], env=env, cwd=output, check=True, timeout=360)
+                    '--code', str(args.script.resolve())], env=env, cwd=output, check=True, timeout=600)
     assert (output/'resultat.json').is_file(), output
 
 
@@ -496,7 +498,8 @@ def run():
         os._exit(1)
 
 
-timer = QTimer(iface.mainWindow())
-timer.timeout.connect(monitor)
-timer.start(100)
-QTimer.singleShot(1000,run)
+if os.environ.get('GEMAPI_FORM03') != '1':
+    timer = QTimer(iface.mainWindow())
+    timer.timeout.connect(monitor)
+    timer.start(100)
+    QTimer.singleShot(1000,run)

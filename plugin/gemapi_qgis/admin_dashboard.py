@@ -44,10 +44,10 @@ def number(value):
     return f'{value:,.2f}'.replace(',', ' ').replace('.', ',')
 
 
-def indicator_card(title, icon, tint, values):
+def indicator_card(title, icon, tint, values, width=33):
     icon_path = f':/images/themes/default/{icon}.svg'
     parts = [
-        f'<td valign="top" width="33%"><table width="100%" cellspacing="0" cellpadding="3">',
+        f'<td valign="top" width="{width}%"><table width="100%" cellspacing="0" cellpadding="3">',
         f'<tr bgcolor="{tint}"><td colspan="2"><img width="19" height="19" src="{icon_path}">'
         f' &nbsp;<b>{title}</b></td></tr>',
     ]

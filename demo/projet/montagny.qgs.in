@@ -11202,7 +11202,15 @@ def my_form_open(dialog, layer, feature):
       <vectorjoins />
       <layerDependencies />
       <dataDependencies />
-      <expressionfields />
+      <expressionfields>
+        <field name="quantite_numerique" expression="try(to_real(replace(trim(&quot;quantite&quot;), ',', '.')), NULL)" type="6" typeName="double" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Section AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'gemapi_section'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'nom'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'nom'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'nom'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'nom'),'Sans désignation')) WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN concat('Site terrestre', ' · ',coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'nom'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent_family" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN 'Section AH' WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN 'Stockage AH' WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN 'Ouvrage AH' WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN 'Cours d''eau' WHEN &quot;digue_id&quot; IS NOT NULL THEN 'Digue' WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN 'Site terrestre' WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN 'Partie physique' WHEN &quot;structure_id&quot; IS NOT NULL THEN 'Structure constitutive' WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN 'Ouvrage hydraulique' WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN 'Ouvrage particulier' WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN 'Équipement de mesure' WHEN &quot;cheminement_id&quot; IS NOT NULL THEN 'Cheminement' WHEN &quot;vegetation_id&quot; IS NOT NULL THEN 'Végétation' END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent_name" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'gemapi_section'),'Sans désignation') WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'nom'),'Sans désignation') WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'nom'),'Sans désignation') WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'nom'),'Sans désignation') WHEN &quot;digue_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'nom'),'Sans désignation') WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'nom'),'Sans désignation') WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation') WHEN &quot;structure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation') WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation') WHEN &quot;cheminement_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation') WHEN &quot;vegetation_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation') END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+      </expressionfields>
+      
+      
+      
       <map-layer-style-manager current="défaut">
         <map-layer-style name="défaut" />
       </map-layer-style-manager>
@@ -11385,326 +11393,421 @@ def my_form_open(dialog, layer, feature):
       </geometryOptions>
       <legend showLabelLegend="0" type="default-vector" />
       <fieldConfiguration>
-        <field name="id" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
+        <field name="id">
+          <editWidget type="GemapiFeatureForm">
             <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
+              <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="intitule" configurationFlags="NoFlag">
+        <field name="intitule">
           <editWidget type="TextEdit">
             <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
+              <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="type_prestation" configurationFlags="NoFlag">
+        <field name="type_prestation">
           <editWidget type="TextEdit">
             <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
+              <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="prestataire" configurationFlags="NoFlag">
+        <field name="prestataire">
           <editWidget type="TextEdit">
             <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
+              <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="statut" configurationFlags="NoFlag">
+        <field name="statut">
           <editWidget type="TextEdit">
             <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
+              <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="technicien" configurationFlags="NoFlag">
+        <field name="technicien">
           <editWidget type="TextEdit">
             <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
+              <Option type="Map" />
             </config>
           </editWidget>
         </field>
-        <field name="date_debut" configurationFlags="NoFlag">
+        <field name="date_debut">
           <editWidget type="DateTime">
             <config>
               <Option type="Map">
-                <Option name="allow_null" value="true" type="bool" />
-                <Option name="calendar_popup" value="true" type="bool" />
+                <Option name="field_format" value="yyyy-MM-dd" type="QString" />
                 <Option name="display_format" value="dd/MM/yyyy" type="QString" />
-                <Option name="field_format" value="yyyy-MM-dd" type="QString" />
-                <Option name="field_format_overwrite" value="false" type="bool" />
-                <Option name="field_iso_format" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="date_fin" configurationFlags="NoFlag">
-          <editWidget type="DateTime">
-            <config>
-              <Option />
-            </config>
-          </editWidget>
-        </field>
-        <field name="quantite" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="unite" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="description" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_1" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="0" type="int" />
-                <Option name="DocumentViewerWidth" value="0" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_1_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="0" type="int" />
-                <Option name="DocumentViewerWidth" value="0" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="type_prestation_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__type_prestation_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="prestataire_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__prestataire_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="statut_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__statut_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="technicien_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__technicien_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="date_modification" configurationFlags="NoFlag">
-          <editWidget type="DateTime">
-            <config>
-              <Option type="Map">
-                <Option name="allow_null" value="true" type="bool" />
                 <Option name="calendar_popup" value="true" type="bool" />
-                <Option name="display_format" value="dd/MM/yyyy HH:mm:ss" type="QString" />
-                <Option name="field_format" value="yyyy-MM-dd HH:mm:ss" type="QString" />
-                <Option name="field_format_overwrite" value="false" type="bool" />
-                <Option name="field_iso_format" value="false" type="bool" />
               </Option>
             </config>
           </editWidget>
         </field>
-        <field name="type_geometrie" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="type_geometrie_postgis" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="longueur_m" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="surface_m2" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option />
-            </config>
-          </editWidget>
-        </field>
-        <field name="surface_ha" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="modifie_par" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="position" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="rive" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option />
-            </config>
-          </editWidget>
-        </field>
-        <field name="cours_eau_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_cours_eau_id_cours_eau__id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="digue_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_digue_id_digues_3a5_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="ah_stockage_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_ah_stockage_id_ah_stockag_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="ah_ouvrage_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_ah_ouvrage_id_ah_ouvrage_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_site_terrestre_id_sites_terr_id_1" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="capture_le" configurationFlags="NoFlag">
+        <field name="date_fin">
           <editWidget type="DateTime">
             <config>
               <Option type="Map">
-                <Option name="allow_null" value="true" type="bool" />
-                <Option name="calendar_popup" value="true" type="bool" />
-                <Option name="display_format" value="dd/MM/yyyy HH:mm:ss" type="QString" />
                 <Option name="field_format" value="yyyy-MM-dd" type="QString" />
-                <Option name="field_format_overwrite" value="false" type="bool" />
-                <Option name="field_iso_format" value="true" type="bool" />
+                <Option name="display_format" value="dd/MM/yyyy" type="QString" />
+                <Option name="calendar_popup" value="true" type="bool" />
               </Option>
             </config>
           </editWidget>
         </field>
-      <field name="equipement_mesure_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__equipement_mesure_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="ouvrage_hydraulique_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__ouvrage_hydraulique_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="structure_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__structure_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="cheminement_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e_cheminement_id_cheminements_catalogue_gemapi" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="vegetation_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e_vegetation_id_vegetation_catalogue_gemapi" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="partie_physique_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="qgis_prestations_fiches__partie_physique_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-      <field name="nombre_points" configurationFlags="None"><editWidget type="TextEdit" /></field><field name="origine_mesures" configurationFlags="None"><editWidget type="TextEdit" /></field><field name="ah_section_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="hydro_assoc_section_prestations_fiches" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        </fieldConfiguration>
+        <field name="quantite">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="unite">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="description">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map">
+                <Option name="IsMultiline" type="bool" value="true" />
+              </Option>
+            </config>
+          </editWidget>
+        </field>
+        <field name="photo_1">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="photo_1_commentaire">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map">
+                <Option name="IsMultiline" type="bool" value="true" />
+              </Option>
+            </config>
+          </editWidget>
+        </field>
+        <field name="photo_2">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="photo_2_commentaire">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map">
+                <Option name="IsMultiline" type="bool" value="true" />
+              </Option>
+            </config>
+          </editWidget>
+        </field>
+        <field name="type_prestation_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="prestataire_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="statut_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="technicien_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="date_modification">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="type_geometrie">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="type_geometrie_postgis">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="longueur_m">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="surface_m2">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="surface_ha">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="modifie_par">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="position">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="rive">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="cours_eau_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="digue_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="ah_stockage_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="ah_ouvrage_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="site_terrestre_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="ouvrage_particulier_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="capture_le">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="equipement_mesure_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="ouvrage_hydraulique_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="structure_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="cheminement_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="vegetation_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="partie_physique_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="nombre_points">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="origine_mesures">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="ah_section_id">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="qgis_fid">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="quantite_numerique">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="gemapi_parent">
+          <editWidget type="Hidden">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="gemapi_parent_family">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+        <field name="gemapi_parent_name">
+          <editWidget type="TextEdit">
+            <config>
+              <Option type="Map" />
+            </config>
+          </editWidget>
+        </field>
+      </fieldConfiguration>
+      
+      
+      
       <aliases>
-        <alias name="" index="11" field="photo_1" />
-        <alias name="" index="13" field="photo_2" />
-        <alias name="" index="25" field="modifie_par" />
-        <alias name="" index="27" field="rive" />
-        </aliases>
+        <alias name="Référence photographique 1" index="11" field="photo_1" />
+        <alias name="Référence photographique 2" index="13" field="photo_2" />
+        <alias name="Dernier auteur" index="25" field="modifie_par" />
+        <alias name="Rive" index="27" field="rive" />
+        <alias field="intitule" name="Intitulé" />
+        <alias field="gemapi_parent" name="Rattachement" />
+        <alias field="type_prestation" name="Type prestation" />
+        <alias field="prestataire" name="Prestataire" />
+        <alias field="statut" name="Statut" />
+        <alias field="technicien" name="Technicien" />
+        <alias field="date_debut" name="Début" />
+        <alias field="date_fin" name="Fin" />
+        <alias field="longueur_m" name="Longueur (m)" />
+        <alias field="quantite" name="Quantité déclarée" />
+        <alias field="unite" name="Unité déclarée" />
+        <alias field="id" name="Identifiant (UUID)" />
+        <alias field="description" name="Description" />
+        <alias field="photo_1_commentaire" name="Commentaire de la photographie 1" />
+        <alias field="photo_2_commentaire" name="Commentaire de la photographie 2" />
+        <alias field="type_prestation_id" name="Type de prestation" />
+        <alias field="prestataire_id" name="Prestataire" />
+        <alias field="statut_id" name="Statut" />
+        <alias field="technicien_id" name="Technicien" />
+        <alias field="date_modification" name="Dernière modification" />
+        <alias field="type_geometrie" name="Géométrie" />
+        <alias field="type_geometrie_postgis" name="Type geometrie postgis" />
+        <alias field="surface_m2" name="Surface (m²)" />
+        <alias field="surface_ha" name="Surface (ha)" />
+        <alias field="position" name="Position" />
+        <alias field="cours_eau_id" name="Cours d’eau" />
+        <alias field="digue_id" name="Digue" />
+        <alias field="ah_stockage_id" name="Ah stockage" />
+        <alias field="ah_ouvrage_id" name="Ah ouvrage" />
+        <alias field="site_terrestre_id" name="Site terrestre" />
+        <alias field="partie_physique_id" name="Partie physique" />
+        <alias field="structure_id" name="Structure" />
+        <alias field="ouvrage_particulier_id" name="Ouvrage particulier" />
+        <alias field="ouvrage_hydraulique_id" name="Ouvrage hydraulique" />
+        <alias field="equipement_mesure_id" name="Equipement mesure" />
+        <alias field="capture_le" name="Date de capture" />
+        <alias field="cheminement_id" name="Cheminement" />
+        <alias field="vegetation_id" name="Vegetation" />
+        <alias field="nombre_points" name="Nombre points" />
+        <alias field="origine_mesures" name="Origine des mesures" />
+        <alias field="ah_section_id" name="Ah section" />
+        <alias field="qgis_fid" name="Qgis fid" />
+        <alias field="quantite_numerique" name="Quantite numerique" />
+        <alias field="gemapi_parent_family" name="Famille du patrimoine" />
+        <alias field="gemapi_parent_name" name="Patrimoine de rattachement" />
+      </aliases>
+      
+      
+      
       <splitPolicies>
         <policy field="id" policy="DefaultValue" />
         <policy field="intitule" policy="DefaultValue" />
@@ -11939,295 +12042,87 @@ def my_form_open(dialog, layer, feature):
       <storedexpressions />
       <editform tolerant="1" />
       <editforminit />
+      
+      
+      
       <editforminitcodesource>0</editforminitcodesource>
+      
+      
+      
       <editforminitfilepath />
-      <editforminitcode># -*- coding: utf-8 -*-
-"""
-Les formulaires QGIS peuvent avoir une fonction Python qui est appelée lorsque le formulaire est
-ouvert.
-
-Utilisez cette fonction pour ajouter une logique supplémentaire à vos formulaires.
-
-Entrez le nom de la fonction dans le champ 
-"Fonction d'initialisation Python".
-Voici un exemple:
-"""
-from qgis.PyQt.QtWidgets import QWidget
-
-def my_form_open(dialog, layer, feature):
-    geom = feature.geometry()
-    control = dialog.findChild(QWidget, "MyLineEdit")
-</editforminitcode>
+      
+      
+      
+      <editforminitcode />
+      
+      
+      
       <featformsuppress>0</featformsuppress>
-      <editorlayout>tablayout</editorlayout>
+      <!-- Formulaire de consultation 0.9.8 : la disposition et les deux informations de rattachement sont configurées par form_layout.configure_prestation_form lors de chaque construction. -->
+<editorlayout>tablayout</editorlayout>
+      
+      
+      
       <attributeEditorForm>
-        <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-          <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-        </labelStyle>
-        <attributeEditorContainer name="        Site de rattachement" visibilityExpressionEnabled="1" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="@current_parent_feature IS NULL">
-          <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-            <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-          </labelStyle>
-          <attributeEditorField name="cours_eau_id" index="28" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-          <attributeEditorField name="digue_id" index="29" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-          <attributeEditorField name="ah_stockage_id" index="30" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-          <attributeEditorField name="ah_ouvrage_id" index="31" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-          <attributeEditorField name="site_terrestre_id" index="32" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-          <attributeEditorField name="ouvrage_particulier_id" index="35" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="equipement_mesure_id" index="37" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="ouvrage_hydraulique_id" index="36" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="structure_id" index="34" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="cheminement_id" index="39" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="vegetation_id" index="40" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="partie_physique_id" index="33" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
-        <attributeEditorField name="ah_section_id" index="43" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
+        <attributeEditorTextElement name="gemapi_prestation_notice" showLabel="0">Vue en lecture seule. La création et l’édition des prestations se font depuis l’extension gemapi-qgis.</attributeEditorTextElement>
+        <attributeEditorContainer name="Fiche" type="Tab" groupBox="0" columnCount="1" showLabel="1">
+          <attributeEditorContainer name="Identification" type="GroupBox" groupBox="1" columnCount="1" showLabel="1">
+            <attributeEditorField name="intitule" index="1" showLabel="1" />
+            <attributeEditorField name="type_prestation" index="2" showLabel="1" />
+            <attributeEditorField name="statut" index="4" showLabel="1" />
+            <attributeEditorField name="date_debut" index="6" showLabel="1" />
+            <attributeEditorField name="date_fin" index="7" showLabel="1" />
           </attributeEditorContainer>
-        <attributeEditorContainer name="Prestation" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="Tab" horizontalStretch="0" groupBox="0" visibilityExpression="">
-          <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-            <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-          </labelStyle>
-          <attributeEditorContainer name="Identification" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="type_prestation" index="2" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="intitule" index="1" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="description" index="10" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="statut" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
+          <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="1" showLabel="1">
+            <attributeEditorField name="gemapi_parent_family" index="47" showLabel="1" />
+            <attributeEditorField name="gemapi_parent_name" index="48" showLabel="1" />
           </attributeEditorContainer>
-          <attributeEditorContainer name="Planification" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="date_debut" index="6" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="date_fin" index="7" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
+          <attributeEditorContainer name="Intervention" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
+            <attributeEditorField name="prestataire" index="3" showLabel="1" />
+            <attributeEditorField name="technicien" index="5" showLabel="1" />
+            <attributeEditorField name="quantite" index="8" showLabel="1" />
+            <attributeEditorField name="unite" index="9" showLabel="1" />
+            <attributeEditorField name="position" index="26" showLabel="1" />
+            <attributeEditorField name="rive" index="27" showLabel="1" />
           </attributeEditorContainer>
-          <attributeEditorContainer name="Intervenants" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="prestataire" index="3" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="technicien" index="5" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="date_modification" index="19" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="modifie_par" index="25" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
+          <attributeEditorContainer name="Description" type="GroupBox" groupBox="1" columnCount="1" showLabel="1">
+            <attributeEditorField name="description" index="10" showLabel="1" />
           </attributeEditorContainer>
         </attributeEditorContainer>
-        <attributeEditorContainer name="Localisation et mesures" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="Tab" horizontalStretch="0" groupBox="0" visibilityExpression="">
-          <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-            <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-          </labelStyle>
-          <attributeEditorContainer name="Position" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="position" index="26" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="rive" index="27" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-          </attributeEditorContainer>
-          <attributeEditorContainer name="Dimensions" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="longueur_m" index="22" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="surface_m2" index="23" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="surface_ha" index="24" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-          <attributeEditorField name="nombre_points" index="41" showLabel="1" horizontalStretch="0" verticalStretch="0" /><attributeEditorField name="origine_mesures" index="42" showLabel="1" horizontalStretch="0" verticalStretch="0" /><attributeEditorField name="capture_le" index="38" showLabel="1" verticalStretch="0" horizontalStretch="0">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-            </labelStyle>
-          </attributeEditorField>
+        <attributeEditorContainer name="Mesures historiques" type="Tab" groupBox="0" columnCount="1" showLabel="1">
+          <attributeEditorField name="type_geometrie" index="20" showLabel="1" />
+          <attributeEditorField name="longueur_m" index="22" showLabel="1" />
+          <attributeEditorField name="surface_m2" index="23" showLabel="1" />
+          <attributeEditorField name="surface_ha" index="24" showLabel="1" />
+          <attributeEditorField name="nombre_points" index="41" showLabel="1" />
+          <attributeEditorField name="origine_mesures" index="42" showLabel="1" />
+          <attributeEditorField name="capture_le" index="38" showLabel="1" />
         </attributeEditorContainer>
-          <attributeEditorContainer name="Quantification" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="quantite" index="8" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="unite" index="9" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-          </attributeEditorContainer>
-          <attributeEditorContainer name="Géométrie" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="type_geometrie" index="20" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="type_geometrie_postgis" index="21" showLabel="1" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,-1,10,255,5,0,0,0,0,0,0" italic="0" underline="0" style="0" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            </attributeEditorContainer>
+        <attributeEditorContainer name="Documentation" type="Tab" groupBox="0" columnCount="1" showLabel="1">
+          <attributeEditorField name="photo_1" index="11" showLabel="1" />
+          <attributeEditorField name="photo_1_commentaire" index="12" showLabel="1" />
+          <attributeEditorField name="photo_2" index="13" showLabel="1" />
+          <attributeEditorField name="photo_2_commentaire" index="14" showLabel="1" />
         </attributeEditorContainer>
-        <attributeEditorContainer name="Photographies" visibilityExpressionEnabled="0" collapsed="0" columnCount="2" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="Tab" horizontalStretch="0" groupBox="0" visibilityExpression="">
-          <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-            <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-          </labelStyle>
-          <attributeEditorContainer name="Photo 1" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="photo_1" index="11" showLabel="0" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="photo_1_commentaire" index="12" showLabel="0" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-          </attributeEditorContainer>
-          <attributeEditorContainer name="Photo 2" visibilityExpressionEnabled="0" collapsed="0" columnCount="1" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" visibilityExpression="">
-            <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-              <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-            </labelStyle>
-            <attributeEditorField name="photo_2" index="13" showLabel="0" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-            <attributeEditorField name="photo_2_commentaire" index="14" showLabel="0" verticalStretch="0" horizontalStretch="0">
-              <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
-                <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
-              </labelStyle>
-            </attributeEditorField>
-          </attributeEditorContainer>
+        <attributeEditorContainer name="Traçabilité" type="Tab" groupBox="0" columnCount="1" showLabel="1">
+          <attributeEditorField name="id" index="0" showLabel="1" />
+          <attributeEditorField name="date_modification" index="19" showLabel="1" />
+          <attributeEditorField name="modifie_par" index="25" showLabel="1" />
         </attributeEditorContainer>
       </attributeEditorForm>
       <editable>
-        <field name="ah_ouvrage_id" editable="1" />
-        <field name="ah_stockage_id" editable="1" />
-        <field name="cours_eau_id" editable="1" />
+        <field name="ah_ouvrage_id" editable="0" />
+        <field name="ah_stockage_id" editable="0" />
+        <field name="cours_eau_id" editable="0" />
         <field name="date_debut" editable="0" />
         <field name="date_fin" editable="0" />
         <field name="date_modification" editable="0" />
         <field name="description" editable="0" />
-        <field name="digue_id" editable="1" />
+        <field name="digue_id" editable="0" />
         <field name="id" editable="0" />
         <field name="intitule" editable="0" />
         <field name="longueur_m" editable="0" />
-        <field name="modifie_par" editable="1" />
+        <field name="modifie_par" editable="0" />
         <field name="photo_1" editable="0" />
         <field name="photo_1_commentaire" editable="0" />
         <field name="photo_2" editable="0" />
@@ -12236,11 +12131,11 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire" editable="0" />
         <field name="prestataire_id" editable="0" />
         <field name="quantite" editable="0" />
-        <field name="rive" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
-        <field name="ouvrage_particulier_id" editable="1" />
-        <field name="cheminement_id" editable="1" />
-        <field name="vegetation_id" editable="1" />
+        <field name="rive" editable="0" />
+        <field name="site_terrestre_id" editable="0" />
+        <field name="ouvrage_particulier_id" editable="0" />
+        <field name="cheminement_id" editable="0" />
+        <field name="vegetation_id" editable="0" />
         <field name="partie_physique_id" editable="0" />
         <field name="statut" editable="0" />
         <field name="statut_id" editable="0" />
@@ -12253,7 +12148,22 @@ def my_form_open(dialog, layer, feature):
         <field name="type_prestation" editable="0" />
         <field name="type_prestation_id" editable="0" />
         <field name="unite" editable="0" />
-      <field name="nombre_points" editable="0" /><field name="origine_mesures" editable="0" /><field name="ah_section_id" editable="0" /></editable>
+        <field name="nombre_points" editable="0" />
+        <field name="origine_mesures" editable="0" />
+        <field name="ah_section_id" editable="0" />
+        <field name="structure_id" editable="0" />
+        <field name="ouvrage_hydraulique_id" editable="0" />
+        <field name="equipement_mesure_id" editable="0" />
+        <field name="capture_le" editable="0" />
+        <field name="qgis_fid" editable="0" />
+        <field name="quantite_numerique" editable="0" />
+        <field name="gemapi_parent" editable="0" />
+        <field name="gemapi_parent_family" editable="0" />
+        <field name="gemapi_parent_name" editable="0" />
+      </editable>
+      
+      
+      
       <labelOnTop>
         <field name="ah_ouvrage_id" labelOnTop="0" />
         <field name="ah_stockage_id" labelOnTop="0" />
@@ -12349,7 +12259,7 @@ def my_form_open(dialog, layer, feature):
       </widgets>
       <previewExpression>COALESCE( "type_prestation", '&lt;NULL&gt;' )</previewExpression>
       <mapTip enabled="1" />
-    </maplayer>
+    <readOnly>1</readOnly></maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="Polygon" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Polygon" type="vector" labelsEnabled="1" autoRefreshTime="0" simplifyDrawingTol="1">
       <extent>
         <xmin>835886.3823998572</xmin>

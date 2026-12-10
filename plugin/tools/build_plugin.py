@@ -32,6 +32,7 @@ REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "f
 REQUIRED_FILES.update(('digues.py', 'permissions.py', 'prestation_focus.py', 'assistant.py', 'assistant_dialog.py', 'voice.py'))
 REQUIRED_FILES.update(('form_layout.py', 'patrimony_forms.py', 'admin_dashboard.py', 'form_catalog.py', 'form_relations.py'))
 REQUIRED_FILES.add('patrimoine.py')
+REQUIRED_FILES.update(('feature_details.py', 'photo_gallery.py'))
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
@@ -41,6 +42,7 @@ ALLOWED_IMPORTS.update(("linear_dialog", "suivi", "html", "report_analytics", "s
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 ALLOWED_IMPORTS.update(('form_layout', 'patrimony_forms', 'admin_dashboard', 'form_catalog', 'form_relations', 'weakref'))
 ALLOWED_IMPORTS.add('patrimoine')
+ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
 
 
 EXTERNAL_FILES = {

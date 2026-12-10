@@ -62,6 +62,9 @@ def configure(root, db):
         if not table:
             continue
         configure_table(layer, table, db, layers_by_table)
+        if table == 'qgis_prestations_fiches':
+            configure_prestation_form(layer, db, layers_by_table)
+            continue
         if table in TERRITORIAL:
             node(layer.find('attributeEditorForm'), 'attributeEditorField',
                  name='surface_km2_numerique', index=2, showLabel=1)
@@ -146,6 +149,10 @@ def configure(root, db):
                                         ('UseCompleter','false','bool')]:
                             node(options,'Option',name=k,value=v,type=typ)
             label = field_label(field)
+            if table in SUPPORTS:
+                label = {'longueur':'Longueur déclarée (m)', 'largeur_max':'Largeur maximale déclarée (m)',
+                         'hauteur':'Hauteur déclarée (m)', 'dimension_horizontale':'Dimension horizontale déclarée (m)',
+                         'dimension_verticale':'Dimension verticale déclarée (m)'}.get(field,label)
             required = table in CLASSIFICATION and field == CLASSIFICATION[table][0] and table not in OPTIONAL_TYPE
             required |= table in ('cheminements', 'vegetation') and field == 'designation'
             required |= field in required_fields and field not in TRACE and field != 'valid'
@@ -168,7 +175,7 @@ def configure(root, db):
             else:
                 dest = details
             node(dest, 'attributeEditorField', name=field, index=columns.index(field), showLabel=1)
-            if field == 'commentaire':
+            if field in ('commentaire', 'suite', 'evolution'):
                 widget.clear(); widget.set('type', 'TextEdit')
                 options = node(node(widget, 'config'), 'Option', type='Map')
                 node(options, 'Option', name='IsMultiline', type='bool', value='true')
@@ -232,6 +239,10 @@ def configure_table(layer, table, db, ids):
     expressions = layer.find('expressionfields')
     if expressions is None:
         expressions = node(layer,'expressionfields')
+    if table == 'qgis_prestations_fiches':
+        for expression_field in list(expressions):
+            if expression_field.get('name') in ('quantite_numerique','gemapi_parent'):
+                expressions.remove(expression_field)
     if 'quantite' in fields and table.startswith('qgis_prestations_'):
         node(expressions, 'field', name='quantite_numerique',
              expression="""try(to_real(replace(trim("quantite"), ',', '.')), NULL)""",
@@ -287,3 +298,79 @@ def configure_table(layer, table, db, ids):
     for field in sorted(fields.difference(visible)):
         node(columns,'column',type='field',name=field,hidden=1,width=-1)
     node(columns,'column',type='actions',hidden=1,width=-1)
+
+
+PRESTATION_NOTICE = ('Vue en lecture seule. La création et l’édition des prestations '
+                    'se font depuis l’extension gemapi-qgis.')
+
+
+def configure_prestation_form(layer, db, ids):
+    """Vue native strictement consultative, sans les treize FK alternatives."""
+    from .record import TARGETS
+    columns = [row[1] for row in db.execute('PRAGMA table_xinfo(qgis_prestations_fiches)')]
+    expressions = layer.find('expressionfields')
+    for expression_field in list(expressions):
+        if expression_field.get('name') in ('gemapi_parent_family','gemapi_parent_name'):
+            expressions.remove(expression_field)
+    for name, kind in (('gemapi_parent_family','family'),('gemapi_parent_name','name')):
+        cases = []
+        for family, target in TARGETS.items():
+            label = target.label.replace("'", "''")
+            if kind == 'family':
+                result = f"'{label}'"
+            else:
+                field = 'gemapi_section' if family == 'ah_sections' else target.name
+                result = f'''coalesce(attribute(get_feature('{ids[family]}','id',"{target.fk}"),'{field}'),'Sans désignation')'''
+            cases.append(f'WHEN "{target.fk}" IS NOT NULL THEN {result}')
+        node(expressions,'field',name=name,expression='CASE '+' '.join(cases)+' END',
+             type=10,typeName='text',length=0,precision=0,subType=0,comment='')
+    all_names = columns + [field.get('name') for field in expressions]
+    old = layer.find('attributeEditorForm')
+    if old is not None: layer.remove(old)
+    form = node(layer, 'attributeEditorForm')
+    note = node(form, 'attributeEditorTextElement', name='gemapi_prestation_notice', showLabel=0)
+    note.text = PRESTATION_NOTICE
+    sheet = container(form, 'Fiche', tab=True)
+    groups = [
+        (container(sheet,'Identification'), ('intitule','type_prestation','statut','date_debut','date_fin')),
+        (container(sheet,'Rattachement'), ('gemapi_parent_family','gemapi_parent_name')),
+        (container(sheet,'Intervention',columns=2), ('prestataire','technicien','quantite','unite','position','rive')),
+        (container(sheet,'Description'), ('description',)),
+        (container(form,'Mesures historiques',tab=True), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
+        (container(form,'Documentation',tab=True), ('photo_1','photo_1_commentaire','photo_2','photo_2_commentaire')),
+        (container(form,'Traçabilité',tab=True), ('id','date_modification','modifie_par')),
+    ]
+    configs, aliases, editable = (layer.find(tag) for tag in ('fieldConfiguration','aliases','editable'))
+    shown = {field for _, fields in groups for field in fields}
+    for field in all_names:
+        cfg = configs.find(f"field[@name='{field}']")
+        if cfg is None: cfg = node(configs,'field',name=field)
+        cfg.clear();cfg.set('name',field)
+        widget = node(cfg,'editWidget',type=PRESENTATION_WIDGET if field=='id' else 'TextEdit' if field in shown else 'Hidden')
+        options = node(node(widget,'config'),'Option',type='Map')
+        if field in ('description','photo_1_commentaire','photo_2_commentaire'):
+            node(options,'Option',name='IsMultiline',type='bool',value='true')
+        if field in ('date_debut','date_fin'):
+            widget.set('type','DateTime')
+            for key, val, typ in [('field_format','yyyy-MM-dd','QString'),('display_format','dd/MM/yyyy','QString'),
+                                   ('calendar_popup','true','bool')]:
+                node(options,'Option',name=key,value=val,type=typ)
+        alias = aliases.find(f"alias[@field='{field}']")
+        if alias is None: alias=node(aliases,'alias',field=field)
+        label = {'gemapi_parent_family':'Famille du patrimoine','gemapi_parent_name':'Patrimoine de rattachement',
+                 'quantite':'Quantité déclarée','unite':'Unité déclarée','intitule':'Intitulé',
+                 'photo_1':'Référence photographique 1','photo_2':'Référence photographique 2',
+                 'photo_1_commentaire':'Commentaire de la photographie 1',
+                 'photo_2_commentaire':'Commentaire de la photographie 2',
+                 'capture_le':'Date de capture','origine_mesures':'Origine des mesures'}.get(field,field_label(field))
+        alias.set('name',label)
+        lock=editable.find(f"field[@name='{field}']")
+        if lock is None: lock=node(editable,'field',name=field)
+        lock.set('editable','0')
+    for group, fields in groups:
+        for field in fields:
+            node(group,'attributeEditorField',name=field,index=all_names.index(field),showLabel=1)
+    set_text(layer,'editorlayout','tablayout')
+    for tag in ('editforminit','editforminitcode','editforminitfilepath'): set_text(layer,tag,'')
+    set_text(layer,'editforminitcodesource','0')
+    set_text(layer,'readOnly','1')

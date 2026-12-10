@@ -377,6 +377,9 @@ class FormsPresentation(QObject):
                 panel = getattr(form, '_gemapi_relations', None)
                 if panel is not None:
                     panel.setEnabled(False)
+                details = getattr(form, '_gemapi_details', None)
+                if details is not None:
+                    details.close()
         self.project.layersAdded.disconnect(self.upgrade_known_forms)
         self.deleteLater()
 
@@ -437,6 +440,9 @@ class FormsPresentation(QObject):
         if table in ('systemes', 'ah'):
             from . import admin_dashboard
             admin_dashboard.install(form, table)
+        else:
+            from . import feature_details
+            feature_details.install(form, table)
         window = form.window()
         if window.inherits('QgsAttributeDialog') and table in TITLES:
             window.setWindowTitle(TITLES[table])
