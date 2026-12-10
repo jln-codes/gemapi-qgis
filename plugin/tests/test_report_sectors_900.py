@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import shutil
 import unittest
 from uuid import uuid4
 
@@ -72,5 +73,5 @@ class Bilans(unittest.TestCase):
                 worker = Path(__file__).resolve().parents[1] / "gemapi_qgis/report_worker.py"
                 subprocess.run([sys.executable, str(worker), str(payload), str(output)], check=True,
                                stdout=subprocess.PIPE)
-                text = subprocess.check_output(["pdftotext", "-layout", str(output), "-"], text=True)
+                text = subprocess.check_output([shutil.which("pdftotext") or str(Path.home()/"AppData/Local/Programs/Git/mingw64/bin/pdftotext.exe"), "-enc", "UTF-8", "-layout", str(output), "-"], text=True, encoding="utf-8")
                 self.assertIn(expected + " kg", text)

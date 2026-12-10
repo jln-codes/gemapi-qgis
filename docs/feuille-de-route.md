@@ -1,5 +1,11 @@
 # Feuille de route GEMAPI-QGIS
 
+Ordre retenu : RAPPORTS-01A → SURVEILLANCE-01 → RAPPORTS-01B → QFIELD-02 → QFIELD-03 → IMPORT-01.
+
+## GEMAPI-RAPPORTS-01A — Recette Windows 0.9.9
+
+Rationaliser les rapports de prestations : deux types, périmètres structurants et tronçons virtuels en présélection et regroupement. Conserver les véritables rattachements et les mesures historiques. [Livraison et qualification](GEMAPI-RAPPORTS-01A.md).
+
 ## GEMAPI-FORMULAIRES-03 — Recette Desktop 0.9.8, modèle 904
 
 Enrichissement intelligent des fiches patrimoniales : synthèses proportionnées des digues et composantes AH, contexte hiérarchique des objets secondaires, historique des désordres, galerie photographique des observations et fiche de consultation des prestations. Les tableaux de bord SE et AH et l’édition native restent les références. [Livraison, mesures et limites](GEMAPI-FORMULAIRES-03.md).
@@ -17,6 +23,10 @@ Acquis : [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) a supprimé les imbrications
 
 Les formulaires natifs QGIS restent l’interface principale de saisie des autres objets patrimoniaux. Ce module spécialisé n’est pas développé dans FORMULAIRES-03.
 
+## GEMAPI-RAPPORTS-01B — Après SURVEILLANCE-01
+
+Définir les rapports de surveillance et les fiches de désordres après examen comparatif des fiches de gemapi-app et sirs-suite. Le registre historique des visites est un composant à examiner, sans présumer sa conservation comme produit. Aucun nouveau rapport de surveillance n’est livré dans RAPPORTS-01A.
+
 ## GEMAPI-QFIELD-02
 
 Préparer les projets terrain et réintégrer les collectes depuis l’extension Desktop. Prévoir contrôles de lot, prévisualisation et gestion explicite des collisions et conflits, en conservant UUID, référentiels et transactions.
@@ -31,4 +41,4 @@ Faciliter l’initialisation d’une base par import massif de données vectorie
 
 Ne pas imposer l’import générique de toutes les familles secondaires, désordres, observations et prestations historiques. L’opportunité d’une extension QGIS séparée, hébergée dans ce dépôt, reste à examiner. Les outils externes de migration satisfont déjà les besoins personnels de reprise : cet assistant n’est pas prioritaire.
 
-SURVEILLANCE-01, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent leurs propres instructions et qualifications. Aucun n’est engagé par FORMULAIRES-03.
+SURVEILLANCE-01, RAPPORTS-01B, QFIELD-02, QFIELD-03 et IMPORT-01 nécessitent leurs propres instructions et qualifications. Aucun n’est engagé par FORMULAIRES-03.

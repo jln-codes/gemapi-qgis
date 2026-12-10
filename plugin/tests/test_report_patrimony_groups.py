@@ -9,6 +9,7 @@ from qgis.core import QgsApplication
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gemapi_qgis.report_dialog import ReportDialog
 from gemapi_qgis.report_data import PATRIMONY_GROUPS, normalized_filters
+from gemapi_qgis.report_scope import compatible_groups
 from gemapi_qgis.report_synthetic_portrait import terminal_groups
 
 
@@ -36,19 +37,14 @@ class PatrimonyGroupingTests(unittest.TestCase):
             dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData('synthetic'))
             self.assertEqual(dialog.filters()['groups'], (family, 'year', 'type'))
             third.setCurrentIndex(third.findData(next(x for x in PATRIMONY_GROUPS if x != family)))
-            self.assertIsNone(third.currentData())
+            if not compatible_groups((family,'year',third.currentData())): self.assertIsNone(third.currentData())
         dialog.close()
 
     def test_rapports_analytiques_independants_des_filtres_prestation(self):
         iface = type("Interface", (), {"mainWindow": lambda _: None})()
         with patch.object(ReportDialog, "_load_options"):
             dialog = ReportDialog(iface)
-        for kind in ("visits", "sectors"):
-            dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData(kind))
-            self.assertFalse(dialog.filterScroll.isEnabled())
-            self.assertFalse(dialog.completionCombo.isEnabled())
-            self.assertFalse(dialog.mapBackgroundCombo.isEnabled())
-            self.assertEqual(dialog.filters(), {"groups": ()})
+        self.assertEqual([dialog.reportKindCombo.itemData(i) for i in range(dialog.reportKindCombo.count())],['detailed','synthetic'])
         dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData("detailed"))
         self.assertTrue(dialog.filterScroll.isEnabled())
         self.assertTrue(dialog.completionCombo.isEnabled())
@@ -60,12 +56,14 @@ class PatrimonyGroupingTests(unittest.TestCase):
                          own_length=None, own_area=None,
                          parents=[dict(kind=family, id=str(i), nom='Même nom')])
                     for i in (1, 2)]
+            if family=='troncons_virtuels':
+                for row in rows: row['sectors']=row['parents']
             groups = terminal_groups(rows + [rows[0]], {'groups': (family, 'year', 'type')})
             self.assertEqual(len(groups), 2)
             self.assertEqual(sum(len(items) for _, items in groups), 2)
             for other in PATRIMONY_GROUPS - {family}:
-                with self.assertRaises(ValueError):
-                    normalized_filters({'groups': (family, other)})
+                if not compatible_groups((family,other)):
+                    with self.assertRaises(ValueError): normalized_filters({'groups': (family, other)})
 
 
 if __name__ == '__main__':
