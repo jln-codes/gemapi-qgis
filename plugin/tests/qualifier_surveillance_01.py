@@ -47,7 +47,7 @@ def run_surveillance():
         parent=('digues',home.db.execute('SELECT id FROM digues LIMIT 1').fetchone()[0])
         measured('chargement_patrimoines',lambda:home.scope.set_parent(parent))
         home.refresh();grab(home,'selection-patrimoine')
-        form=measured('ouverture_formulaire',lambda:home.create('desordres'));settle();assert form is not None,home.message.text()
+        form=measured('ouverture_formulaire',lambda:home.launch('desordres',parent=home.scope.value()));settle();assert form is not None,home.message.text()
         assert not home.isVisible(),'La liste doit s’effacer pendant la saisie et la capture.'
         assert form.parent_selector.value()==parent
         form.attributes.fields['designation'].setText('Érosion fictive — recette Surveillance')
@@ -96,14 +96,14 @@ def run_surveillance():
         correction=home.launch('observations',uid=obs);correction.attributes.fields['designation'].setText('Premier passage corrigé')
         correction.photos.add_files(images[:1]);correction.save();assert correction.committed,correction.message.text()
         correction.tabs.setCurrentIndex(correction.gallery_index);grab(correction,'galerie-actualisee');close(correction)
-        visit=home.create('observations');visit.attributes.fields['designation'].setText('Visite sans désordre fictif');grab(visit,'visite-directe')
+        visit=home.launch('observations',parent=home.scope.value());visit.attributes.fields['designation'].setText('Visite sans désordre fictif');grab(visit,'visite-directe')
         visit.save();assert visit.committed,visit.message.text();visit_id=visit.uid;close(visit)
         # Annulation, parent absent, verrou natif et révision concurrente.
-        draft=home.create('desordres');draft.attributes.fields['designation'].setText('À annuler')
+        draft=home.launch('desordres',parent=home.scope.value());draft.attributes.fields['designation'].setText('À annuler')
         with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes):close(draft)
         invalid=home.launch('observations');invalid.save();assert not invalid.committed;assert 'rattachement' in invalid.message.text()
         close(invalid)
-        locked=home.create('observations');layer=home.anchor;assert layer.startEditing()
+        locked=home.launch('observations',parent=home.scope.value());layer=home.anchor;assert layer.startEditing()
         locked.save();assert not locked.committed;assert 'éditions QGIS' in locked.message.text();layer.rollBack();close(locked)
         with closing(connect(path,'Contrôle indépendant',readonly=True)) as check:
             assert check.execute('SELECT geometry FROM desordres WHERE id=?',(uid,)).fetchone()[0]==before
@@ -115,7 +115,7 @@ def run_surveillance():
         assert hashes=={name:sha256(Path(name).read_bytes()).hexdigest() for name in images}
         # Lignes et surfaces capturées sur le vrai canevas, ajout d’une partie et Échap.
         for kind in ('line','polygon'):
-            shape=home.create('desordres');shape.kind.setCurrentIndex(shape.kind.findData(kind))
+            shape=home.launch('desordres',parent=home.scope.value());shape.kind.setCurrentIndex(shape.kind.findData(kind))
             shape.tabs.setCurrentIndex(1);shape.draw.click();settle()
             points=[QPoint(pos.x()-120,pos.y()-80),QPoint(pos.x()-50,pos.y()-80)]
             if kind=='polygon':points.append(QPoint(pos.x()-50,pos.y()-20))
@@ -166,7 +166,7 @@ def run_surveillance():
         assert (path.parent/reference).is_file()
         report['ecritures_independantes']=True;report['uuid_desordre']=uid
         report['observations_successives']=2;report['photographies']=4
-        retired=home.create('desordres');retired.attributes.fields['designation'].setText('Brouillon à préserver')
+        retired=home.launch('desordres',parent=home.scope.value());retired.attributes.fields['designation'].setText('Brouillon à préserver')
         close(home)
         # Le gestionnaire QGIS recrée une instance lors d’une réactivation.
         assert utils.unloadPlugin('gemapi_qgis');settle()

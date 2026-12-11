@@ -13,35 +13,10 @@ from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QFileDialog, QGroupBox, QHB
                                 QSizePolicy, QVBoxLayout)
 from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessageLog,
                        QgsProject, QgsVectorLayer, QgsWkbTypes, Qgis)
-from qgis.gui import QgsMapTool
-
-
-class PatrimonyPointTool(QgsMapTool):
-    """Choose a temporary reference point for the common metric search."""
-
-    def __init__(self, canvas, callback, stopped, cancelled):
-        super().__init__(canvas)
-        self._callback = callback
-        self._stopped = stopped
-        self._cancelled = cancelled
-
-    def canvasReleaseEvent(self, event):
-        if event.button() == Qt.LeftButton:
-            self._callback(event.mapPoint(), self)
-
-    def deactivate(self):
-        super().deactivate()
-        self._stopped(self)
-
-    def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Escape:
-            self._cancelled(self)
-        else:
-            super().keyPressEvent(event)
-
 from .session_data import installed_srid, source_path, _connection_info, business_table, DIMENSIONS
 from qgis.core import QgsCoordinateReferenceSystem
-from .digitize import (GeometryCapture, KINDS, append_geometry_part, geometry_from_vertices,
+from .digitize import (GeometryCapture, KINDS, PatrimonyPointTool, append_geometry_part,
+                       geometry_from_vertices, map_reference, restore_map_tool,
                        geometry_part_count, remove_last_geometry_part)
 from .hydro_groups import build_options, search_key
 from .watercourse_labels import section_label_sql, location_label
@@ -572,12 +547,8 @@ class CreationDialog(QDialog):
         self._map_tool = None
         self.mapSelectButton.setChecked(False)
         canvas = self.iface.mapCanvas()
-        if restore and canvas.mapTool() is tool:
-            previous = self._previous_map_tool
-            if previous is not None:
-                canvas.setMapTool(previous)
-            else:
-                canvas.unsetMapTool(tool)
+        if restore:
+            restore_map_tool(canvas, tool, self._previous_map_tool)
         self._previous_map_tool = None
         self._update_geometry_status()
         self.distanceSpin.setEnabled(True)
@@ -590,9 +561,7 @@ class CreationDialog(QDialog):
         if tool is not self._map_tool:
             return
         try:
-            reference = geometry_from_vertices(
-                "point", [point], self.iface.mapCanvas().mapSettings().destinationCrs(),
-                QgsCoordinateReferenceSystem.fromEpsgId(self._business_srid()))
+            reference = map_reference(self.iface.mapCanvas(), point, self._business_srid())
             self._map_reference = reference
             self._activate_distance()
             self._update_spatial_controls()

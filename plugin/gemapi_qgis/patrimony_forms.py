@@ -391,6 +391,23 @@ class FormsPresentation(QObject):
         self.project.layersWillBeRemoved['QStringList'].disconnect(self.release_operations)
         self.deleteLater()
 
+    def refresh_saved(self, path):
+        from .session_data import source_path
+        for form in tuple(self.forms.values()):
+            if sip.isdeleted(form) or not form.layer() or not form.isVisible():
+                continue
+            if source_path(QgsDataSourceUri(form.layer().source()), self.project) != path:
+                continue
+            details = getattr(form, '_gemapi_details', None)
+            if details is not None:
+                details.schedule()
+            summary = getattr(form, '_gemapi_summary', None)
+            if summary is not None:
+                summary.featureChanged()
+            relations = getattr(form, '_gemapi_relations', None)
+            if relations is not None:
+                relations.refresh()
+
     def _operation_stopped(self):
         from .session_data import business_table
         for layer in self._operational.values():
@@ -429,6 +446,10 @@ class FormsPresentation(QObject):
             if not isinstance(layer, QgsVectorLayer) or layer.providerType() != 'spatialite': continue
             table = QgsDataSourceUri(layer.source()).table()
             config = layer.editFormConfig()
+            if table == 'observations':
+                index = layer.fields().indexOf('date_observation')
+                if index >= 0 and layer.attributeAlias(index) == 'Date de visite':
+                    layer.setFieldAlias(index, 'Date d’observation')
             if (table not in SUPPORTS and table not in STRUCTURAL
                     or config.initFunction() != 'gemapi_form'
                     or int(config.initCodeSource()) != 2
@@ -483,6 +504,15 @@ class FormsPresentation(QObject):
         else:
             from . import feature_details
             feature_details.install(form, table)
+        details = getattr(form, '_gemapi_details', None)
+        if details is not None:
+            details.schedule()
+        summary = getattr(form, '_gemapi_summary', None)
+        if summary is not None:
+            summary.featureChanged()
+        relations = getattr(form, '_gemapi_relations', None)
+        if relations is not None:
+            relations.refresh()
         window = form.window()
         if window.inherits('QgsAttributeDialog') and table in TITLES:
             window.setWindowTitle(TITLES[table])

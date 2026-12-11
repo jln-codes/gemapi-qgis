@@ -91,7 +91,7 @@ en dehors du panneau.
 L’icône principale est cochable : un clic affiche le panneau, un second masque
 les interfaces en conservant la saisie. Un nouveau clic restaure l’interface
 précédente ; l’état enfoncé suit les fenêtres réellement visibles.
-Il propose deux ensembles : Prestations (Créer, Gérer, Éditer un rapport) et Surveillance du patrimoine (Signaler un désordre, Consigner une visite, Gérer les désordres et observations), ainsi que Assistant IA et Aide.
+Il propose deux ensembles : Prestations (Créer une prestation, Gérer les prestations, Rapports) et Surveillance (Signaler un désordre, Consigner une observation, Gérer les fiches), ainsi que Assistant IA et Aide.
 Une seule fenêtre fonctionnelle est visible à la fois. Fermer une fiche non
 sauvegardée revient à son écran d’origine après confirmation si nécessaire.
 Après une sauvegarde réussie, le formulaire est masqué : la carte se centre sur
@@ -160,7 +160,7 @@ ses référentiels et les fichiers photographiques sont conservés.
 
 ## Produire un rapport
 
-Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre de visites inclut les observations directes et celles rattachées à un désordre. Le bilan par tronçon virtuel utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux tronçons virtuels compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
+Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre des observations inclut les observations directes et celles rattachées à un désordre. Le bilan par tronçon virtuel utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux tronçons virtuels compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
 
 Les regroupements AH suivent les rattachements explicites aux ouvrages, stockages, sections et objets liés. Les regroupements par cours d’eau suivent les associations descriptives renseignées dans les digues et les AH. Une intersection spatiale ne crée aucun rattachement patrimonial.
 
@@ -200,9 +200,9 @@ Le composant est fourni par l’extension active : aucune autorisation de macros
 Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
 # Surveillance du patrimoine
 
-Depuis l’accueil, **Signaler un désordre** et **Consigner une visite** ouvrent directement leur saisie. **Gérer les désordres et observations** permet la recherche et le suivi. **Signaler un désordre** demande une famille et un patrimoine, puis les caractéristiques et une localisation sur la carte. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** ouvrent directement leur saisie. **Gérer les fiches** permet la recherche et le suivi. **Signaler un désordre** demande un patrimoine de rattachement, des caractéristiques et sa propre géométrie. Pour rattacher un désordre ou une observation, utilisez les sélecteurs ou **Choisir le patrimoine sur la carte…**. Le clic propose les candidats dans un rayon ajustable. Sélectionnez-en un et confirmez. Échap rend la main à l’outil précédent. Pour un désordre, dessinez sa géométrie séparément dans l’onglet **Localisation**. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
 
-Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier le désordre** ou **Corriger l’observation** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une visite** permet une observation directe d’un patrimoine, même sans désordre.
+Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une observation** permet une observation directe d’un patrimoine, même sans désordre.
 
 Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Depuis la sélection sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. Les fiches de consultation sont en lecture seule ; les corrections passent par le module Surveillance. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
 

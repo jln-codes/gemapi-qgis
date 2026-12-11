@@ -27,6 +27,42 @@ POLYGON_FILL_ALPHA = 36
 SNAP_MARKER_SIZE_MM = 6.0
 
 
+class PatrimonyPointTool(QgsMapTool):
+    """Choose a temporary reference point for the common metric search."""
+
+    def __init__(self, canvas, callback, stopped, cancelled):
+        super().__init__(canvas)
+        self._callback = callback
+        self._stopped = stopped
+        self._cancelled = cancelled
+
+    def canvasReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self._callback(event.mapPoint(), self)
+
+    def deactivate(self):
+        super().deactivate()
+        self._stopped(self)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self._cancelled(self)
+        else:
+            super().keyPressEvent(event)
+
+def restore_map_tool(canvas, current, previous):
+    if canvas.mapTool() is current:
+        if previous is not None:
+            canvas.setMapTool(previous)
+        else:
+            canvas.unsetMapTool(current)
+
+
+def map_reference(canvas, point, srid):
+    return geometry_from_vertices("point", [point], canvas.mapSettings().destinationCrs(),
+                                  QgsCoordinateReferenceSystem.fromEpsgId(srid))
+
+
 def _canvas_pixels(canvas, millimetres):
     """Rubber-band sizes use Qt logical pixels; keep physical size across DPI."""
     return millimetres * canvas.logicalDpiX() / 25.4

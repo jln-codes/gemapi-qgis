@@ -3,8 +3,8 @@ from sqlite3 import Error as SqlError
 
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
-                                 QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget)
-from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsGeometry, QgsWkbTypes
+                                 QLabel, QScrollArea, QVBoxLayout, QWidget)
+from qgis.core import QgsGeometry, QgsWkbTypes
 
 from .feature_details import designation, geometry_details
 from .form_catalog import TITLES
@@ -14,7 +14,7 @@ from .linked_objects import (CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS, SUP
 from .form_layout import field_label
 from .patrimoine import ancetres
 from .record import TARGETS
-from .session_data import installed_srid
+from .window_geometry import initialize_window
 
 FAMILIES = {family:TARGETS[family].label for family in SUPPORTS}
 
@@ -34,7 +34,7 @@ class ReparentDialog(QDialog):
         super().__init__(iface.mainWindow())
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.setObjectName('gemapi_reparent')
-        self.iface, self.session, self.table, self.uid = iface, session, table, uid
+        self.session, self.table, self.uid = session, table, uid
         self.db = session.connection()
         check_linked_write(session, self.db)
         record = linked_record(self.db, table, uid)
@@ -64,7 +64,6 @@ class ReparentDialog(QDialog):
         form.addRow('Nouveau rattachement', self.preview)
         self.explanation = readonly_label(None)
         form.addRow(self.explanation)
-        content.addWidget(bindings)
 
         characteristics = QGroupBox('Caractéristiques en lecture seule')
         fields = QFormLayout(characteristics)
@@ -82,14 +81,11 @@ class ReparentDialog(QDialog):
         for field in ('date_debut', 'date_fin', 'commentaire'):
             fields.addRow(field_label(field), readonly_label(record[field]))
         fields.addRow('Validé', readonly_label({None:'—', 0:'Non', 1:'Oui'}[record['valid']]))
-        self.geometry = QgsGeometry()
-        self.geometry.fromWkb(record['wkb'])
-        fields.addRow('Géométrie', readonly_label(QgsWkbTypes.displayString(self.geometry.wkbType())))
+        geometry = QgsGeometry()
+        geometry.fromWkb(record['wkb'])
+        fields.addRow('Géométrie', readonly_label(QgsWkbTypes.displayString(geometry.wkbType())))
         for label, amount in geometry_details(self.db, (table, uid)):
             fields.addRow(label, readonly_label(amount))
-        locate = QPushButton('Localiser sur la carte')
-        locate.clicked.connect(self.locate)
-        fields.addRow(locate)
         content.addWidget(characteristics)
 
         trace = QGroupBox('Traçabilité')
@@ -115,11 +111,12 @@ class ReparentDialog(QDialog):
         self.confirm.clicked.connect(self.apply)
         self.buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
-        layout.addWidget(scroll)
+        layout.addWidget(bindings)
+        layout.addWidget(scroll, 1)
         layout.addWidget(self.status)
         layout.addWidget(self.buttons)
         self.show_proposal()
-        self.resize(650, min(750, iface.mainWindow().screen().availableGeometry().height() - 70))
+        initialize_window(self, "transfer", iface.mainWindow())
 
     def reference(self, table, identifier):
         if identifier is None:
@@ -160,16 +157,6 @@ class ReparentDialog(QDialog):
         elif complete:
             message = 'La confirmation remplacera le rattachement actuel.'
         self.explanation.setText(message)
-
-    def locate(self):
-        canvas = self.iface.mapCanvas()
-        source = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db))
-        try:
-            transform = QgsCoordinateTransform(source, canvas.mapSettings().destinationCrs(), self.session.project)
-            canvas.setCenter(transform.transform(self.geometry.boundingBox().center()))
-            canvas.refresh()
-        except (QgsCsException, SqlError, ValueError) as error:
-            self.status.setText(str(error))
 
     def apply(self):
         try:

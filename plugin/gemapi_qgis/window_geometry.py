@@ -2,7 +2,7 @@
 
 from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QTimer, Qt
 from qgis.PyQt.QtGui import QGuiApplication
-from qgis.PyQt.QtWidgets import QLayout, QPushButton
+from qgis.PyQt.QtWidgets import QLayout, QPushButton, QScrollArea
 
 
 INITIAL_SIZES = {
@@ -10,6 +10,11 @@ INITIAL_SIZES = {
     "manage": (1000, 800),
     "prestation": (1000, 800),
     "report": (1000, 800),
+    "transfer": (650, 750),
+    "surveillance_editor": (900, 690),
+    "surveillance_home": (900, 670),
+    "surveillance_photo": (760, 470),
+    "patrimony_choice": (640, 480),
 }
 
 
@@ -20,7 +25,9 @@ def initialize_window(dialog, kind, parent=None):
     width, height = INITIAL_SIZES[kind]
     if available is not None:
         width = min(width, available.width())
-        height = min(height, available.height())
+        frame_margin = 48 if kind in ("transfer", "surveillance_editor", "surveillance_home",
+                                       "surveillance_photo", "patrimony_choice") else 0
+        height = min(height, available.height() - frame_margin)
     dialog.resize(width, height)
     centre = parent.frameGeometry().center() if parent is not None else available.center()
     frame = dialog.frameGeometry()
@@ -29,6 +36,14 @@ def initialize_window(dialog, kind, parent=None):
         frame.moveLeft(max(available.left(), min(frame.left(), available.right() - frame.width() + 1)))
         frame.moveTop(max(available.top(), min(frame.top(), available.bottom() - frame.height() + 1)))
     dialog.move(frame.topLeft())
+
+
+def scroll_page(page):
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QScrollArea.NoFrame)
+    scroll.setWidget(page)
+    return scroll
 
 
 class CompactHomePositioner(QObject):

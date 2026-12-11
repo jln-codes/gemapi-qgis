@@ -11,7 +11,7 @@ import sqlite3
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QTimer, Qt
 from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, QHBoxLayout,
-                                 QFrame, QGroupBox, QToolButton, QStyle, QWidget, QSizePolicy)
+                                 QFrame, QGroupBox, QWidget, QSizePolicy)
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 
@@ -28,7 +28,7 @@ PAGE_SIZE = 25
 
 class InfoBanner(QWidget):
     """Mode réel et contexte enregistré, dans un seul bandeau adaptable."""
-    def __init__(self, parent, refresh):
+    def __init__(self, parent):
         super().__init__(parent)
         self.setObjectName('gemapi_info_banner')
         self.label=QLabel(self)
@@ -36,13 +36,8 @@ class InfoBanner(QWidget):
         self.label.setTextFormat(Qt.RichText)
         self.label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Maximum)
-        self.refresh_button=QToolButton(self)
-        self.refresh_button.setIcon(self.style().standardIcon(QStyle.SP_BrowserReload))
-        self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
-        self.refresh_button.setToolTip(self.refresh_button.accessibleName())
-        self.refresh_button.clicked.connect(refresh)
         bar=QHBoxLayout(self);bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
-        bar.addWidget(self.label,1);bar.addWidget(self.refresh_button,alignment=Qt.AlignTop)
+        bar.addWidget(self.label,1)
 
     def update_context(self, context_html, *, readonly=False, module=None):
         mode='Vue en lecture seule.' if readonly else 'Édition native disponible selon la session QGIS.'
@@ -261,14 +256,9 @@ class Details(QgsAttributeFormInterface):
             self.transfer.hide()
             self.transfer.clicked.connect(self.open_transfer)
             bar.addWidget(self.transfer, alignment=Qt.AlignTop)
-        self.refresh_button = QToolButton(form)
-        self.refresh_button.setIcon(form.style().standardIcon(QStyle.SP_BrowserReload))
-        self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
-        self.refresh_button.setToolTip(self.refresh_button.accessibleName())
-        bar.addWidget(self.refresh_button, alignment=Qt.AlignTop)
         bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
-        if not consultation:form.layout().insertLayout(0, bar)
-        self.refresh_button.clicked.connect(self.refresh)
+        if not consultation and (self.transfer is not None or family not in STRUCTURES):
+            form.layout().insertLayout(0, bar)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         self.surveillance_buttons = []
         if consultation:
@@ -277,33 +267,23 @@ class Details(QgsAttributeFormInterface):
             if native_note is not None:
                 native_note.hide()
             self.browser.hide()
-            self.refresh_button.hide()
-            self.refresh_button.deleteLater()
-            self.banner=InfoBanner(form,self.refresh)
-            self.refresh_button=self.banner.refresh_button
+            self.banner=InfoBanner(form)
             form.layout().insertWidget(0,self.banner)
             expand_native_tabs(tabs)
             for group in form.findChildren(QGroupBox):
                 if family=='prestations' and group.title() == 'Rattachement':
                     group.hide()
-        tabs.currentChanged.connect(self.refresh)
+        tabs.currentChanged.connect(self.schedule)
         form.modeChanged.connect(self.schedule)
-        form.attributeChanged.connect(self.pending)
-        from qgis.core import QgsProject
-        source = QgsDataSourceUri(form.layer().source()).database()
-        for layer in QgsProject.instance().mapLayers().values():
-            if layer.providerType() == 'spatialite' and QgsDataSourceUri(layer.source()).database() == source:
-                # Receiver owned by the browser: Qt disconnects when the form dies.
-                layer.editingStopped.connect(self.timer.start)
-                self.connections.append(layer)
+        if self.transfer is not None:
+            for signal in (form.layer().editingStarted, form.layer().editingStopped):
+                signal.connect(self.schedule)
+                self.connections.append(signal)
         self.featureChanged()
 
     def schedule(self, *_):
         if not self.closed:
             self.timer.start(0)
-
-    def pending(self, *_):
-        self.refresh_button.setToolTip('Informations enregistrées · actualiser après validation')
 
     def open_transfer(self):
         from .form_relations import request_equal
@@ -313,7 +293,8 @@ class Details(QgsAttributeFormInterface):
         dialog = _active_plugin.open_reparent(layer, self.family, key)
         if dialog is not None:
             def reload_feature(_):
-                if not sip.isdeleted(self.form) and str(self.form.feature()['id']) == key:
+                if (not sip.isdeleted(self.form) and not layer.isEditable()
+                        and str(self.form.feature()['id']) == key):
                     feature = next(layer.getFeatures(request_equal('id', key)), None)
                     if feature is not None:
                         self.form.setFeature(feature)
@@ -362,9 +343,12 @@ class Details(QgsAttributeFormInterface):
                         self.page.setHtml(history(db, objet[1], self.offset))
                     else:
                         self.page.load(db, objet[1])
-            self.refresh_button.setToolTip(self.refresh_button.accessibleName())
         except (sqlite3.Error, ValueError):
-            self.browser.setText('Informations indisponibles. Enregistrez la session puis actualisez.')
+            unavailable = 'Informations indisponibles. Changez d’onglet ou rouvrez la fiche.'
+            self.browser.setText(unavailable)
+            if self.banner is not None:
+                self.banner.update_context(unavailable, readonly=self.form.layer().readOnly(),
+                                           module='Prestations' if self.family=='prestations' else 'Surveillance')
             if self.page is not None and hasattr(self.page, 'clear'): self.page.clear()
 
     def navigate(self, url):
@@ -383,11 +367,10 @@ class Details(QgsAttributeFormInterface):
     def close(self):
         self.closed = True
         self.timer.stop()
-        for layer in self.connections:
-            if not sip.isdeleted(layer):
-                try: layer.editingStopped.disconnect(self.timer.start)
-                except (TypeError, RuntimeError): pass
-        for widget in (self.browser, self.page, self.refresh_button):
+        if self.connections and not sip.isdeleted(self.form.layer()):
+            for signal in self.connections:
+                signal.disconnect(self.schedule)
+        for widget in (self.browser, self.page):
             if widget is not None:
                 widget.setEnabled(False)
         if self.banner is not None:self.banner.setEnabled(False)

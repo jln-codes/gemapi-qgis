@@ -169,6 +169,9 @@ class SectorDialog(QDialog):
                 layer.reload()
                 layer.updateExtents(True)
                 layer.triggerRepaint()
+        from .plugin import _active_plugin
+        if _active_plugin is not None:
+            _active_plugin._refresh_saved_forms(self.db.path)
         self.accept()
 
     def closed(self, *_):

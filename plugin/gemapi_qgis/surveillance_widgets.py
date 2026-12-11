@@ -1,18 +1,21 @@
-"""Composants de saisie communs aux signalements et visites."""
+"""Composants de saisie communs aux signalements et observations."""
 from datetime import date
 from pathlib import Path
+from sqlite3 import Error as SqlError
 from collections import Counter
 from qgis.PyQt.QtCore import QDate, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QPixmap
 from qgis.PyQt.QtWidgets import (QWidget, QFormLayout, QHBoxLayout, QVBoxLayout, QGridLayout,
     QComboBox, QLineEdit, QPlainTextEdit, QDateEdit, QCheckBox, QLabel, QPushButton,
-    QListWidget, QListWidgetItem, QFileDialog, QTextBrowser)
+    QListWidget, QListWidgetItem, QFileDialog, QTextBrowser, QDialog, QDialogButtonBox, QSpinBox)
 from .suivi import FIELDS, REFS, LABELS
 from .record import TARGETS
 from .feature_details import context, link
 from .photo_gallery import thumbnail
 from .surveillance_data import PARENTS
 from .surveillance_media import image_source
+from .patrimony_spatial import candidate_query
+from .window_geometry import initialize_window
 
 
 class DateField(QWidget):
@@ -148,7 +151,15 @@ class ParentSelector(QWidget):
 
     def set_parent(self, parent):
         if parent:
-            self.family.setCurrentIndex(self.family.findData(parent[0])); self.load(keep=parent[1])
+            index = self.family.findData(parent[0])
+            if index < 0:
+                raise ValueError('Ce parent n’est pas autorisé pour cette fiche.')
+            self.family.blockSignals(True)
+            self.family.setCurrentIndex(index)
+            self.family.blockSignals(False)
+            self.limit = 100
+            self.search.clear()
+            self.load(keep=parent[1])
 
     def selected(self):
         parent = self.value()
@@ -157,6 +168,67 @@ class ParentSelector(QWidget):
 
     def value(self):
         return (self.family.currentData(), self.object.currentData()) if self.object.currentData() else None
+
+
+class MapParentChoice(QDialog):
+    """Résultats du même rayon métrique que les prestations, par distance croissante."""
+
+    def __init__(self, parent, db, reference, families):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowTitle('Patrimoine à proximité')
+        self.db, self.reference, self.families = db, reference, families
+        layout = QVBoxLayout(self)
+        filters = QFormLayout()
+        self.radius = QSpinBox()
+        self.radius.setRange(0, 100000)
+        self.radius.setValue(500)
+        self.radius.setSuffix(' m')
+        self.radius.setKeyboardTracking(False)
+        filters.addRow('Rayon autour du clic', self.radius)
+        layout.addLayout(filters)
+        self.list = QListWidget()
+        self.list.setAccessibleName('Patrimoines candidats')
+        layout.addWidget(self.list, 1)
+        self.message = QLabel()
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
+        buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        self.choose = buttons.addButton('Choisir ce patrimoine', QDialogButtonBox.AcceptRole)
+        self.choose.clicked.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        self.list.itemDoubleClicked.connect(self.accept)
+        self.list.currentItemChanged.connect(lambda item, _: self.choose.setEnabled(item is not None))
+        layout.addWidget(buttons)
+        self.radius.valueChanged.connect(self.load)
+        self.load()
+        initialize_window(self, 'patrimony_choice', parent)
+
+    def value(self):
+        item = self.list.currentItem()
+        return item.data(Qt.UserRole) if item else None
+
+    def load(self, *_):
+        self.list.clear()
+        self.choose.setEnabled(False)
+        query = candidate_query(self.reference.asWkt(17), self.radius.value(), families=self.families, details=True)
+        try:
+            rows = [(family, uid, (name or '').strip(), distance)
+                    for family, uid, name, distance in self.db.execute(query)]
+            rows.sort(key=lambda row: (row[3], row[2].casefold(), row[0], row[1]))
+        except SqlError:
+            self.message.setText('Recherche indisponible. Vérifiez le projet et réessayez.')
+            return
+        names = Counter((family, name) for family, _, name, _ in rows)
+        for family, uid, name, distance in rows:
+            label = TARGETS[family].label if family in TARGETS else 'Désordre'
+            suffix = ' · réf. ' + uid[:8] if not name or names[family, name] > 1 else ''
+            name = name or 'Sans désignation'
+            item = QListWidgetItem(f'{label} — {name} · {distance:.1f} m{suffix}')
+            item.setData(Qt.UserRole, (family, uid))
+            self.list.addItem(item)
+        self.message.setText(f'{len(rows)} candidat(s). Sélectionnez le patrimoine concerné.' if rows
+                             else 'Aucun candidat. Augmentez le rayon ou cliquez ailleurs sur la carte.')
 
 
 class PendingPhotos(QWidget):

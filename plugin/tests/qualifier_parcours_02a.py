@@ -122,7 +122,7 @@ def run():
         close(p)
         # Les modules restent des points d'entrée directs et gardent leurs outils carte.
         home=plugin.show_surveillance();home.scope.set_parent(('digues',digue));tick()
-        d=home.create('desordres');assert d.parent_selector.value()==('digues',digue);close(d)
+        d=home.launch('desordres',parent=home.scope.value());assert d.parent_selector.value()==('digues',digue);close(d)
         layer=layer_for('digues');saved=layer.selectedFeatureIds();layer.selectByIds([next(layer.getFeatures(request_equal('id',digue))).id()]);iface.setActiveLayer(layer)
         with patch.object(QInputDialog,'getItem',return_value=('Signaler un désordre',True)):home.from_map()
         tick()

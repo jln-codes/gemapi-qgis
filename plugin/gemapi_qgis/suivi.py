@@ -11,9 +11,9 @@ FIELDS = {
 REFS = dict(type_desordre_id='types_desordre', categorie_desordre_id='categories_desordre',
             cote_id='cotes', position_id='positions', source_id='sources_information',
             urgence_id='urgences', suite_apporter_id='suites_apporter')
-TITLES = {'desordres': 'Désordre', 'observations': 'Visite', 'photos': 'Photographie'}
+TITLES = {'desordres': 'Désordre', 'observations': 'Observation', 'photos': 'Photographie'}
 LABELS = {'storage_key': 'Fichier du projet', 'valid': 'Validé', 'designation': 'Désignation',
-          'date_observation': 'Date de visite', 'evolution': 'Évolution', 'type_desordre_id': 'Type de désordre',
+          'date_observation': 'Date d’observation', 'evolution': 'Évolution', 'type_desordre_id': 'Type de désordre',
           'categorie_desordre_id': 'Catégorie', 'suite_apporter_id': 'Suite à apporter'}
 
 def destination(family, operation):

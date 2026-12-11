@@ -17,9 +17,9 @@ from gemapi_qgis import classFactory
 
 BUTTONS = (("createButton", "Créer une prestation", "show_creation"),
            ("manageButton", "Gérer les prestations", "show_management"),
-           ("reportButton", "Éditer un rapport de prestations", "show_report"),
+           ("reportButton", "Rapports", "show_report"),
            ("assistantButton", "Assistant IA", "show_assistant"),
-           ("surveillanceButton", "Gérer les désordres et observations", "show_surveillance"),
+           ("surveillanceButton", "Gérer les fiches", "show_surveillance"),
            ("helpButton", "Aide", "show_help"))
 
 
@@ -96,7 +96,7 @@ class HomeLayoutTests(unittest.TestCase):
         self.assertLessEqual(home.width(), longest + 60)
         self.assertLessEqual(home.height(), 560)
         self.assertEqual(home.prestationsGroup.title(),'Prestations')
-        self.assertEqual(home.surveillanceGroup.title(),'Surveillance du patrimoine')
+        self.assertEqual(home.surveillanceGroup.title(),'Surveillance')
         with patch.object(self.plugin,'start_surveillance') as start:
             home.signalButton.click();start.assert_called_with('desordres')
             home.visitButton.click();start.assert_called_with('observations')

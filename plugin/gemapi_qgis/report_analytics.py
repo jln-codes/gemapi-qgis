@@ -1,4 +1,4 @@
-"""Visites et bilans analytiques 08B, calculés à la demande."""
+"""Observations et bilans analytiques 08B, calculés à la demande."""
 from decimal import Decimal, Inexact, MAX_EMAX, MIN_EMIN, localcontext
 from html import escape
 
@@ -8,8 +8,8 @@ from .report_data import format_measure
 from .watercourse_labels import section_label_sql
 
 
-TITLES = {"visits": "Visites du patrimoine", "sectors": "Bilan des tronçons virtuels"}
-NOUNS = {"visits": "visite(s)", "sectors": "digue(s)"}
+TITLES = {"visits": "Observations du patrimoine", "sectors": "Bilan des tronçons virtuels"}
+NOUNS = {"visits": "observation(s)", "sectors": "digue(s)"}
 
 
 def visits(db):
@@ -136,11 +136,11 @@ def analytics_pdf(kind, records, destination):
                                                     + "</tr>" for row in rows) + "</tbody></table>")
 
     if kind == "visits":
-        content = table(("Date et observateur", "Objet visité", "Visite", "Photos"),
+        content = table(("Date et observateur", "Patrimoine concerné", "Observation", "Photos"),
                         ((f"{r['date'] or '—'} · {r['observateur'] or '—'}",
                           f"{TARGETS[r['famille']].label} · {r['nom'] or r['objet_id']}",
                           (f"Désordre · {r['desordre'] or r['desordre_id']}"
-                           if r["desordre_id"] else "Visite directe") + " · " + (r["designation"] or "—"),
+                           if r["desordre_id"] else "Observation directe") + " · " + (r["designation"] or "—"),
                           r["photos"]) for r in records))
     else:
         content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque tronçon virtuel compte les interventions dont l’emprise rencontre sa ligne.</p>"

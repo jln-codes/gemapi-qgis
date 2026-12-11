@@ -5,7 +5,7 @@ import traceback
 from uuid import UUID
 
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtCore import Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (QDialog, QLayout, QListWidgetItem, QSizePolicy,
                                 QComboBox, QLabel, QMessageBox)
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
@@ -71,6 +71,8 @@ def load_prestation(connection, prestation_id):
 
 
 class ManageDialog(QDialog):
+    prestation_deleted = pyqtSignal(object)
+
     @profiled("manager.construct")
     def __init__(self, connection=None, parent=None, session=None):
         super().__init__(parent)
@@ -432,6 +434,8 @@ class ManageDialog(QDialog):
         self.prestationList.clearSelection()
         self.refresh(force=True)
         refreshed = self._refresh_carto(connection)
+        if self.session is not None:
+            self.prestation_deleted.emit(connection.path)
         self.statusLabel.setText("Prestation supprimée." + ("" if refreshed else
                                   " Actualisez les couches cartographiques manuellement."))
 

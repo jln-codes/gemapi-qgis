@@ -9,15 +9,17 @@ from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPus
 from qgis.core import QgsProject, QgsDataSourceUri, QgsGeometry, QgsCoordinateReferenceSystem
 from qgis.gui import QgsMapLayerAction
 from . import patrimoine
-from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_part_count, geometry_from_vertices
+from .digitize import (GeometryCapture, KINDS, PatrimonyPointTool, append_geometry_part,
+                       geometry_part_count, geometry_from_vertices, map_reference, restore_map_tool)
 from .native_edit import ensure_saved
 from .session_data import business_table, source_path, connection_for_layer, installed_srid
 from .surveillance_data import PARENTS, read_record, save, save_photo, delete_record
-from .surveillance_widgets import ParentSelector, Attributes, PendingPhotos
+from .surveillance_widgets import ParentSelector, Attributes, MapParentChoice, PendingPhotos
 from .surveillance_media import pending, recover
 from .feature_details import history, open_object, context, link
 from .photo_gallery import Gallery
 from .photo_paths import project_root
+from .window_geometry import initialize_window, scroll_page
 
 _dialogs = set()
 
@@ -37,17 +39,6 @@ def anchor_layer():
     raise ValueError('Ouvrez un projet GEMAPI compatible.')
 
 
-def selected(iface):
-    layer = iface.activeLayer()
-    if layer is None or layer.providerType() != 'spatialite' or layer.selectedFeatureCount() != 1:
-        raise ValueError('Sélectionnez un seul patrimoine ou désordre sur la carte.')
-    ensure_saved(layer, layer.source())
-    family = business_table(QgsDataSourceUri(layer.source()))
-    if family not in (*PARENTS, 'desordres', 'observations'):
-        raise ValueError('Cette famille ne constitue pas un support de surveillance.')
-    return layer, (family, str(UUID(str(next(layer.getSelectedFeatures())['id']))))
-
-
 def refresh(db, tables):
     for layer in QgsProject.instance().mapLayers().values():
         if layer.providerType() == 'spatialite':
@@ -55,16 +46,8 @@ def refresh(db, tables):
             if source_path(uri) == db.path and business_table(uri) in tables:
                 layer.reload(); layer.updateExtents(True); layer.triggerRepaint()
     from .plugin import _active_plugin
-    from qgis.PyQt import sip
-    from .form_relations import Relations
-    presentation = _active_plugin._forms_presentation if _active_plugin else None
-    for form in tuple(presentation.forms.values()) if presentation else ():
-        if not sip.isdeleted(form) and form.layer() and form.layer().providerType()=='spatialite' and source_path(QgsDataSourceUri(form.layer().source()))==db.path:
-            details=getattr(form,'_gemapi_details',None)
-            if details: details.schedule()
-            summary=getattr(form,'_gemapi_summary',None)
-            if summary: summary.featureChanged()
-            for panel in form.findChildren(Relations): panel.refresh()
+    if _active_plugin is not None:
+        _active_plugin._refresh_saved_forms(db.path)
     events.changed.emit(str(db.path))
 
 
@@ -82,10 +65,10 @@ class SurveillanceDialog(QDialog):
         self.geometry, self.capture, self.geometry_changed = None, None, False
         self.dialogs, self.committed, self.retired = set(), False, False
         self.history_offset = 0
+        self.map_tool = self.previous_map_tool = self.map_choice = None
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.setWindowTitle(('Modifier le désordre' if uid else 'Signaler un désordre') if table == 'desordres' else
-                            ('Corriger une observation' if uid else 'Consigner une observation / visite'))
-        self.resize(900, 690)
+                            ('Corriger une observation' if uid else 'Consigner une observation'))
         try:
             values = read_record(self.db, table, uid) if uid else {}
             if uid:
@@ -96,6 +79,7 @@ class SurveillanceDialog(QDialog):
             self.build(values, parent)
         except Exception:
             self.db.close(); raise
+        initialize_window(self, "surveillance_editor", iface.mainWindow())
         self.initial_state = self.state()
         self.finished.connect(self.closed)
         events.changed.connect(self.on_change)
@@ -113,16 +97,19 @@ class SurveillanceDialog(QDialog):
         self.parent_selector = ParentSelector(self.db, disorders=self.table=='observations')
         self.parent_selector.context.anchorClicked.connect(self.navigate)
         self.parent_selector.set_parent(parent); body.addWidget(self.parent_selector)
-        button = QPushButton('Reprendre l’objet sélectionné sur la carte')
-        button.clicked.connect(self.from_map); body.addWidget(button)
+        self.pick_parent = QPushButton('Choisir le patrimoine sur la carte…')
+        self.pick_parent.clicked.connect(self.from_map)
+        body.addWidget(self.pick_parent)
         self.attributes = Attributes(self.db, self.table, values); body.addWidget(self.attributes); body.addStretch()
-        self.tabs.addTab(page, 'Patrimoine et désordre' if self.table=='desordres' else 'Observation')
+        self.tabs.addTab(scroll_page(page), 'Patrimoine et désordre' if self.table=='desordres' else 'Observation')
         self.initial = None
         if self.table == 'desordres':
             page = QWidget(); geom = QVBoxLayout(page)
             self.kind = QComboBox()
             for key, name in KINDS.items(): self.kind.addItem(name,key)
-            geom.addWidget(QLabel('Localisez le désordre sur la carte. La géométrie est indépendante du rattachement.'))
+            note = QLabel('Localisez le désordre sur la carte. La géométrie est indépendante du rattachement.')
+            note.setWordWrap(True)
+            geom.addWidget(note)
             geom.addWidget(self.kind)
             bar = QHBoxLayout()
             self.draw = QPushButton('Dessiner / redessiner'); self.append = QPushButton('Ajouter une partie')
@@ -132,16 +119,18 @@ class SurveillanceDialog(QDialog):
             self.draw.clicked.connect(lambda: self.draw_geometry(False)); self.append.clicked.connect(lambda: self.draw_geometry(True))
             self.coordinates.clicked.connect(self.enter_coordinates)
             self.geometry_label = QLabel(); self.geometry_label.setWordWrap(True); geom.addWidget(self.geometry_label)
-            geom.addWidget(QLabel('Accrochage et tracé : réglages du canevas QGIS. Échap annule le dessin en conservant la géométrie précédente.'))
-            geom.addStretch(); self.tabs.addTab(page,'Localisation'); self.geometry_status()
+            help_label = QLabel('Accrochage et tracé selon les réglages QGIS. Échap conserve la géométrie précédente.')
+            help_label.setWordWrap(True)
+            geom.addWidget(help_label)
+            geom.addStretch(); self.tabs.addTab(scroll_page(page),'Localisation'); self.geometry_status()
             if not self.uid:
                 page = QWidget(); body = QVBoxLayout(page)
                 self.initial = QCheckBox('Renseigner une première observation (facultatif)')
                 body.addWidget(self.initial); self.observation = Attributes(self.db,'observations')
                 self.observation.setEnabled(False); self.initial.toggled.connect(self.observation.setEnabled)
-                body.addWidget(self.observation); body.addStretch(); self.tabs.addTab(page,'Observation initiale')
+                body.addWidget(self.observation); body.addStretch(); self.tabs.addTab(scroll_page(page),'Observation initiale')
         self.photos = PendingPhotos(self.db)
-        self.photos_index = self.tabs.addTab(self.photos,'Photographies à ajouter')
+        self.photos_index = self.tabs.addTab(scroll_page(self.photos),'Photographies à ajouter')
         if self.table=='desordres':
             self.tabs.setTabEnabled(self.photos_index,False)
             if self.initial: self.initial.toggled.connect(lambda enabled:self.tabs.setTabEnabled(self.photos_index,enabled))
@@ -192,10 +181,65 @@ class SurveillanceDialog(QDialog):
 
     def from_map(self):
         try:
-            self.check_context(); _, parent = selected(self.iface)
-            if self.parent_selector.family.findData(parent[0])<0: raise ValueError('Ce parent n’est pas autorisé pour cette fiche.')
-            self.parent_selector.set_parent(parent)
-        except (ValueError, RuntimeError) as error: self.message.setText(str(error))
+            self.check_context()
+            canvas = self.iface.mapCanvas()
+            self.previous_map_tool = canvas.mapTool()
+            self.map_tool = PatrimonyPointTool(canvas, self.map_point, self.map_interrupted, self.map_cancelled)
+            self.hide()
+            canvas.setMapTool(self.map_tool)
+            canvas.setFocus()
+            if canvas.mapTool() is not self.map_tool:
+                self.stop_map()
+                raise ValueError('L’outil de sélection cartographique est indisponible.')
+            self.iface.messageBar().pushInfo('Surveillance', 'Cliquez près du patrimoine. Échap annule la sélection.')
+        except (ValueError, OSError, RuntimeError) as error:
+            self.stop_map()
+            self.message.setText(str(error))
+
+    def stop_map(self, *, restore=True, show=True):
+        tool, self.map_tool = self.map_tool, None
+        previous, self.previous_map_tool = self.previous_map_tool, None
+        if tool is not None:
+            if restore:
+                restore_map_tool(self.iface.mapCanvas(), tool, previous)
+            tool.deleteLater()
+            if show:
+                self.show()
+                self.raise_()
+                self.activateWindow()
+
+    def map_interrupted(self, tool):
+        if tool is self.map_tool:
+            self.stop_map(restore=False)
+
+    def map_cancelled(self, tool):
+        if tool is self.map_tool:
+            self.stop_map()
+
+    def map_point(self, point, tool):
+        if tool is not self.map_tool:
+            return
+        self.stop_map()
+        try:
+            self.check_context()
+            reference = map_reference(self.iface.mapCanvas(), point, installed_srid(self.db))
+            families = (*PARENTS, 'desordres') if self.table == 'observations' else tuple(PARENTS)
+            choice = MapParentChoice(self, self.db, reference, families)
+            self.map_choice = choice
+            choice.finished.connect(self.map_choice_finished)
+            choice.open()
+            choice.radius.setFocus()
+        except (ValueError, OSError, SqlError, RuntimeError) as error:
+            self.message.setText(str(error))
+
+    def map_choice_finished(self, result):
+        choice, self.map_choice = self.map_choice, None
+        if result == QDialog.Accepted and choice.value() is not None:
+            try:
+                self.check_context()
+                self.parent_selector.set_parent(choice.value())
+            except (ValueError, OSError, SqlError, RuntimeError) as error:
+                self.message.setText(str(error))
 
     def geometry_status(self):
         from qgis.core import QgsWkbTypes
@@ -255,7 +299,7 @@ class SurveillanceDialog(QDialog):
         self.gallery_uid = observation
         try:
             refresh(self.db,{'desordres','observations','photos'})
-            self.refresh(); self.saved.emit(self.table,uid)
+            self.saved.emit(self.table,uid)
         except (ValueError, RuntimeError, SqlError) as error:
             self.message.setText('Enregistrement validé ; actualisation incomplète : '+str(error))
 
@@ -267,7 +311,8 @@ class SurveillanceDialog(QDialog):
         latest=observation_rows(self.db,disorder,limit=1) if disorder else []
         self.last_observation.setText('Dernière observation : '+date_label(latest[0][1])+' · '+str(latest[0][3] or 'Sans désignation')+
             ' · Urgence de cette observation : '+str(latest[0][4] or 'Indéfini') if latest else '')
-        self.tabs.setTabVisible(self.history_index,bool(disorder))
+        if self.tabs.isTabVisible(self.history_index) != bool(disorder):
+            self.tabs.setTabVisible(self.history_index, bool(disorder))
         if self.tabs.currentIndex()==self.history_index and disorder:
             self.history_browser.setHtml(history(self.db,disorder,self.history_offset))
         if self.tabs.currentIndex()==self.gallery_index:
@@ -323,6 +368,8 @@ class SurveillanceDialog(QDialog):
 
     def retire(self):
         self.retired=True
+        self.stop_map(show=False)
+        if self.map_choice is not None: self.map_choice.reject()
         if self.capture: self.capture.cancel(notify=False); self.capture=None
         self.tabs.setEnabled(False); self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
         self.message.setText('Projet changé ou extension désactivée. Brouillon conservé à l’écran, écriture désactivée. Copiez les informations utiles avant de fermer.')
@@ -330,6 +377,8 @@ class SurveillanceDialog(QDialog):
 
     def closed(self,*_):
         events.changed.disconnect(self.on_change)
+        self.stop_map(show=False)
+        if self.map_choice is not None: self.map_choice.reject()
         if self.capture:self.capture.cancel(notify=False)
         for dialog in tuple(self.dialogs): dialog.close()
         self.db.close(); _dialogs.discard(self)
@@ -372,22 +421,18 @@ class SurveillanceHome(QDialog):
         self.iface,self.anchor=iface,anchor_layer()
         self.db=connection_for_layer(self.anchor,PARENTS)
         self.source=self.anchor.source();self.offset=0;self.children=set()
-        self.setWindowTitle('Surveillance du patrimoine');self.resize(900,670)
-        layout=QVBoxLayout(self);bar=QHBoxLayout()
-        self.signal=QPushButton('Signaler un désordre');self.visit=QPushButton('Consigner une visite')
-        self.map=QPushButton('Depuis la sélection sur la carte…')
-        for button in (self.signal,self.visit,self.map):bar.addWidget(button)
-        layout.addLayout(bar)
+        self.setWindowTitle('Gérer les fiches de surveillance')
+        layout=QVBoxLayout(self)
         self.scope=ParentSelector(self.db);layout.addWidget(self.scope)
         self.scope.context.setMaximumHeight(55)
         self.scope.context.anchorClicked.connect(self.navigate)
-        filters=QHBoxLayout();self.family=QComboBox();self.family.addItem('Désordres','desordres');self.family.addItem('Observations / visites','observations')
+        filters=QHBoxLayout();self.family=QComboBox();self.family.addItem('Désordres','desordres');self.family.addItem('Observations','observations')
         self.search=QLineEdit();self.search.setPlaceholderText('Rechercher une désignation… Entrée pour rechercher')
         filters.addWidget(self.family);filters.addWidget(self.search);layout.addLayout(filters)
         self.list=QListWidget();layout.addWidget(self.list)
         self.count=QLabel();layout.addWidget(self.count)
         actions=QHBoxLayout()
-        self.edit=QPushButton('Modifier la fiche');self.observe=QPushButton('Ajouter une observation');self.open=QPushButton('Fiche, historique et galerie')
+        self.edit=QPushButton('Modifier');self.observe=QPushButton('Ajouter une observation');self.open=QPushButton('Consulter')
         self.delete=QPushButton('Supprimer…')
         self.prev=QPushButton('←');self.next=QPushButton('→')
         for button in (self.prev,self.next,self.edit,self.observe,self.open,self.delete):actions.addWidget(button)
@@ -395,14 +440,14 @@ class SurveillanceHome(QDialog):
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
         self.recovery=QPushButton('Examiner les imports interrompus…');layout.addWidget(self.recovery)
         close=QPushButton('Retour à l’accueil');close.clicked.connect(self.reject);layout.addWidget(close)
-        self.signal.clicked.connect(lambda:self.create('desordres'));self.visit.clicked.connect(lambda:self.create('observations'))
-        self.map.clicked.connect(self.from_map);self.edit.clicked.connect(self.modify);self.observe.clicked.connect(self.add_observation)
+        self.edit.clicked.connect(self.modify);self.observe.clicked.connect(self.add_observation)
         self.open.clicked.connect(self.details);self.list.itemDoubleClicked.connect(self.details)
         self.delete.clicked.connect(self.remove)
         self.scope.changed.connect(self.reset);self.family.currentIndexChanged.connect(self.reset);self.search.returnPressed.connect(self.reset)
         self.prev.clicked.connect(lambda:self.page(-100));self.next.clicked.connect(lambda:self.page(100))
         self.recovery.clicked.connect(self.recover)
         self.finished.connect(self.closed);events.changed.connect(self.on_change)
+        initialize_window(self, "surveillance_home", iface.mainWindow())
         _dialogs.add(self);self.refresh()
 
     def layer(self):return self.anchor
@@ -426,7 +471,6 @@ class SurveillanceHome(QDialog):
         self.count.setText(f'{total} fiche(s)'+(' directement rattachée(s) au patrimoine choisi' if parent else '')+f' · affichage {self.offset+1 if rows else 0} à {self.offset+len(rows)}')
         self.prev.setEnabled(self.offset>0);self.next.setEnabled(self.offset+len(rows)<total)
         self.observe.setEnabled(family=='desordres')
-        self.edit.setText('Modifier le désordre' if family=='desordres' else 'Corriger l’observation')
         self.delete.setEnabled(not self.db.readonly)
         self.recovery.setVisible(bool(pending(project_root() or self.db.path.parent)))
 
@@ -441,8 +485,6 @@ class SurveillanceHome(QDialog):
             ensure_saved(self.anchor,self.source)
             return self.keep(open_editor(self.iface,self.anchor,table,**kwargs))
         except (ValueError,SqlError,RuntimeError) as error:self.message.setText(str(error))
-
-    def create(self,table):return self.launch(table,parent=self.scope.value())
 
     def chosen(self):
         item=self.list.currentItem()
@@ -472,16 +514,6 @@ class SurveillanceHome(QDialog):
     def navigate(self,url):
         pieces=url.path().split('/',1)
         if len(pieces)==2:open_object(self,*pieces,self.children)
-
-    def from_map(self):
-        try:
-            _,obj=selected(self.iface)
-            if obj[0]=='observations':return self.launch('observations',uid=obj[1])
-            if obj[0]=='desordres':return self.launch('observations',parent=obj)
-            self.scope.set_parent(obj)
-            choice,ok=QInputDialog.getItem(self,'Depuis ce patrimoine','Opération',('Signaler un désordre','Consigner une visite'),0,False)
-            if ok:return self.launch('desordres' if choice.startswith('Signaler') else 'observations',parent=obj)
-        except (ValueError,RuntimeError) as error:self.message.setText(str(error))
 
     def recover(self):
         root=project_root() or self.db.path.parent;journals=pending(root)
@@ -547,16 +579,17 @@ class PhotoDialog(QDialog):
         try:record=read_record(self.db,'photos',uid)
         except Exception:self.db.close();raise
         self.revision=record['version']
-        self.setAttribute(Qt.WA_DeleteOnClose);self.setWindowTitle('Corriger une photographie');self.resize(760,470)
+        self.setAttribute(Qt.WA_DeleteOnClose);self.setWindowTitle('Corriger une photographie')
         layout=QVBoxLayout(self);layout.setContentsMargins(10,10,10,10);layout.setSpacing(8)
         note=QLabel('Correction des métadonnées. L’observation, la référence et le fichier sont conservés.');note.setWordWrap(True);layout.addWidget(note)
         reference=QLabel(record['storage_key'] or 'Référence vide');reference.setWordWrap(True);reference.setTextInteractionFlags(Qt.TextSelectableByMouse);layout.addWidget(reference)
-        self.attributes=Attributes(self.db,'photos',record);layout.addWidget(self.attributes)
+        self.attributes=Attributes(self.db,'photos',record);layout.addWidget(scroll_page(self.attributes),1)
         self.initial_state=self.attributes.values()
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
         self.buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
         self.buttons.accepted.connect(self.save);self.buttons.rejected.connect(self.reject);layout.addWidget(self.buttons)
         self.buttons.button(QDialogButtonBox.Save).setEnabled(not self.db.readonly)
+        initialize_window(self, "surveillance_photo", iface.mainWindow())
         self.finished.connect(self.closed);_dialogs.add(self)
         from .plugin import _active_plugin
         if _active_plugin:

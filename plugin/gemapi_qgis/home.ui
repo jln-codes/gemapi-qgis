@@ -47,7 +47,7 @@
             <item>
               <widget class="QPushButton" name="reportButton">
                 <property name="text">
-                  <string>Éditer un rapport de prestations</string>
+                  <string>Rapports</string>
                 </property>
               </widget>
             </item>
@@ -57,7 +57,7 @@
       <item>
         <widget class="QGroupBox" name="surveillanceGroup">
           <property name="title">
-            <string>Surveillance du patrimoine</string>
+            <string>Surveillance</string>
           </property>
           <layout class="QVBoxLayout" name="surveillanceGroupLayout">
             <property name="spacing">
@@ -73,14 +73,14 @@
             <item>
               <widget class="QPushButton" name="visitButton">
                 <property name="text">
-                  <string>Consigner une visite</string>
+                  <string>Consigner une observation</string>
                 </property>
               </widget>
             </item>
             <item>
               <widget class="QPushButton" name="surveillanceButton">
                 <property name="text">
-                  <string>Gérer les désordres et observations</string>
+                  <string>Gérer les fiches</string>
                 </property>
               </widget>
             </item>

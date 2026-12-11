@@ -132,17 +132,13 @@ class Summary(QgsAttributeFormInterface):
         self.timer = QTimer(self.browser)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.refresh)
-        database = QgsDataSourceUri(form.layer().source()).database()
-        for layer in QgsProject.instance().mapLayers().values():
-            if layer.providerType() == 'spatialite' and QgsDataSourceUri(layer.source()).database() == database:
-                layer.editingStopped.connect(self.timer.start)
         tabs.insertTab(0, self.browser, 'Synthèse')
-        tabs.currentChanged.connect(self.refresh)
-        form.modeChanged.connect(self.refresh)
+        tabs.currentChanged.connect(self.featureChanged)
+        form.modeChanged.connect(self.featureChanged)
         tabs.setCurrentIndex(0)
         self.featureChanged()
 
-    def featureChanged(self):
+    def featureChanged(self, *_):
         self.timer.start(0)
 
     def refresh(self, *args):

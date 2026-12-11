@@ -104,7 +104,7 @@ class SigMilieuxUX(QObject):
         self._forms_presentation = activate()
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Critical),
-            lambda: self.session.invalidate_native(), self.session.project)
+            self._native_saved, self.session.project)
 
         self.browser_timer = QTimer(self.iface.mainWindow())
         self.browser_timer.setSingleShot(True)
@@ -432,6 +432,19 @@ class SigMilieuxUX(QObject):
     def _reparent_closed(self, *_):
         self.reparent_dialog = None
 
+    def _refresh_saved_forms(self, path):
+        if self._forms_presentation is not None:
+            self._forms_presentation.refresh_saved(path)
+
+    def _native_saved(self):
+        self.session.invalidate_native()
+        from .session_data import _connection_info
+        try:
+            path = _connection_info(self.session.project)
+        except ValueError:
+            return
+        QTimer.singleShot(0, lambda: self._refresh_saved_forms(path))
+
     def _patrimony_saved(self, table, db):
         self.session.invalidate_native()
         try:
@@ -449,6 +462,7 @@ class SigMilieuxUX(QObject):
                 self.manage.refresh(force=True)
             if self.report is not None:
                 self.report._invalidate()
+            self._refresh_saved_forms(db.path)
             self.iface.mapCanvas().refresh()
         except Exception as error:
             self.iface.messageBar().pushWarning("Objet enregistré", f"Actualisation incomplète : {error}")
@@ -460,6 +474,8 @@ class SigMilieuxUX(QObject):
         from .surveillance import _dialogs, SurveillanceDialog, PhotoDialog
         current = next((form for form in _dialogs if isinstance(form,(SurveillanceDialog,PhotoDialog)) and not form.retired),None)
         if current is not None:
+            if isinstance(current, SurveillanceDialog):
+                current.stop_map(show=False)
             self._show_functional(current)
             return
         for dialog in (() if self._map_after_save else (self.report, self.creation, self.manage)):
@@ -576,6 +592,13 @@ class SigMilieuxUX(QObject):
         self._home_positioner.reposition()
 
     def _prestation_saved(self, _uid):
+        from .session_data import _connection_info
+        try:
+            path = _connection_info(self.session.project)
+        except ValueError:
+            path = None
+        if path is not None:
+            self._refresh_saved_forms(path)
         # The form refreshes its data and focuses the map after this synchronous hide.
         if self._creation_origin == "assistant" and self.assistant is not None:
             self.assistant.prestation_saved()
@@ -700,6 +723,7 @@ class SigMilieuxUX(QObject):
             self._show_functional(self.manage)
             return
         self.manage = ManageDialog(parent=self.iface.mainWindow(), session=self.session)
+        self.manage.prestation_deleted.connect(self._refresh_saved_forms)
         self.manage.newButton.clicked.connect(self.show_creation)
         self.manage.openButton.clicked.connect(self.show_existing)
         self.manage.backButton.clicked.connect(self.manage.reject)

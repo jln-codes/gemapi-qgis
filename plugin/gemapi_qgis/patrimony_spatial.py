@@ -6,7 +6,7 @@ from .spatialite import STORAGE_SRID_SQL
 from .record import LINKED_OBJECTS, TARGETS, LINKS, literal
 
 
-def candidate_query(wkt, radius_m, watercourse_id=None):
+def candidate_query(wkt, radius_m, watercourse_id=None, *, families=None, details=False):
     """Recherche indexée par distance aux géométries propres des objets."""
     radius_m = float(radius_m)
     if not isfinite(radius_m) or radius_m < 0:
@@ -15,8 +15,13 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
     branches = [('cours_eau', 'geom'), ('digues', 'geom'), ('ah_sections', 'geom_reference'),
                 ('ah_stockage', 'geom'), ('ah_ouvrage', 'geom'),
                 *((key, TARGETS[key].geometry) for key in LINKED_OBJECTS), ('sites_terrestres', 'geom')]
+    if families is not None and 'desordres' in families:
+        branches.append(('desordres', 'geometry'))
     sql = []
+
     for family, column in branches:
+        if families is not None and family not in families:
+            continue
         extra = ''
         if watercourse_id is not None:
             if family != 'cours_eau':
@@ -28,8 +33,11 @@ def candidate_query(wkt, radius_m, watercourse_id=None):
             for field in GEOMETRY_COLUMNS.get(family, (column,))
         ]
         spatial_filter = "o.rowid IN (" + " UNION ALL ".join(searches) + ")"
-        sql.append(f"SELECT {literal(family)} AS famille,o.id AS objet_id FROM zone CROSS JOIN {family} o "
-                   f"WHERE {spatial_filter} AND ST_Distance(o.{column},zone.target)<=zone.radius{extra}")
+        distance = f'ST_Distance(o.{column},zone.target)'
+        metric = f',o.designation,{distance} AS distance' if details else ''
+        where = 'distance' if details else distance
+        sql.append(f"SELECT {literal(family)} AS famille,o.id AS objet_id{metric} FROM zone CROSS JOIN {family} o "
+                   f"WHERE {spatial_filter} AND {where}<=zone.radius{extra}")
     return (
         f"WITH search(target,radius) AS (VALUES ({target},{radius_m!r})), "
         "zone AS MATERIALIZED (SELECT target,radius,BuildMbr(MbrMinX(target)-radius,MbrMinY(target)-radius,"
