@@ -1,12 +1,12 @@
 [general]
 name=gemapi-qgis
 qgisMinimumVersion=3.44
-version=0.9.13
+version=0.9.14
 author=SIG Milieux
 license=GPL-2.0-or-later
 email=
 description=Fiches patrimoniales enrichies, historique des désordres, galerie photographique et tableaux de bord SE et AH.
 category=Vector
-about=Gestion locale du patrimoine GEMAPI avec QGIS et SpatiaLite. Modèle 905, filiations patrimoniales, captures historiques et rapports PDF.
+about=Gestion locale du patrimoine GEMAPI avec QGIS et SpatiaLite. Modèle 906, filiations patrimoniales, captures historiques et rapports PDF.
 experimental=True
 icon=icons/icon.png

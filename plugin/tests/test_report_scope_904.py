@@ -1,7 +1,7 @@
 """Oracle des FK physiques, puis scénarios géométriques explicitement attendus."""
 from contextlib import closing
 from pathlib import Path
-import sys,tempfile,unittest,shutil,os
+import sys,tempfile,unittest,shutil,os,sqlite3
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication
@@ -57,27 +57,33 @@ class Scope904(unittest.TestCase):
             allrows=prepare_rows(db.execute(build_report_query({'groups':['digues']})).fetchall())
             self.assertTrue(any('Sans unité structurante' in path[0][1] for path,_ in grouped_entries(allrows,['digues'])))
 
-    def test_autonomous_prestation_is_preserved(self):
+    def test_required_parent_and_secondary_prestation_are_preserved(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'audits') as folder:
             path=Path(folder)/'montagny.sqlite';shutil.copyfile(demo_directory()/'montagny.sqlite',path)
             with closing(connect(path,'Recette')) as db:
                 uid,owner=db.execute('SELECT id,ouvrage_particulier_id FROM prestations WHERE ouvrage_particulier_id IS NOT NULL LIMIT 1').fetchone()
-                with transaction(db):
-                    db.execute('UPDATE ouvrages_particuliers SET '+','.join(TARGETS[f].fk+'=NULL' for f in ('digues','ah_ouvrage','ah_sections','ah_stockage','sites_terrestres'))+' WHERE id=?',(owner,))
+                before={r['id'] for r in prepare_rows(db.execute(build_report_query({})).fetchall())}
+                # Depuis 905, un secondaire ne peut plus devenir autonome.
+                # Préserver l'objectif historique : aucune prestation secondaire
+                # ne disparaît du rapport non filtré, même après un essai refusé.
+                with self.assertRaises(sqlite3.IntegrityError):
+                    with transaction(db):
+                        db.execute('UPDATE ouvrages_particuliers SET '+','.join(TARGETS[f].fk+'=NULL' for f in ('digues','ah_ouvrage','ah_sections','ah_stockage','sites_terrestres'))+' WHERE id=?',(owner,))
                 rows=prepare_rows(db.execute(build_report_query({})).fetchall())
                 row=next(r for r in rows if r['id']==uid)
-                self.assertEqual(len(row['parents']),1)
+                self.assertEqual({r['id'] for r in rows},before)
+                self.assertGreater(len(row['parents']),1)
                 self.assertEqual(row['parents'][0]['kind'],'ouvrages_particuliers')
-                self.assertIn('Sans unité structurante',grouped_entries([row],['systemes'])[0][0][0][1])
+                self.assertEqual(row['parents'][0]['id'],owner)
 
     def test_sector_geometry_and_distinct_historical_measures(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'audits') as folder:
             path=build(Path(folder)/'controle.sqlite',srid=3946)
             with closing(connect(path,'Recette')) as db:
                 with transaction(db):
-                    se,=db.execute("INSERT INTO systemes(libelle) VALUES('SE fictif') RETURNING id").fetchone()
-                    digue,=db.execute("INSERT INTO digues(systeme_endiguement_id,nom,geom) VALUES (?,'Digue fictive',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
-                    other,=db.execute("INSERT INTO digues(systeme_endiguement_id,nom,geom) VALUES (?,'Autre digue',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
+                    se,=db.execute("INSERT INTO systemes(designation) VALUES('SE fictif') RETURNING id").fetchone()
+                    digue,=db.execute("INSERT INTO digues(systeme_endiguement_id,designation,geom) VALUES (?,'Digue fictive',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
+                    other,=db.execute("INSERT INTO digues(systeme_endiguement_id,designation,geom) VALUES (?,'Autre digue',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
                     db.execute("INSERT INTO techniciens(nom) VALUES('Agent fictif')")
                     db.execute("INSERT INTO prestataires(nom) VALUES('Equipe fictive')")
                     sectors=[db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m,fin_m) VALUES(?,?,?) RETURNING id',(digue,a,b)).fetchone()[0] for a,b in [(0,400),(400,700),(700,1000)]]

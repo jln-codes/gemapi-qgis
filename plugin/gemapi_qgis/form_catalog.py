@@ -41,8 +41,7 @@ def reference_layer_ids(layers):
 
 def business_expression(table, fields, ids):
     if table == 'ah_sections':
-        name = f"attribute(get_feature('{ids['ah']}', 'id', \"ah_id\"), 'designation')"
-        return f"coalesce(nullif(trim(\"designation\"),''),concat({name}, ' · section ', format_number(length($geometry),0), ' m', if(\"commentaire\" IS NULL,'',' · ' || \"commentaire\")))"
+        return section_expression('"designation"','"id"')
     if table == 'observations':
         return """coalesce(nullif(trim("designation"),''),concat('Observation du ',format_date(to_date("date_observation"),'dd/MM/yyyy'),' ', "observateur"))"""
     if table == 'photos':
@@ -66,8 +65,15 @@ def parent_expression(table, ids):
         families = TARGETS
     for family in families:
         parent = FORM_TARGETS[family]
-        column = parent.name if family != 'ah_sections' else 'gemapi_section'
+        column = parent.name
         label = parent.label.replace("'", "''")
         ref = f"""get_feature('{ids[family]}','id',"{parent.fk}")"""
-        parts.append(f"""WHEN "{parent.fk}" IS NOT NULL THEN concat('{label}', ' · ',coalesce(attribute({ref},'{column}'),'Sans désignation'))""")
+        name = f"attribute({ref},'{column}')"
+        name = section_expression(name, f'"{parent.fk}"') if family=='ah_sections' else f"coalesce({name},'Sans désignation')"
+        parts.append(f"""WHEN "{parent.fk}" IS NOT NULL THEN concat('{label}', ' · ',{name})""")
     return 'CASE ' + ' '.join(parts) + ' END' if parts else None
+
+
+def section_expression(designation, identifier):
+    """Même identification concise que v_objets_patrimoine, sans champ redondant."""
+    return f"coalesce(nullif(trim({designation}),''),'Section ' || left({identifier},8))"

@@ -59,10 +59,17 @@ def prestations(db):
         tabs = tabs_of(form)
         assert [tabs.tabText(i) for i in range(tabs.count())] == [
             'Fiche', 'Photographies', 'Mesures historiques', 'Traçabilité']
-        assert len([w for w in form.findChildren(QLabel) if w.text() == PRESTATION_NOTICE and w.isVisibleTo(form)]) == 1
+        current=tuple(map(int,utils.pluginMetadata('gemapi_qgis','version').split('.')))
+        if current >= (0,9,14):
+            assert details.banner is not None and details.banner.isVisibleTo(form)
+            assert 'lecture seule' in details.banner.label.text().casefold()
+            assert 'module Prestations' in details.banner.label.text()
+            assert not any(w.text()==PRESTATION_NOTICE and w.isVisibleTo(form) for w in form.findChildren(QLabel))
+        else:
+            assert len([w for w in form.findChildren(QLabel) if w.text() == PRESTATION_NOTICE and w.isVisibleTo(form)]) == 1
         assert not any(w.title() == 'Rattachement' and w.isVisibleTo(form) for w in form.findChildren(QGroupBox))
         family, uid = parent(db, ('prestations', items[0]['id']))
-        if utils.pluginMetadata('gemapi_qgis','version')=='0.9.13':
+        if current >= (0,9,13):
             from gemapi_qgis.feature_details import designation
             assert designation(db,(family,uid)) in details.browser.toPlainText()
             assert 'href=' not in details.browser.toHtml()
@@ -185,7 +192,7 @@ def intervention(db):
 def run():
     try:
         report['extension'] = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert report['extension'] in ('0.9.12','0.9.13')
+        assert report['extension'] in ('0.9.12','0.9.13','0.9.14')
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out / 'Montagny de recette' / 'prestations_demo.qgz'))
         database = Path(project.fileName()).parent / 'montagny.sqlite'

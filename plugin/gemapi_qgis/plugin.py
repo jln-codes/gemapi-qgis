@@ -72,7 +72,6 @@ class SigMilieuxUX(QObject):
         self.reparent_dialog = None
         self.linked_actions = []
         self.linked_feature = None
-        self.digue_action = None
         self.browser_action = None
         self.author_action = None
         self.help_dock = None
@@ -149,16 +148,15 @@ class SigMilieuxUX(QObject):
         self.report_action = QAction("Créer un rapport", self.iface.mainWindow())
         self.report_action.triggered.connect(self.show_report)
         self.iface.addPluginToMenu("gemapi-qgis", self.report_action)
-        self.digue_action = QAction("Créer une digue…", self.iface.mainWindow())
-        self.digue_action.triggered.connect(self.create_digue)
-        self.iface.addPluginToMenu("gemapi-qgis", self.digue_action)
-        for label, slot in (("Créer un objet lié…", self.create_linked),
-                            ("Ouvrir l’objet lié sélectionné…", self.open_selected_linked)):
+        # La création patrimoniale utilise les couches ou les relations natives.
+        # Conserver provisoirement la modification optimiste : une fiche native
+        # ancienne n'offre pas encore le même contrôle de révision (02B).
+        for label, slot in (("Modifier l’objet lié sélectionné…", self.open_selected_linked),):
             action = QAction(label, self.iface.mainWindow())
             action.triggered.connect(slot)
             self.linked_actions.append(action)
             self.iface.addPluginToMenu("gemapi-qgis", action)
-        self.linked_feature = LinkedFeatureAction("Ouvrir la fiche de l’objet lié…", self,
+        self.linked_feature = LinkedFeatureAction("Modifier l’objet lié…", self,
                                                   Qgis.MapLayerActionTarget.SingleFeature)
         self.linked_feature.triggeredForFeatureV2.connect(self.open_linked_feature)
         QgsGui.mapLayerActionRegistry().addMapLayerAction(self.linked_feature)
@@ -266,9 +264,7 @@ class SigMilieuxUX(QObject):
         active = context.path is not None
         writable = active and writable_database(context.path)
         self.report_action.setEnabled(active)
-        self.digue_action.setEnabled(writable)
         self.linked_actions[0].setEnabled(writable)
-        self.linked_actions[1].setEnabled(active)
         self.browser_action.setEnabled(active and not self._temporary_database())
         if self.home is not None:
             for button in (self.home.newBaseButton, self.home.openBaseButton, self.home.demoButton):
@@ -407,8 +403,6 @@ class SigMilieuxUX(QObject):
             self.iface.removePluginMenu("gemapi-qgis", self.report_action)
         if self.author_action:
             self.iface.removePluginMenu("gemapi-qgis", self.author_action)
-        if self.digue_action:
-            self.iface.removePluginMenu("gemapi-qgis", self.digue_action)
         if self.menu_action:
             self.iface.removePluginMenu("gemapi-qgis", self.menu_action)
         if self.action:
@@ -441,10 +435,6 @@ class SigMilieuxUX(QObject):
             self.linked_dialog.reject()
         if self.reparent_dialog is not None:
             self.reparent_dialog.reject()
-
-    def create_linked(self, *_):
-        layer = self.iface.activeLayer()
-        return self.open_linked(layer_family(layer) or "ouvrages_particuliers")
 
     def open_selected_linked(self, *_):
         layer = self.iface.activeLayer()
@@ -522,10 +512,6 @@ class SigMilieuxUX(QObject):
             self.iface.messageBar().pushWarning("Objet enregistré", f"Actualisation incomplète : {error}")
         else:
             self.iface.messageBar().pushInfo("Objets liés", "La modification a été enregistrée.")
-
-    def create_digue(self, *_):
-        from .digues import create
-        return create(self.iface)
 
     @profiled("plugin.open_home")
     def show_dialog(self, *_):

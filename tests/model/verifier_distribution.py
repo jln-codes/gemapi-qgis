@@ -90,7 +90,10 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
             assert fields["surface_km2"][6] == 2
             assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
-        assert db.execute("PRAGMA user_version").fetchone() == (905,)
+        assert db.execute("PRAGMA user_version").fetchone() == (906,)
+        sections = {row[1]: row for row in db.execute('PRAGMA table_xinfo(ah_sections)')}
+        assert sections['longueur_m'][6] == 2
+        assert db.execute('SELECT count(*) FROM ah_sections WHERE longueur_m IS NOT ST_Length(geom_reference)').fetchone() == (0,)
         assert db.execute("SELECT categorie, count(*) FROM ah GROUP BY categorie ORDER BY categorie").fetchall() == [
             ("RC", 2), ("ZEC", 3)]
         storage = {row[1]: row for row in db.execute("PRAGMA table_xinfo(ah_stockage)")}
@@ -168,7 +171,7 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
-    print(f"Modèle 905, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+    print(f"Modèle 906, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
           f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":

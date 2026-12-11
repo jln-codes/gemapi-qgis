@@ -1,6 +1,6 @@
-# Modèle GEMAPI complet 905
+# Modèle GEMAPI complet 906
 
-La [convention 905](../docs/GEMAPI-MODELE-905.md) définit les désignations, la filiation obligatoire et les FK de localisation. Les surfaces générées et les liens de filiation sont documentés dans le [contrat du modèle 904](../docs/GEMAPI-PATRIMOINE-GLOBAL-01.md).
+La [convention 905](../docs/GEMAPI-MODELE-905.md) définit les désignations, la filiation obligatoire et les FK de localisation. Le [complément 906](../docs/GEMAPI-MODELE-906-POSTGRESQL.md) unifie l’identification des sections AH et ajoute leur longueur virtuelle en mètres. Les surfaces générées et les liens de filiation sont documentés dans le [contrat du modèle 904](../docs/GEMAPI-PATRIMOINE-GLOBAL-01.md).
 
 Les huit familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés. [Édition native dans QGIS](../docs/GEMAPI-NATIVE-EDIT-01.md)
 
@@ -8,7 +8,7 @@ Les huit familles à géométrie simple ou multiple disposent d’une colonne Mu
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf) · [Signature du catalogue](catalogue.sha256)
 
-Le SQL installe les 47 tables du modèle 905, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
+Le SQL installe les 47 tables du modèle 906, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
 
 Depuis la racine du clone, exécuter avec le Python de QGIS et une destination neuve :
 

@@ -4,7 +4,7 @@ from qgis.core import QgsDataSourceUri
 
 from .linked_objects import SUPPORTS, CLASSIFICATION, OPTIONAL_TYPE
 from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATION_TABS, business_expression,
-                           parent_expression, reference_layer_ids)
+                           parent_expression, reference_layer_ids, section_expression)
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
               'ah_stockage', 'sites_terrestres'}
@@ -101,6 +101,8 @@ def configure(root, db):
         by_name = {f.get('name'): f for f in configs.findall('field')}
         # One native multi-field wrapper owns all alternative foreign keys.
         for field in columns:
+            if table == 'ah_sections' and field == 'longueur_m':
+                continue
             if table == 'ah_stockage' and field in AREA_DIVISORS:
                 continue
             if field not in by_name:
@@ -199,6 +201,11 @@ def configure(root, db):
         if table == 'ah_stockage':
             for index, field in enumerate(AREA_DIVISORS, start=len(columns) - len(AREA_DIVISORS)):
                 node(details, 'attributeEditorField', name=field + '_numerique', index=index, showLabel=1)
+        if table == 'ah_sections':
+            node(details,'attributeEditorField',name='longueur_m_numerique',index=len(columns)-1,showLabel=1)
+            lock=editable.find("field[@name='longueur_m_numerique']")
+            if lock is None:lock=node(editable,'field',name='longueur_m_numerique')
+            lock.set('editable','0')
         # Put the designation before classification, irrespective of SQL column order.
         identification[:] = sorted(identification, key=lambda x: x.get('name') not in ('nom','designation','libelle'))
         if parents:
@@ -225,7 +232,7 @@ def field_label(field):
              'nombre_desordres':'Nombre de désordres', 'longueur_m':'Longueur (m)',
              'surface_m2':'Surface (m²)', 'surface_m2_numerique':'Surface (m²)',
              'surface_ha_numerique':'Surface (ha)', 'surface_km2_numerique':'Surface (km²)',
-             'gemapi_parent':'Rattachement', 'gemapi_section':'Section'}
+             'gemapi_parent':'Rattachement', 'longueur_m_numerique':'Longueur géométrique (m)'}
     return LABELS.get(field) or extra.get(field) or field.removesuffix('_id').replace('_',' ').capitalize()
 
 
@@ -239,6 +246,12 @@ def configure_table(layer, table, db, ids):
     expressions = layer.find('expressionfields')
     if expressions is None:
         expressions = node(layer,'expressionfields')
+    if table == 'ah_sections':
+        for field in list(expressions):
+            if field.get('name') in ('gemapi_section','longueur_m_numerique'):expressions.remove(field)
+        node(expressions,'field',name='longueur_m_numerique',expression='length($geometry)',
+             type=6,typeName='double',length=0,precision=2,subType=0,comment='Mesure de présentation, SCR métrique de stockage')
+        fields.discard('longueur_m');fields.add('longueur_m_numerique')
     if table == 'qgis_prestations_fiches':
         for expression_field in list(expressions):
             if expression_field.get('name') in ('quantite_numerique','gemapi_parent'):
@@ -258,8 +271,7 @@ def configure_table(layer, table, db, ids):
                  type=6, typeName='double', length=0, precision=0, subType=0, comment='')
             fields.remove(field)
             fields.add(name)
-    for field, formula in [('gemapi_parent', parent_expression(table,ids)),
-                           ('gemapi_section',expression if table=='ah_sections' else None)]:
+    for field, formula in [('gemapi_parent', parent_expression(table,ids))]:
         if formula:
             node(expressions,'field',name=field,expression=formula,type=10,typeName='text',
                  length=0,precision=0,subType=0,comment='')
@@ -271,12 +283,12 @@ def configure_table(layer, table, db, ids):
     if columns is None:
         columns = node(config,'columns')
     columns.clear()
-    ordered = ['libelle','nom','designation','gemapi_section','gemapi_parent',
+    ordered = ['libelle','nom','designation','gemapi_parent',
                'ah_id','systeme_endiguement_id','cours_eau_id','type_prestation','prestataire','statut','technicien',
                'type_prestation_id','prestataire_id','statut_id','technicien_id','type_desordre_id','urgence_id','type_partie_id','type_structure_id','type_id',
                'type_cheminement_id','famille_vegetation','categorie','classement','population_protegee',
                'niveau_protection','date_debut','date_fin','date_observation','date_photo','observateur',
-               'longueur_m','surface_ha_numerique','surface_m2_numerique','surface_km2_numerique',
+               'longueur_m','longueur_m_numerique','surface_ha_numerique','surface_m2_numerique','surface_km2_numerique',
                'debut_m','fin_m','abrege','insee','quantite','unite','storage_key']
     aliases = layer.find('aliases')
     if aliases is None:
@@ -327,8 +339,8 @@ def configure_prestation_form(layer, table, db, ids):
             if kind == 'family':
                 result = f"'{label}'"
             else:
-                field = 'gemapi_section' if family == 'ah_sections' else target.name
-                result = f'''coalesce(attribute(get_feature('{ids[family]}','id',"{target.fk}"),'{field}'),'Sans désignation')'''
+                value = f'''attribute(get_feature('{ids[family]}','id',"{target.fk}"),'{target.name}')'''
+                result = section_expression(value,f'"{target.fk}"') if family=='ah_sections' else f"coalesce({value},'Sans désignation')"
             cases.append(f'WHEN "{target.fk}" IS NOT NULL THEN {result}')
         node(expressions,'field',name=name,expression='CASE '+' '.join(cases)+' END',
              type=10,typeName='text',length=0,precision=0,subType=0,comment='')

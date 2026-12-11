@@ -31,7 +31,7 @@ def open_relation(d,family):
     chosen=panel.listing.item(panel.listing.currentRow(),0).data(Qt.UserRole)
     existing=set(windows());start=time.perf_counter();panel.open.click();tick()
     opened=next(w for w in windows() if w not in existing)
-    if report['version']=='0.9.13' and opened.screen().availableGeometry().width()>=1140:
+    if tuple(map(int,report['version'].split('.'))) >= (0,9,13) and opened.screen().availableGeometry().width()>=1140:
         assert opened.width()>=900,opened.size()
     report.setdefault('mesures',[]).append({'operation':'relation_'+family,'ms':(time.perf_counter()-start)*1000,'fenetres':len(windows())})
     return opened,chosen
@@ -40,8 +40,9 @@ def run():
     try:
         path=out/'Montagny de recette/montagny.sqlite'
         assert project.read(str(path.parent/'prestations_demo.qgz'));tick()
-        plugin=utils.plugins['gemapi_qgis'];version=utils.pluginMetadata('gemapi_qgis','version');new=version=='0.9.13'
-        report.update(version=version,plateforme='Windows',python=sys.version,profil='neuf ; Ask ; extraction indépendante')
+        plugin=utils.plugins['gemapi_qgis'];version=utils.pluginMetadata('gemapi_qgis','version');new=tuple(map(int,version.split('.'))) >= (0,9,13)
+        import platform
+        report.update(version=version,plateforme=platform.system(),python=sys.version,profil='neuf ; Ask ; extraction indépendante')
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
         with closing(connect(path,'Comparaison',readonly=True)) as db:
             se,digue=db.execute('SELECT systeme_endiguement_id,digue_id FROM parties_physiques p JOIN digues d ON d.id=p.digue_id LIMIT 1').fetchone()

@@ -4,8 +4,8 @@ from qgis.PyQt.QtCore import Qt, QSize, QTimer
 from qgis.PyQt.QtGui import QIcon, QImageReader, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel,
                                  QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
-                                 QVBoxLayout, QWidget)
-from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes
+                                 QVBoxLayout, QWidget, QInputDialog)
+from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes, QgsProject
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext, QgsDualView
 from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, RELATION_TABS, TITLES
 from .linked_objects import SUPPORTS
@@ -197,43 +197,33 @@ class Relations(QWidget):
             window.resize(min(1080, screen.width()-60), min(760, screen.height()-80))
         QTimer.singleShot(0, position)
 
-    def prefill_linked(self, plugin, family, uid):
-        dlg = self.keep_dialog(plugin.open_linked(family, layer=self.form.layer()))
-        if dlg is not None:
-            dlg.parent_kind.setCurrentIndex(dlg.parent_kind.findData(self.table))
-            dlg.parent_object.setCurrentIndex(dlg.parent_object.findData(uid))
-
     def create_child(self):
         from qgis.utils import iface
-        from .plugin import _active_plugin
-        from . import linear_dialog, secteurs
+        from . import secteurs
         uid, child, layer = self.uid(), self.family.currentData(), self.form.layer()
         if not uid or child not in CREATABLE_CHILDREN:
             return
-        if layer.isModified():
-            iface.messageBar().pushWarning('Relations', 'Enregistrez ou annulez les modifications de la fiche parente.')
-            return
-        if child in SUPPORTS:
-            self.prefill_linked(_active_plugin, child, uid)
-        elif child == 'troncons_virtuels' and self.table=='digues':
+        if child == 'troncons_virtuels' and self.table=='digues':
             self.keep_dialog(secteurs.ouvrir(iface, layer.id(), uid))
-        elif child in ('digues', 'ah_sections'):
-            anchors = sources(layer,child)
-            if anchors:
-                dlg = self.keep_dialog(linear_dialog.dispatch(iface,'create',anchors[0].id(),
-                                       uid if child=='ah_sections' else None,child))
-                if dlg is not None:
-                    dlg.parent.setCurrentIndex(dlg.parent.findData(uid))
-        elif child in ('ah_ouvrage', 'ah_stockage'):
+        else:
             self.create_component(iface, child, uid)
 
     def create_component(self, iface, child, uid):
         from .digitize import GeometryCapture
-        candidates = sources(self.form.layer(),child)
+        candidates = [layer for layer in matching_layers(self.form.layer(),child) if layer.isSpatial()]
         if not candidates or self.capture is not None:
             return
+        kinds={QgsWkbTypes.PointGeometry:'Ponctuel',QgsWkbTypes.LineGeometry:'Linéaire',QgsWkbTypes.PolygonGeometry:'Surfacique'}
+        by_kind={layer.geometryType():layer for layer in candidates}
+        selected=next(iter(by_kind))
+        if len(by_kind)>1:
+            choices=[kinds[key] for key in sorted(by_kind)]
+            choice,ok=QInputDialog.getItem(self,'Créer '+TITLES[child], 'Géométrie',choices,0,False)
+            if not ok:return
+            selected=next(key for key in by_kind if kinds[key]==choice)
         window = self.window() if self.window().isModal() else None
-        layer = candidates[0]
+        layer = by_kind[selected]
+        source=layer.source()
         kind = {QgsWkbTypes.PointGeometry:'point', QgsWkbTypes.PolygonGeometry:'polygon',
                 QgsWkbTypes.LineGeometry:'line'}[layer.geometryType()]
         canvas = iface.mapCanvas()
@@ -243,9 +233,17 @@ class Relations(QWidget):
                 window.show()
             if geom is None or sip.isdeleted(self) or sip.isdeleted(layer):
                 return
+            if QgsProject.instance().mapLayer(layer.id()) is not layer or layer.source()!=source or self.uid()!=uid:
+                iface.messageBar().pushWarning('Création native','Le contexte a changé. Relancez la création depuis le parent.')
+                return
             if not layer.isEditable() and not iface.vectorLayerTools().startEditing(layer):
                 return
-            iface.vectorLayerTools().addFeature(layer, {layer.fields().indexOf('ah_id'):uid}, geom)
+            if QgsWkbTypes.isMultiType(layer.wkbType()):geom.convertToMultiType()
+            attributes={layer.fields().indexOf(parent_field(self.table)):uid}
+            if child in SUPPORTS:
+                attributes.update({layer.fields().indexOf(FORM_TARGETS[parent].fk):None
+                                   for parent in SUPPORTS[child] if parent!=self.table})
+            iface.vectorLayerTools().addFeature(layer, attributes, geom)
             self.refresh()
         self.capture = GeometryCapture(canvas,kind,completed,layer.crs())
         if window is not None:

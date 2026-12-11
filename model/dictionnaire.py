@@ -16,6 +16,8 @@ def domain(table, field, typ, geo, generated):
     if (table,field) in geo:
         return geo[table,field]
     if generated:
+        if (table,field)==('ah_sections','longueur_m'):
+            return 'Longueur plane virtuelle en mètres, dérivée de geom_reference dans le SCR métrique de stockage'
         if table in ('ah_stockage', 'contour_administratif', 'bassin_hydrographique') and field.startswith('surface_'):
             unit = {'surface_m2': 'm²', 'surface_ha': 'ha', 'surface_km2': 'km²'}[field]
             return f"Aire plane virtuelle en {unit}, dans le SCR métrique de stockage"

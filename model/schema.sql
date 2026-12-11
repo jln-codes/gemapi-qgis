@@ -304,6 +304,7 @@ CREATE TABLE ah_sections (
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     ah_id TEXT NOT NULL REFERENCES ah(id) ON DELETE RESTRICT CHECK(length(ah_id)=36 AND ah_id=lower(ah_id) AND length(replace(ah_id,'-',''))=32 AND replace(ah_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_id,9,1)||substr(ah_id,14,1)||substr(ah_id,19,1)||substr(ah_id,24,1)='----'),
     geom_reference BLOB NOT NULL,
+    longueur_m REAL GENERATED ALWAYS AS (ST_Length(geom_reference)) VIRTUAL,
     version INTEGER NOT NULL DEFAULT 1 CHECK (version BETWEEN 1 AND 9007199254740991),
     valide_par TEXT NOT NULL,
     date_validation TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(date_validation IS NULL OR (julianday(date_validation) IS NOT NULL AND (substr(date_validation,-1)='Z' OR substr(date_validation,-6,1) IN ('+','-')))),
@@ -1129,9 +1130,7 @@ UNION ALL SELECT 'sites_terrestres', id, coalesce(nullif(trim(designation),''),'
 UNION ALL SELECT 'cours_eau', id, designation FROM cours_eau
 UNION ALL SELECT 'digues', id, designation FROM digues
 UNION ALL SELECT 'troncons_virtuels', id, coalesce(nullif(trim(designation),''),printf('Tronçon %.2f – %.2f m',debut_m,fin_m)) FROM troncons_virtuels
-UNION ALL SELECT 'ah_sections', s.id, coalesce(nullif(trim(s.designation),''),'Section de ' || a.designation
-    || coalesce(' · ' || nullif(trim(s.commentaire),''),''))
-    FROM ah_sections s JOIN ah a ON a.id=s.ah_id
+UNION ALL SELECT 'ah_sections', id, coalesce(nullif(trim(designation),''),'Section ' || substr(id,1,8)) FROM ah_sections
 UNION ALL SELECT 'ah_ouvrage', id, coalesce(nullif(trim(designation),''),'Ouvrage AH') FROM ah_ouvrage
 UNION ALL SELECT 'ah_stockage', id, coalesce(nullif(trim(designation),''),'Stockage AH') FROM ah_stockage
 UNION ALL SELECT 'parties_physiques', id, coalesce(nullif(trim(designation),''),'Partie physique') FROM parties_physiques
@@ -3106,5 +3105,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=905;
+PRAGMA user_version=906;
 COMMIT;

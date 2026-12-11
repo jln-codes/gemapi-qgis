@@ -12,7 +12,7 @@ La version 0.9.13 rationalise les synthèses consultatives, les relations direct
 
 ### PARCOURS-02B — Éditeurs patrimoniaux concurrents
 
-Qualifier l’équivalence native avant le retrait éventuel de LinkedDialog et LinearDialog. Conserver les services spécialisés de transfert atomique et de gestion du tracé–tronçons. Ce lot nécessite une instruction distincte.
+La version 0.9.14, modèle 906, corrige les fiches de prestations et unifie l’identification des sections AH. La création depuis le parent utilise le formulaire natif, avec choix de la dimension géométrique. Les écritures natives sont qualifiées ; le retrait intégral de LinkedDialog et LinearDialog reste différé, car une fiche native antérieure à une modification concurrente ne garantit pas le même contrôle de révision. Les éditeurs de modification, le transfert atomique et l’éditeur tracé–tronçons sont conservés. [Résultats et réserve précise](GEMAPI-PARCOURS-02B.md). Attendre la validation utilisateur de 0.9.14 avant le lot suivant.
 
 ### PARCOURS-02C — Finalisation de Surveillance
 

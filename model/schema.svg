@@ -12,7 +12,7 @@
 		<g transform="">
 			<g transform=" matrix(1,0,0,1,0,5355)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="463" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">_ecriture</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">fermeture</text>
@@ -61,7 +61,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,4760)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="358" width="778" height="150" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">cheminements</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">ah_ouvrage_id</text>
@@ -120,7 +120,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,4165)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="223" width="778" height="285" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">desordres</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">ah_ouvrage_id</text>
@@ -224,7 +224,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,3570)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="358" width="778" height="150" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">equipements_mesure</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">ah_ouvrage_id</text>
@@ -280,7 +280,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,2975)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="253" width="778" height="255" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">observations</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">ah_ouvrage_id</text>
@@ -399,7 +399,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,2380)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="358" width="778" height="150" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">ouvrages_particuliers</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">ah_ouvrage_id</text>
@@ -491,7 +491,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,1785)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="163" width="778" height="345" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">prestations</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">ah_ouvrage_id</text>
@@ -609,7 +609,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,1190)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="463" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">sites_terrestres</text>
 				<text x="45" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">Aucune clé étrangère sortante</text>
@@ -681,7 +681,7 @@
 			</g>
 			<g transform=" matrix(1,0,0,1,0,595)">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="463" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">techniciens</text>
 				<text x="45" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">Aucune clé étrangère sortante</text>
@@ -718,7 +718,7 @@
 			</g>
 			<g transform="">
 				<text x="32" y="553" style="font-family: Helvetica-Bold; font-size: 22px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,1106) scale(1,-1)">Relations du modèle</text>
-				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 905  /  application 1195724097</text>
+				<text x="32" y="533" style="font-family: Helvetica; font-size: 10px;fill: rgb(14%,48%,47%); stroke:none;" transform="translate(0,1066) scale(1,-1)">GEMAPI  /  EPSG:2154  /  schéma 906  /  application 1195724097</text>
 				<rect x="32" y="463" width="778" height="45" style="stroke: rgb(75%,83%,85%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
 				<text x="45" y="492" style="font-family: Helvetica-Bold; font-size: 12px;fill: rgb(9%,29%,37%); stroke:none;" transform="translate(0,984) scale(1,-1)">types_prestations</text>
 				<text x="52" y="474" style="font-family: Helvetica; font-size: 9px;fill: rgb(9%,20%,23%); stroke:none;" transform="translate(0,948) scale(1,-1)">categorie_id</text>

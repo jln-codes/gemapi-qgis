@@ -31,7 +31,7 @@ def snapshot(db, table, uid):
         sql = "SELECT 'digues',id,designation,ST_Length(geom) FROM digues WHERE systeme_endiguement_id=?"
         args = (uid,)
     else:
-        sql = """SELECT 'ah_sections',id,coalesce(nullif(trim(designation),''),nullif(commentaire,''),'Section'),ST_Length(geom_reference)
+        sql = """SELECT 'ah_sections',id,coalesce(nullif(trim(designation),''),'Section ' || substr(id,1,8)),longueur_m
                  FROM ah_sections WHERE ah_id=? UNION ALL
                  SELECT 'ah_ouvrage',id,coalesce(designation,'Ouvrage'),ST_Length(geom) FROM ah_ouvrage WHERE ah_id=?
                  UNION ALL SELECT 'ah_stockage',id,designation,surface_ha FROM ah_stockage WHERE ah_id=?"""

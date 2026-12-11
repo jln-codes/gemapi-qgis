@@ -144,7 +144,7 @@ def run_surveillance():
         panel=native_form._gemapi_relations
         select(panel.tabs,'Relations');panel.family.setCurrentIndex(panel.family.findData('observations'))
         from gemapi_qgis.surveillance import _dialogs,SurveillanceDialog
-        rationalized=utils.pluginMetadata('gemapi_qgis','version')=='0.9.13'
+        rationalized=tuple(map(int,utils.pluginMetadata('gemapi_qgis','version').split('.'))) >= (0,9,13)
         if rationalized:
             assert not panel.create.isVisible()
             assert not native_form._gemapi_details.surveillance_buttons

@@ -25,8 +25,8 @@ def labels_query_sql(*, qualifications=False):
 
 
 def section_label_sql(section="o", course="r", parent="a"):
-    """Libellé autonome : AH et UUID court, sans référence hydrographique."""
-    return f"coalesce(nullif(trim({section}.designation),''),{parent}.designation || ' — section ' || substr({section}.id,1,8))"
+    """Désignation physique, ou secours concis commun au catalogue patrimonial."""
+    return f"coalesce(nullif(trim({section}.designation),''),'Section ' || substr({section}.id,1,8))"
 
 
 # Native field expression, with no identifier-based replacement.

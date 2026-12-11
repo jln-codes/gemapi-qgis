@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 905
+# Dictionnaire SpatiaLite GEMAPI · modèle 906
 
 Catalogue des 47 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -55,6 +55,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `geom_reference` | BLOB | oui | — | LineString XY, EPSG:2154 |
+| `longueur_m` | REAL | non | — | Longueur plane virtuelle en mètres, dérivée de geom_reference dans le SCR métrique de stockage |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `valide_par` | TEXT | oui | — | Auteur fourni par la connexion locale |
 | `date_validation` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |

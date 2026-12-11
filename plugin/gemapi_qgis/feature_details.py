@@ -11,7 +11,7 @@ import sqlite3
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QTimer, Qt
 from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, QHBoxLayout,
-                                 QFrame, QGroupBox, QToolButton, QStyle)
+                                 QFrame, QGroupBox, QToolButton, QStyle, QWidget, QSizePolicy)
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 
@@ -24,6 +24,51 @@ from .spatialite import connect
 STRUCTURES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'sites_terrestres')
 FAMILIES = (*STRUCTURES, *SUPPORTS, 'desordres', 'observations', 'photos', 'prestations')
 PAGE_SIZE = 25
+
+
+class InfoBanner(QWidget):
+    """Mode réel et contexte enregistré, dans un seul bandeau adaptable."""
+    def __init__(self, parent, refresh):
+        super().__init__(parent)
+        self.setObjectName('gemapi_info_banner')
+        self.label=QLabel(self)
+        self.label.setWordWrap(True)
+        self.label.setTextFormat(Qt.RichText)
+        self.label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Maximum)
+        self.refresh_button=QToolButton(self)
+        self.refresh_button.setIcon(self.style().standardIcon(QStyle.SP_BrowserReload))
+        self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
+        self.refresh_button.setToolTip(self.refresh_button.accessibleName())
+        self.refresh_button.clicked.connect(refresh)
+        bar=QHBoxLayout(self);bar.setContentsMargins(0,0,0,0)
+        bar.addWidget(self.label,1);bar.addWidget(self.refresh_button,alignment=Qt.AlignTop)
+
+    def update_context(self, context_html, *, readonly=False, module=None):
+        mode='Vue en lecture seule.' if readonly else 'Édition native disponible selon la session QGIS.'
+        instructions=f' Création et modification depuis le module {escape(module)}.' if readonly and module else ''
+        self.label.setText(f'<b>{mode}</b>{instructions}<br><b>Patrimoine enregistré</b> · {context_html}')
+
+
+def expand_native_tabs(tabs):
+    """Le texte hors onglet du gabarit crée un spacer extensible dans QGIS.
+
+    Donner l'espace au rang des onglets, sans imposer de hauteur aux champs.
+    La note native reste disponible lorsque l'extension est désactivée.
+    """
+    grid=tabs.parentWidget().layout()
+    if grid is None or not hasattr(grid,'getItemPosition'):return
+    index=grid.indexOf(tabs)
+    if index<0:return
+    row,_,span,_=grid.getItemPosition(index)
+    for i in range(grid.count()):
+        item=grid.itemAt(i)
+        if item.spacerItem() is not None:
+            spacer_row=grid.getItemPosition(i)[0]
+            item.spacerItem().changeSize(0,0,QSizePolicy.Minimum,QSizePolicy.Minimum)
+            grid.setRowStretch(spacer_row,0)
+    grid.setRowStretch(row,1)
+    grid.invalidate()
 
 
 def text(value):
@@ -57,6 +102,9 @@ def context(db, objet):
 
 def geometry_details(db, objet):
     family, uid = objet
+    if family == 'ah_sections':
+        row=db.execute('SELECT longueur_m FROM ah_sections WHERE id=?',(uid,)).fetchone()
+        return [('Longueur géométrique', number(row[0])+' m')] if row else []
     if family == 'ah_stockage':
         row = db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?', (uid,)).fetchone()
         return [('Surface', f'{number(row[0])} ha · {number(row[1])} m² · {number(row[2])} km²')] if row else []
@@ -175,6 +223,7 @@ class Details(QgsAttributeFormInterface):
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.refresh)
         self.page = None
+        self.banner = None
         if family in STRUCTURES:
             tabs.insertTab(0, self.browser, 'Synthèse')
             tabs.setCurrentIndex(0)
@@ -199,7 +248,7 @@ class Details(QgsAttributeFormInterface):
                 fallback.hide()
             tabs.insertTab(index, self.page, 'Photographies')
         bar = QHBoxLayout()
-        if family not in STRUCTURES:
+        if family not in STRUCTURES and family != 'prestations':
             bar.addWidget(self.browser, 1)
         else:
             bar.addStretch()
@@ -215,7 +264,7 @@ class Details(QgsAttributeFormInterface):
         self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
         self.refresh_button.setToolTip(self.refresh_button.accessibleName())
         bar.addWidget(self.refresh_button, alignment=Qt.AlignTop)
-        form.layout().insertLayout(0, bar)
+        if family != 'prestations':form.layout().insertLayout(0, bar)
         self.refresh_button.clicked.connect(self.refresh)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         self.surveillance_buttons = []
@@ -232,12 +281,14 @@ class Details(QgsAttributeFormInterface):
             from .form_layout import PRESTATION_NOTICE
             native_note = next((w for w in form.findChildren(QLabel) if w.text()==PRESTATION_NOTICE), None)
             if native_note is not None:
-                # La même note native reste disponible sans extension ; avec le
-                # contexte actif, elle conserve sa place en tête de la fiche.
-                native_note.setParent(form)
-                native_note.setWordWrap(True)
-                form.layout().insertWidget(0, native_note)
-                native_note.show()
+                native_note.hide()
+            self.browser.hide()
+            self.refresh_button.hide()
+            self.refresh_button.deleteLater()
+            self.banner=InfoBanner(form,self.refresh)
+            self.refresh_button=self.banner.refresh_button
+            form.layout().insertWidget(0,self.banner)
+            expand_native_tabs(tabs)
             for group in form.findChildren(QGroupBox):
                 if group.title() == 'Rattachement':
                     group.hide()
@@ -311,8 +362,11 @@ class Details(QgsAttributeFormInterface):
                         self.browser.setHtml(render(db, objet))
                 else:
                     measures = ' · '.join(f'{label} : {val}' for label, val in geometry_details(db, objet))
-                    self.browser.setHtml(f'<small><b>Patrimoine enregistré</b></small> · {context(db, objet)}'
+                    breadcrumb=context(db,objet)
+                    self.browser.setHtml(f'<small><b>Patrimoine enregistré</b></small> · {breadcrumb}'
                                          + (f'<br><small>{measures}</small>' if measures else ''))
+                    if self.banner is not None:
+                        self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),module='Prestations')
                 if self.transfer is not None:
                     self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
@@ -349,6 +403,7 @@ class Details(QgsAttributeFormInterface):
         for widget in (self.browser, self.page, self.refresh_button):
             if widget is not None:
                 widget.setEnabled(False)
+        if self.banner is not None:self.banner.setEnabled(False)
         for button in self.surveillance_buttons:
             button.setEnabled(False)
         if self.transfer is not None:

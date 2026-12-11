@@ -267,11 +267,12 @@
    },
    "valide_par": "postgres",
    "date_validation": "2026-01-01T00:00:00.000000+00:00",
-   "commentaire": "Section de suivi fictive",
+   "commentaire": null,
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "version": 1
+   "version": 1,
+   "designation": "Section du Pré des Saules"
   }
  ],
  [
@@ -324,11 +325,12 @@
    },
    "valide_par": "postgres",
    "date_validation": "2026-01-01T00:00:00.000000+00:00",
-   "commentaire": "Section de suivi fictive",
+   "commentaire": null,
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "version": 1
+   "version": 1,
+   "designation": "Section de la Rosière"
   }
  ],
  [
@@ -381,11 +383,12 @@
    },
    "valide_par": "postgres",
    "date_validation": "2026-01-01T00:00:00.000000+00:00",
-   "commentaire": "Section de suivi fictive",
+   "commentaire": null,
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "version": 1
+   "version": 1,
+   "designation": "Section des Trois Saules"
   }
  ],
  [
@@ -1279,7 +1282,8 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "version": 1
+   "version": 1,
+   "designation": "Section de la Chalandraise"
   }
  ],
  [
@@ -1336,7 +1340,8 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "version": 1
+   "version": 1,
+   "designation": "Section des Vernières"
   }
  ],
  [
