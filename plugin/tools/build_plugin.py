@@ -35,6 +35,7 @@ REQUIRED_FILES.add('patrimoine.py')
 REQUIRED_FILES.add('report_scope.py')
 REQUIRED_FILES.update(('surveillance.py', 'surveillance_data.py', 'surveillance_widgets.py', 'surveillance_media.py'))
 REQUIRED_FILES.update(('feature_details.py', 'photo_gallery.py'))
+REQUIRED_FILES.add('photo_records.py')
 REQUIRED_FILES.add('reparent_dialog.py')
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", }
@@ -48,6 +49,7 @@ ALLOWED_IMPORTS.add('patrimoine')
 ALLOWED_IMPORTS.add('report_scope')
 ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widgets', 'surveillance_media'))
 ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
+ALLOWED_IMPORTS.add('photo_records')
 ALLOWED_IMPORTS.add('reparent_dialog')
 
 
@@ -197,13 +199,8 @@ NOTICES = {"LISEZ-MOI.txt": ROOT / "demo/LISEZ-MOI.txt", "LICENSE": ROOT / "LICE
 
 def photo_names(database):
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        names = {path for path, in db.execute("SELECT storage_key FROM photos") if path}
-        for uid, first, second in db.execute("SELECT id, photo_1, photo_2 FROM prestations"):
-            for slot, path in enumerate((first, second), 1):
-                # Cas de recette PDF documenté dans demo/README.md. Toute autre
-                # référence doit faire partie de la livraison.
-                if path and path != f"photos/absente-test-pdf-{uid}-{slot}.jpg":
-                    names.add(path)
+        names = {path for uid, order, path in db.execute("SELECT prestation_id,ordre,storage_key FROM photos")
+                 if path and (uid is None or path != f"photos/absente-test-pdf-{uid}-{order}.jpg")}
     if any(not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", name) for name in names):
         raise ValueError("Référence photo extérieure à la démonstration")
     return names

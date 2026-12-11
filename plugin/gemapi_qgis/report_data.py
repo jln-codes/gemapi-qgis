@@ -352,6 +352,14 @@ def _effective_geometry_sql():
     return "p.geom"
 
 
+def _report_photos_sql():
+    # Le renderer historique attend deux couples chemin/commentaire.
+    return ",".join(
+        f"(SELECT {column} FROM photos WHERE prestation_id=p.id ORDER BY ordre,id LIMIT 1 OFFSET {offset})"
+        for offset in (0, 1) for column in ("storage_key", "commentaire")
+    )
+
+
 def build_report_query(filters, include_geometry=False, count_only=False):
     filters = normalized_filters(filters)
     if any(filters[family] for family in LINKED_OBJECTS):
@@ -384,7 +392,7 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         "(SELECT group_concat(c.nom,'; ' ORDER BY c.nom) FROM communes c "
         "WHERE ST_Intersects(c.geom," + _effective_geometry_sql() + ")=1),"
         + parents_sql() + ","
-        "p.photo_1,p.photo_1_commentaire,p.photo_2,p.photo_2_commentaire,"
+        + _report_photos_sql() + ","
         f"{own_wkt},{reference_wkt},(SELECT libelle FROM cotes WHERE id=p.cote_id),(SELECT libelle FROM positions WHERE id=p.position_id),(SELECT libelle FROM rives WHERE id=p.rive_id),"
         "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END, "
         f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le,ST_NumGeometries(p.geom),"

@@ -396,6 +396,8 @@ erDiagram
     photos {
         TEXT id PK
         TEXT observation_id FK
+        TEXT prestation_id FK
+        INTEGER ordre
         TEXT date_photo
         TEXT designation
         TEXT commentaire
@@ -407,7 +409,8 @@ erDiagram
         TEXT date_modification
         TEXT photographe
     }
-    observations ||--o{ photos : "observation_id"
+    observations |o--o{ photos : "observation_id"
+    prestations |o--o{ photos : "prestation_id"
     positions {
         TEXT id PK
         TEXT designation
@@ -444,10 +447,6 @@ erDiagram
         TEXT quantite
         TEXT unite
         TEXT description
-        TEXT photo_1
-        TEXT photo_1_commentaire
-        TEXT photo_2
-        TEXT photo_2_commentaire
         BLOB geom
         TEXT technicien_id FK
         TEXT cree_le

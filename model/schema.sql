@@ -613,21 +613,6 @@ CREATE TABLE observations (
     CHECK (((digue_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (partie_physique_id IS NOT NULL) + (structure_id IS NOT NULL) + (ouvrage_particulier_id IS NOT NULL) + (ouvrage_hydraulique_id IS NOT NULL) + (equipement_mesure_id IS NOT NULL) + (cheminement_id IS NOT NULL) + (vegetation_id IS NOT NULL) + (site_terrestre_id IS NOT NULL) + (desordre_id IS NOT NULL)) = 1)
 ) STRICT;
 
-CREATE TABLE photos (
-    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
-    observation_id TEXT NOT NULL REFERENCES observations(id) ON DELETE RESTRICT CHECK(length(observation_id)=36 AND observation_id=lower(observation_id) AND length(replace(observation_id,'-',''))=32 AND replace(observation_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(observation_id,9,1)||substr(observation_id,14,1)||substr(observation_id,19,1)||substr(observation_id,24,1)='----'),
-    date_photo TEXT  CHECK(date_photo IS NULL OR (length(date_photo)=10 AND date(date_photo,'+0 days') IS date_photo)),
-    designation TEXT,
-    commentaire TEXT,
-    valid INTEGER NOT NULL DEFAULT false CHECK(valid IN (0,1)),
-    version INTEGER NOT NULL DEFAULT 1 CONSTRAINT ck_version_bornee CHECK (version BETWEEN 1 AND 9007199254740991),
-    storage_key TEXT UNIQUE,
-    cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
-    modifie_par TEXT,
-    date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
-    photographe TEXT
-) STRICT;
-
 CREATE TABLE prestations (
     rive_id TEXT NOT NULL DEFAULT 'RefRive:99' REFERENCES rives(id) ON DELETE RESTRICT,
     position_id TEXT NOT NULL DEFAULT 'RefPosition:99' REFERENCES positions(id) ON DELETE RESTRICT,
@@ -650,10 +635,6 @@ CREATE TABLE prestations (
     quantite TEXT CHECK(quantite IS NULL OR (CASE WHEN json_valid(quantite) THEN json_type(quantite) IN ('integer','real') ELSE quantite IN ('NaN','Infinity','-Infinity') END)),
     unite TEXT,
     description TEXT,
-    photo_1 TEXT,
-    photo_1_commentaire TEXT,
-    photo_2 TEXT,
-    photo_2_commentaire TEXT,
     geom BLOB NOT NULL,
     technicien_id TEXT NOT NULL REFERENCES techniciens(id) ON DELETE RESTRICT CHECK(length(technicien_id)=36 AND technicien_id=lower(technicien_id) AND length(replace(technicien_id,'-',''))=32 AND replace(technicien_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(technicien_id,9,1)||substr(technicien_id,14,1)||substr(technicien_id,19,1)||substr(technicien_id,24,1)='----'),
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
@@ -680,6 +661,24 @@ CREATE TABLE prestations (
         ST_IsValid(geom) IS 1 AND ST_IsEmpty(geom) IS 0
         AND ST_SRID(geom) IS /*storage_srid*/2154 AND CoordDimension(geom) IS 'XY'
         AND GeometryType(geom) IN ('POINT','MULTIPOINT','LINESTRING','MULTILINESTRING','POLYGON','MULTIPOLYGON'))
+) STRICT;
+
+CREATE TABLE photos (
+    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
+    observation_id TEXT REFERENCES observations(id) ON DELETE RESTRICT CHECK(length(observation_id)=36 AND observation_id=lower(observation_id) AND length(replace(observation_id,'-',''))=32 AND replace(observation_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(observation_id,9,1)||substr(observation_id,14,1)||substr(observation_id,19,1)||substr(observation_id,24,1)='----'),
+    prestation_id TEXT REFERENCES prestations(id) ON DELETE RESTRICT,
+    ordre INTEGER NOT NULL DEFAULT 1 CHECK(ordre >= 1),
+    date_photo TEXT  CHECK(date_photo IS NULL OR (length(date_photo)=10 AND date(date_photo,'+0 days') IS date_photo)),
+    designation TEXT,
+    commentaire TEXT,
+    valid INTEGER NOT NULL DEFAULT false CHECK(valid IN (0,1)),
+    version INTEGER NOT NULL DEFAULT 1 CONSTRAINT ck_version_bornee CHECK (version BETWEEN 1 AND 9007199254740991),
+    storage_key TEXT,
+    cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
+    modifie_par TEXT,
+    date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
+    photographe TEXT,
+    CHECK ((observation_id IS NOT NULL) + (prestation_id IS NOT NULL) = 1)
 ) STRICT;
 
 CREATE TABLE contour_administratif (
@@ -868,7 +867,9 @@ CREATE INDEX parties_physiques_cote_id_idx ON parties_physiques (cote_id) WHERE 
 CREATE INDEX parties_physiques_digue_id_idx ON parties_physiques (digue_id);
 CREATE INDEX parties_physiques_source_id_idx ON parties_physiques (source_id) WHERE source_id IS NOT NULL;
 CREATE INDEX parties_physiques_type_partie_id_idx ON parties_physiques (type_partie_id);
-CREATE INDEX photos_observation_id_idx ON photos (observation_id);
+CREATE INDEX photos_observation_id_idx ON photos (observation_id, ordre, id);
+CREATE INDEX photos_prestation_id_idx ON photos (prestation_id, ordre, id);
+CREATE INDEX photos_storage_key_idx ON photos (storage_key);
 CREATE INDEX prestations_ah_ouvrage_id_idx ON prestations (ah_ouvrage_id);
 CREATE INDEX prestations_ah_section_id_idx ON prestations (ah_section_id);
 CREATE INDEX prestations_ah_stockage_id_idx ON prestations (ah_stockage_id);
@@ -926,10 +927,6 @@ SELECT
     p.quantite,
     p.unite,
     p.description,
-    p.photo_1,
-    p.photo_1_commentaire,
-    p.photo_2,
-    p.photo_2_commentaire,
     p.type_prestation_id,
     p.prestataire_id,
     p.statut_id,
@@ -986,6 +983,7 @@ UNION ALL
 SELECT 'cours_eau', cours_eau_id, 'prestations', id FROM prestations WHERE cours_eau_id IS NOT NULL
 UNION ALL
 SELECT 'observations', observation_id, 'photos', id FROM photos WHERE observation_id IS NOT NULL
+UNION ALL SELECT 'prestations', prestation_id, 'photos', id FROM photos WHERE prestation_id IS NOT NULL
 UNION ALL
 SELECT 'digues', digue_id, 'troncons_virtuels', id FROM troncons_virtuels WHERE digue_id IS NOT NULL
 UNION ALL
@@ -1146,9 +1144,7 @@ UNION ALL SELECT 'observations', id, coalesce(nullif(trim(designation),''),'Obse
 UNION ALL SELECT 'photos', id, coalesce(nullif(trim(designation),''),nullif(trim(storage_key),''),'Photographie') FROM photos;
 
 CREATE VIEW v_references_photographiques (famille, objet_id, emplacement, chemin, commentaire) AS
-SELECT 'photos', id, 1, storage_key, commentaire FROM photos WHERE nullif(trim(storage_key),'') IS NOT NULL
-UNION ALL SELECT 'prestations', id, 1, photo_1, photo_1_commentaire FROM prestations WHERE nullif(trim(photo_1),'') IS NOT NULL
-UNION ALL SELECT 'prestations', id, 2, photo_2, photo_2_commentaire FROM prestations WHERE nullif(trim(photo_2),'') IS NOT NULL;
+SELECT 'photos', id, ordre, storage_key, commentaire FROM photos WHERE nullif(trim(storage_key),'') IS NOT NULL;
 
 CREATE VIEW prestations__ah AS
 SELECT substr(h,1,8)||'-'||substr(h,9,4)||'-'||substr(h,13,4)||'-'||substr(h,17,4)||'-'||substr(h,21) AS id, prestation_id, ah_id
@@ -2791,7 +2787,6 @@ SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
 SELECT RAISE(ABORT,'NULL explicite interdit sur photos') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite photos.rowid') WHERE EXISTS(SELECT 1 FROM photos WHERE rowid=NEW.rowid);
-SELECT RAISE(ABORT,'Collision interdite photos.storage_key') WHERE EXISTS(SELECT 1 FROM photos WHERE storage_key=NEW.storage_key);
 SELECT RAISE(ABORT,'Collision interdite photos.id') WHERE EXISTS(SELECT 1 FROM photos WHERE id=NEW.id);
 END;
 CREATE TRIGGER garde_photos_UPDATE BEFORE UPDATE ON photos BEGIN
@@ -2800,7 +2795,6 @@ SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0;
 SELECT RAISE(ABORT,'NULL explicite interdit sur photos') WHERE NEW.id IS NULL OR NEW.valid IS NULL OR NEW.version IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite photos.rowid') WHERE EXISTS(SELECT 1 FROM photos WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
-SELECT RAISE(ABORT,'Collision interdite photos.storage_key') WHERE EXISTS(SELECT 1 FROM photos WHERE storage_key=NEW.storage_key AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite photos.id') WHERE EXISTS(SELECT 1 FROM photos WHERE id=NEW.id AND rowid<>OLD.rowid);
 END;
 CREATE TRIGGER garde_photos_DELETE BEFORE DELETE ON photos BEGIN
@@ -2826,7 +2820,7 @@ END;
 CREATE TRIGGER auteur_photos_INSERT AFTER INSERT ON photos BEGIN
 UPDATE photos SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 END;
-CREATE TRIGGER auteur_photos_UPDATE AFTER UPDATE OF id,observation_id,date_photo,designation,commentaire,valid,storage_key,cree_le,photographe ON photos BEGIN
+CREATE TRIGGER auteur_photos_UPDATE AFTER UPDATE OF id,observation_id,prestation_id,ordre,date_photo,designation,commentaire,valid,storage_key,cree_le,photographe ON photos BEGIN
 UPDATE photos SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -2865,7 +2859,7 @@ END;
 CREATE TRIGGER auteur_prestations_INSERT AFTER INSERT ON prestations BEGIN
 UPDATE prestations SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 END;
-CREATE TRIGGER auteur_prestations_UPDATE AFTER UPDATE OF cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,site_terrestre_id,partie_physique_id,cheminement_id,vegetation_id,id,designation,type_prestation_id,prestataire_id,statut_id,date_debut,date_fin,quantite,unite,description,photo_1,photo_1_commentaire,photo_2,photo_2_commentaire,geom,technicien_id,cree_le,origine_mesures,ah_section_id,structure_id,ouvrage_particulier_id,ouvrage_hydraulique_id,equipement_mesure_id,capture_le,cote_id,position_id,rive_id ON prestations BEGIN
+CREATE TRIGGER auteur_prestations_UPDATE AFTER UPDATE OF cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,site_terrestre_id,partie_physique_id,cheminement_id,vegetation_id,id,designation,type_prestation_id,prestataire_id,statut_id,date_debut,date_fin,quantite,unite,description,geom,technicien_id,cree_le,origine_mesures,ah_section_id,structure_id,ouvrage_particulier_id,ouvrage_hydraulique_id,equipement_mesure_id,capture_le,cote_id,position_id,rive_id ON prestations BEGIN
 UPDATE prestations SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -3105,5 +3099,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=906;
+PRAGMA user_version=907;
 COMMIT;

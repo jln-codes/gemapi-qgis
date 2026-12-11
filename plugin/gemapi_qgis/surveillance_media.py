@@ -1,9 +1,10 @@
 """Import non destructif des originaux et journal des lots interrompus."""
+from contextlib import contextmanager
 import json
 import os
 import shutil
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 from hashlib import sha256
 from sqlite3 import Error as SqlError
 
@@ -40,6 +41,15 @@ def image_source(filename):
                   (extension, 'jpg' if extension == 'jpeg' else extension) else '.' + extension)
 
 
+def sync_directory(path):
+    if os.name == 'posix':
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
 class MediaBatch:
     def __init__(self, root, photos):
         self.root = Path(root).resolve()
@@ -55,7 +65,7 @@ class MediaBatch:
         storage.mkdir(exist_ok=True)
         if storage.is_symlink() or storage.resolve().parent != self.root:
             raise ValueError('Le dossier photos doit appartenir au projet.')
-        directory = storage / ('surveillance-' + str(uuid4()))
+        directory = storage / ('import-' + str(uuid4()))
         directory.mkdir()  # Collision : ne jamais réutiliser un dossier existant.
         self.directory = directory
         manifest = []
@@ -63,7 +73,7 @@ class MediaBatch:
             source, extension = image_source(item['source'])
             uid = str(uuid4())
             target = self.directory / (uid + extension)
-            reference = target.relative_to(self.root).as_posix()
+            reference = 'photos/' + target.name
             manifest.append({'name': target.name, 'reference': reference,
                              'sha256': fingerprint(source)})
             self.records.append({'id': uid, 'values': {**item.get('values', {}), 'storage_key': reference}})
@@ -71,15 +81,21 @@ class MediaBatch:
         with journal.open('x', encoding='utf-8') as stream:
             json.dump(manifest, stream, ensure_ascii=False)
             stream.flush(); os.fsync(stream.fileno())
+        sync_directory(directory)
+        sync_directory(storage)
         for item, entry in zip(self.photos, manifest):
             target = self.directory / entry['name']
             with target.open('xb') as destination:
-                self.created.append(target)
                 with Path(item['source']).open('rb') as source:
                     shutil.copyfileobj(source, destination)
                 destination.flush(); os.fsync(destination.fileno())
             if fingerprint(target) != entry['sha256']:
                 raise ValueError('La photographie source a changé pendant sa copie.')
+            destination = storage / target.name
+            sync_directory(directory)
+            os.link(target, destination)
+            self.created.append(destination)
+        sync_directory(storage)
 
     def compensate(self, db):
         if self.directory is None:
@@ -88,18 +104,39 @@ class MediaBatch:
         for target in self.created:
             ref = target.relative_to(self.root).as_posix()
             try:
-                if not referenced(db, ref, self.root):
-                    target.unlink(missing_ok=True)
+                stage = self.directory / target.name
+                if (not target.is_symlink() and stage.exists() and target.exists() and stage.samefile(target)
+                        and not referenced(db, ref, self.root)):
+                    target.unlink()
             except (OSError, RuntimeError, SqlError):
                 return  # Le journal demeure pour examen explicite.
         self.finish()
-        try: self.directory.rmdir()
-        except OSError: pass
-
     def finish(self):
-        if self.directory:
-            try: (self.directory / 'pending.json').unlink(missing_ok=True)
-            except OSError: pass
+        if self.directory is not None:
+            try:
+                for path in self.directory.iterdir():
+                    if path.name != 'pending.json':
+                        path.unlink()
+                (self.directory / 'pending.json').unlink(missing_ok=True)
+                self.directory.rmdir()
+            except OSError:
+                pass
+
+
+@contextmanager
+def photo_batch(db, root, photos):
+    if not photos:
+        yield ()
+        return
+    batch = MediaBatch(root or db.path.parent, photos)
+    try:
+        batch.prepare()
+        yield batch.records
+    except BaseException:
+        batch.compensate(db)
+        raise
+    else:
+        batch.finish()
 
 
 def referenced(db, ref, root=None):
@@ -119,7 +156,10 @@ def referenced(db, ref, root=None):
 
 
 def pending(root):
-    return sorted((Path(root) / 'photos').glob('surveillance-*/pending.json'))
+    directory = Path(root) / 'photos'
+    if directory.is_symlink():
+        return []
+    return sorted((*directory.glob('surveillance-*/pending.json'), *directory.glob('import-*/pending.json')))
 
 
 def recover(db, root, journal):
@@ -133,20 +173,33 @@ def recover(db, root, journal):
     if folder.is_symlink() or journal.is_symlink() or folder.resolve().parent != root / 'photos':
         raise ValueError('Journal hors du stockage photographique contrôlé.')
     entries = json.loads(journal.read_text(encoding='utf-8'))
+    modern = folder.name.startswith('import-')
+    staging = []
     candidates = []
     for entry in entries:
         name = entry['name']
         if Path(name).name != name or name in ('.', '..', 'pending.json'):
             raise ValueError('Journal invalide : nom de fichier.')
-        path = folder / name
+        stage = folder / name
+        path = stage
+        if modern:
+            stem, suffix = Path(name).stem, Path(name).suffix
+            if str(UUID(stem)) != stem or not suffix.lstrip('.').isalnum() or stage.is_symlink():
+                raise ValueError('Journal invalide : fichier de préparation.')
+            path = folder.parent / name
+            staging.append(stage)
         ref = path.relative_to(root).as_posix()
         if entry['reference'] != ref or path.is_symlink():
             raise ValueError('Journal invalide : référence.')
         if path.exists() and not referenced(db, ref, root):
+            # Un fichier homonyme préexistant ne peut appartenir au lot.
+            if modern and (not stage.exists() or not stage.samefile(path)):
+                continue
             if fingerprint(path) != entry['sha256']:
                 raise ValueError('Fichier modifié ou incomplet : examen manuel nécessaire, ' + str(path))
             candidates.append(path)
     for path in candidates: path.unlink()
+    for path in staging: path.unlink(missing_ok=True)
     journal.unlink()
     try: folder.rmdir()
     except OSError: pass

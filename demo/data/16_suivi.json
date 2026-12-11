@@ -8765,7 +8765,8 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "photographe": null
+   "photographe": null,
+   "ordre": 1
   }
  ],
  [
@@ -8782,7 +8783,8 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "photographe": null
+   "photographe": null,
+   "ordre": 2
   }
  ],
  [
@@ -8799,7 +8801,8 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "photographe": null
+   "photographe": null,
+   "ordre": 1
   }
  ],
  [
@@ -8816,7 +8819,8 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "photographe": null
+   "photographe": null,
+   "ordre": 1
   }
  ],
  [
@@ -8833,7 +8837,1373 @@
    "cree_le": "2026-01-01T00:00:00.000000+00:00",
    "modifie_par": "postgres",
    "date_modification": "2026-01-01T00:00:00.000000+00:00",
-   "photographe": null
+   "photographe": null,
+   "ordre": 2
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "def77f78-a58c-513f-b63c-44675cc1d7c1",
+   "prestation_id": "00221c14-259e-51c7-94b6-4c3cbc66fb9d",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "fdbfb145-70ef-5272-9451-41b7d3f606ac",
+   "prestation_id": "00221c14-259e-51c7-94b6-4c3cbc66fb9d",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-00221c14-259e-51c7-94b6-4c3cbc66fb9d-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "4f6d82ea-f57a-5063-9459-f581a01d7735",
+   "prestation_id": "01701f16-3e81-5e87-be3a-4b7f862089de",
+   "ordre": 1,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "6abd1d92-16ae-5306-8519-0bf7886d1b8c",
+   "prestation_id": "01701f16-3e81-5e87-be3a-4b7f862089de",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ebc85da1-72f6-5f08-921a-6240c395edc6",
+   "prestation_id": "01e8b796-c4f1-5a17-af3b-7144e423c061",
+   "ordre": 1,
+   "storage_key": "photos/photo_16x9.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "54787761-4b8c-585c-9e0d-62a4e6e54b38",
+   "prestation_id": "01e8b796-c4f1-5a17-af3b-7144e423c061",
+   "ordre": 2,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "8e5936b6-f1da-548d-a4ad-a37b19770d3d",
+   "prestation_id": "063cb53e-ac17-5f09-a4ed-4084a15768ca",
+   "ordre": 1,
+   "storage_key": "photos/photo_9x16.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ac60ccf6-11d0-5fb2-8369-ee5a49b421ee",
+   "prestation_id": "063cb53e-ac17-5f09-a4ed-4084a15768ca",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "d760a664-81c7-5f80-87cc-037011d352fe",
+   "prestation_id": "06fbb16d-a0fc-504e-b001-80b09c7a995c",
+   "ordre": 1,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "4a7ef532-f4f9-56aa-b73a-913e2d3a823c",
+   "prestation_id": "06fbb16d-a0fc-504e-b001-80b09c7a995c",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "a9dc4c8e-ff38-5125-9adb-cf4d7c8a1dd4",
+   "prestation_id": "086b163c-a435-5d35-8c62-b387be6c36f6",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "8d011c39-bf14-5dc2-b80d-43f5e579a0b8",
+   "prestation_id": "086b163c-a435-5d35-8c62-b387be6c36f6",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-086b163c-a435-5d35-8c62-b387be6c36f6-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b47b7adb-4cf4-57ad-9509-04dd704bfd37",
+   "prestation_id": "08777d15-aca3-5d26-9823-d45df4d373b5",
+   "ordre": 1,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "7064b988-0664-5ace-8b31-4782144da22d",
+   "prestation_id": "08777d15-aca3-5d26-9823-d45df4d373b5",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "6a41def1-6d05-5f28-b4e4-31e043511b80",
+   "prestation_id": "107d8337-2cfc-5774-adb1-a1ff1017ae98",
+   "ordre": 1,
+   "storage_key": "photos/photo_16x9.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ba3e9111-8b7d-5741-9bcc-fc049c17154c",
+   "prestation_id": "107d8337-2cfc-5774-adb1-a1ff1017ae98",
+   "ordre": 2,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "3ca662ed-dcc0-599e-a642-35bfc4c25c00",
+   "prestation_id": "1cee411f-4ade-539a-a13c-2778514e2b99",
+   "ordre": 1,
+   "storage_key": "photos/photo_9x16.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "d1b8bbe2-f325-5f77-b8d6-6d65d30c66f7",
+   "prestation_id": "1cee411f-4ade-539a-a13c-2778514e2b99",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b9c20743-75b1-587a-af76-7d32a2eca19f",
+   "prestation_id": "1dbc3719-ed33-5429-8622-cc2072b02669",
+   "ordre": 1,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "af69ea87-ccb6-59f9-9686-a7890b9ccb95",
+   "prestation_id": "1dbc3719-ed33-5429-8622-cc2072b02669",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "14ec644a-157e-53ef-b541-1b26e16571d5",
+   "prestation_id": "24bffdc6-1a45-5f83-bee1-ffade557a254",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "d194a161-4528-5c89-8756-bd067a9d79ee",
+   "prestation_id": "24bffdc6-1a45-5f83-bee1-ffade557a254",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-24bffdc6-1a45-5f83-bee1-ffade557a254-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "1e7597ca-3ac4-570e-ab68-9fe82cf8d51b",
+   "prestation_id": "25188e05-e760-539d-8595-c41aac89fec7",
+   "ordre": 1,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "06515c0b-16ae-51c1-8fda-8ab192edef44",
+   "prestation_id": "25188e05-e760-539d-8595-c41aac89fec7",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "bd8acc64-cb40-59ec-8026-10a6911baf40",
+   "prestation_id": "283e847e-c30c-5f61-8d92-66a3c2c82b98",
+   "ordre": 1,
+   "storage_key": "photos/photo_16x9.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "d66822d2-c245-5eb6-9041-69fd76fd11ad",
+   "prestation_id": "283e847e-c30c-5f61-8d92-66a3c2c82b98",
+   "ordre": 2,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "20daed97-90fd-5b2f-ac4a-96be12ec1080",
+   "prestation_id": "2b9e91fd-915e-5f2a-a6f6-f88e7dfefd56",
+   "ordre": 1,
+   "storage_key": "photos/photo_9x16.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "5cbe14a9-10cd-5130-a3a5-85308dcddcd8",
+   "prestation_id": "2b9e91fd-915e-5f2a-a6f6-f88e7dfefd56",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "732daa4d-c6b3-5e22-bc73-80cc8fdfacaf",
+   "prestation_id": "32c196e6-5719-5e42-9611-300886624d87",
+   "ordre": 1,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "1b559e69-97e4-51ca-be70-d060a4d0586b",
+   "prestation_id": "32c196e6-5719-5e42-9611-300886624d87",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "c5760047-d09a-5a8f-9e11-d6353226e79a",
+   "prestation_id": "36d32b7c-1ba7-504c-b30d-d11ba069c587",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "6db8d3ec-a2f9-53ba-8c9e-9608b2f369b3",
+   "prestation_id": "36d32b7c-1ba7-504c-b30d-d11ba069c587",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-36d32b7c-1ba7-504c-b30d-d11ba069c587-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "e89c6fde-3a2b-57e5-a0d2-fb9f51062bb1",
+   "prestation_id": "3b2530c2-e58e-5643-9fc8-40820c90eaf9",
+   "ordre": 1,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "38bf1636-f741-538a-bf95-25434a1c4478",
+   "prestation_id": "3b2530c2-e58e-5643-9fc8-40820c90eaf9",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "9bf80a20-920e-503c-a2c4-d4473399c696",
+   "prestation_id": "3b2c6ac1-cdd2-53fb-9c89-5e9e535ce193",
+   "ordre": 1,
+   "storage_key": "photos/photo_16x9.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "8013c229-e3d2-5271-af51-9020f2e7b56c",
+   "prestation_id": "3b2c6ac1-cdd2-53fb-9c89-5e9e535ce193",
+   "ordre": 2,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "d7b50b0f-3ed2-5c51-93cf-19d081027deb",
+   "prestation_id": "3d0aa2cb-9b82-50b1-9214-73534984ce6d",
+   "ordre": 1,
+   "storage_key": "photos/photo_9x16.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "57c342bd-4e59-5ce1-a73e-f956730aa75b",
+   "prestation_id": "3d0aa2cb-9b82-50b1-9214-73534984ce6d",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "644b37f8-5682-53b6-ab62-75b1f11a42b8",
+   "prestation_id": "3daab9a5-b0e2-52b4-a228-c7f29a41e8f4",
+   "ordre": 1,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "08ec26c0-eeae-5749-8ceb-1880ea7ae99b",
+   "prestation_id": "3daab9a5-b0e2-52b4-a228-c7f29a41e8f4",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "3291e80e-9b00-55cb-89b9-60e3a290cc71",
+   "prestation_id": "3fc50235-bcb8-5a82-9da7-c43799f20945",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "f505e685-d4f5-5ae9-abf7-4560182e16b6",
+   "prestation_id": "3fc50235-bcb8-5a82-9da7-c43799f20945",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-3fc50235-bcb8-5a82-9da7-c43799f20945-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "3edf3772-f7f0-5b50-a3f2-52131efb4b00",
+   "prestation_id": "44023266-a742-5d14-9aa5-c3a151f97b17",
+   "ordre": 1,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "2b2ce922-fedc-54bb-9636-c2731a330c03",
+   "prestation_id": "44023266-a742-5d14-9aa5-c3a151f97b17",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "8c8a9572-0b66-524e-8b86-f82b0ce95170",
+   "prestation_id": "4493a8a2-cddb-5458-aed0-87d638049aff",
+   "ordre": 1,
+   "storage_key": "photos/photo_16x9.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "4d7436d7-ba90-5605-b36f-017394eac7f7",
+   "prestation_id": "4493a8a2-cddb-5458-aed0-87d638049aff",
+   "ordre": 2,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "f88fe378-850e-5471-ba01-ca45fc00b85a",
+   "prestation_id": "449f07b8-0fa5-5066-9806-ff82dcb576b5",
+   "ordre": 1,
+   "storage_key": "photos/photo_9x16.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b6bc8039-8470-5678-8b4c-b0350fc453cd",
+   "prestation_id": "449f07b8-0fa5-5066-9806-ff82dcb576b5",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "c8b015ac-dae0-521a-b6ee-15844db41ed2",
+   "prestation_id": "454f4772-bd6b-51f0-81b9-2cd5a01351f2",
+   "ordre": 1,
+   "storage_key": "photos/photo_1x1.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "93a1d273-d392-539d-9f28-5399e535a58a",
+   "prestation_id": "454f4772-bd6b-51f0-81b9-2cd5a01351f2",
+   "ordre": 2,
+   "storage_key": "photos/photo_3x4.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "682b41da-c00f-5b96-83a3-7acdab011387",
+   "prestation_id": "493ce959-3160-59b6-9e7b-260edae29f4d",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "eb41758c-04d5-532c-9365-10e3031a0fec",
+   "prestation_id": "493ce959-3160-59b6-9e7b-260edae29f4d",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "357a7337-d663-5fb6-aad9-2f958b8f140a",
+   "prestation_id": "4a079ac0-64e4-566d-8670-4d5f03d84d68",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "259da5b3-0b89-548b-970e-a42130d20cd9",
+   "prestation_id": "4a079ac0-64e4-566d-8670-4d5f03d84d68",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "85e33e27-85e6-5b89-972d-8fd06a9db84e",
+   "prestation_id": "4e4257c3-e27e-5596-ae24-ea8f83619e1b",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "573fad02-1472-54fa-97ea-2154f68166ea",
+   "prestation_id": "4e4257c3-e27e-5596-ae24-ea8f83619e1b",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "481df4a1-68df-580f-adba-9cbb18dd7c97",
+   "prestation_id": "4e95deaf-0aaf-5227-8e78-fde150092e16",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "a4196159-1e24-5c29-8801-8220e86ba94b",
+   "prestation_id": "4e95deaf-0aaf-5227-8e78-fde150092e16",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "2132e761-7f61-54da-9e4d-2796ec41d1b5",
+   "prestation_id": "569609f4-22fd-5136-8aa4-8df7e416ffd8",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "433d7202-85a3-54de-9d0f-8590ab304be3",
+   "prestation_id": "569609f4-22fd-5136-8aa4-8df7e416ffd8",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "0bfd5eba-bd17-5298-b1f9-7f221edc9195",
+   "prestation_id": "5cc0405b-3092-5d5e-aa8c-26711949cdcb",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "be5800f9-340b-59f4-805d-8ed1c5e57ed6",
+   "prestation_id": "5cc0405b-3092-5d5e-aa8c-26711949cdcb",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "f38c42b6-e3f8-5fa6-99af-3b8329cebd31",
+   "prestation_id": "60a6c622-d646-5791-8f88-49e4e2b1c54b",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ca359b7d-55d5-5313-835e-d1b856784a93",
+   "prestation_id": "60a6c622-d646-5791-8f88-49e4e2b1c54b",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ab3cd8ae-462c-5f0d-a5dd-1666d83e1719",
+   "prestation_id": "6162a8f0-e55b-5c63-8a2e-ac544f9279eb",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b3d9c584-c32d-5ec0-92c6-9d7cca8f5d16",
+   "prestation_id": "6162a8f0-e55b-5c63-8a2e-ac544f9279eb",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "3c84f47c-3696-540d-bb35-c75f5496cadf",
+   "prestation_id": "62436a03-c93c-5aa7-a134-34a888d70d27",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "bf6ef455-5c3d-5303-a248-56f5c086ec47",
+   "prestation_id": "62436a03-c93c-5aa7-a134-34a888d70d27",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "54ade504-e15c-5489-82a9-611e9e985b39",
+   "prestation_id": "65308d98-f9fe-5ff3-97dc-834491be2768",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "98f963da-c080-5573-a949-e4d5c0ee9437",
+   "prestation_id": "65308d98-f9fe-5ff3-97dc-834491be2768",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "341b2e7c-4b66-5068-979e-d3f9ed4042bc",
+   "prestation_id": "6a1e299c-cf35-559c-bf1c-3cee1076476f",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "eb2515e1-260f-5996-81d5-633d18c33e92",
+   "prestation_id": "6a1e299c-cf35-559c-bf1c-3cee1076476f",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "8a539631-1723-5f69-870b-2bc1cfbf393f",
+   "prestation_id": "6e1d4b38-e1a0-5ec8-b964-910e6ab99be9",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "e394493a-236d-5abd-9821-e8b3dd7a630f",
+   "prestation_id": "6e1d4b38-e1a0-5ec8-b964-910e6ab99be9",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "307a08a5-76fd-548f-9d5a-8418b28a2574",
+   "prestation_id": "704e2911-7747-5ccb-b807-541a71c464de",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "eedfed16-df05-5596-baf9-8ce4e11cb21e",
+   "prestation_id": "704e2911-7747-5ccb-b807-541a71c464de",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "30deaca1-12c3-5383-a794-721fe997fdf9",
+   "prestation_id": "75fa5fa8-36b0-5a48-9cda-e43b1c304354",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "0f38fc4b-4831-5115-94cc-ba2a5a50dedf",
+   "prestation_id": "75fa5fa8-36b0-5a48-9cda-e43b1c304354",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "4dff6178-f3e4-579a-bc74-74d065009606",
+   "prestation_id": "78150678-48d3-5462-83c8-d91219dadf2c",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "a5d1aaa5-c586-5d0e-911b-e137a3507057",
+   "prestation_id": "78150678-48d3-5462-83c8-d91219dadf2c",
+   "ordre": 2,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "21089208-8980-54d4-b117-b8a867e5cd07",
+   "prestation_id": "7896aa15-feba-5a78-b04c-b46306cdb996",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b9f8b453-6c31-5d7d-b1fa-c5ffbd231a5b",
+   "prestation_id": "7896aa15-feba-5a78-b04c-b46306cdb996",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-7896aa15-feba-5a78-b04c-b46306cdb996-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b26c474c-b6bf-5bba-8ef6-bd7b5d201099",
+   "prestation_id": "79b4d2c9-33fb-5103-992e-a4a97b5f3926",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "90c6f07c-64c0-589d-b15a-a9c366f3fcd7",
+   "prestation_id": "79b4d2c9-33fb-5103-992e-a4a97b5f3926",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-79b4d2c9-33fb-5103-992e-a4a97b5f3926-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "d4bc50eb-87cf-5110-a25c-a852c38a4241",
+   "prestation_id": "79ccd34e-2a6c-58c8-9406-222e64628ff5",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "516147cf-accf-578a-b226-92a61c6fd1be",
+   "prestation_id": "79ccd34e-2a6c-58c8-9406-222e64628ff5",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-79ccd34e-2a6c-58c8-9406-222e64628ff5-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "1aac70a6-2b6e-53e2-80c0-55a08626e9f7",
+   "prestation_id": "7cf0ef86-4835-5af1-b2a5-93d97c546671",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "537eea13-b5be-5adf-a9ae-996acadb0b58",
+   "prestation_id": "7cf0ef86-4835-5af1-b2a5-93d97c546671",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-7cf0ef86-4835-5af1-b2a5-93d97c546671-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "2c4802cc-524a-5121-86ba-223e6888f70a",
+   "prestation_id": "7d91643a-8a89-5d00-826f-a58f120e3bfa",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "a3afbc9a-d0f7-5558-813d-6369e70f5c89",
+   "prestation_id": "7d91643a-8a89-5d00-826f-a58f120e3bfa",
+   "ordre": 2,
+   "storage_key": "photos/absente-test-pdf-7d91643a-8a89-5d00-826f-a58f120e3bfa-2.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "2fe97435-616f-59e8-a236-3b8383b85bb9",
+   "prestation_id": "7dc55cfb-2189-5d39-94e5-d139f1aef46f",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "4ec62426-32e5-593a-9c43-632d49880ec3",
+   "prestation_id": "7e8069ef-9a3a-54ba-bf93-d3671f7bdce3",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "6078c6af-4097-504b-91e3-9e14d630dbbc",
+   "prestation_id": "7f0dd352-476a-5b0b-9518-099296df3d4b",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "9600e21e-130c-5b44-b237-ffad8e20c7d4",
+   "prestation_id": "810f2f86-df40-5389-8a81-572c52bae0f5",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "dc6fddc7-035f-5070-9bfc-b8cf753114b0",
+   "prestation_id": "82a7246b-dde2-5d74-8e1f-0b7fe8970fed",
+   "ordre": 1,
+   "storage_key": "photos/photo_4x3.jpg",
+   "commentaire": "Illustration fictive",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b4ea57ab-fde0-5a8e-ace1-cbbdf5d97a84",
+   "prestation_id": "87555d60-a05c-51be-9ad8-8cbdac67d023",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-87555d60-a05c-51be-9ad8-8cbdac67d023-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ebab7121-8391-5d52-9470-ca2a7bb23835",
+   "prestation_id": "88774652-a086-5bd8-b494-008a6c4c710e",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-88774652-a086-5bd8-b494-008a6c4c710e-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "9a81d257-eed8-5363-b08e-f2eb16feab24",
+   "prestation_id": "8b36ab40-2f75-5a11-a4af-83dcced846be",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-8b36ab40-2f75-5a11-a4af-83dcced846be-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "ab9026b1-da48-57d3-b4e6-e49e4df0c37f",
+   "prestation_id": "8b8db904-add5-50f1-b58a-5cef3062613f",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-8b8db904-add5-50f1-b58a-5cef3062613f-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b371edf7-9f66-5af5-8503-5735a0096374",
+   "prestation_id": "8e904660-31d5-5160-a894-9bdb08da2278",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-8e904660-31d5-5160-a894-9bdb08da2278-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "5634742f-6683-5568-b57f-9a1eb4773fb4",
+   "prestation_id": "9335468f-875c-562b-aa20-3ab7f5709137",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-9335468f-875c-562b-aa20-3ab7f5709137-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "5e5a1645-352a-5840-aef5-0f61839dece7",
+   "prestation_id": "95851a76-ea21-5a25-9c76-8be0aad4004a",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-95851a76-ea21-5a25-9c76-8be0aad4004a-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "82dd3d77-8bf9-5d60-b4fe-335cbca5613b",
+   "prestation_id": "97668893-eee1-5eb1-b788-a11617eb7552",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-97668893-eee1-5eb1-b788-a11617eb7552-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "b1dce053-6b8e-5ac7-9c44-bef8e2de7eea",
+   "prestation_id": "a12b93e3-383e-5b6c-9352-bea631c4523b",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-a12b93e3-383e-5b6c-9352-bea631c4523b-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "photos",
+  {
+   "id": "dec7e57a-2753-5fb1-b765-5e9cd7b0beef",
+   "prestation_id": "a6aff397-928c-5a8d-ae9b-76ff4d2e1f29",
+   "ordre": 1,
+   "storage_key": "photos/absente-test-pdf-a6aff397-928c-5a8d-ae9b-76ff4d2e1f29-1.jpg",
+   "commentaire": "Recette PDF : photographie volontairement indisponible.",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00",
+   "modifie_par": "postgres",
+   "date_modification": "2026-01-01T00:00:00.000000+00:00"
   }
  ]
 ]

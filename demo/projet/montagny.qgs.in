@@ -149,7 +149,7 @@
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-layer name="Photos des observations" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;photos&quot;" id="photos_gemapi" checked="Qt::Unchecked" expanded="0">
+      <layer-tree-layer name="Photographies" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;photos&quot;" id="photos_gemapi" checked="Qt::Unchecked" expanded="0">
         <customproperties>
           <Option />
         </customproperties>
@@ -668,6 +668,9 @@
     <relation name="Observations → Désordres (catalogue)" strength="Association" referencingLayer="observations_gemapi" referencedLayer="desordres_gemapi" id="observations__desordre_id">
       <fieldRef referencingField="desordre_id" referencedField="id" />
     </relation>
+    <relation name="Photos des prestations → Prestations" strength="Association" referencingLayer="photos_gemapi" referencedLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="photos__prestation_id">
+      <fieldRef referencingField="prestation_id" referencedField="id" />
+    </relation>
     <relation name="Photos des observations → Observations" strength="Association" referencingLayer="photos_gemapi" referencedLayer="observations_gemapi" id="photos__observation_id">
       <fieldRef referencingField="observation_id" referencedField="id" />
     </relation>
@@ -1026,7 +1029,7 @@
           <legendlayerfile isInOverview="0" layerid="observations_gemapi" visible="0"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Photos des observations" open="false">
+      <legendlayer checked="Qt::Unchecked" drawingOrder="-1" showFeatureCount="0" name="Photographies" open="false">
         <filegroup hidden="false" open="false">
           <legendlayerfile isInOverview="0" layerid="photos_gemapi" visible="0"/>
         </filegroup>
@@ -6967,72 +6970,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="photo_1" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="300" type="int" />
-                <Option name="DocumentViewerWidth" value="0" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_1_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="0" type="int" />
-                <Option name="DocumentViewerWidth" value="300" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
         <field name="date_modification" configurationFlags="NoFlag">
           <editWidget type="DateTime">
             <config>
@@ -7142,10 +7079,6 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="15" field="quantite" />
         <alias name="" index="16" field="unite" />
         <alias name="" index="17" field="description" />
-        <alias name="" index="20" field="photo_1" />
-        <alias name="" index="21" field="photo_1_commentaire" />
-        <alias name="" index="22" field="photo_2" />
-        <alias name="" index="23" field="photo_2_commentaire" />
         <alias name="" index="25" field="technicien_id" />
         <alias name="" index="18" field="position_id" />
         <alias name="" index="19" field="rive_id" />
@@ -7161,10 +7094,6 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="quantite" />
         <default expression="" applyOnUpdate="0" field="unite" />
         <default expression="" applyOnUpdate="0" field="description" />
-        <default expression="" applyOnUpdate="0" field="photo_1" />
-        <default expression="" applyOnUpdate="0" field="photo_1_commentaire" />
-        <default expression="" applyOnUpdate="0" field="photo_2" />
-        <default expression="" applyOnUpdate="0" field="photo_2_commentaire" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="technicien_id" />
@@ -7191,10 +7120,6 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="quantite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="unite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="description" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1_commentaire" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2_commentaire" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="technicien_id" constraints="1" unique_strength="0" />
@@ -7221,10 +7146,6 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="quantite" exp="" />
         <constraint desc="" field="unite" exp="" />
         <constraint desc="" field="description" exp="" />
-        <constraint desc="" field="photo_1" exp="" />
-        <constraint desc="" field="photo_1_commentaire" exp="" />
-        <constraint desc="" field="photo_2" exp="" />
-        <constraint desc="" field="photo_2_commentaire" exp="" />
         <constraint desc="" field="date_modification" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="technicien_id" exp="" />
@@ -7256,10 +7177,6 @@ def my_form_open(dialog, layer, feature):
           <column name="quantite" hidden="0" width="-1" type="field" />
           <column name="unite" hidden="0" width="-1" type="field" />
           <column name="description" hidden="0" width="-1" type="field" />
-          <column name="photo_1" hidden="0" width="-1" type="field" />
-          <column name="photo_1_commentaire" hidden="0" width="-1" type="field" />
-          <column name="photo_2" hidden="0" width="-1" type="field" />
-          <column name="photo_2_commentaire" hidden="0" width="-1" type="field" />
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="technicien_id" hidden="0" width="-1" type="field" />
@@ -7526,10 +7443,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" editable="1" />
         <field name="designation" editable="1" />
         <field name="modifie_par" editable="1" />
-        <field name="photo_1" editable="1" />
-        <field name="photo_1_commentaire" editable="1" />
-        <field name="photo_2" editable="1" />
-        <field name="photo_2_commentaire" editable="1" />
         <field name="position_id" editable="1" />
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
@@ -7556,10 +7469,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" labelOnTop="0" />
         <field name="designation" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="photo_1" labelOnTop="0" />
-        <field name="photo_1_commentaire" labelOnTop="0" />
-        <field name="photo_2" labelOnTop="0" />
-        <field name="photo_2_commentaire" labelOnTop="0" />
         <field name="position_id" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
@@ -7586,10 +7495,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" reuseLastValue="0" />
         <field name="designation" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="photo_1" reuseLastValue="0" />
-        <field name="photo_1_commentaire" reuseLastValue="0" />
-        <field name="photo_2" reuseLastValue="0" />
-        <field name="photo_2_commentaire" reuseLastValue="0" />
         <field name="position_id" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
@@ -8621,72 +8526,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="photo_1" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="300" type="int" />
-                <Option name="DocumentViewerWidth" value="0" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_1_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="0" type="int" />
-                <Option name="DocumentViewerWidth" value="300" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
         <field name="date_modification" configurationFlags="NoFlag">
           <editWidget type="DateTime">
             <config>
@@ -8796,10 +8635,6 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="15" field="quantite" />
         <alias name="" index="16" field="unite" />
         <alias name="" index="17" field="description" />
-        <alias name="" index="20" field="photo_1" />
-        <alias name="" index="21" field="photo_1_commentaire" />
-        <alias name="" index="22" field="photo_2" />
-        <alias name="" index="23" field="photo_2_commentaire" />
         <alias name="" index="25" field="technicien_id" />
         <alias name="" index="18" field="position_id" />
         <alias name="" index="19" field="rive_id" />
@@ -8815,10 +8650,6 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="quantite" />
         <default expression="" applyOnUpdate="0" field="unite" />
         <default expression="" applyOnUpdate="0" field="description" />
-        <default expression="" applyOnUpdate="0" field="photo_1" />
-        <default expression="" applyOnUpdate="0" field="photo_1_commentaire" />
-        <default expression="" applyOnUpdate="0" field="photo_2" />
-        <default expression="" applyOnUpdate="0" field="photo_2_commentaire" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="technicien_id" />
@@ -8845,10 +8676,6 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="quantite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="unite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="description" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1_commentaire" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2_commentaire" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="technicien_id" constraints="1" unique_strength="0" />
@@ -8875,10 +8702,6 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="quantite" exp="" />
         <constraint desc="" field="unite" exp="" />
         <constraint desc="" field="description" exp="" />
-        <constraint desc="" field="photo_1" exp="" />
-        <constraint desc="" field="photo_1_commentaire" exp="" />
-        <constraint desc="" field="photo_2" exp="" />
-        <constraint desc="" field="photo_2_commentaire" exp="" />
         <constraint desc="" field="date_modification" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="technicien_id" exp="" />
@@ -8910,10 +8733,6 @@ def my_form_open(dialog, layer, feature):
           <column name="quantite" hidden="0" width="-1" type="field" />
           <column name="unite" hidden="0" width="-1" type="field" />
           <column name="description" hidden="0" width="-1" type="field" />
-          <column name="photo_1" hidden="0" width="-1" type="field" />
-          <column name="photo_1_commentaire" hidden="0" width="-1" type="field" />
-          <column name="photo_2" hidden="0" width="884" type="field" />
-          <column name="photo_2_commentaire" hidden="0" width="-1" type="field" />
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="technicien_id" hidden="0" width="-1" type="field" />
@@ -9180,10 +8999,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" editable="1" />
         <field name="designation" editable="1" />
         <field name="modifie_par" editable="1" />
-        <field name="photo_1" editable="1" />
-        <field name="photo_1_commentaire" editable="1" />
-        <field name="photo_2" editable="1" />
-        <field name="photo_2_commentaire" editable="1" />
         <field name="position_id" editable="1" />
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
@@ -9210,10 +9025,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" labelOnTop="0" />
         <field name="designation" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="photo_1" labelOnTop="0" />
-        <field name="photo_1_commentaire" labelOnTop="0" />
-        <field name="photo_2" labelOnTop="0" />
-        <field name="photo_2_commentaire" labelOnTop="0" />
         <field name="position_id" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
@@ -9240,10 +9051,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" reuseLastValue="0" />
         <field name="designation" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="photo_1" reuseLastValue="0" />
-        <field name="photo_1_commentaire" reuseLastValue="0" />
-        <field name="photo_2" reuseLastValue="0" />
-        <field name="photo_2_commentaire" reuseLastValue="0" />
         <field name="position_id" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
@@ -10427,72 +10234,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="photo_1" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="300" type="int" />
-                <Option name="DocumentViewerWidth" value="0" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_1_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2" configurationFlags="NoFlag">
-          <editWidget type="ExternalResource">
-            <config>
-              <Option type="Map">
-                <Option name="DocumentViewer" value="1" type="int" />
-                <Option name="DocumentViewerHeight" value="0" type="int" />
-                <Option name="DocumentViewerWidth" value="300" type="int" />
-                <Option name="FileWidget" value="false" type="bool" />
-                <Option name="FileWidgetButton" value="true" type="bool" />
-                <Option name="FileWidgetFilter" type="invalid" />
-                <Option name="PropertyCollection" type="Map">
-                  <Option name="name" type="invalid" />
-                  <Option name="properties" type="invalid" />
-                  <Option name="type" value="collection" type="QString" />
-                </Option>
-                <Option name="RelativeStorage" value="1" type="int" />
-                <Option name="StorageAuthConfigId" type="invalid" />
-                <Option name="StorageMode" value="0" type="int" />
-                <Option name="StorageType" type="invalid" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2_commentaire" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" value="false" type="bool" />
-                <Option name="UseHtml" value="false" type="bool" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
         <field name="date_modification" configurationFlags="NoFlag">
           <editWidget type="DateTime">
             <config>
@@ -10602,10 +10343,6 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="15" field="quantite" />
         <alias name="" index="16" field="unite" />
         <alias name="" index="17" field="description" />
-        <alias name="" index="20" field="photo_1" />
-        <alias name="" index="21" field="photo_1_commentaire" />
-        <alias name="" index="22" field="photo_2" />
-        <alias name="" index="23" field="photo_2_commentaire" />
         <alias name="" index="25" field="technicien_id" />
         <alias name="" index="18" field="position_id" />
         <alias name="" index="19" field="rive_id" />
@@ -10621,10 +10358,6 @@ def my_form_open(dialog, layer, feature):
         <policy field="quantite" policy="DefaultValue" />
         <policy field="unite" policy="DefaultValue" />
         <policy field="description" policy="DefaultValue" />
-        <policy field="photo_1" policy="DefaultValue" />
-        <policy field="photo_1_commentaire" policy="DefaultValue" />
-        <policy field="photo_2" policy="DefaultValue" />
-        <policy field="photo_2_commentaire" policy="DefaultValue" />
         <policy field="date_modification" policy="DefaultValue" />
         <policy field="modifie_par" policy="DefaultValue" />
         <policy field="technicien_id" policy="DefaultValue" />
@@ -10651,10 +10384,6 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="quantite" />
         <default expression="" applyOnUpdate="0" field="unite" />
         <default expression="" applyOnUpdate="0" field="description" />
-        <default expression="" applyOnUpdate="0" field="photo_1" />
-        <default expression="" applyOnUpdate="0" field="photo_1_commentaire" />
-        <default expression="" applyOnUpdate="0" field="photo_2" />
-        <default expression="" applyOnUpdate="0" field="photo_2_commentaire" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="technicien_id" />
@@ -10681,10 +10410,6 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="quantite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="unite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="description" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1_commentaire" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2_commentaire" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="1" field="technicien_id" constraints="1" unique_strength="0" />
@@ -10711,10 +10436,6 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="quantite" exp="" />
         <constraint desc="" field="unite" exp="" />
         <constraint desc="" field="description" exp="" />
-        <constraint desc="" field="photo_1" exp="" />
-        <constraint desc="" field="photo_1_commentaire" exp="" />
-        <constraint desc="" field="photo_2" exp="" />
-        <constraint desc="" field="photo_2_commentaire" exp="" />
         <constraint desc="" field="date_modification" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="technicien_id" exp="" />
@@ -10746,10 +10467,6 @@ def my_form_open(dialog, layer, feature):
           <column name="quantite" hidden="0" width="-1" type="field" />
           <column name="unite" hidden="0" width="-1" type="field" />
           <column name="description" hidden="0" width="-1" type="field" />
-          <column name="photo_1" hidden="0" width="-1" type="field" />
-          <column name="photo_1_commentaire" hidden="0" width="-1" type="field" />
-          <column name="photo_2" hidden="0" width="-1" type="field" />
-          <column name="photo_2_commentaire" hidden="0" width="-1" type="field" />
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
           <column name="technicien_id" hidden="0" width="-1" type="field" />
@@ -11016,10 +10733,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" editable="1" />
         <field name="designation" editable="1" />
         <field name="modifie_par" editable="1" />
-        <field name="photo_1" editable="1" />
-        <field name="photo_1_commentaire" editable="1" />
-        <field name="photo_2" editable="1" />
-        <field name="photo_2_commentaire" editable="1" />
         <field name="position_id" editable="1" />
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
@@ -11046,10 +10759,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" labelOnTop="0" />
         <field name="designation" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="photo_1" labelOnTop="0" />
-        <field name="photo_1_commentaire" labelOnTop="0" />
-        <field name="photo_2" labelOnTop="0" />
-        <field name="photo_2_commentaire" labelOnTop="0" />
         <field name="position_id" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
@@ -11076,10 +10785,6 @@ def my_form_open(dialog, layer, feature):
         <field name="id" reuseLastValue="0" />
         <field name="designation" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="photo_1" reuseLastValue="0" />
-        <field name="photo_1_commentaire" reuseLastValue="0" />
-        <field name="photo_2" reuseLastValue="0" />
-        <field name="photo_2_commentaire" reuseLastValue="0" />
         <field name="position_id" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
@@ -11453,38 +11158,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="photo_1">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map" />
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_1_commentaire">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map" />
-            </config>
-          </editWidget>
-        </field>
-        <field name="photo_2_commentaire">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" type="bool" value="true" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
         <field name="type_prestation_id">
           <editWidget type="Hidden">
             <config>
@@ -11728,8 +11401,6 @@ def my_form_open(dialog, layer, feature):
       
       
       <aliases>
-        <alias name="Référence photographique 1" index="11" field="photo_1" />
-        <alias name="Référence photographique 2" index="13" field="photo_2" />
         <alias name="Dernier auteur" index="25" field="modifie_par" />
         <alias name="Rive" index="27" field="rive_id" />
         <alias field="designation" name="Désignation" />
@@ -11745,8 +11416,6 @@ def my_form_open(dialog, layer, feature):
         <alias field="unite" name="Unité déclarée" />
         <alias field="id" name="Identifiant (UUID)" />
         <alias field="description" name="Description" />
-        <alias field="photo_1_commentaire" name="Commentaire de la photographie 1" />
-        <alias field="photo_2_commentaire" name="Commentaire de la photographie 2" />
         <alias field="type_prestation_id" name="Type de prestation" />
         <alias field="prestataire_id" name="Prestataire" />
         <alias field="statut_id" name="Statut" />
@@ -11792,10 +11461,6 @@ def my_form_open(dialog, layer, feature):
         <policy field="quantite" policy="DefaultValue" />
         <policy field="unite" policy="DefaultValue" />
         <policy field="description" policy="DefaultValue" />
-        <policy field="photo_1" policy="DefaultValue" />
-        <policy field="photo_1_commentaire" policy="DefaultValue" />
-        <policy field="photo_2" policy="DefaultValue" />
-        <policy field="photo_2_commentaire" policy="DefaultValue" />
         <policy field="type_prestation_id" policy="DefaultValue" />
         <policy field="prestataire_id" policy="DefaultValue" />
         <policy field="date_modification" policy="DefaultValue" />
@@ -11822,10 +11487,6 @@ def my_form_open(dialog, layer, feature):
         <policy field="quantite" policy="DefaultValue" />
         <policy field="unite" policy="DefaultValue" />
         <policy field="description" policy="DefaultValue" />
-        <policy field="photo_1" policy="DefaultValue" />
-        <policy field="photo_1_commentaire" policy="DefaultValue" />
-        <policy field="photo_2" policy="DefaultValue" />
-        <policy field="photo_2_commentaire" policy="DefaultValue" />
         <policy field="type_prestation_id" policy="DefaultValue" />
         <policy field="prestataire_id" policy="DefaultValue" />
         <policy field="date_modification" policy="DefaultValue" />
@@ -11853,10 +11514,6 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="quantite" />
         <default expression="" applyOnUpdate="0" field="unite" />
         <default expression="" applyOnUpdate="0" field="description" />
-        <default expression="" applyOnUpdate="0" field="photo_1" />
-        <default expression="" applyOnUpdate="0" field="photo_1_commentaire" />
-        <default expression="" applyOnUpdate="0" field="photo_2" />
-        <default expression="" applyOnUpdate="0" field="photo_2_commentaire" />
         <default expression="" applyOnUpdate="0" field="type_prestation_id" />
         <default expression="" applyOnUpdate="0" field="prestataire_id" />
         <default expression="" applyOnUpdate="0" field="statut_id" />
@@ -11892,10 +11549,6 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="quantite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="unite" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="description" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_1_commentaire" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="photo_2_commentaire" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="type_prestation_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="prestataire_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="statut_id" constraints="0" unique_strength="0" />
@@ -11931,10 +11584,6 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="quantite" exp="" />
         <constraint desc="" field="unite" exp="" />
         <constraint desc="" field="description" exp="" />
-        <constraint desc="" field="photo_1" exp="" />
-        <constraint desc="" field="photo_1_commentaire" exp="" />
-        <constraint desc="" field="photo_2" exp="" />
-        <constraint desc="" field="photo_2_commentaire" exp="" />
         <constraint desc="" field="type_prestation_id" exp="" />
         <constraint desc="" field="prestataire_id" exp="" />
         <constraint desc="" field="statut_id" exp="" />
@@ -11980,10 +11629,6 @@ def my_form_open(dialog, layer, feature):
           <column name="date_modification" hidden="0" width="165" type="field" />
           <column name="id" hidden="1" width="-1" type="field" />
           <column name="description" hidden="0" width="-1" type="field" />
-          <column name="photo_1" hidden="0" width="951" type="field" />
-          <column name="photo_1_commentaire" hidden="0" width="-1" type="field" />
-          <column name="photo_2" hidden="0" width="-1" type="field" />
-          <column name="photo_2_commentaire" hidden="0" width="-1" type="field" />
           <column name="type_prestation_id" hidden="1" width="-1" type="field" />
           <column name="prestataire_id" hidden="1" width="-1" type="field" />
           <column name="statut_id" hidden="1" width="-1" type="field" />
@@ -12072,10 +11717,6 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="capture_le" index="38" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Documentation" type="Tab" groupBox="0" columnCount="1" showLabel="1">
-          <attributeEditorField name="photo_1" index="11" showLabel="1" />
-          <attributeEditorField name="photo_1_commentaire" index="12" showLabel="1" />
-          <attributeEditorField name="photo_2" index="13" showLabel="1" />
-          <attributeEditorField name="photo_2_commentaire" index="14" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Traçabilité" type="Tab" groupBox="0" columnCount="1" showLabel="1">
           <attributeEditorField name="id" index="0" showLabel="1" />
@@ -12096,10 +11737,6 @@ def my_form_open(dialog, layer, feature):
         <field name="designation" editable="0" />
         <field name="longueur_m" editable="0" />
         <field name="modifie_par" editable="0" />
-        <field name="photo_1" editable="0" />
-        <field name="photo_1_commentaire" editable="0" />
-        <field name="photo_2" editable="0" />
-        <field name="photo_2_commentaire" editable="0" />
         <field name="position_id" editable="0" />
         <field name="prestataire" editable="0" />
         <field name="prestataire_id" editable="0" />
@@ -12150,10 +11787,6 @@ def my_form_open(dialog, layer, feature):
         <field name="designation" labelOnTop="0" />
         <field name="longueur_m" labelOnTop="0" />
         <field name="modifie_par" labelOnTop="0" />
-        <field name="photo_1" labelOnTop="0" />
-        <field name="photo_1_commentaire" labelOnTop="0" />
-        <field name="photo_2" labelOnTop="0" />
-        <field name="photo_2_commentaire" labelOnTop="0" />
         <field name="position_id" labelOnTop="0" />
         <field name="prestataire" labelOnTop="0" />
         <field name="prestataire_id" labelOnTop="0" />
@@ -12189,10 +11822,6 @@ def my_form_open(dialog, layer, feature):
         <field name="designation" reuseLastValue="0" />
         <field name="longueur_m" reuseLastValue="0" />
         <field name="modifie_par" reuseLastValue="0" />
-        <field name="photo_1" reuseLastValue="0" />
-        <field name="photo_1_commentaire" reuseLastValue="0" />
-        <field name="photo_2" reuseLastValue="0" />
-        <field name="photo_2_commentaire" reuseLastValue="0" />
         <field name="position_id" reuseLastValue="0" />
         <field name="prestataire" reuseLastValue="0" />
         <field name="prestataire_id" reuseLastValue="0" />
@@ -26624,7 +26253,7 @@ def my_form_open(dialog, layer, feature):
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="0" minScale="1e+08" geometry="No geometry">
       <id>photos_gemapi</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="photos"</datasource>
-      <layername>Photos des observations</layername>
+      <layername>Photographies</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
           <wkt />

@@ -81,13 +81,15 @@ def resolve_photo(reference):
             return source if source.is_absolute() and source.is_file() else None
 
         parts = relative.parts
-        if not parts:
+        if not parts or ".." in parts:
             return None
         if parts[0] == "photos":
             root = project_root()
             if root is None:
                 return None
             allowed = (root / "photos").resolve()
+            if not allowed.is_relative_to(root):
+                return None
             parts = parts[1:]
         else:
             allowed = photo_root()

@@ -26,19 +26,12 @@ def thumbnail(reference, size=QSize(250, 150)):
 
 
 def records(db, family, uid, offset):
-    if family in ('observations','photos'):
-        field = 'observation_id' if family == 'observations' else 'id'
-        total, = db.execute(f'SELECT count(*) FROM photos WHERE {field}=?', (uid,)).fetchone()
-        rows = db.execute(f'''SELECT p.id,p.designation,p.date_photo,p.commentaire,r.chemin
-                              FROM photos p LEFT JOIN v_references_photographiques r
-                              ON r.famille='photos' AND r.objet_id=p.id
-                              WHERE p.{field}=? ORDER BY p.date_photo DESC,p.id LIMIT ? OFFSET ?''',
-                          (uid, PAGE_SIZE, offset)).fetchall()
-    else:
-        # Conserver les deux emplacements historiques, y compris les références vides.
-        row = db.execute('SELECT photo_1,photo_1_commentaire,photo_2,photo_2_commentaire FROM prestations WHERE id=?', (uid,)).fetchone()
-        rows = [(None, f'Photographie {i+1}', None, row[i*2+1], row[i*2]) for i in range(2)] if row else []
-        total = len(rows)
+    from .photo_records import PARENT_FIELDS
+    field = 'id' if family == 'photos' else PARENT_FIELDS[family]
+    total, = db.execute(f'SELECT count(*) FROM photos WHERE {field}=?', (uid,)).fetchone()
+    rows = db.execute(f"""SELECT id,designation,date_photo,commentaire,storage_key
+                          FROM photos WHERE {field}=? ORDER BY ordre,id LIMIT ? OFFSET ?""",
+                      (uid, PAGE_SIZE, offset)).fetchall()
     return total, rows
 
 
@@ -134,30 +127,35 @@ class Gallery(QWidget):
         if image is None:
             self.browser.setPlainText(message)
             return
-        dialog = QDialog(self)
-        dialog.setObjectName('gemapi_photo_viewer')
-        dialog.setWindowTitle(name or 'Photographie')
-        dialog.setAttribute(Qt.WA_DeleteOnClose)
-        label = QLabel()
-        pixmap = QPixmap.fromImage(image)
-        label.setAlignment(Qt.AlignCenter)
-        scroll = QScrollArea(dialog)
-        scroll.setWidget(label)
-        layout = QVBoxLayout(dialog)
-        layout.addWidget(scroll)
-        bar = QHBoxLayout()
-        def resize(factor):
-            size = pixmap.size() * factor
-            label.setPixmap(pixmap.scaled(size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-            label.resize(size)
-        fit = QPushButton('Adapter à la fenêtre', dialog)
-        fit.clicked.connect(lambda: resize(min(scroll.viewport().width()/pixmap.width(), scroll.viewport().height()/pixmap.height())))
-        full = QPushButton('Taille de lecture', dialog)
-        full.clicked.connect(lambda: resize(1))
-        bar.addWidget(fit); bar.addWidget(full); bar.addStretch()
-        layout.addLayout(bar)
+        dialog = open_image(self, name, image)
         self.dialogs.add(dialog)
         dialog.finished.connect(lambda: self.dialogs.discard(dialog))
-        dialog.resize(850, 650)
-        dialog.show()
-        fit.click()
+
+
+def open_image(parent, name, image):
+    dialog = QDialog(parent)
+    dialog.setObjectName('gemapi_photo_viewer')
+    dialog.setWindowTitle(name or 'Photographie')
+    dialog.setAttribute(Qt.WA_DeleteOnClose)
+    label = QLabel()
+    pixmap = QPixmap.fromImage(image)
+    label.setAlignment(Qt.AlignCenter)
+    scroll = QScrollArea(dialog)
+    scroll.setWidget(label)
+    layout = QVBoxLayout(dialog)
+    layout.addWidget(scroll)
+    bar = QHBoxLayout()
+    def resize(factor):
+        size = pixmap.size() * factor
+        label.setPixmap(pixmap.scaled(size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        label.resize(size)
+    fit = QPushButton('Adapter à la fenêtre', dialog)
+    fit.clicked.connect(lambda: resize(min(scroll.viewport().width()/pixmap.width(), scroll.viewport().height()/pixmap.height())))
+    full = QPushButton('Taille de lecture', dialog)
+    full.clicked.connect(lambda: resize(1))
+    bar.addWidget(fit); bar.addWidget(full); bar.addStretch()
+    layout.addLayout(bar)
+    dialog.resize(850, 650)
+    dialog.show()
+    fit.click()
+    return dialog

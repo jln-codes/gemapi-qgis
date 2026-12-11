@@ -6,9 +6,8 @@ from uuid import UUID
 from pathlib import Path
 
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QDate, QEvent, QSignalBlocker, Qt, QUrl, pyqtSignal
-from qgis.PyQt.QtGui import QDesktopServices, QImageReader, QPixmap
-from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QFileDialog, QGroupBox, QHBoxLayout, QToolButton,
+from qgis.PyQt.QtCore import QDate, QSignalBlocker, Qt, pyqtSignal
+from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QGroupBox, QHBoxLayout, QToolButton,
                                 QLabel, QLayout, QListWidgetItem, QMessageBox,
                                 QSizePolicy, QVBoxLayout)
 from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessageLog,
@@ -24,7 +23,8 @@ from .patrimony_spatial import candidate_query, resolve_candidates
 from .linked_objects import ALLOWED_KINDS, parent_query
 from .record import LINKED_OBJECTS, TARGETS, CATEGORIES, LINKS, LOCATION_DEFAULTS, insert_prestation, update_prestation, PrestationAbsente, validate
 from .spatialite_operations import Conflit
-from .photo_paths import reference_for, resolve_photo
+from .photo_paths import project_root
+from .surveillance_widgets import PendingPhotos
 from .management import load_prestation
 from .perf import measure, profiled
 from .session_data import CACHE_ENABLED, connection_from_project
@@ -146,22 +146,8 @@ class CreationDialog(QDialog):
         self.addPartButton.clicked.connect(self._add_part)
         self.removePartButton.clicked.connect(self._remove_last_part)
         self.finishGeometryButton.clicked.connect(self._finish_geometry)
-        self.photo_references = ["", ""]
-        self._photo_pixmaps = [QPixmap(), QPixmap()]
-        self._photo_paths = [None, None]
-        for number in (1, 2):
-            actions = getattr(self, f"photo{number}Actions")
-            actions.setStretch(0, 3)
-            actions.setStretch(1, 1)
-            for button in (getattr(self, f"photo{number}Button"),
-                           getattr(self, f"photo{number}Remove")):
-                button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-            getattr(self, f"photo{number}Preview").installEventFilter(self)
-            getattr(self, f"photo{number}Button").clicked.connect(
-                lambda _, index=number-1: self._choose_photo(index))
-            getattr(self, f"photo{number}Remove").clicked.connect(
-                lambda _, index=number-1: self._remove_photo(index))
-            self._update_photo(index=number-1)
+        self.photos = PendingPhotos()
+        self.photosGroup.layout().addWidget(self.photos)
         self._update_geometry_status()
         self._load_objects()
         self._update_position_state()
@@ -265,8 +251,9 @@ class CreationDialog(QDialog):
 
     def _set_editable(self, editable):
         """Use the same fields and geometry capture for creation and edition."""
-        for group in (self.detailsGroup, self.locationGroup, self.photosGroup):
+        for group in (self.detailsGroup, self.locationGroup):
             group.setEnabled(editable)
+        self.photos.set_editable(editable)
         self.saveButton.setVisible(editable)
         self.reloadButton.setVisible(self.mode == "edit")
         self.saveButton.setText("Enregistrer les modifications" if self.mode == "edit"
@@ -279,66 +266,6 @@ class CreationDialog(QDialog):
         if not editable:
             self.statusLabel.setText("Consultation seule.")
         self._update_save_state()
-
-    def _choose_photo(self, index):
-        selected, _ = QFileDialog.getOpenFileName(
-            self, f"Choisir la photo {index + 1}", "",
-            "Images (*.jpg *.jpeg *.png *.webp *.tif *.tiff);;Tous les fichiers (*)")
-        if not selected:
-            return
-        reader = QImageReader(selected)
-        if not reader.canRead():
-            self.statusLabel.setText("Le fichier choisi n'est pas une image lisible.")
-            return
-        self.photo_references[index] = reference_for(selected)
-        self._update_photo(index)
-
-    def _remove_photo(self, index):
-        self.photo_references[index] = ""
-        self._update_photo(index)
-
-    def _update_photo(self, index):
-        label = getattr(self, f"photo{index + 1}Preview")
-        label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        path = resolve_photo(self.photo_references[index])
-        pixmap = QPixmap(str(path)) if path else QPixmap()
-        self._photo_pixmaps[index] = pixmap
-        self._photo_paths[index] = path if not pixmap.isNull() else None
-        if pixmap.isNull():
-            label.clear()
-            label.setText("Photographie indisponible" if self.photo_references[index]
-                          else "Aucune photographie")
-            label.setToolTip(self.photo_references[index])
-        else:
-            self._render_photo_preview(index)
-            label.setToolTip(self.photo_references[index])
-        getattr(self, f"photo{index + 1}Button").setText(
-            "Remplacer photo" if self.photo_references[index] else "Choisir photo")
-        getattr(self, f"photo{index + 1}Remove").setEnabled(bool(self.photo_references[index]))
-
-    def _render_photo_preview(self, index):
-        label = getattr(self, f"photo{index + 1}Preview")
-        pixmap = self._photo_pixmaps[index]
-        if pixmap.isNull():
-            return
-        area = label.contentsRect().size()
-        if area.width() < 2 or area.height() < 2:
-            return
-        target = pixmap.scaled(min(area.width(), pixmap.width()),
-                               min(area.height(), pixmap.height()),
-                               Qt.KeepAspectRatio, Qt.SmoothTransformation)
-        label.setPixmap(target)
-
-    def eventFilter(self, watched, event):
-        for index in (0, 1):
-            if watched is getattr(self, f"photo{index + 1}Preview", None):
-                if event.type() == QEvent.Resize:
-                    self._render_photo_preview(index)
-                elif event.type() == QEvent.MouseButtonDblClick and self._photo_paths[index]:
-                    QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._photo_paths[index])))
-                    return True
-                break
-        return super().eventFilter(watched, event)
 
     def _geometry_error(self):
         geometry = self.geometry
@@ -1150,17 +1077,17 @@ class CreationDialog(QDialog):
         with measure("form.qt.fields"):
             self._reset()
             self.current_prestation_id = str(row[0])
-            self._loaded_version = str(row[18])
-            self.geometryStatusLabel.setToolTip(f"Emprise enregistrée le {row[24]} · {row[23]}")
+            self._loaded_version = str(row[14])
+            self.geometryStatusLabel.setToolTip(f"Emprise enregistrée le {row[20]} · {row[19]}")
             self._edit_connection = connection
             self._edit_scope_generation = (self.session.scope_generation
                                            if self.session is not None else None)
             self._edit_saved = False
             self.intituleEdit.setText(str(row[1] or ""))
-            for combo, uid, label in ((self.typeCombo, row[2], row[15]),
-                                      (self.prestataireCombo, row[3], row[16]),
-                                      (self.statutCombo, row[4], row[17]),
-                                      (self.technicienCombo, row[19], row[20])):
+            for combo, uid, label in ((self.typeCombo, row[2], row[11]),
+                                      (self.prestataireCombo, row[3], row[12]),
+                                      (self.statutCombo, row[4], row[13]),
+                                      (self.technicienCombo, row[15], row[16])):
                 if uid:
                     index = combo.findData(str(uid))
                     if index < 0:
@@ -1168,20 +1095,17 @@ class CreationDialog(QDialog):
                         index = combo.count() - 1
                     combo.setCurrentIndex(index)
             for widget, value in ((self.quantiteEdit, row[7]),
-                                  (self.uniteEdit, row[8]),
-                                  (self.photo1Comment, row[11]), (self.photo2Comment, row[13])):
+                                  (self.uniteEdit, row[8])):
                 widget.setText(str(value or ""))
             for widget, value in ((self.debutDate, row[5]), (self.finDate, row[6])):
                 widget.setDate(QDate.fromString(str(value)[:10], "yyyy-MM-dd")
                                if value else self._empty_date)
             self.descriptionEdit.setPlainText(str(row[9] or ""))
-            self.photo_references = [str(row[10] or ""), str(row[12] or "")]
-            self._update_photo(0)
-            self._update_photo(1)
+            self.photos.load(connection, 'prestations', self.current_prestation_id)
         with measure("form.qgis.wkt_parse"):
-            if row[14]:
+            if row[10]:
                 self._geometry_srid = installed_srid(connection)
-                self.geometry = QgsGeometry.fromWkt(str(row[14]))
+                self.geometry = QgsGeometry.fromWkt(str(row[10]))
                 kind = self.geometry.wkbType()
                 geom_type = QgsWkbTypes.geometryType(kind)
                 self.geometry_kind = {QgsWkbTypes.PointGeometry: "point",
@@ -1219,11 +1143,11 @@ class CreationDialog(QDialog):
             item.setToolTip(item.text())
         self.selectedLabel.setText("Rattachement patrimonial (obligatoire)")
         self.selectedLabel.setToolTip("")
-        self.coteCombo.setCurrentIndex(self.coteCombo.findData(row[25]))
+        self.coteCombo.setCurrentIndex(self.coteCombo.findData(row[21]))
         self.positionCombo.setCurrentIndex(
-            max(0, self.positionCombo.findData(str(row[21] or LOCATION_DEFAULTS["position_id"]))))
+            max(0, self.positionCombo.findData(str(row[17] or LOCATION_DEFAULTS["position_id"]))))
         self.riveCombo.setCurrentIndex(
-            max(0, self.riveCombo.findData(str(row[22] or LOCATION_DEFAULTS["rive_id"]))))
+            max(0, self.riveCombo.findData(str(row[18] or LOCATION_DEFAULTS["rive_id"]))))
         self._update_position_state()
         self._update_geometry_status()
         self._saved_snapshot = self._snapshot()
@@ -1287,10 +1211,6 @@ class CreationDialog(QDialog):
             "position_id": self.positionCombo.currentData(),
             "cote_id": self.coteCombo.currentData(),
             "rive_id": self.riveCombo.currentData(),
-            "photo_1": self.photo_references[0],
-            "photo_1_commentaire": self.photo1Comment.text(),
-            "photo_2": self.photo_references[1],
-            "photo_2_commentaire": self.photo2Comment.text(),
         }
 
     def _associations(self):
@@ -1307,7 +1227,7 @@ class CreationDialog(QDialog):
 
     def _snapshot(self):
         geometry_wkt = self.geometry.asWkt(17) if self.geometry is not None else None
-        return self._values(), tuple(self._associations()), geometry_wkt
+        return self._values(), tuple(self._associations()), geometry_wkt, repr(self.photos.edits())
 
     def _geometry_wkt_for_save(self):
         geometry = self.geometry
@@ -1356,12 +1276,20 @@ class CreationDialog(QDialog):
             self.statusLabel.setText("Connexion SpatiaLite indisponible dans QGIS.")
             return
         try:
+            photos = self.photos.values()
+            root = project_root() if photos else None
+            if photos and root is None:
+                raise ValueError('Enregistrez le projet avant d’importer des photographies.')
             uid = insert_prestation(connection, values, associations, geometry_wkt,
+                                    photos=photos, media_root=root,
                                     srid=self._geometry_srid,
                                     check_attachment=lambda links, wkt: self._check_spatial_attachment(
                                         links, wkt, connection))
         except ValueError as error:
             self.statusLabel.setText(str(error))
+            return
+        except OSError:
+            self.statusLabel.setText("Import des photographies impossible. Vérifiez les fichiers et le dossier du projet.")
             return
         except Exception as error:
             # Provider errors can contain a connection URI; do not show credentials.
@@ -1395,11 +1323,15 @@ class CreationDialog(QDialog):
             if self._geometry_building:
                 raise ValueError("Terminez la construction de la géométrie avant d'enregistrer.")
             geometry_wkt = self._geometry_wkt_for_save()
-            previous_values, previous_links, previous_geometry = self._saved_snapshot
+            previous_values, previous_links, previous_geometry, _ = self._saved_snapshot
+            edits = self.photos.edits()
+            root = project_root() if edits else None
+            if edits and root is None and any('source' in item for item in edits[1]):
+                raise ValueError('Enregistrez le projet avant d’importer des photographies.')
             changed = update_prestation(
                 self._edit_connection, self.current_prestation_id, self._loaded_version,
                 previous_values, self._values(), previous_links, self._associations(),
-                previous_geometry, geometry_wkt, srid=self._geometry_srid,
+                previous_geometry, geometry_wkt, srid=self._geometry_srid, photo_edits=edits, media_root=root,
                 check_attachment=lambda links, wkt: self._check_spatial_attachment(
                     links, wkt, self._edit_connection))
         except Conflit:
@@ -1411,6 +1343,9 @@ class CreationDialog(QDialog):
             return
         except ValueError as error:
             self.statusLabel.setText(str(error))
+            return
+        except OSError:
+            self.statusLabel.setText("Import des photographies impossible. Vérifiez les fichiers et le dossier du projet.")
             return
         except Exception as error:
             QgsMessageLog.logMessage(f"Modification de prestation :\n{traceback.format_exc()}",
@@ -1450,7 +1385,7 @@ class CreationDialog(QDialog):
 
     @profiled("form.qgis.refresh_layers")
     def _refresh_layers(self, associations=None):
-        names = {"prestations", "prestations_fiches", "prestations_carte",
+        names = {"photos", "prestations", "prestations_fiches", "prestations_carte",
                  "prestations__ah", "prestations__sites_terrestres"}
         links = associations if associations is not None else self._associations()
         names.update(table for table, _ in links)
@@ -1496,11 +1431,7 @@ class CreationDialog(QDialog):
                      self.uniteEdit, self.searchEdit):
             edit.clear()
         self.descriptionEdit.clear()
-        self.photo1Comment.clear()
-        self.photo2Comment.clear()
-        self.photo_references = ["", ""]
-        self._update_photo(0)
-        self._update_photo(1)
+        self.photos.load()
         self.typeCombo.setCurrentIndex(0)
         self.prestataireCombo.setCurrentIndex(0)
         self.statutCombo.setCurrentIndex(0)

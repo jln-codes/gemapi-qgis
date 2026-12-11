@@ -136,7 +136,7 @@ class Surveillance(unittest.TestCase):
         version=read_record(self.db,'observations',obs)['version']
         save(self.db,'observations',OBS,other,uid=obs,revision=version)
         with self.assertRaises(Conflit):save(self.db,'observations',OBS,self.parent,uid=obs,revision=version,photos=self.photo_items())
-        self.assertFalse(list((self.root/'photos').glob('surveillance-*')))
+        self.assertFalse(list((self.root/'photos').glob('import-*')))
 
     def test_imported_photos_after_project_relocation(self):
         from gemapi_qgis.photo_paths import resolve_photo
@@ -165,10 +165,10 @@ class Surveillance(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             save(self.db,'desordres',{},self.parent,geometry=POINT,initial={**OBS,'urgence_id':'inconnue'},photos=self.photo_items())
         self.assertEqual(counts,[self.db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in ('desordres','observations','photos')])
-        self.assertFalse(list((self.root/'photos').glob('surveillance-*')))
+        self.assertFalse(list((self.root/'photos').glob('import-*')))
         with patch('gemapi_qgis.surveillance_media.shutil.copyfileobj',side_effect=OSError('Disque indisponible')):
             with self.assertRaises(OSError):save(self.db,'observations',OBS,self.parent,photos=self.photo_items())
-        self.assertFalse(list((self.root/'photos').glob('surveillance-*')))
+        self.assertFalse(list((self.root/'photos').glob('import-*')))
 
     def test_invalid_deleted_parent_missing_geometry_and_urgency(self):
         for parent in [('cours_eau',str(uuid4())),('digues',str(uuid4())),None]:
@@ -185,7 +185,7 @@ class Surveillance(unittest.TestCase):
         with self.assertRaises(OSError):save(self.db,'observations',OBS,self.parent,photos=items)
         invalid=self.external/'invalid.jpg';invalid.write_text('pas une image')
         with self.assertRaises(ValueError):save(self.db,'observations',OBS,self.parent,photos=[{'source':str(invalid)}])
-        collision=uuid4();folder=self.root/'photos'/('surveillance-'+str(collision));folder.mkdir(parents=True)
+        collision=uuid4();folder=self.root/'photos'/('import-'+str(collision));folder.mkdir(parents=True)
         user=folder/'utilisateur.txt';user.write_text('conserver')
         with patch('gemapi_qgis.surveillance_media.uuid4',return_value=collision):
             with self.assertRaises(FileExistsError):save(self.db,'observations',OBS,self.parent,photos=self.photo_items())
@@ -243,7 +243,7 @@ class Surveillance(unittest.TestCase):
         batch=MediaBatch(self.root,self.photo_items()[:1]);batch.prepare()
         ref=batch.records[0]['values']['storage_key']
         uid=self.db.execute('SELECT id FROM prestations LIMIT 1').fetchone()[0]
-        with transaction(self.db):self.db.execute('UPDATE prestations SET photo_1=? WHERE id=?',(ref.removeprefix('photos/'),uid))
+        with transaction(self.db):self.db.execute('INSERT INTO photos(prestation_id,storage_key) VALUES(?,?)',(uid,ref.removeprefix('photos/')))
         self.assertEqual(recover(self.db,self.root,batch.directory/'pending.json'),0)
         self.assertTrue(batch.created[0].is_file());fields.deleteLater()
 

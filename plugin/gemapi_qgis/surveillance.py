@@ -88,7 +88,10 @@ class SurveillanceDialog(QDialog):
     def layer(self): return self.anchor
 
     def on_change(self, path):
-        if path==str(self.db.path): self.refresh()
+        if path == str(self.db.path):
+            if self.table == 'observations' and self.uid and not self.retired and self.photos.edits() is None:
+                self.photos.load(self.db, self.table, self.uid)
+            self.refresh()
 
     def build(self, values, parent):
         layout = QVBoxLayout(self)
@@ -130,7 +133,10 @@ class SurveillanceDialog(QDialog):
                 self.observation.setEnabled(False); self.initial.toggled.connect(self.observation.setEnabled)
                 body.addWidget(self.observation); body.addStretch(); self.tabs.addTab(scroll_page(page),'Observation initiale')
         self.photos = PendingPhotos(self.db)
-        self.photos_index = self.tabs.addTab(scroll_page(self.photos),'Photographies à ajouter')
+        self.photos.set_editable(not self.db.readonly)
+        if self.table == 'observations' and self.uid:
+            self.photos.load(self.db, self.table, self.uid)
+        self.photos_index = self.tabs.addTab(scroll_page(self.photos),'Photographies')
         if self.table=='desordres':
             self.tabs.setTabEnabled(self.photos_index,False)
             if self.initial: self.initial.toggled.connect(lambda enabled:self.tabs.setTabEnabled(self.photos_index,enabled))
@@ -170,7 +176,7 @@ class SurveillanceDialog(QDialog):
         return repr((self.parent_selector.value(), self.attributes.values(),
             self.geometry.asWkt() if self.geometry else None,
             self.initial.isChecked() if self.initial else None,
-            self.observation.values() if self.initial else None, self.photos.values()))
+            self.observation.values() if self.initial else None, self.photos.edits()))
 
     def check_context(self):
         if self.retired: raise ValueError('Le contexte a changé. Rouvrez ce parcours dans le projet actif.')
@@ -281,14 +287,19 @@ class SurveillanceDialog(QDialog):
         try:
             self.check_context()
             root = project_root()
-            if self.photos.values() and root is None: raise ValueError('Enregistrez le projet avant d’importer des photographies.')
+            allow_photos = self.table == 'observations' or self.initial and self.initial.isChecked()
+            edits = self.photos.edits() if allow_photos else None
+            if edits and root is None and any('source' in item for item in edits[1]):
+                raise ValueError('Enregistrez le projet avant d’importer des photographies.')
             uid, observation = save(self.db,self.table,self.attributes.values(),self.parent_selector.value(),
                 uid=self.uid,revision=self.revision,geometry=self.geometry if self.geometry_changed or not self.uid else None,
                 initial=self.observation.values() if self.initial and self.initial.isChecked() else None,
-                photos=self.photos.values() if self.table=='observations' or self.initial and self.initial.isChecked() else (),media_root=root)
+                photo_edits=edits,media_root=root)
         except (ValueError, OSError, SqlError, RuntimeError) as error:
             self.message.setText(str(error)); return
         self.uid, self.committed = uid, True
+        if self.table == 'observations':
+            self.photos.load(self.db, self.table, uid)
         self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
         self.buttons.button(QDialogButtonBox.Cancel).setText('Fermer')
         self.tabs.widget(0).setEnabled(False)
@@ -321,7 +332,7 @@ class SurveillanceDialog(QDialog):
                 self.gallery.load(self.db,uid)
                 selected=self.registered_photo.currentData()
                 self.registered_photo.clear()
-                for key,name in self.db.execute('SELECT id,designation FROM photos WHERE observation_id=? ORDER BY date_photo DESC,id',(uid,)):
+                for key,name in self.db.execute('SELECT id,designation FROM photos WHERE observation_id=? ORDER BY ordre,id',(uid,)):
                     self.registered_photo.addItem((name or 'Photographie')+' · '+key[:8],key)
                 if selected:self.registered_photo.setCurrentIndex(max(0,self.registered_photo.findData(selected)))
                 available=self.registered_photo.count()>0 and not self.db.readonly
@@ -581,7 +592,7 @@ class PhotoDialog(QDialog):
         self.revision=record['version']
         self.setAttribute(Qt.WA_DeleteOnClose);self.setWindowTitle('Corriger une photographie')
         layout=QVBoxLayout(self);layout.setContentsMargins(10,10,10,10);layout.setSpacing(8)
-        note=QLabel('Correction des métadonnées. L’observation, la référence et le fichier sont conservés.');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('Correction des métadonnées. Le rattachement, la référence et le fichier sont conservés.');note.setWordWrap(True);layout.addWidget(note)
         reference=QLabel(record['storage_key'] or 'Référence vide');reference.setWordWrap(True);reference.setTextInteractionFlags(Qt.TextSelectableByMouse);layout.addWidget(reference)
         self.attributes=Attributes(self.db,'photos',record);layout.addWidget(scroll_page(self.attributes),1)
         self.initial_state=self.attributes.values()

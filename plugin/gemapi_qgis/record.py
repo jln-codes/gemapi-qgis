@@ -6,6 +6,8 @@ from decimal import Decimal, InvalidOperation
 from uuid import UUID, uuid4
 
 from .spatialite import transaction
+from .photo_records import apply_photos
+from .surveillance_media import photo_batch
 from .spatialite_operations import Conflit
 
 
@@ -40,7 +42,6 @@ FIELDS = (
     "designation", "type_prestation_id", "prestataire_id", "statut_id",
     "technicien_id",
     "date_debut", "date_fin", "quantite", "unite", "description", "cote_id", "position_id", "rive_id",
-    "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
 )
 
 
@@ -128,20 +129,22 @@ def _capture(connection, family, parent, wkt, srid):
     return shape, origin, captured
 
 
-def insert_prestation(connection, values, associations, geometry_wkt, *, srid, check_attachment=None):
+def insert_prestation(connection, values, associations, geometry_wkt, *, srid, check_attachment=None, photos=(), media_root=None):
     values, associations = validate(values, associations, geometry_wkt)
     family, parent = associations[0]
     foreign_key = LINKS[family][1]
     identifier = str(uuid4())
     fields = (*FIELDS, "id", foreign_key)
     parameters = [values[key] or None for key in FIELDS] + [identifier, parent]
-    with transaction(connection):
+    with photo_batch(connection, media_root, photos) as imported, transaction(connection):
         if check_attachment is not None:
             check_attachment(associations, geometry_wkt)
         connection.execute(
             f"INSERT INTO prestations ({', '.join(fields)},geom,origine_mesures,capture_le) "
             f"VALUES ({', '.join('?' for _ in fields)},?,?,?)",
             (*parameters, *_capture(connection, family, parent, geometry_wkt, srid)))
+        if imported:
+            apply_photos(connection, "prestations", identifier, imported)
     return identifier
 
 
@@ -167,7 +170,7 @@ def _check_revision(connection, identifier, revision, previous_links=None):
 
 def update_prestation(connection, prestation_id, revision, previous_values, values,
                       previous_associations, associations, previous_geometry_wkt,
-                      geometry_wkt, *, srid, check_attachment=None, recapture=False):
+                      geometry_wkt, *, srid, check_attachment=None, recapture=False, photo_edits=None, media_root=None):
     identifier = str(UUID(str(prestation_id)))
     previous_quantity = previous_values.get("quantite")
     existing = previous_quantity if previous_quantity in ("NaN", "Infinity", "-Infinity") else None
@@ -183,9 +186,10 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
     assignments = [f"{key}=?" for key in changes]
     parameters = list(changes.values())
     drawing_changed = previous_geometry_wkt != geometry_wkt
-    if not assignments and not drawing_changed and not recapture:
+    if not assignments and not drawing_changed and not recapture and photo_edits is None:
         return False
-    with transaction(connection):
+    photos = [item for item in photo_edits[1] if "source" in item] if photo_edits else ()
+    with photo_batch(connection, media_root, photos) as imported, transaction(connection):
         previous_origin = _check_revision(connection, identifier, revision, old_links)
         copy_parent = recapture or (old_links != new_links and not drawing_changed
                                     and previous_origin == "Patrimoine de rattachement")
@@ -195,8 +199,11 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
         if drawing_changed or copy_parent:
             assignments.extend(("geom=?", "origine_mesures=?", "capture_le=?"))
             parameters.extend(_capture(connection, *new_links[0], effective_wkt, srid))
-        connection.execute(f"UPDATE prestations SET {', '.join(assignments)} WHERE id=?",
-                           (*parameters, identifier))
+        if assignments:
+            connection.execute(f"UPDATE prestations SET {', '.join(assignments)} WHERE id=?",
+                               (*parameters, identifier))
+        if photo_edits is not None:
+            apply_photos(connection, "prestations", identifier, imported, photo_edits)
     return True
 
 
@@ -204,4 +211,6 @@ def delete_prestation(connection, prestation_id, revision):
     identifier = str(UUID(str(prestation_id)))
     with transaction(connection):
         _check_revision(connection, identifier, revision)
+        if connection.execute("SELECT 1 FROM photos WHERE prestation_id=? LIMIT 1", (identifier,)).fetchone():
+            raise ValueError("Retirez d’abord les références photographiques de cette prestation.")
         connection.execute("DELETE FROM prestations WHERE id=?", (identifier,))

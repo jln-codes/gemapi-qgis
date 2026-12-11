@@ -91,7 +91,7 @@ class LocationLabels(unittest.TestCase):
                               (self.fid,), 'riviere test digue metier', self.layer)]
         self.form.mode = 'edit'
         row = [OBJECT, '', None, None, None, '2026-10-29', '2026-10-30', None,
-               '', '', '', '', '', '', 'POINT(50 0)', '', '', '', '1', None, '',
+               '', '', 'POINT(50 0)', '', '', '', '1', None, '',
                'RefPosition:99', 'RefRive:99', 'Prestation', '2026-10-29','RefCote:99']
         with patch('gemapi_qgis.creation.load_prestation',
                    return_value=(row, [('digues', DIGUE, 'Digue métier')])):

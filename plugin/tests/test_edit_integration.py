@@ -36,8 +36,7 @@ class PrestationWrites(unittest.TestCase):
             technicien_id=self.one("SELECT id FROM techniciens LIMIT 1"),
             date_debut="2027-01-02", date_fin="2027-01-18",
             quantite="2,500000000000000000001", unite="m",
-            designation="Relevé de l’écluse d'Ouest",
-            photo_1="photos/photo_4x3.jpg", photo_1_commentaire="Plan d'ensemble")
+            designation="Relevé de l’écluse d'Ouest")
         self.parent = self.one("SELECT id FROM ah_stockage LIMIT 1")
         self.attached = [("ah_stockage", self.parent)]
 
@@ -46,8 +45,8 @@ class PrestationWrites(unittest.TestCase):
 
     def snapshot(self, identifier):
         row, links = load_prestation(self.db, identifier)
-        fields = [*row[1:5], row[19], *row[5:10], row[25], row[21], row[22], *row[10:14]]
-        return row[18], dict(zip(FIELDS, fields)), [(family, uid) for family, uid, _ in links], row[14]
+        fields = [*row[1:5], row[15], *row[5:10], row[21], row[17], row[18]]
+        return row[14], dict(zip(FIELDS, fields)), [(family, uid) for family, uid, _ in links], row[10]
 
     def update(self, identifier, snapshot, changes, *, links=None, geometry=...):
         revision, old, parents, old_geometry = snapshot
@@ -59,7 +58,6 @@ class PrestationWrites(unittest.TestCase):
         snapshot = self.snapshot(identifier)
         self.assertEqual(Decimal(snapshot[1]["quantite"]), Decimal("2.500000000000000000001"))
         self.assertEqual(snapshot[2], self.attached)
-        self.assertEqual(snapshot[1]["photo_1"], self.values["photo_1"])
         self.assertEqual(self.one("SELECT modifie_par FROM prestations WHERE id=?", identifier),
                          "Atelier d’essai")
         self.assertEqual(self.one("SELECT technicien_id FROM prestations WHERE id=?", identifier),
@@ -69,11 +67,10 @@ class PrestationWrites(unittest.TestCase):
 
         course = self.one("SELECT id FROM cours_eau LIMIT 1")
         new_link = [("cours_eau", course)]
-        self.assertTrue(self.update(identifier, snapshot, {"photo_1": "", "designation": "Vérifié"},
+        self.assertTrue(self.update(identifier, snapshot, {"designation": "Vérifié"},
                                     links=new_link, geometry="LINESTRING(0 0,3 4)"))
         updated = self.snapshot(identifier)
         self.assertNotEqual(updated[0], snapshot[0])
-        self.assertIsNone(updated[1]["photo_1"])
         self.assertEqual(updated[2], new_link)
         self.assertEqual(self.one("SELECT longueur_m FROM prestations WHERE id=?", identifier), 5)
         with self.assertRaises(Conflit):
@@ -90,7 +87,7 @@ class PrestationWrites(unittest.TestCase):
         with closing(connect(self.path, "Autre éditeur")) as other, transaction(other):
             other.execute("UPDATE prestations SET description=? WHERE id=?", ("Nouveau texte", identifier))
         with self.assertRaises(Conflit):
-            self.update(identifier, snapshot, {"photo_1": "photos/photo_1x1.jpg"})
+            self.update(identifier, snapshot, {"designation": "Édition périmée"})
         refreshed = self.snapshot(identifier)
         self.assertEqual(refreshed[1]["description"], "Nouveau texte")
         invalid = [("ah_stockage", "11111111-1111-4111-8111-111111111111")]

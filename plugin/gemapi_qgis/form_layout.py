@@ -125,7 +125,7 @@ def configure(root, db):
             if table == 'ah_stockage' and field in AREA_DIVISORS:
                 continue
             if field not in by_name:
-                if field not in ('designation','cote_id','position_id') and (table, field) != ('ah','categorie'):
+                if field not in ('designation','cote_id','position_id', 'prestation_id', 'ordre') and (table, field) != ('ah','categorie'):
                     continue
                 cfg = node(configs,'field',name=field)
                 widget = node(cfg,'editWidget',type='TextEdit')
@@ -144,10 +144,10 @@ def configure(root, db):
             if field in parents:
                 widget.clear(); widget.set('type', PARENT_WIDGET if field == parents[0] else 'Hidden')
                 continue
-            if field in ('ah_id','systeme_endiguement_id','cours_eau_id','observation_id'):
+            if field in ('ah_id','systeme_endiguement_id','cours_eau_id','observation_id','prestation_id'):
                 target, display = {'ah_id':('ah','designation'), 'systeme_endiguement_id':('systemes','designation'),
                                    'cours_eau_id':('cours_eau','designation'),
-                                   'observation_id':('observations','designation')}[field]
+                                   'observation_id':('observations','designation'), 'prestation_id':('qgis_prestations_fiches','designation')}[field]
                 widget.clear();widget.set('type','ValueRelation')
                 options = node(node(widget,'config'),'Option',type='Map')
                 for key,val,typ in [('Layer',layers_by_table[target],'QString'),('Key','id','QString'),
@@ -189,7 +189,7 @@ def configure(root, db):
             elif field in ('nom', 'designation', 'libelle', 'type_id', 'type_partie_id',
                            'type_structure_id', 'type_cheminement_id', 'famille_vegetation'):
                 dest = identification
-            elif field in ('ah_id', 'systeme_endiguement_id', 'cours_eau_id','observation_id'):
+            elif field in ('ah_id', 'systeme_endiguement_id', 'cours_eau_id','observation_id','prestation_id'):
                 dest = parent
             elif field in ('commentaire', 'source_id', 'source_trace', 'valid', 'valide_par', 'date_validation'):
                 dest = notes
@@ -244,7 +244,7 @@ def field_label(field):
     extra = {'urgence_id':'Urgence', 'categorie_desordre_id':'Catégorie de désordre',
              'type_desordre_id':'Type de désordre', 'suite_apporter_id':'Suite à apporter',
              'type_prestation_id':'Type de prestation', 'storage_key':'Photographie',
-             'observation_id':'Observation', 'prestation_id':'Prestation', 'site_terrestre_id':'Site terrestre',
+             'observation_id':'Observation', 'prestation_id':'Prestation', 'ordre':'Ordre d’affichage', 'site_terrestre_id':'Site terrestre',
              'type_prestation_id':'Type de prestation', 'technicien_id':'Technicien', 'statut_id':'Statut', 'prestataire_id':'Prestataire',
              'lieu_dit':'Lieu-dit', 'classement':'Classement', 'debut_m':'Début (m)', 'fin_m':'Fin (m)', 'date_observation':'Date de visite',
              'date_photo':'Date de prise de vue', 'evolution':'Évolution', 'type_geometrie':'Géométrie',
@@ -430,10 +430,13 @@ def configure_prestation_form(layer, table, db, ids):
         (container(sheet,'Intervention',columns=2), ('type_prestation','statut','date_debut','date_fin',
                                                      'prestataire','technicien','quantite','unite','cote_id','position_id','rive_id')),
         (container(sheet,'Description'), ('description',)),
-        (container(form,'Photographies',tab=True,columns=2), ('photo_1','photo_1_commentaire','photo_2','photo_2_commentaire')),
+        (container(form,'Photographies',tab=True,columns=2), ()),
         (container(form,'Mesures historiques',tab=True,columns=2), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
         (container(form,'Traçabilité',tab=True,columns=2), ('id','date_modification','modifie_par')),
     ]
+    photo_tab = next(group for group, fields in groups if group.get('name') == 'Photographies')
+    photo_note = node(photo_tab, 'attributeEditorTextElement', name='gemapi_photo_notice', showLabel=0)
+    photo_note.text = 'Ouvrez gemapi-qgis pour consulter les photographies.'
     configs, aliases, editable = (layer.find(tag) for tag in ('fieldConfiguration','aliases','editable'))
     shown = {field for _, fields in groups for field in fields}
     for field in all_names:
@@ -442,7 +445,7 @@ def configure_prestation_form(layer, table, db, ids):
         cfg.clear();cfg.set('name',field)
         widget = node(cfg,'editWidget',type=PRESENTATION_WIDGET if field=='id' else 'TextEdit' if field in shown else 'Hidden')
         options = node(node(widget,'config'),'Option',type='Map')
-        if field in ('description','photo_1_commentaire','photo_2_commentaire'):
+        if field == 'description':
             node(options,'Option',name='IsMultiline',type='bool',value='true')
         localization = {'cote_id':'cotes', 'position_id':'positions', 'rive_id':'rives'}
         if field in localization:
@@ -458,9 +461,6 @@ def configure_prestation_form(layer, table, db, ids):
         if alias is None: alias=node(aliases,'alias',field=field)
         label = {'gemapi_parent_family':'Famille du patrimoine','gemapi_parent_name':'Patrimoine de rattachement',
                  'quantite':'Quantité déclarée','unite':'Unité déclarée','designation':'Désignation',
-                 'photo_1':'Référence photographique 1','photo_2':'Référence photographique 2',
-                 'photo_1_commentaire':'Commentaire de la photographie 1',
-                 'photo_2_commentaire':'Commentaire de la photographie 2',
                  'capture_le':'Date de capture','origine_mesures':'Origine des mesures'}.get(field,field_label(field))
         alias.set('name',label)
         lock=editable.find(f"field[@name='{field}']")

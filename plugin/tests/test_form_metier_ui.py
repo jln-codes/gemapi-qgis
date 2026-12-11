@@ -65,7 +65,7 @@ def main():
             assert dialog.grab().save(str(output / filename))
             dialog.resize(780, 650)
             app.processEvents()
-            assert dialog.photo1Button.geometry().x() < dialog.photo2Button.geometry().x()
+            assert dialog.photos.add.geometry().x() < dialog.photos.remove.geometry().x()
             dialog.shutdown()
         print("Informations métier création/édition : grille, états et tailles validés")
     finally:

@@ -90,7 +90,7 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
             assert fields["surface_km2"][6] == 2
             assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
-        assert db.execute("PRAGMA user_version").fetchone() == (906,)
+        assert db.execute("PRAGMA user_version").fetchone() == (907,)
         sections = {row[1]: row for row in db.execute('PRAGMA table_xinfo(ah_sections)')}
         assert sections['longueur_m'][6] == 2
         assert db.execute('SELECT count(*) FROM ah_sections WHERE longueur_m IS NOT ST_Length(geom_reference)').fetchone() == (0,)
@@ -106,21 +106,20 @@ def verify(distribution, folder, reference):
         originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
         photos = {"photos/" + name for name in originals}
         assert len(photos) == 5
-        assert {key for key, in db.execute("SELECT storage_key FROM photos")} == photos
-        assert db.execute("SELECT COUNT(*) FROM photos").fetchone() == (5,)
+        assert {key for key, in db.execute("SELECT storage_key FROM photos WHERE observation_id IS NOT NULL")} == photos
+        assert db.execute("SELECT COUNT(*) FROM photos").fetchone() == (110,)
         counts = db.execute("""SELECT n,COUNT(*) FROM (
             SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
             GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
         assert counts == [(0, 158), (1, 1), (2, 2)]
         missing, present = {}, []
-        for uid, first, second in db.execute("SELECT id,photo_1,photo_2 FROM prestations"):
-            for slot, path in enumerate((first, second), 1):
-                if path and path not in photos:
-                    assert path == f"photos/absente-test-pdf-{uid}-{slot}.jpg"
-                    assert not (demo / path).exists() and uid not in missing
-                    missing[uid] = slot
-                elif path:
-                    present.append(path)
+        for uid, slot, path in db.execute("SELECT prestation_id,ordre,storage_key FROM photos WHERE prestation_id IS NOT NULL"):
+            if path and path not in photos:
+                assert path == f"photos/absente-test-pdf-{uid}-{slot}.jpg"
+                assert not (demo / path).exists() and uid not in missing
+                missing[uid] = slot
+            elif path:
+                present.append(path)
         assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
         assert len(present) == 85 and set(present) == photos
         for name, source in NOTICES.items():
@@ -171,7 +170,7 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
-    print(f"Modèle 906, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+    print(f"Modèle 907, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
           f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":

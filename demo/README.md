@@ -1,6 +1,6 @@
 # Jeu de données de démonstration GEMAPI
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 906, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 907, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
@@ -39,7 +39,7 @@ Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpk
 /usr/bin/python3 demo/data/generer_patrimoine.py --verifier
 ```
 
-Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 906.
+Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 907.
 
 Les champs facultatifs `contour_administratif.nom` et `bassin_hydrographique.nom` restent à `NULL` dans Montagny. Le projet conserve les libellés génériques de la légende ; aucun renommage automatique n’est implémenté.
 
@@ -70,16 +70,15 @@ Les neuf cheminements sont devenus des lignes dessinées selon leurs corridors, 
 
 ## Photographies et cas de recette PDF
 
-Les cinq JPEG originaux correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. Les prestations conservent leurs 85 références partagées à ces fichiers. Dans la table `photos`, chaque fichier possède une seule association à une observation, avec sa propre clé. Sur 161 observations, 158 sont sans photo, une en possède une et deux en possèdent deux.
+Les cinq JPEG originaux correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. Les prestations conservent leurs 85 références partagées à ces fichiers. Cinq autres fiches photo relèvent des observations et réutilisent ces mêmes fichiers. Sur 161 observations, 158 sont sans photo, une en possède une et deux en possèdent deux.
 
 **Vingt prestations comportent volontairement un fichier introuvable.** Dix ont uniquement une photo 1 introuvable. Dix ont une photo 1 disponible et une photo 2 introuvable. Le rapport détaillé affiche « Photographie indisponible » et le nom du fichier à l’emplacement concerné. Dans le second cas, la première photo reste affichée. Une case vide représente une absence de saisie.
 
 Ces vingt chemins suivent exactement la convention `photos/absente-test-pdf-<UUID de la prestation>-<numéro de case>.jpg`. Leur absence physique fait partie de la recette. Conserver ces références lors d’une reconstruction. Toute autre référence absente constitue une anomalie. La sélection suivante permet de retrouver les vingt fiches dans une base de démonstration.
 
 ```sql
-SELECT id, intitule, photo_1, photo_2
-FROM prestations
-WHERE photo_1 = 'photos/absente-test-pdf-' || id || '-1.jpg'
-   OR photo_2 = 'photos/absente-test-pdf-' || id || '-2.jpg'
-ORDER BY intitule;
+SELECT p.id, p.designation, f.ordre, f.storage_key
+FROM prestations p JOIN photos f ON f.prestation_id=p.id
+WHERE f.storage_key = 'photos/absente-test-pdf-' || p.id || '-' || f.ordre || '.jpg'
+ORDER BY p.id;
 ```

@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 from sqlite3 import Error as SqlError
 from collections import Counter
-from qgis.PyQt.QtCore import QDate, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QDate, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QPixmap
 from qgis.PyQt.QtWidgets import (QWidget, QFormLayout, QHBoxLayout, QVBoxLayout, QGridLayout,
     QComboBox, QLineEdit, QPlainTextEdit, QDateEdit, QCheckBox, QLabel, QPushButton,
@@ -11,7 +11,8 @@ from qgis.PyQt.QtWidgets import (QWidget, QFormLayout, QHBoxLayout, QVBoxLayout,
 from .suivi import FIELDS, REFS, LABELS
 from .record import TARGETS
 from .feature_details import context, link
-from .photo_gallery import thumbnail
+from .photo_gallery import open_image, thumbnail
+from .photo_records import METADATA, load_photos
 from .surveillance_data import PARENTS
 from .surveillance_media import image_source
 from .patrimony_spatial import candidate_query
@@ -232,54 +233,153 @@ class MapParentChoice(QDialog):
 
 
 class PendingPhotos(QWidget):
-    def __init__(self, db):
+    """Le brouillon commun aux prestations et aux observations."""
+    def __init__(self, db=None):
         super().__init__()
-        self.db, self.items, self.current = db, [], -1
+        self.db = db
+        self.original, self.items, self.current = [], [], -1
+        self.editable = True
         layout = QVBoxLayout(self)
-        bar = QHBoxLayout(); self.add = QPushButton('Ajouter des photographies…'); self.remove = QPushButton('Retirer du brouillon')
-        bar.addWidget(self.add); bar.addWidget(self.remove); bar.addStretch(); layout.addLayout(bar)
-        body = QHBoxLayout(); self.list = QListWidget(); self.list.setMaximumWidth(250); body.addWidget(self.list)
-        panel = QVBoxLayout(); self.preview = QLabel('Aucune photographie en attente'); self.preview.setAlignment(Qt.AlignCenter)
-        self.preview.setMinimumHeight(155); panel.addWidget(self.preview)
-        self.editor = Attributes(db, 'photos'); panel.addWidget(self.editor); panel.addStretch(); body.addLayout(panel); layout.addLayout(body)
-        self.message = QLabel(); self.message.setWordWrap(True); layout.addWidget(self.message)
-        self.add.clicked.connect(self.choose); self.remove.clicked.connect(self.remove_current)
+        bar = QHBoxLayout()
+        self.add = QPushButton('Ajouter des photographies…')
+        self.remove = QPushButton('Retirer la référence')
+        self.up = QPushButton('Monter')
+        self.down = QPushButton('Descendre')
+        for button in (self.add, self.remove, self.up, self.down):
+            bar.addWidget(button)
+        layout.addLayout(bar)
+        body = QHBoxLayout()
+        self.list = QListWidget()
+        self.list.setMaximumWidth(250)
+        body.addWidget(self.list)
+        self.panel = QVBoxLayout()
+        self.preview = QLabel('Choisissez une photographie')
+        self.preview.setAlignment(Qt.AlignCenter)
+        self.preview.setMinimumHeight(155)
+        self.panel.addWidget(self.preview)
+        self.zoom = QPushButton('Agrandir')
+        self.panel.addWidget(self.zoom)
+        self.editor = Attributes(db, 'photos')
+        self.panel.addWidget(self.editor)
+        self.panel.addStretch()
+        body.addLayout(self.panel)
+        layout.addLayout(body)
+        self.message = QLabel()
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
+        self.add.clicked.connect(self.choose)
+        self.remove.clicked.connect(self.remove_current)
+        self.up.clicked.connect(lambda: self.move(-1))
+        self.down.clicked.connect(lambda: self.move(1))
+        self.zoom.clicked.connect(self.show_full)
         self.list.currentRowChanged.connect(self.select)
-        self.editor.setEnabled(False)
+        self.select(-1)
+
+    def set_editable(self, editable):
+        self.editable = editable
+        self.update_actions()
+
+    def load(self, db=None, family=None, uid=None):
+        self.db = db
+        self.original = load_photos(db, family, uid) if uid else []
+        self.items = [{'id': row['id'], 'storage_key': row['storage_key'],
+                       'values': {key: row[key] for key in METADATA}}
+                      for row in self.original]
+        self.relist(-1)
+
+    def relist(self, row):
+        self.current = -1
+        self.list.blockSignals(True)
+        self.list.clear()
+        for item in self.items:
+            label = item['values'].get('designation') or item.get('storage_key') or 'Photographie'
+            self.list.addItem(label)
+        self.list.setCurrentRow(row)
+        self.list.blockSignals(False)
+        self.select(row)
 
     def choose(self):
-        files, _ = QFileDialog.getOpenFileNames(self, 'Ajouter des originaux', '', 'Images (*.jpg *.jpeg *.png *.webp *.tif *.tiff *.bmp)')
-        try: self.add_files(files)
-        except (ValueError, OSError) as error: self.message.setText(str(error))
+        files, _ = QFileDialog.getOpenFileNames(self, 'Ajouter des originaux', '',
+                                                  'Images (*.jpg *.jpeg *.png *.webp *.tif *.tiff *.bmp)')
+        try:
+            self.add_files(files)
+        except (ValueError, OSError) as error:
+            self.message.setText(str(error))
 
     def add_files(self, files):
+        additions = []
         for filename in files:
             source, _ = image_source(filename)
-            self.items.append({'source':str(source), 'values':{'designation':source.stem, 'valid':0}})
-            self.list.addItem(source.name)
-        if files: self.list.setCurrentRow(len(self.items)-1)
+            additions.append({'source': str(source), 'values': {'designation': source.stem, 'valid': 0}})
+        if additions:
+            self.flush()
+            self.items.extend(additions)
+            self.relist(len(self.items) - 1)
 
     def flush(self):
-        if 0 <= self.current < len(self.items): self.items[self.current]['values'] = self.editor.values()
+        if 0 <= self.current < len(self.items) and self.editable:
+            previous = self.items[self.current]['values']
+            for key, value in self.editor.values().items():
+                if self.editor_state[key] != value:
+                    previous[key] = value
 
     def select(self, row):
-        self.flush(); self.current = row
+        self.flush()
+        self.current = row
         old = self.editor
-        self.editor = Attributes(self.db, 'photos', self.items[row]['values'] if row>=0 else {})
-        self.layout().itemAt(1).layout().itemAt(1).layout().replaceWidget(old, self.editor)
-        old.deleteLater(); self.editor.setEnabled(row>=0)
+        item = self.items[row] if row >= 0 else None
+        self.editor = Attributes(self.db, 'photos', item['values'] if item else {})
+        self.editor_state = self.editor.values()
+        self.panel.replaceWidget(old, self.editor)
+        old.deleteLater()
         self.preview.clear()
-        if row>=0:
-            image, message = thumbnail(self.items[row]['source'])
-            if image is not None: self.preview.setPixmap(QPixmap.fromImage(image))
-            else: self.preview.setText(message)
-        else: self.preview.setText('Aucune photographie en attente')
+        if item:
+            image, message = thumbnail(item.get('source') or item.get('storage_key'))
+            if image is not None:
+                self.preview.setPixmap(QPixmap.fromImage(image))
+            else:
+                self.preview.setText(message)
+        else:
+            self.preview.setText('Choisissez une photographie')
+        self.update_actions()
+
+    def update_actions(self):
+        selected = self.current >= 0
+        self.add.setEnabled(self.editable)
+        self.editor.setEnabled(self.editable and selected)
+        self.remove.setEnabled(self.editable and selected)
+        self.up.setEnabled(self.editable and self.current > 0)
+        self.down.setEnabled(self.editable and 0 <= self.current < len(self.items) - 1)
+        self.zoom.setEnabled(selected)
+
+    def show_full(self):
+        item = self.items[self.current]
+        image, message = thumbnail(item.get('source') or item.get('storage_key'), QSize(2000, 1600))
+        if image is not None:
+            open_image(self, item['values'].get('designation'), image)
+        else:
+            self.message.setText(message)
+
+    def move(self, step):
+        self.flush()
+        row = self.current
+        target = row + step
+        if row >= 0 and 0 <= target < len(self.items):
+            self.items[row], self.items[target] = self.items[target], self.items[row]
+            self.relist(target)
 
     def remove_current(self):
-        row = self.current
-        if row<0: return
-        self.current = -1; self.items.pop(row); self.list.takeItem(row)
-        self.select(self.list.currentRow())
+        if self.current >= 0:
+            row = self.current
+            self.items.pop(row)
+            self.relist(min(row, len(self.items) - 1))
 
     def values(self):
-        self.flush(); return self.items
+        self.flush()
+        return self.items
+
+    def edits(self):
+        items = self.values()
+        current = [(item.get('id'), tuple(item['values'].get(key) for key in METADATA)) for item in items]
+        original = [(row['id'], tuple(row[key] for key in METADATA)) for row in self.original]
+        return (self.original, items) if current != original else None

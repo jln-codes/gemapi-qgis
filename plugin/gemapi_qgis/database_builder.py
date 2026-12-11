@@ -31,17 +31,20 @@ def statements(path, srid=EPSG_2154.srid):
         raise ValueError(f"Instruction SQL incomplète dans {path}")
 
 
-def install_schema(db, srid, fixtures=()):
+def install_schema(db, srid, fixtures=(), *, restore=None):
     # Restauration des seules fixtures de démonstration dans une installation neuve.
     # Les CHECK, FK et typmods sont déjà installés. Les captures historiques sont
     # restaurées avant les gardes de saisie qui exigent un parent contemporain.
     pending = tuple(fixtures)
     for statement in statements(SCHEMA, srid):
-        if pending and re.search(r"CREATE TRIGGER", statement):
+        if (pending or restore is not None) and re.search(r"CREATE TRIGGER", statement):
             for fixture in pending:
                 for command in statements(fixture):
                     db.execute(command)
             pending = ()
+            if restore is not None:
+                restore(db)
+                restore = None
         result = db.execute(statement)
         if result.description and result.fetchone() != (1,):
             raise RuntimeError(f"Échec d’initialisation spatiale : {statement[:150]}")

@@ -6,7 +6,8 @@ from .record import TARGETS
 from .suivi import FIELDS
 from .spatialite import transaction, installed_srid
 from .spatialite_operations import Conflit, insert, physical_values
-from .surveillance_media import MediaBatch
+from .surveillance_media import photo_batch
+from .photo_records import apply_photos
 
 PARENTS = {family: target.fk for family, target in TARGETS.items() if family != 'cours_eau'}
 
@@ -62,7 +63,7 @@ def write_record(db, table, uid, revision, values):
 
 
 def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
-         initial=None, photos=(), media_root=None):
+         initial=None, photos=(), media_root=None, photo_edits=None):
     """Une transaction SQL ; seuls les fichiers créés par ce lot sont compensés.
 
     geometry=None en modification conserve exactement les colonnes géométriques.
@@ -92,26 +93,21 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
     if photos and observation_id is None:
         raise ValueError('Activez une observation pour y associer des photographies.')
     observation = attributes('observations', initial) if initial is not None else None
-    batch = MediaBatch(media_root or db.path.parent, photos)
-    try:
-        batch.prepare()
-        with transaction(db):
-            if table == 'desordres' and values.get('type_desordre_id') and values.get('categorie_desordre_id'):
-                category = db.execute('SELECT categorie_id FROM types_desordre WHERE id=?',
-                                      (values['type_desordre_id'],)).fetchone()
-                if category and category[0] and category[0] != values['categorie_desordre_id']:
-                    raise ValueError('Le type de désordre ne correspond pas à sa catégorie.')
-            write_record(db, table, uid, revision, values)
-            if observation is not None:
-                insert(db, 'observations', {**observation, 'id': observation_id, 'desordre_id': uid})
-            for record in batch.records:
-                insert(db, 'photos', {**attributes('photos', record['values']),
-                                     'id': record['id'], 'observation_id': observation_id})
-    except BaseException:
-        batch.compensate(db)
-        raise
-    # Un échec de nettoyage du journal après commit ne doit pas faire croire à un échec SQL.
-    batch.finish()
+    if photo_edits is not None:
+        if observation_id is None:
+            raise ValueError('Une observation est nécessaire pour ses photographies.')
+        photos = [item for item in photo_edits[1] if 'source' in item]
+    with photo_batch(db, media_root, photos) as imported, transaction(db):
+        if table == 'desordres' and values.get('type_desordre_id') and values.get('categorie_desordre_id'):
+            category = db.execute('SELECT categorie_id FROM types_desordre WHERE id=?',
+                                  (values['type_desordre_id'],)).fetchone()
+            if category and category[0] and category[0] != values['categorie_desordre_id']:
+                raise ValueError('Le type de désordre ne correspond pas à sa catégorie.')
+        write_record(db, table, uid, revision, values)
+        if observation is not None:
+            insert(db, 'observations', {**observation, 'id': observation_id, 'desordre_id': uid})
+        if imported or photo_edits is not None:
+            apply_photos(db, 'observations', observation_id, imported, photo_edits)
     return uid, observation_id
 
 

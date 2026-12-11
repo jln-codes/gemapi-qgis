@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 906
+# Dictionnaire SpatiaLite GEMAPI · modèle 907
 
 Catalogue des 47 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -472,7 +472,9 @@ Valeurs distribuées
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `observation_id` | TEXT | oui | — | TEXT → observations.id (RESTRICT) |
+| `observation_id` | TEXT | non | — | TEXT → observations.id (RESTRICT) |
+| `prestation_id` | TEXT | non | — | TEXT → prestations.id (RESTRICT) |
+| `ordre` | INTEGER | oui | 1 | INTEGER |
 | `date_photo` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
@@ -483,8 +485,6 @@ Valeurs distribuées
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `photographe` | TEXT | non | — | TEXT |
-
-Unicité supplémentaire sur (`storage_key`).
 
 ### `positions`
 
@@ -542,10 +542,6 @@ Valeurs distribuées
 | `quantite` | TEXT | non | — | TEXT |
 | `unite` | TEXT | non | — | TEXT |
 | `description` | TEXT | non | — | TEXT |
-| `photo_1` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
-| `photo_1_commentaire` | TEXT | non | — | TEXT |
-| `photo_2` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
-| `photo_2_commentaire` | TEXT | non | — | TEXT |
 | `geom` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `technicien_id` | TEXT | oui | — | TEXT → techniciens.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -1055,11 +1051,11 @@ Valeurs distribuées
 
 ### `prestations_carte`
 
-`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `geom`, `technicien_id`, `cree_le`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
+`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `geom`, `technicien_id`, `cree_le`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
 
 ### `prestations_fiches`
 
-`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
 
 ### `v_ah_surfaces`
 
@@ -1167,6 +1163,8 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `parties_physiques_source_id_idx` | index | `parties_physiques` |
 | `parties_physiques_type_partie_id_idx` | index | `parties_physiques` |
 | `photos_observation_id_idx` | index | `photos` |
+| `photos_prestation_id_idx` | index | `photos` |
+| `photos_storage_key_idx` | index | `photos` |
 | `prestations_ah_ouvrage_id_idx` | index | `prestations` |
 | `prestations_ah_section_id_idx` | index | `prestations` |
 | `prestations_ah_stockage_id_idx` | index | `prestations` |

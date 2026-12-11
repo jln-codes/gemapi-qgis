@@ -137,7 +137,7 @@ Les digues et les sections affichent leur désignation. Pour une section sans d�
 
 Complétez les champs obligatoires (*), puis les informations utiles : dates, intervenants, nature des travaux, description, etc.
 
-Vous pouvez ajouter jusqu'à deux photographies.
+Dans **Photographies**, ajoutez plusieurs originaux, consultez leur aperçu et renseignez les métadonnées. **Monter** et **Descendre** déterminent l’ordre de la galerie et des deux images du PDF détaillé. **Retirer la référence** retire seulement la fiche lors de l’enregistrement.
 
 Enregistrez la prestation.
 
@@ -155,8 +155,7 @@ Pour supprimer une prestation, sélectionnez-la dans le gestionnaire et
 cliquez sur **Supprimer**. Vérifiez le libellé et l'UUID dans la confirmation :
 la suppression est définitive. **Non** annule sans écriture. Si la prestation
 a été modifiée ou supprimée depuis la recherche, actualisez la liste avant
-de recommencer. La prestation est supprimée seule ; ses objets patrimoniaux,
-ses référentiels et les fichiers photographiques sont conservés.
+de recommencer. Retirez d’abord les références photographiques de la prestation. Son patrimoine, ses référentiels et les fichiers restent disponibles.
 
 ## Produire un rapport
 
@@ -204,9 +203,9 @@ Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** o
 
 Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une observation** permet une observation directe d’un patrimoine, même sans désordre.
 
-Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Depuis la sélection sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. Les fiches de consultation sont en lecture seule ; les corrections passent par le module Surveillance. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
+Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Choisir le patrimoine sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. Les fiches de consultation sont en lecture seule ; les corrections passent par le module Surveillance. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
 
-Dans **Photographies à ajouter**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer du brouillon** annule seulement l’ajout prévu. Les photographies enregistrées sont consultables dans la galerie ; leur fiche permet de corriger les métadonnées.
+Dans **Photographies**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer la référence** modifie le brouillon. Une photographie déjà enregistrée conserve son fichier lors de la validation. Les photographies enregistrées sont consultables dans la galerie ; leur fiche permet de corriger les métadonnées.
 
 Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.
 

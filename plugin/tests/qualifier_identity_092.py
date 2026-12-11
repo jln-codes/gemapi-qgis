@@ -84,7 +84,7 @@ def main():
     before=business_snapshot();print('Démo chargée',flush=True)
     def valid():
         assert len(project.mapLayers())==66
-        assert len(project.relationManager().relations())==181
+        assert len(project.relationManager().relations())==(182 if VERSION >= 907 else 181)
         assert all(l.isValid() for l in project.mapLayers().values())
         assert all(r.isValid() for r in project.relationManager().relations().values())
     valid()
@@ -179,7 +179,7 @@ def main():
     app.exitQgis()
     sip.delete(app)
 
-    result={'temporary_demo':str(demo.relative_to(args.sortie.resolve())),'qgis':Qgis.QGIS_VERSION,'python':sys.version.split()[0], 'layers':66,'relations':181,
+    result={'temporary_demo':str(demo.relative_to(args.sortie.resolve())),'qgis':Qgis.QGIS_VERSION,'python':sys.version.split()[0], 'layers':66,'relations':182 if VERSION >= 907 else 181,
             'actions_imported':actions,'action_modules':sorted(imports),'actions_executed':executed,
             'business_tables_unchanged':len(before),
             'checks':['profil vierge','activation/accueil/démo','formulaires','rapports/assistant',

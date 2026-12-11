@@ -1,0 +1,152 @@
+"""Parcours photographiques communs dans QGIS Desktop à partir du ZIP installé."""
+import json
+import os
+from pathlib import Path
+import sys
+import traceback
+
+if 'GEMAPI_FORM02' not in os.environ:
+    import subprocess
+    raise SystemExit(subprocess.call([
+        sys.executable, str(Path(__file__).with_name('qualifier_formulaires_02.py')),
+        *sys.argv[1:], '--script', str(Path(__file__).resolve())]))
+
+os.environ['GEMAPI_FORM03'] = '1'
+sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
+from contextlib import closing
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QDate, QTimer
+from qgis.core import Qgis, QgsApplication, QgsSettings
+from qualifier_formulaires_02 import (errors, grab, iface, layer_for, monitor, out, project, report,
+                                     select, settle, step, tabs_of, utils)
+from gemapi_qgis.photo_records import load_photos
+from gemapi_qgis.spatialite import connect
+
+
+def prestation(plugin, db, root, images):
+    step('prestation')
+    plugin.show_creation()
+    form = plugin.creation
+    uid, label = db.execute('SELECT id,designation FROM ah_stockage ORDER BY id LIMIT 1').fetchone()
+    form._add_selection('ah_stockage', (uid,), label)
+    for combo in (form.typeCombo, form.statutCombo, form.technicienCombo, form.prestataireCombo):
+        combo.setCurrentIndex(1)
+    for widget in (form.debutDate, form.finDate):
+        widget.setDate(QDate.currentDate())
+    form.intituleEdit.setText('Qualification photographique 907')
+    form.photos.add_files(images[:3])
+    form.photos.editor.fields['commentaire'].setPlainText('Commentaire de la troisième prise')
+    form.photos.up.click()
+    form.formScroll.ensureWidgetVisible(form.photos, 15, 25)
+    form._update_save_state()
+    settle()
+    grab(form, 'prestation-photographies')
+    form.saveButton.click()
+    assert form._save_completed, form.statusLabel.text()
+    uid = form.saved_prestation_id
+    stored = load_photos(db, 'prestations', uid)
+    assert len(stored) == 3 and stored[1]['commentaire'] == 'Commentaire de la troisième prise'
+    assert all((root / photo['storage_key']).is_file() for photo in stored)
+    form = plugin.open_prestation(uid)
+    assert form is not None
+    form.photos.list.setCurrentRow(1)
+    form.photos.editor.fields['photographe'].setText('Auteur fictif de recette')
+    form.photos.up.click()
+    form.photos.list.setCurrentRow(2)
+    form.photos.remove.click()
+    form.saveButton.click()
+    assert form._save_completed, form.statusLabel.text()
+    moved = load_photos(db, 'prestations', uid)
+    assert [row['id'] for row in moved] == [stored[1]['id'], stored[0]['id']]
+    assert moved[0]['photographe'] == 'Auteur fictif de recette'
+    assert (root / stored[2]['storage_key']).is_file()
+    return uid, moved
+
+
+def galleries(plugin, db, uid, stored):
+    step('galeries')
+    from gemapi_qgis.form_catalog import PRESTATION_VIEWS
+    from gemapi_qgis.form_relations import request_equal
+    passed = []
+    for family in PRESTATION_VIEWS:
+        layer = layer_for(family)
+        assert layer.readOnly()
+        feature = next(layer.getFeatures(request_equal('id', uid)), None)
+        photos = stored
+        if feature is None:
+            # Contrôler aussi les variantes ponctuelle et linéaire de Montagny.
+            with_photos = {key for key, in db.execute(
+                "SELECT prestation_id FROM photos WHERE prestation_id IS NOT NULL AND storage_key NOT LIKE '%absente-test-pdf-%'")}
+            feature = next(row for row in layer.getFeatures() if row['id'] in with_photos)
+            photos = load_photos(db, 'prestations', feature['id'])
+        window = iface.getFeatureForm(layer, feature)
+        window.show()
+        settle()
+        form = plugin._forms_presentation.forms[sip.unwrapinstance(window.attributeForm())]
+        gallery = form._gemapi_details.page
+        assert not gallery.rows
+        assert select(tabs_of(form), 'Photographies')
+        settle()
+        assert [row[0] for row in gallery.rows] == [photo['id'] for photo in photos]
+        gallery.view_image(next(row for row in gallery.rows if row[-1] and 'absente-test-pdf-' not in row[-1]))
+        settle()
+        assert gallery.dialogs
+        for viewer in tuple(gallery.dialogs):
+            viewer.reject()
+        if not passed:
+            grab(window, 'galerie-prestation')
+        window.reject()
+        settle()
+        passed.append(family)
+    assert len(passed) == 4, passed
+    return passed
+
+
+def observation(plugin, db, images):
+    step('observation')
+    editor = plugin.start_surveillance('observations')
+    parent = db.execute('SELECT id FROM digues LIMIT 1').fetchone()[0]
+    editor.parent_selector.set_parent(('digues', parent))
+    editor.photos.add_files(images[:2])
+    editor.tabs.setCurrentIndex(editor.photos_index)
+    grab(editor, 'observation-photographies')
+    editor.save()
+    assert editor.committed, editor.message.text()
+    assert len(load_photos(db, 'observations', editor.uid)) == 2
+    editor.reject()
+    settle()
+
+
+def run():
+    try:
+        root = out / 'Montagny de recette'
+        assert project.read(str(root / 'prestations_demo.qgz'))
+        plugin = utils.plugins['gemapi_qgis']
+        assert utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.17'
+        assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
+        assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
+        assert all(project.relationManager().relation(key).isValid()
+                   for key in ('photos__prestation_id', 'photos__observation_id'))
+        assert not layer_for('photos').isSpatial() and layer_for('photos').readOnly()
+        images = [str(file) for file in sorted((root / 'photos').glob('*.jpg'))]
+        with closing(connect(root / 'montagny.sqlite', 'Qualification indépendante', readonly=True)) as db:
+            uid, stored = prestation(plugin, db, root, images)
+            report['galeries'] = galleries(plugin, db, uid, stored)
+            observation(plugin, db, images)
+            assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+            assert not db.execute('PRAGMA foreign_key_check').fetchall()
+        report.update(prestation=True, observation=True, revision_metadata=True, ordre=True, suppression_logique=True)
+        assert not errors and not report['demandes_python'], (errors, report['demandes_python'])
+        (out / 'resultat.json').write_text(json.dumps(report, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
+    except Exception:
+        (out / 'echec.txt').write_text(traceback.format_exc()+'\n'+str(errors), encoding='utf-8')
+        os._exit(1)
+    finally:
+        project.setDirty(False)
+        QTimer.singleShot(100, iface.actionExit().trigger)
+
+
+timer = QTimer(iface.mainWindow())
+timer.timeout.connect(monitor)
+timer.start(100)
+QTimer.singleShot(1000, run)

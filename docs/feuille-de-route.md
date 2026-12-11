@@ -28,7 +28,7 @@ La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérar
 
 ## 2. MEDIAS-01
 
-Définir et qualifier une convention photographique commune à QGIS Desktop et QField.
+La version 0.9.17 unifie la photo de prestation et d’observation dans le modèle 907. La convention de fichiers relative prépare les échanges terrain. Les essais du widget Android font partie de la qualification de ces échanges. [MEDIAS-01](GEMAPI-MEDIAS-01.md).
 
 ## 3. QFIELD-02
 

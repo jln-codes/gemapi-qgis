@@ -88,7 +88,7 @@ class NativeProjectTests(unittest.TestCase):
                         photo_widgets.add((layer.name(), layer.fields()[idx].name()))
         self.assertTrue(widgets.count("RelationReference") > 0)
         # Chaque widget a sa propre FK vérifiée indépendamment dans test_qgis_native_ux.
-        self.assertEqual(photo_widgets, {("Photos des observations", "storage_key")})
+        self.assertEqual(photo_widgets, {("Photographies", "storage_key")})
         self.assertFalse(self.messages)
         map_layer = self.layer("prestations-points")
         feature = next(map_layer.getFeatures())
@@ -103,8 +103,7 @@ class NativeProjectTests(unittest.TestCase):
             criteria = QgsFeatureRequest().setFilterExpression(f"{expression} > {threshold!r}")
             self.assertEqual({f["id"] for f in layer.getFeatures(criteria)},
                              {uid for uid, value in values if value > threshold})
-        paths = self.db.execute("""SELECT storage_key FROM photos UNION
-            SELECT photo_1 FROM prestations UNION SELECT photo_2 FROM prestations""")
+        paths = self.db.execute("SELECT DISTINCT storage_key FROM photos")
         found, missing = set(), set()
         for (reference,) in paths:
             if reference and resolve_photo(reference) is None:

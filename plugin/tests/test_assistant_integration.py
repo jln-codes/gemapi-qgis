@@ -108,8 +108,9 @@ class PluginLifecycle(unittest.TestCase):
             self.assertEqual(len(options), 1)
             fields, fids = options[0][-1], options[0][3]
             self.assertTrue(fields.getFeature(fids[0]).hasGeometry())
-        identifier = self.db.execute("SELECT id FROM prestations WHERE photo_1 IS NOT NULL AND photo_1 NOT LIKE 'photos/absente-%' LIMIT 1").fetchone()[0]
+        identifier = self.db.execute("SELECT prestation_id FROM photos WHERE prestation_id IS NOT NULL AND storage_key NOT LIKE 'photos/absente-%' AND ordre=1 LIMIT 1").fetchone()[0]
         form.reject()
         editor = self.plugin.open_prestation(identifier, origin="map")
-        self.assertTrue(editor.photo_references[0].startswith("photos/"))
-        self.assertIsNotNone(editor.photo1Preview.pixmap())
+        editor.photos.list.setCurrentRow(0)
+        self.assertTrue(editor.photos.items[0]["storage_key"].startswith("photos/"))
+        self.assertIsNotNone(editor.photos.preview.pixmap())

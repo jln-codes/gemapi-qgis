@@ -80,27 +80,9 @@
       <item row="7" column="0" colspan="4"><widget class="QLabel" name="descriptionLabel"><property name="text"><string>Description (facultative)</string></property></widget></item>
       <item row="8" column="0" colspan="4"><widget class="QPlainTextEdit" name="descriptionEdit"><property name="maximumHeight"><number>85</number></property><property name="placeholderText"><string>Description facultative</string></property></widget></item>
      </layout></widget></item>
-    <item><widget class="QGroupBox" name="photosGroup"><property name="title"><string>4 — Photographies et commentaires (facultatifs)</string></property>
-     <layout class="QHBoxLayout" name="photosLayout">
-      <item><layout class="QVBoxLayout" name="photo1Layout">
-       <item><widget class="QLabel" name="photo1Title"><property name="text"><string>Photographie 1</string></property></widget></item>
-       <item><widget class="QLabel" name="photo1Preview"><property name="minimumHeight"><number>220</number></property><property name="maximumHeight"><number>260</number></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="text"><string>Aucune photographie</string></property></widget></item>
-       <item><layout class="QHBoxLayout" name="photo1Actions">
-        <item stretch="3"><widget class="QPushButton" name="photo1Button"><property name="text"><string>Choisir photo</string></property></widget></item>
-        <item stretch="1"><widget class="QPushButton" name="photo1Remove"><property name="text"><string>Supprimer</string></property><property name="toolTip"><string>Retirer le lien vers la photographie 1, sans supprimer le fichier</string></property></widget></item>
-       </layout></item>
-       <item><widget class="QLineEdit" name="photo1Comment"><property name="placeholderText"><string>Commentaire de la photo 1</string></property></widget></item>
-      </layout></item>
-      <item><layout class="QVBoxLayout" name="photo2Layout">
-       <item><widget class="QLabel" name="photo2Title"><property name="text"><string>Photographie 2</string></property></widget></item>
-       <item><widget class="QLabel" name="photo2Preview"><property name="minimumHeight"><number>220</number></property><property name="maximumHeight"><number>260</number></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="text"><string>Aucune photographie</string></property></widget></item>
-       <item><layout class="QHBoxLayout" name="photo2Actions">
-        <item stretch="3"><widget class="QPushButton" name="photo2Button"><property name="text"><string>Choisir photo</string></property></widget></item>
-        <item stretch="1"><widget class="QPushButton" name="photo2Remove"><property name="text"><string>Supprimer</string></property><property name="toolTip"><string>Retirer le lien vers la photographie 2, sans supprimer le fichier</string></property></widget></item>
-       </layout></item>
-       <item><widget class="QLineEdit" name="photo2Comment"><property name="placeholderText"><string>Commentaire de la photo 2</string></property></widget></item>
-      </layout></item>
-     </layout></widget></item>
+    <item><widget class="QGroupBox" name="photosGroup"><property name="title"><string>4 — Photographies</string></property>
+     <layout class="QVBoxLayout" name="photosLayout"/>
+    </widget></item>
    </layout></widget></widget></item>
   <item><widget class="QLabel" name="statusLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Choisissez le patrimoine de rattachement. Vous pouvez dessiner une emprise ou utiliser la géométrie du parent lorsqu’elle est disponible.</string></property></widget></item>
   <item><layout class="QHBoxLayout" name="bottomActions">

@@ -29,7 +29,7 @@ def check_database(cursor):
 
     for table, count in {"systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
                          "ah":5, "ah_stockage":5, "ah_ouvrage":6, "ah_sections":5, "sites_terrestres":5,
-                         "prestations":100, "desordres":100, "observations":161, "photos":5}.items():
+                         "prestations":100, "desordres":100, "observations":161, "photos":110}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
     for table, targets in (("vegetation", PARENTS), ("ouvrages_particuliers", PARENTS), ("cheminements", PARENTS),
@@ -56,9 +56,7 @@ def check_database(cursor):
                 "WHERE o.date_observation < d.date_debut OR o.date_observation > d.date_fin") == [(0,)]
     assert rows("SELECT count(*) FROM photos p JOIN observations o ON p.observation_id=o.id "
                 "WHERE p.date_photo<>o.date_observation") == [(0,)]
-    for uid, slot, key in rows("""SELECT id,0,storage_key FROM photos
-            UNION ALL SELECT id,1,photo_1 FROM prestations WHERE photo_1 IS NOT NULL
-            UNION ALL SELECT id,2,photo_2 FROM prestations WHERE photo_2 IS NOT NULL"""):
+    for uid, slot, key in rows("SELECT prestation_id,ordre,storage_key FROM photos"):
         path = demo_directory() / key
         if slot and key == f"photos/absente-test-pdf-{uid}-{slot}.jpg":
             assert not path.exists()
@@ -125,7 +123,7 @@ def check_database(cursor):
         assert sides == ({-1} if name.endswith("rive gauche") else {1}), (name, sides)
     assert not rows("""SELECT v.id FROM troncons_virtuels v JOIN digues d ON d.id=v.digue_id
                        WHERE v.debut_m<0 OR v.fin_m<=v.debut_m OR v.fin_m>ST_Length(d.geom)""")
-    assert rows("SELECT count(cours_eau_id), count(photo_1)+count(photo_2) FROM prestations") == [(38,105)]
+    assert rows("SELECT count(cours_eau_id), (SELECT count(*) FROM photos WHERE prestation_id IS NOT NULL) FROM prestations") == [(38,105)]
     assert rows("SELECT count(geometry) FROM desordres") == [(100,)]
     geometry = rows("SELECT f_table_name, f_geometry_column FROM geometry_columns "
                     "WHERE f_table_name NOT IN ('_qgis_types','bassin_hydrographique','contour_administratif',"

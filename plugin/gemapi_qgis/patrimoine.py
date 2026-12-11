@@ -62,7 +62,7 @@ def descendants(db, objet, *, inclure_photos=True):
     while niveau:
         par_famille = defaultdict(list)
         for famille, uid in niveau:
-            if inclure_photos or famille != 'observations':
+            if inclure_photos or famille not in ('observations', 'prestations'):
                 par_famille[famille].append(uid)
         suivants = {}
         for famille, ids in par_famille.items():
