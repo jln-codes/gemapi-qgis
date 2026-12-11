@@ -12,4 +12,6 @@ Le widget Pièce jointe prend un chemin relatif dans un champ texte et accepte u
 
 L’UUID fourni uniquement par une valeur par défaut SQL à l’insertion arrive après le moment où le widget peut devoir nommer le fichier. Le raccourci appareil photo de la galerie relationnelle peut ouvrir l’appareil avant la création de l’enfant. Le signalement amont distingue ce contexte de capture du contexte de calcul du nom d’attachement. Le parcours à qualifier commence donc par ouvrir la fiche enfant et vérifier son UUID, puis prend une photo. Il faut tester séparément le raccourci galerie, une annulation et une deuxième capture. Si la clé de fiche n’est pas disponible pour nommer le fichier, le widget peut générer un UUID de fichier indépendant dans son expression. La référence doit alors rester celle effectivement enregistrée. [Comportement du raccourci galerie discuté en amont](https://github.com/opengisch/QField/issues/7836).
 
+Un contrôle QGIS Desktop 3.44.15 crée une entité de test sans insertion, vérifie que la valeur par défaut lui a déjà attribué son UUID puis évalue l’expression de chemin. Le remplacement de `{extension}` par le widget reste à contrôler sur Android.
+
 Cette convention prépare QFIELD-02 et QFIELD-03. Les deux parcours Android restent à qualifier. Le prototype historique repose sur ses champs photo 902 et conserve son paquet.

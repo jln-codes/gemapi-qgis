@@ -32,6 +32,7 @@ __pycache__/
 !/docs/recette-01/*.png
 !/docs/recette-modele-905/*.png
 !/docs/recette-parcours-02d/*.png
+!/docs/recette-medias-01/*.png
 /docs/**/*.csv
 /docs/**/*.qgz
 /MISTRAL_API_KEY.txt

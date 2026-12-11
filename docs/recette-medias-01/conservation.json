@@ -1,0 +1,12 @@
+{
+  "version": 907,
+  "source_906_sha256": "8c71945c020ec8779ff89056b12c2a954eef7181ca1ee9c35c616134afa7164f",
+  "tables_metier_comparees": 45,
+  "references_prestations": 105,
+  "disponibles": 85,
+  "indisponibles_volontaires": 20,
+  "fiches_observations": 5,
+  "originaux_identiques": 5,
+  "integrite": "ok",
+  "violations_fk": 0
+}

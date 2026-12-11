@@ -1,0 +1,35 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "archive_sha256": "2c10cde5ea019278d5e93bff11544a781d4a8609d097febc7847d7a42d0089b4",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "prestation-photographies",
+    "galerie-prestation",
+    "observation-photographies"
+  ],
+  "galeries": [
+    "qgis_prestations_fiches",
+    "qgis_prestations_carte_points",
+    "qgis_prestations_carte_lignes",
+    "qgis_prestations_carte_polygones"
+  ],
+  "pagination_volume": {
+    "references": 2500,
+    "offsets": [
+      0,
+      1200,
+      2496
+    ],
+    "chargement_et_rendu_ms": [
+      478.7,
+      396.1,
+      414.3
+    ]
+  },
+  "prestation": true,
+  "observation": true,
+  "revision_metadata": true,
+  "ordre": true,
+  "suppression_logique": true
+}

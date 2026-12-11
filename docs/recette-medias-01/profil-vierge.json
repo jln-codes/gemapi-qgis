@@ -1,0 +1,27 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "python": "3.12.3",
+  "layers": 66,
+  "relations": 182,
+  "actions_imported": 5,
+  "action_modules": [
+    "gemapi_qgis.plugin",
+    "gemapi_qgis.secteurs"
+  ],
+  "actions_executed": [
+    "Éditer le tracé et les tronçons virtuels…",
+    "Modifier cette prestation"
+  ],
+  "business_tables_unchanged": 48,
+  "checks": [
+    "profil vierge",
+    "activation/accueil/démo",
+    "formulaires",
+    "rapports/assistant",
+    "base vierge 907 et ouverture base seule",
+    "désactivation",
+    "isolation sentinelles",
+    "données métier démo inchangées",
+    "collecte après fermeture du processus QGIS"
+  ]
+}
