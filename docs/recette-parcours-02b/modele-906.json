@@ -1,0 +1,130 @@
+{
+  "tables_comparees": 47,
+  "differences": [
+    {
+      "uuid": "9f4b02cf-58f1-5940-bdf7-01d9d54d39a3",
+      "champ": "designation",
+      "avant": null,
+      "apres": "Section de la Chalandraise"
+    },
+    {
+      "uuid": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
+      "champ": "designation",
+      "avant": null,
+      "apres": "Section de la Rosière"
+    },
+    {
+      "uuid": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
+      "champ": "commentaire",
+      "avant": "Section de suivi fictive",
+      "apres": null
+    },
+    {
+      "uuid": "be15a86e-82e1-5483-acfc-52e0c0b8fb87",
+      "champ": "designation",
+      "avant": null,
+      "apres": "Section des Vernières"
+    },
+    {
+      "uuid": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
+      "champ": "designation",
+      "avant": null,
+      "apres": "Section du Pré des Saules"
+    },
+    {
+      "uuid": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
+      "champ": "commentaire",
+      "avant": "Section de suivi fictive",
+      "apres": null
+    },
+    {
+      "uuid": "e61cca58-359c-5f85-9685-5221287cbfa8",
+      "champ": "designation",
+      "avant": null,
+      "apres": "Section des Trois Saules"
+    },
+    {
+      "uuid": "e61cca58-359c-5f85-9685-5221287cbfa8",
+      "champ": "commentaire",
+      "avant": "Section de suivi fictive",
+      "apres": null
+    }
+  ],
+  "objets_catalogue_modifies": [
+    "table:ah_sections",
+    "view:v_objets_patrimoine"
+  ],
+  "geometries_et_autres_attributs_identiques": true,
+  "scr": [
+    {
+      "epsg": 2154,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3942,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3943,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3944,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3945,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3946,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3947,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3948,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3949,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    },
+    {
+      "epsg": 3950,
+      "longueur_non_arrondie": 50.61813059651706,
+      "apres_modification_m": 100,
+      "sql_non_modifiable": true,
+      "champ_qgis_visible_non_modifiable": true
+    }
+  ]
+}

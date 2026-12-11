@@ -1,0 +1,9 @@
+{
+  "systeme": "Windows-11-10.0.26300-SP0",
+  "qgis": "3.44.13-Solothurn",
+  "python": "3.12.13 (main, Jul 10 2026, 00:56:33) [MSC v.1944 64 bit (AMD64)]",
+  "qt": "5.15.13",
+  "pyqt": "5.15.11",
+  "sqlite": "3.53.4",
+  "spatialite": "5.1.0"
+}

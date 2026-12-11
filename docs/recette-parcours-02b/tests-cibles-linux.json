@@ -1,0 +1,57 @@
+[
+  {
+    "module": "test_watercourse_labels",
+    "code": 0,
+    "secondes": 0.6733806039992487
+  },
+  {
+    "module": "test_location_labels",
+    "code": 0,
+    "secondes": 2.908206452999366
+  },
+  {
+    "module": "test_feature_details",
+    "code": 0,
+    "secondes": 3.8196176069996
+  },
+  {
+    "module": "test_linked_contract",
+    "code": 0,
+    "secondes": 13.195273785000609
+  },
+  {
+    "module": "test_reparent",
+    "code": 0,
+    "secondes": 3.6846917550010403
+  },
+  {
+    "module": "test_report_scope_904",
+    "code": 0,
+    "secondes": 31.00798242900055
+  },
+  {
+    "module": "test_report_sectors_900",
+    "code": 1,
+    "secondes": 3.206163685001229
+  },
+  {
+    "module": "test_surveillance",
+    "code": 0,
+    "secondes": 23.593137718000435
+  },
+  {
+    "module": "test_capture_lifecycle",
+    "code": 0,
+    "secondes": 3.6948024880002777
+  },
+  {
+    "module": "test_project_generation",
+    "code": 1,
+    "secondes": 1.4256167329986056
+  },
+  {
+    "module": "test_record",
+    "code": 0,
+    "secondes": 0.40221177700004773
+  }
+]

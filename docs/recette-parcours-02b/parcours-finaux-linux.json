@@ -1,0 +1,208 @@
+{
+  "qgis": "3.44.16-Solothurn",
+  "archive_sha256": "220b6306dd8183a3977a65077ec3d43bca601ab6fc75f68c1bd9c62a2d00d4e6",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "systemes",
+    "ah",
+    "digues",
+    "parties_physiques",
+    "desordres",
+    "observations",
+    "digues-filtrees",
+    "parties-filtrees",
+    "prestation-depuis-relations"
+  ],
+  "version": "0.9.14",
+  "plateforme": "Linux",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "profil": "neuf ; Ask ; extraction indépendante",
+  "mesures": [
+    {
+      "operation": "systemes",
+      "ms": 1348.1287569993583,
+      "fenetres": 1
+    },
+    {
+      "operation": "ah",
+      "ms": 1002.7705619977496,
+      "fenetres": 1
+    },
+    {
+      "operation": "digues",
+      "ms": 1192.734485000983,
+      "fenetres": 1
+    },
+    {
+      "operation": "parties_physiques",
+      "ms": 1244.4508709995716,
+      "fenetres": 1
+    },
+    {
+      "operation": "desordres",
+      "ms": 736.2070839990338,
+      "fenetres": 1
+    },
+    {
+      "operation": "observations",
+      "ms": 729.4835239990789,
+      "fenetres": 1
+    },
+    {
+      "operation": "systemes",
+      "ms": 546.1285070014128,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_digues",
+      "ms": 1160.4198120003275,
+      "fenetres": 2
+    },
+    {
+      "operation": "relation_digues",
+      "ms": 1341.9126019980467,
+      "fenetres": 3
+    },
+    {
+      "operation": "changement_digue",
+      "ms": 228.41593499833834,
+      "fenetres": 2
+    },
+    {
+      "operation": "changement_digue",
+      "ms": 595.9908830009226,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 860.1007070028572,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_parties_physiques",
+      "ms": 2090.46179300276,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 617.5608320008905,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_structures_constitutives",
+      "ms": 1905.439223999565,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 563.5722829974839,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_ouvrages_hydrauliques",
+      "ms": 1340.9234680002555,
+      "fenetres": 2
+    },
+    {
+      "operation": "sites_terrestres",
+      "ms": 359.5170730004611,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_ouvrages_particuliers",
+      "ms": 1816.0183029976906,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 1144.2238629970234,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_equipements_mesure",
+      "ms": 1619.9679399978777,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 495.59142100042664,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_cheminements",
+      "ms": 1505.822374001582,
+      "fenetres": 2
+    },
+    {
+      "operation": "ah_sections",
+      "ms": 580.1164879994758,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_vegetation",
+      "ms": 1979.224457001692,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 565.423551001004,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_prestations",
+      "ms": 3835.203853999701,
+      "fenetres": 2
+    }
+  ],
+  "onglets": {
+    "systemes": [
+      "Synthèse",
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "ah": [
+      "Synthèse",
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "digues": [
+      "Synthèse",
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "parties_physiques": [
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "desordres": [
+      "Fiche",
+      "Historique",
+      "Traçabilité"
+    ],
+    "observations": [
+      "Fiche",
+      "Photographies",
+      "Traçabilité"
+    ]
+  },
+  "actions_surveillance": 0,
+  "brouillon_et_filtres_preserves": true,
+  "familles_completes": [
+    "parties_physiques",
+    "structures_constitutives",
+    "ouvrages_hydrauliques",
+    "ouvrages_particuliers",
+    "equipements_mesure",
+    "cheminements",
+    "vegetation"
+  ],
+  "prestation_consultative": true,
+  "modules_et_selection_carte": true,
+  "donnees_controlees_conservees": true,
+  "erreurs_qt": []
+}

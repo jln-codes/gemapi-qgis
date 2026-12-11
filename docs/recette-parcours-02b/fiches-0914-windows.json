@@ -1,0 +1,384 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "220b6306dd8183a3977a65077ec3d43bca601ab6fc75f68c1bd9c62a2d00d4e6",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "prestations-600-0",
+    "prestations-600-1",
+    "prestations-600-2",
+    "prestations-600-3",
+    "qgis_prestations_fiches",
+    "prestations-900-0",
+    "prestations-900-1",
+    "prestations-900-2",
+    "prestations-900-3",
+    "qgis_prestations_carte_points",
+    "qgis_prestations_carte_lignes",
+    "qgis_prestations_carte_polygones",
+    "section-ah"
+  ],
+  "version": "0.9.14",
+  "mesures": [
+    {
+      "couche": "qgis_prestations_fiches",
+      "ouverture_ms": 1107.0999000003212,
+      "dimensions": [
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Fiche",
+          "hauteur_onglets": 523,
+          "hauteur_formulaire": 600,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Photographies",
+          "hauteur_onglets": 523,
+          "hauteur_formulaire": 600,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 523,
+          "hauteur_formulaire": 600,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 523,
+          "hauteur_formulaire": 600,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Fiche",
+          "hauteur_onglets": 663,
+          "hauteur_formulaire": 740,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Photographies",
+          "hauteur_onglets": 663,
+          "hauteur_formulaire": 740,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 663,
+          "hauteur_formulaire": 740,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 663,
+          "hauteur_formulaire": 740,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Fiche",
+          "hauteur_onglets": 823,
+          "hauteur_formulaire": 900,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Photographies",
+          "hauteur_onglets": 823,
+          "hauteur_formulaire": 900,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 823,
+          "hauteur_formulaire": 900,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 823,
+          "hauteur_formulaire": 900,
+          "scrolls_visibles": 1
+        }
+      ]
+    },
+    {
+      "couche": "qgis_prestations_carte_points",
+      "ouverture_ms": 1541.5629999988596,
+      "dimensions": [
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Fiche",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Photographies",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Fiche",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Photographies",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Fiche",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Photographies",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        }
+      ]
+    },
+    {
+      "couche": "qgis_prestations_carte_lignes",
+      "ouverture_ms": 1602.2040999996534,
+      "dimensions": [
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Fiche",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Photographies",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Fiche",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Photographies",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Fiche",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Photographies",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        }
+      ]
+    },
+    {
+      "couche": "qgis_prestations_carte_polygones",
+      "ouverture_ms": 1228.9051999978255,
+      "dimensions": [
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Fiche",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Photographies",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 600,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 503,
+          "hauteur_formulaire": 580,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Fiche",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Photographies",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 740,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 643,
+          "hauteur_formulaire": 720,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Fiche",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Photographies",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 0
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Mesures historiques",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        },
+        {
+          "hauteur_fenetre": 900,
+          "onglet": "Traçabilité",
+          "hauteur_onglets": 803,
+          "hauteur_formulaire": 880,
+          "scrolls_visibles": 1
+        }
+      ]
+    }
+  ]
+}

@@ -6,11 +6,16 @@ L’extension 0.9.14 et le modèle 906 corrigent la hauteur des quatre fiches de
 
 **Le retrait intégral de LinkedDialog et LinearDialog est différé.** Les écritures natives couvrent les opérations ordinaires, mais une fiche ouverte avant une modification concurrente peut écraser cette modification. Les éditeurs alternatifs conservent un contrôle explicite de révision qui refuse cet écrasement. Leur maintien provisoire applique la réserve prévue au lot 3 ; aucune nouvelle architecture d’édition n’est introduite pour contourner cette limite.
 
-La construction canonique depuis un clone Linux propre et les contrôles du paquet final seront consignés dans la dernière mise à jour de ce rapport. Les résultats ci-dessous concernent les sources et le candidat Linux de qualification. La recette interactive humaine de 0.9.14 reste à effectuer ; aucun chantier suivant n’est engagé.
+Le ZIP canonique Linux est livré et reconstruit deux fois à l’identique depuis le commit propre `c33753e9f78d905d98a556ef326aedb6d0671389`. Son installation en profil neuf et les parcours essentiels sont validés sur le paquet final sous Windows et Linux. La recette interactive humaine de 0.9.14 reste à effectuer ; aucun chantier suivant n’est engagé.
 
 ## Environnements et protocole
 
 Le poste de travail est Windows ; toutes les commandes hôtes utilisent `cmd.exe`. Les essais graphiques Windows utilisent QGIS Desktop 3.44.13. L’environnement Linux temporaire est le conteneur officiel `qgis/qgis:ltr-noble`, QGIS Desktop 3.44.16, lancé sous Xvfb. Il ne remplace pas une recette humaine sur un poste Linux. L’image de base est épinglée par le digest `sha256:6d433106ecc274c1adf1269529377036b11e66b58083972f030e3f362edb284c`.
+
+| Environnement | Python | Qt / PyQt | SQLite | SpatiaLite |
+|---|---|---|---|---|
+| Windows 11, QGIS 3.44.13 | 3.12.13 | 5.15.13 / 5.15.11 | 3.53.4 | 5.1.0 |
+| Ubuntu 24.04 dans Docker/WSL2, QGIS 3.44.16 | 3.12.3 | 5.15.13 / 5.15.10 | 3.45.1 | 5.1.0 |
 
 Chaque installation graphique utilise le ZIP, un profil neuf et une extraction indépendante de Montagny. La sécurité Python reste sur **Demander**, sans préautorisation de macros. Le réglage de seize connexions par pool, déjà documenté dans `plugin/README.md`, est limité aux profils jetables. Le défaut de quatre connexions a reproduit un blocage d’ouverture ; aucune préférence du profil utilisateur n’est modifiée. Les qualifications à seize connexions ne prouvent pas la disparition de ce blocage au réglage par défaut.
 
@@ -69,5 +74,13 @@ Un regroupement de classes de tests dans un seul processus a également révél�
 ## Livraison et décisions restantes
 
 Les captures et résultats utiles sont regroupés dans `recette-parcours-02b/`. Les profils, bases temporaires et archives de comparaison restent dans `audits/`. Seuls les documents et sources génériques sont versionnés.
+
+La construction finale utilise les sources `21aca47` puis l’empreinte canonique fixée par `c33753e`. Le contrôle strict a d’abord révélé un unique retour chariot dans l’en-tête XML du QGZ préparé depuis le dossier Windows. La comparaison établit l’identité des bases et du XML après normalisation CRLF/LF. L’empreinte livrée correspond au clone Linux propre ; aucun contrôle d’intégrité n’a été assoupli. Deux reconstructions finales ont ensuite produit les mêmes octets. Les notices et sources locales ont été alignées sur les fins de ligne déjà enregistrées dans Git, sans changement de contenu.
+
+Le ZIP `dist/gemapi-qgis-0.9.14.zip` possède l’empreinte SHA-256 `220b6306dd8183a3977a65077ec3d43bca601ab6fc75f68c1bd9c62a2d00d4e6`. Il embarque une seule démonstration autonome, son QGZ et les cinq JPEG ; aucun doublon de Montagny n’est ajouté dans `dist/`. Le validateur de distribution passe sous Linux puis Windows : catalogue, intégrité, références photographiques et portabilité des chemins. Les vingt fichiers de recette volontairement absents restent absents. Les PDF détaillés montrent « Photographie indisponible » ; les neuf pages des quatre exemples ont été rendues et examinées, sans avertissement Poppler sous Linux. Ces constats ne requalifient pas l’audio matériel Windows.
+
+Le dernier passage graphique utilise directement ce ZIP canonique : les 48 états de prestations sous Windows et les scénarios représentatifs 02A sous Linux sont réussis, avec zéro demande Python. Les parcours de création native, Surveillance, transfert et rapports ont été exercés sur le candidat Linux antérieur ; les différences de paquet finales concernent l’empreinte et la normalisation des fins de ligne, pas leur code fonctionnel. Les JSON distinguent les empreintes des paquets essayés.
+
+Reproduction depuis un clone propre des sources de construction, sous Linux avec PyQGIS/SpatiaLite : `python3 plugin/tools/build_plugin.py --distribution dist`, puis `python3 tests/model/verifier_distribution.py dist`. Les générateurs JSON/SQL sont contrôlés par le constructeur ; les produits de qualification ne sont pas incorporés à Montagny. [Index des preuves et captures](recette-parcours-02b/README.md) · [Mesures comparatives](recette-parcours-02b/comparaison.md).
 
 La version 0.9.14 doit encore recevoir la recette humaine. Le retrait intégral des éditeurs reste conditionné à un équivalent fiable du contrôle de révision des fiches anciennes. PARCOURS-02C, MEDIAS-01 et QField ne sont pas commencés. Le prototype QField historique n’est pas une implémentation qualifiée du modèle 906. Aucune modification n’est apportée à main, legacy ou gemapi-app.
