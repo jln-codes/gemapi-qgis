@@ -46,7 +46,7 @@ class DetailedReportTests(unittest.TestCase):
                 image.fill(QColor("#56789a"))
                 self.assertTrue(image.save(str(photos / name)))
             base = {"id": "11111111-1111-4111-8111-111111111111",
-                    "intitule": "Fiche photo", "type": "Test", "statut": "Terminé",
+                    "designation": "Fiche photo", "type": "Test", "statut": "Terminé",
                     "technician": "Technicien", "provider": "Prestataire",
                     "communes": "Commune", "reference_geometries": [],
                     "own_wkt": None, "photo_1": None, "photo_2": ""}
@@ -94,7 +94,7 @@ class DetailedReportTests(unittest.TestCase):
     def test_parent_measure_and_description_share_existing_card_space(self):
         record = {
             "id": "11111111-1111-4111-8111-111111111111",
-            "intitule": "Mesure de zone", "type": "Test", "statut": "Terminé",
+            "designation": "Mesure de zone", "type": "Test", "statut": "Terminé",
             "technician": "Technicien", "provider": "Prestataire",
             "communes": "Commune", "quantite": 7, "unite": "arbres",
             "description": "Description courte du contrôle.",
@@ -142,9 +142,9 @@ class DetailedReportTests(unittest.TestCase):
                 photos.append(path)
             record = {
                 "id": "11111111-1111-1111-1111-111111111111",
-                "intitule": "Prestation de test", "date_debut": "2026-01-01",
+                "designation": "Prestation de test", "date_debut": "2026-01-01",
                 "date_fin": "2026-01-15", "type": "Restauration écologique", "statut": "Terminé",
-                "position": "Talus côté rivière / stockage",
+                "position": "Talus", "cote": "Côté eau",
                 "provider": "Entreprise A", "technician": "Responsable différent",
                 "quantite": 3, "unite": "arbres", "communes": "Commune A",
                 "description": "Description métier complète", "objects": "Cible A",
@@ -170,7 +170,8 @@ class DetailedReportTests(unittest.TestCase):
                                   "Responsable différent", "Description métier complète",
                                   "Cible A", "Quantité déclarée", "3 arbres", "LOCALISATION"):
                         self.assertIn(value, text)
-                    self.assertIn("Position : Talus côté rivière / stockage", text)
+                    self.assertIn("Position : Talus", text)
+                    self.assertIn("Côté : Côté eau", text)
                     self.assertNotIn("Photo 1", text)
                     self.assertEqual("Aucune photographie associée" in text, count == 0)
                     self.assertIn("PHOTOGRAPHIES", text)
@@ -238,7 +239,7 @@ class DetailedReportTests(unittest.TestCase):
                     path = Path(name) if Path(name).is_absolute() else photos / name
                     record = {
                         "id": "11111111-1111-4111-8111-000000000001",
-                        "intitule": "Entretien des berges", "date_debut": "2026-01-01",
+                        "designation": "Entretien des berges", "date_debut": "2026-01-01",
                         "date_fin": "2026-01-15", "type": "Entretien", "statut": "Terminé",
                         "provider": "Entreprise A", "technician": "Technicien B",
                         "quantite": 1, "unite": "intervention", "communes": "Commune A",
@@ -288,7 +289,7 @@ class DetailedReportTests(unittest.TestCase):
             for number in range(1, 13):
                 records.append({
                     "id": f"11111111-1111-4111-8111-{number:012d}",
-                    "intitule": f"Intervention {number:02d}",
+                    "designation": f"Intervention {number:02d}",
                     "date_debut": "2026-01-01", "date_fin": "2026-01-15",
                     "type": "Entretien", "statut": "Terminé",
                     "provider": "Entreprise A", "technician": "Technicien B",

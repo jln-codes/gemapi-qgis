@@ -14,6 +14,7 @@ from statistics import median
 from tempfile import TemporaryDirectory
 
 from osgeo import gdal
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import Qgis, QgsApplication, QgsProject
 from qgis.PyQt.QtCore import qVersion
 
@@ -28,7 +29,6 @@ from gemapi_qgis.session_data import local_author
 from gemapi_qgis.spatialite import connect, transaction
 from model.generer import build
 
-DEMO = ROOT / 'dist'
 
 
 def digest(path):
@@ -49,7 +49,7 @@ def compare_fixture(path, distributed):
     """Comparer le catalogue et les valeurs de toutes les tables du modèle, y compris les BLOB géométriques."""
     schema = (ROOT / 'model/schema.sql').read_text(encoding='utf-8')
     tables = re.findall(r'^CREATE TABLE (\w+) ', schema, re.M)
-    assert len(tables) == 48 and {'_ecriture', '_qgis_types'} <= set(tables)
+    assert len(tables) == 47 and {'_ecriture', '_qgis_types'} <= set(tables)
     with closing(sqlite3.connect(':memory:', uri=True)) as db:
         db.enable_load_extension(True)
         db.load_extension('mod_spatialite')
@@ -77,12 +77,12 @@ def qualify(folder):
     build(path, demo=True)
     other = build(folder / 'deux.sqlite', demo=True)
     fingerprints = [digest(file) for file in (path, other)]
-    print('SHA256', *fingerprints, 'distribué', digest(DEMO / 'montagny.sqlite'), flush=True)
+    print('SHA256', *fingerprints, 'distribué', digest(demo_directory() / 'montagny.sqlite'), flush=True)
     assert fingerprints[0] == fingerprints[1]
-    compare_fixture(path, DEMO / 'montagny.sqlite')
-    shutil.copytree(DEMO / 'photos', demo / 'photos')
+    compare_fixture(path, demo_directory() / 'montagny.sqlite')
+    shutil.copytree(demo_directory() / 'photos', demo / 'photos')
     project_file = demo / 'prestations_demo.qgz'
-    shutil.copyfile(DEMO / project_file.name, project_file)
+    shutil.copyfile(demo_directory() / project_file.name, project_file)
     with closing(connect(path, 'lecteur', timeout=0.1)) as db:
         print(Qgis.QGIS_VERSION, platform.python_version(), qVersion(), sqlite3.sqlite_version,
               gdal.VersionInfo('RELEASE_NAME'), db.execute(
@@ -133,7 +133,7 @@ if __name__ == '__main__':
     with TemporaryDirectory(dir=ROOT / 'audits') as tmp:
         if args.performances:
             path = Path(tmp) / 'montagny.sqlite'
-            shutil.copyfile(DEMO / 'montagny.sqlite', path)
+            shutil.copyfile(demo_directory() / 'montagny.sqlite', path)
             with closing(connect(path, 'mesure', readonly=True)) as db:
                 benchmark(db)
         else:

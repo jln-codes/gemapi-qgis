@@ -132,7 +132,7 @@ la référence. Modifier le rayon recalcule les propositions ; décocher Distanc
 suspend la restriction. Sans géométrie ni point cliqué, Distance est inactif.
 Les propositions ne créent aucun rattachement automatiquement.
 
-Les digues portent leur nom propre. Les sections affichent le nom de leur AH et un identifiant court pour distinguer leurs fiches. Le sélecteur conserve l’UUID de l’objet choisi. La recherche de proximité utilise sa géométrie propre ; elle ne crée aucun rattachement automatiquement. Le cours d’eau principal d’une digue ou d’un AH est une association descriptive facultative, sans contrainte de proximité ni règle de revalidation.
+Les digues et les sections affichent leur désignation. Pour une section sans désignation, la fiche affiche celle de son AH et un identifiant court. Le sélecteur conserve l’UUID de l’objet choisi. La recherche de proximité utilise sa géométrie propre ; elle ne crée aucun rattachement automatiquement. Le cours d’eau principal d’une digue ou d’un AH est une association descriptive facultative, sans contrainte de proximité ni règle de revalidation.
 
 **3. Renseigner la prestation**
 
@@ -171,7 +171,7 @@ Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces e
 
 Les couches et tables attributaires permettent de consulter les données et leurs relations.
 
-Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Pour une observation ou une photo, utilisez la table attributaire ou **Fiches liées** sur le parent. Choisissez un fichier dans le dossier `photos/` du projet. Enregistrez ou abandonnez le groupe de modifications avant de reprendre une fiche spécialisée. Les prestations sont saisies avec le panneau métier et les tronçons virtuels avec l’action d’édition des intervalles.
+Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Pour le suivi régulier et l’import de photos externes, utiliser Surveillance. Les tables natives Observations et Photos restent éditables provisoirement ; les références saisies manuellement doivent pointer vers le dossier `photos/` du projet. Enregistrez ou abandonnez le groupe de modifications avant de reprendre une fiche spécialisée. Les prestations sont saisies avec le panneau métier et les tronçons virtuels avec l’action d’édition des intervalles.
 
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Auteur local…** permet de choisir le nom inscrit lors des modifications.
 
@@ -182,20 +182,33 @@ Dans la fiche du parent AH, choisir **Créer une section manuelle…**, dessiner
 
 ## Créer et gérer une digue
 
-Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’endiguement, renseigner le nom et dessiner le tracé orienté. Le cours d’eau principal est facultatif et descriptif. **Modifier la digue…** et **Supprimer la digue…** utilisent l’UUID et contrôlent les modifications concurrentes.
+Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’endiguement, renseigner la désignation et dessiner le tracé orienté. Le cours d’eau principal est facultatif et descriptif. **Modifier la digue…** et **Supprimer la digue…** utilisent l’UUID et contrôlent les modifications concurrentes.
 
 **Éditer le tracé et les tronçons virtuels…** permet de définir les abscisses métriques. Une correction du tracé avec des tronçons existants exige leur revalidation dans la même transaction. Une digue ne peut pas être enregistrée sans tracé.
 
 Toutes les familles spatiales exigent une géométrie valide et non vide. Les formulaires proposent seulement les dimensions permises et permettent les formes multiples lorsqu’elles sont autorisées. Les parties physiques n’ont plus d’axe de repérage séparé.
 
-## Formulaires patrimoniaux 0.9.6
+## Formulaires patrimoniaux
 
-Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Cliquer sur la désignation d’une composante ouvre sa fiche. Pour saisir les informations administratives, utiliser **Fiche**. Le modèle 903 place la catégorie sur l’AH et calcule les hectares de chaque stockage depuis son polygone.
+Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Les désignations sont informatives ; utiliser Relations pour consulter les enfants directs dans une liste native filtrée. Pour saisir les informations administratives, utiliser **Fiche**. L’AH affiche le total des stockages en hectares, mètres carrés et kilomètres carrés. Chaque stockage présente son aire dans les mêmes unités. Les formulaires des deux périmètres territoriaux présentent leur aire en kilomètres carrés.
 
-Pour une partie physique, structure constitutive, ouvrage hydraulique, ouvrage particulier, équipement de mesure, cheminement ou objet de végétation : activer le crayon QGIS, créer ou ouvrir la fiche, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Un changement de famille efface le précédent choix ; sélectionner explicitement le nouvel objet. **Objet autonome** est proposé uniquement pour les ouvrages particuliers et équipements de mesure. **Annuler** abandonne les changements de la fiche. Enregistrer ensuite la session d’édition native pour valider la transaction.
+À la création d’un objet secondaire en édition native, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Chaque objet secondaire exige exactement un parent. Pour modifier ensuite les caractéristiques, ouvrir la fiche et activer le crayon QGIS.
+
+Dans **Relations**, **Créer depuis cette fiche…** reste disponible pour un enfant patrimonial direct et préremplit le parent. Les prestations sont consultées en lecture seule depuis Relations ; leur création et modification se font dans le module. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer vers un autre patrimoine…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
 
 Les listes utilisent les objets du projet, y compris les parents déjà créés dans sa transaction non encore enregistrée. Les composantes AH indiquent leur AH ; les homonymes reçoivent une référence complémentaire. Les UUID et révisions sont en lecture seule dans Traçabilité. Les astérisques signalent les champs obligatoires ; les contraintes de la base restent applicables.
 
 Le composant est fourni par l’extension active : aucune autorisation de macros ou de fonctions Python de projet n’est nécessaire à ces formulaires. Conserver la politique de sécurité habituelle de QGIS. L’extension ne change jamais la politique Python du profil. Si les deux listes ne sont pas visibles, la notice de rattachement explique de fermer la fiche et d’activer l’extension. Après désactivation ou rechargement, rouvrir les fiches ; ne pas poursuivre dans une ancienne fiche. Le changement de rattachement en modification multiple n’est pas proposé : traiter les fiches une par une.
 
-Dans **Relations**, choisir la famille puis ouvrir sa fiche. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
+Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
+# Surveillance du patrimoine
+
+Depuis l’accueil, **Surveillance du patrimoine** ouvre les signalements, observations et visites. **Signaler un désordre** demande une famille et un patrimoine, puis les caractéristiques et une localisation sur la carte. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+
+Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier la fiche** corrige un enregistrement existant. **Consigner une visite** permet une observation directe d’un patrimoine, même sans désordre.
+
+Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Depuis la sélection sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. La fiche de chaque observation et photographie reste accessible pour les corrections natives jusqu’au lot PARCOURS-02C. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
+
+Dans **Photographies à ajouter**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer du brouillon** annule seulement l’ajout prévu. Les photographies enregistrées sont consultables dans la galerie ; leur fiche permet de corriger les métadonnées.
+
+Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.

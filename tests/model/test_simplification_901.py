@@ -76,7 +76,7 @@ class Simplification901(unittest.TestCase):
                 with self.subTest(srid=srid):
                     path = build(Path(temp)/f'{srid}.sqlite',srid=srid)
                     with closing(connect(path,'Recette')) as db:
-                        self.assertEqual(db.execute('PRAGMA user_version').fetchone(),(903,))
+                        self.assertEqual(db.execute('PRAGMA user_version').fetchone(),(904,))
                         self.assertEqual(db.execute('SELECT DISTINCT srid FROM geometry_columns').fetchall(),[(srid,)])
                         self.assertIsNone(db.execute("SELECT 1 FROM sqlite_schema WHERE name='digues_reperes'").fetchone())
                         self.assertNotIn('geometry_reperage',[c[1] for c in db.execute('PRAGMA table_info(parties_physiques)')])

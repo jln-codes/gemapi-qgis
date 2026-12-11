@@ -40,9 +40,9 @@ class ReportDataTests(unittest.TestCase):
         self.assertNotIn("p.statut,", query)
         self.assertIn("JOIN statuts_prestations s", query)
         self.assertIn("strftime('%Y',p.date_debut)", query)
-        self.assertIn("chosen_r.famille='ah_stockage'", query)
-        self.assertIn("chosen_r.parent_kind='ah_stockage'", query)
-        self.assertIn("AND chosen_r.famille='cours_eau'", query)
+        self.assertIn("famille='ah_stockage'", query)
+        self.assertIn("v_liens_patrimoine", query)
+        self.assertIn("famille='cours_eau'", query)
         self.assertIn("OR", query)
         self.assertIn("p.date_debut<='2024-12-31'", query)
         geo_query = build_report_query({}, include_geometry=True)
@@ -86,7 +86,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertEqual(len(grouped_entries(rows,("ah",))),2)
         displayed=" ".join(ah_recognition_lines(rows[0]))
         self.assertIn("Même AH",displayed)
-        self.assertIn("reconnaissance indirecte",displayed)
+        self.assertIn("filiation patrimoniale",displayed)
         self.assertNotIn(ID1,displayed)
 
     def test_rejects_invalid_filters(self):
@@ -127,7 +127,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("strftime('%Y',p.date_debut)", query)
         self.assertIn("p.date_modification AS version", query)
         report_query = build_report_query(filters)
-        self.assertEqual(report_query.count("EXISTS (SELECT 1 FROM relations chosen_r"), 2)
+        self.assertEqual(report_query.count("EXISTS (WITH RECURSIVE ascendants"), 2)
 
     def test_provider_filter_is_optional_multiselect_and_combines_with_status(self):
         self.assertNotIn("providers", filter_option_queries())
@@ -142,27 +142,27 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("p.statut_id IN", query)
 
     def test_current_patrimonial_families_and_parent_deduplication(self):
-        self.assertTrue({"ah_stockage", "ah_ouvrage", "vegetation", "structures_constitutives"} <= set(REPORT_FILTERS))
+        self.assertTrue({"ah_stockage", "ah_ouvrage", "systemes", "troncons_virtuels"} <= set(REPORT_FILTERS))
         self.assertTrue({"cours_eau", "digues", "ah", "site_terrestre"}
                         <= set(REPORT_FILTERS))
         options = filter_option_queries(include_statuses=True, include_providers=True)
-        for family in ("ah_stockage", "ah_ouvrage", "cours_eau", "digues", "vegetation"):
+        for family in ("ah_stockage", "ah_ouvrage", "cours_eau", "digues"):
             self.assertIn(family, options)
             self.assertIn(f"{family}", options[family])
             self.assertIn("prestations l",
                           build_report_query({family: [ID1]}))
         for parent, parent_kind in (("ah", "ah"), ("site_terrestre", "site_terrestre")):
             query = build_report_query({parent: [ID1]}, count_only=True)
-            self.assertIn(f"chosen_r.parent_kind='{parent_kind}'", query)
+            self.assertIn(f"famille='{'sites_terrestres' if parent_kind=='site_terrestre' else parent_kind}'", query)
             self.assertIn("count(DISTINCT p.id)", query)
         digue = build_report_query({"digues": [ID1]}, count_only=True)
-        self.assertIn("chosen_r.famille='digues'", digue)
+        self.assertIn("famille='digues'", digue)
         self.assertIn("d.geom AS geom", digue)
         self.assertNotIn("JOIN digues_reperes dr", digue)
         self.assertNotIn("ST_DWithin", digue)
         self.assertNotIn("type_ecoulement", options["cours_eau"])
         self.assertNotIn("IS NOT NULL", options["cours_eau"])
-        self.assertEqual(options["cours_eau"], "SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1")
+        self.assertEqual(options["cours_eau"], "SELECT c.id,c.designation FROM cours_eau c ORDER BY 2,1")
         self.assertNotIn("fosses", options)
         record = {"id": ID1, "date_debut": "2027-01-01", "type": "Travaux",
                   "own_length": 12.0, "own_area": None,
@@ -174,7 +174,7 @@ class ReportDataTests(unittest.TestCase):
 
     def test_deduplication_and_measure_sources(self):
         row = [None] * len(ROW_FIELDS)
-        values = {"id": ID1, "intitule": "Prestation ponctuelle", "type": "Type",
+        values = {"id": ID1, "designation": "Prestation ponctuelle", "type": "Type",
                   "technician": "Tech", "provider": "Prestataire",
                   "has_geometry": True, "origine_mesures": "Prestation", "communes": "A; B"}
         for key, value in values.items():

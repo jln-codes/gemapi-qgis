@@ -21,11 +21,11 @@ _dialogs = set()
 
 
 def read_sectors(db, digue):
-    record = db.execute("SELECT nom,source_trace,date_modification,AsBinary(geom) FROM digues WHERE id=?",
+    record = db.execute("SELECT designation,source_trace,date_modification,AsBinary(geom) FROM digues WHERE id=?",
                         (digue,)).fetchone()
     if record is None:
         raise ValueError("La digue a été supprimée.")
-    sectors = tuple(db.execute("SELECT id,debut_m,fin_m FROM troncons_virtuels "
+    sectors = tuple(db.execute("SELECT id,debut_m,fin_m,designation FROM troncons_virtuels "
                                "WHERE digue_id=? ORDER BY debut_m", (digue,)))
     return record, sectors
 
@@ -33,7 +33,7 @@ def read_sectors(db, digue):
 def save_sectors(db, digue, original, sectors, wkb, source):
     new_trace = wkb != original[0][3]
     sectors = sorted(sectors, key=lambda row: row[1])
-    if len({uid for uid, _, _ in sectors}) != len(sectors):
+    if len({uid for uid, _, _, _ in sectors}) != len(sectors):
         raise ValueError("Les identifiants de tronçon virtuel doivent être distincts.")
     with transaction(db):
         if read_sectors(db, digue) != original:
@@ -46,8 +46,8 @@ def save_sectors(db, digue, original, sectors, wkb, source):
         elif source != original[0][1]:
             db.execute("UPDATE digues SET source_trace=? WHERE id=?", (source, digue))
         if new_trace or tuple(sectors) != original[1]:
-            db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,fin_m) VALUES(?,?,?,?)",
-                           [(uid, digue, a, b) for uid, a, b in sectors])
+            db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,fin_m,designation) VALUES(?,?,?,?,?)",
+                           [(uid, digue, a, b, label) for uid, a, b, label in sectors])
 
 
 class SectorDialog(QDialog):
@@ -73,11 +73,11 @@ class SectorDialog(QDialog):
         self.provenance = QLineEdit(record[1] or "")
         form.addRow("Source du tracé", self.provenance)
         layout.addLayout(form)
-        self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(("Début (m)", "Fin (m)"))
+        self.table = QTableWidget(0, 3)
+        self.table.setHorizontalHeaderLabels(("Début (m)", "Fin (m)", "Désignation"))
         self.table.horizontalHeader().setStretchLastSection(True)
-        for uid, a, b in sectors:
-            self.add_row(uid, a, b)
+        for uid, a, b, label in sectors:
+            self.add_row(uid, a, b, label)
         layout.addWidget(self.table)
         self.confirm = QCheckBox("J’ai revérifié les bornes sur le nouveau tracé orienté.")
         layout.addWidget(self.confirm)
@@ -105,10 +105,10 @@ class SectorDialog(QDialog):
         self.finished.connect(self.closed)
         _dialogs.add(self)
 
-    def add_row(self, uid, a=None, b=None):
+    def add_row(self, uid, a=None, b=None, label=None):
         row = self.table.rowCount()
         self.table.insertRow(row)
-        for i, value in enumerate((a, b)):
+        for i, value in enumerate((a, b, label)):
             cell = QTableWidgetItem("" if value is None else str(value))
             cell.setData(Qt.UserRole, uid)
             self.table.setItem(row, i, cell)
@@ -156,7 +156,7 @@ class SectorDialog(QDialog):
                 a, b = [float(self.table.item(row, i).text().strip().replace(",", ".")) for i in (0, 1)]
                 if not isfinite(a) or not isfinite(b):
                     raise ValueError("Bornes métriques finies attendues.")
-                sectors.append((self.table.item(row, 0).data(Qt.UserRole), a, b))
+                sectors.append((self.table.item(row, 0).data(Qt.UserRole), a, b, self.table.item(row, 2).text().strip() or None))
             save_sectors(self.db, self.digue, self.original, sectors, self.wkb, self.provenance.text() or None)
         except (ValueError, SqlError, RuntimeError) as error:
             self.status.setText(str(error))

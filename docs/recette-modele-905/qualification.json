@@ -1,0 +1,78 @@
+{
+  "extension": "0.9.12",
+  "modele": 905,
+  "archive_sha256": "778d79aedc81d889a4d0dd37f24d99bdc912320775fa29ee32559943ca2fcbfe",
+  "qgis": "3.44.15-Solothurn",
+  "qualification": "Parcours graphiques automatisés sous Linux",
+  "fiches": {
+    "demandes_python": [],
+    "extension": "0.9.12",
+    "prestations": [
+      "qgis_prestations_fiches",
+      "qgis_prestations_carte_points",
+      "qgis_prestations_carte_lignes",
+      "qgis_prestations_carte_polygones"
+    ],
+    "transfert_confirme": true,
+    "creation_modification_prestation": true,
+    "integrite_sqlite": "ok",
+    "violations_fk": 0
+  },
+  "edition": {
+    "demandes_python": [],
+    "lecture_independante": {
+      "digue_id": "0b603afc-4782-5b91-a191-1e679fcce037",
+      "cote_id": "RefCote:2",
+      "position_id": "RefPosition:6",
+      "geometrie": "POINT"
+    },
+    "edition_native_digue": {
+      "id": "0b603afc-4782-5b91-a191-1e679fcce037",
+      "avant_commit": "Digue des Prés",
+      "apres_commit": "Digue des Prés — édition native de recette",
+      "geometrie_conservee": true
+    },
+    "creation_depuis_digue": true,
+    "integrite_sqlite": "ok",
+    "violations_fk": 0
+  },
+  "surveillance": {
+    "demandes_python": [],
+    "ecritures_independantes": true,
+    "uuid_desordre": "00d9661f-b593-4034-a905-82aa0e366401",
+    "observations_successives": 2,
+    "photographies": 4,
+    "integrite_sqlite": "ok",
+    "violations_fk": 0
+  },
+  "rapports": {
+    "demandes_python": [],
+    "effectif_troncon": 1,
+    "deux_types": true,
+    "groupes": [
+      "systemes",
+      "digues",
+      "troncons_virtuels"
+    ],
+    "export_demarre": true,
+    "worker_export": true,
+    "integrite_sqlite": "ok",
+    "violations_fk": 0
+  },
+  "installation": {
+    "python": "3.12.3",
+    "layers": 66,
+    "relations": 181,
+    "checks": [
+      "profil vierge",
+      "activation/accueil/démo",
+      "formulaires",
+      "rapports/assistant",
+      "base vierge 905 et ouverture base seule",
+      "désactivation",
+      "isolation sentinelles",
+      "données métier démo inchangées",
+      "collecte après fermeture du processus QGIS"
+    ]
+  }
+}

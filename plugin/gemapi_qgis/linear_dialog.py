@@ -47,19 +47,19 @@ class LinearDialog(QDialog):
         self.setWindowTitle(('Modifier' if uid else 'Créer') + (' une digue' if table == 'digues' else ' une section AH'))
         form = QFormLayout(self)
         self.name, self.external, self.comment = QLineEdit(), QLineEdit(), QLineEdit()
+        form.addRow('Désignation', self.name)
         if table == 'digues':
-            form.addRow('Nom', self.name)
             form.addRow('Identifiant externe', self.external)
         self.parent = QComboBox()
         self.parent.addItem('Choisir un parent…', None)
-        lookup, label = ('systemes', 'libelle') if table == 'digues' else ('ah', 'nom')
+        lookup, label = ('systemes', 'designation') if table == 'digues' else ('ah', 'designation')
         for key, name in self.db.execute(f'SELECT id,{label} FROM {lookup} ORDER BY {label},id'):
             self.parent.addItem(name, key)
         form.addRow('Système' if table == 'digues' else 'AH', self.parent)
         self.course = QComboBox()
         self.course.addItem('Non renseigné', None)
         if table == 'digues':
-            for key, name in self.db.execute('SELECT id,nom FROM cours_eau ORDER BY nom,id'):
+            for key, name in self.db.execute('SELECT id,designation FROM cours_eau ORDER BY designation,id'):
                 self.course.addItem(name, key)
             form.addRow('Cours d’eau principal (descriptif)', self.course)
         form.addRow('Commentaire', self.comment)
@@ -74,9 +74,9 @@ class LinearDialog(QDialog):
         self.buttons.rejected.connect(self.reject)
         form.addRow(self.buttons)
         if uid:
-            columns = [self.parent_column, 'commentaire', self.revision_column, f'AsBinary({self.geom_column})']
+            columns = [self.parent_column, 'commentaire', self.revision_column, f'AsBinary({self.geom_column})','designation']
             if table == 'digues':
-                columns += ['nom', 'identifiant_externe', 'cours_eau_id']
+                columns += ['identifiant_externe', 'cours_eau_id']
             row = self.db.execute(f"SELECT {','.join(columns)} FROM {table} WHERE id=?", (self.uid,)).fetchone()
             if row is None:
                 self.db.close()
@@ -85,8 +85,9 @@ class LinearDialog(QDialog):
             self.comment.setText(comment or '')
             self.geometry = QgsGeometry()
             self.geometry.fromWkb(wkb)
+            self.name.setText(row[4] or '')
             if table == 'digues':
-                self.name.setText(row[4]); self.external.setText(row[5] or '')
+                self.external.setText(row[5] or '')
                 self.course.setCurrentIndex(max(0, self.course.findData(row[6])))
             self.status.setText(f'Tracé conservé : {self.geometry.length():.2f} m')
         if parent:
@@ -119,11 +120,11 @@ class LinearDialog(QDialog):
                 raise ValueError('Dessinez une ligne valide de longueur positive.')
             if not self.parent.currentData():
                 raise ValueError('Choisissez le parent.')
-            values = {self.parent_column: self.parent.currentData(), 'commentaire': self.comment.text() or None}
+            values = {'designation': self.name.text().strip() or None, self.parent_column: self.parent.currentData(), 'commentaire': self.comment.text() or None}
             if self.table == 'digues':
                 if not self.name.text().strip():
-                    raise ValueError('Renseignez le nom.')
-                values.update(nom=self.name.text().strip(), identifiant_externe=self.external.text() or None,
+                    raise ValueError('Renseignez la désignation.')
+                values.update(identifiant_externe=self.external.text() or None,
                               cours_eau_id=self.course.currentData())
             with transaction(self.db):
                 if self.uid is None or self.geometry_changed:

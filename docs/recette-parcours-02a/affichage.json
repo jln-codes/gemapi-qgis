@@ -1,0 +1,13 @@
+{
+  "plateforme_qt": "windows",
+  "ecrans": [
+    {
+      "nom": "\\\\.\\DISPLAY1",
+      "disponible": [
+        1680,
+        1050
+      ],
+      "dpi": 96.0
+    }
+  ]
+}

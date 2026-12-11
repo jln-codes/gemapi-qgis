@@ -1,0 +1,10 @@
+{
+  "creation_service_installe": true,
+  "modele": 905,
+  "objets_metier": 0,
+  "couches_valides": 66,
+  "relations_valides": 181,
+  "deplacement": true,
+  "prestations_seules_en_lecture_seule": true,
+  "onglets_relations_suivi_retires": true
+}

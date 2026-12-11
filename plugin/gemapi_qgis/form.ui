@@ -5,7 +5,7 @@
   <property name="windowTitle"><string>Gérer les prestations — gemapi-qgis</string></property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item><widget class="QLineEdit" name="searchEdit">
-    <property name="placeholderText"><string>Rechercher par intitulé, type, prestataire, statut, technicien ou date</string></property>
+    <property name="placeholderText"><string>Rechercher par désignation, type, prestataire, statut, technicien ou date</string></property>
    </widget></item>
    <item><layout class="QHBoxLayout" name="criteriaHeader">
     <item><widget class="QLabel" name="criteriaLabel"><property name="text"><string>Critères de recherche</string></property></widget></item>

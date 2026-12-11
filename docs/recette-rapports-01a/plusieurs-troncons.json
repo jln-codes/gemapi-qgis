@@ -1,0 +1,9 @@
+{
+  "uuid_distincts": 6,
+  "contributions_groupes": 9,
+  "quantite_par_prestation": "320 m",
+  "charge_500": {
+    "effectif": 506,
+    "comptage_mediane_ms": 54.25720000130241
+  }
+}

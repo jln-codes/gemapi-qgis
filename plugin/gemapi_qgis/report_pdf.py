@@ -296,7 +296,7 @@ def _group_heading(layout, node, level, y):
 
 def _row_cells(record):
     dates = (record["date_debut"] or "—") + " / " + (record["date_fin"] or "—")
-    patrimony = [record.get("intitule") or "Sans intitulé"]
+    patrimony = [record.get("designation") or "Sans désignation"]
     if record.get("objects"):
         patrimony.append("Rattachement : " + direct_attachment_label(record))
     patrimony.extend(ah_recognition_lines(record))
@@ -695,16 +695,18 @@ def export_detailed_report(records, destination, include_photos=False,
 
         card = _label(layout, "", 10, base + 33, 190, 75, background=QColor("#f5f8fb"))
         line("FICHE DE PRESTATION", 14, base + 35, 175, 9, True, BLUE)
-        title = _lines(record.get("intitule"), 75)
+        title = _lines(record.get("designation"), 75)
         if len(title) > 1:
-            raise ValueError("Intitulé trop long pour la fiche détaillée.")
+            raise ValueError("Désignation trop longue pour la fiche détaillée.")
         for n, part in enumerate(title):
             line(part, 14, base + 42 + n * 5, 182, 10, True, DARK_BLUE)
         line("Type", 14, base + 51, 20, 7, True, GRAY)
         prestation_type = str(record.get("type") or "")
+        if record.get("cote") and record["cote"] != "Indéfini":
+            prestation_type += " — Côté : " + str(record["cote"])
         if record.get("position") and record["position"] != "Indéfini":
             prestation_type += " — Position : " + str(record["position"])
-        if record.get("rive") and record["rive"] != "Indéfinie":
+        if record.get("rive") and record["rive"] != "Indéfini":
             prestation_type += " — Rive : " + str(record["rive"])
         line(prestation_type, 34, base + 51, 105)
         line("Statut", 140, base + 51, 19, 7, True, GRAY)
@@ -849,7 +851,7 @@ def export_detailed_report(records, destination, include_photos=False,
         if continuation:
             y = 37
             base = new_page()
-            line("Suite de la prestation : " + str(record.get("intitule") or "—"),
+            line("Suite de la prestation : " + str(record.get("designation") or "—"),
                  10, base + 10, 190, 12, True, BLUE)
             for heading, lines in continuation:
                 if y + 12 > 282:

@@ -1,5 +1,6 @@
 """QGIS entry point for prestation management and reports."""
 from pathlib import Path
+from sqlite3 import Error as SqlError
 import traceback
 from uuid import UUID
 
@@ -68,9 +69,9 @@ class SigMilieuxUX(QObject):
         self.menu_action = None
         self.report_action = None
         self.linked_dialog = None
+        self.reparent_dialog = None
         self.linked_actions = []
         self.linked_feature = None
-        self.digue_action = None
         self.browser_action = None
         self.author_action = None
         self.help_dock = None
@@ -80,6 +81,8 @@ class SigMilieuxUX(QObject):
         self.creation = None
         self.assistant = None
         self.report = None
+        self.surveillance = None
+        self.surveillance_actions = []
         self._creation_origin = None
         self._unloading = False
         self._map_after_save = False
@@ -145,16 +148,15 @@ class SigMilieuxUX(QObject):
         self.report_action = QAction("Créer un rapport", self.iface.mainWindow())
         self.report_action.triggered.connect(self.show_report)
         self.iface.addPluginToMenu("gemapi-qgis", self.report_action)
-        self.digue_action = QAction("Créer une digue…", self.iface.mainWindow())
-        self.digue_action.triggered.connect(self.create_digue)
-        self.iface.addPluginToMenu("gemapi-qgis", self.digue_action)
-        for label, slot in (("Créer un objet lié…", self.create_linked),
-                            ("Ouvrir l’objet lié sélectionné…", self.open_selected_linked)):
+        # La création patrimoniale utilise les couches ou les relations natives.
+        # Conserver provisoirement la modification optimiste : une fiche native
+        # ancienne n'offre pas encore le même contrôle de révision (02B).
+        for label, slot in (("Modifier l’objet lié sélectionné…", self.open_selected_linked),):
             action = QAction(label, self.iface.mainWindow())
             action.triggered.connect(slot)
             self.linked_actions.append(action)
             self.iface.addPluginToMenu("gemapi-qgis", action)
-        self.linked_feature = LinkedFeatureAction("Ouvrir la fiche de l’objet lié…", self,
+        self.linked_feature = LinkedFeatureAction("Modifier l’objet lié…", self,
                                                   Qgis.MapLayerActionTarget.SingleFeature)
         self.linked_feature.triggeredForFeatureV2.connect(self.open_linked_feature)
         QgsGui.mapLayerActionRegistry().addMapLayerAction(self.linked_feature)
@@ -189,7 +191,7 @@ class SigMilieuxUX(QObject):
     def _release_forms(self):
         from sys import modules
         self.close_linked()
-        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+        for module in ("ah_sections", "digues", "secteurs", "suivi", "surveillance"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -262,14 +264,12 @@ class SigMilieuxUX(QObject):
         active = context.path is not None
         writable = active and writable_database(context.path)
         self.report_action.setEnabled(active)
-        self.digue_action.setEnabled(writable)
         self.linked_actions[0].setEnabled(writable)
-        self.linked_actions[1].setEnabled(active)
         self.browser_action.setEnabled(active and not self._temporary_database())
         if self.home is not None:
             for button in (self.home.newBaseButton, self.home.openBaseButton, self.home.demoButton):
                 button.setVisible(not active)
-            for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton):
+            for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton, self.home.surveillanceButton):
                 button.setVisible(active)
             self.home.createButton.setVisible(active)
             self.home.createButton.setEnabled(writable)
@@ -332,6 +332,10 @@ class SigMilieuxUX(QObject):
         if self._unloading:
             return
         self._unloading = True
+        for action in self.surveillance_actions:
+            QgsGui.mapLayerActionRegistry().removeMapLayerAction(action)
+            action.deleteLater()
+        self.surveillance_actions.clear()
         from .patrimony_forms import deactivate
         deactivate()
         if self._forms_presentation is not None:
@@ -369,7 +373,7 @@ class SigMilieuxUX(QObject):
         if _active_plugin is self:
             _active_plugin = None
         from sys import modules
-        for module in ("ah_sections", "digues", "secteurs", "suivi"):
+        for module in ("ah_sections", "digues", "secteurs", "suivi", "surveillance"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -399,8 +403,6 @@ class SigMilieuxUX(QObject):
             self.iface.removePluginMenu("gemapi-qgis", self.report_action)
         if self.author_action:
             self.iface.removePluginMenu("gemapi-qgis", self.author_action)
-        if self.digue_action:
-            self.iface.removePluginMenu("gemapi-qgis", self.digue_action)
         if self.menu_action:
             self.iface.removePluginMenu("gemapi-qgis", self.menu_action)
         if self.action:
@@ -431,10 +433,8 @@ class SigMilieuxUX(QObject):
     def close_linked(self, *_):
         if self.linked_dialog is not None:
             self.linked_dialog.reject()
-
-    def create_linked(self, *_):
-        layer = self.iface.activeLayer()
-        return self.open_linked(layer_family(layer) or "ouvrages_particuliers")
+        if self.reparent_dialog is not None:
+            self.reparent_dialog.reject()
 
     def open_selected_linked(self, *_):
         layer = self.iface.activeLayer()
@@ -469,8 +469,28 @@ class SigMilieuxUX(QObject):
     def _linked_closed(self, *_):
         self.linked_dialog = None
 
-    def _linked_saved(self, table):
-        db = self.linked_dialog.db
+    def open_reparent(self, layer, table, uid):
+        from .reparent_dialog import ReparentDialog
+        try:
+            db = self.session.connection()
+            if self.session.project.mapLayer(layer.id()) is not layer or source_path(QgsDataSourceUri(layer.source())) != db.path:
+                raise ValueError("La couche ne correspond pas à la base active.")
+            if self.reparent_dialog is not None:
+                raise ValueError("Terminez ou fermez le rattachement déjà ouvert.")
+            dialog = ReparentDialog(self.iface, self.session, table, uid)
+            self.reparent_dialog = dialog
+            dialog.finished.connect(self._reparent_closed)
+            dialog.saved.connect(lambda family: self._linked_saved(family, db))
+            dialog.show()
+            return dialog
+        except (ValueError, OSError, SqlError) as error:
+            self.iface.messageBar().pushWarning("Rattachement", str(error))
+
+    def _reparent_closed(self, *_):
+        self.reparent_dialog = None
+
+    def _linked_saved(self, table, db=None):
+        db = db or self.linked_dialog.db
         self.session.invalidate_native()
         try:
             for layer in self.session.project.mapLayers().values():
@@ -493,12 +513,13 @@ class SigMilieuxUX(QObject):
         else:
             self.iface.messageBar().pushInfo("Objets liés", "La modification a été enregistrée.")
 
-    def create_digue(self, *_):
-        from .digues import create
-        return create(self.iface)
-
     @profiled("plugin.open_home")
     def show_dialog(self, *_):
+        from .surveillance import _dialogs, SurveillanceDialog
+        current = next((form for form in _dialogs if isinstance(form,SurveillanceDialog) and not form.retired),None)
+        if current is not None:
+            self._show_functional(current)
+            return
         for dialog in (() if self._map_after_save else (self.report, self.creation, self.manage)):
             if dialog is not None and dialog.isVisible() and not getattr(dialog, "_save_completed", False):
                 if dialog is self.creation:
@@ -514,6 +535,7 @@ class SigMilieuxUX(QObject):
             self.home.createButton.clicked.connect(self.show_creation)
             self.home.manageButton.clicked.connect(self.show_management)
             self.home.reportButton.clicked.connect(self.show_report)
+            self.home.surveillanceButton.clicked.connect(self.show_surveillance)
             self.home.helpButton.clicked.connect(self.show_help)
             self.home.assistantButton.clicked.connect(self.show_assistant)
             self.home.newBaseButton.clicked.connect(lambda: self._start_project("new"))
@@ -523,7 +545,28 @@ class SigMilieuxUX(QObject):
         self._show_home()
 
     def _functional_windows(self):
-        return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock)
+        from .surveillance import _dialogs, SurveillanceDialog
+        editors=tuple(form for form in _dialogs if isinstance(form,SurveillanceDialog) and not form.retired)
+        return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock, self.surveillance, *editors)
+
+    def show_surveillance(self, *_):
+        from .surveillance import SurveillanceHome
+        from sqlite3 import Error as SqlError
+        try:
+            if self.surveillance is None:
+                self.surveillance = SurveillanceHome(self.iface)
+                self.surveillance.finished.connect(self._surveillance_closed)
+            self._show_functional(self.surveillance)
+            return self.surveillance
+        except (ValueError, RuntimeError, SqlError, OSError) as error:
+            self.iface.messageBar().pushWarning('Surveillance', str(error))
+
+    def _surveillance_closed(self, *_):
+        closed, self.surveillance = self.surveillance, None
+        if closed is not None:
+            closed.deleteLater()
+        if self.home is not None and not self._unloading:
+            self._show_home()
 
     def eventFilter(self, watched, event):
         if event.type() in (QEvent.Show, QEvent.Hide, QEvent.Close, QEvent.WindowStateChange):

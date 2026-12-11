@@ -1,0 +1,38 @@
+test_context_uses_real_ancestors (plugin.tests.test_feature_details.FeatureDetails.test_context_uses_real_ancestors) ... ok
+test_gallery_empty_single_multiple_and_pagination (plugin.tests.test_feature_details.FeatureDetails.test_gallery_empty_single_multiple_and_pagination) ... ok
+test_gallery_files_and_orientation (plugin.tests.test_feature_details.FeatureDetails.test_gallery_files_and_orientation) ... ok
+test_history_chronology_latest_urgency_and_counts (plugin.tests.test_feature_details.FeatureDetails.test_history_chronology_latest_urgency_and_counts) ... ok
+test_inventory_and_follow_match_physical_foreign_keys (plugin.tests.test_feature_details.FeatureDetails.test_inventory_and_follow_match_physical_foreign_keys) ... ok
+test_prestation_native_form_is_read_only_without_python (plugin.tests.test_feature_details.FeatureDetails.test_prestation_native_form_is_read_only_without_python) ... ok
+test_structure_contracts_and_no_photo_loading (plugin.tests.test_feature_details.FeatureDetails.test_structure_contracts_and_no_photo_loading) ... ok
+test_move_each_family_and_keep_other_values (plugin.tests.test_reparent.ReparentTests.test_move_each_family_and_keep_other_values) ... ok
+test_no_secondary_object_can_lose_its_parent (plugin.tests.test_reparent.ReparentTests.test_no_secondary_object_can_lose_its_parent) ... ok
+test_noop_invalid_missing_and_conflict (plugin.tests.test_reparent.ReparentTests.test_noop_invalid_missing_and_conflict) ... ok
+test_relative_location_constraints (plugin.tests.test_reparent.ReparentTests.test_relative_location_constraints) ... ok
+test_categories_and_shared_media_aliases (plugin.tests.test_surveillance.Surveillance.test_categories_and_shared_media_aliases) ... ok
+test_combined_and_successive_observations (plugin.tests.test_surveillance.Surveillance.test_combined_and_successive_observations) ... ok
+test_combined_sql_failure_rolls_back_rows_and_files (plugin.tests.test_surveillance.Surveillance.test_combined_sql_failure_rolls_back_rows_and_files) ... ok
+test_imported_photos_after_project_relocation (plugin.tests.test_surveillance.Surveillance.test_imported_photos_after_project_relocation) ... ok
+test_interrupted_process_leaves_recoverable_batch (plugin.tests.test_surveillance.Surveillance.test_interrupted_process_leaves_recoverable_batch) ... ok
+test_invalid_deleted_parent_missing_geometry_and_urgency (plugin.tests.test_surveillance.Surveillance.test_invalid_deleted_parent_missing_geometry_and_urgency) ... ok
+test_media_missing_invalid_collision_and_recovery (plugin.tests.test_surveillance.Surveillance.test_media_missing_invalid_collision_and_recovery) ... ok
+test_recovery_keeps_referenced_and_modified_files (plugin.tests.test_surveillance.Surveillance.test_recovery_keeps_referenced_and_modified_files) ... ok
+test_reparent_geometry_change_and_concurrency (plugin.tests.test_surveillance.Surveillance.test_reparent_geometry_change_and_concurrency) ... ok
+test_six_geometries_and_attribute_edit_preserves_geometry (plugin.tests.test_surveillance.Surveillance.test_six_geometries_and_attribute_edit_preserves_geometry) ... ok
+test_twelve_and_thirteen_physical_fk_contracts (plugin.tests.test_surveillance.Surveillance.test_twelve_and_thirteen_physical_fk_contracts) ... ok
+test_widgets_switch_clear_and_cancel_without_copy (plugin.tests.test_surveillance.Surveillance.test_widgets_switch_clear_and_cancel_without_copy) ... ok
+test_attachment_mappings (plugin.tests.test_record.RecordTests.test_attachment_mappings) ... ok
+test_category_and_position_rules (plugin.tests.test_record.RecordTests.test_category_and_position_rules) ... ok
+test_date_order_and_quantity (plugin.tests.test_record.RecordTests.test_date_order_and_quantity) ... ok
+test_decimal_and_deduplication (plugin.tests.test_record.RecordTests.test_decimal_and_deduplication) ... ok
+test_rattachement_obligatoire_et_geometrie (plugin.tests.test_record.RecordTests.test_rattachement_obligatoire_et_geometrie) ... ok
+test_rejects_unknown_category_and_nul (plugin.tests.test_record.RecordTests.test_rejects_unknown_category_and_nul) ... ok
+test_required_fields_and_association (plugin.tests.test_record.RecordTests.test_required_fields_and_association) ... ok
+test_section_accepts_snapshot_or_own_geometry (plugin.tests.test_record.RecordTests.test_section_accepts_snapshot_or_own_geometry) ... ok
+test_single_patrimony_including_zones (plugin.tests.test_record.RecordTests.test_single_patrimony_including_zones) ... ok
+test_vegetation_supports_reference_or_own_geometry (plugin.tests.test_record.RecordTests.test_vegetation_supports_reference_or_own_geometry) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 8.356s
+
+OK

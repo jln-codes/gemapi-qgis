@@ -47,7 +47,7 @@ class LocationLabels(unittest.TestCase):
         self.window = QMainWindow()
         self.form = Form(SimpleNamespace(mapCanvas=lambda: self.canvas,
                                          mainWindow=lambda: self.window))
-        self.layer = QgsVectorLayer('MultiLineString?crs=EPSG:3950&field=id:string&field=nom:string',
+        self.layer = QgsVectorLayer('MultiLineString?crs=EPSG:3950&field=id:string&field=designation:string',
                                     'cours_eau', 'memory')
         f = QgsFeature(self.layer.fields())
         f.setAttributes([RIVER, 'Rivière test'])
@@ -92,7 +92,7 @@ class LocationLabels(unittest.TestCase):
         self.form.mode = 'edit'
         row = [OBJECT, '', None, None, None, '2026-10-29', '2026-10-30', None,
                '', '', '', '', '', '', 'POINT(50 0)', '', '', '', '1', None, '',
-               'Indéfini', 'Indéfinie']
+               'RefPosition:99', 'RefRive:99', 'Prestation', '2026-10-29','RefCote:99']
         with patch('gemapi_qgis.creation.load_prestation',
                    return_value=(row, [('digues', DIGUE, 'Digue métier')])):
             self.form.load_existing(SimpleNamespace(executeSql=lambda query: [(2154, "epsg", 2154)]), OBJECT)
@@ -117,15 +117,14 @@ class LocationLabels(unittest.TestCase):
                 feature.setAttributes(list(attributes))
                 result.dataProvider().addFeatures([feature])
             return result
-        parent = layer(('id', 'nom'), [(AH, 'AH parent métier')])
-        levee = layer(('digue_id', 'digue_nom', 'riviere_id', 'riviere_nom'),
-                      [(DIGUE, 'Digue métier', RIVER, 'Rivière test')])
-        stock = layer(('id', 'nom', 'ah_id'), [(OBJECT, 'Enfant technique', AH)])
-        empty = layer(('id', 'nom', 'ah_id'))
+        parent = layer(('id', 'designation'), [(AH, 'AH parent métier')])
+        levee = layer(('id', 'designation', 'cours_eau_id'),
+                      [(DIGUE, 'Digue métier', RIVER)])
+        stock = layer(('id', 'designation', 'ah_id'), [(OBJECT, 'Enfant technique', AH)])
+        empty = layer(('id', 'designation', 'ah_id'))
         tables = {'cours_eau': self.layer, 'digues': levee, 'ah_stockage': stock,
                   'ah_ouvrage': empty, 'sites_terrestres': empty}
-        connection = SimpleNamespace(executeSql=lambda query: [
-            (AH, RIVER, 'AH parent métier', 'LINESTRING(20 0,80 0)')])
+        connection = SimpleNamespace(executeSql=lambda query: [])
         option = SimpleNamespace(ids=(RIVER,), fids=(self.fid,), label='Rivière test',
                                  search='riviere test', named=True)
         with patch.object(self.form, '_connection', return_value=connection), \
@@ -134,7 +133,7 @@ class LocationLabels(unittest.TestCase):
              patch.object(self.form, '_hydro_options', return_value=(option,)):
             CreationDialog._load_objects(self.form)
         labels = {(family, ids[0]): text for family, ids, text, _, _, _ in self.form.objects}
-        self.assertEqual(labels['digues', DIGUE], 'Rivière test (Digue métier)')
+        self.assertEqual(labels['digues', DIGUE], 'Digue métier')
         self.assertEqual(labels['ah_stockage', OBJECT], 'AH parent métier — Stockage AH : Enfant technique')
         self.assertEqual(self.form._associations(), [])
 

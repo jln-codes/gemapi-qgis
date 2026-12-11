@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
-from plugin.tools.build_plugin import NOTICES, check_files, manifest, validate_archive, validate_plugin
+from plugin.tools.build_plugin import NOTICES, check_files, extract_demo, manifest, validate_archive, validate_plugin
 from plugin.gemapi_qgis.spatialite import connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +32,7 @@ def check_content(package):
 
 def verify(distribution, folder, reference):
     version = validate_plugin()
-    check_files(distribution, manifest(distribution, version))
+    check_files(distribution, manifest(version))
     plugin = distribution / f"gemapi-qgis-{version}.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
@@ -41,7 +41,9 @@ def verify(distribution, folder, reference):
         metadata.read_string(package.read("gemapi_qgis/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
         assert metadata["general"]["version"] == version
-    with ZipFile(distribution / "prestations_demo.qgz") as project:
+    demo = folder / "Montagny"
+    extract_demo(plugin, demo)
+    with ZipFile(demo / "prestations_demo.qgz") as project:
         check_content(project)
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
     layers = xml.findall("./projectlayers/maplayer")
@@ -56,6 +58,9 @@ def verify(distribution, folder, reference):
         note = layer.find("attributeEditorForm/attributeEditorTextElement[@name='Note :']")
         assert note is not None and note.text == "Un seul multipolygone autorisé."
         assert layer.find("attributeEditorForm/attributeEditorField[@name='nom']") is not None
+        assert [f.get('name') for f in layer.findall('attributeEditorForm/attributeEditorField')] == [
+            'nom', 'surface_km2_numerique']
+        assert layer.find("attributetableconfig/columns/column[@name='surface_km2_numerique']").get("hidden") == "0"
         tree_layer = xml.find(f".//layer-tree-layer[@id='montagny_{table}']")
         assert tree_layer is not None and tree_layer.get("checked") == "Qt::Checked"
         assert layer.find("attributetableconfig/columns/column[@name='nom']") is not None
@@ -66,8 +71,6 @@ def verify(distribution, folder, reference):
         for value in (element.text or "", *element.attrib.values()):
             assert not re.match(r"^(?:file:|/[^/]|[a-zA-Z]:[\\/]|\\\\)", value.strip()), element.tag
 
-    demo = folder / "Montagny"
-    shutil.copytree(distribution, demo)
     db_path = demo / "montagny.sqlite"
     if reference:
         compare_fixture(db_path, reference)
@@ -85,11 +88,16 @@ def verify(distribution, folder, reference):
             column = fields["nom"]
             assert column[2] == "TEXT" and column[3] == 0 and column[4] is None
             assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
-        assert db.execute("PRAGMA user_version").fetchone() == (903,)
+            assert fields["surface_km2"][6] == 2
+            assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
+        assert db.execute("PRAGMA user_version").fetchone() == (906,)
+        sections = {row[1]: row for row in db.execute('PRAGMA table_xinfo(ah_sections)')}
+        assert sections['longueur_m'][6] == 2
+        assert db.execute('SELECT count(*) FROM ah_sections WHERE longueur_m IS NOT ST_Length(geom_reference)').fetchone() == (0,)
         assert db.execute("SELECT categorie, count(*) FROM ah GROUP BY categorie ORDER BY categorie").fetchall() == [
             ("RC", 2), ("ZEC", 3)]
         storage = {row[1]: row for row in db.execute("PRAGMA table_xinfo(ah_stockage)")}
-        assert "categorie" not in storage and storage["surface_ha"][6] == 2
+        assert "categorie" not in storage and all(storage[f"surface_{u}"][6] == 2 for u in ("m2", "ha", "km2"))
         assert db.execute("SELECT COUNT(*) FROM ah_stockage WHERE surface_ha IS NOT ST_Area(geom)/10000.0").fetchone() == (0,)
         urgency = next(row for row in db.execute("PRAGMA table_info(observations)") if row[1] == "urgence_id")
         assert urgency[3:5] == (1, "'RefUrgence:99'")
@@ -115,10 +123,11 @@ def verify(distribution, folder, reference):
                     present.append(path)
         assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
         assert len(present) == 85 and set(present) == photos
-        sources = dict(NOTICES)
-        sources.update({"photos/" + name: p for name, p in originals.items()})
-        for name, source in sources.items():
-            assert (demo / name).read_bytes() == source.read_bytes(), name
+        for name, source in NOTICES.items():
+            assert (distribution / name).read_bytes() == source.read_bytes(), name
+        assert {file.name for file in (demo / "photos").iterdir()} == set(originals)
+        for name, source in originals.items():
+            assert (demo / "photos" / name).read_bytes() == source.read_bytes(), name
         assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
         views = dict(db.execute("SELECT view_name,read_only FROM views_geometry_columns"))
         assert views and all(views.values())
@@ -162,13 +171,13 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
-    print(f"Modèle 903, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+    print(f"Modèle 906, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
           f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("distribution", type=Path)
-    parser.add_argument("--reference", type=Path, help="Base témoin pour les 48 tables et le catalogue")
+    parser.add_argument("--reference", type=Path, help="Base témoin pour les tables de la démonstration et le catalogue")
     args = parser.parse_args()
     with TemporaryDirectory(dir=ROOT / "audits") as folder:
         verify(args.distribution, Path(folder), args.reference)

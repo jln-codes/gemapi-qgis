@@ -7,6 +7,7 @@ fixed by this module; user text is escaped through ``literal``.
 import json
 from uuid import UUID
 
+from .report_scope import STRUCTURAL, compatible_groups, selection_sql, parents_sql, sectors_json_sql
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
 from .linked_objects import SUPPORTS, parent_columns
 from .spatialite import STORAGE_SRID_SQL
@@ -16,29 +17,29 @@ from .record import LINKED_OBJECTS, TARGETS, literal
 PATRIMONY = {key: (target.label, "prestations", target.fk, key)
              for key, target in TARGETS.items()}
 MULTI_FILTERS = ("years", "technicians", "communes", "types", "statuses", "providers",
-                 "ah", "site_terrestre", *PATRIMONY)
+                 "ah", "site_terrestre", "systemes", "troncons_virtuels", *PATRIMONY)
 # The report editor filters by business objects; child relations remain in the
 # SQL relation set so a selected parent includes all of its prestations.
-REPORT_FILTERS = ("years", "technicians", "communes", "types", "statuses", "providers",
-                  "cours_eau", "digues", "ah", "site_terrestre", "ah_ouvrage", "ah_stockage", "ah_sections", *LINKED_OBJECTS)
+REPORT_FILTERS = ("years", "technicians", "communes", "types", "statuses", "providers", *STRUCTURAL)
 MANAGEMENT_FILTERS = MULTI_FILTERS
 GROUPS = {
     "cours_eau": "Cours d'eau", "digues": "Digues",
     "year": "Année", "commune": "Commune", "ah": "Aménagement hydraulique", "site_terrestre": "Site terrestre", "type": "Type de prestation",
     "technician": "Technicien", "provider": "Prestataire", "status": "Statut",
 }
-OBJECT_GROUPS = ("ah_stockage", "ah_ouvrage", "ah_sections", *LINKED_OBJECTS)
+OBJECT_GROUPS = ("ah_stockage", "ah_ouvrage", "ah_sections")
 GROUPS.update({key: TARGETS[key].label for key in OBJECT_GROUPS})
-PATRIMONY_GROUPS = frozenset(("cours_eau", "digues", "ah", "site_terrestre", *OBJECT_GROUPS))
+GROUPS.update(STRUCTURAL)
+PATRIMONY_GROUPS = frozenset(STRUCTURAL)
 COMPLETION = {"all", "completed", "incomplete"}
 COMPLETED_PREDICATE = "s.code = 'TERMINE'"
 INCOMPLETE_PREDICATE = "s.code IN ('PLANIFIE','EN_COURS','ANNULE')"
 ROW_FIELDS = (
-    "id", "intitule", "date_debut", "date_fin", "type", "technician",
+    "id", "designation", "date_debut", "date_fin", "type", "technician",
     "provider", "statut", "description", "quantite", "unite", "own_length",
     "own_area", "has_geometry", "objects", "communes", "parents",
     "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
-    "own_wkt", "reference_geometries", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts",
+    "own_wkt", "reference_geometries", "cote", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts", "sectors",
 )
 
 
@@ -60,7 +61,7 @@ def normalized_filters(filters):
     groups = tuple(value for value in filters.get("groups", ()) if value not in (None, "none"))
     if (result["completion"] not in COMPLETION or len(groups) > 3 or
             len(groups) != len(set(groups)) or any(group not in GROUPS for group in groups) or
-            sum(group in PATRIMONY_GROUPS for group in groups)>1):
+            not compatible_groups(groups)):
         raise ValueError("État ou regroupement de rapport inconnu.")
     result["groups"] = groups
     return result
@@ -91,6 +92,8 @@ def report_context(records, filters):
             ("ah_sections", "section AH sélectionnée", "sections AH sélectionnées"),
             ("cours_eau", "cours d'eau sélectionné", "cours d'eau sélectionnés"),
             ("digues", "digue sélectionnée", "digues sélectionnées"),
+            ("systemes", "système sélectionné", "systèmes sélectionnés"),
+            ("troncons_virtuels", "tronçon sélectionné", "tronçons sélectionnés"),
             *((key, TARGETS[key].label + " sélectionné(e)", "objets sélectionnés") for key in LINKED_OBJECTS)):
         if selected[key]:
             restrictions.append(singular if len(selected[key]) == 1 else plural)
@@ -105,7 +108,7 @@ def report_context(records, filters):
                    "provider": "prestataire", "status": "statut",
                    "ah": "aménagement hydraulique",
                    "site_terrestre": "site terrestre"}
-    group_names.update({key: TARGETS[key].label.lower() for key in OBJECT_GROUPS})
+    group_names.update({key: label.lower() for key,label in STRUCTURAL.items()})
     groups = selected["groups"]
     organization = ("Organisation : " + " → ".join(group_names[group] for group in groups)
                     if groups else "Organisation : sans regroupement")
@@ -125,7 +128,7 @@ def _relations_sql(include_indirect=False):
             parts.append(
                 "SELECT l.id AS prestation_id,'ah_sections' AS famille,o.id AS objet_id,"
                 f"{section_label_sql()} AS nom,o.geom_reference AS geom,true AS direct,"
-                "'ah' AS parent_kind,a.id AS parent_id,a.nom AS parent_nom,"
+                "'ah' AS parent_kind,a.id AS parent_id,a.designation AS parent_nom,"
                 "json_array(o.id) AS section_ids FROM prestations l "
                 "JOIN ah_sections o ON o.id=l.ah_section_id "
                 "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id")
@@ -141,32 +144,32 @@ def _relations_sql(include_indirect=False):
         if key == "digues":
             parts.append(
                 "SELECT l.id AS prestation_id, 'digues' AS famille, d.id AS objet_id, "
-                "d.nom, d.geom AS geom, true AS direct, "
+                "d.designation, d.geom AS geom, true AS direct, "
                 "'digues' AS parent_kind, d.id AS parent_id, "
-                "d.nom AS parent_nom, '[]' AS section_ids FROM prestations l "
+                "d.designation AS parent_nom, '[]' AS section_ids FROM prestations l "
                 "JOIN digues d ON d.id=l.digue_id "
             )
             continue
         if key in ("ah_stockage", "ah_ouvrage"):
             parent = "JOIN ah parent ON parent.id=o.ah_id"
-            parent_cols = "'ah' AS parent_kind, parent.id AS parent_id, parent.nom AS parent_nom"
+            parent_cols = "'ah' AS parent_kind, parent.id AS parent_id, parent.designation AS parent_nom"
         elif key in LINKED_OBJECTS:
             kind, parent_id, parent_name, parent = parent_columns(key)
             parent_cols = f"{kind} AS parent_kind, {parent_id} AS parent_id, {parent_name} AS parent_nom"
             for support in SUPPORTS[key]:
                 if support in ("ah_ouvrage", "ah_stockage", "ah_sections"):
                     parts.append(
-                        f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'ah',a.id,a.nom,'[]' "
+                        f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'ah',a.id,a.designation,'[]' "
                         f"FROM prestations l JOIN {key} o ON o.id=l.{link_id} "
                         f"JOIN {support} support ON support.id=o.{TARGETS[support].fk} "
                         "JOIN ah a ON a.id=support.ah_id")
 
         elif key == "sites_terrestres":
             parent = ""
-            parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
+            parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.designation AS parent_nom"
         elif key == "cours_eau":
             parent = ""
-            parent_cols = "'cours_eau' AS parent_kind, o.id AS parent_id, o.nom AS parent_nom"
+            parent_cols = "'cours_eau' AS parent_kind, o.id AS parent_id, o.designation AS parent_nom"
         else:
             parent = ""
             parent_cols = "NULL AS parent_kind, NULL AS parent_id, NULL AS parent_nom"
@@ -180,7 +183,7 @@ def _relations_sql(include_indirect=False):
         )
     # Les regroupements hydrographiques suivent uniquement les FK descriptives.
     parts.append(
-        "SELECT l.id,'digues',d.id,d.nom,NULL,false,'cours_eau',r.id,r.nom,'[]' "
+        "SELECT l.id,'digues',d.id,d.designation,NULL,false,'cours_eau',r.id,r.designation,'[]' "
         "FROM prestations l JOIN digues d ON d.id=l.digue_id "
         "JOIN cours_eau r ON r.id=d.cours_eau_id")
     for key in ("ah_stockage", "ah_ouvrage", *LINKED_OBJECTS):
@@ -191,12 +194,12 @@ def _relations_sql(include_indirect=False):
                 parent = ("JOIN digues a ON a.id=o.digue_id" if support == "digues" else
                           f"JOIN {support} s ON s.id=o.{TARGETS[support].fk} JOIN ah a ON a.id=s.ah_id")
                 parts.append(
-                    f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'cours_eau',r.id,r.nom,'[]' "
+                    f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'cours_eau',r.id,r.designation,'[]' "
                     f"FROM prestations l JOIN {key} o ON o.id=l.{TARGETS[key].fk} {parent} "
                     "JOIN cours_eau r ON r.id=a.cours_eau_id")
         else:
             parts.append(
-                f"SELECT l.id,'{key}',o.id,o.nom,NULL,false,'cours_eau',r.id,r.nom,'[]' "
+                f"SELECT l.id,'{key}',o.id,o.designation,NULL,false,'cours_eau',r.id,r.designation,'[]' "
                 f"FROM prestations l JOIN {key} o ON o.id=l.{TARGETS[key].fk} "
                 "JOIN ah a ON a.id=o.ah_id JOIN cours_eau r ON r.id=a.cours_eau_id")
     return " UNION ALL ".join(parts)
@@ -206,8 +209,8 @@ def _object_names_sql():
     return (
         "(SELECT group_concat(r.famille || ' : ' || "
         "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre','digues','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
-        "THEN COALESCE(r.parent_nom,'Sans nom') || ' — ' || COALESCE(r.nom,'Sans nom') "
-        "ELSE COALESCE(r.nom,'Sans nom') END, "
+        "THEN COALESCE(r.parent_nom,'Sans désignation') || ' — ' || COALESCE(r.nom,'Sans désignation') "
+        "ELSE COALESCE(r.nom,'Sans désignation') END, "
         "'; ' ORDER BY r.famille,r.nom,r.objet_id) FROM ("
         "SELECT DISTINCT famille,objet_id,nom,parent_kind,parent_id,parent_nom FROM relations "
         "WHERE prestation_id=p.id AND direct ORDER BY famille,objet_id,nom) r)"
@@ -225,8 +228,8 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         "technicians": "SELECT id,concat_ws(' ',prenom,nom) FROM techniciens ORDER BY nom,prenom",
         "communes": "SELECT id,nom FROM communes ORDER BY nom",
         "types": "SELECT id,libelle FROM types_prestations ORDER BY libelle,id",
-        "ah": "SELECT id,nom FROM ah ORDER BY nom,id",
-        "site_terrestre": "SELECT id,nom FROM sites_terrestres ORDER BY nom,id",
+        "ah": "SELECT id,designation FROM ah ORDER BY designation,id",
+        "site_terrestre": "SELECT id,designation FROM sites_terrestres ORDER BY designation,id",
     }
     if include_providers:
         queries["providers"] = "SELECT id,nom FROM prestataires ORDER BY nom,id"
@@ -238,7 +241,7 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         )
     for key, (_, _, _, table) in PATRIMONY.items():
         if key in ("ah_stockage", "ah_ouvrage"):
-            queries[key] = (f"SELECT o.id,a.nom || ' — ' || COALESCE(o.nom,'Sans nom') "
+            queries[key] = (f"SELECT o.id,a.designation || ' — ' || COALESCE(o.designation,'Sans désignation') "
                             f"FROM {table} o JOIN ah a ON a.id=o.ah_id ORDER BY 2,1")
         elif key == "ah_sections":
             queries[key] = (f"SELECT o.id,{section_label_sql()} FROM ah_sections o "
@@ -248,10 +251,12 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         elif key in LINKED_OBJECTS:
             _, _, parent_name, joins = parent_columns(key)
             queries[key] = (f"SELECT o.id,coalesce(({parent_name}) || ' — ','') || "
-                            f"coalesce(o.designation,'Sans nom') FROM {table} o {joins} ORDER BY 2,1")
+                            f"coalesce(o.designation,'Sans désignation') FROM {table} o {joins} ORDER BY 2,1")
         else:
-            queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans nom') "
+            queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans désignation') "
                             f"FROM {table} ORDER BY 2,1")
+    queries['systemes']="SELECT id,designation FROM systemes ORDER BY designation,id"
+    queries['troncons_virtuels']="SELECT t.id,coalesce(nullif(trim(t.designation),''),d.designation || ' — ' || t.debut_m || ' à ' || t.fin_m || ' m') FROM troncons_virtuels t JOIN digues d ON d.id=t.digue_id ORDER BY d.designation,t.debut_m,t.id"
     return queries
 
 
@@ -325,14 +330,14 @@ def build_management_query(filters, search_text=""):
     if len(search_text) > 200:
         raise ValueError("Recherche trop longue (200 caractères maximum).")
     if search_text:
-        haystack = ("concat_ws(' ',p.intitule,tp.libelle,pr.nom,s.libelle,"
+        haystack = ("concat_ws(' ',p.designation,tp.libelle,pr.nom,s.libelle,"
                     "t.prenom,t.nom,strftime('%d/%m/%Y',p.date_debut))")
         conditions.append(f"instr(casefold({haystack}),casefold({literal(search_text)}))>0")
     relations = ("WITH relations AS (" + _relations_sql() + ") "
                  if any(filters[key] for key in (*PATRIMONY, "ah", "site_terrestre")) else "")
     return (
         relations + "SELECT p.id AS id, "
-        "COALESCE(NULLIF(trim(p.intitule),''),tp.libelle || ' — ' || "
+        "COALESCE(NULLIF(trim(p.designation),''),tp.libelle || ' — ' || "
         "strftime('%d/%m/%Y',p.date_debut)) AS titre,p.date_modification AS version "
         "FROM prestations p "
         "JOIN statuts_prestations s ON s.id=p.statut_id "
@@ -349,17 +354,15 @@ def _effective_geometry_sql():
 
 def build_report_query(filters, include_geometry=False, count_only=False):
     filters = normalized_filters(filters)
-    where = " AND ".join(_selection_conditions(filters)) or "true"
+    if any(filters[family] for family in LINKED_OBJECTS):
+        raise ValueError('Choisissez une unité structurante pour le rapport.')
+    business = dict(filters)
+    for family in (*PATRIMONY,'ah','site_terrestre'): business[family]=()
+    where = " AND ".join(_selection_conditions(business)+selection_sql(filters)) or "true"
     relations = "WITH relations AS (" + _relations_sql(include_indirect=True) + ") "
     if count_only:
         return (relations + "SELECT count(DISTINCT p.id) FROM prestations p "
                 "JOIN statuts_prestations s ON s.id=p.statut_id WHERE " + where)
-    # Keep every recognized parent in metadata, but scope AH groups to selected
-    # parents. Selecting A must not produce an unrelated B group for shared work.
-    ah_scope = ("x.parent_kind<>'ah' OR x.parent_id IN (" +
-                ", ".join(literal(value) for value in filters["ah"]) + ")"
-                if filters["ah"] else "true")
-    grouped_families = ",".join(literal(key) for key in OBJECT_GROUPS)
     own_wkt = "AsWKT(p.geom,17)" if include_geometry else "NULL"
     reference_wkt = (
         "(SELECT COALESCE(json_group_array(json_object('famille',r.famille,"
@@ -369,7 +372,7 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         "FROM relations WHERE prestation_id=p.id AND direct AND famille='sites_terrestres' ORDER BY famille,objet_id) r)"
         if include_geometry else "'[]'")
     return (
-        relations + "SELECT p.id,p.intitule,p.date_debut,p.date_fin,"
+        relations + "SELECT p.id,p.designation,p.date_debut,p.date_fin,"
         "COALESCE(tp.libelle,'Non renseigné'),"
         "COALESCE(NULLIF(concat_ws(' ',t.prenom,t.nom),''),'Non renseigné'),"
         "COALESCE(pr.nom,'Non renseigné'),s.libelle,COALESCE(p.description,''),"
@@ -380,23 +383,17 @@ def build_report_query(filters, include_geometry=False, count_only=False):
         + _object_names_sql() + ","
         "(SELECT group_concat(c.nom,'; ' ORDER BY c.nom) FROM communes c "
         "WHERE ST_Intersects(c.geom," + _effective_geometry_sql() + ")=1),"
-        "(SELECT COALESCE(json_group_array(json_object('kind',x.parent_kind,'id',"
-        "x.parent_id,'nom',x.parent_nom,'direct',json(CASE WHEN x.direct THEN 'true' ELSE 'false' END),"
-        f"'section_ids',json(x.section_ids),'in_scope',json(CASE WHEN {ah_scope} THEN 'true' ELSE 'false' END)) "
-        "ORDER BY x.parent_kind,x.parent_id,x.direct),'[]') FROM "
-        "(SELECT DISTINCT parent_kind,parent_id,parent_nom,direct,section_ids FROM relations "
-        "WHERE prestation_id=p.id AND parent_id IS NOT NULL UNION "
-        "SELECT famille,objet_id,nom,true,'[]' FROM relations WHERE prestation_id=p.id AND direct "
-        f"AND famille IN ({grouped_families})) x),"
+        + parents_sql() + ","
         "p.photo_1,p.photo_1_commentaire,p.photo_2,p.photo_2_commentaire,"
-        f"{own_wkt},{reference_wkt},p.position,p.rive,"
+        f"{own_wkt},{reference_wkt},(SELECT libelle FROM cotes WHERE id=p.cote_id),(SELECT libelle FROM positions WHERE id=p.position_id),(SELECT libelle FROM rives WHERE id=p.rive_id),"
         "CASE WHEN p.geom IS NOT NULL AND ST_Dimension(p.geom)=0 THEN p.nombre_points END, "
-        f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le,ST_NumGeometries(p.geom) "
+        f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le,ST_NumGeometries(p.geom),"
+        + (sectors_json_sql(filters["troncons_virtuels"]) if "troncons_virtuels" in filters["groups"] else "'[]'") + " "
         "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
         "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
         "LEFT JOIN techniciens t ON t.id=p.technicien_id "
         "LEFT JOIN prestataires pr ON pr.id=p.prestataire_id "
-        "WHERE " + where + " ORDER BY p.date_debut,p.intitule,p.id")
+        "WHERE " + where + " ORDER BY p.date_debut,p.designation,p.id")
 
 
 def prepare_rows(raw_rows):
@@ -416,7 +413,7 @@ def prepare_rows(raw_rows):
         if record["own_points"] is not None:
             record["own_points"] = int(record["own_points"])
         record["has_geometry"] = record["has_geometry"] in (True, "t", "true", 1)
-        for field in ("parents", "reference_geometries"):
+        for field in ("parents", "reference_geometries", "sectors"):
             record[field] = json.loads(record[field] or "[]")
         records[key] = record
     return list(records.values())
@@ -453,12 +450,11 @@ def direct_attachment_label(record):
 
 
 def ah_recognition_lines(record, explain=False):
-    explanation = (" par rattachement explicite au patrimoine" if explain else "")
-    return ["Aménagement concerné : " + str(parent.get("nom") or "Sans nom") +
-            " — reconnaissance indirecte" + explanation + "."
+    return ["Aménagement de rattachement : " + str(parent.get("nom") or "Sans désignation") +
+            " — filiation patrimoniale."
             for parent in record.get("parents") or []
             if parent["kind"] == "ah" and parent.get("direct") is False
-            and parent.get("section_ids") and parent.get("in_scope", True)]
+            and parent.get("in_scope", True)]
 
 
 def own_totals(records):
@@ -511,6 +507,8 @@ def report_warnings(records, filters, other_statuses=()):
         warnings.append("Les groupes AH se recouvrent : une prestation peut concerner plusieurs AH. "
                         "Le total général compte chaque prestation une seule fois ; "
                         "les sous-totaux ne s’additionnent pas et les quantités déclarées ne sont pas réparties.")
+    if "troncons_virtuels" in groups:
+        warnings.append("Groupes de tronçons : une prestation peut contribuer à plusieurs groupes. Le total général est distinct ; les sous-totaux ne s’additionnent pas. Les mesures historiques et les quantités déclarées restent celles de la prestation entière, sans répartition. Les intersections indiquent seulement les contacts avec le tracé.")
     if other_statuses:
         warnings.append("Autres statuts présents en base (nomenclature à valider) : "
                         + ", ".join(other_statuses) + ".")
@@ -537,9 +535,9 @@ def group_values(record, criterion):
         return names or ("Commune non déterminée",)
     if criterion in PATRIMONY_GROUPS:
         names = tuple(dict.fromkeys(
-            f"{p['nom'] or 'Sans nom'} [{p['id']}]" for p in record.get("parents", [])
+            f"{p['nom'] or 'Sans désignation'} [{p['id']}]" for p in (record.get("sectors", []) if criterion=="troncons_virtuels" else record.get("parents", []))
             if p["kind"] == criterion and p.get("in_scope", True)))
-        return names or ("Sans rattachement",)
+        return names or (("Aucun tronçon rencontré" if criterion=='troncons_virtuels' else "Sans unité structurante de ce type"),)
     field = {"type":"type","technician":"technician","provider":"provider",
              "status":"statut"}[criterion]
     return (str(record.get(field) or "Non renseigné"),)

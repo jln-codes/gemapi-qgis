@@ -12,11 +12,12 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
+from plugin.tools.demo_reference import demo_directory
 from plugin.gemapi_qgis.spatialite import connect, transaction
 from model.generer import export_sql
 from plugin.gemapi_qgis.spatialite_operations import Conflit, digue_enregistrer, digue_supprimer, section_enregistrer
 
-DEMO = Path(os.environ.get("GEMAPI_RECETTE_BASE", ROOT / "dist/montagny.sqlite"))
+DEMO = Path(os.environ["GEMAPI_RECETTE_BASE"]) if "GEMAPI_RECETTE_BASE" in os.environ else demo_directory() / "montagny.sqlite"
 
 
 def qgis_probe(path):

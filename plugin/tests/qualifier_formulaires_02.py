@@ -22,6 +22,8 @@ def launch():
     cli.add_argument('--avant', action='store_true')
     cli.add_argument('--navigation', action='store_true', help='Rejouer le cas du volet des entités replié')
     cli.add_argument('--qgis', default='qgis')
+    cli.add_argument('--connexions', type=int, help='Taille explicite du pool dans le seul profil jetable')
+    cli.add_argument('--script', type=Path, default=Path(__file__), help='Parcours Desktop utilisant ce lanceur')
     args = cli.parse_args()
     output = args.sortie.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -36,13 +38,15 @@ def launch():
     (profile / 'QGIS').mkdir()
     # La référence 0.9.5 peut interrompre QGIS pendant son démarrage sous Linux.
     enabled = 'false' if args.avant else 'true'
+    pool = f'[core]\nconnection-pool-maximum-concurrent-connections={args.connexions}\n' if args.connexions else ''
     (profile / 'QGIS/QGIS3.ini').write_text(
         f'[PythonPlugins]\ngemapi_qgis={enabled}\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n'
-        '[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n')
+        '[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n'+pool)
     env = dict(os.environ, GEMAPI_FORM02=str(output), GEMAPI_FORM02_AVANT=str(int(args.avant)),
+               GEMAPI_TEST_SCRIPT=str(args.script.resolve()),
                GEMAPI_FORM02_NAV=str(int(args.navigation)), GEMAPI_FORM02_ZIP=sha256(args.archive.read_bytes()).hexdigest())
     subprocess.run([args.qgis, '--nologo', '--noversioncheck', '--profiles-path', str(profiles),
-                    '--code', str(Path(__file__).resolve())], env=env, cwd=output, check=True, timeout=360)
+                    '--code', str(args.script.resolve())], env=env, cwd=output, check=True, timeout=600)
     assert (output/'resultat.json').is_file(), output
 
 
@@ -53,7 +57,7 @@ if __name__ == '__main__' and 'GEMAPI_FORM02' not in os.environ:
 from qgis import utils
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer, Qt
-from qgis.PyQt.QtWidgets import QApplication, QMessageBox, QWidget, QTabWidget, QTableWidget, QComboBox, QAbstractButton, QSplitter
+from qgis.PyQt.QtWidgets import QApplication, QMessageBox, QWidget, QTabWidget, QTableWidget, QComboBox, QAbstractButton, QLabel, QSplitter
 from qgis.core import (QgsProject, QgsFeatureRequest, QgsExpression, QgsDataSourceUri, Qgis, QgsSettings,
                        QgsVectorLayerUtils)
 from qgis.gui import QgsDualView, QgsAttributeDialog, QgsAttributeEditorContext, QgsAttributeForm
@@ -445,6 +449,20 @@ def storage_area():
         assert isclose(item['surface_ha_numerique'],values.pop(item['id']),rel_tol=1e-10)
     assert not values
     report['surface_qgis_conforme_au_stockage_sql'] = True
+    if report['extension'] == '0.9.7':
+        for table in ('contour_administratif', 'bassin_hydrographique'):
+            layer = layer_for(table)
+            item = next(layer.getFeatures())
+            expected = round(item.geometry().area() / 1000000, 2)
+            assert item['surface_km2_numerique'] == expected
+            dialog = iface.getFeatureForm(layer, item)
+            dialog.show()
+            settle()
+            labels = {label.text() for label in dialog.findChildren(QLabel) if label.isVisibleTo(dialog)}
+            assert any('Surface (km²)' in label for label in labels), labels
+            assert any('Un seul multipolygone autorisé.' in label for label in labels), labels
+            grab(dialog, table)
+            close(dialog)
 
 
 def run():
@@ -454,16 +472,19 @@ def run():
             assert utils.loadPlugin('gemapi_qgis') and utils.startPlugin('gemapi_qgis')
         assert 'gemapi_qgis' in utils.plugins
         report['extension'] = utils.pluginMetadata('gemapi_qgis','version')
-        assert report['extension'] == ('0.9.5' if avant else '0.9.6')
+        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7'))
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out/'Montagny de recette/prestations_demo.qgz'))
         step('Projet chargé')
         fold = os.environ.get('GEMAPI_FORM02_NAV') == '1'
+        if report['extension'] == '0.9.7' and not fold:
+            storage_area()
         if not fold:
             benchmark()
         navigation(fold)
         if not avant and not fold:
-            storage_area()
+            if report['extension'] == '0.9.6':
+                storage_area()
             exercise_route()
             summary_transaction()
             volume()
@@ -479,7 +500,8 @@ def run():
         os._exit(1)
 
 
-timer = QTimer(iface.mainWindow())
-timer.timeout.connect(monitor)
-timer.start(100)
-QTimer.singleShot(1000,run)
+if os.environ.get('GEMAPI_FORM03') != '1':
+    timer = QTimer(iface.mainWindow())
+    timer.timeout.connect(monitor)
+    timer.start(100)
+    QTimer.singleShot(1000,run)

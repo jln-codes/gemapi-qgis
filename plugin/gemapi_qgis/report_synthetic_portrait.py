@@ -188,7 +188,7 @@ def _cell_lines(record, grouped):
     def pieces(parts, width):
         return [line for part in parts if part for line in _lines(part, width)] or ["—"]
 
-    prestation = [record.get("intitule") or "Sans intitulé"]
+    prestation = [record.get("designation") or "Sans désignation"]
     if "type" not in grouped:
         prestation.append("Type : " + str(record.get("type") or "—"))
     if "status" not in grouped:
@@ -207,14 +207,20 @@ def _cell_lines(record, grouped):
     if "ah" in grouped and recognition:
         # The enclosing AH heading already names the concerned parent. Avoid
         # repeating every other AH and its long name in each group's narrow cell.
-        territory.append("Reconnaissance indirecte par intersection.")
+        territory.append("Filiation patrimoniale vers l’AH du groupe.")
     else:
         territory.extend(recognition)
+    if record.get("cote") and record["cote"] != "Indéfini":
+        territory.append("Côté : " + str(record["cote"]))
     if record.get("position") and record["position"] != "Indéfini":
         territory.append("Position : " + str(record["position"]))
-    if record.get("rive") and record["rive"] != "Indéfinie":
+    if record.get("rive") and record["rive"] != "Indéfini":
         territory.append("Rive : " + str(record["rive"]))
     territory.extend(measure_lines(record))
+    if 'troncons_virtuels' in grouped:
+        for contact in record.get('sectors', []):
+            territory.append('Intersection avec ' + contact['nom'] + ' : ' +
+                             format_measure(contact['longueur']) + ' m · ' + str(contact['points']) + ' contact(s) ponctuel(s)')
     dates = [str(record.get("date_debut") or "—"),
              str(record.get("date_fin") or "—")]
     return (pieces(dates, TABLE_COLUMNS[0][2]),
@@ -275,7 +281,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
                LEFT_MM, y, CONTENT_WIDTH_MM, 5, 7, BLUE)
         y += 6
         for warning in report_warnings(records, normalized):
-            if "groupes AH" in warning:
+            if "groupes AH" in warning or "Groupes de tronçons" in warning:
                 for text in _lines(warning, 100):
                     _label(layout, text, LEFT_MM, y, CONTENT_WIDTH_MM, 4, 7, GRAY)
                     y += 4

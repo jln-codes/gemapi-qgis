@@ -1,8 +1,8 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 903
+# Dictionnaire SpatiaLite GEMAPI · modèle 906
 
-Catalogue des 48 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
+Catalogue des 47 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
-Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule la surface des stockages en hectares.
+Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule les surfaces des stockages et des périmètres dans leur SCR métrique de stockage.
 
 ## Tables et champs
 
@@ -29,7 +29,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
-| `nom` | TEXT | oui | — | TEXT |
+| `designation` | TEXT | oui | — | TEXT |
 | `categorie` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -41,7 +41,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
-| `nom` | TEXT | non | — | TEXT |
+| `designation` | TEXT | non | — | TEXT |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -51,9 +51,11 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `designation` | TEXT | non | — | TEXT |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `geom_reference` | BLOB | oui | — | LineString XY, EPSG:2154 |
+| `longueur_m` | REAL | non | — | Longueur plane virtuelle en mètres, dérivée de geom_reference dans le SCR métrique de stockage |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `valide_par` | TEXT | oui | — | Auteur fourni par la connexion locale |
 | `date_validation` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -68,8 +70,10 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
-| `nom` | TEXT | oui | — | TEXT |
-| `surface_ha` | REAL | non | — | Colonne calculée par la base |
+| `designation` | TEXT | oui | — | TEXT |
+| `surface_m2` | REAL | non | — | Aire plane virtuelle en m², dans le SCR métrique de stockage |
+| `surface_ha` | REAL | non | — | Aire plane virtuelle en ha, dans le SCR métrique de stockage |
+| `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | POLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -81,6 +85,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
 | `nom` | TEXT | non | — | TEXT |
+| `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 
 ### `categories_desordre`
@@ -106,6 +111,8 @@ Valeurs distribuées
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | oui | — | TEXT |
 | `type_cheminement_id` | TEXT | oui | — | TEXT → types_cheminement.id (RESTRICT) |
@@ -146,6 +153,7 @@ Unicité supplémentaire sur (`insee`).
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
 | `nom` | TEXT | non | — | TEXT |
+| `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 
 ### `cotes`
@@ -159,14 +167,9 @@ Unicité supplémentaire sur (`insee`).
 
 Valeurs distribuées
 
-- `RefCote:1` — Rivière
-- `RefCote:2` — Terre
-- `RefCote:3` — Etang/Canal
-- `RefCote:4` — Mer
-- `RefCote:5` — Deux côtés de la digue
-- `RefCote:6` — Crête
-- `RefCote:7` — Amont
-- `RefCote:8` — Aval
+- `RefCote:1` — Côté eau
+- `RefCote:2` — Côté terre
+- `RefCote:5` — Les deux côtés
 - `RefCote:99` — Indéfini
 
 ### `cours_eau`
@@ -174,7 +177,7 @@ Valeurs distribuées
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `nom` | TEXT | oui | — | TEXT |
+| `designation` | TEXT | oui | — | TEXT |
 | `type_ecoulement` | TEXT | non | — | TEXT |
 | `direction` | INTEGER | non | — | INTEGER |
 | `section` | INTEGER | non | — | Colonne calculée par la base |
@@ -204,8 +207,8 @@ Valeurs distribuées
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
 | `lieu_dit` | TEXT | non | — | TEXT |
-| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
-| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
@@ -230,7 +233,7 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `systeme_endiguement_id` | TEXT | oui | — | TEXT → systemes.id (RESTRICT) |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
-| `nom` | TEXT | oui | — | TEXT |
+| `designation` | TEXT | oui | — | TEXT |
 | `identifiant_externe` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -249,8 +252,8 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
-| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `dimension_horizontale` | REAL | non | — | REAL |
 | `dimension_verticale` | REAL | non | — | REAL |
@@ -385,6 +388,8 @@ Valeurs distribuées
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_hydraulique.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
@@ -413,6 +418,8 @@ Valeurs distribuées
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
@@ -446,8 +453,6 @@ Valeurs distribuées
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `commentaire` | TEXT | non | — | TEXT |
 | `designation` | TEXT | non | — | TEXT |
-| `type_rive_id` | TEXT | non | — | TEXT → rives.id (RESTRICT) |
-| `typologie_troncon_id` | TEXT | non | — | TEXT → typologies_troncon.id (RESTRICT) |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
 | `multi_explicite` | INTEGER | oui | 0 | INTEGER |
@@ -455,8 +460,7 @@ Valeurs distribuées
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
-| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
-| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
@@ -495,17 +499,11 @@ Valeurs distribuées
 
 - `RefPosition:10` — Franc-bord
 - `RefPosition:11` — Berge
-- `RefPosition:12` — Talus/Risberme/Pied de digue
-- `RefPosition:13` — Coursier
-- `RefPosition:14` — Pied de Coursier
-- `RefPosition:15` — Fossé
-- `RefPosition:3` — Pied de digue
-- `RefPosition:4` — Talus risberme
-- `RefPosition:5` — Sommet risberme
-- `RefPosition:6` — Talus digue
-- `RefPosition:7` — Plusieurs parties de la digue
+- `RefPosition:16` — Risberme
+- `RefPosition:17` — Lit
+- `RefPosition:6` — Talus
+- `RefPosition:7` — Plusieurs parties
 - `RefPosition:8` — Crête
-- `RefPosition:9` — Hors de la digue
 - `RefPosition:99` — Indéfini
 
 ### `prestataires`
@@ -523,6 +521,9 @@ Valeurs distribuées
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `rive_id` | TEXT | oui | 'RefRive:99' | TEXT → rives.id (RESTRICT) |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
@@ -532,7 +533,7 @@ Valeurs distribuées
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `intitule` | TEXT | non | — | TEXT |
+| `designation` | TEXT | non | — | TEXT |
 | `type_prestation_id` | TEXT | oui | — | TEXT → types_prestations.id (RESTRICT) |
 | `prestataire_id` | TEXT | oui | — | TEXT → prestataires.id (RESTRICT) |
 | `statut_id` | TEXT | oui | — | TEXT → statuts_prestations.id (RESTRICT) |
@@ -541,8 +542,6 @@ Valeurs distribuées
 | `quantite` | TEXT | non | — | TEXT |
 | `unite` | TEXT | non | — | TEXT |
 | `description` | TEXT | non | — | TEXT |
-| `position` | TEXT | oui | 'Indéfini' | TEXT |
-| `rive` | TEXT | oui | 'Indéfinie' | TEXT |
 | `photo_1` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
 | `photo_1_commentaire` | TEXT | non | — | TEXT |
 | `photo_2` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
@@ -605,7 +604,7 @@ Valeurs distribuées
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `nom` | TEXT | oui | — | TEXT |
+| `designation` | TEXT | oui | — | TEXT |
 | `geom` | BLOB | oui | — | MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
@@ -659,8 +658,8 @@ Valeurs distribuées
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `fonction_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
 | `materiau_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
-| `position_id` | TEXT | non | — | TEXT → positions.id (RESTRICT) |
-| `cote_id` | TEXT | non | — | TEXT → cotes.id (RESTRICT) |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
@@ -702,9 +701,8 @@ Valeurs distribuées
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `libelle` | TEXT | oui | — | TEXT |
+| `designation` | TEXT | oui | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `designation` | TEXT | non | — | TEXT |
 | `population_protegee` | INTEGER | non | — | INTEGER |
 | `classement` | TEXT | non | — | TEXT |
 | `niveau_protection` | TEXT | non | — | TEXT |
@@ -733,6 +731,7 @@ Unicité supplémentaire sur (`login`).
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `designation` | TEXT | non | — | TEXT |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `digue_id` | TEXT | oui | — | TEXT → digues.id (RESTRICT) |
 | `debut_m` | REAL | oui | — | REAL |
@@ -1008,23 +1007,6 @@ Valeurs distribuées
 - `RefNature:9` — Enrochement
 - `RefNature:99` — Indéfini
 
-### `typologies_troncon`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | — | Clé primaire, TEXT |
-| `designation` | TEXT | non | — | TEXT |
-| `abrege` | TEXT | non | — | TEXT |
-| `libelle` | TEXT | non | — | TEXT |
-
-Valeurs distribuées
-
-- `RefTypologieTroncon:1` — Terre
-- `RefTypologieTroncon:2` — Terre – enrochement
-- `RefTypologieTroncon:3` — Palplanche
-- `RefTypologieTroncon:4` — Génie-Civil
-- `RefTypologieTroncon:99` — Autre
-
 ### `urgences`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
@@ -1045,6 +1027,8 @@ Valeurs distribuées
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
+| `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | oui | — | TEXT |
 | `famille_vegetation` | TEXT | oui | — | TEXT → familles_vegetation.id (RESTRICT) |
@@ -1071,11 +1055,15 @@ Valeurs distribuées
 
 ### `prestations_carte`
 
-`cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `intitule`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `position`, `rive`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `geom`, `technicien_id`, `cree_le`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
+`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `geom`, `technicien_id`, `cree_le`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
 
 ### `prestations_fiches`
 
-`id`, `intitule`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `position`, `rive`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `photo_1`, `photo_1_commentaire`, `photo_2`, `photo_2_commentaire`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+
+### `v_ah_surfaces`
+
+`ah_id`, `surface_m2`, `surface_ha`, `surface_km2`.
 
 ### `v_liens_patrimoine`
 
@@ -1084,6 +1072,14 @@ Valeurs distribuées
 ### `v_patrimoine_administratif`
 
 `unite`, `unite_id`, `composante`, `composante_id`, `famille`, `objet_id`.
+
+### `v_objets_patrimoine`
+
+`famille`, `objet_id`, `designation`.
+
+### `v_references_photographiques`
+
+`famille`, `objet_id`, `emplacement`, `chemin`, `commentaire`.
 
 ### `prestations__ah`
 
@@ -1102,6 +1098,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | Objet | Nature | Table ou vue |
 | --- | --- | --- |
 | `ah_cours_eau_idx` | index | `ah` |
+| `ah_ouvrage_ah_idx` | index | `ah_ouvrage` |
 | `ah_sections_ah_idx` | index | `ah_sections` |
 | `ah_stockage_ah_id_idx` | index | `ah_stockage` |
 | `cheminements_ah_ouvrage_id_idx` | index | `cheminements` |
@@ -1167,11 +1164,8 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `parties_physiques_ah_section_id_idx` | index | `parties_physiques` |
 | `parties_physiques_cote_id_idx` | index | `parties_physiques` |
 | `parties_physiques_digue_id_idx` | index | `parties_physiques` |
-| `parties_physiques_position_id_idx` | index | `parties_physiques` |
 | `parties_physiques_source_id_idx` | index | `parties_physiques` |
 | `parties_physiques_type_partie_id_idx` | index | `parties_physiques` |
-| `parties_physiques_type_rive_id_idx` | index | `parties_physiques` |
-| `parties_physiques_typologie_troncon_id_idx` | index | `parties_physiques` |
 | `photos_observation_id_idx` | index | `photos` |
 | `prestations_ah_ouvrage_id_idx` | index | `prestations` |
 | `prestations_ah_section_id_idx` | index | `prestations` |
@@ -1431,9 +1425,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_types_structure_DELETE` | trigger | `types_structure` |
 | `garde_types_structure_INSERT` | trigger | `types_structure` |
 | `garde_types_structure_UPDATE` | trigger | `types_structure` |
-| `garde_typologies_troncon_DELETE` | trigger | `typologies_troncon` |
-| `garde_typologies_troncon_INSERT` | trigger | `typologies_troncon` |
-| `garde_typologies_troncon_UPDATE` | trigger | `typologies_troncon` |
 | `garde_urgences_DELETE` | trigger | `urgences` |
 | `garde_urgences_INSERT` | trigger | `urgences` |
 | `garde_urgences_UPDATE` | trigger | `urgences` |

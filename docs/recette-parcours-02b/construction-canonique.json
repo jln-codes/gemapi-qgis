@@ -1,0 +1,15 @@
+{
+  "commit_source": "c33753e9f78d905d98a556ef326aedb6d0671389",
+  "source_propre_avant_construction": true,
+  "construction": "Linux Ubuntu 24.04 ; image QGIS officielle ; processus natifs du conteneur",
+  "deux_constructions_finales_identiques": true,
+  "sha256": {
+    "gemapi-qgis-0.9.14.zip": "220b6306dd8183a3977a65077ec3d43bca601ab6fc75f68c1bd9c62a2d00d4e6",
+    "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LISEZ-MOI.txt": "944436514e8545d760212b4a68a3dc930a32007b65a19bf9dc4706610ca92d9f",
+    "NOTICE": "deee6cc02d4f86d8b0a218d820acaa9c1cee35e387c284546a8552544e38b8ff",
+    "SOURCES.md": "4bafccc3d7bddb3dced50782da71ec171aae34f9758731b5b0c1d029e7d8ade3"
+  },
+  "controle_distribution": true,
+  "controle_public": true
+}

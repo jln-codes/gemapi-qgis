@@ -1,0 +1,115 @@
+"""Opérations métier de surveillance, sans dépendance à un formulaire."""
+from datetime import date
+from uuid import UUID, uuid4
+
+from .record import TARGETS
+from .suivi import FIELDS
+from .spatialite import transaction, installed_srid
+from .spatialite_operations import Conflit, insert, physical_values
+from .surveillance_media import MediaBatch
+
+PARENTS = {family: target.fk for family, target in TARGETS.items() if family != 'cours_eau'}
+
+
+def parent_values(table, parent):
+    allowed = dict(PARENTS)
+    if table == 'observations':
+        allowed['desordres'] = 'desordre_id'
+    if not parent or parent[0] not in allowed or not parent[1]:
+        raise ValueError('Choisissez un patrimoine de rattachement autorisé.')
+    values = dict.fromkeys(allowed.values())
+    values[allowed[parent[0]]] = str(UUID(str(parent[1])))
+    return values
+
+
+def attributes(table, values):
+    if table not in FIELDS or set(values) - set(FIELDS[table]):
+        raise ValueError('Attribut de surveillance inconnu.')
+    result = dict(values)
+    for key, value in result.items():
+        if key.startswith('date_') and value:
+            try: result[key] = date.fromisoformat(value).isoformat()
+            except ValueError: raise ValueError('Date incorrecte : ' + key) from None
+    if table == 'observations':
+        if not result.get('date_observation'):
+            raise ValueError('La date d’observation est obligatoire.')
+        if not result.get('urgence_id'):
+            raise ValueError('L’urgence de l’observation est obligatoire.')
+    if result.get('date_fin') and result.get('date_debut') and result['date_fin'] < result['date_debut']:
+        raise ValueError('La date de fin doit suivre la date de début.')
+    return result
+
+
+def read_record(db, table, uid):
+    if table not in ('desordres', 'observations', 'photos'):
+        raise ValueError('Famille de surveillance inconnue.')
+    cursor = db.execute(f'SELECT * FROM {table} WHERE id=?', (str(UUID(str(uid))),))
+    row = cursor.fetchone()
+    if row is None:
+        raise Conflit('La fiche a été supprimée. Actualisez la liste.')
+    return dict(zip((c[0] for c in cursor.description), row))
+
+
+def write_record(db, table, uid, revision, values):
+    if revision is None:
+        insert(db, table, {**values, 'id': uid})
+    else:
+        values = physical_values(db, table, values)
+        cursor = db.execute(f'UPDATE {table} SET ' + ','.join(f'{key}=?' for key in values) +
+                            ' WHERE id=? AND version=?', (*values.values(), uid, revision))
+        if cursor.rowcount != 1:
+            raise Conflit('Cette fiche a changé depuis son ouverture. Fermez-la puis rouvrez-la.')
+
+
+def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
+         initial=None, photos=(), media_root=None):
+    """Une transaction SQL ; seuls les fichiers créés par ce lot sont compensés.
+
+    geometry=None en modification conserve exactement les colonnes géométriques.
+    Les photos sont des fichiers en attente, jamais des fichiers à supprimer.
+    """
+    if table not in ('desordres', 'observations'):
+        raise ValueError('Opération de surveillance inconnue.')
+    if db.readonly:
+        raise ValueError('La base est ouverte en lecture seule.')
+    if bool(uid) != (revision is not None):
+        raise ValueError('Identité et révision doivent être fournies ensemble.')
+    uid = str(UUID(str(uid))) if uid else str(uuid4())
+    values = {**attributes(table, values), **parent_values(table, parent)}
+    if table == 'desordres':
+        if geometry is None and revision is None:
+            raise ValueError('Dessinez une géométrie pour le désordre.')
+        if geometry is not None:
+            if geometry.isNull() or geometry.isEmpty() or not geometry.isGeosValid():
+                raise ValueError('La géométrie doit être valide et non vide.')
+            values['geometry'] = db.execute('SELECT GeomFromWKB(?,?)',
+                (bytes(geometry.asWkb()), installed_srid(db))).fetchone()[0]
+        if initial is not None and revision is not None:
+            raise ValueError('Ajoutez une observation distincte à ce désordre existant.')
+    elif initial is not None:
+        raise ValueError('Une observation ne contient pas d’observation initiale.')
+    observation_id = uid if table == 'observations' else (str(uuid4()) if initial is not None else None)
+    if photos and observation_id is None:
+        raise ValueError('Activez une observation pour y associer des photographies.')
+    observation = attributes('observations', initial) if initial is not None else None
+    batch = MediaBatch(media_root or db.path.parent, photos)
+    try:
+        batch.prepare()
+        with transaction(db):
+            if table == 'desordres' and values.get('type_desordre_id') and values.get('categorie_desordre_id'):
+                category = db.execute('SELECT categorie_id FROM types_desordre WHERE id=?',
+                                      (values['type_desordre_id'],)).fetchone()
+                if category and category[0] and category[0] != values['categorie_desordre_id']:
+                    raise ValueError('Le type de désordre ne correspond pas à sa catégorie.')
+            write_record(db, table, uid, revision, values)
+            if observation is not None:
+                insert(db, 'observations', {**observation, 'id': observation_id, 'desordre_id': uid})
+            for record in batch.records:
+                insert(db, 'photos', {**attributes('photos', record['values']),
+                                     'id': record['id'], 'observation_id': observation_id})
+    except BaseException:
+        batch.compensate(db)
+        raise
+    # Un échec de nettoyage du journal après commit ne doit pas faire croire à un échec SQL.
+    batch.finish()
+    return uid, observation_id

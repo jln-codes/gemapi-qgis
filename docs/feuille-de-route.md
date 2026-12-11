@@ -1,31 +1,45 @@
 # Feuille de route GEMAPI-QGIS
 
-**GEMAPI-FORMULAIRES-02** porte la recette Desktop sur la version 0.9.6, modèle 903. Elle introduit les synthèses SE et AH, les listes d’enfants directs et le sélecteur patrimonial dans le suivi. [Rapport et procédure de recette](GEMAPI-FORMULAIRES-02.md).
+Chaque jalon livre une extension installable et utilisable. Un seul chantier fonctionnel est engagé à la fois. La qualification multiplateforme fait partie de la livraison et distingue les tests automatisés, les parcours graphiques automatisés et la recette interactive humaine. QGIS constitue la cible commune à Linux et Windows. La construction canonique se fait sous Linux. Les outils complémentaires viennent après la consolidation du cœur métier.
 
-La stabilisation de la politique de sécurité des formulaires 0.9.5 reste documentée dans [FORMULAIRES-01B](GEMAPI-FORMULAIRES-01B.md). Main conserve la version Desktop stable 0.9.3.
+## 1. Finalisation Desktop
 
-## GEMAPI-FORMULAIRES-01 — Livré en recette Windows
+La recette Desktop 0.9.11 a établi le transfert confirmé. Le modèle 905 harmonise les désignations et la localisation relative. L’[audit PARCOURS-01](GEMAPI-PARCOURS-01.md) conduit aux trois lots suivants. [RECETTE-01](GEMAPI-RECETTE-01.md) · [Modèle 905](GEMAPI-MODELE-905.md).
 
-Reformater les formulaires natifs QGIS. Fournir un sélecteur patrimonial intelligent **Famille → Objet** pour les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, équipements de mesure, cheminements et végétation. Éliminer l’affichage simultané des multiples FK et des UUID techniques.
+### PARCOURS-02A — Formulaires et navigation
 
-Améliorer également la présentation des formulaires des patrimoines structurants, dont la création reste réservée au bureau. Les prestations et le module Surveillance disposent de parcours spécialisés.
+La version 0.9.13 rationalise les synthèses consultatives, les relations directes, les onglets et les points d’entrée opérationnels. Les listes natives permettent la consultation sérielle des enfants ; le contexte hiérarchique reste informatif. [Livraison et qualification](GEMAPI-PARCOURS-02A.md).
 
-## GEMAPI-SURVEILLANCE-01
+### PARCOURS-02B — Éditeurs patrimoniaux concurrents
 
-Étendre l’extension gemapi-qgis à la gestion des désordres, observations et photographies, avec trois parcours :
+La version 0.9.14, modèle 906, corrige les fiches de prestations et unifie l’identification des sections AH. La création depuis le parent utilise le formulaire natif, avec choix de la dimension géométrique. Les écritures natives sont qualifiées ; le retrait intégral de LinkedDialog et LinearDialog reste différé, car une fiche native antérieure à une modification concurrente ne garantit pas le même contrôle de révision. Les éditeurs de modification, le transfert atomique et l’éditeur tracé–tronçons sont conservés. [Résultats et réserve précise](GEMAPI-PARCOURS-02B.md). Attendre la validation utilisateur de 0.9.14 avant le lot suivant.
 
-- signalement d’un nouveau désordre ;
-- ajout d’une observation et de photographies à un désordre existant ;
-- observation directe d’un patrimoine sans désordre.
+### PARCOURS-02C — Finalisation de Surveillance
 
-Réutiliser les fonctionnalités pertinentes du module Prestations et le code suivi.py existant. Ce lot n’est pas engagé par la consolidation Git.
+Couvrir la suppression et la correction des photographies existantes avant de mettre les couches opérationnelles en lecture seule dans le projet Desktop. Cette restriction concernera l’interface Desktop, jamais le modèle de données ni les futurs projets QField de collecte. Conserver les accès natifs actuels jusqu’à qualification. Ce lot nécessite une instruction distincte.
 
-## GEMAPI-QFIELD-02
+La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérarchie du modèle 904, les fiches contextuelles, les rapports structurants et la surveillance intégrée. [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) · [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) · [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md) · [RAPPORTS-01A](GEMAPI-RAPPORTS-01A.md) · [SURVEILLANCE-01](GEMAPI-SURVEILLANCE-01.md).
 
-Industrialiser la préparation des projets terrain et la réintégration des collectes depuis l’extension Desktop. Prévoir les contrôles de lot, la prévisualisation et la gestion explicite des collisions et conflits ; conserver les garanties transactionnelles et les identités.
+## 2. MEDIAS-01
 
-## GEMAPI-QFIELD-03
+Définir et qualifier une convention photographique commune à QGIS Desktop et QField.
 
-Étendre la saisie terrain aux composants patrimoniaux secondaires et à la surveillance. Adapter les formulaires mobiles à partir des principes ergonomiques validés dans le premier prototype.
+## 3. QFIELD-02
 
-La refonte fonctionnelle du plugin, INIT-07, les outils environnementaux et une nouvelle évolution du schéma physique ne font pas partie des stabilisations. Les fonctionnalités ci-dessus nécessitent leurs propres décisions de périmètre et qualifications.
+Développer une extension complémentaire dans ce dépôt pour les échanges bureau-terrain. Préparer des dossiers terrain sélectifs, exporter les photographies nécessaires et réintégrer les collectes avec contrôle des collisions. Le premier cycle complet concerne les prestations.
+
+## 4. QFIELD-03
+
+Étendre le cycle bureau-terrain au patrimoine secondaire, aux désordres, aux observations et aux photographies.
+
+## 5. RAPPORTS-01B
+
+Reprendre en priorité les fiches de désordres de gemapi-app après la finalisation du cœur QGIS/QField.
+
+## 6. IMPORT-01
+
+Faciliter l’import de données vectorielles territoriales et patrimoniales structurantes au moyen d’une extension complémentaire.
+
+## 7. Outils environnementaux
+
+Développer en fin de parcours l’outillage LiDAR HD et les autres compléments retenus. Les extensions complémentaires pourront partager une barre d’outils GEMAPI.

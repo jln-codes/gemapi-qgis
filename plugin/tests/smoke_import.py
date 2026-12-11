@@ -187,11 +187,16 @@ def main(package_root=None, package_name="gemapi_qgis"):
                 "parties_physiques", "structures_constitutives", "ouvrages_particuliers",
                 "ouvrages_hydrauliques", "equipements_mesure", "cheminements", "vegetation")) <= set(options)
     assert "type_ecoulement" not in options["cours_eau"]
-    assert options["cours_eau"] == "SELECT c.id,c.nom FROM cours_eau c ORDER BY 2,1"
+    assert options["cours_eau"] == "SELECT c.id,c.designation FROM cours_eau c ORDER BY 2,1"
     assert "FROM prestations" in build_management_query({})
 
     iface = Interface()
     module(package_name + ".demo_lifetime", lifetime=lambda: SimpleNamespace(refresh=lambda: None))
+    # Le cycle de vie des widgets réels est qualifié dans QGIS Desktop.
+    module(package_name + ".patrimony_forms", activate=lambda: None, deactivate=lambda: None)
+    module(package_name + ".surveillance",
+           SurveillanceAction=lambda iface, operation: FeatureAction(operation, iface.mainWindow()),
+           close_dialogs=lambda: None)
     plugin = gemapi_qgis.classFactory(iface)
     plugin.initGui()
     assert plugin.action.text == ""
@@ -202,7 +207,8 @@ def main(package_root=None, package_name="gemapi_qgis"):
     assert [action.text for action in iface.menu_actions] == [
         "Auteur local…", "gemapi-qgis", "Créer un rapport", "Créer une digue…", "Créer un objet lié…",
         "Ouvrir l’objet lié sélectionné…", "Afficher la base dans l’explorateur"]
-    assert registered_actions == [plugin.linked_feature]
+    assert [action.text for action in plugin.surveillance_actions] == ["signaler", "visiter", "éditer"]
+    assert registered_actions == [*plugin.surveillance_actions, plugin.linked_feature]
     plugin.unload()
     assert not registered_actions
     print("Imports simulés, classFactory et bouton à icône seule : OK")

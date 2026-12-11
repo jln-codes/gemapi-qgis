@@ -127,7 +127,7 @@ def wait_close(attempt=0):
 def run():
     try:
         from gemapi_qgis.patrimony_forms import ParentSelector, ParentInterface, value, parent_rows
-        from gemapi_qgis.linked_objects import SUPPORTS, AUTONOMOUS, CLASSIFICATION
+        from gemapi_qgis.linked_objects import SUPPORTS, CLASSIFICATION
         from gemapi_qgis.record import TARGETS
         from gemapi_qgis.spatialite import connect
         from qgis.core import QgsVectorLayerUtils, QgsFeatureRequest, NULL
@@ -308,29 +308,18 @@ def run():
             close_form(dialog)  # Cancel must leave both data and geometry intact.
             assert layer.commitChanges(), layer.commitErrors()
             assert saved(table,uid) == after
-            if table in AUTONOMOUS:
-                assert layer.startEditing()
-                dialog, selector, form = open_form(layer, reread(layer,uid))
-                selector.family.setCurrentIndex(selector.family.findData('autonomous'))
-                assert form.save();close_form(dialog)
-                assert layer.commitChanges(), layer.commitErrors()
-                row = saved(table,uid)
-                assert all(v is None for v in row[:len(supports)]) and row[-2]==geometry
-                assert layer.startEditing()
-                dialog, selector, form = open_form(layer,reread(layer,uid))
-                assert selector.family.currentData()=='autonomous';close_form(dialog);layer.rollBack()
             create_observation(layer,uid,table)
             results.append({'famille':table,'creation':True,'relecture_independante':True,
                             'reouverture':True,'changement_famille':True,'annulation':True,
                             'parent_absent_invalide_refuse':True,'geometrie_conservee':True,
-                            'autonome':table in AUTONOMOUS,'creation_enfant_relation':True})
+                            'autonome':False,'creation_enfant_relation':True})
             (output/'resultats.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
         # A parent added in the same native group must be usable before COMMIT.
         parent_layer=layer_for('ah_ouvrage');assert parent_layer.startEditing()
         parent_sample=next(f for f in parent_layer.getFeatures() if f.hasGeometry())
         parent_feature=QgsVectorLayerUtils.createFeature(parent_layer,parent_sample.geometry(),{
             parent_layer.fields().indexOf('ah_id'):parent_sample['ah_id'],
-            parent_layer.fields().indexOf('nom'):'Ouvrage parent en session'})
+            parent_layer.fields().indexOf('designation'):'Ouvrage parent en session'})
         assert parent_layer.addFeature(parent_feature)
         parent_uid=parent_feature['id']
         with closing(connect(database,'Parent non validé',readonly=True)) as db:

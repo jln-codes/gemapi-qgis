@@ -75,8 +75,8 @@ Les corrections issues des contrôles transversaux ont été intégrées aux com
 
 | Produit | Emplacement dans le dépôt ou le poste de recette |
 |---|---|
-| Extension 0.9.0 | [ZIP installable](../dist/gemapi-app-0.9.0.zip), 4 264 800 octets et 63 entrées. SHA-256 `ded69f743ed57ca4b703f707ea5df2e592756ecb573bd0877a7d3e5b59f9263c` |
-| Projet de démonstration | [QGZ de Montagny](../dist/prestations_demo.qgz), [base 900](../dist/montagny.sqlite) et [cinq photos](../dist/photos/). L’archive interne du ZIP restitue ces sept fichiers à l’identique. |
+| Extension 0.9.0 | [ZIP installable](https://github.com/jln-codes/gemapi-qgis/blob/93a3a12fa0353db02fe718145a943c04b5db197f/dist/gemapi-app-0.9.0.zip), 4 264 800 octets et 63 entrées. SHA-256 `ded69f743ed57ca4b703f707ea5df2e592756ecb573bd0877a7d3e5b59f9263c` |
+| Projet de démonstration | [QGZ de Montagny](https://github.com/jln-codes/gemapi-qgis/blob/93a3a12fa0353db02fe718145a943c04b5db197f/dist/prestations_demo.qgz), [base 900](https://github.com/jln-codes/gemapi-qgis/blob/93a3a12fa0353db02fe718145a943c04b5db197f/dist/montagny.sqlite) et [cinq photos](https://github.com/jln-codes/gemapi-qgis/tree/93a3a12fa0353db02fe718145a943c04b5db197f/dist/photos). L’archive interne du ZIP restitue ces sept fichiers à l’identique. |
 | Démonstration autonome reconstruite | [Archive Montagny 0.9.0](../audits/GEMAPI-CONVERGENCE-C7/Montagny-0.9.0.zip), 7 369 275 octets. SHA-256 `788689a5234d9ae6e6a5bbe0c90ebcb7141d8fead3d38e7fbdfaed13c7b00429`. L’extraction a été comparée fichier par fichier au produit du clone propre. |
 | Projet de recette métier et 14 captures | [Dossier de recette C5](../audits/GEMAPI-CONVERGENCE-C5/recette-isolee/) et [projet d’essai autonome](../audits/GEMAPI-CONVERGENCE-C5/recette-isolee/Projet-recette-C5.zip) |
 | Dix projets vierges ouvrables | [Dossier des projets de recette](../audits/GEMAPI-CONVERGENCE-C7/projets-de-recette/). Chaque sous-dossier EPSG contient un QGZ, une base et son répertoire photos. Les dix projets ont été ouverts et comparés au gabarit. [Archive des dix projets créés depuis le ZIP installé](../audits/GEMAPI-CONVERGENCE-C7/Projets-vierges-900.zip). |

@@ -1,5 +1,7 @@
 # Rapports du modèle 900
 
+Ce rapport décrit la qualification historique C6. Depuis [RAPPORTS-01A, version 0.9.9](GEMAPI-RAPPORTS-01A.md), le dialogue utilisateur conserve uniquement les fiches et le rapport synthétique. Les tronçons deviennent des critères de présélection et de regroupement ; les mécanismes analytiques historiques restent conservés pour référence.
+
 Le dialogue **Éditer un rapport** propose les fiches de prestations, le registre cartographique synthétique, les visites du patrimoine et le bilan des secteurs de digue. Pour travailler hors ligne, choisir **Sans fond (hors ligne)** dans les rapports cartographiques. Les emprises restent visibles. Les deux inventaires analytiques portent sur l’ensemble de la base ouverte.
 
 ## Lecture des résultats

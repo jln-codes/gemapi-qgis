@@ -1,0 +1,75 @@
+{
+  "qgis": "3.44.16-Solothurn",
+  "mesures_ms": {
+    "selecteurs": {
+      "premier": 104.63519199947768,
+      "mediane_3": 22.10628899956646
+    },
+    "sans_filtre": {
+      "premier": 2628.4126230002585,
+      "mediane_3": 2504.0325219997612
+    },
+    "effectif_se": {
+      "premier": 7.288709999556886,
+      "mediane_3": 7.621646000188775
+    },
+    "preselection_se": {
+      "premier": 182.1868090009957,
+      "mediane_3": 140.13811699987855
+    },
+    "effectif_troncon": {
+      "premier": 8.639145000415738,
+      "mediane_3": 9.63081699956092
+    },
+    "preselection_troncon": {
+      "premier": 96.35751800124126,
+      "mediane_3": 80.79022899983102
+    },
+    "groupes_digues": {
+      "premier": 0.2540800014685374,
+      "mediane_3": 0.019097000404144637
+    },
+    "groupes_troncons_virtuels": {
+      "premier": 0.043821000872412696,
+      "mediane_3": 0.0172869986272417
+    }
+  },
+  "pdf": {
+    "fiches-se.pdf": {
+      "pages": 4,
+      "uuid": [
+        "a93e4edf-3011-5879-9fa4-0da1189e2c62",
+        "7d91643a-8a89-5d00-826f-a58f120e3bfa",
+        "dcbead72-eca0-5aca-8617-d67a68cf6afb",
+        "6e1d4b38-e1a0-5ec8-b964-910e6ab99be9"
+      ],
+      "avertissements": 0
+    },
+    "fiches-troncon.pdf": {
+      "pages": 1,
+      "uuid": [
+        "00221c14-259e-51c7-94b6-4c3cbc66fb9d"
+      ],
+      "avertissements": 0
+    },
+    "synthese-digues.pdf": {
+      "pages": 2,
+      "cartes": 1,
+      "uuid": [
+        "a93e4edf-3011-5879-9fa4-0da1189e2c62",
+        "7d91643a-8a89-5d00-826f-a58f120e3bfa",
+        "dcbead72-eca0-5aca-8617-d67a68cf6afb",
+        "6e1d4b38-e1a0-5ec8-b964-910e6ab99be9"
+      ],
+      "avertissements": 0
+    },
+    "synthese-troncons_virtuels.pdf": {
+      "pages": 2,
+      "cartes": 1,
+      "uuid": [
+        "00221c14-259e-51c7-94b6-4c3cbc66fb9d"
+      ],
+      "avertissements": 0
+    }
+  }
+}

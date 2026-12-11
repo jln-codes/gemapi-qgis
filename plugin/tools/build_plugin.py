@@ -31,6 +31,11 @@ ARCHIVE_NAME = "gemapi-qgis"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "ah_sections.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('digues.py', 'permissions.py', 'prestation_focus.py', 'assistant.py', 'assistant_dialog.py', 'voice.py'))
 REQUIRED_FILES.update(('form_layout.py', 'patrimony_forms.py', 'admin_dashboard.py', 'form_catalog.py', 'form_relations.py'))
+REQUIRED_FILES.add('patrimoine.py')
+REQUIRED_FILES.add('report_scope.py')
+REQUIRED_FILES.update(('surveillance.py', 'surveillance_data.py', 'surveillance_widgets.py', 'surveillance_media.py'))
+REQUIRED_FILES.update(('feature_details.py', 'photo_gallery.py'))
+REQUIRED_FILES.add('reparent_dialog.py')
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", "ah_sections"}
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
@@ -39,6 +44,11 @@ REQUIRED_FILES.update(("linear_dialog.py", "suivi.py", "report_analytics.py", "s
 ALLOWED_IMPORTS.update(("linear_dialog", "suivi", "html", "report_analytics", "secteurs", "crs", "__future__", "types", "argparse", "linked_dialog", "linked_objects", "browser_connection", "copy", "getpass", "native_edit", "sqlite3", "spatialite", "spatialite_operations"))
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 ALLOWED_IMPORTS.update(('form_layout', 'patrimony_forms', 'admin_dashboard', 'form_catalog', 'form_relations', 'weakref'))
+ALLOWED_IMPORTS.add('patrimoine')
+ALLOWED_IMPORTS.add('report_scope')
+ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widgets', 'surveillance_media'))
+ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
+ALLOWED_IMPORTS.add('reparent_dialog')
 
 
 EXTERNAL_FILES = {
@@ -199,10 +209,8 @@ def photo_names(database):
     return names
 
 
-def manifest(directory, version):
-    """Chaque entrée attendue provient du modèle, des notices ou des références photo."""
-    return {*NOTICES, "montagny.sqlite", "prestations_demo.qgz", f"{ARCHIVE_NAME}-{version}.zip",
-            *photo_names(directory / "montagny.sqlite")}
+def manifest(version):
+    return {*NOTICES, f"{ARCHIVE_NAME}-{version}.zip"}
 
 
 def check_files(directory, expected):
@@ -210,8 +218,20 @@ def check_files(directory, expected):
     if any(p.is_symlink() for p in paths):
         raise ValueError(f"Lien symbolique dans {directory}")
     found = {p.relative_to(directory).as_posix() for p in paths}
-    if found != expected | {"photos"}:
-        raise ValueError(f"Distribution incomplète ou fichiers supplémentaires : {sorted(found ^ (expected | {'photos'}))}")
+    if found != expected:
+        raise ValueError(f"Distribution incomplète ou fichiers supplémentaires : {sorted(found ^ expected)}")
+
+
+def extract_demo(archive, destination):
+    """Extraire le contenu canonique dans un dossier de travail neuf."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        raise FileExistsError(destination)
+    with ZipFile(archive) as package, TemporaryDirectory(dir=destination.parent) as temp:
+        stage = Path(temp) / "Montagny"
+        stage.mkdir()
+        DEMO_STORAGE["extract_payload"](package.read(f"{PACKAGE_NAME}/{DEMO_MEMBER}"), stage)
+        stage.rename(destination)
 
 
 def build_demo(stage):
@@ -233,14 +253,16 @@ def build_demo(stage):
 def build_distribution(destination, version):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
-        stage = Path(temp) / "Montagny"
+        demo = Path(temp) / "Montagny"
+        demo.mkdir()
+        build_demo(demo)
+        stage = Path(temp) / "distribution"
         stage.mkdir()
-        build_demo(stage)
         for name, source in NOTICES.items():
             shutil.copyfile(source, stage / name)
-        plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip", demo=stage)
+        plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip", demo=demo)
         validate_archive(plugin)
-        expected = manifest(stage, version)
+        expected = manifest(version)
         check_files(stage, expected)
         subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(stage)],
                        check=True, cwd=ROOT)
@@ -248,7 +270,12 @@ def build_distribution(destination, version):
             if any(destination.iterdir()):
                 installed, = destination.glob(f"{ARCHIVE_NAME}-*.zip")
                 old_version = installed.stem.removeprefix(ARCHIVE_NAME + "-")
-                existing = manifest(destination, old_version)
+                existing = manifest(old_version)
+                # Accepter l’ancien dossier complet lorsqu’il correspond exactement
+                # aux produits de la distribution précédente.
+                if (destination / "montagny.sqlite").is_file():
+                    existing |= {"montagny.sqlite", "prestations_demo.qgz", "photos",
+                                 *photo_names(destination / "montagny.sqlite")}
                 check_files(destination, existing)
                 if expected == existing and all((destination / n).read_bytes() == (stage / n).read_bytes() for n in expected):
                     return
@@ -266,18 +293,23 @@ def build_distribution(destination, version):
 def bundle(directory, output, version):
     if output.resolve().is_relative_to(directory.resolve()):
         raise ValueError("Choisir une archive en dehors de la distribution")
-    expected = manifest(directory, version)
+    expected = manifest(version)
     check_files(directory, expected)
     validate_archive(directory / f"{ARCHIVE_NAME}-{version}.zip")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
-        path = Path(temp) / "montagny.zip"
+        work = Path(temp)
+        demo = work / "Montagny"
+        extract_demo(directory / f"{ARCHIVE_NAME}-{version}.zip", demo)
+        entries = {name: directory / name for name in expected}
+        entries.update((p.relative_to(demo).as_posix(), p) for p in demo.rglob("*") if p.is_file())
+        path = work / "montagny.zip"
         with ZipFile(path, "w") as archive:
-            for name in sorted(expected):
+            for name, source in sorted(entries.items()):
                 info = ZipInfo(f"Montagny/{name}", date_time=ARCHIVE_TIMESTAMP)
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
-                archive.writestr(info, (directory / name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+                archive.writestr(info, source.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
         subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(path)], check=True)
         path.replace(output)
 
@@ -287,6 +319,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--distribution", type=Path, help="Reconstruire tout le dossier de distribution")
     mode.add_argument("--archiver", type=Path, help="Archiver une distribution déjà construite")
+    mode.add_argument("--demo", type=Path, help="Construire la démonstration autonome dans un dossier neuf")
+    mode.add_argument("--extraire", type=Path, help="Extraire la démonstration embarquée dans un ZIP")
     mode.add_argument("--reference-demo", type=Path,
                       help="Réutiliser une démo existante dont l’empreinte embarquée est strictement vérifiée")
     parser.add_argument("--sortie", type=Path, help="Chemin du ZIP autonome à créer hors de la distribution")
@@ -296,13 +330,22 @@ def main():
         output = write_archive(version, args.sortie, demo=args.reference_demo.resolve())
         validate_archive(output)
         print(output)
+    elif args.extraire:
+        if not args.sortie:
+            parser.error("--extraire nécessite --sortie")
+        extract_demo(args.extraire, args.sortie)
+        print(args.sortie)
     elif args.archiver:
         if not args.sortie:
             parser.error("--archiver nécessite --sortie")
         bundle(args.archiver, args.sortie, version)
         print(args.sortie)
     elif args.sortie:
-        parser.error("--sortie accompagne --archiver ou --reference-demo")
+        parser.error("--sortie accompagne --extraire, --archiver ou --reference-demo")
+    elif args.demo:
+        args.demo.mkdir(parents=True)
+        build_demo(args.demo)
+        print(args.demo)
     elif args.distribution:
         build_distribution(args.distribution.resolve(), version)
         print(args.distribution.resolve())

@@ -16,7 +16,7 @@ from qgis.PyQt.QtWidgets import (
 )
 from qgis.core import QgsApplication, QgsMessageLog, QgsProject, Qgis
 
-from .report_analytics import NOUNS, TITLES, sector_balances, visits
+from .report_scope import STRUCTURAL, compatible_groups
 from .report_data import (
     GROUPS, PATRIMONY_GROUPS, REPORT_FILTERS, PATRIMONY, build_report_query,
     filter_option_queries, normalized_filters, prepare_rows, report_warnings,
@@ -148,7 +148,7 @@ class ReportDialog(QDialog):
                  "types": "Types de prestation", "statuses": "Statuts", "providers": "Prestataires",
                  "ah": "Aménagements hydrauliques", "site_terrestre": "Sites terrestres"}
         names.update({key: definition[0] for key, definition in PATRIMONY.items()})
-        names["cours_eau"] = "Cours d'eau"
+        names.update(STRUCTURAL)
         self.pickers = {}
         for key in REPORT_FILTERS:
             picker = FilterPicker(names[key], self, compact_title=True)
@@ -177,8 +177,6 @@ class ReportDialog(QDialog):
         self.completionCombo.currentIndexChanged.connect(self._invalidate)
         self.reportKindCombo.addItem("Fiches de prestations", "detailed")
         self.reportKindCombo.addItem("Rapport synthétique", "synthetic")
-        for kind, title in TITLES.items():
-            self.reportKindCombo.addItem(title, kind)
         self.reportKindCombo.currentIndexChanged.connect(self._report_kind_changed)
         self.mapBackgroundCombo.addItem("IGN Plan Épuré", "epure")
         self.mapBackgroundCombo.addItem("IGN Orthophotographies", "ortho")
@@ -212,9 +210,8 @@ class ReportDialog(QDialog):
             self.filterGrid.addWidget(picker, index // columns, index % columns)
 
     def _report_kind_changed(self, *_):
-        analytic = self.reportKindCombo.currentData() in TITLES
         for widget in (self.filterScroll, self.completionCombo, self.mapBackgroundCombo):
-            widget.setEnabled(not analytic)
+            widget.setEnabled(True)
         synthetic = self.reportKindCombo.currentData() == "synthetic"
         if synthetic:
             for combo, value in zip(self.group_combos,
@@ -240,7 +237,7 @@ class ReportDialog(QDialog):
             others = selected - {combo.currentData()}
             for index in range(1, combo.count()):
                 value = combo.itemData(index)
-                compatible = value not in PATRIMONY_GROUPS or not others.intersection(PATRIMONY_GROUPS)
+                compatible = compatible_groups(tuple(c.currentData() for c in self.group_combos[:level] if c.currentData())+(value,)+tuple(c.currentData() for c in self.group_combos[level+1:] if c.currentData()))
                 combo.model().item(index).setEnabled(value in allowed and value not in others and compatible)
 
     @profiled("report.connection")
@@ -286,11 +283,36 @@ class ReportDialog(QDialog):
                 "Impossible de lire les référentiels SpatiaLite avec la connexion QGIS actuelle.")
 
     def _invalidate(self, *_):
+        if self.connection is not None and 'troncons_virtuels' in self.pickers:
+            self._filter_sectors()
         self.match_count = None
         self.exportButton.setEnabled(False)
         self.summaryLabel.setText("Calcul des prestations correspondantes…")
         if self.connection is not None and not self._busy:
             self._count_timer.start(250)
+
+    def _filter_sectors(self):
+        from .record import literal
+        digues=self.pickers['digues'].values()
+        systems=self.pickers['systemes'].values()
+        clauses=[]
+        if digues: clauses.append('d.id IN ('+','.join(literal(x) for x in digues)+')')
+        if systems: clauses.append('d.systeme_endiguement_id IN ('+','.join(literal(x) for x in systems)+')')
+        scope=tuple(clauses)
+        if getattr(self,'_sector_scope',None)==scope: return
+        self._sector_scope=scope
+        query=filter_option_queries()['troncons_virtuels']
+        query=query.replace(' ORDER BY',(' WHERE '+' AND '.join(clauses) if clauses else '')+' ORDER BY')
+        picker=self.pickers['troncons_virtuels']
+        # Conserver les choix déjà cochés, même devenus hors périmètre : ils
+        # restent explicites et l’intersection des filtres peut produire zéro.
+        checked=picker.values()
+        rows=list(self.connection.executeSql(query))
+        keys={r[0] for r in rows}
+        rows.extend((picker.list.item(i).data(Qt.UserRole),picker.list.item(i).text())
+                    for i in range(picker.list.count()) if picker.list.item(i).data(Qt.UserRole) in checked
+                    and picker.list.item(i).data(Qt.UserRole) not in keys)
+        picker.fill(rows,checked)
 
     def _group_changed(self, *_):
         if self.reportKindCombo.currentData() != "synthetic":
@@ -300,7 +322,7 @@ class ReportDialog(QDialog):
         allowed = GROUPS
         for combo in self.group_combos:
             value = combo.currentData()
-            incompatible = value in PATRIMONY_GROUPS and PATRIMONY_GROUPS.intersection(selected)
+            incompatible = value and not compatible_groups((*selected,value))
             if empty_predecessor or value in selected or (value and value not in allowed) or incompatible:
                 combo.blockSignals(True)
                 combo.setCurrentIndex(0)
@@ -315,8 +337,6 @@ class ReportDialog(QDialog):
         self._invalidate()
 
     def filters(self):
-        if self.reportKindCombo.currentData() in TITLES:
-            return {"groups": ()}
         values = {key: picker.values() for key, picker in self.pickers.items()}
         values["completion"] = self.completionCombo.currentData()
         values["groups"] = (tuple(combo.currentData() for combo in self.group_combos
@@ -325,8 +345,6 @@ class ReportDialog(QDialog):
         return values
 
     def filter_summary(self):
-        if self.reportKindCombo.currentData() in TITLES:
-            return self.reportKindCombo.currentText() + " · ensemble du projet"
         parts = []
         for key, picker in self.pickers.items():
             if picker.values():
@@ -352,8 +370,7 @@ class ReportDialog(QDialog):
                         return
             filters = normalized_filters(self.filters())
             kind = self.reportKindCombo.currentData()
-            query = {"visits": "SELECT count(*) FROM observations", "sectors": "SELECT count(*) FROM digues"}.get(kind)
-            rows = self.connection.executeSql(query or build_report_query(filters, count_only=True))
+            rows = self.connection.executeSql(build_report_query(filters, count_only=True))
             count = int(rows[0][0])
         except ValueError as error:
             self.statusLabel.setText(str(error))
@@ -365,7 +382,7 @@ class ReportDialog(QDialog):
             self.summaryLabel.setText("Effectif indisponible.")
             return
         self.match_count = count
-        self.summaryLabel.setText(f"{count} {NOUNS.get(kind, 'prestation(s) distincte(s)')}.")
+        self.summaryLabel.setText(f"{count} prestation(s) distincte(s).")
         self.statusLabel.setText("Aucun résultat." if count == 0 else
                                  "Choisissez Générer le PDF pour sélectionner un fichier de sortie.")
         self.exportButton.setEnabled(count > 0)
@@ -379,8 +396,7 @@ class ReportDialog(QDialog):
         if not self.match_count:
             return
         report_kind = self.reportKindCombo.currentData()
-        proposed_name = {"detailed": "fiches_prestations.pdf", "synthetic": "rapport_synthetique.pdf",
-                         "visits": "visites.pdf", "sectors": "secteurs.pdf"}[report_kind]
+        proposed_name = {"detailed": "fiches_prestations.pdf", "synthetic": "rapport_synthetique.pdf"}[report_kind]
         destination, _ = QFileDialog.getSaveFileName(
             self, "Générer le rapport des prestations", proposed_name,
             "Fichiers PDF (*.pdf)", options=QFileDialog.DontConfirmOverwrite)
@@ -416,9 +432,6 @@ class ReportDialog(QDialog):
                        self.mapBackgroundCombo,
                        self.exportButton, self.backButton):
             widget.setEnabled(enabled)
-        if enabled and self.reportKindCombo.currentData() in TITLES:
-            for widget in (self.filterScroll, self.completionCombo, self.mapBackgroundCombo):
-                widget.setEnabled(False)
         self._refresh_group_controls()
 
     @profiled("report.load_and_start")
@@ -430,14 +443,6 @@ class ReportDialog(QDialog):
                 self.connection = self.session.connection()
                 if self._loaded_scope != self.session.scope_generation:
                     raise ValueError("La connexion SpatiaLite a changé ; rouvrez le rapport.")
-            if self._report_kind in TITLES:
-                records = (visits(self.connection) if self._report_kind == "visits"
-                           else sector_balances(self.connection))
-                if not records:
-                    raise ValueError("Aucun résultat pour ce rapport.")
-                self._editor_login, self._editor_name = resolve_report_editor(self.connection)
-                self._start_worker(records, [])
-                return
             with measure("report.sql.fetch"):
                 query = build_report_query(self._filters, include_geometry=self._include_maps)
                 raw_rows = self.connection.executeSql(query)

@@ -87,8 +87,8 @@ class Fiche(QDialog):
             value = values.get(field)
             if field in REFS or field == 'valid':
                 widget = QComboBox()
-                if field == 'urgence_id':
-                    value = value or 'RefUrgence:99'
+                if field in ('urgence_id','cote_id','position_id'):
+                    value = value or {'urgence_id':'RefUrgence:99','cote_id':'RefCote:99','position_id':'RefPosition:99'}[field]
                 elif field != 'valid' or self.table == 'desordres':
                     widget.addItem('—', None)
                 options = ((0, 'Non'), (1, 'Oui')) if field == 'valid' else self.db.execute(
@@ -215,12 +215,8 @@ class Fiche(QDialog):
         except (ValueError, SqlError, RuntimeError) as error:
             self.message.setText(str(error))
             return
-        for layer in QgsProject.instance().mapLayers().values():
-            if layer.providerType() == 'spatialite':
-                uri = QgsDataSourceUri(layer.source())
-                if source_path(uri) == self.db.path and business_table(uri) == self.table:
-                    layer.reload()
-                    layer.triggerRepaint()
+        from .surveillance import refresh
+        refresh(self.db, {self.table})
         self.accept()
 
     def closed(self, *_):
@@ -236,6 +232,10 @@ def ouvrir(iface, layer_id, object_id, operation):
         if layer is None:
             raise ValueError('La couche a été retirée.')
         ensure_saved(layer, layer.source())
+        source = business_table(QgsDataSourceUri(layer.source()))
+        if source != 'photos':
+            from .surveillance import dispatch
+            return dispatch(iface, layer_id, object_id, operation)
         dlg = Fiche(iface, layer, business_table(QgsDataSourceUri(layer.source())), str(UUID(object_id)), operation)
         dlg.show()
         return dlg

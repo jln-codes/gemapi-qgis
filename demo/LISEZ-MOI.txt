@@ -1,21 +1,25 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
-DISTRIBUTION DE RECETTE WINDOWS — extension 0.9.6, modèle GEMAPI 903.
-Dans les fiches SE et AH, ouvrir Synthèse pour consulter les indicateurs du patrimoine enregistré.
+DISTRIBUTION CANONIQUE LINUX — extension 0.9.14, modèle GEMAPI 906.
+Dans les fiches SE, AH, Digue, composantes AH et Site terrestre, ouvrir Synthèse
+pour consulter les indicateurs du patrimoine enregistré. Les fiches secondaires
+affichent leur contexte hiérarchique. Les désordres proposent Historique ; les
+observations proposent une galerie dans Photographies. Les quatre vues de
+prestations utilisent les mêmes onglets. Éditer les prestations depuis l’extension.
 
 Les formulaires patrimoniaux enrichis nécessitent gemapi-qgis actif, sans
 autorisation Python de formulaire. Choisir Famille du patrimoine,
 puis Patrimoine de rattachement. Un changement de famille efface le précédent
 choix. En l’absence des deux listes, suivre la notice visible dans la fiche.
-Pour la recette 0.9.6, ouvrir le QGZ et la base 903 livrés ensemble.
-Pour retrouver une base personnelle 902 ou plus ancienne, utiliser le projet
+Pour utiliser 0.9.14, installer le ZIP et choisir « Ouvrir la démo ».
+Pour retrouver une base personnelle 905 ou plus ancienne, utiliser le projet
 et la version de l’extension correspondants. Aucune migration automatique
 des bases personnelles n’est effectuée.
 
 Transition depuis l’ancienne extension SQLite 0.9.1 :
 - désinstaller manuellement l’ancienne extension ;
 - fermer complètement QGIS puis le redémarrer ;
-- installer gemapi-qgis-0.9.6.zip et activer gemapi-qgis.
+- installer gemapi-qgis-0.9.14.zip et activer gemapi-qgis.
 Le paquet installé est gemapi_qgis/. Renseigner à nouveau les préférences
 locales. Aucune migration ni suppression automatique de gemapi_app
 n’est effectuée ; cet identifiant est réservé à la version PostgreSQL.
@@ -26,8 +30,9 @@ copie temporaire indépendante, avec les cinq photographies originales. Chaque n
 ouverture repart de l’état initial. Les essais sont supprimés après la
 fermeture du projet et la libération de ses fichiers. « Créer une base »
 prépare un projet personnel. « Ouvrir une base » accepte son QGZ ou sa base
-SQLite. Pour travailler durablement dans le dossier distribué, suivre les
-étapes ci-dessous sur une extraction personnelle.
+SQLite. Les fichiers de la démonstration sont embarqués dans le ZIP.
+La procédure de demo/README.md permet de les extraire ensemble dans
+un dossier indépendant pour travailler durablement.
 
 1. Ouvrir prestations_demo.qgz. Conserver montagny.sqlite et photos/ dans
    le même dossier que le projet. Pour déplacer la démonstration, copier
@@ -69,3 +74,7 @@ volontairement introuvable, nommée absente-test-pdf-<UUID>-<case>.jpg.
 Dix ont également une photo affichable. Dans le rapport détaillé, vérifier
 la mention « Photographie indisponible » à la bonne place. Ces 20 fichiers
 doivent rester absents. Les cinq JPEG du dossier photos/ doivent être présents.
+
+Rapports 0.9.10 : Fiches de prestations et Rapport synthétique. Les tronçons
+virtuels servent de présélection et de regroupement ; les objets secondaires
+sont inclus par filiation dans leur unité structurante.

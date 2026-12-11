@@ -1,0 +1,18 @@
+{
+  "version": "0.9.13",
+  "modele": 905,
+  "environnement": "Windows, distribution de recette ; construction canonique Linux restante",
+  "zip_sha256": "13e71e4dfad7e557a3b70bed1b94ff93c0ef3fbde1aaa00f16ffa3a2d17c1ea0",
+  "tar_sha256": "e460ef35f2cba62c31beab5be932baafdb4e941e808831f5fb1bd83f5f2cec5a",
+  "montagny_sqlite_sha256": "8c26fce7f7bb3082c4feab8345129712c22ebdad1097e9bda17f97bd1ec4109e",
+  "fichiers_canoniques_conserves": {
+    "montagny.sqlite": "8c26fce7f7bb3082c4feab8345129712c22ebdad1097e9bda17f97bd1ec4109e",
+    "photos/photo_16x9.jpg": "eed126c8a7052c8a0360732753bd1898d819435fe03101406aae07a39724245e",
+    "photos/photo_1x1.jpg": "5aa47d7a987a573150091288ae4888cee8bfdbdda6c51151b0332aa6d80912bf",
+    "photos/photo_3x4.jpg": "6eac21f17c62b9e42a0a172ce25c3ac1b7ed1e9dbd43dc24bc7de7c0235a50ae",
+    "photos/photo_4x3.jpg": "999b2b893621219db51c5192fd43a13404d28a13cd5282a7c67b6bd17826032a",
+    "photos/photo_9x16.jpg": "1e6269eee44a96b5bf7dbc5ee2fb2585c0863bdefa883d0634ad0c5f3e421938"
+  },
+  "qgz_sha256": "a7aabfa489c0d59b9a1f922f5f9483b9fe8dbbb7ff06aa544dcf0a61c5d05e48",
+  "reproductibilite_locale_zip": true
+}

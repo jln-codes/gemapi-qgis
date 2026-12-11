@@ -7,6 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.report_data import build_report_query, prepare_rows
 from gemapi_qgis.spatialite import connect, transaction
 
@@ -18,7 +19,7 @@ class DemoAhReports(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(os.environ.get("GEMAPI_RECETTE_MONTAGNY", ROOT / "dist/montagny.sqlite"), path)
+        shutil.copyfile(os.environ.get("GEMAPI_RECETTE_MONTAGNY") or demo_directory() / "montagny.sqlite", path)
         self.db = connect(path, "Recette PDF")
         self.addCleanup(self.db.close)
 
@@ -29,7 +30,7 @@ class DemoAhReports(unittest.TestCase):
             records = prepare_rows(q.execute(build_report_query({}, include_geometry=True)).fetchall())
             self.assertEqual(len(records), 100)
             self.assertEqual(len({record["id"] for record in records}), len(records))
-            for parent, name in q.execute("SELECT id,nom FROM ah ORDER BY nom").fetchall():
+            for parent, name in q.execute("SELECT id,designation FROM ah ORDER BY designation").fetchall():
                 with self.subTest(name=name):
                     expected = {uid for uid, in q.execute(
                         "SELECT prestation_id FROM prestations__ah WHERE ah_id=?", (parent,))}
@@ -69,7 +70,7 @@ class DemoAhReports(unittest.TestCase):
         from tempfile import TemporaryDirectory
         app = QgsApplication.instance() or QgsApplication([], False)
         app.initQgis()
-        QgsProject.instance().setFileName(str(ROOT / "dist/prestations_demo.qgz"))
+        QgsProject.instance().setFileName(str(demo_directory() / "prestations_demo.qgz"))
         with transaction(self.db), closing(self.db.cursor()) as q, TemporaryDirectory(dir=ROOT / "audits") as folder:
             q.execute(build_report_query({}, include_geometry=True))
             records = prepare_rows(q.fetchall())
@@ -80,14 +81,14 @@ class DemoAhReports(unittest.TestCase):
             self.assertTrue(path.read_bytes().startswith(b"%PDF"))
             uid, parent = q.execute("""SELECT p.id,r.ah_id FROM prestations__ah r
                 JOIN prestations p ON p.id=r.prestation_id WHERE p.ah_stockage_id IS NULL
-                AND p.ah_ouvrage_id IS NULL AND p.ah_section_id IS NULL AND p.intitule IS NOT NULL
+                AND p.ah_ouvrage_id IS NULL AND p.ah_section_id IS NULL AND p.designation IS NOT NULL
                 ORDER BY p.id LIMIT 1""").fetchone()
             q.execute(build_report_query({"ah": [parent]}, include_geometry=True))
             (row,) = [r for r in prepare_rows(q.fetchall()) if str(r["id"]) == uid]
             detail = Path(folder) / "prestation-indirecte.pdf"
             export_detailed_report([row], str(detail), export_dpi=90, _shared_basemap=layer)
             contents = subprocess.check_output(["pdftotext", "-layout", str(detail), "-"], text=True)
-            self.assertIn(row["intitule"].split(" — ")[0], " ".join(contents.split()))
+            self.assertIn(row["designation"].split(" — ")[0], " ".join(contents.split()))
             self.assertNotRegex(contents, r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
             self.assertEqual(len([p for p in contents.split("\f") if p.strip()]), 1)
 

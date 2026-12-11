@@ -20,7 +20,7 @@ def main():
     app.initQgis()
     record = {
         "id": "00000000-0000-4000-8000-000000000001",
-        "intitule": "Essai", "date_debut": "2027-01-01", "date_fin": "2027-01-15",
+        "designation": "Essai", "date_debut": "2027-01-01", "date_fin": "2027-01-15",
         "type": "Étude", "statut": "Planifié", "technician": "Technicien",
         "provider": "Prestataire", "communes": "Montagné", "objects": "—",
         "own_length": None, "own_area": None, "has_geometry": True,

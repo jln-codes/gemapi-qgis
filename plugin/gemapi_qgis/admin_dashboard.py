@@ -6,11 +6,11 @@ import sqlite3
 
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtWidgets import QTextBrowser, QTabWidget
-from qgis.core import QgsDataSourceUri, QgsFeatureRequest, QgsProject, QgsExpression, NULL
+from qgis.core import QgsDataSourceUri, QgsProject, NULL
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
-from qgis.utils import iface
 
 from .spatialite import connect
+from .patrimoine import descendants
 
 COMPONENTS = {'digues': 'Digues', 'ah_sections': 'Sections AH', 'ah_ouvrage': 'Ouvrages AH',
               'ah_stockage': 'Stockages AH'}
@@ -23,20 +23,18 @@ FOLLOW = {'desordres': 'Désordres', 'observations': 'Observations', 'prestation
 def snapshot(db, table, uid):
     counts = {}
     total = Counter()
-    for component, key, family, n in db.execute("""
-        SELECT composante,composante_id,famille,COUNT(DISTINCT objet_id)
-        FROM v_patrimoine_administratif WHERE unite=? AND unite_id=?
-        GROUP BY composante,composante_id,famille""", (table, uid)):
-        counts.setdefault((component, key), {})[family] = n
-        total[family] += n
+    for membre in descendants(db, (table, uid), inclure_photos=False):
+        family, _ = membre.objet
+        counts.setdefault(membre.composante, Counter())[family] += 1
+        total[family] += 1
     if table == 'systemes':
-        sql = "SELECT 'digues',id,nom,ST_Length(geom) FROM digues WHERE systeme_endiguement_id=?"
+        sql = "SELECT 'digues',id,designation,ST_Length(geom) FROM digues WHERE systeme_endiguement_id=?"
         args = (uid,)
     else:
-        sql = """SELECT 'ah_sections',id,coalesce(nullif(commentaire,''),'Section'),ST_Length(geom_reference)
+        sql = """SELECT 'ah_sections',id,coalesce(nullif(trim(designation),''),'Section ' || substr(id,1,8)),longueur_m
                  FROM ah_sections WHERE ah_id=? UNION ALL
-                 SELECT 'ah_ouvrage',id,coalesce(nom,'Ouvrage'),ST_Length(geom) FROM ah_ouvrage WHERE ah_id=?
-                 UNION ALL SELECT 'ah_stockage',id,nom,surface_ha FROM ah_stockage WHERE ah_id=?"""
+                 SELECT 'ah_ouvrage',id,coalesce(designation,'Ouvrage'),ST_Length(geom) FROM ah_ouvrage WHERE ah_id=?
+                 UNION ALL SELECT 'ah_stockage',id,designation,surface_ha FROM ah_stockage WHERE ah_id=?"""
         args = (uid, uid, uid)
     return total, counts, list(db.execute(sql + ' ORDER BY 1,3,2', args))
 
@@ -45,10 +43,10 @@ def number(value):
     return f'{value:,.2f}'.replace(',', ' ').replace('.', ',')
 
 
-def indicator_card(title, icon, tint, values):
+def indicator_card(title, icon, tint, values, width=33):
     icon_path = f':/images/themes/default/{icon}.svg'
     parts = [
-        f'<td valign="top" width="33%"><table width="100%" cellspacing="0" cellpadding="3">',
+        f'<td valign="top" width="{width}%"><table width="100%" cellspacing="0" cellpadding="3">',
         f'<tr bgcolor="{tint}"><td colspan="2"><img width="19" height="19" src="{icon_path}">'
         f' &nbsp;<b>{title}</b></td></tr>',
     ]
@@ -79,7 +77,7 @@ def component_table(family, rows, counts):
             values.append(children.get('troncons_virtuels', 0))
         values.extend(children.get(key, 0) for key in ('desordres', 'prestations'))
         background = '#edf3f5' if index % 2 else '#ffffff'
-        parts.append(f'<tr bgcolor="{background}"><td><a href="{family}/{uid}">{escape(designation)}</a></td>')
+        parts.append(f'<tr bgcolor="{background}"><td>{escape(designation)}</td>')
         parts.extend(f'<td align="right">{value}</td>' for value in values)
         parts.append('</tr>')
     return ''.join(parts) + '</table>'
@@ -98,15 +96,18 @@ def render(db, table, feature):
             ('Classement', 'classement'), ('Population protégée', 'population_protegee'),
             ('Niveau de protection', 'niveau_protection'))]
     else:
-        area = sum(row[3] for row in rows if row[0] == 'ah_stockage')
-        structure.append(('Surface des stockages', number(area) + ' ha'))
-        course = db.execute("SELECT nom FROM cours_eau WHERE id=?", (str(feature['cours_eau_id']),)).fetchone()
+        m2, ha, km2 = db.execute(
+            'SELECT surface_m2,surface_ha,surface_km2 FROM v_ah_surfaces WHERE ah_id=?',
+            (str(feature['id']),)).fetchone()
+        structure.append(('Surface des stockages', number(ha) + ' ha'))
+        structure.append(('Autres unités', f'<small>{number(m2)} m² · {number(km2)} km²</small>'))
+        course = db.execute("SELECT designation FROM cours_eau WHERE id=?", (str(feature['cours_eau_id']),)).fetchone()
         details = [('Catégorie', feature['categorie']), ('Cours d’eau principal', course[0] if course else None)]
     administrative = ' &nbsp; · &nbsp; '.join(
         f'{label} <b>{escape(str(value)) if value is not None and value != NULL else "—"}</b>'
         for label, value in details)
     title = 'Système d’endiguement' if se else 'Aménagement hydraulique'
-    name = escape(str(feature['libelle' if se else 'nom']))
+    name = escape(str(feature['designation']))
     parts = [f'<small>{title}</small><h2>{name}</h2>', f'<p>{administrative}</p>' if administrative else '',
              '<table width="98%" cellspacing="3" cellpadding="0"><tr>',
              indicator_card('Patrimoine structurant' if se else 'Composantes AH',
@@ -128,7 +129,6 @@ class Summary(QgsAttributeFormInterface):
         self.browser.setAccessibleName('Synthèse du patrimoine')
         self.browser.setToolTip('Indicateurs calculés sur les données enregistrées.')
         self.browser.setOpenLinks(False)
-        self.browser.anchorClicked.connect(self.open_component)
         self.timer = QTimer(self.browser)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.refresh)
@@ -159,23 +159,6 @@ class Summary(QgsAttributeFormInterface):
                 self.browser.setHtml(render(db, self.table, feature))
         except (sqlite3.Error, ValueError):
             self.browser.setText("Synthèse indisponible. Rouvrez l’onglet après avoir enregistré la session.")
-
-    def open_component(self, url):
-        table, key = url.path().split('/', 1)
-        source = QgsDataSourceUri(self.form.layer().source())
-        for layer in QgsProject.instance().mapLayers().values():
-            uri = QgsDataSourceUri(layer.source())
-            if uri.database() == source.database() and uri.table() == table:
-                expression = QgsExpression.createFieldEqualityExpression('id', key)
-                request = QgsFeatureRequest().setFilterExpression(expression)
-                feature = next(layer.getFeatures(request), None)
-                if feature is not None:
-                    dialog = iface.getFeatureForm(layer, feature)
-                    dialog.exec_()
-                    dialog.deleteLater()
-                    self.refresh()
-                return
-
 
 def install(form, table):
     tabs = next((widget for widget in form.findChildren(QTabWidget)

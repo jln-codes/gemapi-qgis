@@ -1,0 +1,25 @@
+{
+  "zip_reference_sha256": "778d79aedc81d889a4d0dd37f24d99bdc912320775fa29ee32559943ca2fcbfe",
+  "zip_recette_sha256": "13e71e4dfad7e557a3b70bed1b94ff93c0ef3fbde1aaa00f16ffa3a2d17c1ea0",
+  "base_et_cinq_jpeg_octets_identiques": true,
+  "qgz_changements_configurations": [
+    "desordres",
+    "observations"
+  ],
+  "relations_qgis_preservees": 181,
+  "sources_metier_protegees_identiques": true,
+  "agents_seul_contexte_modifie": true,
+  "membres_zip_modifies": [
+    "gemapi_qgis/admin_dashboard.py",
+    "gemapi_qgis/demo_storage.py",
+    "gemapi_qgis/feature_details.py",
+    "gemapi_qgis/form_catalog.py",
+    "gemapi_qgis/form_layout.py",
+    "gemapi_qgis/form_relations.py",
+    "gemapi_qgis/help.md",
+    "gemapi_qgis/metadata.txt",
+    "gemapi_qgis/plugin.py",
+    "gemapi_qgis/resources/montagny.tar.xz"
+  ],
+  "model_user_version": 905
+}

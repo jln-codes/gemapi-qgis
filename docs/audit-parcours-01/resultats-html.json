@@ -1,0 +1,12 @@
+{
+  "moteur": "Microsoft Edge headless, Windows",
+  "url": "fichier HTML local",
+  "reseau_http_bloque": true,
+  "parcours": 156,
+  "filtres_famille_operation_mecanisme": true,
+  "recherche_vide": true,
+  "detail_references": true,
+  "captures_embarquees": true,
+  "rapport_complet": true,
+  "erreurs_javascript": []
+}

@@ -1,0 +1,91 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "9026299d1d7cd7525997628fe02c9891eef31123e6c66cf75567351799787b69",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "creation-parties_physiques",
+    "creation-structures_constitutives",
+    "creation-ouvrages_hydrauliques",
+    "creation-ouvrages_particuliers",
+    "creation-equipements_mesure",
+    "creation-cheminements",
+    "creation-vegetation",
+    "creation-digues",
+    "creation-ah_sections"
+  ],
+  "cas": [
+    {
+      "famille": "parties_physiques",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "structures_constitutives",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "ouvrages_hydrauliques",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "ouvrages_particuliers",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "equipements_mesure",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "cheminements",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "vegetation",
+      "parent": "digues",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "digues",
+      "parent": "systemes",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    },
+    {
+      "famille": "ah_sections",
+      "parent": "ah",
+      "parent_prerempli": true,
+      "persistance_independante": true,
+      "brouillon_preserve": true,
+      "annulation_capture": true
+    }
+  ]
+}

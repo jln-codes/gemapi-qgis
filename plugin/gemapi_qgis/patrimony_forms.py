@@ -13,7 +13,7 @@ from qgis.core import (NULL, QgsDataSourceUri, QgsProject, QgsVectorLayer, QgsFe
 from qgis.gui import (QgsAttributeForm, QgsAttributeFormInterface, QgsAttributeEditorContext,
                       QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
 
-from .linked_objects import AUTONOMOUS
+from .linked_objects import SUPPORTS as LINKED_SUPPORTS
 from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
 from .form_layout import PARENT_WIDGET, PRESENTATION_WIDGET, NOTICE, STRUCTURAL
 
@@ -99,8 +99,6 @@ class ParentSelector(QWidget):
         self.family.addItem('Choisir une famille…', None)
         for table_name in self.supports:
             self.family.addItem(TARGETS[table_name].label, table_name)
-        if table in AUTONOMOUS:
-            self.family.addItem('Objet autonome', 'autonomous')
         self.message = QLabel(self); self.message.setWordWrap(True)
         self.message.setStyleSheet('color: #874400;')
         layout = QFormLayout(self); layout.setContentsMargins(0, 0, 0, 0)
@@ -127,6 +125,14 @@ class ParentSelector(QWidget):
             QgsAttributeEditorContext.SingleEditMode, QgsAttributeEditorContext.AddFeatureMode,
             QgsAttributeEditorContext.IdentifyMode)
         self.setEnabled(editable and active() and not self.retired)
+        staged = self.wrapper.formFeature().id() < 0
+        can_select = (self.table not in LINKED_SUPPORTS or staged
+                      or self.form.mode() == QgsAttributeEditorContext.AddFeatureMode)
+        self.family.setEnabled(can_select)
+        self.parent_object.setEnabled(can_select and self.family.currentData() in self.supports)
+        hint = '' if can_select else 'Utilisez l’action de transfert.'
+        self.family.setToolTip(hint)
+        self.parent_object.setToolTip(hint)
         if self.form.mode() == QgsAttributeEditorContext.MultiEditMode:
             self.message.setText('Rattachement : modifier les fiches une par une.')
 
@@ -136,8 +142,6 @@ class ParentSelector(QWidget):
         present = [(table, value(feature, TARGETS[table].fk)) for table in self.supports
                    if value(feature, TARGETS[table].fk) is not None]
         family = present[0][0] if len(present) == 1 else None
-        if not present and self.table in AUTONOMOUS and feature.isValid() and feature.id() >= 0:
-            family = 'autonomous'
         self.family.setCurrentIndex(max(0, self.family.findData(family)))
         self.populate(present[0][1] if len(present) == 1 else None)
         self.busy = False
@@ -201,8 +205,6 @@ class ParentSelector(QWidget):
         family, uid = self.family.currentData(), self.parent_object.currentData()
         present = {t: str(value(feature, TARGETS[t].fk)) for t in self.supports
                    if value(feature, TARGETS[t].fk) is not None}
-        if family == 'autonomous' and self.table in AUTONOMOUS and not present:
-            return True
         if family in self.supports and uid and present == {family: str(uid)}:
             from qgis.core import QgsExpression
             request = QgsFeatureRequest().setFilterExpression(QgsExpression.createFieldEqualityExpression('id', str(uid)))
@@ -212,7 +214,7 @@ class ParentSelector(QWidget):
             if any(next(parent.getFeatures(request), None) is not None
                    for parent in matching_layers(self.layer, family)):
                 return True
-        self.message.setText('Choisissez une famille et un patrimoine existant (ou Objet autonome si autorisé).')
+        self.message.setText('Choisissez une famille et un patrimoine existant.')
         return False
 
 
@@ -377,6 +379,9 @@ class FormsPresentation(QObject):
                 panel = getattr(form, '_gemapi_relations', None)
                 if panel is not None:
                     panel.setEnabled(False)
+                details = getattr(form, '_gemapi_details', None)
+                if details is not None:
+                    details.close()
         self.project.layersAdded.disconnect(self.upgrade_known_forms)
         self.deleteLater()
 
@@ -437,6 +442,9 @@ class FormsPresentation(QObject):
         if table in ('systemes', 'ah'):
             from . import admin_dashboard
             admin_dashboard.install(form, table)
+        else:
+            from . import feature_details
+            feature_details.install(form, table)
         window = form.window()
         if window.inherits('QgsAttributeDialog') and table in TITLES:
             window.setWindowTitle(TITLES[table])

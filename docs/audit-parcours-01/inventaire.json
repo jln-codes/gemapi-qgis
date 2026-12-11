@@ -1,0 +1,5476 @@
+{
+  "commit": "a51fc9d4d4b5f6860b47d8691fffe72c716eac8d",
+  "symboles": {
+    "plugin/gemapi_qgis/__init__.py": [
+      {
+        "symbole": "classFactory",
+        "ligne": 1,
+        "fin": 5
+      }
+    ],
+    "plugin/gemapi_qgis/admin_dashboard.py": [
+      {
+        "symbole": "snapshot",
+        "ligne": 24,
+        "fin": 40
+      },
+      {
+        "symbole": "number",
+        "ligne": 43,
+        "fin": 44
+      },
+      {
+        "symbole": "indicator_card",
+        "ligne": 47,
+        "fin": 58
+      },
+      {
+        "symbole": "component_table",
+        "ligne": 61,
+        "fin": 84
+      },
+      {
+        "symbole": "render",
+        "ligne": 87,
+        "fin": 122
+      },
+      {
+        "symbole": "Summary",
+        "ligne": 125,
+        "fin": 179
+      },
+      {
+        "symbole": "Summary.__init__",
+        "ligne": 126,
+        "fin": 145
+      },
+      {
+        "symbole": "Summary.featureChanged",
+        "ligne": 147,
+        "fin": 148
+      },
+      {
+        "symbole": "Summary.refresh",
+        "ligne": 150,
+        "fin": 163
+      },
+      {
+        "symbole": "Summary.open_component",
+        "ligne": 165,
+        "fin": 179
+      },
+      {
+        "symbole": "install",
+        "ligne": 182,
+        "fin": 188
+      }
+    ],
+    "plugin/gemapi_qgis/ah_sections.py": [
+      {
+        "symbole": "dispatch",
+        "ligne": 6,
+        "fin": 7
+      }
+    ],
+    "plugin/gemapi_qgis/assistant.py": [
+      {
+        "symbole": "normalized",
+        "ligne": 194,
+        "fin": 197
+      },
+      {
+        "symbole": "_source_spelling",
+        "ligne": 200,
+        "fin": 214
+      },
+      {
+        "symbole": "_french_number",
+        "ligne": 217,
+        "fin": 256
+      },
+      {
+        "symbole": "parse_date",
+        "ligne": 259,
+        "fin": 307
+      },
+      {
+        "symbole": "configured_key_path",
+        "ligne": 313,
+        "fin": 315
+      },
+      {
+        "symbole": "read_api_key",
+        "ligne": 318,
+        "fin": 335
+      },
+      {
+        "symbole": "reference_context",
+        "ligne": 338,
+        "fin": 354
+      },
+      {
+        "symbole": "request_payload",
+        "ligne": 357,
+        "fin": 368
+      },
+      {
+        "symbole": "parse_response",
+        "ligne": 371,
+        "fin": 381
+      },
+      {
+        "symbole": "validate_proposal",
+        "ligne": 384,
+        "fin": 418
+      },
+      {
+        "symbole": "load_catalog",
+        "ligne": 445,
+        "fin": 455
+      },
+      {
+        "symbole": "_canonical_label",
+        "ligne": 458,
+        "fin": 459
+      },
+      {
+        "symbole": "_reference_excluded",
+        "ligne": 462,
+        "fin": 478
+      },
+      {
+        "symbole": "_contextual_name",
+        "ligne": 481,
+        "fin": 497
+      },
+      {
+        "symbole": "_patrimony_source",
+        "ligne": 500,
+        "fin": 527
+      },
+      {
+        "symbole": "_model_candidates",
+        "ligne": 530,
+        "fin": 574
+      },
+      {
+        "symbole": "candidates",
+        "ligne": 577,
+        "fin": 594
+      },
+      {
+        "symbole": "type_candidates",
+        "ligne": 597,
+        "fin": 613
+      },
+      {
+        "symbole": "_date_atoms",
+        "ligne": 616,
+        "fin": 619
+      },
+      {
+        "symbole": "_period_dates",
+        "ligne": 622,
+        "fin": 649
+      },
+      {
+        "symbole": "_uncertain_date",
+        "ligne": 652,
+        "fin": 658
+      },
+      {
+        "symbole": "_verified_date_proof",
+        "ligne": 661,
+        "fin": 689
+      },
+      {
+        "symbole": "_geometry_change",
+        "ligne": 692,
+        "fin": 708
+      },
+      {
+        "symbole": "spoken_result",
+        "ligne": 711,
+        "fin": 736
+      },
+      {
+        "symbole": "Draft",
+        "ligne": 739,
+        "fin": 1001
+      },
+      {
+        "symbole": "Draft.__init__",
+        "ligne": 740,
+        "fin": 747
+      },
+      {
+        "symbole": "Draft._confirms_end_date",
+        "ligne": 749,
+        "fin": 786
+      },
+      {
+        "symbole": "Draft.apply",
+        "ligne": 788,
+        "fin": 902
+      },
+      {
+        "symbole": "Draft.correct",
+        "ligne": 904,
+        "fin": 944
+      },
+      {
+        "symbole": "Draft.resolve",
+        "ligne": 946,
+        "fin": 1001
+      }
+    ],
+    "plugin/gemapi_qgis/assistant_dialog.py": [
+      {
+        "symbole": "AssistantDialog",
+        "ligne": 25,
+        "fin": 793
+      },
+      {
+        "symbole": "AssistantDialog.__init__",
+        "ligne": 26,
+        "fin": 169
+      },
+      {
+        "symbole": "AssistantDialog._append",
+        "ligne": 171,
+        "fin": 184
+      },
+      {
+        "symbole": "AssistantDialog._scroll_to_latest",
+        "ligne": 186,
+        "fin": 188
+      },
+      {
+        "symbole": "AssistantDialog._choose_key",
+        "ligne": 190,
+        "fin": 195
+      },
+      {
+        "symbole": "AssistantDialog._sync_speech_controls",
+        "ligne": 197,
+        "fin": 201
+      },
+      {
+        "symbole": "AssistantDialog._show_speech_status",
+        "ligne": 203,
+        "fin": 205
+      },
+      {
+        "symbole": "AssistantDialog._speech_toggled",
+        "ligne": 207,
+        "fin": 212
+      },
+      {
+        "symbole": "AssistantDialog._stop_speech",
+        "ligne": 214,
+        "fin": 216
+      },
+      {
+        "symbole": "AssistantDialog._forget_speech",
+        "ligne": 218,
+        "fin": 220
+      },
+      {
+        "symbole": "AssistantDialog._remember_spoken_result",
+        "ligne": 222,
+        "fin": 225
+      },
+      {
+        "symbole": "AssistantDialog._replay_speech",
+        "ligne": 227,
+        "fin": 236
+      },
+      {
+        "symbole": "AssistantDialog._send",
+        "ligne": 238,
+        "fin": 239
+      },
+      {
+        "symbole": "AssistantDialog.has_draft_data",
+        "ligne": 241,
+        "fin": 247
+      },
+      {
+        "symbole": "AssistantDialog.confirm_new_prestation",
+        "ligne": 249,
+        "fin": 252
+      },
+      {
+        "symbole": "AssistantDialog.new_prestation",
+        "ligne": 254,
+        "fin": 262
+      },
+      {
+        "symbole": "AssistantDialog.prestation_saved",
+        "ligne": 264,
+        "fin": 266
+      },
+      {
+        "symbole": "AssistantDialog._reset_draft",
+        "ligne": 268,
+        "fin": 284
+      },
+      {
+        "symbole": "AssistantDialog._arm_timer",
+        "ligne": 287,
+        "fin": 294
+      },
+      {
+        "symbole": "AssistantDialog.submit_user_message",
+        "ligne": 296,
+        "fin": 333
+      },
+      {
+        "symbole": "AssistantDialog._read_response",
+        "ligne": 336,
+        "fin": 343
+      },
+      {
+        "symbole": "AssistantDialog._timeout",
+        "ligne": 345,
+        "fin": 348
+      },
+      {
+        "symbole": "AssistantDialog._finished",
+        "ligne": 351,
+        "fin": 384
+      },
+      {
+        "symbole": "AssistantDialog._set_busy",
+        "ligne": 386,
+        "fin": 402
+      },
+      {
+        "symbole": "AssistantDialog._toggle_microphone",
+        "ligne": 404,
+        "fin": 420
+      },
+      {
+        "symbole": "AssistantDialog._invalidate_capture",
+        "ligne": 422,
+        "fin": 426
+      },
+      {
+        "symbole": "AssistantDialog._connect_capture_signals",
+        "ligne": 428,
+        "fin": 436
+      },
+      {
+        "symbole": "AssistantDialog._capture_event",
+        "ligne": 438,
+        "fin": 440
+      },
+      {
+        "symbole": "AssistantDialog._voice_status",
+        "ligne": 442,
+        "fin": 444
+      },
+      {
+        "symbole": "AssistantDialog._voice_error",
+        "ligne": 446,
+        "fin": 453
+      },
+      {
+        "symbole": "AssistantDialog._voice_finished",
+        "ligne": 455,
+        "fin": 456
+      },
+      {
+        "symbole": "AssistantDialog._voice_ready",
+        "ligne": 458,
+        "fin": 486
+      },
+      {
+        "symbole": "AssistantDialog._read_voice_response",
+        "ligne": 489,
+        "fin": 495
+      },
+      {
+        "symbole": "AssistantDialog._voice_timeout",
+        "ligne": 497,
+        "fin": 500
+      },
+      {
+        "symbole": "AssistantDialog._voice_response_finished",
+        "ligne": 503,
+        "fin": 532
+      },
+      {
+        "symbole": "AssistantDialog._cancel_voice",
+        "ligne": 534,
+        "fin": 549
+      },
+      {
+        "symbole": "AssistantDialog._refresh",
+        "ligne": 551,
+        "fin": 586
+      },
+      {
+        "symbole": "AssistantDialog._scroll_corrections_top",
+        "ligne": 589,
+        "fin": 590
+      },
+      {
+        "symbole": "AssistantDialog._clear_corrections",
+        "ligne": 592,
+        "fin": 603
+      },
+      {
+        "symbole": "AssistantDialog._correction_label",
+        "ligne": 605,
+        "fin": 612
+      },
+      {
+        "symbole": "AssistantDialog._fill_reference_box",
+        "ligne": 614,
+        "fin": 634
+      },
+      {
+        "symbole": "AssistantDialog._build_corrections",
+        "ligne": 636,
+        "fin": 682
+      },
+      {
+        "symbole": "AssistantDialog._correction_family_changed",
+        "ligne": 684,
+        "fin": 702
+      },
+      {
+        "symbole": "AssistantDialog._apply_corrections",
+        "ligne": 704,
+        "fin": 747
+      },
+      {
+        "symbole": "AssistantDialog._open_form",
+        "ligne": 749,
+        "fin": 765
+      },
+      {
+        "symbole": "AssistantDialog.cancel_request",
+        "ligne": 767,
+        "fin": 781
+      },
+      {
+        "symbole": "AssistantDialog.reject",
+        "ligne": 783,
+        "fin": 785
+      },
+      {
+        "symbole": "AssistantDialog.closeEvent",
+        "ligne": 787,
+        "fin": 789
+      },
+      {
+        "symbole": "AssistantDialog.hideEvent",
+        "ligne": 791,
+        "fin": 793
+      }
+    ],
+    "plugin/gemapi_qgis/browser_connection.py": [
+      {
+        "symbole": "register_project_databases",
+        "ligne": 9,
+        "fin": 33
+      },
+      {
+        "symbole": "refresh_browser",
+        "ligne": 35,
+        "fin": 67
+      }
+    ],
+    "plugin/gemapi_qgis/creation.py": [
+      {
+        "symbole": "PatrimonyPointTool",
+        "ligne": 19,
+        "fin": 40
+      },
+      {
+        "symbole": "PatrimonyPointTool.__init__",
+        "ligne": 22,
+        "fin": 26
+      },
+      {
+        "symbole": "PatrimonyPointTool.canvasReleaseEvent",
+        "ligne": 28,
+        "fin": 30
+      },
+      {
+        "symbole": "PatrimonyPointTool.deactivate",
+        "ligne": 32,
+        "fin": 34
+      },
+      {
+        "symbole": "PatrimonyPointTool.keyPressEvent",
+        "ligne": 36,
+        "fin": 40
+      },
+      {
+        "symbole": "_patrimony_trace",
+        "ligne": 60,
+        "fin": 63
+      },
+      {
+        "symbole": "database_error_message",
+        "ligne": 66,
+        "fin": 79
+      },
+      {
+        "symbole": "CreationDialog",
+        "ligne": 83,
+        "fin": 1583
+      },
+      {
+        "symbole": "CreationDialog.__init__",
+        "ligne": 87,
+        "fin": 195
+      },
+      {
+        "symbole": "CreationDialog._arrange_location",
+        "ligne": 197,
+        "fin": 254
+      },
+      {
+        "symbole": "CreationDialog._arrange_details",
+        "ligne": 256,
+        "fin": 289
+      },
+      {
+        "symbole": "CreationDialog._set_editable",
+        "ligne": 291,
+        "fin": 306
+      },
+      {
+        "symbole": "CreationDialog._choose_photo",
+        "ligne": 308,
+        "fin": 319
+      },
+      {
+        "symbole": "CreationDialog._remove_photo",
+        "ligne": 321,
+        "fin": 323
+      },
+      {
+        "symbole": "CreationDialog._update_photo",
+        "ligne": 325,
+        "fin": 342
+      },
+      {
+        "symbole": "CreationDialog._render_photo_preview",
+        "ligne": 344,
+        "fin": 355
+      },
+      {
+        "symbole": "CreationDialog.eventFilter",
+        "ligne": 357,
+        "fin": 366
+      },
+      {
+        "symbole": "CreationDialog._geometry_error",
+        "ligne": 368,
+        "fin": 381
+      },
+      {
+        "symbole": "CreationDialog._update_save_state",
+        "ligne": 383,
+        "fin": 397
+      },
+      {
+        "symbole": "CreationDialog._update_geometry_status",
+        "ligne": 399,
+        "fin": 420
+      },
+      {
+        "symbole": "CreationDialog._begin_capture",
+        "ligne": 423,
+        "fin": 448
+      },
+      {
+        "symbole": "CreationDialog._capture_finished",
+        "ligne": 451,
+        "fin": 483
+      },
+      {
+        "symbole": "CreationDialog.cancel_capture",
+        "ligne": 485,
+        "fin": 490
+      },
+      {
+        "symbole": "CreationDialog._add_part",
+        "ligne": 493,
+        "fin": 495
+      },
+      {
+        "symbole": "CreationDialog._remove_last_part",
+        "ligne": 498,
+        "fin": 508
+      },
+      {
+        "symbole": "CreationDialog._finish_geometry",
+        "ligne": 511,
+        "fin": 516
+      },
+      {
+        "symbole": "CreationDialog._remove_geometry",
+        "ligne": 518,
+        "fin": 525
+      },
+      {
+        "symbole": "CreationDialog.retire",
+        "ligne": 527,
+        "fin": 535
+      },
+      {
+        "symbole": "CreationDialog.shutdown",
+        "ligne": 537,
+        "fin": 542
+      },
+      {
+        "symbole": "CreationDialog._toggle_map_selection",
+        "ligne": 544,
+        "fin": 558
+      },
+      {
+        "symbole": "CreationDialog._map_deactivated",
+        "ligne": 560,
+        "fin": 562
+      },
+      {
+        "symbole": "CreationDialog._map_cancelled",
+        "ligne": 564,
+        "fin": 566
+      },
+      {
+        "symbole": "CreationDialog._stop_map_selection",
+        "ligne": 568,
+        "fin": 587
+      },
+      {
+        "symbole": "CreationDialog._map_point_selected",
+        "ligne": 589,
+        "fin": 608
+      },
+      {
+        "symbole": "CreationDialog._reference_geometry",
+        "ligne": 610,
+        "fin": 611
+      },
+      {
+        "symbole": "CreationDialog._activate_distance",
+        "ligne": 613,
+        "fin": 618
+      },
+      {
+        "symbole": "CreationDialog._update_spatial_controls",
+        "ligne": 620,
+        "fin": 630
+      },
+      {
+        "symbole": "CreationDialog._canonical_layer",
+        "ligne": 632,
+        "fin": 644
+      },
+      {
+        "symbole": "CreationDialog._object_layer",
+        "ligne": 647,
+        "fin": 656
+      },
+      {
+        "symbole": "CreationDialog._linked_object_layers",
+        "ligne": 658,
+        "fin": 693
+      },
+      {
+        "symbole": "CreationDialog._create_object_layer",
+        "ligne": 695,
+        "fin": 721
+      },
+      {
+        "symbole": "CreationDialog._load_types",
+        "ligne": 723,
+        "fin": 741
+      },
+      {
+        "symbole": "CreationDialog._load_locations",
+        "ligne": 743,
+        "fin": 755
+      },
+      {
+        "symbole": "CreationDialog._load_reference",
+        "ligne": 758,
+        "fin": 778
+      },
+      {
+        "symbole": "CreationDialog._load_statuses",
+        "ligne": 781,
+        "fin": 796
+      },
+      {
+        "symbole": "CreationDialog._load_technicians",
+        "ligne": 799,
+        "fin": 813
+      },
+      {
+        "symbole": "CreationDialog._load_objects",
+        "ligne": 816,
+        "fin": 902
+      },
+      {
+        "symbole": "CreationDialog._read_linked_objects",
+        "ligne": 904,
+        "fin": 922
+      },
+      {
+        "symbole": "CreationDialog.refresh_linked_objects",
+        "ligne": 924,
+        "fin": 940
+      },
+      {
+        "symbole": "CreationDialog._hydro_options",
+        "ligne": 942,
+        "fin": 949
+      },
+      {
+        "symbole": "CreationDialog._filter_objects",
+        "ligne": 952,
+        "fin": 1015
+      },
+      {
+        "symbole": "CreationDialog._update_association_actions",
+        "ligne": 1017,
+        "fin": 1027
+      },
+      {
+        "symbole": "CreationDialog._spatial_candidates",
+        "ligne": 1030,
+        "fin": 1072
+      },
+      {
+        "symbole": "CreationDialog._selected_text",
+        "ligne": 1074,
+        "fin": 1078
+      },
+      {
+        "symbole": "CreationDialog._add_selection",
+        "ligne": 1080,
+        "fin": 1098
+      },
+      {
+        "symbole": "CreationDialog._update_position_state",
+        "ligne": 1100,
+        "fin": 1106
+      },
+      {
+        "symbole": "CreationDialog._add_objects",
+        "ligne": 1109,
+        "fin": 1127
+      },
+      {
+        "symbole": "CreationDialog.load_draft",
+        "ligne": 1130,
+        "fin": 1173
+      },
+      {
+        "symbole": "CreationDialog.load_existing",
+        "ligne": 1175,
+        "fin": 1263
+      },
+      {
+        "symbole": "CreationDialog._reload_existing",
+        "ligne": 1266,
+        "fin": 1286
+      },
+      {
+        "symbole": "CreationDialog._remove_objects",
+        "ligne": 1288,
+        "fin": 1294
+      },
+      {
+        "symbole": "CreationDialog._locate",
+        "ligne": 1297,
+        "fin": 1304
+      },
+      {
+        "symbole": "CreationDialog._values",
+        "ligne": 1306,
+        "fin": 1325
+      },
+      {
+        "symbole": "CreationDialog._associations",
+        "ligne": 1327,
+        "fin": 1337
+      },
+      {
+        "symbole": "CreationDialog._snapshot",
+        "ligne": 1339,
+        "fin": 1341
+      },
+      {
+        "symbole": "CreationDialog._geometry_wkt_for_save",
+        "ligne": 1343,
+        "fin": 1347
+      },
+      {
+        "symbole": "CreationDialog._connection",
+        "ligne": 1350,
+        "fin": 1353
+      },
+      {
+        "symbole": "CreationDialog._business_srid",
+        "ligne": 1355,
+        "fin": 1358
+      },
+      {
+        "symbole": "CreationDialog._check_spatial_attachment",
+        "ligne": 1360,
+        "fin": 1362
+      },
+      {
+        "symbole": "CreationDialog._save",
+        "ligne": 1367,
+        "fin": 1404
+      },
+      {
+        "symbole": "CreationDialog._save_edit",
+        "ligne": 1407,
+        "fin": 1457
+      },
+      {
+        "symbole": "CreationDialog._complete_save",
+        "ligne": 1459,
+        "fin": 1480
+      },
+      {
+        "symbole": "CreationDialog._refresh_layers",
+        "ligne": 1483,
+        "fin": 1507
+      },
+      {
+        "symbole": "CreationDialog._reset",
+        "ligne": 1509,
+        "fin": 1556
+      },
+      {
+        "symbole": "CreationDialog._confirm_abandon",
+        "ligne": 1558,
+        "fin": 1567
+      },
+      {
+        "symbole": "CreationDialog.reject",
+        "ligne": 1569,
+        "fin": 1573
+      },
+      {
+        "symbole": "CreationDialog.closeEvent",
+        "ligne": 1575,
+        "fin": 1583
+      }
+    ],
+    "plugin/gemapi_qgis/crs.py": [
+      {
+        "symbole": "BusinessCRSError",
+        "ligne": 9,
+        "fin": 10
+      },
+      {
+        "symbole": "BusinessCRS",
+        "ligne": 14,
+        "fin": 23
+      },
+      {
+        "symbole": "BusinessCRS.code",
+        "ligne": 22,
+        "fin": 23
+      },
+      {
+        "symbole": "qualified_business_crs",
+        "ligne": 46,
+        "fin": 74
+      },
+      {
+        "symbole": "argparse_business_crs",
+        "ligne": 77,
+        "fin": 85
+      }
+    ],
+    "plugin/gemapi_qgis/database_builder.py": [
+      {
+        "symbole": "schema_sql",
+        "ligne": 17,
+        "fin": 19
+      },
+      {
+        "symbole": "statements",
+        "ligne": 22,
+        "fin": 31
+      },
+      {
+        "symbole": "install_schema",
+        "ligne": 34,
+        "fin": 47
+      },
+      {
+        "symbole": "build_database",
+        "ligne": 50,
+        "fin": 83
+      },
+      {
+        "symbole": "export_sql",
+        "ligne": 86,
+        "fin": 92
+      }
+    ],
+    "plugin/gemapi_qgis/demo_lifetime.py": [
+      {
+        "symbole": "DemoLifetime",
+        "ligne": 14,
+        "fin": 110
+      },
+      {
+        "symbole": "DemoLifetime.__init__",
+        "ligne": 15,
+        "fin": 26
+      },
+      {
+        "symbole": "DemoLifetime.activate",
+        "ligne": 28,
+        "fin": 35
+      },
+      {
+        "symbole": "DemoLifetime.schedule",
+        "ligne": 37,
+        "fin": 38
+      },
+      {
+        "symbole": "DemoLifetime.prepare",
+        "ligne": 40,
+        "fin": 48
+      },
+      {
+        "symbole": "DemoLifetime.finish",
+        "ligne": 50,
+        "fin": 52
+      },
+      {
+        "symbole": "DemoLifetime.refresh",
+        "ligne": 54,
+        "fin": 89
+      },
+      {
+        "symbole": "DemoLifetime.start_worker",
+        "ligne": 91,
+        "fin": 101
+      },
+      {
+        "symbole": "DemoLifetime.quit",
+        "ligne": 103,
+        "fin": 110
+      },
+      {
+        "symbole": "project_signals",
+        "ligne": 113,
+        "fin": 115
+      },
+      {
+        "symbole": "retire",
+        "ligne": 118,
+        "fin": 129
+      },
+      {
+        "symbole": "lifetime",
+        "ligne": 132,
+        "fin": 149
+      }
+    ],
+    "plugin/gemapi_qgis/demo_storage.py": [
+      {
+        "symbole": "verified_tar",
+        "ligne": 23,
+        "fin": 36
+      },
+      {
+        "symbole": "extract_reference",
+        "ligne": 39,
+        "fin": 41
+      },
+      {
+        "symbole": "extract_payload",
+        "ligne": 44,
+        "fin": 52
+      },
+      {
+        "symbole": "root_path",
+        "ligne": 55,
+        "fin": 57
+      },
+      {
+        "symbole": "private_root",
+        "ligne": 60,
+        "fin": 67
+      },
+      {
+        "symbole": "lock",
+        "ligne": 70,
+        "fin": 74
+      },
+      {
+        "symbole": "coordinated",
+        "ligne": 78,
+        "fin": 85
+      },
+      {
+        "symbole": "ticket",
+        "ligne": 88,
+        "fin": 89
+      },
+      {
+        "symbole": "identity",
+        "ligne": 92,
+        "fin": 94
+      },
+      {
+        "symbole": "recognized",
+        "ligne": 97,
+        "fin": 102
+      },
+      {
+        "symbole": "acquire",
+        "ligne": 105,
+        "fin": 109
+      },
+      {
+        "symbole": "prepare",
+        "ligne": 112,
+        "fin": 128
+      },
+      {
+        "symbole": "_exclusive_file",
+        "ligne": 131,
+        "fin": 153
+      },
+      {
+        "symbole": "has_user",
+        "ligne": 156,
+        "fin": 162
+      },
+      {
+        "symbole": "ordinary_entries",
+        "ligne": 165,
+        "fin": 178
+      },
+      {
+        "symbole": "collect",
+        "ligne": 181,
+        "fin": 208
+      }
+    ],
+    "plugin/gemapi_qgis/digitize.py": [
+      {
+        "symbole": "_canvas_pixels",
+        "ligne": 30,
+        "fin": 32
+      },
+      {
+        "symbole": "geometry_from_vertices",
+        "ligne": 35,
+        "fin": 74
+      },
+      {
+        "symbole": "_check_geometry",
+        "ligne": 77,
+        "fin": 85
+      },
+      {
+        "symbole": "geometry_part_count",
+        "ligne": 88,
+        "fin": 90
+      },
+      {
+        "symbole": "_parts",
+        "ligne": 93,
+        "fin": 104
+      },
+      {
+        "symbole": "_from_parts",
+        "ligne": 107,
+        "fin": 118
+      },
+      {
+        "symbole": "append_geometry_part",
+        "ligne": 121,
+        "fin": 127
+      },
+      {
+        "symbole": "remove_last_geometry_part",
+        "ligne": 130,
+        "fin": 134
+      },
+      {
+        "symbole": "CaptureTool",
+        "ligne": 137,
+        "fin": 322
+      },
+      {
+        "symbole": "CaptureTool.__init__",
+        "ligne": 142,
+        "fin": 177
+      },
+      {
+        "symbole": "CaptureTool.canvasReleaseEvent",
+        "ligne": 179,
+        "fin": 201
+      },
+      {
+        "symbole": "CaptureTool.canvasMoveEvent",
+        "ligne": 203,
+        "fin": 209
+      },
+      {
+        "symbole": "CaptureTool._snapped_point",
+        "ligne": 211,
+        "fin": 227
+      },
+      {
+        "symbole": "CaptureTool._active_tracer",
+        "ligne": 229,
+        "fin": 240
+      },
+      {
+        "symbole": "CaptureTool._trace_segment",
+        "ligne": 242,
+        "fin": 256
+      },
+      {
+        "symbole": "CaptureTool.keyPressEvent",
+        "ligne": 258,
+        "fin": 263
+      },
+      {
+        "symbole": "CaptureTool._draw_preview",
+        "ligne": 265,
+        "fin": 295
+      },
+      {
+        "symbole": "CaptureTool._complete",
+        "ligne": 297,
+        "fin": 305
+      },
+      {
+        "symbole": "CaptureTool.clear_preview",
+        "ligne": 307,
+        "fin": 322
+      },
+      {
+        "symbole": "GeometryCapture",
+        "ligne": 325,
+        "fin": 429
+      },
+      {
+        "symbole": "GeometryCapture.__init__",
+        "ligne": 328,
+        "fin": 351
+      },
+      {
+        "symbole": "GeometryCapture.start",
+        "ligne": 353,
+        "fin": 362
+      },
+      {
+        "symbole": "GeometryCapture.cancel",
+        "ligne": 364,
+        "fin": 365
+      },
+      {
+        "symbole": "GeometryCapture._completed",
+        "ligne": 367,
+        "fin": 373
+      },
+      {
+        "symbole": "GeometryCapture._cancelled",
+        "ligne": 375,
+        "fin": 376
+      },
+      {
+        "symbole": "GeometryCapture._trace_failed",
+        "ligne": 378,
+        "fin": 382
+      },
+      {
+        "symbole": "GeometryCapture._deactivated",
+        "ligne": 384,
+        "fin": 386
+      },
+      {
+        "symbole": "GeometryCapture._crs_changed",
+        "ligne": 388,
+        "fin": 389
+      },
+      {
+        "symbole": "GeometryCapture._end",
+        "ligne": 391,
+        "fin": 429
+      }
+    ],
+    "plugin/gemapi_qgis/digues.py": [
+      {
+        "symbole": "dispatch",
+        "ligne": 9,
+        "fin": 10
+      },
+      {
+        "symbole": "create",
+        "ligne": 13,
+        "fin": 33
+      }
+    ],
+    "plugin/gemapi_qgis/feature_details.py": [
+      {
+        "symbole": "text",
+        "ligne": 29,
+        "fin": 30
+      },
+      {
+        "symbole": "date_label",
+        "ligne": 33,
+        "fin": 36
+      },
+      {
+        "symbole": "designation",
+        "ligne": 39,
+        "fin": 41
+      },
+      {
+        "symbole": "link",
+        "ligne": 44,
+        "fin": 46
+      },
+      {
+        "symbole": "context",
+        "ligne": 49,
+        "fin": 55
+      },
+      {
+        "symbole": "geometry_details",
+        "ligne": 58,
+        "fin": 78
+      },
+      {
+        "symbole": "snapshot",
+        "ligne": 81,
+        "fin": 84
+      },
+      {
+        "symbole": "render",
+        "ligne": 87,
+        "fin": 113
+      },
+      {
+        "symbole": "observation_rows",
+        "ligne": 116,
+        "fin": 122
+      },
+      {
+        "symbole": "history",
+        "ligne": 125,
+        "fin": 144
+      },
+      {
+        "symbole": "open_object",
+        "ligne": 147,
+        "fin": 161
+      },
+      {
+        "symbole": "Details",
+        "ligne": 164,
+        "fin": 359
+      },
+      {
+        "symbole": "Details.__init__",
+        "ligne": 165,
+        "fin": 257
+      },
+      {
+        "symbole": "Details.schedule",
+        "ligne": 259,
+        "fin": 261
+      },
+      {
+        "symbole": "Details.surveillance",
+        "ligne": 263,
+        "fin": 269
+      },
+      {
+        "symbole": "Details.pending",
+        "ligne": 271,
+        "fin": 272
+      },
+      {
+        "symbole": "Details.open_transfer",
+        "ligne": 274,
+        "fin": 286
+      },
+      {
+        "symbole": "Details.featureChanged",
+        "ligne": 288,
+        "fin": 292
+      },
+      {
+        "symbole": "Details.refresh",
+        "ligne": 294,
+        "fin": 330
+      },
+      {
+        "symbole": "Details.navigate",
+        "ligne": 332,
+        "fin": 343
+      },
+      {
+        "symbole": "Details.close",
+        "ligne": 345,
+        "fin": 359
+      },
+      {
+        "symbole": "install",
+        "ligne": 362,
+        "fin": 370
+      }
+    ],
+    "plugin/gemapi_qgis/filter_picker.py": [
+      {
+        "symbole": "FilterPicker",
+        "ligne": 10,
+        "fin": 73
+      },
+      {
+        "symbole": "FilterPicker.__init__",
+        "ligne": 13,
+        "fin": 27
+      },
+      {
+        "symbole": "FilterPicker.fill",
+        "ligne": 29,
+        "fin": 40
+      },
+      {
+        "symbole": "FilterPicker.clear_selection",
+        "ligne": 42,
+        "fin": 48
+      },
+      {
+        "symbole": "FilterPicker.values",
+        "ligne": 50,
+        "fin": 53
+      },
+      {
+        "symbole": "FilterPicker.labels",
+        "ligne": 55,
+        "fin": 58
+      },
+      {
+        "symbole": "FilterPicker._filter",
+        "ligne": 60,
+        "fin": 65
+      },
+      {
+        "symbole": "FilterPicker._update_title",
+        "ligne": 67,
+        "fin": 73
+      }
+    ],
+    "plugin/gemapi_qgis/form_catalog.py": [
+      {
+        "symbole": "reference_layer_ids",
+        "ligne": 29,
+        "fin": 36
+      },
+      {
+        "symbole": "business_expression",
+        "ligne": 39,
+        "fin": 56
+      },
+      {
+        "symbole": "parent_expression",
+        "ligne": 59,
+        "fin": 70
+      }
+    ],
+    "plugin/gemapi_qgis/form_layout.py": [
+      {
+        "symbole": "node",
+        "ligne": 40,
+        "fin": 41
+      },
+      {
+        "symbole": "set_text",
+        "ligne": 44,
+        "fin": 48
+      },
+      {
+        "symbole": "container",
+        "ligne": 51,
+        "fin": 53
+      },
+      {
+        "symbole": "configure",
+        "ligne": 56,
+        "fin": 214
+      },
+      {
+        "symbole": "field_label",
+        "ligne": 217,
+        "fin": 229
+      },
+      {
+        "symbole": "configure_table",
+        "ligne": 232,
+        "fin": 300
+      },
+      {
+        "symbole": "configure_prestation_form",
+        "ligne": 307,
+        "fin": 390
+      }
+    ],
+    "plugin/gemapi_qgis/form_relations.py": [
+      {
+        "symbole": "sources",
+        "ligne": 16,
+        "fin": 19
+      },
+      {
+        "symbole": "request_equal",
+        "ligne": 22,
+        "fin": 23
+      },
+      {
+        "symbole": "parent_field",
+        "ligne": 26,
+        "fin": 29
+      },
+      {
+        "symbole": "related",
+        "ligne": 32,
+        "fin": 52
+      },
+      {
+        "symbole": "display",
+        "ligne": 55,
+        "fin": 59
+      },
+      {
+        "symbole": "RelationEvents",
+        "ligne": 62,
+        "fin": 68
+      },
+      {
+        "symbole": "RelationEvents.__init__",
+        "ligne": 63,
+        "fin": 65
+      },
+      {
+        "symbole": "RelationEvents.featureChanged",
+        "ligne": 67,
+        "fin": 68
+      },
+      {
+        "symbole": "Relations",
+        "ligne": 71,
+        "fin": 269
+      },
+      {
+        "symbole": "Relations.__init__",
+        "ligne": 72,
+        "fin": 111
+      },
+      {
+        "symbole": "Relations.uid",
+        "ligne": 113,
+        "fin": 116
+      },
+      {
+        "symbole": "Relations.refresh",
+        "ligne": 118,
+        "fin": 154
+      },
+      {
+        "symbole": "Relations.selection_changed",
+        "ligne": 156,
+        "fin": 157
+      },
+      {
+        "symbole": "Relations.keep_dialog",
+        "ligne": 159,
+        "fin": 167
+      },
+      {
+        "symbole": "Relations.open_child",
+        "ligne": 169,
+        "fin": 196
+      },
+      {
+        "symbole": "Relations.prefill_linked",
+        "ligne": 198,
+        "fin": 202
+      },
+      {
+        "symbole": "Relations.create_child",
+        "ligne": 204,
+        "fin": 242
+      },
+      {
+        "symbole": "Relations.create_component",
+        "ligne": 244,
+        "fin": 269
+      },
+      {
+        "symbole": "install",
+        "ligne": 272,
+        "fin": 293
+      }
+    ],
+    "plugin/gemapi_qgis/hydro_groups.py": [
+      {
+        "symbole": "search_key",
+        "ligne": 16,
+        "fin": 19
+      },
+      {
+        "symbole": "_field",
+        "ligne": 22,
+        "fin": 26
+      },
+      {
+        "symbole": "WatercourseOption",
+        "ligne": 30,
+        "fin": 34
+      },
+      {
+        "symbole": "build_options",
+        "ligne": 37,
+        "fin": 137
+      }
+    ],
+    "plugin/gemapi_qgis/linear_dialog.py": [
+      {
+        "symbole": "ensure_saved",
+        "ligne": 14,
+        "fin": 23
+      },
+      {
+        "symbole": "refresh",
+        "ligne": 26,
+        "fin": 31
+      },
+      {
+        "symbole": "LinearDialog",
+        "ligne": 34,
+        "fin": 152
+      },
+      {
+        "symbole": "LinearDialog.__init__",
+        "ligne": 35,
+        "fin": 100
+      },
+      {
+        "symbole": "LinearDialog.draw_geometry",
+        "ligne": 102,
+        "fin": 114
+      },
+      {
+        "symbole": "LinearDialog.save",
+        "ligne": 116,
+        "fin": 146
+      },
+      {
+        "symbole": "LinearDialog.closed",
+        "ligne": 148,
+        "fin": 152
+      },
+      {
+        "symbole": "dispatch",
+        "ligne": 155,
+        "fin": 186
+      },
+      {
+        "symbole": "close_dialogs",
+        "ligne": 189,
+        "fin": 191
+      }
+    ],
+    "plugin/gemapi_qgis/linked_dialog.py": [
+      {
+        "symbole": "layer_family",
+        "ligne": 33,
+        "fin": 37
+      },
+      {
+        "symbole": "check_linked_write",
+        "ligne": 40,
+        "fin": 48
+      },
+      {
+        "symbole": "LinkedFeatureAction",
+        "ligne": 51,
+        "fin": 53
+      },
+      {
+        "symbole": "LinkedFeatureAction.canRunUsingLayer",
+        "ligne": 52,
+        "fin": 53
+      },
+      {
+        "symbole": "LinkedDialog",
+        "ligne": 56,
+        "fin": 396
+      },
+      {
+        "symbole": "LinkedDialog.__init__",
+        "ligne": 59,
+        "fin": 167
+      },
+      {
+        "symbole": "LinkedDialog.table",
+        "ligne": 170,
+        "fin": 171
+      },
+      {
+        "symbole": "LinkedDialog.load_types",
+        "ligne": 173,
+        "fin": 213
+      },
+      {
+        "symbole": "LinkedDialog.load_parents",
+        "ligne": 215,
+        "fin": 232
+      },
+      {
+        "symbole": "LinkedDialog.load_record",
+        "ligne": 234,
+        "fin": 259
+      },
+      {
+        "symbole": "LinkedDialog.set_trace",
+        "ligne": 261,
+        "fin": 264
+      },
+      {
+        "symbole": "LinkedDialog.remove_geometry",
+        "ligne": 266,
+        "fin": 268
+      },
+      {
+        "symbole": "LinkedDialog.update_geometry",
+        "ligne": 270,
+        "fin": 280
+      },
+      {
+        "symbole": "LinkedDialog.start_capture",
+        "ligne": 282,
+        "fin": 311
+      },
+      {
+        "symbole": "LinkedDialog.stop_capture",
+        "ligne": 313,
+        "fin": 316
+      },
+      {
+        "symbole": "LinkedDialog.check_session",
+        "ligne": 318,
+        "fin": 325
+      },
+      {
+        "symbole": "LinkedDialog.check_write",
+        "ligne": 327,
+        "fin": 328
+      },
+      {
+        "symbole": "LinkedDialog.open_transfer",
+        "ligne": 330,
+        "fin": 344
+      },
+      {
+        "symbole": "LinkedDialog.load_after_transfer",
+        "ligne": 346,
+        "fin": 353
+      },
+      {
+        "symbole": "LinkedDialog.save",
+        "ligne": 355,
+        "fin": 381
+      },
+      {
+        "symbole": "LinkedDialog.delete",
+        "ligne": 383,
+        "fin": 396
+      }
+    ],
+    "plugin/gemapi_qgis/linked_objects.py": [
+      {
+        "symbole": "parent_columns",
+        "ligne": 57,
+        "fin": 73
+      },
+      {
+        "symbole": "parent_query",
+        "ligne": 76,
+        "fin": 78
+      },
+      {
+        "symbole": "revision_field",
+        "ligne": 81,
+        "fin": 83
+      },
+      {
+        "symbole": "parent_values",
+        "ligne": 86,
+        "fin": 88
+      },
+      {
+        "symbole": "change_parent",
+        "ligne": 91,
+        "fin": 116
+      },
+      {
+        "symbole": "linked_record",
+        "ligne": 119,
+        "fin": 133
+      },
+      {
+        "symbole": "checked_geometry",
+        "ligne": 136,
+        "fin": 150
+      },
+      {
+        "symbole": "save_linked",
+        "ligne": 153,
+        "fin": 204
+      },
+      {
+        "symbole": "delete_linked",
+        "ligne": 207,
+        "fin": 218
+      }
+    ],
+    "plugin/gemapi_qgis/management.py": [
+      {
+        "symbole": "list_prestations",
+        "ligne": 26,
+        "fin": 28
+      },
+      {
+        "symbole": "load_prestation",
+        "ligne": 32,
+        "fin": 70
+      },
+      {
+        "symbole": "ManageDialog",
+        "ligne": 73,
+        "fin": 460
+      },
+      {
+        "symbole": "ManageDialog.__init__",
+        "ligne": 75,
+        "fin": 135
+      },
+      {
+        "symbole": "ManageDialog.resizeEvent",
+        "ligne": 137,
+        "fin": 140
+      },
+      {
+        "symbole": "ManageDialog._arrange_filters",
+        "ligne": 142,
+        "fin": 153
+      },
+      {
+        "symbole": "ManageDialog._hydro_layer",
+        "ligne": 155,
+        "fin": 158
+      },
+      {
+        "symbole": "ManageDialog._family_options",
+        "ligne": 160,
+        "fin": 172
+      },
+      {
+        "symbole": "ManageDialog._load_family",
+        "ligne": 174,
+        "fin": 204
+      },
+      {
+        "symbole": "ManageDialog._family_changed",
+        "ligne": 206,
+        "fin": 212
+      },
+      {
+        "symbole": "ManageDialog.refresh",
+        "ligne": 215,
+        "fin": 284
+      },
+      {
+        "symbole": "ManageDialog.filters",
+        "ligne": 286,
+        "fin": 297
+      },
+      {
+        "symbole": "ManageDialog._schedule_refresh",
+        "ligne": 299,
+        "fin": 301
+      },
+      {
+        "symbole": "ManageDialog._fetch_results",
+        "ligne": 304,
+        "fin": 339
+      },
+      {
+        "symbole": "ManageDialog.clear_filters",
+        "ligne": 342,
+        "fin": 351
+      },
+      {
+        "symbole": "ManageDialog.force_refresh",
+        "ligne": 354,
+        "fin": 358
+      },
+      {
+        "symbole": "ManageDialog.reject",
+        "ligne": 360,
+        "fin": 362
+      },
+      {
+        "symbole": "ManageDialog._selection_changed",
+        "ligne": 365,
+        "fin": 368
+      },
+      {
+        "symbole": "ManageDialog.selected_id",
+        "ligne": 370,
+        "fin": 372
+      },
+      {
+        "symbole": "ManageDialog.selected_version",
+        "ligne": 374,
+        "fin": 376
+      },
+      {
+        "symbole": "ManageDialog.delete_selected",
+        "ligne": 379,
+        "fin": 436
+      },
+      {
+        "symbole": "ManageDialog._refresh_carto",
+        "ligne": 438,
+        "fin": 460
+      }
+    ],
+    "plugin/gemapi_qgis/native_edit.py": [
+      {
+        "symbole": "NativeEditing",
+        "ligne": 10,
+        "fin": 144
+      },
+      {
+        "symbole": "NativeEditing.__init__",
+        "ligne": 11,
+        "fin": 21
+      },
+      {
+        "symbole": "NativeEditing._add",
+        "ligne": 23,
+        "fin": 43
+      },
+      {
+        "symbole": "NativeEditing._after_rollback",
+        "ligne": 45,
+        "fin": 47
+      },
+      {
+        "symbole": "NativeEditing._removed",
+        "ligne": 49,
+        "fin": 52
+      },
+      {
+        "symbole": "NativeEditing.close",
+        "ligne": 54,
+        "fin": 59
+      },
+      {
+        "symbole": "NativeEditing._transaction",
+        "ligne": 61,
+        "fin": 70
+      },
+      {
+        "symbole": "NativeEditing._watch_group",
+        "ligne": 72,
+        "fin": 81
+      },
+      {
+        "symbole": "NativeEditing._group_destroyed",
+        "ligne": 83,
+        "fin": 86
+      },
+      {
+        "symbole": "NativeEditing._commit_refused",
+        "ligne": 88,
+        "fin": 91
+      },
+      {
+        "symbole": "NativeEditing._begin",
+        "ligne": 93,
+        "fin": 118
+      },
+      {
+        "symbole": "NativeEditing._before_commit",
+        "ligne": 120,
+        "fin": 135
+      },
+      {
+        "symbole": "NativeEditing._after_commit",
+        "ligne": 137,
+        "fin": 144
+      }
+    ],
+    "plugin/gemapi_qgis/patrimoine.py": [
+      {
+        "symbole": "Membre",
+        "ligne": 7,
+        "fin": 11
+      },
+      {
+        "symbole": "_voisins",
+        "ligne": 14,
+        "fin": 24
+      },
+      {
+        "symbole": "enfants",
+        "ligne": 27,
+        "fin": 28
+      },
+      {
+        "symbole": "parent",
+        "ligne": 31,
+        "fin": 33
+      },
+      {
+        "symbole": "ancetres",
+        "ligne": 36,
+        "fin": 47
+      },
+      {
+        "symbole": "racine",
+        "ligne": 50,
+        "fin": 54
+      },
+      {
+        "symbole": "descendants",
+        "ligne": 57,
+        "fin": 79
+      }
+    ],
+    "plugin/gemapi_qgis/patrimony_forms.py": [
+      {
+        "symbole": "value",
+        "ligne": 34,
+        "fin": 37
+      },
+      {
+        "symbole": "active",
+        "ligne": 40,
+        "fin": 42
+      },
+      {
+        "symbole": "matching_layers",
+        "ligne": 45,
+        "fin": 52
+      },
+      {
+        "symbole": "parent_rows",
+        "ligne": 55,
+        "fin": 80
+      },
+      {
+        "symbole": "ParentSelector",
+        "ligne": 83,
+        "fin": 218
+      },
+      {
+        "symbole": "ParentSelector.__init__",
+        "ligne": 84,
+        "fin": 118
+      },
+      {
+        "symbole": "ParentSelector.update_enabled",
+        "ligne": 120,
+        "fin": 137
+      },
+      {
+        "symbole": "ParentSelector.restore",
+        "ligne": 139,
+        "fin": 150
+      },
+      {
+        "symbole": "ParentSelector.populate",
+        "ligne": 152,
+        "fin": 164
+      },
+      {
+        "symbole": "ParentSelector.write_values",
+        "ligne": 166,
+        "fin": 170
+      },
+      {
+        "symbole": "ParentSelector.family_changed",
+        "ligne": 172,
+        "fin": 178
+      },
+      {
+        "symbole": "ParentSelector.parent_changed",
+        "ligne": 180,
+        "fin": 184
+      },
+      {
+        "symbole": "ParentSelector.schedule_validation",
+        "ligne": 186,
+        "fin": 187
+      },
+      {
+        "symbole": "ParentSelector.sync_validation",
+        "ligne": 189,
+        "fin": 198
+      },
+      {
+        "symbole": "ParentSelector.validate",
+        "ligne": 200,
+        "fin": 218
+      },
+      {
+        "symbole": "ParentInterface",
+        "ligne": 221,
+        "fin": 230
+      },
+      {
+        "symbole": "ParentInterface.__init__",
+        "ligne": 222,
+        "fin": 224
+      },
+      {
+        "symbole": "ParentInterface.featureChanged",
+        "ligne": 226,
+        "fin": 227
+      },
+      {
+        "symbole": "ParentInterface.acceptChanges",
+        "ligne": 229,
+        "fin": 230
+      },
+      {
+        "symbole": "deactivate",
+        "ligne": 233,
+        "fin": 242
+      },
+      {
+        "symbole": "format_form",
+        "ligne": 245,
+        "fin": 252
+      },
+      {
+        "symbole": "ParentWrapper",
+        "ligne": 255,
+        "fin": 320
+      },
+      {
+        "symbole": "ParentWrapper.__init__",
+        "ligne": 257,
+        "fin": 263
+      },
+      {
+        "symbole": "ParentWrapper.additionalFields",
+        "ligne": 265,
+        "fin": 266
+      },
+      {
+        "symbole": "ParentWrapper.additionalFieldValues",
+        "ligne": 268,
+        "fin": 269
+      },
+      {
+        "symbole": "ParentWrapper.value",
+        "ligne": 271,
+        "fin": 272
+      },
+      {
+        "symbole": "ParentWrapper.valid",
+        "ligne": 274,
+        "fin": 275
+      },
+      {
+        "symbole": "ParentWrapper.createWidget",
+        "ligne": 277,
+        "fin": 290
+      },
+      {
+        "symbole": "ParentWrapper.setFeature",
+        "ligne": 292,
+        "fin": 300
+      },
+      {
+        "symbole": "ParentWrapper.setValue",
+        "ligne": 302,
+        "fin": 306
+      },
+      {
+        "symbole": "ParentWrapper.restore_selector",
+        "ligne": 308,
+        "fin": 314
+      },
+      {
+        "symbole": "ParentWrapper.setEnabled",
+        "ligne": 316,
+        "fin": 320
+      },
+      {
+        "symbole": "ParentFactory",
+        "ligne": 323,
+        "fin": 338
+      },
+      {
+        "symbole": "ParentFactory.__init__",
+        "ligne": 325,
+        "fin": 327
+      },
+      {
+        "symbole": "ParentFactory.create",
+        "ligne": 329,
+        "fin": 332
+      },
+      {
+        "symbole": "ParentFactory.configWidget",
+        "ligne": 334,
+        "fin": 335
+      },
+      {
+        "symbole": "ParentFactory.fieldScore",
+        "ligne": 337,
+        "fin": 338
+      },
+      {
+        "symbole": "FeatureFactory",
+        "ligne": 341,
+        "fin": 360
+      },
+      {
+        "symbole": "FeatureFactory.__init__",
+        "ligne": 343,
+        "fin": 345
+      },
+      {
+        "symbole": "FeatureFactory.create",
+        "ligne": 347,
+        "fin": 354
+      },
+      {
+        "symbole": "FeatureFactory.fieldScore",
+        "ligne": 356,
+        "fin": 357
+      },
+      {
+        "symbole": "FeatureFactory.configWidget",
+        "ligne": 359,
+        "fin": 360
+      },
+      {
+        "symbole": "FormsPresentation",
+        "ligne": 363,
+        "fin": 455
+      },
+      {
+        "symbole": "FormsPresentation.__init__",
+        "ligne": 365,
+        "fin": 370
+      },
+      {
+        "symbole": "FormsPresentation.close",
+        "ligne": 372,
+        "fin": 386
+      },
+      {
+        "symbole": "FormsPresentation.upgrade_known_forms",
+        "ligne": 389,
+        "fin": 418
+      },
+      {
+        "symbole": "FormsPresentation.attach",
+        "ligne": 420,
+        "fin": 427
+      },
+      {
+        "symbole": "FormsPresentation.eventFilter",
+        "ligne": 429,
+        "fin": 434
+      },
+      {
+        "symbole": "FormsPresentation.present",
+        "ligne": 436,
+        "fin": 455
+      },
+      {
+        "symbole": "activate",
+        "ligne": 458,
+        "fin": 474
+      },
+      {
+        "symbole": "FormSizing",
+        "ligne": 477,
+        "fin": 482
+      },
+      {
+        "symbole": "FormSizing.eventFilter",
+        "ligne": 478,
+        "fin": 482
+      },
+      {
+        "symbole": "fit_form",
+        "ligne": 485,
+        "fin": 513
+      }
+    ],
+    "plugin/gemapi_qgis/patrimony_spatial.py": [
+      {
+        "symbole": "candidate_query",
+        "ligne": 9,
+        "fin": 37
+      },
+      {
+        "symbole": "resolve_candidates",
+        "ligne": 41,
+        "fin": 49
+      }
+    ],
+    "plugin/gemapi_qgis/pdf_runtime.py": [
+      {
+        "symbole": "_qgis_prefix",
+        "ligne": 8,
+        "fin": 16
+      },
+      {
+        "symbole": "_windows_root",
+        "ligne": 19,
+        "fin": 24
+      },
+      {
+        "symbole": "_inside",
+        "ligne": 27,
+        "fin": 32
+      },
+      {
+        "symbole": "_python_name",
+        "ligne": 35,
+        "fin": 36
+      },
+      {
+        "symbole": "select_python",
+        "ligne": 39,
+        "fin": 76
+      },
+      {
+        "symbole": "_prepend_paths",
+        "ligne": 79,
+        "fin": 89
+      },
+      {
+        "symbole": "worker_environment",
+        "ligne": 92,
+        "fin": 136
+      }
+    ],
+    "plugin/gemapi_qgis/perf.py": [
+      {
+        "symbole": "_log",
+        "ligne": 15,
+        "fin": 21
+      },
+      {
+        "symbole": "measure",
+        "ligne": 25,
+        "fin": 42
+      },
+      {
+        "symbole": "profiled",
+        "ligne": 45,
+        "fin": 54
+      },
+      {
+        "symbole": "TimedConnection",
+        "ligne": 57,
+        "fin": 72
+      },
+      {
+        "symbole": "TimedConnection.__init__",
+        "ligne": 58,
+        "fin": 59
+      },
+      {
+        "symbole": "TimedConnection.__getattr__",
+        "ligne": 61,
+        "fin": 62
+      },
+      {
+        "symbole": "TimedConnection.executeSql",
+        "ligne": 64,
+        "fin": 72
+      },
+      {
+        "symbole": "_query_result",
+        "ligne": 75,
+        "fin": 86
+      },
+      {
+        "symbole": "cache_event",
+        "ligne": 89,
+        "fin": 93
+      },
+      {
+        "symbole": "connect",
+        "ligne": 96,
+        "fin": 109
+      }
+    ],
+    "plugin/gemapi_qgis/permissions.py": [
+      {
+        "symbole": "prestation_permissions",
+        "ligne": 4,
+        "fin": 6
+      }
+    ],
+    "plugin/gemapi_qgis/photo_gallery.py": [
+      {
+        "symbole": "thumbnail",
+        "ligne": 13,
+        "fin": 25
+      },
+      {
+        "symbole": "records",
+        "ligne": 28,
+        "fin": 42
+      },
+      {
+        "symbole": "Gallery",
+        "ligne": 45,
+        "fin": 163
+      },
+      {
+        "symbole": "Gallery.__init__",
+        "ligne": 46,
+        "fin": 62
+      },
+      {
+        "symbole": "Gallery.resizeEvent",
+        "ligne": 64,
+        "fin": 67
+      },
+      {
+        "symbole": "Gallery.reset",
+        "ligne": 69,
+        "fin": 71
+      },
+      {
+        "symbole": "Gallery.clear",
+        "ligne": 73,
+        "fin": 76
+      },
+      {
+        "symbole": "Gallery.load",
+        "ligne": 78,
+        "fin": 83
+      },
+      {
+        "symbole": "Gallery.render",
+        "ligne": 85,
+        "fin": 118
+      },
+      {
+        "symbole": "Gallery.navigate",
+        "ligne": 120,
+        "fin": 129
+      },
+      {
+        "symbole": "Gallery.view_image",
+        "ligne": 131,
+        "fin": 163
+      }
+    ],
+    "plugin/gemapi_qgis/photo_paths.py": [
+      {
+        "symbole": "project_file",
+        "ligne": 7,
+        "fin": 26
+      },
+      {
+        "symbole": "project_root",
+        "ligne": 29,
+        "fin": 43
+      },
+      {
+        "symbole": "photo_root",
+        "ligne": 46,
+        "fin": 53
+      },
+      {
+        "symbole": "reference_for",
+        "ligne": 56,
+        "fin": 61
+      },
+      {
+        "symbole": "resolve_photo",
+        "ligne": 64,
+        "fin": 99
+      }
+    ],
+    "plugin/gemapi_qgis/plugin.py": [
+      {
+        "symbole": "resolve_map_prestation",
+        "ligne": 30,
+        "fin": 40
+      },
+      {
+        "symbole": "dispatch_map_edit",
+        "ligne": 43,
+        "fin": 57
+      },
+      {
+        "symbole": "SigMilieuxUX",
+        "ligne": 62,
+        "fin": 926
+      },
+      {
+        "symbole": "SigMilieuxUX.__init__",
+        "ligne": 64,
+        "fin": 100
+      },
+      {
+        "symbole": "SigMilieuxUX.initGui",
+        "ligne": 103,
+        "fin": 181
+      },
+      {
+        "symbole": "SigMilieuxUX._schedule_browser_update",
+        "ligne": 183,
+        "fin": 185
+      },
+      {
+        "symbole": "SigMilieuxUX._watch_layers",
+        "ligne": 187,
+        "fin": 190
+      },
+      {
+        "symbole": "SigMilieuxUX._unwatch_layers",
+        "ligne": 192,
+        "fin": 196
+      },
+      {
+        "symbole": "SigMilieuxUX._release_forms",
+        "ligne": 198,
+        "fin": 235
+      },
+      {
+        "symbole": "SigMilieuxUX._forget_retired",
+        "ligne": 237,
+        "fin": 239
+      },
+      {
+        "symbole": "SigMilieuxUX._project_closing",
+        "ligne": 241,
+        "fin": 251
+      },
+      {
+        "symbole": "SigMilieuxUX._refresh_project",
+        "ligne": 253,
+        "fin": 287
+      },
+      {
+        "symbole": "SigMilieuxUX._temporary_database",
+        "ligne": 289,
+        "fin": 291
+      },
+      {
+        "symbole": "SigMilieuxUX._start_project",
+        "ligne": 293,
+        "fin": 324
+      },
+      {
+        "symbole": "SigMilieuxUX._register_browser_connections",
+        "ligne": 326,
+        "fin": 337
+      },
+      {
+        "symbole": "SigMilieuxUX.unload",
+        "ligne": 339,
+        "fin": 435
+      },
+      {
+        "symbole": "SigMilieuxUX.set_author",
+        "ligne": 437,
+        "fin": 442
+      },
+      {
+        "symbole": "SigMilieuxUX.close_linked",
+        "ligne": 444,
+        "fin": 448
+      },
+      {
+        "symbole": "SigMilieuxUX.create_linked",
+        "ligne": 450,
+        "fin": 452
+      },
+      {
+        "symbole": "SigMilieuxUX.open_selected_linked",
+        "ligne": 454,
+        "fin": 459
+      },
+      {
+        "symbole": "SigMilieuxUX.open_linked_feature",
+        "ligne": 461,
+        "fin": 462
+      },
+      {
+        "symbole": "SigMilieuxUX.open_linked",
+        "ligne": 464,
+        "fin": 482
+      },
+      {
+        "symbole": "SigMilieuxUX._linked_closed",
+        "ligne": 484,
+        "fin": 485
+      },
+      {
+        "symbole": "SigMilieuxUX.open_reparent",
+        "ligne": 487,
+        "fin": 502
+      },
+      {
+        "symbole": "SigMilieuxUX._reparent_closed",
+        "ligne": 504,
+        "fin": 505
+      },
+      {
+        "symbole": "SigMilieuxUX._linked_saved",
+        "ligne": 507,
+        "fin": 529
+      },
+      {
+        "symbole": "SigMilieuxUX.create_digue",
+        "ligne": 531,
+        "fin": 533
+      },
+      {
+        "symbole": "SigMilieuxUX.show_dialog",
+        "ligne": 536,
+        "fin": 564
+      },
+      {
+        "symbole": "SigMilieuxUX._functional_windows",
+        "ligne": 566,
+        "fin": 569
+      },
+      {
+        "symbole": "SigMilieuxUX.show_surveillance",
+        "ligne": 571,
+        "fin": 581
+      },
+      {
+        "symbole": "SigMilieuxUX._surveillance_closed",
+        "ligne": 583,
+        "fin": 588
+      },
+      {
+        "symbole": "SigMilieuxUX.eventFilter",
+        "ligne": 590,
+        "fin": 593
+      },
+      {
+        "symbole": "SigMilieuxUX._sync_action_state",
+        "ligne": 595,
+        "fin": 598
+      },
+      {
+        "symbole": "SigMilieuxUX._toggle_interface",
+        "ligne": 600,
+        "fin": 618
+      },
+      {
+        "symbole": "SigMilieuxUX._show_functional",
+        "ligne": 620,
+        "fin": 636
+      },
+      {
+        "symbole": "SigMilieuxUX._show_home",
+        "ligne": 638,
+        "fin": 641
+      },
+      {
+        "symbole": "SigMilieuxUX._prestation_saved",
+        "ligne": 643,
+        "fin": 655
+      },
+      {
+        "symbole": "SigMilieuxUX._home_after_save",
+        "ligne": 657,
+        "fin": 664
+      },
+      {
+        "symbole": "SigMilieuxUX._dispose_creation",
+        "ligne": 666,
+        "fin": 671
+      },
+      {
+        "symbole": "SigMilieuxUX.show_assistant",
+        "ligne": 673,
+        "fin": 686
+      },
+      {
+        "symbole": "SigMilieuxUX._authorize_new_assistant_prestation",
+        "ligne": 688,
+        "fin": 702
+      },
+      {
+        "symbole": "SigMilieuxUX._assistant_closed",
+        "ligne": 704,
+        "fin": 709
+      },
+      {
+        "symbole": "SigMilieuxUX.open_creation_draft",
+        "ligne": 711,
+        "fin": 738
+      },
+      {
+        "symbole": "SigMilieuxUX.show_help",
+        "ligne": 741,
+        "fin": 752
+      },
+      {
+        "symbole": "SigMilieuxUX._help_visibility_changed",
+        "ligne": 754,
+        "fin": 756
+      },
+      {
+        "symbole": "SigMilieuxUX.show_management",
+        "ligne": 759,
+        "fin": 774
+      },
+      {
+        "symbole": "SigMilieuxUX._management_closed",
+        "ligne": 776,
+        "fin": 781
+      },
+      {
+        "symbole": "SigMilieuxUX.show_creation",
+        "ligne": 784,
+        "fin": 810
+      },
+      {
+        "symbole": "SigMilieuxUX.show_existing",
+        "ligne": 813,
+        "fin": 822
+      },
+      {
+        "symbole": "SigMilieuxUX.open_prestation",
+        "ligne": 825,
+        "fin": 885
+      },
+      {
+        "symbole": "SigMilieuxUX._creation_closed",
+        "ligne": 888,
+        "fin": 907
+      },
+      {
+        "symbole": "SigMilieuxUX.show_report",
+        "ligne": 910,
+        "fin": 919
+      },
+      {
+        "symbole": "SigMilieuxUX._report_closed",
+        "ligne": 921,
+        "fin": 926
+      }
+    ],
+    "plugin/gemapi_qgis/prestation_focus.py": [
+      {
+        "symbole": "focus_prestation",
+        "ligne": 11,
+        "fin": 56
+      }
+    ],
+    "plugin/gemapi_qgis/project_context.py": [
+      {
+        "symbole": "Context",
+        "ligne": 11,
+        "fin": 14
+      },
+      {
+        "symbole": "layer_path",
+        "ligne": 17,
+        "fin": 18
+      },
+      {
+        "symbole": "_inspect",
+        "ligne": 22,
+        "fin": 23
+      },
+      {
+        "symbole": "qualify",
+        "ligne": 26,
+        "fin": 47
+      },
+      {
+        "symbole": "current",
+        "ligne": 50,
+        "fin": 52
+      }
+    ],
+    "plugin/gemapi_qgis/project_open.py": [
+      {
+        "symbole": "NewProjectDialog",
+        "ligne": 13,
+        "fin": 44
+      },
+      {
+        "symbole": "NewProjectDialog.__init__",
+        "ligne": 14,
+        "fin": 34
+      },
+      {
+        "symbole": "NewProjectDialog.browse",
+        "ligne": 36,
+        "fin": 39
+      },
+      {
+        "symbole": "NewProjectDialog.build",
+        "ligne": 41,
+        "fin": 44
+      },
+      {
+        "symbole": "choose_project",
+        "ligne": 47,
+        "fin": 74
+      },
+      {
+        "symbole": "open_in_qgis",
+        "ligne": 77,
+        "fin": 91
+      }
+    ],
+    "plugin/gemapi_qgis/project_resources.py": [
+      {
+        "symbole": "resource_path",
+        "ligne": 12,
+        "fin": 17
+      }
+    ],
+    "plugin/gemapi_qgis/project_service.py": [
+      {
+        "symbole": "ProjectSource",
+        "ligne": 27,
+        "fin": 33
+      },
+      {
+        "symbole": "_spatial_metadata",
+        "ligne": 36,
+        "fin": 41
+      },
+      {
+        "symbole": "_model_contract",
+        "ligne": 45,
+        "fin": 61
+      },
+      {
+        "symbole": "_definition_tokens",
+        "ligne": 69,
+        "fin": 71
+      },
+      {
+        "symbole": "_qualified_srid",
+        "ligne": 74,
+        "fin": 93
+      },
+      {
+        "symbole": "_read_qgz",
+        "ligne": 96,
+        "fin": 104
+      },
+      {
+        "symbole": "local_database_path",
+        "ligne": 107,
+        "fin": 117
+      },
+      {
+        "symbole": "_database_paths",
+        "ligne": 120,
+        "fin": 123
+      },
+      {
+        "symbole": "_associated_projects",
+        "ligne": 126,
+        "fin": 136
+      },
+      {
+        "symbole": "inspect_source",
+        "ligne": 139,
+        "fin": 163
+      },
+      {
+        "symbole": "_validate_pair",
+        "ligne": 166,
+        "fin": 199
+      },
+      {
+        "symbole": "_publish_folder",
+        "ligne": 202,
+        "fin": 217
+      },
+      {
+        "symbole": "create_project",
+        "ligne": 220,
+        "fin": 241
+      },
+      {
+        "symbole": "create_associated_project",
+        "ligne": 244,
+        "fin": 269
+      }
+    ],
+    "plugin/gemapi_qgis/project_template.py": [
+      {
+        "symbole": "_project_extent",
+        "ligne": 20,
+        "fin": 38
+      },
+      {
+        "symbole": "_personal_project",
+        "ligne": 41,
+        "fin": 87
+      },
+      {
+        "symbole": "project_bytes",
+        "ligne": 90,
+        "fin": 126
+      },
+      {
+        "symbole": "generate",
+        "ligne": 129,
+        "fin": 132
+      }
+    ],
+    "plugin/gemapi_qgis/record.py": [
+      {
+        "symbole": "Target",
+        "ligne": 13,
+        "fin": 17
+      },
+      {
+        "symbole": "validate",
+        "ligne": 47,
+        "fin": 93
+      },
+      {
+        "symbole": "literal",
+        "ligne": 96,
+        "fin": 102
+      },
+      {
+        "symbole": "_geometry",
+        "ligne": 105,
+        "fin": 111
+      },
+      {
+        "symbole": "_capture",
+        "ligne": 114,
+        "fin": 128
+      },
+      {
+        "symbole": "insert_prestation",
+        "ligne": 131,
+        "fin": 145
+      },
+      {
+        "symbole": "PrestationAbsente",
+        "ligne": 148,
+        "fin": 149
+      },
+      {
+        "symbole": "_check_revision",
+        "ligne": 152,
+        "fin": 165
+      },
+      {
+        "symbole": "update_prestation",
+        "ligne": 168,
+        "fin": 200
+      },
+      {
+        "symbole": "delete_prestation",
+        "ligne": 203,
+        "fin": 207
+      }
+    ],
+    "plugin/gemapi_qgis/reparent_dialog.py": [
+      {
+        "symbole": "readonly_label",
+        "ligne": 20,
+        "fin": 25
+      },
+      {
+        "symbole": "ReparentDialog",
+        "ligne": 28,
+        "fin": 181
+      },
+      {
+        "symbole": "ReparentDialog.__init__",
+        "ligne": 31,
+        "fin": 120
+      },
+      {
+        "symbole": "ReparentDialog.reference",
+        "ligne": 122,
+        "fin": 126
+      },
+      {
+        "symbole": "ReparentDialog.caption",
+        "ligne": 128,
+        "fin": 131
+      },
+      {
+        "symbole": "ReparentDialog.load_targets",
+        "ligne": 133,
+        "fin": 144
+      },
+      {
+        "symbole": "ReparentDialog.proposed",
+        "ligne": 146,
+        "fin": 147
+      },
+      {
+        "symbole": "ReparentDialog.show_proposal",
+        "ligne": 149,
+        "fin": 160
+      },
+      {
+        "symbole": "ReparentDialog.locate",
+        "ligne": 162,
+        "fin": 170
+      },
+      {
+        "symbole": "ReparentDialog.apply",
+        "ligne": 172,
+        "fin": 181
+      }
+    ],
+    "plugin/gemapi_qgis/report_analytics.py": [
+      {
+        "symbole": "visits",
+        "ligne": 15,
+        "fin": 40
+      },
+      {
+        "symbole": "_quantity_total",
+        "ligne": 43,
+        "fin": 61
+      },
+      {
+        "symbole": "sector_balances",
+        "ligne": 64,
+        "fin": 119
+      },
+      {
+        "symbole": "analytics_pdf",
+        "ligne": 122,
+        "fin": 175
+      }
+    ],
+    "plugin/gemapi_qgis/report_data.py": [
+      {
+        "symbole": "normalized_filters",
+        "ligne": 46,
+        "fin": 67
+      },
+      {
+        "symbole": "report_context",
+        "ligne": 70,
+        "fin": 115
+      },
+      {
+        "symbole": "resolve_report_editor",
+        "ligne": 118,
+        "fin": 120
+      },
+      {
+        "symbole": "_relations_sql",
+        "ligne": 123,
+        "fin": 205
+      },
+      {
+        "symbole": "_object_names_sql",
+        "ligne": 208,
+        "fin": 217
+      },
+      {
+        "symbole": "filter_option_queries",
+        "ligne": 220,
+        "fin": 260
+      },
+      {
+        "symbole": "_selection_conditions",
+        "ligne": 263,
+        "fin": 323
+      },
+      {
+        "symbole": "build_management_query",
+        "ligne": 326,
+        "fin": 348
+      },
+      {
+        "symbole": "_effective_geometry_sql",
+        "ligne": 351,
+        "fin": 352
+      },
+      {
+        "symbole": "build_report_query",
+        "ligne": 355,
+        "fin": 396
+      },
+      {
+        "symbole": "prepare_rows",
+        "ligne": 399,
+        "fin": 419
+      },
+      {
+        "symbole": "distinct_records",
+        "ligne": 422,
+        "fin": 433
+      },
+      {
+        "symbole": "group_label",
+        "ligne": 436,
+        "fin": 440
+      },
+      {
+        "symbole": "direct_attachment_label",
+        "ligne": 443,
+        "fin": 449
+      },
+      {
+        "symbole": "ah_recognition_lines",
+        "ligne": 452,
+        "fin": 457
+      },
+      {
+        "symbole": "own_totals",
+        "ligne": 460,
+        "fin": 463
+      },
+      {
+        "symbole": "format_measure",
+        "ligne": 466,
+        "fin": 467
+      },
+      {
+        "symbole": "measure_lines",
+        "ligne": 470,
+        "fin": 489
+      },
+      {
+        "symbole": "report_warnings",
+        "ligne": 492,
+        "fin": 515
+      },
+      {
+        "symbole": "group_name",
+        "ligne": 518,
+        "fin": 526
+      },
+      {
+        "symbole": "group_values",
+        "ligne": 529,
+        "fin": 543
+      },
+      {
+        "symbole": "grouped_entries",
+        "ligne": 546,
+        "fin": 567
+      }
+    ],
+    "plugin/gemapi_qgis/report_dialog.py": [
+      {
+        "symbole": "ExportProgress",
+        "ligne": 32,
+        "fin": 103
+      },
+      {
+        "symbole": "ExportProgress.__init__",
+        "ligne": 35,
+        "fin": 51
+      },
+      {
+        "symbole": "ExportProgress.update_stage",
+        "ligne": 53,
+        "fin": 92
+      },
+      {
+        "symbole": "ExportProgress._show_activity",
+        "ligne": 94,
+        "fin": 96
+      },
+      {
+        "symbole": "ExportProgress.closeEvent",
+        "ligne": 98,
+        "fin": 103
+      },
+      {
+        "symbole": "_complete_pdf",
+        "ligne": 106,
+        "fin": 118
+      },
+      {
+        "symbole": "ReportDialog",
+        "ligne": 121,
+        "fin": 671
+      },
+      {
+        "symbole": "ReportDialog.__init__",
+        "ligne": 123,
+        "fin": 192
+      },
+      {
+        "symbole": "ReportDialog.resizeEvent",
+        "ligne": 194,
+        "fin": 197
+      },
+      {
+        "symbole": "ReportDialog._arrange_filters",
+        "ligne": 199,
+        "fin": 210
+      },
+      {
+        "symbole": "ReportDialog._report_kind_changed",
+        "ligne": 212,
+        "fin": 228
+      },
+      {
+        "symbole": "ReportDialog._refresh_group_controls",
+        "ligne": 230,
+        "fin": 241
+      },
+      {
+        "symbole": "ReportDialog._connection",
+        "ligne": 244,
+        "fin": 247
+      },
+      {
+        "symbole": "ReportDialog._load_options",
+        "ligne": 250,
+        "fin": 283
+      },
+      {
+        "symbole": "ReportDialog._invalidate",
+        "ligne": 285,
+        "fin": 292
+      },
+      {
+        "symbole": "ReportDialog._filter_sectors",
+        "ligne": 294,
+        "fin": 315
+      },
+      {
+        "symbole": "ReportDialog._group_changed",
+        "ligne": 317,
+        "fin": 337
+      },
+      {
+        "symbole": "ReportDialog.filters",
+        "ligne": 339,
+        "fin": 345
+      },
+      {
+        "symbole": "ReportDialog.filter_summary",
+        "ligne": 347,
+        "fin": 358
+      },
+      {
+        "symbole": "ReportDialog.refresh_count",
+        "ligne": 361,
+        "fin": 388
+      },
+      {
+        "symbole": "ReportDialog.export",
+        "ligne": 391,
+        "fin": 428
+      },
+      {
+        "symbole": "ReportDialog._set_controls_enabled",
+        "ligne": 430,
+        "fin": 435
+      },
+      {
+        "symbole": "ReportDialog._load_records_and_start",
+        "ligne": 438,
+        "fin": 463
+      },
+      {
+        "symbole": "ReportDialog._python_executable",
+        "ligne": 465,
+        "fin": 466
+      },
+      {
+        "symbole": "ReportDialog._start_worker",
+        "ligne": 469,
+        "fin": 511
+      },
+      {
+        "symbole": "ReportDialog._read_worker_output",
+        "ligne": 513,
+        "fin": 544
+      },
+      {
+        "symbole": "ReportDialog._read_worker_stderr",
+        "ligne": 546,
+        "fin": 549
+      },
+      {
+        "symbole": "ReportDialog._process_error",
+        "ligne": 551,
+        "fin": 558
+      },
+      {
+        "symbole": "ReportDialog._worker_finished",
+        "ligne": 561,
+        "fin": 624
+      },
+      {
+        "symbole": "ReportDialog._finish_failure",
+        "ligne": 626,
+        "fin": 631
+      },
+      {
+        "symbole": "ReportDialog._cleanup_export",
+        "ligne": 633,
+        "fin": 650
+      },
+      {
+        "symbole": "ReportDialog.shutdown",
+        "ligne": 652,
+        "fin": 659
+      },
+      {
+        "symbole": "ReportDialog.reject",
+        "ligne": 661,
+        "fin": 665
+      },
+      {
+        "symbole": "ReportDialog.closeEvent",
+        "ligne": 667,
+        "fin": 671
+      }
+    ],
+    "plugin/gemapi_qgis/report_maps.py": [
+      {
+        "symbole": "record_srid",
+        "ligne": 25,
+        "fin": 26
+      },
+      {
+        "symbole": "IgnNetworkProbe",
+        "ligne": 34,
+        "fin": 72
+      },
+      {
+        "symbole": "IgnNetworkProbe.__init__",
+        "ligne": 37,
+        "fin": 43
+      },
+      {
+        "symbole": "IgnNetworkProbe.__enter__",
+        "ligne": 45,
+        "fin": 49
+      },
+      {
+        "symbole": "IgnNetworkProbe.__exit__",
+        "ligne": 51,
+        "fin": 57
+      },
+      {
+        "symbole": "IgnNetworkProbe._created",
+        "ligne": 59,
+        "fin": 67
+      },
+      {
+        "symbole": "IgnNetworkProbe._finished",
+        "ligne": 69,
+        "fin": 72
+      },
+      {
+        "symbole": "fit_extent",
+        "ligne": 75,
+        "fin": 85
+      },
+      {
+        "symbole": "apply_minimum_report_scale",
+        "ligne": 88,
+        "fin": 91
+      },
+      {
+        "symbole": "background",
+        "ligne": 94,
+        "fin": 123
+      },
+      {
+        "symbole": "location",
+        "ligne": 126,
+        "fin": 145
+      },
+      {
+        "symbole": "location_layers",
+        "ligne": 148,
+        "fin": 193
+      }
+    ],
+    "plugin/gemapi_qgis/report_pdf.py": [
+      {
+        "symbole": "_ReportLayoutIterator",
+        "ligne": 43,
+        "fin": 73
+      },
+      {
+        "symbole": "_ReportLayoutIterator.__init__",
+        "ligne": 46,
+        "fin": 50
+      },
+      {
+        "symbole": "_ReportLayoutIterator.beginRender",
+        "ligne": 52,
+        "fin": 54
+      },
+      {
+        "symbole": "_ReportLayoutIterator.endRender",
+        "ligne": 56,
+        "fin": 57
+      },
+      {
+        "symbole": "_ReportLayoutIterator.count",
+        "ligne": 59,
+        "fin": 60
+      },
+      {
+        "symbole": "_ReportLayoutIterator.next",
+        "ligne": 62,
+        "fin": 67
+      },
+      {
+        "symbole": "_ReportLayoutIterator.layout",
+        "ligne": 69,
+        "fin": 70
+      },
+      {
+        "symbole": "_ReportLayoutIterator.filePath",
+        "ligne": 72,
+        "fin": 73
+      },
+      {
+        "symbole": "_restore_qgis_pdf_metadata",
+        "ligne": 76,
+        "fin": 97
+      },
+      {
+        "symbole": "inspect_report_fonts",
+        "ligne": 100,
+        "fin": 137
+      },
+      {
+        "symbole": "configure_report_font",
+        "ligne": 140,
+        "fin": 150
+      },
+      {
+        "symbole": "_lines",
+        "ligne": 174,
+        "fin": 176
+      },
+      {
+        "symbole": "_attachment_lines",
+        "ligne": 179,
+        "fin": 200
+      },
+      {
+        "symbole": "_label",
+        "ligne": 203,
+        "fin": 218
+      },
+      {
+        "symbole": "_page",
+        "ligne": 221,
+        "fin": 241
+      },
+      {
+        "symbole": "_columns",
+        "ligne": 244,
+        "fin": 256
+      },
+      {
+        "symbole": "_table_header",
+        "ligne": 259,
+        "fin": 263
+      },
+      {
+        "symbole": "_heading_height",
+        "ligne": 266,
+        "fin": 267
+      },
+      {
+        "symbole": "_group_heading",
+        "ligne": 270,
+        "fin": 294
+      },
+      {
+        "symbole": "_row_cells",
+        "ligne": 297,
+        "fin": 306
+      },
+      {
+        "symbole": "available_photos",
+        "ligne": 309,
+        "fin": 320
+      },
+      {
+        "symbole": "photo_slots",
+        "ligne": 323,
+        "fin": 344
+      },
+      {
+        "symbole": "_photos",
+        "ligne": 347,
+        "fin": 386
+      },
+      {
+        "symbole": "_map",
+        "ligne": 389,
+        "fin": 433
+      },
+      {
+        "symbole": "export_report",
+        "ligne": 437,
+        "fin": 630
+      },
+      {
+        "symbole": "export_detailed_report",
+        "ligne": 633,
+        "fin": 897
+      },
+      {
+        "symbole": "_export_detailed_batched",
+        "ligne": 900,
+        "fin": 959
+      },
+      {
+        "symbole": "export_synthetic_report",
+        "ligne": 962,
+        "fin": 970
+      }
+    ],
+    "plugin/gemapi_qgis/report_scope.py": [
+      {
+        "symbole": "compatible_groups",
+        "ligne": 12,
+        "fin": 16
+      },
+      {
+        "symbole": "ancestry_sql",
+        "ligne": 19,
+        "fin": 25
+      },
+      {
+        "symbole": "sector_contacts_sql",
+        "ligne": 28,
+        "fin": 47
+      },
+      {
+        "symbole": "selection_sql",
+        "ligne": 50,
+        "fin": 63
+      },
+      {
+        "symbole": "parents_sql",
+        "ligne": 66,
+        "fin": 74
+      },
+      {
+        "symbole": "sectors_json_sql",
+        "ligne": 77,
+        "fin": 79
+      }
+    ],
+    "plugin/gemapi_qgis/report_synthetic_portrait.py": [
+      {
+        "symbole": "terminal_groups",
+        "ligne": 45,
+        "fin": 55
+      },
+      {
+        "symbole": "group_layers_and_extent",
+        "ligne": 58,
+        "fin": 123
+      },
+      {
+        "symbole": "_page",
+        "ligne": 126,
+        "fin": 145
+      },
+      {
+        "symbole": "_group_bands",
+        "ligne": 148,
+        "fin": 175
+      },
+      {
+        "symbole": "_table_header",
+        "ligne": 178,
+        "fin": 184
+      },
+      {
+        "symbole": "_cell_lines",
+        "ligne": 187,
+        "fin": 229
+      },
+      {
+        "symbole": "export_synthetic_portrait_report",
+        "ligne": 232,
+        "fin": 414
+      },
+      {
+        "symbole": "_rasterize_synthetic_maps",
+        "ligne": 417,
+        "fin": 441
+      },
+      {
+        "symbole": "_export_synthetic_batched",
+        "ligne": 444,
+        "fin": 511
+      }
+    ],
+    "plugin/gemapi_qgis/report_worker.py": [
+      {
+        "symbole": "_emit",
+        "ligne": 9,
+        "fin": 10
+      },
+      {
+        "symbole": "main",
+        "ligne": 13,
+        "fin": 73
+      }
+    ],
+    "plugin/gemapi_qgis/secteurs.py": [
+      {
+        "symbole": "read_sectors",
+        "ligne": 23,
+        "fin": 30
+      },
+      {
+        "symbole": "save_sectors",
+        "ligne": 33,
+        "fin": 50
+      },
+      {
+        "symbole": "SectorDialog",
+        "ligne": 53,
+        "fin": 178
+      },
+      {
+        "symbole": "SectorDialog.__init__",
+        "ligne": 54,
+        "fin": 106
+      },
+      {
+        "symbole": "SectorDialog.add_row",
+        "ligne": 108,
+        "fin": 114
+      },
+      {
+        "symbole": "SectorDialog.update_trace",
+        "ligne": 116,
+        "fin": 123
+      },
+      {
+        "symbole": "SectorDialog.change_trace",
+        "ligne": 125,
+        "fin": 128
+      },
+      {
+        "symbole": "SectorDialog.draw",
+        "ligne": 130,
+        "fin": 147
+      },
+      {
+        "symbole": "SectorDialog.save",
+        "ligne": 149,
+        "fin": 172
+      },
+      {
+        "symbole": "SectorDialog.closed",
+        "ligne": 174,
+        "fin": 178
+      },
+      {
+        "symbole": "ouvrir",
+        "ligne": 181,
+        "fin": 191
+      },
+      {
+        "symbole": "close_dialogs",
+        "ligne": 194,
+        "fin": 196
+      }
+    ],
+    "plugin/gemapi_qgis/session_data.py": [
+      {
+        "symbole": "local_author",
+        "ligne": 23,
+        "fin": 24
+      },
+      {
+        "symbole": "business_table",
+        "ligne": 27,
+        "fin": 33
+      },
+      {
+        "symbole": "source_path",
+        "ligne": 36,
+        "fin": 41
+      },
+      {
+        "symbole": "_connection_info",
+        "ligne": 44,
+        "fin": 49
+      },
+      {
+        "symbole": "writable_database",
+        "ligne": 52,
+        "fin": 53
+      },
+      {
+        "symbole": "_open",
+        "ligne": 56,
+        "fin": 58
+      },
+      {
+        "symbole": "connection_for_layer",
+        "ligne": 61,
+        "fin": 70
+      },
+      {
+        "symbole": "connection_from_project",
+        "ligne": 74,
+        "fin": 75
+      },
+      {
+        "symbole": "SessionData",
+        "ligne": 78,
+        "fin": 163
+      },
+      {
+        "symbole": "SessionData.__init__",
+        "ligne": 81,
+        "fin": 92
+      },
+      {
+        "symbole": "SessionData._project_changed",
+        "ligne": 94,
+        "fin": 95
+      },
+      {
+        "symbole": "SessionData.connection",
+        "ligne": 97,
+        "fin": 117
+      },
+      {
+        "symbole": "SessionData.get",
+        "ligne": 119,
+        "fin": 129
+      },
+      {
+        "symbole": "SessionData.invalidate_prestations",
+        "ligne": 131,
+        "fin": 134
+      },
+      {
+        "symbole": "SessionData.invalidate_native",
+        "ligne": 136,
+        "fin": 139
+      },
+      {
+        "symbole": "SessionData.invalidate_family",
+        "ligne": 141,
+        "fin": 147
+      },
+      {
+        "symbole": "SessionData.clear",
+        "ligne": 149,
+        "fin": 157
+      },
+      {
+        "symbole": "SessionData.close",
+        "ligne": 159,
+        "fin": 163
+      }
+    ],
+    "plugin/gemapi_qgis/spatialite.py": [
+      {
+        "symbole": "installed_srid",
+        "ligne": 19,
+        "fin": 28
+      },
+      {
+        "symbole": "GemapiConnection",
+        "ligne": 31,
+        "fin": 35
+      },
+      {
+        "symbole": "GemapiConnection.executeSql",
+        "ligne": 34,
+        "fin": 35
+      },
+      {
+        "symbole": "utc_now",
+        "ligne": 39,
+        "fin": 40
+      },
+      {
+        "symbole": "connect",
+        "ligne": 43,
+        "fin": 78
+      },
+      {
+        "symbole": "begin_context",
+        "ligne": 81,
+        "fin": 82
+      },
+      {
+        "symbole": "transaction",
+        "ligne": 86,
+        "fin": 97
+      },
+      {
+        "symbole": "protect",
+        "ligne": 100,
+        "fin": 114
+      }
+    ],
+    "plugin/gemapi_qgis/spatialite_operations.py": [
+      {
+        "symbole": "Conflit",
+        "ligne": 3,
+        "fin": 4
+      },
+      {
+        "symbole": "physical_values",
+        "ligne": 22,
+        "fin": 39
+      },
+      {
+        "symbole": "insert",
+        "ligne": 42,
+        "fin": 48
+      }
+    ],
+    "plugin/gemapi_qgis/suivi.py": [
+      {
+        "symbole": "destination",
+        "ligne": 37,
+        "fin": 46
+      },
+      {
+        "symbole": "Fiche",
+        "ligne": 49,
+        "fin": 226
+      },
+      {
+        "symbole": "Fiche.__init__",
+        "ligne": 50,
+        "fin": 66
+      },
+      {
+        "symbole": "Fiche.prepare",
+        "ligne": 68,
+        "fin": 141
+      },
+      {
+        "symbole": "Fiche.draw_geometry",
+        "ligne": 143,
+        "fin": 162
+      },
+      {
+        "symbole": "Fiche.browse",
+        "ligne": 164,
+        "fin": 173
+      },
+      {
+        "symbole": "Fiche.save",
+        "ligne": 175,
+        "fin": 185
+      },
+      {
+        "symbole": "Fiche.remove",
+        "ligne": 187,
+        "fin": 190
+      },
+      {
+        "symbole": "Fiche.write",
+        "ligne": 192,
+        "fin": 220
+      },
+      {
+        "symbole": "Fiche.closed",
+        "ligne": 222,
+        "fin": 226
+      },
+      {
+        "symbole": "ouvrir",
+        "ligne": 229,
+        "fin": 243
+      },
+      {
+        "symbole": "close_dialogs",
+        "ligne": 246,
+        "fin": 248
+      }
+    ],
+    "plugin/gemapi_qgis/surveillance.py": [
+      {
+        "symbole": "Events",
+        "ligne": 25,
+        "fin": 26
+      },
+      {
+        "symbole": "anchor_layer",
+        "ligne": 32,
+        "fin": 37
+      },
+      {
+        "symbole": "selected",
+        "ligne": 40,
+        "fin": 48
+      },
+      {
+        "symbole": "refresh",
+        "ligne": 51,
+        "fin": 68
+      },
+      {
+        "symbole": "SurveillanceDialog",
+        "ligne": 71,
+        "fin": 292
+      },
+      {
+        "symbole": "SurveillanceDialog.__init__",
+        "ligne": 74,
+        "fin": 102
+      },
+      {
+        "symbole": "SurveillanceDialog.layer",
+        "ligne": 104,
+        "fin": 104
+      },
+      {
+        "symbole": "SurveillanceDialog.on_change",
+        "ligne": 106,
+        "fin": 107
+      },
+      {
+        "symbole": "SurveillanceDialog.build",
+        "ligne": 109,
+        "fin": 167
+      },
+      {
+        "symbole": "SurveillanceDialog.state",
+        "ligne": 169,
+        "fin": 173
+      },
+      {
+        "symbole": "SurveillanceDialog.check_context",
+        "ligne": 175,
+        "fin": 180
+      },
+      {
+        "symbole": "SurveillanceDialog.from_map",
+        "ligne": 182,
+        "fin": 187
+      },
+      {
+        "symbole": "SurveillanceDialog.geometry_status",
+        "ligne": 189,
+        "fin": 192
+      },
+      {
+        "symbole": "SurveillanceDialog.draw_geometry",
+        "ligne": 194,
+        "fin": 211
+      },
+      {
+        "symbole": "SurveillanceDialog.enter_coordinates",
+        "ligne": 213,
+        "fin": 223
+      },
+      {
+        "symbole": "SurveillanceDialog.save",
+        "ligne": 225,
+        "fin": 249
+      },
+      {
+        "symbole": "SurveillanceDialog.refresh",
+        "ligne": 251,
+        "fin": 264
+      },
+      {
+        "symbole": "SurveillanceDialog.navigate",
+        "ligne": 266,
+        "fin": 271
+      },
+      {
+        "symbole": "SurveillanceDialog.reject",
+        "ligne": 273,
+        "fin": 279
+      },
+      {
+        "symbole": "SurveillanceDialog.retire",
+        "ligne": 281,
+        "fin": 286
+      },
+      {
+        "symbole": "SurveillanceDialog.closed",
+        "ligne": 288,
+        "fin": 292
+      },
+      {
+        "symbole": "open_editor",
+        "ligne": 295,
+        "fin": 323
+      },
+      {
+        "symbole": "SurveillanceHome",
+        "ligne": 326,
+        "fin": 445
+      },
+      {
+        "symbole": "SurveillanceHome.__init__",
+        "ligne": 327,
+        "fin": 361
+      },
+      {
+        "symbole": "SurveillanceHome.layer",
+        "ligne": 363,
+        "fin": 363
+      },
+      {
+        "symbole": "SurveillanceHome.reset",
+        "ligne": 365,
+        "fin": 365
+      },
+      {
+        "symbole": "SurveillanceHome.page",
+        "ligne": 366,
+        "fin": 366
+      },
+      {
+        "symbole": "SurveillanceHome.refresh",
+        "ligne": 368,
+        "fin": 384
+      },
+      {
+        "symbole": "SurveillanceHome.on_change",
+        "ligne": 386,
+        "fin": 387
+      },
+      {
+        "symbole": "SurveillanceHome.keep",
+        "ligne": 389,
+        "fin": 390
+      },
+      {
+        "symbole": "SurveillanceHome.launch",
+        "ligne": 392,
+        "fin": 396
+      },
+      {
+        "symbole": "SurveillanceHome.create",
+        "ligne": 398,
+        "fin": 398
+      },
+      {
+        "symbole": "SurveillanceHome.chosen",
+        "ligne": 400,
+        "fin": 402
+      },
+      {
+        "symbole": "SurveillanceHome.modify",
+        "ligne": 404,
+        "fin": 406
+      },
+      {
+        "symbole": "SurveillanceHome.add_observation",
+        "ligne": 408,
+        "fin": 410
+      },
+      {
+        "symbole": "SurveillanceHome.details",
+        "ligne": 412,
+        "fin": 414
+      },
+      {
+        "symbole": "SurveillanceHome.navigate",
+        "ligne": 416,
+        "fin": 418
+      },
+      {
+        "symbole": "SurveillanceHome.from_map",
+        "ligne": 420,
+        "fin": 428
+      },
+      {
+        "symbole": "SurveillanceHome.recover",
+        "ligne": 430,
+        "fin": 442
+      },
+      {
+        "symbole": "SurveillanceHome.closed",
+        "ligne": 444,
+        "fin": 445
+      },
+      {
+        "symbole": "dispatch",
+        "ligne": 448,
+        "fin": 456
+      },
+      {
+        "symbole": "close_dialogs",
+        "ligne": 459,
+        "fin": 462
+      },
+      {
+        "symbole": "SurveillanceAction",
+        "ligne": 465,
+        "fin": 480
+      },
+      {
+        "symbole": "SurveillanceAction.__init__",
+        "ligne": 466,
+        "fin": 470
+      },
+      {
+        "symbole": "SurveillanceAction.canRunUsingLayer",
+        "ligne": 472,
+        "fin": 476
+      },
+      {
+        "symbole": "SurveillanceAction.run",
+        "ligne": 478,
+        "fin": 480
+      }
+    ],
+    "plugin/gemapi_qgis/surveillance_data.py": [
+      {
+        "symbole": "parent_values",
+        "ligne": 14,
+        "fin": 22
+      },
+      {
+        "symbole": "attributes",
+        "ligne": 25,
+        "fin": 40
+      },
+      {
+        "symbole": "read_record",
+        "ligne": 43,
+        "fin": 50
+      },
+      {
+        "symbole": "write_record",
+        "ligne": 53,
+        "fin": 61
+      },
+      {
+        "symbole": "save",
+        "ligne": 64,
+        "fin": 115
+      }
+    ],
+    "plugin/gemapi_qgis/surveillance_media.py": [
+      {
+        "symbole": "fingerprint",
+        "ligne": 13,
+        "fin": 17
+      },
+      {
+        "symbole": "image_source",
+        "ligne": 20,
+        "fin": 40
+      },
+      {
+        "symbole": "MediaBatch",
+        "ligne": 43,
+        "fin": 102
+      },
+      {
+        "symbole": "MediaBatch.__init__",
+        "ligne": 44,
+        "fin": 49
+      },
+      {
+        "symbole": "MediaBatch.prepare",
+        "ligne": 51,
+        "fin": 82
+      },
+      {
+        "symbole": "MediaBatch.compensate",
+        "ligne": 84,
+        "fin": 97
+      },
+      {
+        "symbole": "MediaBatch.finish",
+        "ligne": 99,
+        "fin": 102
+      },
+      {
+        "symbole": "referenced",
+        "ligne": 105,
+        "fin": 118
+      },
+      {
+        "symbole": "pending",
+        "ligne": 121,
+        "fin": 122
+      },
+      {
+        "symbole": "recover",
+        "ligne": 125,
+        "fin": 153
+      }
+    ],
+    "plugin/gemapi_qgis/surveillance_widgets.py": [
+      {
+        "symbole": "DateField",
+        "ligne": 18,
+        "fin": 32
+      },
+      {
+        "symbole": "DateField.__init__",
+        "ligne": 19,
+        "fin": 29
+      },
+      {
+        "symbole": "DateField.value",
+        "ligne": 31,
+        "fin": 32
+      },
+      {
+        "symbole": "Attributes",
+        "ligne": 35,
+        "fin": 96
+      },
+      {
+        "symbole": "Attributes.__init__",
+        "ligne": 36,
+        "fin": 73
+      },
+      {
+        "symbole": "Attributes.filter_types",
+        "ligne": 75,
+        "fin": 83
+      },
+      {
+        "symbole": "Attributes.values",
+        "ligne": 85,
+        "fin": 96
+      },
+      {
+        "symbole": "ParentSelector",
+        "ligne": 99,
+        "fin": 159
+      },
+      {
+        "symbole": "ParentSelector.__init__",
+        "ligne": 102,
+        "fin": 121
+      },
+      {
+        "symbole": "ParentSelector.family_changed",
+        "ligne": 123,
+        "fin": 124
+      },
+      {
+        "symbole": "ParentSelector.expand",
+        "ligne": 126,
+        "fin": 127
+      },
+      {
+        "symbole": "ParentSelector.load",
+        "ligne": 129,
+        "fin": 147
+      },
+      {
+        "symbole": "ParentSelector.set_parent",
+        "ligne": 149,
+        "fin": 151
+      },
+      {
+        "symbole": "ParentSelector.selected",
+        "ligne": 153,
+        "fin": 156
+      },
+      {
+        "symbole": "ParentSelector.value",
+        "ligne": 158,
+        "fin": 159
+      },
+      {
+        "symbole": "PendingPhotos",
+        "ligne": 162,
+        "fin": 213
+      },
+      {
+        "symbole": "PendingPhotos.__init__",
+        "ligne": 163,
+        "fin": 176
+      },
+      {
+        "symbole": "PendingPhotos.choose",
+        "ligne": 178,
+        "fin": 181
+      },
+      {
+        "symbole": "PendingPhotos.add_files",
+        "ligne": 183,
+        "fin": 188
+      },
+      {
+        "symbole": "PendingPhotos.flush",
+        "ligne": 190,
+        "fin": 191
+      },
+      {
+        "symbole": "PendingPhotos.select",
+        "ligne": 193,
+        "fin": 204
+      },
+      {
+        "symbole": "PendingPhotos.remove_current",
+        "ligne": 206,
+        "fin": 210
+      },
+      {
+        "symbole": "PendingPhotos.values",
+        "ligne": 212,
+        "fin": 213
+      }
+    ],
+    "plugin/gemapi_qgis/type_picker.py": [
+      {
+        "symbole": "TypePicker",
+        "ligne": 7,
+        "fin": 103
+      },
+      {
+        "symbole": "TypePicker.__init__",
+        "ligne": 8,
+        "fin": 20
+      },
+      {
+        "symbole": "TypePicker.set_reference",
+        "ligne": 22,
+        "fin": 28
+      },
+      {
+        "symbole": "TypePicker.showPopup",
+        "ligne": 30,
+        "fin": 37
+      },
+      {
+        "symbole": "TypePicker._sync_popup_geometry",
+        "ligne": 39,
+        "fin": 41
+      },
+      {
+        "symbole": "TypePicker.resizeEvent",
+        "ligne": 43,
+        "fin": 46
+      },
+      {
+        "symbole": "TypePicker.hidePopup",
+        "ligne": 48,
+        "fin": 50
+      },
+      {
+        "symbole": "TypePicker._entry",
+        "ligne": 52,
+        "fin": 58
+      },
+      {
+        "symbole": "TypePicker._show_categories",
+        "ligne": 60,
+        "fin": 66
+      },
+      {
+        "symbole": "TypePicker._choose",
+        "ligne": 68,
+        "fin": 91
+      },
+      {
+        "symbole": "TypePicker.wheelEvent",
+        "ligne": 93,
+        "fin": 94
+      },
+      {
+        "symbole": "TypePicker.keyPressEvent",
+        "ligne": 96,
+        "fin": 103
+      }
+    ],
+    "plugin/gemapi_qgis/voice.py": [
+      {
+        "symbole": "_AudioThread",
+        "ligne": 35,
+        "fin": 39
+      },
+      {
+        "symbole": "_AudioThread.interrupt",
+        "ligne": 37,
+        "fin": 39
+      },
+      {
+        "symbole": "speech_payload",
+        "ligne": 42,
+        "fin": 47
+      },
+      {
+        "symbole": "parse_speech",
+        "ligne": 50,
+        "fin": 73
+      },
+      {
+        "symbole": "_PlaybackWorker",
+        "ligne": 76,
+        "fin": 169
+      },
+      {
+        "symbole": "_PlaybackWorker.__init__",
+        "ligne": 82,
+        "fin": 88
+      },
+      {
+        "symbole": "_PlaybackWorker.start",
+        "ligne": 91,
+        "fin": 129
+      },
+      {
+        "symbole": "_PlaybackWorker._state",
+        "ligne": 131,
+        "fin": 142
+      },
+      {
+        "symbole": "_PlaybackWorker.cancel",
+        "ligne": 145,
+        "fin": 146
+      },
+      {
+        "symbole": "_PlaybackWorker._finish",
+        "ligne": 149,
+        "fin": 169
+      },
+      {
+        "symbole": "Speaker",
+        "ligne": 172,
+        "fin": 340
+      },
+      {
+        "symbole": "Speaker.__init__",
+        "ligne": 178,
+        "fin": 191
+      },
+      {
+        "symbole": "Speaker.busy",
+        "ligne": 194,
+        "fin": 195
+      },
+      {
+        "symbole": "Speaker.set_text",
+        "ligne": 197,
+        "fin": 200
+      },
+      {
+        "symbole": "Speaker.speak",
+        "ligne": 202,
+        "fin": 231
+      },
+      {
+        "symbole": "Speaker.stop",
+        "ligne": 233,
+        "fin": 251
+      },
+      {
+        "symbole": "Speaker._read",
+        "ligne": 254,
+        "fin": 260
+      },
+      {
+        "symbole": "Speaker._timeout",
+        "ligne": 262,
+        "fin": 265
+      },
+      {
+        "symbole": "Speaker._finished",
+        "ligne": 268,
+        "fin": 289
+      },
+      {
+        "symbole": "Speaker._play",
+        "ligne": 291,
+        "fin": 316
+      },
+      {
+        "symbole": "Speaker._play_status",
+        "ligne": 319,
+        "fin": 321
+      },
+      {
+        "symbole": "Speaker._play_failed",
+        "ligne": 324,
+        "fin": 327
+      },
+      {
+        "symbole": "Speaker._played",
+        "ligne": 330,
+        "fin": 340
+      },
+      {
+        "symbole": "wav_audio",
+        "ligne": 343,
+        "fin": 363
+      },
+      {
+        "symbole": "context_vocabulary",
+        "ligne": 366,
+        "fin": 383
+      },
+      {
+        "symbole": "transcription_multipart",
+        "ligne": 386,
+        "fin": 406
+      },
+      {
+        "symbole": "parse_transcription",
+        "ligne": 409,
+        "fin": 416
+      },
+      {
+        "symbole": "transcription_error",
+        "ligne": 419,
+        "fin": 429
+      },
+      {
+        "symbole": "_CaptureWorker",
+        "ligne": 432,
+        "fin": 577
+      },
+      {
+        "symbole": "_CaptureWorker.__init__",
+        "ligne": 439,
+        "fin": 448
+      },
+      {
+        "symbole": "_CaptureWorker.start",
+        "ligne": 451,
+        "fin": 506
+      },
+      {
+        "symbole": "_CaptureWorker._state_changed",
+        "ligne": 508,
+        "fin": 511
+      },
+      {
+        "symbole": "_CaptureWorker._tick",
+        "ligne": 513,
+        "fin": 525
+      },
+      {
+        "symbole": "_CaptureWorker._release",
+        "ligne": 527,
+        "fin": 536
+      },
+      {
+        "symbole": "_CaptureWorker._fail",
+        "ligne": 539,
+        "fin": 547
+      },
+      {
+        "symbole": "_CaptureWorker.stop",
+        "ligne": 550,
+        "fin": 568
+      },
+      {
+        "symbole": "_CaptureWorker.cancel",
+        "ligne": 571,
+        "fin": 577
+      },
+      {
+        "symbole": "Recorder",
+        "ligne": 580,
+        "fin": 633
+      },
+      {
+        "symbole": "Recorder.__init__",
+        "ligne": 588,
+        "fin": 590
+      },
+      {
+        "symbole": "Recorder.start",
+        "ligne": 592,
+        "fin": 614
+      },
+      {
+        "symbole": "Recorder.stop",
+        "ligne": 616,
+        "fin": 621
+      },
+      {
+        "symbole": "Recorder.cancel",
+        "ligne": 623,
+        "fin": 629
+      },
+      {
+        "symbole": "Recorder._finished",
+        "ligne": 631,
+        "fin": 633
+      }
+    ],
+    "plugin/gemapi_qgis/watercourse_labels.py": [
+      {
+        "symbole": "location_label",
+        "ligne": 3,
+        "fin": 7
+      },
+      {
+        "symbole": "text_name",
+        "ligne": 10,
+        "fin": 13
+      },
+      {
+        "symbole": "label_sql",
+        "ligne": 16,
+        "fin": 18
+      },
+      {
+        "symbole": "labels_query_sql",
+        "ligne": 21,
+        "fin": 24
+      },
+      {
+        "symbole": "section_label_sql",
+        "ligne": 27,
+        "fin": 29
+      }
+    ],
+    "plugin/gemapi_qgis/window_geometry.py": [
+      {
+        "symbole": "initialize_window",
+        "ligne": 16,
+        "fin": 31
+      },
+      {
+        "symbole": "CompactHomePositioner",
+        "ligne": 34,
+        "fin": 72
+      },
+      {
+        "symbole": "CompactHomePositioner.__init__",
+        "ligne": 37,
+        "fin": 54
+      },
+      {
+        "symbole": "CompactHomePositioner.eventFilter",
+        "ligne": 56,
+        "fin": 59
+      },
+      {
+        "symbole": "CompactHomePositioner.reposition",
+        "ligne": 61,
+        "fin": 72
+      }
+    ]
+  },
+  "couches": [
+    {
+      "nom": "OSM Standard",
+      "table": null,
+      "id": "OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "ah_sections_carte",
+      "table": "ah_sections",
+      "id": "Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": [
+        {
+          "name": "Modifier la section…",
+          "action": "from gemapi_qgis.ah_sections import dispatch\nfrom qgis.utils import iface\ndispatch(iface, \"edit\", \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "shortTitle": "Modifier la section…",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "type": "1",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{e84032c0-5207-4824-bb04-45bc75a9c4ef}"
+        },
+        {
+          "name": "Supprimer la section…",
+          "action": "from gemapi_qgis.ah_sections import dispatch\nfrom qgis.utils import iface\ndispatch(iface, \"delete\", \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "shortTitle": "Supprimer la section…",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "type": "1",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{67276123-983c-48a8-88d9-a08d4df5fd9d}"
+        }
+      ]
+    },
+    {
+      "nom": "ah",
+      "table": "ah",
+      "id": "ah_fbc320ed_6dbc_4574_8022_e098f433846c",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": [
+        {
+          "name": "Créer une section manuelle…",
+          "action": "from gemapi_qgis.ah_sections import dispatch\nfrom qgis.utils import iface\ndispatch(iface, \"create\", \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "shortTitle": "Créer une section manuelle…",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "type": "1",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{b0d22e14-a965-5949-86ab-12f771d687da}"
+        }
+      ]
+    },
+    {
+      "nom": "ah_ouvrage",
+      "table": "ah_ouvrage",
+      "id": "ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "ah_stockage",
+      "table": "ah_stockage",
+      "id": "ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Communes",
+      "table": "communes",
+      "id": "communes_4baeaec5_8a87_4f6f_a64e_fa4a05208c2a",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Cours d'eau",
+      "table": "cours_eau",
+      "id": "cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8",
+      "lecture_seule": null,
+      "onglets": [
+        "Infos1"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Tracés propres des digues",
+      "table": "digues",
+      "id": "digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": [
+        {
+          "name": "Modifier la digue…",
+          "action": "from gemapi_qgis.digues import dispatch\nfrom qgis.utils import iface\ndispatch(iface, \"edit\", \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "shortTitle": "Modifier la digue…",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{59567ec6-fe84-5b2e-af2e-d454766178d6}"
+        },
+        {
+          "name": "Supprimer la digue…",
+          "action": "from gemapi_qgis.digues import dispatch\nfrom qgis.utils import iface\ndispatch(iface, \"delete\", \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "shortTitle": "Supprimer la digue…",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{91372ddf-329e-5622-8a0b-ad6becfd5242}"
+        },
+        {
+          "name": "Éditer le tracé et les tronçons virtuels…",
+          "action": "from gemapi_qgis.secteurs import ouvrir\nfrom qgis.utils import iface\nouvrir(iface, \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "shortTitle": "Éditer le tracé et les tronçons virtuels…",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"
+        }
+      ]
+    },
+    {
+      "nom": "prestataires",
+      "table": "prestataires",
+      "id": "prestataires_fbc320ed_6dbc_4574_8022_e098f433846c",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "prestations-lignes",
+      "table": "qgis_prestations_carte_lignes",
+      "id": "prestations_0a5ca420_93da_4cf1_ad62_496724ae508c",
+      "lecture_seule": "1",
+      "onglets": [
+        "Fiche",
+        "Photographies",
+        "Mesures historiques",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": [
+        {
+          "id": "{13d0ce03-a197-5d7f-b749-5640e6ffe10a}",
+          "name": "Modifier cette prestation",
+          "shortTitle": "Modifier cette prestation",
+          "action": "from gemapi_qgis.plugin import dispatch_map_edit\nfrom qgis.utils import iface\ndispatch_map_edit(iface, \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0"
+        }
+      ]
+    },
+    {
+      "nom": "prestations-polygones",
+      "table": "qgis_prestations_carte_polygones",
+      "id": "prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb",
+      "lecture_seule": "1",
+      "onglets": [
+        "Fiche",
+        "Photographies",
+        "Mesures historiques",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": [
+        {
+          "id": "{8e03275e-4576-58ac-923a-e869e0219672}",
+          "name": "Modifier cette prestation",
+          "shortTitle": "Modifier cette prestation",
+          "action": "from gemapi_qgis.plugin import dispatch_map_edit\nfrom qgis.utils import iface\ndispatch_map_edit(iface, \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0"
+        }
+      ]
+    },
+    {
+      "nom": "prestations__ah",
+      "table": "qgis_prestations__ah",
+      "id": "prestations__ah_1de507e0_743a_4f6d_88f6_94717e5d4261",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "prestations__sites_terrestres",
+      "table": "qgis_prestations__sites_terrestres",
+      "id": "prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "prestations-points",
+      "table": "qgis_prestations_carte_points",
+      "id": "prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d",
+      "lecture_seule": "1",
+      "onglets": [
+        "Fiche",
+        "Photographies",
+        "Mesures historiques",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": [
+        {
+          "id": "{0fd20802-1d4e-5c9c-a1e1-c79407ede978}",
+          "name": "Modifier cette prestation",
+          "shortTitle": "Modifier cette prestation",
+          "action": "from gemapi_qgis.plugin import dispatch_map_edit\nfrom qgis.utils import iface\ndispatch_map_edit(iface, \"[% @layer_id %]\", \"[% \"id\" %]\")",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0"
+        }
+      ]
+    },
+    {
+      "nom": "prestations_fiches",
+      "table": "qgis_prestations_fiches",
+      "id": "prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e",
+      "lecture_seule": "1",
+      "onglets": [
+        "Fiche",
+        "Photographies",
+        "Mesures historiques",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "sites_terrestres",
+      "table": "sites_terrestres",
+      "id": "sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "statuts_prestations",
+      "table": "statuts_prestations",
+      "id": "statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "techniciens",
+      "table": "techniciens",
+      "id": "techniciens_5cdf8aeb_a1e0_44fe_9823_09d90cd750b3",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "types_prestations",
+      "table": "types_prestations",
+      "id": "types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages particuliers (lignes)",
+      "table": "ouvrages_particuliers",
+      "id": "ouvrages_particuliers_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Cheminements (lignes)",
+      "table": "cheminements",
+      "id": "cheminements_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Végétation (lignes)",
+      "table": "vegetation",
+      "id": "vegetation_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages particuliers (points)",
+      "table": "ouvrages_particuliers",
+      "id": "ouvrages_particuliers_points_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Végétation (points)",
+      "table": "vegetation",
+      "id": "vegetation_points_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages particuliers (catalogue)",
+      "table": "ouvrages_particuliers",
+      "id": "ouvrages_particuliers_catalogue_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Végétation (catalogue)",
+      "table": "vegetation",
+      "id": "vegetation_catalogue_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages particuliers (polygones)",
+      "table": "ouvrages_particuliers",
+      "id": "ouvrages_particuliers_polygones_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Végétation (polygones)",
+      "table": "vegetation",
+      "id": "vegetation_polygones_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Systèmes d’endiguement",
+      "table": "systemes",
+      "id": "systemes_60b84020_75ee_4121_a71a_3230ccb911dd",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Contour administratif",
+      "table": "contour_administratif",
+      "id": "montagny_contour_administratif",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Bassin versant",
+      "table": "bassin_hydrographique",
+      "id": "montagny_bassin_hydrographique",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Parties physiques (lignes)",
+      "table": "parties_physiques",
+      "id": "qgis_parties_physiques_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Parties physiques (polygones)",
+      "table": "parties_physiques",
+      "id": "qgis_parties_physiques_polygones_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Parties physiques (catalogue)",
+      "table": "parties_physiques",
+      "id": "parties_physiques_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Structures constitutives (lignes)",
+      "table": "structures_constitutives",
+      "id": "qgis_structures_constitutives_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Structures constitutives (polygones)",
+      "table": "structures_constitutives",
+      "id": "qgis_structures_constitutives_polygones_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Structures constitutives (catalogue)",
+      "table": "structures_constitutives",
+      "id": "structures_constitutives_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages hydrauliques (points)",
+      "table": "ouvrages_hydrauliques",
+      "id": "qgis_ouvrages_hydrauliques_points_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages hydrauliques (lignes)",
+      "table": "ouvrages_hydrauliques",
+      "id": "qgis_ouvrages_hydrauliques_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages hydrauliques (polygones)",
+      "table": "ouvrages_hydrauliques",
+      "id": "qgis_ouvrages_hydrauliques_polygones_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Ouvrages hydrauliques (catalogue)",
+      "table": "ouvrages_hydrauliques",
+      "id": "ouvrages_hydrauliques_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Équipements de mesure (points)",
+      "table": "equipements_mesure",
+      "id": "qgis_equipements_mesure_points_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Désordres (points)",
+      "table": "desordres",
+      "id": "qgis_desordres_points_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Désordres (lignes)",
+      "table": "desordres",
+      "id": "qgis_desordres_lignes_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Désordres (polygones)",
+      "table": "desordres",
+      "id": "qgis_desordres_polygones_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Désordres (catalogue)",
+      "table": "desordres",
+      "id": "desordres_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Tronçons virtuels",
+      "table": "qgis_troncons_virtuels_carte",
+      "id": "qgis_troncons_virtuels_carte_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": [
+        {
+          "name": "Éditer le tracé et les tronçons virtuels…",
+          "action": "from gemapi_qgis.secteurs import ouvrir\nfrom qgis.utils import iface\nouvrir(iface, \"[% @layer_id %]\", \"[% \"digue_id\" %]\")",
+          "shortTitle": "Éditer le tracé et les tronçons virtuels…",
+          "type": "1",
+          "capture": "0",
+          "notificationMessage": "",
+          "icon": "",
+          "isEnabledOnlyWhenEditable": "0",
+          "id": "{785dcb02-cd05-5261-adf7-a5c491a4b88f}"
+        }
+      ]
+    },
+    {
+      "nom": "Observations",
+      "table": "observations",
+      "id": "observations_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Relations",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Photos des observations",
+      "table": "photos",
+      "id": "photos_gemapi",
+      "lecture_seule": null,
+      "onglets": [
+        "Fiche",
+        "Traçabilité"
+      ],
+      "init_python": "",
+      "actions": []
+    },
+    {
+      "nom": "Categories desordre",
+      "table": "categories_desordre",
+      "id": "categories_desordre_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Cotes",
+      "table": "cotes",
+      "id": "cotes_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Familles vegetation",
+      "table": "familles_vegetation",
+      "id": "familles_vegetation_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Fonctions structure",
+      "table": "fonctions_structure",
+      "id": "fonctions_structure_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Materiaux structure",
+      "table": "materiaux_structure",
+      "id": "materiaux_structure_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Positions",
+      "table": "positions",
+      "id": "positions_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Rives",
+      "table": "rives",
+      "id": "rives_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Sources information",
+      "table": "sources_information",
+      "id": "sources_information_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Suites apporter",
+      "table": "suites_apporter",
+      "id": "suites_apporter_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types cheminement",
+      "table": "types_cheminement",
+      "id": "types_cheminement_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types desordre",
+      "table": "types_desordre",
+      "id": "types_desordre_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types equipement mesure",
+      "table": "types_equipement_mesure",
+      "id": "types_equipement_mesure_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types ouvrage hydraulique",
+      "table": "types_ouvrage_hydraulique",
+      "id": "types_ouvrage_hydraulique_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types ouvrage particulier",
+      "table": "types_ouvrage_particulier",
+      "id": "types_ouvrage_particulier_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types partie physique",
+      "table": "types_partie_physique",
+      "id": "types_partie_physique_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Types structure",
+      "table": "types_structure",
+      "id": "types_structure_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    },
+    {
+      "nom": "Urgences",
+      "table": "urgences",
+      "id": "urgences_gemapi",
+      "lecture_seule": null,
+      "onglets": [],
+      "init_python": null,
+      "actions": []
+    }
+  ],
+  "relations": 181
+}

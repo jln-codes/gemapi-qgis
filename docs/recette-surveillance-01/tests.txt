@@ -1,0 +1,16 @@
+surveillance-regressions.log
+.............................................................
+----------------------------------------------------------------------
+Ran 61 tests in 28.107s
+
+OK
+
+surveillance-portabilite.log
+.
+----------------------------------------------------------------------
+Ran 1 test in 6.392s
+
+OK
+
+Mise à jour 0.9.9 vers 0.9.10
+Mise à jour 904 -> 904, 3 rechargements QGIS, baux, intégrité, fournisseurs ouverts, reprise après interruption et fermeture : OK

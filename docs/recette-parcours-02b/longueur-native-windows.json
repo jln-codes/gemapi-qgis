@@ -1,0 +1,14 @@
+[
+  {
+    "famille": "ah_sections",
+    "colonne": "geom_reference",
+    "multipartie": false,
+    "creation": true,
+    "attributs": true,
+    "geometrie": true,
+    "annulation": true,
+    "concurrence_verrou": true,
+    "suppression_restreinte": true,
+    "suppression_autorisee": true
+  }
+]

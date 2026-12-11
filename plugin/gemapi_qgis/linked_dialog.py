@@ -12,7 +12,7 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometr
 from qgis.gui import QgsMapLayerAction
 
 from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_part_count
-from .linked_objects import (ALLOWED_KINDS, AUTONOMOUS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
+from .linked_objects import (ALLOWED_KINDS, CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS,
                              REQUIRED_GEOMETRY, SUPPORTS, delete_linked, linked_record, save_linked)
 from .record import TARGETS
 from .watercourse_labels import section_label_sql
@@ -35,6 +35,17 @@ def layer_family(layer):
         table = QgsDataSourceUri(layer.source()).table()
         return table if table in FAMILIES else None
     return None
+
+
+def check_linked_write(session, db):
+    if session.connection() is not db:
+        raise ValueError("La base ou l’auteur a changé. Rouvrez la fiche.")
+    if db.readonly:
+        raise ValueError("Base en lecture seule.")
+    for layer in session.project.mapLayers().values():
+        if layer.providerType() == "spatialite" and layer.isEditable():
+            if source_path(QgsDataSourceUri(layer.source()), session.project) == db.path:
+                raise ValueError("Terminez ou annulez l’édition native en cours dans cette base.")
 
 
 class LinkedFeatureAction(QgsMapLayerAction):
@@ -139,6 +150,13 @@ class LinkedDialog(QDialog):
         if uid:
             self.load_record()
         self.update_geometry()
+        if uid:
+            self.parent_kind.setEnabled(False)
+            self.parent_object.setEnabled(False)
+            if self.parent_kind.currentData() and not self.db.readonly:
+                transfer = QPushButton("Transférer vers un autre patrimoine…")
+                transfer.clicked.connect(self.open_transfer)
+                form.addRow(transfer)
         if self.db.readonly:
             for widget in (self.name, self.classification, self.parent_kind, self.parent_object, self.start,
                            self.end, self.comment, self.valid, self.kind, self.draw, self.append, self.clear, self.extra_box):
@@ -162,8 +180,6 @@ class LinkedDialog(QDialog):
         self.kind.setCurrentIndex(max(0, self.kind.findData(previous)))
         self.parent_kind.blockSignals(True)
         self.parent_kind.clear()
-        if self.table in AUTONOMOUS:
-            self.parent_kind.addItem("Objet autonome", None)
         for key in SUPPORTS[self.table]:
             self.parent_kind.addItem(TARGETS[key].label, key)
         self.parent_kind.blockSignals(False)
@@ -175,9 +191,12 @@ class LinkedDialog(QDialog):
             if field in REFERENCE_FIELDS:
                 label, table = REFERENCE_FIELDS[field]
                 widget = QComboBox()
-                widget.addItem("Non renseigné", None)
+                if field not in ("position_id", "cote_id"):
+                    widget.addItem("Non renseigné", None)
                 for key, name in self.db.execute(f"SELECT id,libelle FROM {table} ORDER BY libelle,id"):
                     widget.addItem(name or key, key)
+                    if field in ("position_id", "cote_id") and key.endswith(":99"):
+                        widget.setCurrentIndex(widget.count() - 1)
             else:
                 label = NUMERIC_FIELDS[field]
                 widget = QLineEdit()
@@ -205,7 +224,7 @@ class LinkedDialog(QDialog):
             query = (f"SELECT s.id,{section_label_sql('s','r','a')} FROM ah_sections s "
                      "JOIN ah a ON a.id=s.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id ORDER BY 2,1")
         else:
-            query = f"SELECT id,coalesce(nom,id) FROM {kind} ORDER BY 2,1"
+            query = f"SELECT id,coalesce(designation,id) FROM {kind} ORDER BY 2,1"
         rows = self.db.execute(query).fetchall()
         self.parent_object.addItem("Choisir un parent…" if rows else "Aucun parent de cette famille", None)
         for uid, label in rows:
@@ -237,6 +256,9 @@ class LinkedDialog(QDialog):
             self.geometry = QgsGeometry()
             self.geometry.fromWkb(row["wkb"])
             self.kind.setCurrentIndex(self.kind.findData(("point", "line", "polygon")[self.geometry.type()]))
+        self.set_trace(row)
+
+    def set_trace(self, row):
         self.details.setTextFormat(Qt.PlainText)
         revision = f"Révision {row['version']} · " if "version" in row else ""
         self.details.setText(f"UUID  {self.uid}\n{revision}{row['modifie_par'] or ''} · {row['date_modification'] or ''}")
@@ -303,14 +325,32 @@ class LinkedDialog(QDialog):
         return False
 
     def check_write(self):
-        if self.session.connection() is not self.db:
-            raise ValueError("La base ou l’auteur a changé. Rouvrez la fiche.")
-        if self.db.readonly:
-            raise ValueError("Base en lecture seule.")
-        for layer in self.session.project.mapLayers().values():
-            if layer.providerType() == "spatialite" and layer.isEditable():
-                if source_path(QgsDataSourceUri(layer.source()), self.session.project) == self.db.path:
-                    raise ValueError("Terminez ou annulez l’édition native en cours dans cette base.")
+        check_linked_write(self.session, self.db)
+
+    def open_transfer(self):
+        from .plugin import _active_plugin
+        from qgis.core import QgsVectorLayer
+        if linked_record(self.db, self.table, self.uid)['revision'] != self.revision:
+            self.status.setText("Cet objet a changé. Rouvrez sa fiche avant le transfert.")
+            return
+        anchor = next((layer for layer in self.session.project.mapLayers().values()
+                       if isinstance(layer, QgsVectorLayer) and layer_family(layer) == self.table
+                       and source_path(QgsDataSourceUri(layer.source()), self.session.project) == self.db.path), None)
+        if anchor is None:
+            self.status.setText("Ouvrez une couche de cet objet pour démarrer le transfert.")
+            return
+        dialog = _active_plugin.open_reparent(anchor, self.table, self.uid)
+        if dialog is not None:
+            dialog.saved.connect(self.load_after_transfer)
+
+    def load_after_transfer(self, _):
+        record = linked_record(self.db, self.table, self.uid)
+        self.revision = record['revision']
+        kind = next(k for k in SUPPORTS[self.table] if record[TARGETS[k].fk])
+        self.parent_kind.setCurrentIndex(self.parent_kind.findData(kind))
+        self.parent_object.setCurrentIndex(self.parent_object.findData(record[TARGETS[kind].fk]))
+        self.parent_object.setEnabled(False)
+        self.set_trace(record)
 
     def save(self):
         try:
@@ -333,9 +373,7 @@ class LinkedDialog(QDialog):
                                    valid=None if validation == Qt.PartiallyChecked else int(self.valid.isChecked()),
                                    parent=self.parent_kind.currentData(),
                                    parent_id=self.parent_object.currentData(), geometry_wkb=wkb, srid=self.srid,
-                                   fields=fields, clear_geometry=self.geometry_changed and self.geometry is None,
-                                   axis_wkb=bytes(self.axis.asWkb()) if self.axis_changed and self.axis else None,
-                                   clear_axis=self.axis_changed and self.axis is None)
+                                   fields=fields, clear_geometry=self.geometry_changed and self.geometry is None)
         except (SqlError, ValueError, OSError) as error:
             self.status.setText(str(error))
             return

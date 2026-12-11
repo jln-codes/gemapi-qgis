@@ -1,0 +1,13 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "3769679894bc09c01beb73555f66d568a2731cf9bb48f8b0a44b388962741bf7",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "conflit-linked"
+  ],
+  "limite_native_reproduite": true,
+  "linked_refuse_revision_perimee": true,
+  "digues_refuse_revision_perimee": true,
+  "ah_sections_refuse_revision_perimee": true
+}

@@ -28,7 +28,7 @@ def main():
                     f"POLYGON(({x} {y},{x + 100} {y},{x + 100} {y + 100},"
                     f"{x} {y + 100},{x} {y}))")
         records.append({
-            "id": str(index), "intitule": f"Essai {index:02d}", "date_debut": None,
+            "id": str(index), "designation": f"Essai {index:02d}", "date_debut": None,
             "date_fin": None, "type": "Test", "technician": "Technicien",
             "provider": "Prestataire", "communes": "Montagné", "objects": "",
             "own_length": None, "own_area": None, "has_geometry": True,

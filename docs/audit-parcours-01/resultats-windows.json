@@ -1,0 +1,547 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "778d79aedc81d889a4d0dd37f24d99bdc912320775fa29ee32559943ca2fcbfe",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "se-synthese",
+    "digue-depuis-synthese",
+    "se-relations",
+    "digue-relations",
+    "chaine-observation",
+    "historique",
+    "galerie",
+    "fiche-photo",
+    "liste-native",
+    "creation-enfant-direct",
+    "surveillance-signalement",
+    "prestation-entree-directe",
+    "equipement-specialise",
+    "transfert"
+  ],
+  "etape": "termine",
+  "extension": "0.9.12",
+  "plateforme": "Windows",
+  "profil": "vierge, réseau bloqué, politique Python Ask",
+  "pool_connexions": "défaut QGIS",
+  "couches": 66,
+  "relations": 181,
+  "objets": 548,
+  "liens": 429,
+  "sqlite": "3.53.4",
+  "spatialite": "5.1.0",
+  "chaine_complete_presente": true,
+  "actions": {
+    "digues": {
+      "projet": [
+        "Modifier la digue…",
+        "Supprimer la digue…",
+        "Éditer le tracé et les tronçons virtuels…"
+      ],
+      "extension": [
+        "Surveillance · Signaler un désordre",
+        "Surveillance · Consigner une observation"
+      ],
+      "lecture_seule": false
+    },
+    "parties_physiques": {
+      "projet": [],
+      "extension": [
+        "Surveillance · Signaler un désordre",
+        "Surveillance · Consigner une observation"
+      ],
+      "lecture_seule": false
+    },
+    "desordres": {
+      "projet": [],
+      "extension": [
+        "Surveillance · Consigner une observation",
+        "Surveillance · Modifier la fiche"
+      ],
+      "lecture_seule": false
+    },
+    "observations": {
+      "projet": [],
+      "extension": [
+        "Surveillance · Modifier la fiche"
+      ],
+      "lecture_seule": false
+    },
+    "photos": {
+      "projet": [],
+      "extension": [],
+      "lecture_seule": false
+    }
+  },
+  "mesures": [
+    {
+      "operation": "digue_native_1",
+      "ms": 355.68430000012086,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "digue_native_2",
+      "ms": 323.0800999999701,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "digue_native_3",
+      "ms": 363.99170000004233,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "se_natif",
+      "ms": 479.718700000376,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Systèmes d’endiguement",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "se_relations_digue",
+      "ms": 270.451100000173,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Systèmes d’endiguement",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "digue_partie_physique",
+      "ms": 392.84429999997883,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Systèmes d’endiguement",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Parties physiques",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "partie_desordre",
+      "ms": 436.49379999988014,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Désordres",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Systèmes d’endiguement",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Parties physiques",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "desordre_observation",
+      "ms": 386.3071000000673,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Parties physiques",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Systèmes d’endiguement",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Désordres",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Observations",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "observation_photographiee",
+      "ms": 320.32230000004347,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Observations",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "observation_photo_relation",
+      "ms": 1074.6983000003638,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Observations",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Photographies",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "table_digues_filtree",
+      "ms": 358.34429999977147,
+      "fenetres": [
+        {
+          "classe": "QDialog",
+          "titre": " Tracés propres des digues — Total des entités: 5, Filtrées: 2, Sélectionnées: 0",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "navigation_entite_native",
+      "ms": 4.60849999990387,
+      "fenetres": [
+        {
+          "classe": "QDialog",
+          "titre": " Tracés propres des digues — Total des entités: 5, Filtrées: 2, Sélectionnées: 0",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "navigation_entite_native",
+      "ms": 68.6796999998478,
+      "fenetres": [
+        {
+          "classe": "QDialog",
+          "titre": " Tracés propres des digues — Total des entités: 5, Filtrées: 2, Sélectionnées: 0",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "module_surveillance",
+      "ms": 195.1162000000295,
+      "fenetres": [
+        {
+          "classe": "SurveillanceHome",
+          "titre": "Surveillance du patrimoine",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "signalement_depuis_module",
+      "ms": 344.1945999998097,
+      "fenetres": [
+        {
+          "classe": "SurveillanceDialog",
+          "titre": "Signaler un désordre",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "visite_depuis_module",
+      "ms": 219.0135000000737,
+      "fenetres": [
+        {
+          "classe": "SurveillanceDialog",
+          "titre": "Consigner une observation / visite",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "equipement_specialise",
+      "ms": 199.170100000174,
+      "fenetres": [
+        {
+          "classe": "LinkedDialog",
+          "titre": "Fiche d’objet lié",
+          "modal": false
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Équipements de mesure",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "transfert_confirme",
+      "ms": 208.64519999986442,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Équipements de mesure",
+          "modal": false
+        },
+        {
+          "classe": "ReparentDialog",
+          "titre": "Transférer vers un autre patrimoine",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "sql_html_se",
+      "ms": 23.85389999972176,
+      "fenetres": []
+    },
+    {
+      "operation": "sql_html_se",
+      "ms": 2.404600000318169,
+      "fenetres": []
+    },
+    {
+      "operation": "sql_html_se",
+      "ms": 3.584000000046217,
+      "fenetres": []
+    },
+    {
+      "operation": "sql_html_digue",
+      "ms": 6.73289999986082,
+      "fenetres": []
+    },
+    {
+      "operation": "sql_html_digue",
+      "ms": 2.601300000151241,
+      "fenetres": []
+    },
+    {
+      "operation": "sql_html_digue",
+      "ms": 2.441300000100455,
+      "fenetres": []
+    },
+    {
+      "operation": "digue_extension_desactivee_1",
+      "ms": 127.6092999996763,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Tracés propres des digues - Attributs d'entités",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "digue_extension_desactivee_2",
+      "ms": 179.89810000017314,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Tracés propres des digues - Attributs d'entités",
+          "modal": false
+        }
+      ]
+    },
+    {
+      "operation": "digue_extension_desactivee_3",
+      "ms": 248.73550000029354,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Tracés propres des digues - Attributs d'entités",
+          "modal": false
+        }
+      ]
+    }
+  ],
+  "lien_synthese": [
+    {
+      "ms_ouverture": 159.78119999999763,
+      "fenetres": [
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Digues",
+          "modal": true
+        },
+        {
+          "classe": "QgsAttributeDialog",
+          "titre": "Systèmes d’endiguement",
+          "modal": false
+        }
+      ]
+    }
+  ],
+  "profondeur_fenetres": [
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Parties physiques",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Systèmes d’endiguement",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Désordres",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Observations",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Digues",
+      "modal": false
+    }
+  ],
+  "retour_ancetre_nouvelle_fenetre": [
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Parties physiques",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Systèmes d’endiguement",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Désordres",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Observations",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Systèmes d’endiguement",
+      "modal": false
+    },
+    {
+      "classe": "QgsAttributeDialog",
+      "titre": "Digues",
+      "modal": false
+    }
+  ],
+  "filtre_natif_effectif": 2,
+  "brouillon_change_entite": true,
+  "annulation_native": true,
+  "creation_enfant_parent_pre_rempli": true,
+  "avertissements_python": [],
+  "erreurs_qt": [],
+  "base_identique": false,
+  "differences_base": {
+    "geometry_columns_field_infos": {
+      "avant": {
+        "lignes": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "apres": {
+        "lignes": 490,
+        "sha256": "7dd6a9ea7c5b33b7c9d491ab9974fd6403c40b3b991f2e0c55a3ab5655a151ce"
+      }
+    },
+    "geometry_columns_statistics": {
+      "avant": {
+        "lignes": 31,
+        "sha256": "28aed9a9b7a9edbcad7eb106bb9b7f6a63c170f9b9288af2863a50620a5ef36c"
+      },
+      "apres": {
+        "lignes": 31,
+        "sha256": "2587f7055c40d43370ce50071e225e4c3e6a85ab591bd5424bcccd4df2bd38c0"
+      }
+    },
+    "views_geometry_columns_auth": {
+      "avant": {
+        "lignes": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "apres": {
+        "lignes": 4,
+        "sha256": "b374a45dbcb8346800b8972e1b4f69f68a4970950adde4c16d0c3bc97c72039e"
+      }
+    },
+    "views_geometry_columns_field_infos": {
+      "avant": {
+        "lignes": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "apres": {
+        "lignes": 142,
+        "sha256": "ce368f036672ec0d1a630785565dbe8e8503fe6b1fa64b24688446ecaf7af5ae"
+      }
+    },
+    "views_geometry_columns_statistics": {
+      "avant": {
+        "lignes": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "apres": {
+        "lignes": 4,
+        "sha256": "c467e5839e9e984e3c1499128404061327b20fe4c5223699262a16e1d9ca384c"
+      }
+    }
+  },
+  "tables_comparees": 144,
+  "contenu_metier_et_schema_identiques": true,
+  "messages_finaux": [
+    "2 de plus",
+    "",
+    "",
+    ""
+  ]
+}

@@ -11,6 +11,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
+from plugin.tools.demo_reference import demo_directory
 from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsFeatureRequest,
                        QgsGeometry, QgsProject, QgsVariantUtils,
                        QgsVectorLayer, QgsVectorLayerUtils)
@@ -34,7 +35,7 @@ class NativeProjectTests(unittest.TestCase):
         folder = TemporaryDirectory(prefix="Montagny déplacé ", dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.directory = Path(folder.name)
-        dist = Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist"))
+        dist = demo_directory()
         for name in ("prestations_demo.qgz", "montagny.sqlite"):
             shutil.copyfile(dist / name, self.directory / name)
         shutil.copytree(dist / "photos", self.directory / "photos")
@@ -87,9 +88,7 @@ class NativeProjectTests(unittest.TestCase):
                         photo_widgets.add((layer.name(), layer.fields()[idx].name()))
         self.assertTrue(widgets.count("RelationReference") > 0)
         # Chaque widget a sa propre FK vérifiée indépendamment dans test_qgis_native_ux.
-        expected = {(name, slot) for name in ("prestations-points", "prestations-lignes",
-                    "prestations-polygones", "prestations_fiches") for slot in ("photo_1", "photo_2")}
-        self.assertEqual(photo_widgets, expected | {("Photos des observations", "storage_key")})
+        self.assertEqual(photo_widgets, {("Photos des observations", "storage_key")})
         self.assertFalse(self.messages)
         map_layer = self.layer("prestations-points")
         feature = next(map_layer.getFeatures())
@@ -138,6 +137,10 @@ class NativeProjectTests(unittest.TestCase):
             self.assertFalse(layer.readOnly())
             self.assertEqual(QgsDataSourceUri(layer.source()).table(), table)
             self.assertEqual(layer.featureCount(), 1)
+            surface = next(layer.getFeatures())["surface_km2_numerique"]
+            self.assertEqual(surface, round(self.db.execute(f"SELECT surface_km2 FROM {table}").fetchone()[0], 2))
+            self.assertIn("surface_km2_numerique", {column.name for column in layer.attributeTableConfig().columns()
+                                                    if not column.hidden})
             style = layer.renderer().symbol().symbolLayer(0)
             self.assertEqual(style.brushStyle(), Qt.NoBrush)
             self.assertEqual(style.strokeColor().name(), color)
@@ -161,12 +164,13 @@ class NativeProjectTests(unittest.TestCase):
         basin = next(storage.getFeatures())
         polygon = QgsGeometry.fromWkt("POLYGON((833450 6508420,833550 6508420,833550 6508520,833450 6508520,833450 6508420))")
         self.assertTrue(storage.changeGeometry(basin.id(), polygon))
+        self.assertTrue(storage.changeAttributeValue(basin.id(), storage.fields().indexOf("designation"), "Stockage redessiné"))
         parent = next(ah.getFeatures())
         old = next(works.getFeatures())
         geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
         fields = works.fields()
         drawn = QgsVectorLayerUtils.createFeature(works, geometry, {
-            fields.indexOf("ah_id"): parent["id"], fields.indexOf("nom"): "Ouvrage numérisé",
+            fields.indexOf("ah_id"): parent["id"], fields.indexOf("designation"): "Ouvrage numérisé",
         })
         new_id = drawn["id"]
         self.assertTrue(works.addFeature(drawn))
@@ -175,8 +179,9 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT commentaire,version,modifie_par FROM systemes WHERE id=?",
                                          (identifier,)).fetchone(),
                          ("Table native", original["version"] + 1, self.session.connection().actor))
-        self.assertEqual(self.db.execute("SELECT surface_ha FROM ah_stockage WHERE id=?",
-                                         (basin["id"],)).fetchone(), (polygon.area() / 10000.0,))
+        self.assertEqual(self.db.execute("SELECT designation,surface_m2,surface_ha,surface_km2 FROM ah_stockage WHERE id=?",
+                                         (basin["id"],)).fetchone(),
+                         ("Stockage redessiné", polygon.area(), polygon.area() / 10000.0, polygon.area() / 1000000.0))
         self.assertEqual(self.db.execute("SELECT ah_id,ST_Length(geom) FROM ah_ouvrage WHERE id=?",
                                          (new_id,)).fetchone(), (parent["id"], geometry.length()))
         self.assertEqual(self.db.execute("SELECT AsWKT(geom,17) FROM ah_ouvrage WHERE id=?",
@@ -197,11 +202,30 @@ class NativeProjectTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT count(*) FROM _ecriture").fetchone(), (0,))
         self.assertFalse(self.messages)
 
+    def test_native_territory_areas(self):
+        from qgis.core import QgsCoordinateReferenceSystem
+
+        self.project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+        for label, table in (("Contour administratif", "contour_administratif"),
+                             ("Bassin versant", "bassin_hydrographique")):
+            layer = self.layer(label)
+            self.assertTrue(layer.startEditing())
+            item = next(layer.getFeatures())
+            figure = QgsGeometry.fromWkt("MULTIPOLYGON(((830000 6500000,831000 6500000,831000 6501000,"
+                                         "830000 6501000,830000 6500000)))")
+            self.assertTrue(layer.changeGeometry(item.id(), figure))
+            self.assertTrue(layer.changeAttributeValue(item.id(), layer.fields().indexOf("nom"), "Périmètre redessiné"))
+            self.assertEqual(layer.getFeature(item.id())["surface_km2_numerique"], 1.0)
+            self.assertTrue(layer.commitChanges(), layer.commitErrors())
+            self.assertEqual(self.db.execute(f"SELECT nom,surface_km2 FROM {table}").fetchall(),
+                             [("Périmètre redessiné", 1.0)])
+        self.assertFalse(self.messages)
+
     def test_native_fk_immediate_and_digue_without_hydro_reference(self):
         digues = self.layer("Tracés propres des digues")
         systems = self.layer("Systèmes d’endiguement")
         self.assertTrue(digues.startEditing())
-        name = digues.fields().indexOf("nom")
+        name = digues.fields().indexOf("designation")
         parent = digues.fields().indexOf("systeme_endiguement_id")
         geometry = QgsGeometry.fromWkt("LINESTRING(833455 6508420,833465 6508430)")
         invalid = QgsVectorLayerUtils.createFeature(digues, geometry, attributes={

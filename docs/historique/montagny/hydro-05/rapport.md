@@ -1,6 +1,6 @@
 # Montagny · DEMO-HYDRO-05
 
-**Le QGZ seul donne accès à la base par Explorateur → Dossier du projet → montagny.sqlite.** Extraire tout le dossier, ouvrir le projet, développer la base puis double-cliquer sur la table voulue. Le raccourci Ctrl+2 affiche le panneau Explorateur. QGIS résout le dossier depuis le QGZ ouvert, y compris après déplacement. [Projet métier](../../../../dist/prestations_demo.qgz) · [Démonstration autonome](https://github.com/jln-codes/gemapi-qgis/blob/261755434ac5a21db9fadc9ecd37ae2df398aa26/dist/montagny-spatialite-v0.8.0.zip) · [Guide inclus dans le ZIP](../../../../dist/LISEZ-MOI.txt)
+**Le QGZ seul donne accès à la base par Explorateur → Dossier du projet → montagny.sqlite.** Extraire tout le dossier, ouvrir le projet, développer la base puis double-cliquer sur la table voulue. Le raccourci Ctrl+2 affiche le panneau Explorateur. QGIS résout le dossier depuis le QGZ ouvert, y compris après déplacement. [Projet métier](https://github.com/jln-codes/gemapi-qgis/blob/4b29f40187454c9815bf36bcbc1873f06c95c25d/dist/prestations_demo.qgz) · [Démonstration autonome](https://github.com/jln-codes/gemapi-qgis/blob/261755434ac5a21db9fadc9ecd37ae2df398aa26/dist/montagny-spatialite-v0.8.0.zip) · [Guide inclus dans le ZIP](https://github.com/jln-codes/gemapi-qgis/blob/4b29f40187454c9815bf36bcbc1873f06c95c25d/dist/LISEZ-MOI.txt)
 
 ## Trois accès dans QGIS 3.44
 

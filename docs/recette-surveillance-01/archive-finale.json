@@ -1,0 +1,6 @@
+{
+  "zip_parcours_graphique": "9a2f536a76d623f78881a0a94abae7ff65695b10bcdeb542a690064fff30a0c5",
+  "zip_livre": "80b7153ab616d9b16e1181c8f0aea7e798ec7b0e894c03238bf3d5a2e55a7a8a",
+  "zip_livre_reproductible": true,
+  "seule_difference": "Une ligne vide finale retirée de gemapi_qgis/help.md ; autres entrées ZIP identiques."
+}

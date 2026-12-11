@@ -9,6 +9,7 @@ import os
 from tempfile import TemporaryDirectory
 import unittest
 
+from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.assistant import load_catalog
 from gemapi_qgis.management import load_prestation
 from gemapi_qgis.record import (FIELDS, LINKS, PrestationAbsente, delete_prestation,
@@ -25,7 +26,7 @@ class PrestationWrites(unittest.TestCase):
         folder = TemporaryDirectory(dir=ROOT / "audits")
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "montagny.sqlite"
-        shutil.copyfile(Path(os.environ.get("GEMAPI_RECETTE_DIST", ROOT / "dist")) / "montagny.sqlite", self.path)
+        shutil.copyfile(demo_directory() / "montagny.sqlite", self.path)
         self.db = connect(self.path, "Atelier d’essai")
         self.addCleanup(self.db.close)
         self.values = dict(
@@ -35,7 +36,7 @@ class PrestationWrites(unittest.TestCase):
             technicien_id=self.one("SELECT id FROM techniciens LIMIT 1"),
             date_debut="2027-01-02", date_fin="2027-01-18",
             quantite="2,500000000000000000001", unite="m",
-            intitule="Relevé de l’écluse d'Ouest",
+            designation="Relevé de l’écluse d'Ouest",
             photo_1="photos/photo_4x3.jpg", photo_1_commentaire="Plan d'ensemble")
         self.parent = self.one("SELECT id FROM ah_stockage LIMIT 1")
         self.attached = [("ah_stockage", self.parent)]
@@ -45,7 +46,7 @@ class PrestationWrites(unittest.TestCase):
 
     def snapshot(self, identifier):
         row, links = load_prestation(self.db, identifier)
-        fields = [*row[1:5], row[19], *row[5:10], row[21], row[22], *row[10:14]]
+        fields = [*row[1:5], row[19], *row[5:10], row[25], row[21], row[22], *row[10:14]]
         return row[18], dict(zip(FIELDS, fields)), [(family, uid) for family, uid, _ in links], row[14]
 
     def update(self, identifier, snapshot, changes, *, links=None, geometry=...):
@@ -68,7 +69,7 @@ class PrestationWrites(unittest.TestCase):
 
         course = self.one("SELECT id FROM cours_eau LIMIT 1")
         new_link = [("cours_eau", course)]
-        self.assertTrue(self.update(identifier, snapshot, {"photo_1": "", "intitule": "Vérifié"},
+        self.assertTrue(self.update(identifier, snapshot, {"photo_1": "", "designation": "Vérifié"},
                                     links=new_link, geometry="LINESTRING(0 0,3 4)"))
         updated = self.snapshot(identifier)
         self.assertNotEqual(updated[0], snapshot[0])
@@ -76,7 +77,7 @@ class PrestationWrites(unittest.TestCase):
         self.assertEqual(updated[2], new_link)
         self.assertEqual(self.one("SELECT longueur_m FROM prestations WHERE id=?", identifier), 5)
         with self.assertRaises(Conflit):
-            self.update(identifier, snapshot, {"intitule": "Édition périmée"})
+            self.update(identifier, snapshot, {"designation": "Édition périmée"})
         with self.assertRaises(Conflit):
             delete_prestation(self.db, identifier, snapshot[0])
         delete_prestation(self.db, identifier, updated[0])
@@ -94,10 +95,10 @@ class PrestationWrites(unittest.TestCase):
         self.assertEqual(refreshed[1]["description"], "Nouveau texte")
         invalid = [("ah_stockage", "11111111-1111-4111-8111-111111111111")]
         with self.assertRaisesRegex(ValueError, "géométrie|support|[Pp]atrimoine"):
-            self.update(identifier, refreshed, {"intitule": "Révision invalide"}, links=invalid)
+            self.update(identifier, refreshed, {"designation": "Révision invalide"}, links=invalid)
         self.assertEqual(self.snapshot(identifier), refreshed)
         with self.assertRaisesRegex(ValueError, "texte de la géométrie"):
-            self.update(identifier, refreshed, {"intitule": "WKT invalide"}, geometry="INVALIDE")
+            self.update(identifier, refreshed, {"designation": "WKT invalide"}, geometry="INVALIDE")
         self.assertEqual(self.snapshot(identifier), refreshed)
         self.assertEqual(self.one("SELECT count(*) FROM _ecriture"), 0)
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])

@@ -38,7 +38,7 @@ def main():
     legacy=types.ModuleType('gemapi_app');sys.modules['gemapi_app']=legacy
     from qgis import utils
     marker=object();utils._gemapi_demo_lifetime=marker
-    from qgis.core import (QgsApplication,QgsProject,QgsSettings,QgsExpression,
+    from qgis.core import (QgsApplication,QgsProject,QgsSettings,QgsExpression,QgsDataSourceUri,
                            QgsExpressionContext,QgsExpressionContextUtils,Qgis)
     from qgis.PyQt.QtWidgets import QMainWindow,QToolBar
     from qgis.PyQt.QtCore import QCoreApplication,QEvent
@@ -83,8 +83,8 @@ def main():
             return {n:db.execute('SELECT * FROM "'+n+'" ORDER BY id').fetchall() for n in tables}
     before=business_snapshot();print('Démo chargée',flush=True)
     def valid():
-        assert len(project.mapLayers())==67
-        assert len(project.relationManager().relations())==184
+        assert len(project.mapLayers())==66
+        assert len(project.relationManager().relations())==181
         assert all(l.isValid() for l in project.mapLayers().values())
         assert all(r.isValid() for r in project.relationManager().relations().values())
     valid()
@@ -126,7 +126,15 @@ def main():
             executed.append(action.name());done.add(key)
             dialog.reject();app.processEvents()
     assert {'gemapi_qgis.ah_sections','gemapi_qgis.digues','gemapi_qgis.plugin',
-            'gemapi_qgis.secteurs','gemapi_qgis.suivi:visiter','gemapi_qgis.suivi:signaler'}<=done,done
+            'gemapi_qgis.secteurs'}<=done,done
+    # Depuis 0.9.10, le suivi est fourni par des actions enregistrées, sans Python embarqué.
+    from gemapi_qgis.surveillance import dispatch
+    from gemapi_qgis.session_data import business_table
+    anchor=next(l for l in project.mapLayers().values() if l.providerType()=='spatialite' and business_table(QgsDataSourceUri(l.source()))=='digues')
+    uid=str(next(anchor.getFeatures())['id'])
+    for operation in ('visiter','signaler'):
+        dialog=dispatch(iface,anchor.id(),uid,operation);assert dialog.isVisible()
+        dialog.reject();app.processEvents()
     print('Formulaires liés, rapport et assistant',flush=True)
     linked=plugin.open_linked('cheminements');assert linked is not None and linked.isVisible()
     linked.reject();app.processEvents()
@@ -168,7 +176,7 @@ def main():
     app.exitQgis()
     sip.delete(app)
 
-    result={'temporary_demo':str(demo.relative_to(args.sortie.resolve())),'qgis':Qgis.QGIS_VERSION,'python':sys.version.split()[0], 'layers':67,'relations':184,
+    result={'temporary_demo':str(demo.relative_to(args.sortie.resolve())),'qgis':Qgis.QGIS_VERSION,'python':sys.version.split()[0], 'layers':66,'relations':181,
             'actions_imported':actions,'action_modules':sorted(imports),'actions_executed':executed,
             'business_tables_unchanged':len(before),
             'checks':['profil vierge','activation/accueil/démo','formulaires','rapports/assistant',

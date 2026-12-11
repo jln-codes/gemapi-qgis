@@ -1,0 +1,35 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "9a2f536a76d623f78881a0a94abae7ff65695b10bcdeb542a690064fff30a0c5",
+  "demandes_python": [],
+  "secondes": {
+    "ouverture_module": 0.7022620000025199,
+    "chargement_patrimoines": 0.08895819999816013,
+    "ouverture_formulaire": 0.47153980000075535,
+    "preparation_photographies": 0.8661608000002161,
+    "enregistrement_combine": 0.35443930000110413,
+    "actualisation_historique": 0.0017987999999604654,
+    "selection_desordre": 0.03191519999745651
+  },
+  "captures": [
+    "accueil",
+    "surveillance",
+    "selection-patrimoine",
+    "signalement",
+    "capture-geometrique",
+    "observation-initiale",
+    "photographies-multiples",
+    "historique-initial",
+    "galerie-initiale",
+    "observer-desordre-existant",
+    "historique-actualise",
+    "galerie-actualisee",
+    "visite-directe",
+    "capture-geometrique",
+    "fiche-patrimoine-entrees"
+  ],
+  "ecritures_independantes": true,
+  "uuid_desordre": "31c5085d-c596-4254-8c94-be8bae8d1c06",
+  "observations_successives": 2,
+  "photographies": 4
+}

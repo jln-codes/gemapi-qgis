@@ -19,7 +19,7 @@ from gemapi_qgis.report_pdf import _restore_qgis_pdf_metadata
 def record(number, *, year=2026, kind="Curage", status="En cours",
            communes="Dury", geometry="POINT(870000 6510000)"):
     return {"id": f"00000000-0000-4000-8000-{number:012d}",
-            "intitule": f"Prestation {number}", "date_debut": f"{year}-01-01",
+            "designation": f"Prestation {number}", "date_debut": f"{year}-01-01",
             "date_fin": f"{year}-01-15", "type": kind, "statut": status,
             "technician": "Technicien A", "provider": "Prestataire B",
             "communes": communes, "objects": "", "quantite": number,
@@ -108,7 +108,7 @@ class SyntheticPortraitTests(unittest.TestCase):
                    for i in range(1, 19)]
         for row in records:
             row["objects"] = "Objet lié de démonstration, " * 8
-        records[0]["position"] = "Talus côté rivière / stockage"
+        records[0].update(position="Talus", cote="Côté eau")
         basemap = QgsVectorLayer("Polygon?crs=EPSG:2154", "Fond de test", "memory")
         self.assertTrue(basemap.isValid())
         with tempfile.TemporaryDirectory() as directory:
@@ -125,8 +125,8 @@ class SyntheticPortraitTests(unittest.TestCase):
                             ["pdftotext", "-layout", str(output), "-"], text=True)
                         self.assertEqual(content.count("© IGN - Géoplateforme"), 1)
                         self.assertIn("Quantité déclarée", content)
-                        self.assertIn("Position : Talus côté rivière / stockage",
-                                      " ".join(content.split()))
+                        self.assertIn("Position : Talus", " ".join(content.split()))
+                        self.assertIn("Côté : Côté eau", " ".join(content.split()))
                         self.assertIn("Somme des longueurs cartographiées", content)
                         self.assertGreaterEqual(content.count("Dates"), pages)
                         self.assertNotIn("Photographies", content)

@@ -27,7 +27,7 @@
     <item><widget class="QGroupBox" name="associationGroup"><property name="title"><string>Patrimoine concerné</string></property>
      <layout class="QVBoxLayout" name="associationLayout">
       <item><layout class="QHBoxLayout" name="associationControls">
-       <item stretch="60"><widget class="QLineEdit" name="searchEdit"><property name="minimumWidth"><number>160</number></property><property name="placeholderText"><string>Rechercher un objet par son nom</string></property></widget></item>
+       <item stretch="60"><widget class="QLineEdit" name="searchEdit"><property name="minimumWidth"><number>160</number></property><property name="placeholderText"><string>Rechercher un objet par sa désignation</string></property></widget></item>
        <item stretch="40"><layout class="QHBoxLayout" name="distanceLayout">
         <item><widget class="QCheckBox" name="nearbyOnly"><property name="text"><string>Distance</string></property><property name="checked"><bool>false</bool></property></widget></item>
         <item><widget class="QDoubleSpinBox" name="distanceSpin"><property name="minimum"><double>0.000000000000000</double></property><property name="maximum"><double>50000.000000000000000</double></property><property name="value"><double>500.000000000000000</double></property></widget></item>
@@ -48,7 +48,7 @@
         <item><spacer name="actionsBottomSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>0</width><height>20</height></size></property></spacer></item>
        </layout></item>
        <item stretch="42"><layout class="QVBoxLayout" name="selectedColumn">
-        <item><widget class="QLabel" name="selectedLabel"><property name="text"><string>Rattachements retenus</string></property></widget></item>
+        <item><widget class="QLabel" name="selectedLabel"><property name="text"><string>Rattachement patrimonial (obligatoire)</string></property></widget></item>
         <item><widget class="QListWidget" name="selectedList"><property name="minimumHeight"><number>145</number></property><property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Expanding"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property><property name="selectionMode"><enum>QAbstractItemView::ExtendedSelection</enum></property></widget></item>
        </layout></item>
       </layout></item>
@@ -73,7 +73,7 @@
       <item row="5" column="0" colspan="2"><widget class="QComboBox" name="positionCombo"/></item>
       <item row="5" column="2" colspan="2"><widget class="QComboBox" name="riveCombo"/></item>
       <item row="6" column="0" colspan="4"><layout class="QHBoxLayout" name="amountLayout">
-       <item stretch="6"><layout class="QVBoxLayout" name="intituleLayout"><item><widget class="QLabel" name="intituleLabel"><property name="text"><string>Intitulé (facultatif)</string></property></widget></item><item><widget class="QLineEdit" name="intituleEdit"/></item></layout></item>
+       <item stretch="6"><layout class="QVBoxLayout" name="intituleLayout"><item><widget class="QLabel" name="intituleLabel"><property name="text"><string>Désignation (facultative)</string></property></widget></item><item><widget class="QLineEdit" name="intituleEdit"/></item></layout></item>
        <item stretch="2"><layout class="QVBoxLayout" name="quantiteLayout"><item><widget class="QLabel" name="quantiteLabel"><property name="text"><string>Quantité</string></property></widget></item><item><widget class="QLineEdit" name="quantiteEdit"/></item></layout></item>
        <item stretch="2"><layout class="QVBoxLayout" name="uniteLayout"><item><widget class="QLabel" name="uniteLabel"><property name="text"><string>Unité</string></property></widget></item><item><widget class="QLineEdit" name="uniteEdit"/></item></layout></item>
       </layout></item>
@@ -102,7 +102,7 @@
       </layout></item>
      </layout></widget></item>
    </layout></widget></widget></item>
-  <item><widget class="QLabel" name="statusLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Choisissez un patrimoine porteur. Une géométrie propre est requise pour les cours d'eau, les digues, les sections AH et les sites terrestres parents.</string></property></widget></item>
+  <item><widget class="QLabel" name="statusLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Choisissez le patrimoine de rattachement. Vous pouvez dessiner une emprise ou utiliser la géométrie du parent lorsqu’elle est disponible.</string></property></widget></item>
   <item><layout class="QHBoxLayout" name="bottomActions">
    <item><widget class="QPushButton" name="saveButton"><property name="text"><string>Enregistrer la prestation</string></property></widget></item>
    <item><widget class="QPushButton" name="reloadButton"><property name="text"><string>Recharger la fiche</string></property></widget></item>
