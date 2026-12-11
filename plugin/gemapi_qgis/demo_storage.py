@@ -2,6 +2,7 @@
 from contextlib import ExitStack, contextmanager
 import hashlib
 from io import BytesIO
+import json
 import os
 from pathlib import Path
 import re
@@ -13,11 +14,13 @@ import time
 import tarfile
 
 
-
-# Empreinte du TAR canonique des sept fichiers de Montagny, indépendante de liblzma.
+# Empreinte du TAR canonique de Montagny, indépendante de liblzma.
 REFERENCE_NAME = "montagny.tar.xz"
-TAR_SIZE = 5795840
-TAR_SHA256 = "011b1c0990d3fda2f702cb9be2df97116b7e028e27ad890e66f662c02e5cd6ad"
+TAR_SIZE = 5806080
+TAR_SHA256 = "6b033d41d10c47a6e42e524a9007e66d771be7bba6f4b1d70108034cf59b9a88"
+DEMO_FILES = ("montagny.sqlite", "prestations_demo.qgz")
+PHOTO_MANIFEST = "photos_montagny.json"
+PHOTO_SOURCES = "sources-photos"
 
 
 def verified_tar(payload):
@@ -43,13 +46,38 @@ def extract_reference(folder):
 
 def extract_payload(payload, folder):
     with tarfile.open(fileobj=BytesIO(verified_tar(payload)), mode="r:") as archive:
-        (folder / "photos").mkdir()
-        for member in archive:
-            if not member.isfile() or not re.fullmatch(
-                    r"prestations_demo\.qgz|montagny\.sqlite|photos/[a-zA-Z0-9_-]+\.jpg", member.name):
-                raise ValueError("Entrée de démonstration invalide.")
-            with archive.extractfile(member) as source, (folder / member.name).open("xb") as target:
+        members = archive.getmembers()
+        names = {member.name for member in members}
+        if (len(members) != 8 or len(names) != 8 or not all(member.isfile() for member in members)
+                or not names.issuperset((*DEMO_FILES, PHOTO_MANIFEST))):
+            raise ValueError("Entrées de démonstration invalides.")
+        with archive.extractfile(PHOTO_MANIFEST) as source:
+            manifest = photo_manifest(source.read())
+        expected = {*DEMO_FILES, PHOTO_MANIFEST, *(f"{PHOTO_SOURCES}/{name}" for name in manifest.values())}
+        if names != expected:
+            raise ValueError("Originaux de démonstration manquants ou inattendus.")
+        for name in DEMO_FILES:
+            with archive.extractfile(name) as source, (folder / name).open("xb") as target:
                 shutil.copyfileobj(source, target)
+        materialize_photos(folder, manifest, lambda name: archive.extractfile(f"{PHOTO_SOURCES}/{name}"))
+
+
+def photo_manifest(content):
+    manifest = json.loads(content)
+    if (not isinstance(manifest, dict) or len(manifest) != 90
+            or not all(re.fullmatch(r"photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg", reference)
+                       and isinstance(name, str) and re.fullmatch(r"photo_[a-zA-Z0-9_-]+\.jpg", name)
+                       for reference, name in manifest.items())
+            or len(set(manifest.values())) != 5):
+        raise ValueError("Manifeste photographique de démonstration invalide.")
+    return manifest
+
+
+def materialize_photos(folder, manifest, open_original):
+    (folder / "photos").mkdir()
+    for reference, name in manifest.items():
+        with open_original(name) as source, (folder / reference).open("xb") as target:
+            shutil.copyfileobj(source, target)
 
 
 def root_path():

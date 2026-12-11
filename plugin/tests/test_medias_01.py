@@ -1,10 +1,11 @@
-"""Contrats des références 907 et des écritures communes."""
+"""Contrats des références photographiques et des écritures communes."""
 from contextlib import closing
 from pathlib import Path
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from gemapi_qgis.management import load_prestation
@@ -24,7 +25,7 @@ class Medias(unittest.TestCase):
         self.root = Path(work.name)
         self.database = self.root / 'montagny.sqlite'
         shutil.copyfile(demo_directory() / 'montagny.sqlite', self.database)
-        self.db = connect(self.database, 'Qualification 907')
+        self.db = connect(self.database, 'Qualification photographique')
         self.addCleanup(self.db.close)
         self.reader = connect(self.database, 'Relecture', readonly=True)
         self.addCleanup(self.reader.close)
@@ -57,6 +58,7 @@ class Medias(unittest.TestCase):
                     self.assertEqual(reference.parent, Path('photos'))
                     self.assertEqual(str(UUID(reference.stem)), reference.stem)
                     self.assertEqual((self.root / reference).read_bytes(), self.source.read_bytes())
+                self.assertEqual(len({(self.root / photo['storage_key']).stat().st_ino for photo in original}), count)
                 edits = [{'id': row['id'], 'values': {key: row[key] for key in METADATA}}
                          for row in reversed(original)]
                 if count:
@@ -76,16 +78,20 @@ class Medias(unittest.TestCase):
                     self.assertTrue(all((self.root / row['storage_key']).is_file() for row in original))
                 delete_prestation(self.db, uid, revision)
 
-    def test_exclusivity_and_reference_sharing(self):
+    def test_exclusivity_unique_reference_and_optional_path(self):
         parent = self.create(1)
         observation, = self.db.execute('SELECT id FROM observations LIMIT 1').fetchone()
         ref = load_photos(self.reader, 'prestations', parent)[0]['storage_key']
         for values in ((None, None), (observation, parent), (None, str(uuid4())), (str(uuid4()), None)):
             with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
                 self.db.execute('INSERT INTO photos(observation_id,prestation_id) VALUES(?,?)', values)
-        with transaction(self.db):
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'photos.storage_key'), transaction(self.db):
             self.db.execute('INSERT INTO photos(observation_id,storage_key) VALUES(?,?)', (observation, ref))
-        self.assertEqual(self.reader.execute('SELECT count(*) FROM photos WHERE storage_key=?', (ref,)).fetchone(), (2,))
+        with transaction(self.db):
+            self.db.executemany('INSERT INTO photos(observation_id,commentaire) VALUES(?,?)',
+                                [(observation, 'Premier commentaire'), (observation, 'Deuxième commentaire')])
+        self.assertEqual(self.reader.execute(
+            'SELECT count(*) FROM photos WHERE observation_id=? AND storage_key IS NULL', (observation,)).fetchone(), (2,))
         self.update(parent, load_photos(self.reader, 'prestations', parent), [])
         self.assertTrue((self.root / ref).is_file())
 
@@ -97,6 +103,29 @@ class Medias(unittest.TestCase):
                               photos=import_items, media_root=self.root)
         self.assertEqual(self.reader.execute('SELECT count(*) FROM prestations').fetchone(), before)
         self.assertFalse(list((self.root / 'photos').iterdir()))
+
+    def test_import_never_overwrites_or_fills_a_reserved_path(self):
+        parent = self.create(1)
+        row, = load_photos(self.reader, 'prestations', parent)
+        reserved = self.root / row['storage_key']
+        witness = reserved.read_bytes()
+        with patch('gemapi_qgis.surveillance_media.uuid4', side_effect=[uuid4(), UUID(row['id'])]):
+            with self.assertRaisesRegex(ValueError, 'chemin photographique est déjà réservé'):
+                self.create(1)
+        self.assertEqual(reserved.read_bytes(), witness)
+        reserved.unlink()
+        with patch('gemapi_qgis.surveillance_media.uuid4', side_effect=[uuid4(), UUID(row['id'])]):
+            with self.assertRaisesRegex(ValueError, 'chemin photographique est déjà réservé'):
+                self.create(1)
+        self.assertFalse(reserved.exists())
+        orphan = uuid4()
+        existing = reserved.with_name(f'{orphan}.jpg')
+        existing.write_bytes(b'Fichier preexistant')
+        with patch('gemapi_qgis.surveillance_media.uuid4', side_effect=[uuid4(), orphan]):
+            with self.assertRaises(FileExistsError):
+                self.create(1)
+        self.assertEqual(existing.read_bytes(), b'Fichier preexistant')
+        self.assertEqual(list(existing.parent.iterdir()), [existing])
 
     def test_gallery_paginates_without_reading_files(self):
         parent = self.create(0)

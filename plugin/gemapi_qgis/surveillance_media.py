@@ -58,7 +58,7 @@ class MediaBatch:
         self.created = []
         self.records = []
 
-    def prepare(self):
+    def prepare(self, db=None):
         if not self.photos:
             return
         storage = self.root / 'photos'
@@ -74,6 +74,8 @@ class MediaBatch:
             uid = str(uuid4())
             target = self.directory / (uid + extension)
             reference = 'photos/' + target.name
+            if db is not None and db.execute('SELECT 1 FROM photos WHERE storage_key=?', (reference,)).fetchone():
+                raise ValueError('Ce chemin photographique est déjà réservé. Relancez l’enregistrement.')
             manifest.append({'name': target.name, 'reference': reference,
                              'sha256': fingerprint(source)})
             self.records.append({'id': uid, 'values': {**item.get('values', {}), 'storage_key': reference}})
@@ -130,7 +132,7 @@ def photo_batch(db, root, photos):
         return
     batch = MediaBatch(root or db.path.parent, photos)
     try:
-        batch.prepare()
+        batch.prepare(db)
         yield batch.records
     except BaseException:
         batch.compensate(db)

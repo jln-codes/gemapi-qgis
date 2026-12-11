@@ -673,7 +673,7 @@ CREATE TABLE photos (
     commentaire TEXT,
     valid INTEGER NOT NULL DEFAULT false CHECK(valid IN (0,1)),
     version INTEGER NOT NULL DEFAULT 1 CONSTRAINT ck_version_bornee CHECK (version BETWEEN 1 AND 9007199254740991),
-    storage_key TEXT,
+    storage_key TEXT UNIQUE CHECK(storage_key IS NULL OR length(trim(storage_key)) > 0),
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     modifie_par TEXT,
     date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
@@ -869,7 +869,6 @@ CREATE INDEX parties_physiques_source_id_idx ON parties_physiques (source_id) WH
 CREATE INDEX parties_physiques_type_partie_id_idx ON parties_physiques (type_partie_id);
 CREATE INDEX photos_observation_id_idx ON photos (observation_id, ordre, id);
 CREATE INDEX photos_prestation_id_idx ON photos (prestation_id, ordre, id);
-CREATE INDEX photos_storage_key_idx ON photos (storage_key);
 CREATE INDEX prestations_ah_ouvrage_id_idx ON prestations (ah_ouvrage_id);
 CREATE INDEX prestations_ah_section_id_idx ON prestations (ah_section_id);
 CREATE INDEX prestations_ah_stockage_id_idx ON prestations (ah_stockage_id);
@@ -3099,5 +3098,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=907;
+PRAGMA user_version=908;
 COMMIT;

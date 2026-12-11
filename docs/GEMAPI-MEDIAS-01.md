@@ -1,5 +1,7 @@
 # GEMAPI-MEDIAS-01
 
+Ce rapport décrit la livraison 0.9.17. À partir de 0.9.18, utiliser la conversion et la convention mises à jour. [MEDIAS-01B](GEMAPI-MEDIAS-01B.md).
+
 GEMAPI-QGIS 0.9.17 introduit une photothèque commune aux prestations et observations dans le modèle SQLite 907. Les fiches de photographie ont leur propre UUID et peuvent partager un fichier. Prestations et Surveillance utilisent un éditeur de brouillon commun et une galerie paginée. Les rapports détaillés conservent leur mise en page et lisent les deux premières références dans l’ordre enregistré.
 
 ## Audit de départ

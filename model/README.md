@@ -1,4 +1,4 @@
-# Modèle GEMAPI complet 907
+# Modèle GEMAPI complet 908
 
 La [convention 905](../docs/GEMAPI-MODELE-905.md) définit les désignations, la filiation obligatoire et les FK de localisation. Le [complément 906](../docs/GEMAPI-MODELE-906-POSTGRESQL.md) unifie l’identification des sections AH et ajoute leur longueur virtuelle en mètres. Les surfaces générées et les liens de filiation sont documentés dans le [contrat du modèle 904](../docs/GEMAPI-PATRIMOINE-GLOBAL-01.md).
 
@@ -8,7 +8,7 @@ Les huit familles à géométrie simple ou multiple disposent d’une colonne Mu
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf) · [Signature du catalogue](catalogue.sha256)
 
-Le SQL installe les 47 tables du modèle 907, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
+Le SQL installe les 47 tables du modèle 908, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
 
 Depuis la racine du clone, exécuter avec le Python de QGIS et une destination neuve :
 
@@ -59,9 +59,9 @@ finally:
 PYTHON
 ```
 
-## Bases personnelles 906
+## Bases personnelles 906 et 907
 
-La [transition 907](../docs/GEMAPI-MEDIAS-01.md#conversion-contrôlée) crée une base neuve. Conserver le projet 906 avec son extension ou créer un nouveau projet depuis la base convertie.
+La [transition 908](../docs/GEMAPI-MEDIAS-01B.md#transition-depuis-906-ou-907) crée une base et des copies photo dans un dossier neuf. Conserver le projet d’origine avec son extension et générer un nouveau QGZ depuis la base convertie.
 
 ## Bases personnelles de version 800 ou 900
 

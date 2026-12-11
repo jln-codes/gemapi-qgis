@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 907
+# Dictionnaire SpatiaLite GEMAPI · modèle 908
 
 Catalogue des 47 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -485,6 +485,8 @@ Valeurs distribuées
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `photographe` | TEXT | non | — | TEXT |
+
+Unicité supplémentaire sur (`storage_key`).
 
 ### `positions`
 
@@ -1164,7 +1166,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `parties_physiques_type_partie_id_idx` | index | `parties_physiques` |
 | `photos_observation_id_idx` | index | `photos` |
 | `photos_prestation_id_idx` | index | `photos` |
-| `photos_storage_key_idx` | index | `photos` |
 | `prestations_ah_ouvrage_id_idx` | index | `prestations` |
 | `prestations_ah_section_id_idx` | index | `prestations` |
 | `prestations_ah_stockage_id_idx` | index | `prestations` |

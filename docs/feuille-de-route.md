@@ -26,26 +26,30 @@ La version 0.9.16 compacte le panneau, simplifie la gestion des fiches de survei
 
 La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérarchie du modèle 904, les fiches contextuelles, les rapports structurants et la surveillance intégrée. [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) · [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) · [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md) · [RAPPORTS-01A](GEMAPI-RAPPORTS-01A.md) · [SURVEILLANCE-01](GEMAPI-SURVEILLANCE-01.md).
 
-## 2. MEDIAS-01
+## 2. MEDIAS-01B
 
-La version 0.9.17 unifie la photo de prestation et d’observation dans le modèle 907. La convention de fichiers relative prépare les échanges terrain. Les essais du widget Android font partie de la qualification de ces échanges. [MEDIAS-01](GEMAPI-MEDIAS-01.md).
+La version 0.9.18 impose un chemin unique par acquisition et matérialise les photos de Montagny à partir des cinq originaux embarqués. La convention relative prépare les échanges terrain. Les essais Android font partie de la qualification de ces échanges. [MEDIAS-01B](GEMAPI-MEDIAS-01B.md) · [Unification initiale MEDIAS-01](GEMAPI-MEDIAS-01.md).
 
-## 3. QFIELD-02
+## 3. QFIELD-02B
 
-Développer une extension complémentaire dans ce dépôt pour les échanges bureau-terrain. Préparer des dossiers terrain sélectifs, exporter les photographies nécessaires et réintégrer les collectes avec contrôle des collisions. Le premier cycle complet concerne les prestations.
+Achever un premier cycle bureau-terrain complet pour les prestations à partir du prototype existant. Préparer l’envoi, la saisie terrain et la réintégration des prestations et de leurs photographies, avec contrôle des collisions.
 
 ## 4. QFIELD-03
 
-Étendre le cycle bureau-terrain au patrimoine secondaire, aux désordres, aux observations et aux photographies.
+Étendre le cycle bureau-terrain à la surveillance et à l’édition du patrimoine utile sur le terrain, notamment les AH, leurs composants, les sites terrestres et le patrimoine secondaire. Les contours territoriaux, les communes et les cours d’eau restent consultatifs. L’édition des digues reste à arbitrer.
 
-## 5. RAPPORTS-01B
+## 5. QFIELD-02A
+
+Préparer des dossiers terrain par export sélectif du patrimoine et des photographies nécessaires à la mission.
+
+## 6. RAPPORTS-01B
 
 Reprendre en priorité les fiches de désordres de gemapi-app après la finalisation du cœur QGIS/QField.
 
-## 6. IMPORT-01
+## 7. IMPORT-01
 
 Faciliter l’import de données vectorielles territoriales et patrimoniales structurantes au moyen d’une extension complémentaire.
 
-## 7. Outils environnementaux
+## 8. LiDAR et outils environnementaux
 
 Développer en fin de parcours l’outillage LiDAR HD et les autres compléments retenus. Les extensions complémentaires pourront partager une barre d’outils GEMAPI.

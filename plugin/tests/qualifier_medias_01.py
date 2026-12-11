@@ -34,8 +34,8 @@ def prestation(plugin, db, root, images):
         combo.setCurrentIndex(1)
     for widget in (form.debutDate, form.finDate):
         widget.setDate(QDate.currentDate())
-    form.intituleEdit.setText('Qualification photographique 907')
-    form.photos.add_files(images[:3])
+    form.intituleEdit.setText('Qualification photographique')
+    form.photos.add_files((images[0], images[0], images[1]))
     form.photos.editor.fields['commentaire'].setPlainText('Commentaire de la troisième prise')
     form.photos.up.click()
     form._update_save_state()
@@ -49,7 +49,9 @@ def prestation(plugin, db, root, images):
     uid = form.saved_prestation_id
     stored = load_photos(db, 'prestations', uid)
     assert len(stored) == 3 and stored[1]['commentaire'] == 'Commentaire de la troisième prise'
-    assert all((root / photo['storage_key']).is_file() for photo in stored)
+    files = [root / photo['storage_key'] for photo in stored]
+    assert len(set(files)) == 3 and all(path.stat().st_nlink == 1 for path in files)
+    assert files[0].read_bytes() == files[2].read_bytes()
     form = plugin.open_prestation(uid)
     assert form is not None
     form.photos.list.setCurrentRow(1)
@@ -110,22 +112,62 @@ def observation(plugin, db, images):
     editor = plugin.start_surveillance('observations')
     parent = db.execute('SELECT id FROM digues LIMIT 1').fetchone()[0]
     editor.parent_selector.set_parent(('digues', parent))
-    editor.photos.add_files(images[:2])
+    editor.photos.add_files((images[0], images[0]))
     editor.tabs.setCurrentIndex(editor.photos_index)
     grab(editor, 'observation-photographies')
     editor.save()
     assert editor.committed, editor.message.text()
-    assert len(load_photos(db, 'observations', editor.uid)) == 2
+    files = [out / 'Montagny de recette' / photo['storage_key']
+             for photo in load_photos(db, 'observations', editor.uid)]
+    assert len(set(files)) == 2 and files[0].read_bytes() == files[1].read_bytes()
+    assert not files[0].samefile(files[1])
+    uid = editor.uid
     editor.reject()
+    settle()
+    from gemapi_qgis.form_relations import request_equal
+    layer = layer_for('observations')
+    feature = next(layer.getFeatures(request_equal('id', uid)))
+    window = iface.getFeatureForm(layer, feature)
+    window.show()
+    settle()
+    form = plugin._forms_presentation.forms[sip.unwrapinstance(window.attributeForm())]
+    assert select(tabs_of(form), 'Photographies')
+    settle()
+    gallery = form._gemapi_details.page
+    assert [row[-1] for row in gallery.rows] == [path.relative_to(out / 'Montagny de recette').as_posix()
+                                                  for path in files]
+    gallery.view_image(gallery.rows[0])
+    settle()
+    assert gallery.dialogs
+    for viewer in tuple(gallery.dialogs):
+        viewer.reject()
+    window.reject()
     settle()
 
 
-def gallery_volume(dbpath, db, uid, reference):
+def relocated_demo(root, reference):
+    from gemapi_qgis.photo_paths import resolve_photo
+    from gemapi_qgis.project_context import current
+    original = (root / reference).read_bytes()
+    project.setDirty(False)
+    project.clear()
+    settle()
+    moved = out / 'Projet déplacé'
+    root.rename(moved)
+    assert project.read(str(moved / 'prestations_demo.qgz'))
+    settle()
+    assert current(project).path == moved / 'montagny.sqlite'
+    photo = resolve_photo(reference)
+    assert photo == moved / reference and photo.read_bytes() == original
+    report['projet_deplace'] = True
+
+
+def gallery_volume(dbpath, db, uid, version, reference):
     from gemapi_qgis.photo_gallery import Gallery
     from gemapi_qgis.spatialite import transaction
     with closing(connect(dbpath, 'Volume fictif 907')) as writer, transaction(writer):
         writer.executemany('INSERT INTO photos(prestation_id,ordre,storage_key) VALUES (?,?,?)',
-                           ((uid, number, reference) for number in range(3, 2501)))
+                           ((uid, number, reference if version == '0.9.17' else None) for number in range(3, 2501)))
     gallery = Gallery(iface.mainWindow(), 'prestations')
     gallery.resize(720, 550)
     measurements = []
@@ -145,7 +187,8 @@ def run():
         root = out / 'Montagny de recette'
         assert project.read(str(root / 'prestations_demo.qgz'))
         plugin = utils.plugins['gemapi_qgis']
-        assert utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.17'
+        version = utils.pluginMetadata('gemapi_qgis', 'version')
+        assert version in ('0.9.17', '0.9.18')
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
         assert all(project.relationManager().relation(key).isValid()
@@ -156,9 +199,10 @@ def run():
             uid, stored = prestation(plugin, db, root, images)
             report['galeries'] = galleries(plugin, db, uid, stored)
             observation(plugin, db, images)
-            gallery_volume(root / 'montagny.sqlite', db, uid, stored[0]['storage_key'])
+            gallery_volume(root / 'montagny.sqlite', db, uid, version, stored[0]['storage_key'])
             assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
             assert not db.execute('PRAGMA foreign_key_check').fetchall()
+        relocated_demo(root, stored[0]['storage_key'])
         report.update(prestation=True, observation=True, revision_metadata=True, ordre=True, suppression_logique=True)
         assert not errors and not report['demandes_python'], (errors, report['demandes_python'])
         (out / 'resultat.json').write_text(json.dumps(report, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')

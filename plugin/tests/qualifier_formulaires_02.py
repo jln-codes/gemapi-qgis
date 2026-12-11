@@ -32,9 +32,16 @@ def launch():
     demo = output / 'Montagny de recette'
     demo.mkdir()
     with ZipFile(args.archive) as z:
-        z.extractall(profile / 'python/plugins')
-        with tarfile.open(fileobj=BytesIO(lzma.decompress(z.read('gemapi_qgis/resources/montagny.tar.xz')))) as tar:
-            tar.extractall(demo, filter='data')
+        extensions = profile / 'python/plugins'
+        z.extractall(extensions)
+        payload = z.read('gemapi_qgis/resources/montagny.tar.xz')
+        with tarfile.open(fileobj=BytesIO(lzma.decompress(payload))) as tar:
+            if 'photos_montagny.json' in tar.getnames():
+                from runpy import run_path
+                store = run_path(str(extensions / 'gemapi_qgis/demo_storage.py'))
+                store['extract_payload'](payload, demo)
+            else:
+                tar.extractall(demo, filter='data')
     (profile / 'QGIS').mkdir()
     # La référence 0.9.5 peut interrompre QGIS pendant son démarrage sous Linux.
     enabled = 'false' if args.avant else 'true'

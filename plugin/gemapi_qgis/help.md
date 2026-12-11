@@ -4,7 +4,7 @@ Ouvrir **Extensions → gemapi-qgis → gemapi-qgis**, ou cliquer sur l’icône
 
 - **Créer une base** construit un dossier de projet vierge. Saisir un nom, choisir un dossier parent et un SCR de stockage (Lambert-93 ou CC42 à CC50). QGIS ouvre le QGZ une fois la construction vérifiée.
 - **Ouvrir une base** accepte un QGZ ou un fichier SQLite GEMAPI. Choisir le projet associé si plusieurs conviennent. Pour une base seule, confirmer la création du QGZ dans le même dossier que la base et sa photothèque.
-- **Ouvrir la démo** ouvre une nouvelle copie de Montagny, avec toutes ses photographies. Cette copie est temporaire. Chaque ouverture repart de la référence incluse dans l’extension.
+- **Ouvrir la démo** ouvre une nouvelle copie de Montagny et recrée ses 90 fichiers photographiques à partir des cinq originaux embarqués. Vingt références restent volontairement indisponibles pour la recette PDF. Cette copie est temporaire.
 
 QGIS demande quoi faire des modifications du projet courant avant son remplacement. Annuler conserve le projet ouvert. Avec une base compatible, le panneau affiche les prestations, les rapports, l’assistant et l’aide. Une base en lecture seule permet de consulter les fiches et les rapports. Si plusieurs bases GEMAPI sont présentes, retirer du projet les couches des bases secondaires pour retrouver les commandes métier.
 
@@ -137,7 +137,7 @@ Les digues et les sections affichent leur désignation. Pour une section sans d�
 
 Complétez les champs obligatoires (*), puis les informations utiles : dates, intervenants, nature des travaux, description, etc.
 
-Dans **Photographies**, ajoutez plusieurs originaux, consultez leur aperçu et renseignez les métadonnées. **Monter** et **Descendre** déterminent l’ordre de la galerie et des deux images du PDF détaillé. **Retirer la référence** retire seulement la fiche lors de l’enregistrement.
+Dans **Photographies**, ajoutez plusieurs originaux, consultez leur aperçu et renseignez les métadonnées. Chaque acquisition reçoit son propre fichier, y compris si le même original est importé plusieurs fois. **Monter** et **Descendre** déterminent l’ordre de la galerie et des deux images du PDF détaillé. **Retirer la référence** retire seulement la fiche lors de l’enregistrement.
 
 Enregistrez la prestation.
 

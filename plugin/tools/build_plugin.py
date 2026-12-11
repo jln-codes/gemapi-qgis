@@ -64,6 +64,8 @@ ALLOWED_IMPORTS.update(("project_resources", "project_template", "database_build
 
 DEMO_STORAGE = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))
 DEMO_MEMBER = "resources/" + DEMO_STORAGE["REFERENCE_NAME"]
+PHOTO_MANIFEST = PROJECT_DIR.parent / "demo/data" / DEMO_STORAGE["PHOTO_MANIFEST"]
+PHOTO_SOURCES = PROJECT_DIR.parent / "demo/photos"
 REQUIRED_FILES.update(("project_context.py", "project_open.py", "demo_storage.py", "demo_lifetime.py", DEMO_MEMBER))
 ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "demo_lifetime",
                         "demo_storage", "subprocess", "fcntl", "signal", "stat", "lzma", "tarfile"))
@@ -71,10 +73,20 @@ ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "d
 
 def canonical_demo_tar(directory):
     data = BytesIO()
-    names = {"montagny.sqlite", "prestations_demo.qgz", *photo_names(directory / "montagny.sqlite")}
+    photos = DEMO_STORAGE["photo_manifest"](PHOTO_MANIFEST.read_bytes())
+    if set(photos) != photo_names(directory / "montagny.sqlite"):
+        raise ValueError("Le manifeste photographique diffère de la base Montagny.")
+    sources = {f"{DEMO_STORAGE['PHOTO_SOURCES']}/{name}": PHOTO_SOURCES / name
+               for name in set(photos.values())}
+    for reference, name in photos.items():
+        if (directory / reference).read_bytes() != (PHOTO_SOURCES / name).read_bytes():
+            raise ValueError(f"Copie de démonstration altérée : {reference}")
+    files = {**sources, PHOTO_MANIFEST.name: PHOTO_MANIFEST,
+             **{name: directory / name for name in DEMO_STORAGE["DEMO_FILES"]}}
     with tarfile.open(fileobj=data, mode="w", format=tarfile.USTAR_FORMAT) as archive:
-        for name in sorted(names):
-            source = directory / name
+        for name, source in sorted(files.items()):
+            if source.is_symlink():
+                raise ValueError(f"Source extérieure à la démonstration : {name}")
             entry = tarfile.TarInfo(name)
             entry.size = source.stat().st_size
             with source.open("rb") as stream:
@@ -220,7 +232,7 @@ def check_files(directory, expected):
 
 
 def extract_demo(archive, destination):
-    """Extraire le contenu canonique dans un dossier de travail neuf."""
+    """Extraire la référence et matérialiser ses photographies dans un dossier neuf."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         raise FileExistsError(destination)
@@ -240,11 +252,8 @@ def build_demo(stage):
         subprocess.run([sys.executable, str(ROOT / "demo/data" / script), "--verifier"], check=True)
     build(stage / "montagny.sqlite", demo=True)
     generate(stage / "prestations_demo.qgz")
-    (stage / "photos").mkdir()
-    for source in sorted((ROOT / "demo/photos").glob("photo_*.jpg")):
-        if source.is_symlink():
-            raise ValueError(f"Photo extérieure : {source.name}")
-        shutil.copyfile(source, stage / "photos" / source.name)
+    photos = DEMO_STORAGE["photo_manifest"](PHOTO_MANIFEST.read_bytes())
+    DEMO_STORAGE["materialize_photos"](stage, photos, lambda name: (PHOTO_SOURCES / name).open("rb"))
 
 
 def build_distribution(destination, version):

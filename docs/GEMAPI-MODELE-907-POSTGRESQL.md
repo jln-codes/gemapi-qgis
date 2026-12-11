@@ -1,5 +1,7 @@
 # Modèle 907 · Transmission métier pour PostgreSQL
 
+Ce document décrit l’ancienne règle 907. La règle d’unicité transmise pour 908 remplace explicitement la possibilité de partager un chemin. [Modèle 908](GEMAPI-MODELE-908-POSTGRESQL.md).
+
 ## Règles communes
 
 Une fiche photographique appartient à une prestation ou à une observation. Chaque parent accepte zéro à plusieurs fiches. Le contrôle porte sur l’exclusivité des deux clés et sur l’existence du parent. Les désordres accèdent aux photographies à travers leurs observations. Une suppression de parent en présence de fiches photo est refusée. Une suppression de référence n’efface aucun fichier.

@@ -3,17 +3,21 @@ import argparse
 import configparser
 from contextlib import closing
 from hashlib import sha256
+from io import BytesIO
+import lzma
 import shutil
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import sqlite3
+import tarfile
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
-from plugin.tools.build_plugin import NOTICES, check_files, extract_demo, manifest, validate_archive, validate_plugin
-from plugin.gemapi_qgis.spatialite import connect, transaction
+from plugin.tools.build_plugin import (DEMO_MEMBER, DEMO_STORAGE, NOTICES, PHOTO_MANIFEST, check_files,
+                                      extract_demo, manifest, validate_archive, validate_plugin)
+from plugin.gemapi_qgis.spatialite import VERSION, connect, transaction
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = re.compile(rb"(?:/home/|/Users/|/mnt/[a-z]/|/tmp/|[A-Za-z]:[\\/]Users[\\/]|"
@@ -41,6 +45,14 @@ def verify(distribution, folder, reference):
         metadata.read_string(package.read("gemapi_qgis/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
         assert metadata["general"]["version"] == version
+        payload = package.read("gemapi_qgis/" + DEMO_MEMBER)
+    with tarfile.open(fileobj=BytesIO(lzma.decompress(payload))) as archive:
+        names = archive.getnames()
+        media = [name for name in names if name.endswith('.jpg')]
+        assert len(names) == 8 and len(media) == 5
+        mapping = DEMO_STORAGE["photo_manifest"](archive.extractfile(PHOTO_MANIFEST.name).read())
+        assert all(archive.extractfile(name).read() == (ROOT / 'demo/photos' / Path(name).name).read_bytes()
+                   for name in media)
     demo = folder / "Montagny"
     extract_demo(plugin, demo)
     with ZipFile(demo / "prestations_demo.qgz") as project:
@@ -90,7 +102,7 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
             assert fields["surface_km2"][6] == 2
             assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
-        assert db.execute("PRAGMA user_version").fetchone() == (907,)
+        assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
         sections = {row[1]: row for row in db.execute('PRAGMA table_xinfo(ah_sections)')}
         assert sections['longueur_m'][6] == 2
         assert db.execute('SELECT count(*) FROM ah_sections WHERE longueur_m IS NOT ST_Length(geom_reference)').fetchone() == (0,)
@@ -104,29 +116,32 @@ def verify(distribution, folder, reference):
         assert db.execute("SELECT COUNT(*) FROM prestations__ah").fetchone() == (36,)
         assert db.execute("SELECT CheckSpatialMetaData()").fetchone() == (3,)
         originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
-        photos = {"photos/" + name for name in originals}
-        assert len(photos) == 5
-        assert {key for key, in db.execute("SELECT storage_key FROM photos WHERE observation_id IS NOT NULL")} == photos
-        assert db.execute("SELECT COUNT(*) FROM photos").fetchone() == (110,)
+        assert len(originals) == 5
+        assert db.execute("SELECT count(*), count(DISTINCT storage_key) FROM photos").fetchone() == (110, 110)
         counts = db.execute("""SELECT n,COUNT(*) FROM (
             SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
             GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
         assert counts == [(0, 158), (1, 1), (2, 2)]
-        missing, present = {}, []
-        for uid, slot, path in db.execute("SELECT prestation_id,ordre,storage_key FROM photos WHERE prestation_id IS NOT NULL"):
-            if path and path not in photos:
+        missing, present = {}, set()
+        for photo, uid, slot, path in db.execute("SELECT id,prestation_id,ordre,storage_key FROM photos"):
+            if path not in mapping:
                 assert path == f"photos/absente-test-pdf-{uid}-{slot}.jpg"
                 assert not (demo / path).exists() and uid not in missing
                 missing[uid] = slot
-            elif path:
-                present.append(path)
+            else:
+                assert path == f"photos/{photo}.jpg"
+                present.add(path)
         assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
-        assert len(present) == 85 and set(present) == photos
+        assert len(present) == 90 and present == set(mapping)
         for name, source in NOTICES.items():
             assert (distribution / name).read_bytes() == source.read_bytes(), name
-        assert {file.name for file in (demo / "photos").iterdir()} == set(originals)
-        for name, source in originals.items():
-            assert (demo / "photos" / name).read_bytes() == source.read_bytes(), name
+        assert {file.relative_to(demo).as_posix() for file in (demo / "photos").iterdir()} == present
+        files = [demo / path for path in present]
+        assert len({path.stat().st_ino for path in files}) == 90
+        for path, name in mapping.items():
+            file = demo / path
+            assert not file.is_symlink() and file.stat().st_nlink == 1
+            assert file.read_bytes() == originals[name].read_bytes(), path
         assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
         views = dict(db.execute("SELECT view_name,read_only FROM views_geometry_columns"))
         assert views and all(views.values())
@@ -170,8 +185,9 @@ def verify(distribution, folder, reference):
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
-    print(f"Modèle 907, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
-          f"{len(views)} vues spatiales en lecture seule, {len(photos)} JPEG, {len(vectors)} couches locales.")
+    print(f"Modèle {VERSION}, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+          f"{len(views)} vues spatiales en lecture seule, {len(media)} JPEG sources, "
+          f"{len(present)} JPEG matérialisés, {len(vectors)} couches locales.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

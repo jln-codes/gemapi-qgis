@@ -7,7 +7,7 @@ import sqlite3
 from .crs import qualified_business_crs
 
 APPLICATION_ID = 1195724097
-VERSION = 907
+VERSION = 908
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
             "type_geometrie_postgis")
 

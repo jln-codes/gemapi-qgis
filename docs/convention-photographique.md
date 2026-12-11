@@ -2,7 +2,7 @@
 
 Une acquisition Desktop conserve les octets et le format du fichier choisi. Elle enregistre une référence relative sous la forme `photos/<uuid>.<extension>`, avec le séparateur `/`. Le fichier suit le dossier du projet. Une correction des attributs, un transfert patrimonial et le retrait d’une référence ne déplacent ni n’effacent ce fichier.
 
-Les références historiques valides restent résolues, notamment les anciens noms relatifs au dossier photos et les chemins absolus lisibles sur leur système d’origine. Un format historique absolu n’est pas portable par lui-même. Les résolutions relatives refusent les remontées de répertoire et les liens qui sortent de la racine autorisée. La même image peut être référencée par plusieurs fiches.
+Chaque chemin renseigné est unique dans le modèle 908. Deux acquisitions du même original produisent des fichiers indépendants de contenu identique. Un commentaire historique sans fichier conserve une référence NULL. Les anciens noms relatifs au dossier photos et les chemins absolus lisibles sur leur système d’origine restent résolus par le moteur de consultation. Le convertisseur réécrit ces chemins en références portables et consigne les fichiers indisponibles. Les résolutions relatives refusent les remontées de répertoire et les liens qui sortent de la racine autorisée. [Transition vers le modèle 908](GEMAPI-MEDIAS-01B.md#transition-depuis-906-ou-907).
 
 Le service Desktop prépare les originaux dans un répertoire `photos/import-<uuid>`, vérifie leur empreinte et publie le fichier final sans écrasement par lien physique sur le même système de fichiers. Le support doit permettre les liens physiques. Si la copie ou la transaction échoue, seuls les fichiers créés par ce lot et dépourvus de référence sont compensés. Après interruption, « Examiner les imports interrompus » propose de retirer les fichiers encore intacts et associés de façon vérifiable au lot. Les journaux Surveillance 906 restent examinables. Le dossier de projet doit rester disponible durant l’import et la récupération.
 
@@ -14,4 +14,4 @@ L’UUID fourni uniquement par une valeur par défaut SQL à l’insertion arriv
 
 Un contrôle QGIS Desktop 3.44.15 crée une entité de test sans insertion, vérifie que la valeur par défaut lui a déjà attribué son UUID puis évalue l’expression de chemin. Le remplacement de `{extension}` par le widget reste à contrôler sur Android.
 
-Cette convention prépare QFIELD-02 et QFIELD-03. Les deux parcours Android restent à qualifier. Le prototype historique repose sur ses champs photo 902 et conserve son paquet.
+Cette convention prépare QFIELD-02B et QFIELD-03. Les deux parcours Android restent à qualifier. Le prototype historique repose sur ses champs photo 902 et conserve son paquet.
