@@ -1,0 +1,18 @@
+{
+  "reference_auditee": "a51fc9d4d4b5f6860b47d8691fffe72c716eac8d",
+  "branche": "development",
+  "verification": "avant commit documentaire",
+  "fichiers_versionnes_hors_docs_compares": 284,
+  "differences": [],
+  "branches_preservees": {
+    "main": "cb862969d15a89e6fa7fd6a12c883b42783255cf",
+    "origin/main": "e313ddd3bae9fd5bc3a7b3b5dbad101a0bb2f5aa",
+    "legacy": "103bd5ac6f77d0c7347f2a8dc349a2e4787ac9b2",
+    "origin/legacy": "103bd5ac6f77d0c7347f2a8dc349a2e4787ac9b2"
+  },
+  "zip_sha256": "778d79aedc81d889a4d0dd37f24d99bdc912320775fa29ee32559943ca2fcbfe",
+  "liens_documentaires_locaux_valides": true,
+  "ressources_distantes_html_obligatoires": false,
+  "python_qualification": "3.12.13",
+  "controle_contenu_public": "réussi après assemblage des livrables"
+}
