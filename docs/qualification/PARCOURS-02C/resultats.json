@@ -1,0 +1,2259 @@
+{
+  "extension": "0.9.15",
+  "modele": 906,
+  "commit_sources": "0af3c06",
+  "commit_notice": "53706e6",
+  "archive_sha256": "ea83993cbaf87f388c68cd2584d3c57da577b926806b855c4adb4acf7cf1acd3",
+  "base_sha256": "8c71945c020ec8779ff89056b12c2a954eef7181ca1ee9c35c616134afa7164f",
+  "tar_sha256": "491a53401e31a4cfbe422a003fc16d571d7ac9e06fb5f5c33a9cc4b3e8a3ce71",
+  "photos": {
+    "photos/photo_16x9.jpg": "eed126c8a7052c8a0360732753bd1898d819435fe03101406aae07a39724245e",
+    "photos/photo_1x1.jpg": "5aa47d7a987a573150091288ae4888cee8bfdbdda6c51151b0332aa6d80912bf",
+    "photos/photo_3x4.jpg": "6eac21f17c62b9e42a0a172ce25c3ac1b7ed1e9dbd43dc24bc7de7c0235a50ae",
+    "photos/photo_4x3.jpg": "999b2b893621219db51c5192fd43a13404d28a13cd5282a7c67b6bd17826032a",
+    "photos/photo_9x16.jpg": "1e6269eee44a96b5bf7dbc5ee2fb2585c0863bdefa883d0634ad0c5f3e421938"
+  },
+  "construction": "Clone propre Ubuntu/QGIS dans Docker ; hôte Windows ; pas de poste Linux interactif",
+  "profil": "Pool QGIS par défaut : 4 ; Python Ask ; aucune autorisation globale",
+  "differences_candidat_final": [
+    "gemapi_qgis/constructeur.md",
+    "gemapi_qgis/help.md"
+  ],
+  "parcours": {
+    "native-windows": [
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "equipements_mesure",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "equipements_mesure",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "cheminements",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "cheminements",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "digues",
+        "colonne": "geom",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ah_sections",
+        "colonne": "geom_reference",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      }
+    ],
+    "native-conteneur": [
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "parties_physiques",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "structures_constitutives",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_hydrauliques",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ouvrages_particuliers",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "equipements_mesure",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "equipements_mesure",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "cheminements",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "cheminements",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_lignes",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_lignes",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_points",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_points",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_polygones",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "vegetation",
+        "colonne": "geom_polygones",
+        "multipartie": true,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "digues",
+        "colonne": "geom",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      },
+      {
+        "famille": "ah_sections",
+        "colonne": "geom_reference",
+        "multipartie": false,
+        "creation": true,
+        "attributs": true,
+        "geometrie": true,
+        "annulation": true,
+        "concurrence_verrou": true,
+        "suppression_restreinte": true,
+        "suppression_autorisee": true
+      }
+    ],
+    "creation-parent-conteneur": {
+      "qgis": "3.44.16-Solothurn",
+      "archive_sha256": "62b877ebbbdf1c72d8e4172e6a48718462d5b5d986f6ef67ee5c68666a95cf63",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "creation-parties_physiques",
+        "creation-structures_constitutives",
+        "creation-ouvrages_hydrauliques",
+        "creation-ouvrages_particuliers",
+        "creation-equipements_mesure",
+        "creation-cheminements",
+        "creation-vegetation",
+        "creation-digues",
+        "creation-ah_sections"
+      ],
+      "cas": [
+        {
+          "famille": "parties_physiques",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "structures_constitutives",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "ouvrages_hydrauliques",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "ouvrages_particuliers",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "equipements_mesure",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "cheminements",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "vegetation",
+          "parent": "digues",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "digues",
+          "parent": "systemes",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        },
+        {
+          "famille": "ah_sections",
+          "parent": "ah",
+          "parent_prerempli": true,
+          "persistance_independante": true,
+          "brouillon_preserve": true,
+          "annulation_capture": true
+        }
+      ]
+    },
+    "surveillance-windows": {
+      "qgis": "3.44.13-Solothurn",
+      "archive_sha256": "ea83993cbaf87f388c68cd2584d3c57da577b926806b855c4adb4acf7cf1acd3",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "accueil-metier",
+        "signalement-et-photos",
+        "suppression-refusee",
+        "galerie-et-operations",
+        "metadonnees-photo",
+        "galerie-apres-retrait",
+        "visite-directe"
+      ],
+      "connexions_par_pool": 4,
+      "couches_operationnelles": [
+        {
+          "nom": "Désordres (catalogue)",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Observations",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Photos des observations",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations-lignes",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations-polygones",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations-points",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations_fiches",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Désordres (lignes)",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Désordres (points)",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Désordres (polygones)",
+          "lecture_seule": true
+        }
+      ],
+      "ecritures_independantes": true,
+      "suppressions_sans_cascade": true,
+      "fichiers_conserves": true,
+      "correction_et_annulation_photos": true
+    },
+    "surveillance-conteneur": {
+      "qgis": "3.44.16-Solothurn",
+      "archive_sha256": "ea83993cbaf87f388c68cd2584d3c57da577b926806b855c4adb4acf7cf1acd3",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "accueil-metier",
+        "signalement-et-photos",
+        "suppression-refusee",
+        "galerie-et-operations",
+        "metadonnees-photo",
+        "galerie-apres-retrait",
+        "visite-directe"
+      ],
+      "connexions_par_pool": 4,
+      "couches_operationnelles": [
+        {
+          "nom": "Désordres (catalogue)",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Observations",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Photos des observations",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations-lignes",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations-polygones",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations-points",
+          "lecture_seule": true
+        },
+        {
+          "nom": "prestations_fiches",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Désordres (lignes)",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Désordres (points)",
+          "lecture_seule": true
+        },
+        {
+          "nom": "Désordres (polygones)",
+          "lecture_seule": true
+        }
+      ],
+      "ecritures_independantes": true,
+      "suppressions_sans_cascade": true,
+      "fichiers_conserves": true,
+      "correction_et_annulation_photos": true
+    },
+    "prestations-transfert-conteneur": {
+      "qgis": "3.44.16-Solothurn",
+      "archive_sha256": "ea83993cbaf87f388c68cd2584d3c57da577b926806b855c4adb4acf7cf1acd3",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "prestations_fiches",
+        "prestations_photographies",
+        "prestations_carte_points",
+        "prestations_carte_lignes",
+        "prestations_carte_polygones",
+        "transfert-partie-physique",
+        "caracteristiques-transfert",
+        "prestation-localisation"
+      ],
+      "extension": "0.9.15",
+      "prestations": [
+        "qgis_prestations_fiches",
+        "qgis_prestations_carte_points",
+        "qgis_prestations_carte_lignes",
+        "qgis_prestations_carte_polygones"
+      ],
+      "transfert_confirme": true,
+      "creation_modification_prestation": true
+    },
+    "rapports-conteneur": {
+      "qgis": "3.44.16-Solothurn",
+      "archive_sha256": "ea83993cbaf87f388c68cd2584d3c57da577b926806b855c4adb4acf7cf1acd3",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "preselection",
+        "troncons-regroupements"
+      ],
+      "effectif_troncon": 1,
+      "deux_types": true,
+      "groupes": [
+        "systemes",
+        "digues",
+        "troncons_virtuels"
+      ],
+      "export_demarre": true,
+      "worker_export": true
+    },
+    "fiches-windows": {
+      "qgis": "3.44.13-Solothurn",
+      "archive_sha256": "62b877ebbbdf1c72d8e4172e6a48718462d5b5d986f6ef67ee5c68666a95cf63",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "prestations-600-0",
+        "prestations-600-1",
+        "prestations-600-2",
+        "prestations-600-3",
+        "qgis_prestations_fiches",
+        "prestations-900-0",
+        "prestations-900-1",
+        "prestations-900-2",
+        "prestations-900-3",
+        "qgis_prestations_carte_points",
+        "qgis_prestations_carte_lignes",
+        "qgis_prestations_carte_polygones",
+        "section-ah"
+      ],
+      "version": "0.9.15",
+      "mesures": [
+        {
+          "couche": "qgis_prestations_fiches",
+          "ouverture_ms": 802.9255000001285,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 507,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 507,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 507,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 507,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 647,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 647,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 647,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 647,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 807,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 807,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 807,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 807,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 1
+            }
+          ]
+        },
+        {
+          "couche": "qgis_prestations_carte_points",
+          "ouverture_ms": 1229.0831000063918,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            }
+          ]
+        },
+        {
+          "couche": "qgis_prestations_carte_lignes",
+          "ouverture_ms": 1207.124799999292,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            }
+          ]
+        },
+        {
+          "couche": "qgis_prestations_carte_polygones",
+          "ouverture_ms": 999.4760999979917,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 487,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 627,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 787,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            }
+          ]
+        }
+      ]
+    },
+    "fiches-conteneur": {
+      "qgis": "3.44.16-Solothurn",
+      "archive_sha256": "62b877ebbbdf1c72d8e4172e6a48718462d5b5d986f6ef67ee5c68666a95cf63",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "prestations-600-0",
+        "prestations-600-1",
+        "prestations-600-2",
+        "prestations-600-3",
+        "qgis_prestations_fiches",
+        "prestations-900-0",
+        "prestations-900-1",
+        "prestations-900-2",
+        "prestations-900-3",
+        "qgis_prestations_carte_points",
+        "qgis_prestations_carte_lignes",
+        "qgis_prestations_carte_polygones",
+        "section-ah"
+      ],
+      "version": "0.9.15",
+      "mesures": [
+        {
+          "couche": "qgis_prestations_fiches",
+          "ouverture_ms": 5077.23857900055,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 501,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 501,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 501,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 501,
+              "hauteur_formulaire": 600,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 641,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 641,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 641,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 641,
+              "hauteur_formulaire": 740,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 801,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 801,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 801,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 801,
+              "hauteur_formulaire": 900,
+              "scrolls_visibles": 1
+            }
+          ]
+        },
+        {
+          "couche": "qgis_prestations_carte_points",
+          "ouverture_ms": 5116.720288002398,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            }
+          ]
+        },
+        {
+          "couche": "qgis_prestations_carte_lignes",
+          "ouverture_ms": 4827.72948499769,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            }
+          ]
+        },
+        {
+          "couche": "qgis_prestations_carte_polygones",
+          "ouverture_ms": 3916.2505049971514,
+          "dimensions": [
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Fiche",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Photographies",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 600,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 481,
+              "hauteur_formulaire": 580,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Fiche",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Photographies",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 740,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 621,
+              "hauteur_formulaire": 720,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Fiche",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Photographies",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 0
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Mesures historiques",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            },
+            {
+              "hauteur_fenetre": 900,
+              "onglet": "Traçabilité",
+              "hauteur_onglets": 781,
+              "hauteur_formulaire": 880,
+              "scrolls_visibles": 1
+            }
+          ]
+        }
+      ]
+    },
+    "consultation-repetee-windows": {
+      "qgis": "3.44.13-Solothurn",
+      "archive_sha256": "62b877ebbbdf1c72d8e4172e6a48718462d5b5d986f6ef67ee5c68666a95cf63",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "accueil-final",
+        "digues-consultation",
+        "parties_physiques-consultation",
+        "desordres-consultation",
+        "desordres-documentation",
+        "observations-consultation",
+        "observations-documentation",
+        "photos-consultation",
+        "cours_eau-consultation",
+        "catalogue-patrimonial"
+      ],
+      "version": "0.9.15",
+      "connexions_pool": 4,
+      "ouvertures": [
+        {
+          "famille": "digues",
+          "iteration": 1,
+          "ms": 668.0
+        },
+        {
+          "famille": "parties_physiques",
+          "iteration": 1,
+          "ms": 681.8
+        },
+        {
+          "famille": "desordres",
+          "iteration": 1,
+          "ms": 616.32
+        },
+        {
+          "famille": "observations",
+          "iteration": 1,
+          "ms": 651.83
+        },
+        {
+          "famille": "photos",
+          "iteration": 1,
+          "ms": 1735.38
+        },
+        {
+          "famille": "cours_eau",
+          "iteration": 1,
+          "ms": 426.47
+        },
+        {
+          "famille": "digues",
+          "iteration": 2,
+          "ms": 530.12
+        },
+        {
+          "famille": "parties_physiques",
+          "iteration": 2,
+          "ms": 585.97
+        },
+        {
+          "famille": "desordres",
+          "iteration": 2,
+          "ms": 708.9
+        },
+        {
+          "famille": "observations",
+          "iteration": 2,
+          "ms": 734.56
+        },
+        {
+          "famille": "photos",
+          "iteration": 2,
+          "ms": 928.03
+        },
+        {
+          "famille": "cours_eau",
+          "iteration": 2,
+          "ms": 405.22
+        },
+        {
+          "famille": "digues",
+          "iteration": 3,
+          "ms": 539.33
+        },
+        {
+          "famille": "parties_physiques",
+          "iteration": 3,
+          "ms": 579.44
+        },
+        {
+          "famille": "desordres",
+          "iteration": 3,
+          "ms": 663.16
+        },
+        {
+          "famille": "observations",
+          "iteration": 3,
+          "ms": 600.32
+        },
+        {
+          "famille": "photos",
+          "iteration": 3,
+          "ms": 950.98
+        },
+        {
+          "famille": "cours_eau",
+          "iteration": 3,
+          "ms": 411.98
+        }
+      ]
+    },
+    "navigation-windows": {
+      "qgis": "3.44.13-Solothurn",
+      "archive_sha256": "ea83993cbaf87f388c68cd2584d3c57da577b926806b855c4adb4acf7cf1acd3",
+      "demandes_python": [],
+      "secondes": {},
+      "captures": [
+        "systemes",
+        "ah",
+        "digues",
+        "parties_physiques",
+        "desordres",
+        "observations",
+        "digues-filtrees",
+        "parties-filtrees",
+        "prestation-depuis-relations"
+      ],
+      "version": "0.9.15",
+      "plateforme": "Windows",
+      "python": "3.12.13 (main, Jul 10 2026, 00:56:33) [MSC v.1944 64 bit (AMD64)]",
+      "profil": "neuf ; Ask ; extraction indépendante",
+      "mesures": [
+        {
+          "operation": "systemes",
+          "ms": 566.4973000020836,
+          "fenetres": 1
+        },
+        {
+          "operation": "ah",
+          "ms": 456.4486000017496,
+          "fenetres": 1
+        },
+        {
+          "operation": "digues",
+          "ms": 526.5365000013844,
+          "fenetres": 1
+        },
+        {
+          "operation": "parties_physiques",
+          "ms": 532.1941000001971,
+          "fenetres": 1
+        },
+        {
+          "operation": "desordres",
+          "ms": 475.99479999917094,
+          "fenetres": 1
+        },
+        {
+          "operation": "observations",
+          "ms": 405.5810999998357,
+          "fenetres": 1
+        },
+        {
+          "operation": "systemes",
+          "ms": 357.2478999994928,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_digues",
+          "ms": 485.87379999662517,
+          "fenetres": 2
+        },
+        {
+          "operation": "relation_digues",
+          "ms": 535.9022000047844,
+          "fenetres": 3
+        },
+        {
+          "operation": "changement_digue",
+          "ms": 75.20269999804441,
+          "fenetres": 2
+        },
+        {
+          "operation": "changement_digue",
+          "ms": 214.5158999992418,
+          "fenetres": 2
+        },
+        {
+          "operation": "digues",
+          "ms": 355.9620000014547,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_parties_physiques",
+          "ms": 778.5385999959544,
+          "fenetres": 2
+        },
+        {
+          "operation": "digues",
+          "ms": 263.20700000360375,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_structures_constitutives",
+          "ms": 653.1308000048739,
+          "fenetres": 2
+        },
+        {
+          "operation": "digues",
+          "ms": 273.8664999997127,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_ouvrages_hydrauliques",
+          "ms": 593.6909000010928,
+          "fenetres": 2
+        },
+        {
+          "operation": "sites_terrestres",
+          "ms": 271.0631000009016,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_ouvrages_particuliers",
+          "ms": 906.337500004156,
+          "fenetres": 2
+        },
+        {
+          "operation": "digues",
+          "ms": 485.20060000009835,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_equipements_mesure",
+          "ms": 1072.339500002272,
+          "fenetres": 2
+        },
+        {
+          "operation": "digues",
+          "ms": 359.98920000565704,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_cheminements",
+          "ms": 759.5639999999548,
+          "fenetres": 2
+        },
+        {
+          "operation": "ah_sections",
+          "ms": 294.1508000003523,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_vegetation",
+          "ms": 650.9880000012345,
+          "fenetres": 2
+        },
+        {
+          "operation": "digues",
+          "ms": 268.9297999968403,
+          "fenetres": 1
+        },
+        {
+          "operation": "relation_prestations",
+          "ms": 988.4530999988783,
+          "fenetres": 2
+        }
+      ],
+      "onglets": {
+        "systemes": [
+          "Synthèse",
+          "Fiche",
+          "Relations",
+          "Traçabilité"
+        ],
+        "ah": [
+          "Synthèse",
+          "Fiche",
+          "Relations",
+          "Traçabilité"
+        ],
+        "digues": [
+          "Synthèse",
+          "Fiche",
+          "Relations",
+          "Traçabilité"
+        ],
+        "parties_physiques": [
+          "Fiche",
+          "Relations",
+          "Traçabilité"
+        ],
+        "desordres": [
+          "Fiche",
+          "Historique",
+          "Traçabilité"
+        ],
+        "observations": [
+          "Fiche",
+          "Photographies",
+          "Traçabilité"
+        ]
+      },
+      "actions_surveillance": 0,
+      "brouillon_et_filtres_preserves": true,
+      "familles_completes": [
+        "parties_physiques",
+        "structures_constitutives",
+        "ouvrages_hydrauliques",
+        "ouvrages_particuliers",
+        "equipements_mesure",
+        "cheminements",
+        "vegetation"
+      ],
+      "prestation_consultative": true,
+      "modules_et_selection_carte": true,
+      "donnees_controlees_conservees": true,
+      "erreurs_qt": []
+    }
+  },
+  "tests": [
+    {
+      "scenario": "test_capture_lifecycle.py",
+      "tests": 9,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_feature_details.py",
+      "tests": 7,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_photo_paths.py",
+      "tests": 2,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_project_generation.py",
+      "tests": 2,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_record.py",
+      "tests": 10,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_reparent.py",
+      "tests": 4,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_report_scope_904.py",
+      "tests": 4,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_report_sectors_900.py",
+      "tests": 1,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_surveillance.py",
+      "tests": 14,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "test_watercourse_labels.py",
+      "tests": 3,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "hydro-form-03",
+      "tests": 1,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "catalogues-linux-02",
+      "tests": 1,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "catalogues-windows",
+      "tests": 1,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "politique-linux-02",
+      "tests": 1,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "menu-final-02",
+      "tests": 6,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "package-final",
+      "tests": 1,
+      "resultat": "OK"
+    },
+    {
+      "scenario": "rapport-detaille",
+      "tests": 6,
+      "resultat": "OK"
+    }
+  ],
+  "validations_distribution": {
+    "validation-finale-linux.log": "Modèle 906, 31 colonnes géométriques, 26 index spatiaux, 4 vues spatiales en lecture seule, 5 JPEG, 65 couches locales.",
+    "validation-finale-windows.log": "Modèle 906, 31 colonnes géométriques, 26 index spatiaux, 4 vues spatiales en lecture seule, 5 JPEG, 65 couches locales."
+  },
+  "mise_a_jour_demo": {
+    "mise-a-jour-demo-interne.log": {
+      "resultat": "OK",
+      "rechargements": 3,
+      "avertissement_collecteur_asynchrone": true
+    },
+    "mise-a-jour-windows.log": {
+      "resultat": "OK",
+      "rechargements": 3,
+      "avertissement_collecteur_asynchrone": true
+    }
+  },
+  "sonde_baux": [
+    {
+      "support": "montage Windows",
+      "bail": {
+        "errno": 22,
+        "message": "[Errno 22] Invalid argument"
+      }
+    },
+    {
+      "support": "système interne Linux",
+      "bail": "OK"
+    }
+  ]
+}

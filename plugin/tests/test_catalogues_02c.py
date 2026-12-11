@@ -1,6 +1,6 @@
 """Édition des catalogues physiques, sans altération des géométries ni accès opérationnel natif."""
 from pathlib import Path
-from contextlib import closing
+from contextlib import closing,nullcontext
 import json,shutil,tempfile,unittest
 from qgis.core import QgsApplication,QgsProject,QgsDataSourceUri,QgsVectorLayerUtils
 from plugin.tools.demo_reference import demo_directory
@@ -14,9 +14,15 @@ class Catalogues(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app=QgsApplication.instance() or QgsApplication([],False);cls.app.initQgis()
+        cls.work=tempfile.TemporaryDirectory(dir=ROOT/'audits')
+
+    @classmethod
+    def tearDownClass(cls):
+        # Le pool fournisseur conserve ses fichiers jusqu'à l'arrêt QGIS sous Windows.
+        QgsProject.instance().clear();cls.app.exitQgis();cls.work.cleanup()
 
     def test_native_attributes_geometry_preserved_and_invalid_creation_refused(self):
-        with tempfile.TemporaryDirectory(dir=ROOT/'audits') as temp:
+        with nullcontext(self.work.name) as temp:
             folder=Path(temp);database=folder/'montagny.sqlite';shutil.copyfile(demo_directory()/'montagny.sqlite',database)
             qgz=folder/'projet.qgz';qgz.write_bytes(project_bytes(qgz))
             project=QgsProject.instance();assert project.read(str(qgz))
