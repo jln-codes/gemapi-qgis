@@ -6,9 +6,8 @@ import sqlite3
 
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtWidgets import QTextBrowser, QTabWidget
-from qgis.core import QgsDataSourceUri, QgsFeatureRequest, QgsProject, QgsExpression, NULL
+from qgis.core import QgsDataSourceUri, QgsProject, NULL
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
-from qgis.utils import iface
 
 from .spatialite import connect
 from .patrimoine import descendants
@@ -78,7 +77,7 @@ def component_table(family, rows, counts):
             values.append(children.get('troncons_virtuels', 0))
         values.extend(children.get(key, 0) for key in ('desordres', 'prestations'))
         background = '#edf3f5' if index % 2 else '#ffffff'
-        parts.append(f'<tr bgcolor="{background}"><td><a href="{family}/{uid}">{escape(designation)}</a></td>')
+        parts.append(f'<tr bgcolor="{background}"><td>{escape(designation)}</td>')
         parts.extend(f'<td align="right">{value}</td>' for value in values)
         parts.append('</tr>')
     return ''.join(parts) + '</table>'
@@ -130,7 +129,6 @@ class Summary(QgsAttributeFormInterface):
         self.browser.setAccessibleName('Synthèse du patrimoine')
         self.browser.setToolTip('Indicateurs calculés sur les données enregistrées.')
         self.browser.setOpenLinks(False)
-        self.browser.anchorClicked.connect(self.open_component)
         self.timer = QTimer(self.browser)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.refresh)
@@ -161,23 +159,6 @@ class Summary(QgsAttributeFormInterface):
                 self.browser.setHtml(render(db, self.table, feature))
         except (sqlite3.Error, ValueError):
             self.browser.setText("Synthèse indisponible. Rouvrez l’onglet après avoir enregistré la session.")
-
-    def open_component(self, url):
-        table, key = url.path().split('/', 1)
-        source = QgsDataSourceUri(self.form.layer().source())
-        for layer in QgsProject.instance().mapLayers().values():
-            uri = QgsDataSourceUri(layer.source())
-            if uri.database() == source.database() and uri.table() == table:
-                expression = QgsExpression.createFieldEqualityExpression('id', key)
-                request = QgsFeatureRequest().setFilterExpression(expression)
-                feature = next(layer.getFeatures(request), None)
-                if feature is not None:
-                    dialog = iface.getFeatureForm(layer, feature)
-                    dialog.exec_()
-                    dialog.deleteLater()
-                    self.refresh()
-                return
-
 
 def install(form, table):
     tabs = next((widget for widget in form.findChildren(QTabWidget)

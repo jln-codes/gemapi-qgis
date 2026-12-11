@@ -107,11 +107,6 @@ class SigMilieuxUX(QObject):
         _active_plugin = self
         from .patrimony_forms import activate
         self._forms_presentation = activate()
-        from .surveillance import SurveillanceAction
-        for operation in ('signaler', 'visiter', 'éditer'):
-            action = SurveillanceAction(self.iface, operation)
-            QgsGui.mapLayerActionRegistry().addMapLayerAction(action)
-            self.surveillance_actions.append(action)
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Critical),
             lambda: self.session.invalidate_native(), self.session.project)

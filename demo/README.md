@@ -4,7 +4,7 @@ Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modè
 
 ## Ouvrir et reconstruire Montagny
 
-Installer [le ZIP](../dist/gemapi-qgis-0.9.12.zip) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant. [Guide livré](../dist/LISEZ-MOI.txt).
+Installer [le ZIP](../dist/gemapi-qgis-0.9.13.zip) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant. [Guide livré](../dist/LISEZ-MOI.txt).
 
 Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
@@ -15,7 +15,7 @@ Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable 
 La commande installe les sept lots SQL dans une base neuve, assemble le projet et embarque les cinq JPEG dans le ZIP. La distribution publique contient le ZIP et les notices. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi-qgis-0.9.12.zip --sortie audits/Montagny
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi-qgis-0.9.13.zip --sortie audits/Montagny
 /usr/bin/python3 plugin/tools/build_plugin.py --demo audits/Montagny-reconstruit
 ```
 

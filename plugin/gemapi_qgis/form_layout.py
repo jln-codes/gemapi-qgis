@@ -3,7 +3,7 @@ from xml.etree import ElementTree as ET
 from qgis.core import QgsDataSourceUri
 
 from .linked_objects import SUPPORTS, CLASSIFICATION, OPTIONAL_TYPE
-from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATIONS, business_expression,
+from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATION_TABS, business_expression,
                            parent_expression, reference_layer_ids)
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
@@ -87,7 +87,7 @@ def configure(root, db):
         parent = container(sheet, 'Rattachement', columns=1)
         details = container(sheet, 'Caractéristiques', columns=2)
         notes = container(sheet, 'Informations complémentaires', columns=1)
-        if table in RELATIONS:
+        if table in RELATION_TABS:
             linked = container(form, 'Relations', tab=True)
             hint = node(linked, 'attributeEditorTextElement', name='gemapi_relations', showLabel=0)
             hint.text = 'Activez gemapi-qgis pour consulter les objets liés.'

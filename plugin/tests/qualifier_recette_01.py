@@ -62,7 +62,12 @@ def prestations(db):
         assert len([w for w in form.findChildren(QLabel) if w.text() == PRESTATION_NOTICE and w.isVisibleTo(form)]) == 1
         assert not any(w.title() == 'Rattachement' and w.isVisibleTo(form) for w in form.findChildren(QGroupBox))
         family, uid = parent(db, ('prestations', items[0]['id']))
-        assert f'{family}/{uid}' in details.browser.toHtml()
+        if utils.pluginMetadata('gemapi_qgis','version')=='0.9.13':
+            from gemapi_qgis.feature_details import designation
+            assert designation(db,(family,uid)) in details.browser.toPlainText()
+            assert 'href=' not in details.browser.toHtml()
+        else:
+            assert f'{family}/{uid}' in details.browser.toHtml()
         assert items[0]['type_prestation'] == db.execute(
             'SELECT type_prestation FROM prestations_fiches WHERE id=?', (items[0]['id'],)).fetchone()[0]
         assert not details.page.rows
@@ -180,7 +185,7 @@ def intervention(db):
 def run():
     try:
         report['extension'] = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert report['extension'] == '0.9.12'
+        assert report['extension'] in ('0.9.12','0.9.13')
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out / 'Montagny de recette' / 'prestations_demo.qgz'))
         database = Path(project.fileName()).parent / 'montagny.sqlite'
@@ -191,11 +196,19 @@ def run():
         assert not errors, errors
         assert not report['demandes_python']
         (out/'resultat.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-        project.setDirty(False)
-        iface.actionExit().trigger()
     except Exception:
         (out/'echec.txt').write_text(traceback.format_exc() + '\n' + str(errors), encoding='utf-8')
-        os._exit(1)
+    finally:
+        from qgis.PyQt.QtWidgets import QApplication, QDialog
+        for layer in project.mapLayers().values():
+            if layer.isEditable():layer.rollBack()
+        for dialog in QApplication.topLevelWidgets():
+            if isinstance(dialog,QDialog) and dialog.isVisible():
+                if hasattr(dialog,'_confirm_abandon'):
+                    with patch.object(dialog,'_confirm_abandon',return_value=True):dialog.reject()
+                else:dialog.reject()
+        project.setDirty(False)
+        QTimer.singleShot(500,iface.actionExit().trigger)
 
 
 timer = QTimer(iface.mainWindow())

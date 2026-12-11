@@ -43,7 +43,7 @@ def designation(db, objet):
 
 def link(db, objet):
     label = FORM_TARGETS[objet[0]].label if objet[0] in FORM_TARGETS else TITLES.get(objet[0], objet[0])
-    return f'<a href="{objet[0]}/{objet[1]}">{text(label)} · {text(designation(db, objet))}</a>'
+    return f'{text(label)} · {text(designation(db, objet))}'
 
 
 def context(db, objet):
@@ -171,7 +171,6 @@ class Details(QgsAttributeFormInterface):
         self.browser = QTextBrowser(form)
         self.browser.setObjectName('gemapi_context')
         self.browser.setOpenLinks(False)
-        self.browser.anchorClicked.connect(self.navigate)
         self.timer = QTimer(self.browser)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.refresh)
@@ -219,11 +218,9 @@ class Details(QgsAttributeFormInterface):
         form.layout().insertLayout(0, bar)
         self.refresh_button.clicked.connect(self.refresh)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
-        from .surveillance_data import PARENTS
         self.surveillance_buttons = []
-        operations = [('Signaler un désordre', 'signaler'), ('Consigner une visite', 'visiter')] if family in PARENTS else (
-            [('Modifier le désordre', 'éditer'), ('Ajouter une observation', 'visiter')] if family == 'desordres' else
-            [('Corriger / ajouter des photographies', 'éditer')] if family == 'observations' else [])
+        operations = ([('Modifier le désordre', 'éditer'), ('Ajouter une observation', 'visiter')] if family == 'desordres' else
+                      [('Corriger / ajouter des photographies', 'éditer')] if family == 'observations' else [])
         if operations:
             bar = QHBoxLayout()
             for title, operation in operations:

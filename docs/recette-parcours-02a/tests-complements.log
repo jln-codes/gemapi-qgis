@@ -1,0 +1,30 @@
+test_all_direct_attachments_and_business_uuid (plugin.tests.test_edit_integration.PrestationWrites.test_all_direct_attachments_and_business_uuid) ... ok
+test_assistant_catalogues_and_draft_without_own_geometry (plugin.tests.test_edit_integration.PrestationWrites.test_assistant_catalogues_and_draft_without_own_geometry) ... ok
+test_create_update_delete_and_exact_decimal (plugin.tests.test_edit_integration.PrestationWrites.test_create_update_delete_and_exact_decimal) ... ok
+test_external_writer_and_incomplete_writes_roll_back (plugin.tests.test_edit_integration.PrestationWrites.test_external_writer_and_incomplete_writes_roll_back) ... ok
+test_all_structural_objects_against_physical_fk_oracle (plugin.tests.test_report_scope_904.Scope904.test_all_structural_objects_against_physical_fk_oracle) ... ok
+test_autonomous_prestation_is_preserved (plugin.tests.test_report_scope_904.Scope904.test_autonomous_prestation_is_preserved) ... ERROR
+test_group_contract (plugin.tests.test_report_scope_904.Scope904.test_group_contract) ... ok
+test_sector_geometry_and_distinct_historical_measures (plugin.tests.test_report_scope_904.Scope904.test_sector_geometry_and_distinct_historical_measures) ... ERROR
+
+======================================================================
+ERROR: test_autonomous_prestation_is_preserved (plugin.tests.test_report_scope_904.Scope904.test_autonomous_prestation_is_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\julien.lorion\gemapi-qgis\plugin\tests\test_report_scope_904.py", line 66, in test_autonomous_prestation_is_preserved
+    db.execute('UPDATE ouvrages_particuliers SET '+','.join(TARGETS[f].fk+'=NULL' for f in ('digues','ah_ouvrage','ah_sections','ah_stockage','sites_terrestres'))+' WHERE id=?',(owner,))
+sqlite3.IntegrityError: CHECK constraint failed: ((digue_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (site_terrestre_id IS NOT NULL)) = 1
+
+======================================================================
+ERROR: test_sector_geometry_and_distinct_historical_measures (plugin.tests.test_report_scope_904.Scope904.test_sector_geometry_and_distinct_historical_measures)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\julien.lorion\gemapi-qgis\plugin\tests\test_report_scope_904.py", line 78, in test_sector_geometry_and_distinct_historical_measures
+    se,=db.execute("INSERT INTO systemes(libelle) VALUES('SE fictif') RETURNING id").fetchone()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table systemes has no column named libelle
+
+----------------------------------------------------------------------
+Ran 8 tests in 7.642s
+
+FAILED (errors=2)

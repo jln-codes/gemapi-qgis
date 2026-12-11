@@ -4,7 +4,19 @@ Chaque jalon livre une extension installable et utilisable. Un seul chantier fon
 
 ## 1. Finalisation Desktop
 
-La recette Desktop 0.9.11 a établi le transfert confirmé. Le modèle 905 harmonise les désignations et la localisation relative. Une réflexion distincte porte sur les parcours de navigation. [RECETTE-01](GEMAPI-RECETTE-01.md) · [Modèle 905](GEMAPI-MODELE-905.md).
+La recette Desktop 0.9.11 a établi le transfert confirmé. Le modèle 905 harmonise les désignations et la localisation relative. L’[audit PARCOURS-01](GEMAPI-PARCOURS-01.md) conduit aux trois lots suivants. [RECETTE-01](GEMAPI-RECETTE-01.md) · [Modèle 905](GEMAPI-MODELE-905.md).
+
+### PARCOURS-02A — Formulaires et navigation
+
+La version 0.9.13 rationalise les synthèses consultatives, les relations directes, les onglets et les points d’entrée opérationnels. Les listes natives permettent la consultation sérielle des enfants ; le contexte hiérarchique reste informatif. [Livraison et qualification](GEMAPI-PARCOURS-02A.md).
+
+### PARCOURS-02B — Éditeurs patrimoniaux concurrents
+
+Qualifier l’équivalence native avant le retrait éventuel de LinkedDialog et LinearDialog. Conserver les services spécialisés de transfert atomique et de gestion du tracé–tronçons. Ce lot nécessite une instruction distincte.
+
+### PARCOURS-02C — Finalisation de Surveillance
+
+Couvrir la suppression et la correction des photographies existantes avant de mettre les couches opérationnelles en lecture seule dans le projet Desktop. Cette restriction concernera l’interface Desktop, jamais le modèle de données ni les futurs projets QField de collecte. Conserver les accès natifs actuels jusqu’à qualification. Ce lot nécessite une instruction distincte.
 
 La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérarchie du modèle 904, les fiches contextuelles, les rapports structurants et la surveillance intégrée. [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) · [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) · [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md) · [RAPPORTS-01A](GEMAPI-RAPPORTS-01A.md) · [SURVEILLANCE-01](GEMAPI-SURVEILLANCE-01.md).
 

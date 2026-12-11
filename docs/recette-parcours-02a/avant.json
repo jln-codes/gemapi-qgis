@@ -1,0 +1,189 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "778d79aedc81d889a4d0dd37f24d99bdc912320775fa29ee32559943ca2fcbfe",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "systemes",
+    "ah",
+    "digues",
+    "parties_physiques",
+    "desordres",
+    "observations",
+    "digues-filtrees",
+    "parties-filtrees",
+    "prestation-depuis-relations"
+  ],
+  "version": "0.9.12",
+  "plateforme": "Windows",
+  "python": "3.12.13 (main, Jul 10 2026, 00:56:33) [MSC v.1944 64 bit (AMD64)]",
+  "profil": "neuf ; Ask ; extraction indépendante",
+  "mesures": [
+    {
+      "operation": "systemes",
+      "ms": 442.3287999998138,
+      "fenetres": 1
+    },
+    {
+      "operation": "ah",
+      "ms": 451.35929999923974,
+      "fenetres": 1
+    },
+    {
+      "operation": "digues",
+      "ms": 368.8392999993084,
+      "fenetres": 1
+    },
+    {
+      "operation": "parties_physiques",
+      "ms": 360.6082000005699,
+      "fenetres": 1
+    },
+    {
+      "operation": "desordres",
+      "ms": 391.5892000004533,
+      "fenetres": 1
+    },
+    {
+      "operation": "observations",
+      "ms": 351.9527000007656,
+      "fenetres": 1
+    },
+    {
+      "operation": "systemes",
+      "ms": 337.2355999999854,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_digues",
+      "ms": 270.810200001506,
+      "fenetres": 2
+    },
+    {
+      "operation": "seconde_fiche_digue",
+      "ms": 275.52450000075623,
+      "fenetres": 3
+    },
+    {
+      "operation": "digues",
+      "ms": 283.37289999944915,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_parties_physiques",
+      "ms": 335.702800000945,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 265.46869999947376,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_structures_constitutives",
+      "ms": 358.6617999990267,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 258.2156999997096,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_ouvrages_hydrauliques",
+      "ms": 334.573600001022,
+      "fenetres": 2
+    },
+    {
+      "operation": "sites_terrestres",
+      "ms": 216.20510000138893,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_ouvrages_particuliers",
+      "ms": 335.8559999996942,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 259.94379999974626,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_equipements_mesure",
+      "ms": 335.0002000006498,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 273.55460000035237,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_cheminements",
+      "ms": 383.0825000004552,
+      "fenetres": 2
+    },
+    {
+      "operation": "ah_sections",
+      "ms": 243.71200000132376,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_vegetation",
+      "ms": 354.0813999989041,
+      "fenetres": 2
+    },
+    {
+      "operation": "digues",
+      "ms": 247.9529000011098,
+      "fenetres": 1
+    },
+    {
+      "operation": "relation_prestations",
+      "ms": 1638.5207000002993,
+      "fenetres": 2
+    }
+  ],
+  "onglets": {
+    "systemes": [
+      "Synthèse",
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "ah": [
+      "Synthèse",
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "digues": [
+      "Synthèse",
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "parties_physiques": [
+      "Fiche",
+      "Relations",
+      "Traçabilité"
+    ],
+    "desordres": [
+      "Fiche",
+      "Historique",
+      "Relations",
+      "Traçabilité"
+    ],
+    "observations": [
+      "Fiche",
+      "Photographies",
+      "Relations",
+      "Traçabilité"
+    ]
+  },
+  "actions_surveillance": 3,
+  "modules_et_selection_carte": true,
+  "donnees_controlees_conservees": true,
+  "erreurs_qt": []
+}

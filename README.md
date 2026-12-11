@@ -1,6 +1,6 @@
 # GEMAPI-QGIS
 
-La branche `development` fournit la version **0.9.12**, modèle SQLite **905**. Chaque descendant possède un parent et une désignation métier. Les formulaires utilisent les référentiels communs de localisation relative. [Rapport de qualification](docs/GEMAPI-MODELE-905.md).
+La branche `development` fournit la version **0.9.13**, modèle SQLite **905**. Les synthèses restent consultatives, les relations présentent les enfants directs dans les listes natives et les opérations régulières passent par Prestations et Surveillance. Distribution Windows de recette ; construction canonique Linux restante. [Qualification PARCOURS-02A](docs/GEMAPI-PARCOURS-02A.md).
 
 **gemapi-qgis** est un écosystème autonome de gestion du patrimoine GEMAPI : QGIS Desktop, extension métier gemapi-qgis, QField, SQLite/SpatiaLite et outils de préparation et de réintégration des données terrain. Son objectif est une expérience métier aussi fonctionnelle et fluide que gemapi-app, autant que possible, sans infrastructure serveur obligatoire. Projets, bases et photographies restent dans des dossiers locaux autonomes.
 
@@ -16,13 +16,13 @@ Pour la saisie terrain, le [prototype QField](docs/GEMAPI-QFIELD-01.md) a reçu 
 
 ## Créer un projet vierge
 
-Installer l’extension 0.9.12 de recette, ouvrir le panneau gemapi-qgis puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, à la surveillance, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_qgis/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
+Installer l’extension 0.9.13 de recette, ouvrir le panneau gemapi-qgis puis choisir **Créer une base**, **Ouvrir une base** ou **Ouvrir la démo**. La démonstration temporaire inclut les cinq photographies originales et repart de la référence à chaque ouverture. Avec une base personnelle ou la démonstration ouverte, le panneau donne accès aux prestations, à la surveillance, aux rapports et à l’assistant. Pour repartir de la démonstration initiale, choisir **Projet → Nouveau** dans QGIS puis **Ouvrir la démo**. [Guide du panneau](plugin/gemapi_qgis/help.md#accueil-gemapi) · [Recette INIT-06](docs/recette-init06.md)
 
 ## Installer Montagny
 
-Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.12.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
+Depuis l’ancienne extension SQLite 0.9.1 : désinstaller manuellement celle-ci, fermer complètement QGIS, redémarrer QGIS, puis installer `gemapi-qgis-0.9.13.zip`. Le nouveau répertoire est `gemapi_qgis/`. Les paramètres sont indépendants : renseigner de nouveau l’auteur et, si nécessaire, le chemin du fichier de clé dans le nouveau panneau. Aucune migration ni suppression automatique de `gemapi_app` n’est effectuée ; cet identifiant est réservé à l’extension PostgreSQL.
 
-1. Installer le ZIP via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. [ZIP 0.9.12](dist/gemapi-qgis-0.9.12.zip).
+1. Installer le ZIP via **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. [ZIP 0.9.13](dist/gemapi-qgis-0.9.13.zip).
 2. Ouvrir le panneau gemapi-qgis et choisir **Ouvrir la démo**. Le ZIP contient le QGZ, la base et les cinq JPEG. Ils sont extraits ensemble dans un dossier temporaire.
 3. Déclarer l’auteur via **Extensions → gemapi-qgis → Auteur local…** pour essayer les écritures. [Guide d’installation et extraction autonome](demo/README.md).
 

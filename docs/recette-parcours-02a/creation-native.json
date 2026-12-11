@@ -1,0 +1,23 @@
+{
+  "qgis": "3.44.13-Solothurn",
+  "archive_sha256": "962837d716e30e2e38cf7f1a7e44fa7e7d71c1f06871d945da4e851fe934cc76",
+  "demandes_python": [],
+  "secondes": {},
+  "captures": [
+    "equipement-localisation",
+    "digue-edition-native"
+  ],
+  "lecture_independante": {
+    "digue_id": "0b603afc-4782-5b91-a191-1e679fcce037",
+    "cote_id": "RefCote:2",
+    "position_id": "RefPosition:6",
+    "geometrie": "POINT"
+  },
+  "edition_native_digue": {
+    "id": "0b603afc-4782-5b91-a191-1e679fcce037",
+    "avant_commit": "Digue des Prés",
+    "apres_commit": "Digue des Prés — édition native de recette",
+    "geometrie_conservee": true
+  },
+  "creation_depuis_digue": true
+}

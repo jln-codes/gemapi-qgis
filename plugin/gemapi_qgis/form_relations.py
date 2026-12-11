@@ -1,20 +1,26 @@
-"""Consultation des enfants directs, avec une seule fiche QGIS par fenêtre."""
+"""Relations directes et consultation dans les listes natives de QGIS."""
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import Qt, QSize
+from qgis.PyQt.QtCore import Qt, QSize, QTimer
 from qgis.PyQt.QtGui import QIcon, QImageReader, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel,
                                  QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
                                  QVBoxLayout, QWidget)
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes
-from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
-from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, TITLES
+from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext, QgsDualView
+from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, RELATION_TABS, TITLES
 from .linked_objects import SUPPORTS
 from .patrimony_forms import matching_layers, value
 from .photo_paths import resolve_photo
 
+CREATABLE_CHILDREN = (*SUPPORTS, 'digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'troncons_virtuels')
 
 def sources(layer, family):
     variants = matching_layers(layer, LAYER_TABLE.get(family, family))
+    # Le catalogue représente toutes les dimensions, en conservant son éventuel
+    # filtre utilisateur. Ne jamais modifier subsetString ou sélection de couche.
+    catalogues = [candidate for candidate in variants if not candidate.isSpatial()]
+    if catalogues:
+        return catalogues[:1]
     complete = [candidate for candidate in variants if not candidate.subsetString()]
     return complete[:1] or variants
 
@@ -30,14 +36,9 @@ def parent_field(table):
 
 
 def related(layer, table, uid, family):
-    if table == 'systemes' and family == 'troncons_virtuels':
-        digues = related(layer, table, uid, 'digues')
-        if not digues:
-            return []
-        keys = ','.join(QgsExpression.quotedString(str(feature['id'])) for _, feature in digues)
-        request = QgsFeatureRequest().setFilterExpression(f'"digue_id" IN ({keys})')
-    else:
-        request = request_equal(parent_field(table), uid)
+    if family not in RELATIONS.get(table, ()):
+        return []
+    request = request_equal(parent_field(table), uid)
     rows = {}
     for child in sources(layer, family):
         fields = child.fields()
@@ -120,7 +121,8 @@ class Relations(QWidget):
             return
         family = self.family.currentData()
         uid = self.uid()
-        self.create.setEnabled(bool(uid) and not (self.table == 'systemes' and family == 'troncons_virtuels'))
+        self.create.setVisible(family in CREATABLE_CHILDREN)
+        self.create.setEnabled(bool(uid) and family in CREATABLE_CHILDREN)
         columns = ('Photographie', 'Date') if family == 'photos' else ('Désignation', 'Précisions')
         self.listing.setHorizontalHeaderLabels(columns)
         rows = related(self.form.layer(), self.table, uid, family) if uid else []
@@ -173,27 +175,27 @@ class Relations(QWidget):
             return
         key = self.listing.item(row,0).data(Qt.UserRole)
         layer, _ = self.rows[key]
-        family = self.family.currentData()
-        if family == 'prestations':
-            from .plugin import _active_plugin
-            _active_plugin.open_prestation(key)
+        expression = QgsExpression.createFieldEqualityExpression(parent_field(self.table), self.uid())
+        # Une nouvelle table native ; aucun filtre ou brouillon préexistant réutilisé.
+        dlg = iface.showAttributeTable(layer, expression)
+        if dlg is None:
             return
-        # Le catalogue complet assure l'unicité. Ouvrir la variante spatiale
-        # lorsqu'elle existe pour garder la numérisation native disponible.
-        candidates = [candidate for candidate in matching_layers(layer, LAYER_TABLE.get(family,family))
-                      if candidate.isSpatial() and candidate != layer]
-        for candidate in (*candidates, layer):
-            feature = next(candidate.getFeatures(request_equal('id', key)), None)
-            if feature is not None:
-                layer = candidate
-                break
-        else:
-            self.refresh()
-            return
-        dlg = self.keep_dialog(iface.getFeatureForm(layer, feature))
-        dlg.setObjectName('gemapi_child_dialog')
-        dlg.setAttribute(Qt.WA_DeleteOnClose)
-        dlg.show()
+        def position():
+            if sip.isdeleted(dlg) or sip.isdeleted(layer):
+                return
+            dual = next((sip.cast(w, QgsDualView) for w in dlg.findChildren(QWidget)
+                         if w.inherits('QgsDualView')), None)
+            if dual is not None:
+                dual.setView(QgsDualView.AttributeEditor)
+                feature = next(layer.getFeatures(request_equal('id', key)), None)
+                if feature is not None:
+                    dual.setCurrentEditSelection([feature.id()])
+            # Le passage au mode formulaire restaure la taille mémorisée par
+            # QGIS : appliquer la taille de consultation après ce changement.
+            window = dlg.window()  # QGIS peut renvoyer le dialogue contenu.
+            screen = window.screen().availableGeometry()
+            window.resize(min(1080, screen.width()-60), min(760, screen.height()-80))
+        QTimer.singleShot(0, position)
 
     def prefill_linked(self, plugin, family, uid):
         dlg = self.keep_dialog(plugin.open_linked(family, layer=self.form.layer()))
@@ -204,18 +206,15 @@ class Relations(QWidget):
     def create_child(self):
         from qgis.utils import iface
         from .plugin import _active_plugin
-        from . import linear_dialog, secteurs, suivi
+        from . import linear_dialog, secteurs
         uid, child, layer = self.uid(), self.family.currentData(), self.form.layer()
-        if not uid:
+        if not uid or child not in CREATABLE_CHILDREN:
             return
         if layer.isModified():
             iface.messageBar().pushWarning('Relations', 'Enregistrez ou annulez les modifications de la fiche parente.')
             return
         if child in SUPPORTS:
             self.prefill_linked(_active_plugin, child, uid)
-        elif child in ('desordres', 'observations', 'photos'):
-            op = {'desordres':'signaler', 'observations':'visiter', 'photos':'photographier'}[child]
-            self.keep_dialog(suivi.ouvrir(iface, layer.id(), str(uid), op))
         elif child == 'troncons_virtuels' and self.table=='digues':
             self.keep_dialog(secteurs.ouvrir(iface, layer.id(), uid))
         elif child in ('digues', 'ah_sections'):
@@ -227,19 +226,6 @@ class Relations(QWidget):
                     dlg.parent.setCurrentIndex(dlg.parent.findData(uid))
         elif child in ('ah_ouvrage', 'ah_stockage'):
             self.create_component(iface, child, uid)
-        elif child == 'prestations':
-            if _active_plugin.creation is not None:
-                iface.messageBar().pushWarning('Prestation', 'Terminez la prestation déjà ouverte.')
-                return
-            _active_plugin.show_creation()
-            dlg = _active_plugin.creation
-            if dlg is not None:
-                dlg._add_selection(self.table,(str(uid),),display(layer,self.form.feature()))
-                dlg._active_patrimony_family = self.table
-                dlg._update_position_state()
-                dlg._filter_objects()
-                dlg._update_geometry_status()
-                dlg._update_save_state()
 
     def create_component(self, iface, child, uid):
         from .digitize import GeometryCapture
@@ -270,7 +256,7 @@ class Relations(QWidget):
 
 
 def install(form, table):
-    if table not in RELATIONS or hasattr(form, '_gemapi_relations'):
+    if table not in RELATION_TABS or hasattr(form, '_gemapi_relations'):
         return
     for tabs in form.findChildren(QTabWidget):
         index = next((i for i in range(tabs.count()) if tabs.tabText(i)=='Relations'), -1)

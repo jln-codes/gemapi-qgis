@@ -82,7 +82,8 @@ class FeatureDetails(unittest.TestCase):
             uid, = self.db.execute(f'SELECT id FROM {family} LIMIT 1').fetchone()
             markup = details.context(self.db,(family,uid))
             for parent, key, _ in details.patrimoine.ancetres(self.db,(family,uid)):
-                self.assertIn(f'{parent}/{key}', markup)
+                self.assertIn(details.text(details.designation(self.db,(parent,key))), markup)
+            self.assertNotIn('<a ', markup)
 
     def test_history_chronology_latest_urgency_and_counts(self):
         uid, = self.db.execute('SELECT id FROM desordres LIMIT 1').fetchone()

@@ -1,0 +1,17 @@
+{
+  "scenarios": [
+    "test_autonomous_prestation_is_preserved",
+    "test_sector_geometry_and_distinct_historical_measures"
+  ],
+  "constat": "scénarios historiques 904 incompatibles avec 905, déjà présents sur la base de référence",
+  "resultats": {
+    "reference_0912": [
+      "sqlite3.IntegrityError: CHECK constraint failed: ((digue_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (site_terrestre_id IS NOT NULL)) = 1",
+      "sqlite3.OperationalError: table systemes has no column named libelle"
+    ],
+    "recette_0913": [
+      "sqlite3.IntegrityError: CHECK constraint failed: ((digue_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (site_terrestre_id IS NOT NULL)) = 1",
+      "sqlite3.OperationalError: table systemes has no column named libelle"
+    ]
+  }
+}

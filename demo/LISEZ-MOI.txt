@@ -1,6 +1,6 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
-DISTRIBUTION DESKTOP — extension 0.9.12, modèle GEMAPI 905.
+DISTRIBUTION WINDOWS DE RECETTE — extension 0.9.13, modèle GEMAPI 905.
 Dans les fiches SE, AH, Digue, composantes AH et Site terrestre, ouvrir Synthèse
 pour consulter les indicateurs du patrimoine enregistré. Les fiches secondaires
 affichent leur contexte hiérarchique. Les désordres proposent Historique ; les
@@ -11,7 +11,7 @@ Les formulaires patrimoniaux enrichis nécessitent gemapi-qgis actif, sans
 autorisation Python de formulaire. Choisir Famille du patrimoine,
 puis Patrimoine de rattachement. Un changement de famille efface le précédent
 choix. En l’absence des deux listes, suivre la notice visible dans la fiche.
-Pour la recette 0.9.12, installer le ZIP et choisir « Ouvrir la démo ».
+Pour la recette 0.9.13, installer le ZIP et choisir « Ouvrir la démo ».
 Pour retrouver une base personnelle 903 ou plus ancienne, utiliser le projet
 et la version de l’extension correspondants. Aucune migration automatique
 des bases personnelles n’est effectuée.
@@ -19,7 +19,7 @@ des bases personnelles n’est effectuée.
 Transition depuis l’ancienne extension SQLite 0.9.1 :
 - désinstaller manuellement l’ancienne extension ;
 - fermer complètement QGIS puis le redémarrer ;
-- installer gemapi-qgis-0.9.12.zip et activer gemapi-qgis.
+- installer gemapi-qgis-0.9.13.zip et activer gemapi-qgis.
 Le paquet installé est gemapi_qgis/. Renseigner à nouveau les préférences
 locales. Aucune migration ni suppression automatique de gemapi_app
 n’est effectuée ; cet identifiant est réservé à la version PostgreSQL.

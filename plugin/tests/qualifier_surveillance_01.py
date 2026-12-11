@@ -144,12 +144,17 @@ def run_surveillance():
         panel=native_form._gemapi_relations
         select(panel.tabs,'Relations');panel.family.setCurrentIndex(panel.family.findData('observations'))
         from gemapi_qgis.surveillance import _dialogs,SurveillanceDialog
-        existing=set(_dialogs);panel.create.click();settle()
-        child=next(d for d in _dialogs-existing if isinstance(d,SurveillanceDialog))
-        assert not native.isVisible()
-        assert child.parent_selector.value()==parent;close(child)
-        existing=set(_dialogs);native_form._gemapi_details.surveillance_buttons[0].click();settle()
-        child=next(d for d in _dialogs-existing if isinstance(d,SurveillanceDialog));assert child.table=='desordres';close(child)
+        rationalized=utils.pluginMetadata('gemapi_qgis','version')=='0.9.13'
+        if rationalized:
+            assert not panel.create.isVisible()
+            assert not native_form._gemapi_details.surveillance_buttons
+        else:
+            existing=set(_dialogs);panel.create.click();settle()
+            child=next(d for d in _dialogs-existing if isinstance(d,SurveillanceDialog))
+            assert not native.isVisible()
+            assert child.parent_selector.value()==parent;close(child)
+            existing=set(_dialogs);native_form._gemapi_details.surveillance_buttons[0].click();settle()
+            child=next(d for d in _dialogs-existing if isinstance(d,SurveillanceDialog));assert child.table=='desordres';close(child)
         close(native)
         # Métadonnées d’une photographie existante : référence et fichier préservés.
         photo_layer=next(layer for layer in project.mapLayers().values() if layer.providerType()=='spatialite' and business_table(QgsDataSourceUri(layer.source()))=='photos')
@@ -169,7 +174,7 @@ def run_surveillance():
         assert not retired.buttons.button(QDialogButtonBox.Save).isEnabled()
         close(retired)
         assert utils.loadPlugin('gemapi_qgis');assert utils.startPlugin('gemapi_qgis');settle()
-        assert len(utils.plugins['gemapi_qgis'].surveillance_actions)==3
+        assert len(utils.plugins['gemapi_qgis'].surveillance_actions)==(0 if rationalized else 3)
         assert not errors,errors
         assert not report['demandes_python']
         (out/'resultat.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')

@@ -19,11 +19,14 @@ TITLES = {
     'prestations': 'Prestations', 'desordres': 'Désordres', 'observations': 'Observations', 'photos': 'Photographies',
 }
 LAYER_TABLE = {'prestations': 'qgis_prestations_fiches', 'troncons_virtuels': 'qgis_troncons_virtuels_carte'}
-RELATIONS = {'systemes': ('digues', 'troncons_virtuels'), 'ah': ('ah_sections','ah_ouvrage','ah_stockage'),
+RELATIONS = {'systemes': ('digues',), 'ah': ('ah_sections','ah_ouvrage','ah_stockage'),
              'desordres': ('observations',), 'observations': ('photos',)}
 for family in PATRIMONY:
     linked = tuple(key for key, parents in SUPPORTS.items() if family in parents)
     RELATIONS[family] = (('troncons_virtuels',) if family == 'digues' else ()) + linked + ('prestations','desordres','observations')
+
+# Historique et galerie donnent accès aux observations et fiches photographiques.
+RELATION_TABS = tuple(table for table in RELATIONS if table not in ('desordres', 'observations'))
 
 
 def reference_layer_ids(layers):
