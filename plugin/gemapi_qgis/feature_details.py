@@ -41,12 +41,13 @@ class InfoBanner(QWidget):
         self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
         self.refresh_button.setToolTip(self.refresh_button.accessibleName())
         self.refresh_button.clicked.connect(refresh)
-        bar=QHBoxLayout(self);bar.setContentsMargins(0,0,0,0)
+        bar=QHBoxLayout(self);bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
         bar.addWidget(self.label,1);bar.addWidget(self.refresh_button,alignment=Qt.AlignTop)
 
     def update_context(self, context_html, *, readonly=False, module=None):
         mode='Vue en lecture seule.' if readonly else 'Édition native disponible selon la session QGIS.'
-        instructions=f' Création et modification depuis le module {escape(module)}.' if readonly and module else ''
+        operations='Création, correction et suppression' if module=='Surveillance' else 'Création et modification'
+        instructions=f' {operations} depuis le module {escape(module)}.' if readonly and module else ''
         self.label.setText(f'<b>{mode}</b>{instructions}<br><b>Patrimoine enregistré</b> · {context_html}')
 
 
@@ -248,7 +249,8 @@ class Details(QgsAttributeFormInterface):
                 fallback.hide()
             tabs.insertTab(index, self.page, 'Photographies')
         bar = QHBoxLayout()
-        if family not in STRUCTURES and family != 'prestations':
+        consultation=family in ('prestations','desordres','observations','photos')
+        if family not in STRUCTURES and not consultation:
             bar.addWidget(self.browser, 1)
         else:
             bar.addStretch()
@@ -264,22 +266,14 @@ class Details(QgsAttributeFormInterface):
         self.refresh_button.setAccessibleName('Actualiser les informations enregistrées')
         self.refresh_button.setToolTip(self.refresh_button.accessibleName())
         bar.addWidget(self.refresh_button, alignment=Qt.AlignTop)
-        if family != 'prestations':form.layout().insertLayout(0, bar)
+        bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
+        if not consultation:form.layout().insertLayout(0, bar)
         self.refresh_button.clicked.connect(self.refresh)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         self.surveillance_buttons = []
-        operations = ([('Modifier le désordre', 'éditer'), ('Ajouter une observation', 'visiter')] if family == 'desordres' else
-                      [('Corriger / ajouter des photographies', 'éditer')] if family == 'observations' else [])
-        if operations:
-            bar = QHBoxLayout()
-            for title, operation in operations:
-                button = QPushButton(title, form)
-                button.clicked.connect(lambda _, op=operation: self.surveillance(op))
-                bar.addWidget(button); self.surveillance_buttons.append(button)
-            form.layout().insertLayout(2, bar)
-        if family == 'prestations':
-            from .form_layout import PRESTATION_NOTICE
-            native_note = next((w for w in form.findChildren(QLabel) if w.text()==PRESTATION_NOTICE), None)
+        if consultation:
+            from .form_layout import PRESTATION_NOTICE,SURVEILLANCE_NOTICE
+            native_note = next((w for w in form.findChildren(QLabel) if w.text() in (PRESTATION_NOTICE,SURVEILLANCE_NOTICE)), None)
             if native_note is not None:
                 native_note.hide()
             self.browser.hide()
@@ -290,7 +284,7 @@ class Details(QgsAttributeFormInterface):
             form.layout().insertWidget(0,self.banner)
             expand_native_tabs(tabs)
             for group in form.findChildren(QGroupBox):
-                if group.title() == 'Rattachement':
+                if family=='prestations' and group.title() == 'Rattachement':
                     group.hide()
         tabs.currentChanged.connect(self.refresh)
         form.modeChanged.connect(self.schedule)
@@ -307,14 +301,6 @@ class Details(QgsAttributeFormInterface):
     def schedule(self, *_):
         if not self.closed:
             self.timer.start(0)
-
-    def surveillance(self, operation):
-        from .suivi import ouvrir
-        from qgis.utils import iface
-        if self.closed or self.form.mode() == QgsAttributeEditorContext.AddFeatureMode:
-            iface.messageBar().pushWarning('Surveillance', 'Enregistrez le patrimoine avant de démarrer son suivi.')
-            return
-        ouvrir(iface, self.form.layer().id(), str(self.form.feature()['id']), operation)
 
     def pending(self, *_):
         self.refresh_button.setToolTip('Informations enregistrées · actualiser après validation')
@@ -366,7 +352,8 @@ class Details(QgsAttributeFormInterface):
                     self.browser.setHtml(f'<small><b>Patrimoine enregistré</b></small> · {breadcrumb}'
                                          + (f'<br><small>{measures}</small>' if measures else ''))
                     if self.banner is not None:
-                        self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),module='Prestations')
+                        self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),
+                                                   module='Prestations' if self.family=='prestations' else 'Surveillance')
                 if self.transfer is not None:
                     self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())

@@ -17,9 +17,9 @@ from gemapi_qgis import classFactory
 
 BUTTONS = (("createButton", "Créer une prestation", "show_creation"),
            ("manageButton", "Gérer les prestations", "show_management"),
-           ("reportButton", "Éditer un rapport", "show_report"),
+           ("reportButton", "Éditer un rapport de prestations", "show_report"),
            ("assistantButton", "Assistant IA", "show_assistant"),
-           ("surveillanceButton", "Surveillance du patrimoine", "show_surveillance"),
+           ("surveillanceButton", "Gérer les désordres et observations", "show_surveillance"),
            ("helpButton", "Aide", "show_help"))
 
 
@@ -28,7 +28,7 @@ class Interface:
         self.window = QMainWindow()
         self.canvas = QgsMapCanvas(self.window)
         self.window.setCentralWidget(self.canvas)
-        self.window.resize(600, 420)
+        self.window.resize(600, 680)
         self.window.move(60, 70)
         self.window.show()
     def mainWindow(self): return self.window
@@ -83,25 +83,28 @@ class HomeLayoutTests(unittest.TestCase):
         heights = 0
         for row, (name, text, action) in enumerate(BUTTONS):
             button = getattr(home, name)
-            visible = [home.actionsLayout.itemAt(i).widget() for i in range(home.actionsLayout.count())
-                       if home.actionsLayout.itemAt(i).widget().isVisible()]
-            self.assertIs(visible[row], button)
+            self.assertTrue(button.isVisible())
             self.assertEqual(button.text(), text)
-            self.assertEqual(button.height(), 31)
+            self.assertGreaterEqual(button.height(), button.minimumSizeHint().height())
             self.assertEqual(button.font().pointSizeF(), self.iface.window.font().pointSizeF())
             longest = max(longest, button.sizeHint().width())
             heights += button.height()
-            self.assertEqual(button.width(), home.createButton.width())
+            if name in ('createButton','manageButton','reportButton','surveillanceButton'):
+                self.assertEqual(button.width(), home.createButton.width())
             button.click()
             actions[action].assert_called_once()
-        self.assertLessEqual(home.width(), longest + 24)
-        self.assertLessEqual(home.height(), heights + 32)
-        self.assertEqual(home.actionsLayout.columnCount(), 1)
+        self.assertLessEqual(home.width(), longest + 60)
+        self.assertLessEqual(home.height(), 560)
+        self.assertEqual(home.prestationsGroup.title(),'Prestations')
+        self.assertEqual(home.surveillanceGroup.title(),'Surveillance du patrimoine')
+        with patch.object(self.plugin,'start_surveillance') as start:
+            home.signalButton.click();start.assert_called_with('desordres')
+            home.visitButton.click();start.assert_called_with('observations')
 
     def test_top_right_repositions_after_resize_and_move(self):
         self.plugin.show_dialog()
         self.app.processEvents()
-        for width, height, x, y in ((600, 420, 60, 70), (650, 450, 30, 40), (550, 400, 90, 50)):
+        for width, height, x, y in ((600, 680, 60, 70), (650, 700, 30, 40), (550, 650, 90, 50)):
             self.iface.window.resize(width, height)
             self.iface.window.move(x, y)
             self.app.processEvents()

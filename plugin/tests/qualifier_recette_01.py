@@ -192,7 +192,7 @@ def intervention(db):
 def run():
     try:
         report['extension'] = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert report['extension'] in ('0.9.12','0.9.13','0.9.14')
+        assert report['extension'] in ('0.9.12','0.9.13','0.9.14','0.9.15')
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out / 'Montagny de recette' / 'prestations_demo.qgz'))
         database = Path(project.fileName()).parent / 'montagny.sqlite'

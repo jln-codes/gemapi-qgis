@@ -55,7 +55,7 @@ class Gallery(QWidget):
         self.browser.setOpenLinks(False)
         self.browser.anchorClicked.connect(self.navigate)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setContentsMargins(8,8,8,8);layout.setSpacing(8)
         layout.addWidget(self.browser)
         self.resize_timer = QTimer(self)
         self.resize_timer.setSingleShot(True)

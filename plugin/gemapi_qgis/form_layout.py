@@ -4,7 +4,7 @@ from qgis.core import QgsDataSourceUri
 
 from .linked_objects import SUPPORTS, CLASSIFICATION, OPTIONAL_TYPE
 from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATION_TABS, business_expression,
-                           parent_expression, reference_layer_ids, section_expression)
+                           parent_expression, reference_layer_ids, section_expression, SURVEILLANCE_TABLES)
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
               'ah_stockage', 'sites_terrestres'}
@@ -32,6 +32,11 @@ PRESENTATION_WIDGET = 'GemapiFeatureForm'
 PARENT_WIDGET = 'GemapiPatrimonyParent'
 TERRITORIAL = ('contour_administratif', 'bassin_hydrographique')
 AREA_DIVISORS = {'surface_m2': 1, 'surface_ha': 10000, 'surface_km2': 1000000}
+HYDRO_FIELDS = {
+    'gemapi_cours_composantes': ('num_geometries($geometry)','Nombre de composantes géométriques',2),
+    'gemapi_cours_qualifie': ('coalesce("direction"=1 AND num_geometries($geometry)=1,false)',
+                             'Qualification calculée : orientation et composante unique',1),
+}
 NOTICE = ('Le rattachement nécessite gemapi-qgis actif. '
           'Si les deux listes ne sont pas visibles, fermez la fiche et activez l’extension. '
           'Aucun rattachement ne doit être saisi ici sous forme d’UUID.')
@@ -56,12 +61,23 @@ def container(parent, name, tab=False, columns=1):
 def configure(root, db):
     """Appliquer une présentation commune aux variantes géométriques du projet."""
     layers = root.findall('projectlayers/maplayer')
+    properties=root.find('properties')
+    if properties is None:properties=node(root,'properties')
+    scope=properties.find('gemapi')
+    if scope is None:scope=node(properties,'gemapi')
+    role=scope.find('interface')
+    if role is None:role=node(scope,'interface',type='QString')
+    role.text='desktop'
     layers_by_table = reference_layer_ids(layers)
     for layer in layers:
         table = QgsDataSourceUri(layer.findtext('datasource')).table()
         if not table:
             continue
+        if table in (*PRESTATION_VIEWS,*SURVEILLANCE_TABLES):layer.set('readOnly','1')
         configure_table(layer, table, db, layers_by_table)
+        if table == 'cours_eau':
+            configure_watercourse_form(layer)
+            continue
         if table in PRESTATION_VIEWS:
             configure_prestation_form(layer, table, db, layers_by_table)
             continue
@@ -82,6 +98,9 @@ def configure(root, db):
         if old is not None:
             layer.remove(old)
         form = node(layer, 'attributeEditorForm')
+        if table in SURVEILLANCE_TABLES:
+            note=node(form,'attributeEditorTextElement',name='gemapi_surveillance_notice',showLabel=0)
+            note.text=SURVEILLANCE_NOTICE
         sheet = container(form, 'Fiche', tab=True)
         identification = container(sheet, 'Identification', columns=1)
         parent = container(sheet, 'Rattachement', columns=1)
@@ -246,6 +265,14 @@ def configure_table(layer, table, db, ids):
     expressions = layer.find('expressionfields')
     if expressions is None:
         expressions = node(layer,'expressionfields')
+    if table == 'cours_eau':
+        for field in list(expressions):
+            if field.get('name') in HYDRO_FIELDS:expressions.remove(field)
+        for name,(formula,label,kind) in HYDRO_FIELDS.items():
+            node(expressions,'field',name=name,expression=formula,type=kind,typeName='bool' if kind==1 else 'integer',
+                 length=0,precision=0,subType=0,comment='Indicateur calculé ; modèle physique 906 inchangé')
+            fields.add(name)
+        fields.difference_update(('section','valide'))
     if table == 'ah_sections':
         for field in list(expressions):
             if field.get('name') in ('gemapi_section','longueur_m_numerique'):expressions.remove(field)
@@ -294,6 +321,7 @@ def configure_table(layer, table, db, ids):
     if aliases is None:
         aliases = node(layer,'aliases')
     visible = [field for field in ordered if field in fields]
+    if table == 'cours_eau':visible += ['direction',*HYDRO_FIELDS]
     if table == 'qgis_prestations_fiches':
         visible = [name for name in visible if name not in ('type_prestation_id','prestataire_id','statut_id','technicien_id','cours_eau_id')]
     elif table.startswith('qgis_prestations_carte_') and 'cours_eau_id' in visible:
@@ -307,6 +335,7 @@ def configure_table(layer, table, db, ids):
         if alias is None:
             alias = node(aliases,'alias',field=field)
         alias.set('name',field_label(field))
+        if field in HYDRO_FIELDS:alias.set('name',HYDRO_FIELDS[field][1])
     for field in sorted(fields.difference(visible)):
         node(columns,'column',type='field',name=field,hidden=1,width=-1)
     node(columns,'column',type='actions',hidden=1,width=-1)
@@ -314,6 +343,50 @@ def configure_table(layer, table, db, ids):
 
 PRESTATION_NOTICE = ('Vue en lecture seule. La création et l’édition des prestations '
                     'se font depuis l’extension gemapi-qgis.')
+SURVEILLANCE_NOTICE = ('Vue en lecture seule. La création, la correction et la suppression '
+                      'se font depuis le module Surveillance de gemapi-qgis.')
+
+
+def configure_watercourse_form(layer):
+    """Indicateurs hydrographiques visibles, sans nouveau prérequis métier."""
+    old=layer.find('attributeEditorForm')
+    if old is not None:layer.remove(old)
+    form=node(layer,'attributeEditorForm');sheet=container(form,'Fiche',tab=True)
+    identity=container(sheet,'Identification');qualification=container(sheet,'Qualification hydrographique')
+    trace=container(form,'Traçabilité',tab=True)
+    configs=layer.find('fieldConfiguration');editable=layer.find('editable');aliases=layer.find('aliases')
+    if editable is None:editable=node(layer,'editable')
+    if aliases is None:aliases=node(layer,'aliases')
+    names=['id','designation','type_ecoulement','direction','source','cree_le','modifie_par','date_modification',*HYDRO_FIELDS]
+    for field in names:
+        cfg=configs.find(f"field[@name='{field}']")
+        if cfg is None:cfg=node(configs,'field',name=field)
+        widget=cfg.find('editWidget')
+        if widget is None:widget=node(cfg,'editWidget',type='TextEdit')
+        if field in HYDRO_FIELDS or field=='direction':
+            widget.clear();widget.set('type','CheckBox' if field!='gemapi_cours_composantes' else 'TextEdit')
+            options=node(node(widget,'config'),'Option',type='Map')
+            if widget.get('type')=='CheckBox':
+                for key,val,typ in [('CheckedState','1','int'),('UncheckedState','0','int'),('AllowNull','true' if field=='direction' else 'false','bool')]:
+                    node(options,'Option',name=key,value=val,type=typ)
+        if field=='id':widget.set('type',PRESENTATION_WIDGET)
+        dest=qualification if field in (*HYDRO_FIELDS,'direction') else trace if field in TRACE else identity
+        node(dest,'attributeEditorField',name=field,index=names.index(field),showLabel=1)
+        label='Orientation confirmée (sens de numérisation)' if field=='direction' else HYDRO_FIELDS[field][1] if field in HYDRO_FIELDS else field_label(field)
+        alias=aliases.find(f"alias[@field='{field}']")
+        if alias is None:alias=node(aliases,'alias',field=field)
+        alias.set('name',label)
+        if field in (*HYDRO_FIELDS,*TRACE):
+            lock=editable.find(f"field[@name='{field}']")
+            if lock is None:lock=node(editable,'field',name=field)
+            lock.set('editable','0')
+    note=node(qualification,'attributeEditorTextElement',name='Qualification :',showLabel=0)
+    note.text=('Indicateurs informatifs, sans prérequis pour les prestations actuelles. '
+               'Toute modification du tracé invalide l’orientation enregistrée. '
+               'L’admissibilité comme axe exige en plus un tracé simple, ouvert et de longueur positive.')
+    set_text(layer,'editorlayout','tablayout')
+    for tag in ('editforminit','editforminitcode','editforminitfilepath'):set_text(layer,tag,'')
+    set_text(layer,'editforminitcodesource','0')
 
 
 def configure_prestation_form(layer, table, db, ids):

@@ -20,8 +20,8 @@ class Bilans(unittest.TestCase):
             path = build(Path(folder) / "controle.sqlite", srid=3946)
             with closing(connect(path, "Auteur")) as db, closing(connect(path, "Lecteur", readonly=True)) as reader:
                 with transaction(db):
-                    db.execute("INSERT INTO systemes(libelle) VALUES('SE')")
-                    digue, = db.execute("INSERT INTO digues(systeme_endiguement_id,nom,geom) SELECT id,'D',"
+                    db.execute("INSERT INTO systemes(designation) VALUES('SE')")
+                    digue, = db.execute("INSERT INTO digues(systeme_endiguement_id,designation,geom) SELECT id,'D',"
                                         "GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946) FROM systemes RETURNING id").fetchone()
                     db.execute("INSERT INTO techniciens(nom) VALUES('Agent')")
                     db.execute("INSERT INTO prestataires(nom) VALUES('Equipe')")

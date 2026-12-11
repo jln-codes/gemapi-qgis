@@ -10,7 +10,7 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayo
 from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometry, QgsProject
 
 from .digitize import GeometryCapture
-from .digues import ensure_saved
+from .native_edit import ensure_saved
 from .linked_objects import checked_geometry
 from .session_data import business_table, connection_for_layer, installed_srid, source_path
 from .spatialite import transaction

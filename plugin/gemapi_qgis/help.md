@@ -91,8 +91,7 @@ en dehors du panneau.
 L’icône principale est cochable : un clic affiche le panneau, un second masque
 les interfaces en conservant la saisie. Un nouveau clic restaure l’interface
 précédente ; l’état enfoncé suit les fenêtres réellement visibles.
-Il propose Créer une prestation, Gérer les prestations, Éditer un rapport,
-Assistant IA et Aide.
+Il propose deux ensembles : Prestations (Créer, Gérer, Éditer un rapport) et Surveillance du patrimoine (Signaler un désordre, Consigner une visite, Gérer les désordres et observations), ainsi que Assistant IA et Aide.
 Une seule fenêtre fonctionnelle est visible à la fois. Fermer une fiche non
 sauvegardée revient à son écran d’origine après confirmation si nécessaire.
 Après une sauvegarde réussie, le formulaire est masqué : la carte se centre sur
@@ -171,22 +170,20 @@ Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces e
 
 Les couches et tables attributaires permettent de consulter les données et leurs relations.
 
-Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Pour le suivi régulier et l’import de photos externes, utiliser Surveillance. Les tables natives Observations et Photos restent éditables provisoirement ; les références saisies manuellement doivent pointer vers le dossier `photos/` du projet. Enregistrez ou abandonnez le groupe de modifications avant de reprendre une fiche spécialisée. Les prestations sont saisies avec le panneau métier et les tronçons virtuels avec l’action d’édition des intervalles.
+Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Ses catalogues physiques permettent également de corriger les attributs sans changer la géométrie. Pour les écritures régulières, utilisez Prestations ou Surveillance. Leurs couches Desktop sont en lecture seule. Enregistrez ou abandonnez explicitement le groupe de modifications natives avant une écriture spécialisée.
 
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Auteur local…** permet de choisir le nom inscrit lors des modifications.
 
 
-## Sections AH
+## Digues et sections AH
 
-Dans la fiche du parent AH, choisir **Créer une section manuelle…**, dessiner une ligne et enregistrer. La section possède sa propre géométrie obligatoire et reste rattachée à l’AH. **Modifier la section…** permet de redessiner cette ligne et de modifier les attributs avec contrôle de révision. Les dates et l’auteur de la validation initiale restent conservés.
+Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les sections AH possèdent une désignation physique et une longueur calculée distincte.
 
-## Créer et gérer une digue
+**Éditer le tracé et les tronçons virtuels…** conserve la gestion combinée des abscisses et du tracé de digue dans une transaction. Une digue ne peut pas être enregistrée sans tracé valide. Le transfert patrimonial se fait depuis la fiche de l’objet concerné.
 
-Choisir **gemapi-qgis → Créer une digue…**, sélectionner le système d’endiguement, renseigner la désignation et dessiner le tracé orienté. Le cours d’eau principal est facultatif et descriptif. **Modifier la digue…** et **Supprimer la digue…** utilisent l’UUID et contrôlent les modifications concurrentes.
+## Cours d’eau
 
-**Éditer le tracé et les tronçons virtuels…** permet de définir les abscisses métriques. Une correction du tracé avec des tronçons existants exige leur revalidation dans la même transaction. Une digue ne peut pas être enregistrée sans tracé.
-
-Toutes les familles spatiales exigent une géométrie valide et non vide. Les formulaires proposent seulement les dimensions permises et permettent les formes multiples lorsqu’elles sont autorisées. Les parties physiques n’ont plus d’axe de repérage séparé.
+La fiche affiche l’orientation confirmée, le nombre calculé de composantes et la qualification calculée (orientation et composante unique). Une modification géométrique invalide l’orientation. Ces informations ne constituent pas un prérequis nouveau pour saisir une prestation ; le cours d’eau principal d’une digue ou d’un AH reste descriptif.
 
 ## Formulaires patrimoniaux
 
@@ -203,12 +200,16 @@ Le composant est fourni par l’extension active : aucune autorisation de macros
 Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
 # Surveillance du patrimoine
 
-Depuis l’accueil, **Surveillance du patrimoine** ouvre les signalements, observations et visites. **Signaler un désordre** demande une famille et un patrimoine, puis les caractéristiques et une localisation sur la carte. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+Depuis l’accueil, **Signaler un désordre** et **Consigner une visite** ouvrent directement leur saisie. **Gérer les désordres et observations** permet la recherche et le suivi. **Signaler un désordre** demande une famille et un patrimoine, puis les caractéristiques et une localisation sur la carte. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
 
-Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier la fiche** corrige un enregistrement existant. **Consigner une visite** permet une observation directe d’un patrimoine, même sans désordre.
+Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier le désordre** ou **Corriger l’observation** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une visite** permet une observation directe d’un patrimoine, même sans désordre.
 
-Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Depuis la sélection sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. La fiche de chaque observation et photographie reste accessible pour les corrections natives jusqu’au lot PARCOURS-02C. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
+Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Depuis la sélection sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. Les fiches de consultation sont en lecture seule ; les corrections passent par le module Surveillance. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
 
 Dans **Photographies à ajouter**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer du brouillon** annule seulement l’ajout prévu. Les photographies enregistrées sont consultables dans la galerie ; leur fiche permet de corriger les métadonnées.
 
 Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.
+
+Dans la galerie d’une observation enregistrée, choisissez la photographie puis **Corriger les métadonnées…** ou **Retirer la référence…**. Le chemin enregistré et l’identité restent conservés lors d’une correction. Retirer une référence conserve toujours le fichier physique. **Supprimer…** dans la gestion des désordres et observations exige une confirmation et refuse les objets ayant encore des descendants. Supprimez explicitement leurs références et enfants si cette suppression est réellement souhaitée ; aucune cascade automatique n’est réalisée.
+
+Chaque utilisateur travaille sur sa propre base SQLite. Conservez une sauvegarde du dossier complet. La combinaison future de bases nécessitera un traitement explicite des conflits.

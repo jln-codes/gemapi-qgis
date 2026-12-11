@@ -15,7 +15,7 @@ from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsGeometry, QgsProject
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.spatialite_operations import Conflit
-from gemapi_qgis.surveillance_data import save, PARENTS, read_record
+from gemapi_qgis.surveillance_data import save, PARENTS, read_record, save_photo, delete_record
 from gemapi_qgis.surveillance_media import MediaBatch, pending, recover
 from gemapi_qgis.surveillance_widgets import ParentSelector, Attributes, PendingPhotos
 
@@ -89,6 +89,41 @@ class Surveillance(unittest.TestCase):
             self.assertEqual(check.execute('SELECT count(*) FROM _ecriture').fetchone()[0],0)
         self.assertEqual(hashes,{name:sha256(Path(name).read_bytes()).hexdigest() for name in self.images})
         self.assertFalse(pending(self.root))
+
+    def test_metadata_and_explicit_deletions_keep_files(self):
+        disorder,observation=save(self.db,'desordres',{},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
+        photo=read_record(self.db,'photos',self.db.execute('SELECT id FROM photos WHERE observation_id=?',(observation,)).fetchone()[0])
+        original=(self.root/photo['storage_key']).read_bytes()
+        save_photo(self.db,photo['id'],photo['version'],{'designation':'Photographie corrigée','commentaire':'Commentaire corrigé','valid':1})
+        with closing(connect(self.path,'Contrôle indépendant',readonly=True)) as check:
+            changed=read_record(check,'photos',photo['id'])
+            self.assertEqual(changed['designation'],'Photographie corrigée')
+            self.assertEqual(changed['storage_key'],photo['storage_key']);self.assertEqual(changed['observation_id'],observation)
+            self.assertEqual((self.root/photo['storage_key']).read_bytes(),original)
+        with self.assertRaises(Conflit):save_photo(self.db,photo['id'],photo['version'],{'designation':'Révision ancienne'})
+        with self.assertRaises(ValueError):save_photo(self.db,photo['id'],changed['version'],{'storage_key':'photos/autre.jpg'})
+        for table,uid in [('desordres',disorder),('observations',observation)]:
+            with self.assertRaisesRegex(ValueError,'Suppression refusée'):
+                delete_record(self.db,table,uid,read_record(self.db,table,uid)['version'])
+        for key, in self.db.execute('SELECT id FROM photos WHERE observation_id=?',(observation,)).fetchall():
+            delete_record(self.db,'photos',key,read_record(self.db,'photos',key)['version'])
+        self.assertEqual((self.root/photo['storage_key']).read_bytes(),original)
+        delete_record(self.db,'observations',observation,read_record(self.db,'observations',observation)['version'])
+        delete_record(self.db,'desordres',disorder,read_record(self.db,'desordres',disorder)['version'])
+        with closing(connect(self.path,'Contrôle indépendant',readonly=True)) as check:
+            self.assertFalse(check.execute('SELECT id FROM desordres WHERE id=?',(disorder,)).fetchall())
+            self.assertFalse(check.execute('PRAGMA foreign_key_check').fetchall())
+
+    def test_photo_metadata_failure_and_delete_failure_are_atomic(self):
+        _,observation=save(self.db,'desordres',{},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
+        uid=self.db.execute('SELECT id FROM photos WHERE observation_id=?',(observation,)).fetchone()[0]
+        before=read_record(self.db,'photos',uid)
+        with self.assertRaises((ValueError,sqlite3.IntegrityError)):
+            save_photo(self.db,uid,before['version'],{'date_photo':'pas une date'})
+        self.assertEqual(read_record(self.db,'photos',uid),before)
+        with self.assertRaises(Conflit):delete_record(self.db,'photos',uid,before['version']+1)
+        self.assertEqual(read_record(self.db,'photos',uid),before)
+        self.assertEqual(self.db.execute('SELECT count(*) FROM _ecriture').fetchone()[0],0)
 
     def test_reparent_geometry_change_and_concurrency(self):
         uid,obs=save(self.db,'desordres',{},self.parent,geometry=POINT,initial=OBS)

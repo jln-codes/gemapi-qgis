@@ -7,6 +7,30 @@ from .session_data import _connection_info, local_author, source_path
 from .spatialite import utc_now
 
 
+def ensure_saved(anchor, source=None):
+    """Garde commune aux services spécialisés, sans terminer l'édition native."""
+    project = QgsProject.instance()
+    if project.mapLayer(anchor.id()) is not anchor or (source and anchor.source() != source):
+        raise ValueError('La couche ou sa source a changé. Rouvrez la fiche.')
+    path = source_path(QgsDataSourceUri(anchor.source()))
+    if path != _connection_info(project):
+        raise ValueError('La base active a changé. Rouvrez la fiche.')
+    if any(layer.providerType()=='spatialite' and layer.isEditable() and
+           source_path(QgsDataSourceUri(layer.source()))==path for layer in project.mapLayers().values()):
+        raise ValueError('Terminez ou annulez les éditions QGIS avant cette opération.')
+
+
+def check_linked_write(session, db):
+    if session.connection() is not db:
+        raise ValueError('La base ou l’auteur a changé. Rouvrez la fiche.')
+    if db.readonly:
+        raise ValueError('Base en lecture seule.')
+    for layer in session.project.mapLayers().values():
+        if layer.providerType()=='spatialite' and layer.isEditable():
+            if source_path(QgsDataSourceUri(layer.source()),session.project)==db.path:
+                raise ValueError('Terminez ou annulez l’édition native en cours dans cette base.')
+
+
 class NativeEditing:
     def __init__(self, notify, invalidate, project=None):
         self.project = project or QgsProject.instance()

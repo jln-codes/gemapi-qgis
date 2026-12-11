@@ -365,8 +365,10 @@ class FormsPresentation(QObject):
     def __init__(self, parent):
         super().__init__(parent)
         self.forms = {}
+        self._operational = {}
         self.project = QgsProject.instance()
         self.project.layersAdded.connect(self.upgrade_known_forms)
+        self.project.layersWillBeRemoved['QStringList'].connect(self.release_operations)
         self.upgrade_known_forms(self.project.mapLayers().values())
 
     def close(self):
@@ -382,11 +384,47 @@ class FormsPresentation(QObject):
                 details = getattr(form, '_gemapi_details', None)
                 if details is not None:
                     details.close()
+        for layer in self._operational.values():
+            if not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
+        self._operational.clear()
         self.project.layersAdded.disconnect(self.upgrade_known_forms)
+        self.project.layersWillBeRemoved['QStringList'].disconnect(self.release_operations)
         self.deleteLater()
 
-    @staticmethod
-    def upgrade_known_forms(layers):
+    def _operation_stopped(self):
+        from .session_data import business_table
+        for layer in self._operational.values():
+            if (not sip.isdeleted(layer) and self.project.mapLayer(layer.id()) is layer and not layer.isEditable()
+                    and business_table(QgsDataSourceUri(layer.source())) in ('prestations','prestations_fiches','prestations_carte','desordres','observations','photos')):
+                layer.setReadOnly(True)
+
+    def release_operations(self,identifiers):
+        for key in identifiers:
+            layer=self._operational.pop(key,None)
+            if layer is not None and not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
+
+    def protect_operations(self,layers):
+        from .session_data import business_table
+        role=self.project.readEntry('gemapi','interface','')[0]
+        if role and role!='desktop':return
+        known=role=='desktop' or any(isinstance(l,QgsVectorLayer) and l.fields().indexOf('id')>=0 and
+            l.editorWidgetSetup(l.fields().indexOf('id')).type()==PRESENTATION_WIDGET for l in self.project.mapLayers().values())
+        if not known:return
+        for layer in layers:
+            if not isinstance(layer,QgsVectorLayer) or layer.providerType()!='spatialite':continue
+            if business_table(QgsDataSourceUri(layer.source())) not in ('prestations','prestations_fiches','prestations_carte','desordres','observations','photos'):continue
+            if layer.id() not in self._operational:
+                self._operational[layer.id()]=layer
+                layer.editingStopped.connect(self._operation_stopped)
+            if not layer.isEditable():layer.setReadOnly(True)
+            else:
+                from qgis.utils import iface
+                if iface is not None:
+                    iface.messageBar().pushWarning('Lecture seule Desktop',
+                        'Terminez ou annulez explicitement la session native en cours. Cette couche opérationnelle sera ensuite consultative.')
+
+    def upgrade_known_forms(self,layers):
+        self.protect_operations(layers)
         for layer in layers:
             if not isinstance(layer, QgsVectorLayer) or layer.providerType() != 'spatialite': continue
             table = QgsDataSourceUri(layer.source()).table()

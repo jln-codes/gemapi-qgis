@@ -14,7 +14,6 @@ from .browser_connection import refresh_browser, register_project_databases
 from .creation import CreationDialog
 from qgis.gui import QgsGui
 
-from .linked_dialog import LinkedDialog, LinkedFeatureAction, layer_family
 from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
 from .perf import profiled
@@ -68,10 +67,7 @@ class SigMilieuxUX(QObject):
         self.toolbar = None
         self.menu_action = None
         self.report_action = None
-        self.linked_dialog = None
         self.reparent_dialog = None
-        self.linked_actions = []
-        self.linked_feature = None
         self.browser_action = None
         self.author_action = None
         self.help_dock = None
@@ -148,18 +144,6 @@ class SigMilieuxUX(QObject):
         self.report_action = QAction("Créer un rapport", self.iface.mainWindow())
         self.report_action.triggered.connect(self.show_report)
         self.iface.addPluginToMenu("gemapi-qgis", self.report_action)
-        # La création patrimoniale utilise les couches ou les relations natives.
-        # Conserver provisoirement la modification optimiste : une fiche native
-        # ancienne n'offre pas encore le même contrôle de révision (02B).
-        for label, slot in (("Modifier l’objet lié sélectionné…", self.open_selected_linked),):
-            action = QAction(label, self.iface.mainWindow())
-            action.triggered.connect(slot)
-            self.linked_actions.append(action)
-            self.iface.addPluginToMenu("gemapi-qgis", action)
-        self.linked_feature = LinkedFeatureAction("Modifier l’objet lié…", self,
-                                                  Qgis.MapLayerActionTarget.SingleFeature)
-        self.linked_feature.triggeredForFeatureV2.connect(self.open_linked_feature)
-        QgsGui.mapLayerActionRegistry().addMapLayerAction(self.linked_feature)
         self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
         self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
         self.iface.addPluginToMenu("gemapi-qgis", self.browser_action)
@@ -190,8 +174,8 @@ class SigMilieuxUX(QObject):
 
     def _release_forms(self):
         from sys import modules
-        self.close_linked()
-        for module in ("ah_sections", "digues", "secteurs", "suivi", "surveillance"):
+        self.close_reparent()
+        for module in ("secteurs", "surveillance"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -264,9 +248,11 @@ class SigMilieuxUX(QObject):
         active = context.path is not None
         writable = active and writable_database(context.path)
         self.report_action.setEnabled(active)
-        self.linked_actions[0].setEnabled(writable)
         self.browser_action.setEnabled(active and not self._temporary_database())
         if self.home is not None:
+            self.home.prestationsGroup.setVisible(active)
+            self.home.surveillanceGroup.setVisible(active)
+            self.home.projectGroup.setVisible(not active)
             for button in (self.home.newBaseButton, self.home.openBaseButton, self.home.demoButton):
                 button.setVisible(not active)
             for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton, self.home.surveillanceButton):
@@ -343,15 +329,7 @@ class SigMilieuxUX(QObject):
             self._forms_presentation = None
         for form in tuple(self._retired_forms):
             form.shutdown()
-        self.close_linked()
-        if self.linked_feature is not None:
-            QgsGui.mapLayerActionRegistry().removeMapLayerAction(self.linked_feature)
-            self.linked_feature.deleteLater()
-            self.linked_feature = None
-        for action in self.linked_actions:
-            self.iface.removePluginMenu("gemapi-qgis", action)
-            action.deleteLater()
-        self.linked_actions.clear()
+        self.close_reparent()
         if self.browser_timer is not None:
             self.session.project.aboutToBeCleared.disconnect(self._project_closing)
             self.session.project.layersRemoved.disconnect(self._schedule_browser_update)
@@ -373,7 +351,7 @@ class SigMilieuxUX(QObject):
         if _active_plugin is self:
             _active_plugin = None
         from sys import modules
-        for module in ("ah_sections", "digues", "secteurs", "suivi", "surveillance"):
+        for module in ("secteurs", "surveillance"):
             actions = modules.get(__package__ + "." + module)
             if actions is not None:
                 actions.close_dialogs()
@@ -430,44 +408,9 @@ class SigMilieuxUX(QObject):
         if accepted:
             QgsSettings().setValue(AUTHOR_SETTING, author.strip())
 
-    def close_linked(self, *_):
-        if self.linked_dialog is not None:
-            self.linked_dialog.reject()
+    def close_reparent(self, *_):
         if self.reparent_dialog is not None:
             self.reparent_dialog.reject()
-
-    def open_selected_linked(self, *_):
-        layer = self.iface.activeLayer()
-        if not layer_family(layer) or layer.selectedFeatureCount() != 1:
-            self.iface.messageBar().pushWarning("Objets liés", "Sélectionnez un seul objet sur sa couche ou son catalogue.")
-            return
-        return self.open_linked_feature(layer, next(layer.getSelectedFeatures()))
-
-    def open_linked_feature(self, layer, feature, *_):
-        return self.open_linked(layer_family(layer), feature["id"], layer)
-
-    def open_linked(self, table, uid=None, layer=None):
-        try:
-            db = self.session.connection()
-            if layer is not None and (not table or self.session.project.mapLayer(layer.id()) is not layer or
-                                      source_path(QgsDataSourceUri(layer.source()), self.session.project) != db.path):
-                raise ValueError("La couche ne correspond pas à la base active.")
-            if uid is None and db.readonly:
-                raise ValueError("La base est en lecture seule.")
-            if self.linked_dialog is not None:
-                raise ValueError("Terminez ou fermez la fiche d’objet lié déjà ouverte.")
-            form = LinkedDialog(self.iface, self.session, table, uid)
-            self.linked_dialog = form
-            form.finished.connect(self._linked_closed)
-            form.saved.connect(self._linked_saved)
-            form.show()
-            form.raise_()
-            return form
-        except Exception as error:
-            self.iface.messageBar().pushWarning("Objets liés", str(error))
-
-    def _linked_closed(self, *_):
-        self.linked_dialog = None
 
     def open_reparent(self, layer, table, uid):
         from .reparent_dialog import ReparentDialog
@@ -480,7 +423,7 @@ class SigMilieuxUX(QObject):
             dialog = ReparentDialog(self.iface, self.session, table, uid)
             self.reparent_dialog = dialog
             dialog.finished.connect(self._reparent_closed)
-            dialog.saved.connect(lambda family: self._linked_saved(family, db))
+            dialog.saved.connect(lambda family: self._patrimony_saved(family, db))
             dialog.show()
             return dialog
         except (ValueError, OSError, SqlError) as error:
@@ -489,15 +432,14 @@ class SigMilieuxUX(QObject):
     def _reparent_closed(self, *_):
         self.reparent_dialog = None
 
-    def _linked_saved(self, table, db=None):
-        db = db or self.linked_dialog.db
+    def _patrimony_saved(self, table, db):
         self.session.invalidate_native()
         try:
             for layer in self.session.project.mapLayers().values():
                 if layer.providerType() != "spatialite" or not layer.isValid():
                     continue
                 uri = QgsDataSourceUri(layer.source())
-                if (business_table(uri) in ANCHORS or layer_family(layer) == table) and source_path(uri) == db.path:
+                if (business_table(uri) in ANCHORS or business_table(uri) == table) and source_path(uri) == db.path:
                     layer.reload()
                     layer.updateExtents(True)
                     layer.triggerRepaint()
@@ -515,8 +457,8 @@ class SigMilieuxUX(QObject):
 
     @profiled("plugin.open_home")
     def show_dialog(self, *_):
-        from .surveillance import _dialogs, SurveillanceDialog
-        current = next((form for form in _dialogs if isinstance(form,SurveillanceDialog) and not form.retired),None)
+        from .surveillance import _dialogs, SurveillanceDialog, PhotoDialog
+        current = next((form for form in _dialogs if isinstance(form,(SurveillanceDialog,PhotoDialog)) and not form.retired),None)
         if current is not None:
             self._show_functional(current)
             return
@@ -536,6 +478,8 @@ class SigMilieuxUX(QObject):
             self.home.manageButton.clicked.connect(self.show_management)
             self.home.reportButton.clicked.connect(self.show_report)
             self.home.surveillanceButton.clicked.connect(self.show_surveillance)
+            self.home.signalButton.clicked.connect(lambda:self.start_surveillance('desordres'))
+            self.home.visitButton.clicked.connect(lambda:self.start_surveillance('observations'))
             self.home.helpButton.clicked.connect(self.show_help)
             self.home.assistantButton.clicked.connect(self.show_assistant)
             self.home.newBaseButton.clicked.connect(lambda: self._start_project("new"))
@@ -545,8 +489,8 @@ class SigMilieuxUX(QObject):
         self._show_home()
 
     def _functional_windows(self):
-        from .surveillance import _dialogs, SurveillanceDialog
-        editors=tuple(form for form in _dialogs if isinstance(form,SurveillanceDialog) and not form.retired)
+        from .surveillance import _dialogs, SurveillanceDialog, PhotoDialog
+        editors=tuple(form for form in _dialogs if isinstance(form,(SurveillanceDialog,PhotoDialog)) and not form.retired)
         return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock, self.surveillance, *editors)
 
     def show_surveillance(self, *_):
@@ -560,6 +504,16 @@ class SigMilieuxUX(QObject):
             return self.surveillance
         except (ValueError, RuntimeError, SqlError, OSError) as error:
             self.iface.messageBar().pushWarning('Surveillance', str(error))
+
+    def start_surveillance(self,table):
+        from .surveillance import anchor_layer,open_editor
+        try:
+            dialog=open_editor(self.iface,anchor_layer(),table)
+            dialog.finished.connect(lambda:self._show_home() if self.home is not None and not self._unloading else None)
+            self._show_functional(dialog)
+            return dialog
+        except (ValueError,RuntimeError,SqlError,OSError) as error:
+            self.iface.messageBar().pushWarning('Surveillance',str(error))
 
     def _surveillance_closed(self, *_):
         closed, self.surveillance = self.surveillance, None

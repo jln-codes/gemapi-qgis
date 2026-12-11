@@ -10,9 +10,9 @@ from qgis.core import QgsProject, QgsDataSourceUri, QgsGeometry, QgsCoordinateRe
 from qgis.gui import QgsMapLayerAction
 from . import patrimoine
 from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_part_count, geometry_from_vertices
-from .linear_dialog import ensure_saved
+from .native_edit import ensure_saved
 from .session_data import business_table, source_path, connection_for_layer, installed_srid
-from .surveillance_data import PARENTS, read_record, save
+from .surveillance_data import PARENTS, read_record, save, save_photo, delete_record
 from .surveillance_widgets import ParentSelector, Attributes, PendingPhotos
 from .surveillance_media import pending, recover
 from .feature_details import history, open_object, context, link
@@ -150,6 +150,17 @@ class SurveillanceDialog(QDialog):
         self.history_browser.anchorClicked.connect(self.navigate)
         self.history_index = self.tabs.addTab(self.history_browser,'Historique enregistré')
         self.gallery = Gallery(self,'observations')
+        photo_actions=QHBoxLayout()
+        self.registered_photo=QComboBox()
+        self.registered_photo.setMinimumContentsLength(18)
+        self.registered_photo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.edit_photo=QPushButton('Corriger les métadonnées…')
+        self.delete_photo=QPushButton('Retirer la référence…')
+        photo_actions.addWidget(self.registered_photo,1)
+        photo_actions.addWidget(self.edit_photo);photo_actions.addWidget(self.delete_photo)
+        self.gallery.layout().addLayout(photo_actions)
+        self.edit_photo.clicked.connect(self.modify_photo)
+        self.delete_photo.clicked.connect(self.remove_photo)
         self._gemapi_details = self  # Contrat de pagination de la galerie existante.
         self.gallery_index = self.tabs.addTab(self.gallery,'Galerie enregistrée')
         self.tabs.setTabVisible(self.history_index,self.table=='desordres' and bool(self.uid) or bool(parent and parent[0]=='desordres'))
@@ -261,7 +272,39 @@ class SurveillanceDialog(QDialog):
             self.history_browser.setHtml(history(self.db,disorder,self.history_offset))
         if self.tabs.currentIndex()==self.gallery_index:
             uid = getattr(self,'gallery_uid',None) or (self.uid if self.table=='observations' else None)
-            if uid: self.gallery.load(self.db,uid)
+            if uid:
+                self.gallery.load(self.db,uid)
+                selected=self.registered_photo.currentData()
+                self.registered_photo.clear()
+                for key,name in self.db.execute('SELECT id,designation FROM photos WHERE observation_id=? ORDER BY date_photo DESC,id',(uid,)):
+                    self.registered_photo.addItem((name or 'Photographie')+' · '+key[:8],key)
+                if selected:self.registered_photo.setCurrentIndex(max(0,self.registered_photo.findData(selected)))
+                available=self.registered_photo.count()>0 and not self.db.readonly
+                self.edit_photo.setEnabled(available);self.delete_photo.setEnabled(available)
+
+    def photo_context(self):
+        self.check_context()
+        if not self.committed and self.state()!=self.initial_state:
+            raise ValueError('Enregistrez ou fermez le brouillon de l’observation avant de corriger ses photographies.')
+        return self.registered_photo.currentData()
+
+    def modify_photo(self):
+        try:
+            uid=self.photo_context()
+            if uid:
+                dialog=PhotoDialog(self.iface,self.anchor,uid)
+                self.dialogs.add(dialog)
+                dialog.finished.connect(lambda:self.dialogs.discard(dialog))
+                dialog.show()
+        except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
+
+    def remove_photo(self):
+        try:
+            uid=self.photo_context()
+            if uid and confirm_delete(self,self.db,'photos',uid):
+                self.check_context();refresh(self.db,{'photos'})
+                self.message.setText('Référence photographique supprimée. Le fichier physique est conservé.')
+        except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
     def navigate(self,url):
         pieces = url.path().split('/',1)
@@ -345,8 +388,9 @@ class SurveillanceHome(QDialog):
         self.count=QLabel();layout.addWidget(self.count)
         actions=QHBoxLayout()
         self.edit=QPushButton('Modifier la fiche');self.observe=QPushButton('Ajouter une observation');self.open=QPushButton('Fiche, historique et galerie')
+        self.delete=QPushButton('Supprimer…')
         self.prev=QPushButton('←');self.next=QPushButton('→')
-        for button in (self.prev,self.next,self.edit,self.observe,self.open):actions.addWidget(button)
+        for button in (self.prev,self.next,self.edit,self.observe,self.open,self.delete):actions.addWidget(button)
         layout.addLayout(actions)
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
         self.recovery=QPushButton('Examiner les imports interrompus…');layout.addWidget(self.recovery)
@@ -354,6 +398,7 @@ class SurveillanceHome(QDialog):
         self.signal.clicked.connect(lambda:self.create('desordres'));self.visit.clicked.connect(lambda:self.create('observations'))
         self.map.clicked.connect(self.from_map);self.edit.clicked.connect(self.modify);self.observe.clicked.connect(self.add_observation)
         self.open.clicked.connect(self.details);self.list.itemDoubleClicked.connect(self.details)
+        self.delete.clicked.connect(self.remove)
         self.scope.changed.connect(self.reset);self.family.currentIndexChanged.connect(self.reset);self.search.returnPressed.connect(self.reset)
         self.prev.clicked.connect(lambda:self.page(-100));self.next.clicked.connect(lambda:self.page(100))
         self.recovery.clicked.connect(self.recover)
@@ -381,6 +426,8 @@ class SurveillanceHome(QDialog):
         self.count.setText(f'{total} fiche(s)'+(' directement rattachée(s) au patrimoine choisi' if parent else '')+f' · affichage {self.offset+1 if rows else 0} à {self.offset+len(rows)}')
         self.prev.setEnabled(self.offset>0);self.next.setEnabled(self.offset+len(rows)<total)
         self.observe.setEnabled(family=='desordres')
+        self.edit.setText('Modifier le désordre' if family=='desordres' else 'Corriger l’observation')
+        self.delete.setEnabled(not self.db.readonly)
         self.recovery.setVisible(bool(pending(project_root() or self.db.path.parent)))
 
     def on_change(self,path):
@@ -408,6 +455,15 @@ class SurveillanceHome(QDialog):
     def add_observation(self):
         chosen=self.chosen()
         if chosen and chosen[0]=='desordres':return self.launch('observations',parent=chosen)
+
+    def remove(self):
+        try:
+            ensure_saved(self.anchor,self.source)
+            chosen=self.chosen()
+            if chosen and confirm_delete(self,self.db,*chosen):
+                refresh(self.db,{chosen[0]})
+                self.message.setText('Fiche supprimée. Aucun fichier photographique n’a été supprimé.')
+        except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
     def details(self,*_):
         chosen=self.chosen()
@@ -451,6 +507,8 @@ def dispatch(iface,layer_id,uid,operation):
     family=business_table(QgsDataSourceUri(layer.source()));uid=str(UUID(str(uid)))
     from .suivi import destination
     destination(family, operation)
+    if operation=='éditer' and family=='photos':
+        dialog=PhotoDialog(iface,layer,uid);dialog.show();return dialog
     if operation=='éditer':return open_editor(iface,layer,family,uid=uid)
     if operation=='photographier':return open_editor(iface,layer,'observations',uid=uid)
     return open_editor(iface,layer,'desordres' if operation=='signaler' else 'observations',parent=(family,uid))
@@ -458,8 +516,74 @@ def dispatch(iface,layer_id,uid,operation):
 
 def close_dialogs():
     for dialog in tuple(_dialogs):
-        if isinstance(dialog,SurveillanceDialog):dialog.retire()
+        if isinstance(dialog,(SurveillanceDialog,PhotoDialog)):dialog.retire()
         else:dialog.close()
+
+
+def confirm_delete(parent,db,table,uid):
+    """Confirmation au plus près de l'opération ; aucune suppression en cascade."""
+    revision=read_record(db,table,uid)['version']
+    name={'desordres':'ce désordre','observations':'cette observation','photos':'cette référence photographique'}[table]
+    if QMessageBox.question(parent,'Supprimer une fiche',
+            f'Supprimer définitivement {name} ? Les descendants empêchent la suppression ; '
+            'aucune cascade n’est effectuée. Tous les fichiers photographiques sont conservés.',
+            QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return False
+    anchor=getattr(parent,'anchor',None)
+    if anchor is not None:ensure_saved(anchor,parent.source)
+    delete_record(db,table,uid,revision)
+    return True
+
+
+class PhotoDialog(QDialog):
+    """Correction des attributs d'une photo enregistrée, sans toucher à son fichier."""
+    def __init__(self,iface,anchor,uid):
+        super().__init__(iface.mainWindow())
+        ensure_saved(anchor,anchor.source())
+        self.iface,self.anchor,self.source=iface,anchor,anchor.source()
+        self.db=connection_for_layer(anchor,(*PARENTS,'desordres','observations','photos'))
+        self.uid=uid;self.retired=False;self.committed=False
+        self.project_file=QgsProject.instance().fileName()
+        stat=self.db.path.stat();self.identity=(stat.st_dev,stat.st_ino)
+        try:record=read_record(self.db,'photos',uid)
+        except Exception:self.db.close();raise
+        self.revision=record['version']
+        self.setAttribute(Qt.WA_DeleteOnClose);self.setWindowTitle('Corriger une photographie');self.resize(760,470)
+        layout=QVBoxLayout(self);layout.setContentsMargins(10,10,10,10);layout.setSpacing(8)
+        note=QLabel('Correction des métadonnées. L’observation, la référence et le fichier sont conservés.');note.setWordWrap(True);layout.addWidget(note)
+        reference=QLabel(record['storage_key'] or 'Référence vide');reference.setWordWrap(True);reference.setTextInteractionFlags(Qt.TextSelectableByMouse);layout.addWidget(reference)
+        self.attributes=Attributes(self.db,'photos',record);layout.addWidget(self.attributes)
+        self.initial_state=self.attributes.values()
+        self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
+        self.buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
+        self.buttons.accepted.connect(self.save);self.buttons.rejected.connect(self.reject);layout.addWidget(self.buttons)
+        self.buttons.button(QDialogButtonBox.Save).setEnabled(not self.db.readonly)
+        self.finished.connect(self.closed);_dialogs.add(self)
+        from .plugin import _active_plugin
+        if _active_plugin:
+            self.installEventFilter(_active_plugin);_active_plugin._last_functional=self
+
+    def save(self):
+        try:
+            if self.retired:raise ValueError('Le contexte a changé. Rouvrez la photographie.')
+            ensure_saved(self.anchor,self.source);stat=self.db.path.stat()
+            if self.project_file!=QgsProject.instance().fileName() or self.identity!=(stat.st_dev,stat.st_ino):
+                raise ValueError('Le projet ou la base a changé. Rouvrez la photographie.')
+            save_photo(self.db,self.uid,self.revision,self.attributes.values())
+            self.committed=True;refresh(self.db,{'photos'});self.accept()
+        except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
+
+    def reject(self):
+        if not self.retired and not self.committed and self.attributes.values()!=self.initial_state:
+            if QMessageBox.question(self,'Annuler la correction','Abandonner cette correction ?',
+                    QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        super().reject()
+
+    def retire(self):
+        self.retired=True;self.attributes.setEnabled(False);self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.message.setText('Projet changé ou extension désactivée. Copiez le brouillon utile puis fermez cette fiche.')
+
+    def closed(self,*_):
+        self.db.close();_dialogs.discard(self)
 
 
 class SurveillanceAction(QgsMapLayerAction):

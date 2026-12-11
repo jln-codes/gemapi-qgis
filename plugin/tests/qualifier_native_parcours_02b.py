@@ -83,13 +83,14 @@ def qualify(project_path,database,report,families=None):
                             else:raise AssertionError('Écrivain concurrent accepté')
                         assert anchor.rollBack()
                         # Une observation directe rend la suppression du parent interdite.
-                        assert anchor.startEditing();visits=layer_map['observations','']
-                        visit=QgsVectorLayerUtils.createFeature(visits)
-                        visit[TARGETS[table].fk]=uid
-                        assert visits.addFeature(visit),visits.dataProvider().errors();commit()
+                        from gemapi_qgis.surveillance_data import save,delete_record,read_record
+                        with closing(connect(database,'Descendant de qualification')) as writer:
+                            visit_uid,_=save(writer,'observations',{'date_observation':'2026-12-11','urgence_id':'RefUrgence:99'},(table,uid))
                         assert anchor.startEditing();assert not layer.deleteFeature(fid),(table,'suppression avec descendant')
                         assert anchor.rollBack()
-                        assert anchor.startEditing();assert visits.deleteFeature(visit.id());assert layer.deleteFeature(fid);commit()
+                        with closing(connect(database,'Descendant de qualification')) as writer:
+                            delete_record(writer,'observations',visit_uid,read_record(writer,'observations',visit_uid)['version'])
+                        assert anchor.startEditing();assert layer.deleteFeature(fid);commit()
                         assert reader.execute(f'SELECT 1 FROM {table} WHERE id=?',(uid,)).fetchone() is None
                         report.append({'famille':table,'colonne':column,'multipartie':index==1,'creation':True,'attributs':True,'geometrie':True,
                                        'annulation':True,'concurrence_verrou':True,'suppression_restreinte':True,'suppression_autorisee':True})

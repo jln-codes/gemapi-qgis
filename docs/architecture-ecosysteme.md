@@ -14,6 +14,14 @@ Les fiches Desktop adaptent leur contenu à la vocation de l’objet : pilotage 
 
 L’ergonomie exploite pleinement QGIS, QField et Qt : PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis. Aucune technologie n’est exclue par principe lorsqu’elle apporte un bénéfice ergonomique démontré. Les choix se qualifient sur des gestes métier observables, avec correction d’une erreur de rattachement et conservation des identités et médias après retour au bureau.
 
+## Une base SQLite par utilisateur
+
+Chaque utilisateur travaille sur sa propre base SQLite. Les bases individuelles ont vocation à être combinées a posteriori. Le Desktop ne cherche pas à organiser des écritures simultanées sophistiquées de plusieurs utilisateurs dans une même base.
+
+Les contraintes, transactions atomiques, possibilités d’annulation, UUID, traçabilité, révisions et verrouillages standards SQLite restent obligatoires. Les services spécialisés refusent les opérations incompatibles avec une session native en cours, sans la valider ni l’annuler implicitement. La combinaison future devra détecter et traiter les conflits ; elle n’est pas développée dans PARCOURS-02C.
+
+Dans le projet Desktop 0.9.15, le patrimoine demeure éditable nativement, y compris ses catalogues physiques. Prestations, désordres, observations et photographies sont consultatifs ; les modules métier réalisent leurs écritures. Cette politique de couches ne verrouille pas les tables physiques et ne s’applique pas aux futurs projets QField.
+
 ## Produits et branches
 
 Main distribue la version Desktop stable avec son ZIP installable, sa base Montagny et son QGZ autonome. Development ajoute le prototype QField expérimental et ses outils. Legacy conserve l’édition historique à 16 tables, sans synchronisation automatique. Linux est l’environnement canonique de construction des distributions ; l’identité binaire de constructions entre Linux et Windows n’est pas exigée.

@@ -1,0 +1,41 @@
+"""La politique Desktop protège l'interface sans terminer un brouillon natif."""
+from pathlib import Path
+import shutil,tempfile,unittest
+from qgis.core import QgsApplication,QgsProject,QgsDataSourceUri
+from plugin.tools.demo_reference import demo_directory
+from gemapi_qgis.project_template import project_bytes
+from gemapi_qgis.patrimony_forms import FormsPresentation
+from gemapi_qgis.native_edit import NativeEditing
+
+class OperationPolicy(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app=QgsApplication.instance() or QgsApplication([],False);cls.app.initQgis()
+
+    def test_existing_project_draft_reload_and_explicit_field_role(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()/'audits') as name:
+            folder=Path(name);shutil.copyfile(demo_directory()/'montagny.sqlite',folder/'montagny.sqlite')
+            path=folder/'projet.qgz';path.write_bytes(project_bytes(path))
+            project=QgsProject.instance();self.assertTrue(project.read(str(path)))
+            layer=next(l for l in project.mapLayers().values() if QgsDataSourceUri(l.source()).table()=='observations')
+            # Un projet antérieur peut encore avoir un tampon d'édition ouvert.
+            project.removeEntry('gemapi','interface');layer.setReadOnly(False)
+            guard=NativeEditing(lambda message:self.fail(message),lambda:None,project)
+            self.assertTrue(layer.startEditing());feature=next(layer.getFeatures())
+            field=layer.fields().indexOf('designation');old=feature[field]
+            self.assertTrue(layer.changeAttributeValue(feature.id(),field,'Brouillon utilisateur'))
+            presentation=FormsPresentation(self.app)
+            self.assertTrue(layer.isEditable());self.assertTrue(layer.isModified())
+            self.assertEqual(layer.getFeature(feature.id())[field],'Brouillon utilisateur')
+            self.assertTrue(layer.rollBack());self.assertTrue(layer.readOnly())
+            self.assertEqual(layer.getFeature(feature.id())[field],old)
+            presentation.close();self.assertTrue(layer.readOnly())
+            presentation=FormsPresentation(self.app);self.assertEqual(len(presentation._operational),10)
+            presentation.close()
+            # La restriction n'est pas appliquée à un rôle de collecte explicite.
+            project.writeEntry('gemapi','interface','qfield');layer.setReadOnly(False)
+            presentation=FormsPresentation(self.app)
+            self.assertFalse(layer.readOnly());self.assertFalse(presentation._operational)
+            presentation.close();guard.close();project.clear()
+
+if __name__=='__main__':unittest.main()

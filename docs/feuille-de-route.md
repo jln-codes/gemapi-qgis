@@ -14,9 +14,11 @@ La version 0.9.13 rationalise les synthèses consultatives, les relations direct
 
 La version 0.9.14, modèle 906, corrige les fiches de prestations et unifie l’identification des sections AH. La création depuis le parent utilise le formulaire natif, avec choix de la dimension géométrique. Les écritures natives sont qualifiées ; le retrait intégral de LinkedDialog et LinearDialog reste différé, car une fiche native antérieure à une modification concurrente ne garantit pas le même contrôle de révision. Les éditeurs de modification, le transfert atomique et l’éditeur tracé–tronçons sont conservés. [Résultats et réserve précise](GEMAPI-PARCOURS-02B.md). Attendre la validation utilisateur de 0.9.14 avant le lot suivant.
 
-### PARCOURS-02C — Finalisation de Surveillance
+### PARCOURS-02C — Finalisation Desktop
 
-Couvrir la suppression et la correction des photographies existantes avant de mettre les couches opérationnelles en lecture seule dans le projet Desktop. Cette restriction concernera l’interface Desktop, jamais le modèle de données ni les futurs projets QField de collecte. Conserver les accès natifs actuels jusqu’à qualification. Ce lot nécessite une instruction distincte.
+La version 0.9.15 conserve le modèle 906. Les interfaces LinkedDialog et LinearDialog sont retirées au profit des capacités natives qualifiées dans PARCOURS-02B ; le transfert atomique et l’éditeur tracé–tronçons restent spécialisés. Surveillance couvre les suppressions explicites et les métadonnées photographiques ; les couches opérationnelles Desktop deviennent consultatives après qualification des services. Le menu distingue Prestations et Surveillance.
+
+Chaque utilisateur possède sa base SQLite ; la combinaison ultérieure nécessitera un traitement explicite des conflits. Les garanties locales sont conservées. Les essais réalisés avec quatre connexions ne reproduisent pas le blocage historique ; ils ne prouvent pas sa correction. Le poste de travail est Windows ; les essais Ubuntu utilisent un conteneur Docker et un affichage virtuel, sans recette humaine Linux. [Résultats et réserves](GEMAPI-PARCOURS-02C.md).
 
 La trajectoire Desktop s’appuie sur les synthèses administratives, la hiérarchie du modèle 904, les fiches contextuelles, les rapports structurants et la surveillance intégrée. [FORMULAIRES-02](GEMAPI-FORMULAIRES-02.md) · [PATRIMOINE-GLOBAL-01](GEMAPI-PATRIMOINE-GLOBAL-01.md) · [FORMULAIRES-03](GEMAPI-FORMULAIRES-03.md) · [RAPPORTS-01A](GEMAPI-RAPPORTS-01A.md) · [SURVEILLANCE-01](GEMAPI-SURVEILLANCE-01.md).
 

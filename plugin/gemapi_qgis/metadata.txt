@@ -1,7 +1,7 @@
 [general]
 name=gemapi-qgis
 qgisMinimumVersion=3.44
-version=0.9.14
+version=0.9.15
 author=SIG Milieux
 license=GPL-2.0-or-later
 email=

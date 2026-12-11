@@ -30,7 +30,7 @@ def save(layer):
 def native_guards(anchor, layers, records, db):
     """Refus atomiques, édition attributaire seule et édition de parties."""
     from uuid import uuid4
-    from gemapi_qgis.linear_dialog import ensure_saved
+    from gemapi_qgis.native_edit import ensure_saved
 
     assert anchor.startEditing()
     try:

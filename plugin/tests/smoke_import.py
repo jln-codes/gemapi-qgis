@@ -205,10 +205,8 @@ def main(package_root=None, package_name="gemapi_qgis"):
     assert Path(plugin.action.icon.path).is_file()
     assert iface.toolbar.actions() == [plugin.action]
     assert [action.text for action in iface.menu_actions] == [
-        "Auteur local…", "gemapi-qgis", "Créer un rapport", "Créer une digue…", "Créer un objet lié…",
-        "Ouvrir l’objet lié sélectionné…", "Afficher la base dans l’explorateur"]
-    assert [action.text for action in plugin.surveillance_actions] == ["signaler", "visiter", "éditer"]
-    assert registered_actions == [*plugin.surveillance_actions, plugin.linked_feature]
+        "Auteur local…", "gemapi-qgis", "Créer un rapport", "Afficher la base dans l’explorateur"]
+    assert not registered_actions
     plugin.unload()
     assert not registered_actions
     print("Imports simulés, classFactory et bouton à icône seule : OK")

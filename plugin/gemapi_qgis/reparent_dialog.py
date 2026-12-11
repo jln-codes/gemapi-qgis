@@ -8,13 +8,15 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsC
 
 from .feature_details import designation, geometry_details
 from .form_catalog import TITLES
-from .linked_dialog import FAMILIES, check_linked_write
+from .native_edit import check_linked_write
 from .linked_objects import (CLASSIFICATION, EXTRA_FIELDS, REFERENCE_FIELDS, SUPPORTS,
                              change_parent, linked_record, parent_values)
 from .form_layout import field_label
 from .patrimoine import ancetres
 from .record import TARGETS
 from .session_data import installed_srid
+
+FAMILIES = {family:TARGETS[family].label for family in SUPPORTS}
 
 
 def readonly_label(value):

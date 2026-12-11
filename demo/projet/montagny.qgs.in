@@ -2030,16 +2030,8 @@
         </expressionfields>
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-        <actionsetting name="Modifier la section…" action="from gemapi_qgis.ah_sections import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;edit&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Modifier la section…" capture="0" notificationMessage="" icon="" type="1" isEnabledOnlyWhenEditable="0" id="{e84032c0-5207-4824-bb04-45bc75a9c4ef}">
-          <actionScope id="Feature" />
-          <actionScope id="AttributeTableRow" />
-          <actionScope id="AttributeForm" />
-        </actionsetting>
-        <actionsetting name="Supprimer la section…" action="from gemapi_qgis.ah_sections import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;delete&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Supprimer la section…" capture="0" notificationMessage="" icon="" type="1" isEnabledOnlyWhenEditable="0" id="{67276123-983c-48a8-88d9-a08d4df5fd9d}">
-          <actionScope id="Feature" />
-          <actionScope id="AttributeTableRow" />
-          <actionScope id="AttributeForm" />
-        </actionsetting>
+        
+        
       </attributeactions>
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
@@ -5807,7 +5799,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-      <actionsetting name="Modifier la digue…" action="from gemapi_qgis.digues import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;edit&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Modifier la digue…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{59567ec6-fe84-5b2e-af2e-d454766178d6}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Supprimer la digue…" action="from gemapi_qgis.digues import dispatch&#10;from qgis.utils import iface&#10;dispatch(iface, &quot;delete&quot;, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Supprimer la digue…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{91372ddf-329e-5622-8a0b-ad6becfd5242}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting><actionsetting name="Éditer le tracé et les tronçons virtuels…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons virtuels…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      <actionsetting name="Éditer le tracé et les tronçons virtuels…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons virtuels…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="100" type="field" />

@@ -5,6 +5,7 @@ from .linked_objects import SUPPORTS
 
 PRESTATION_VIEWS = ('qgis_prestations_fiches', 'qgis_prestations_carte_points',
                     'qgis_prestations_carte_lignes', 'qgis_prestations_carte_polygones')
+SURVEILLANCE_TABLES = ('desordres','observations','photos')
 
 FORM_TARGETS = {**TARGETS, 'desordres': Target('Désordre', 'desordre_id', 'designation', 'geometry')}
 PATRIMONY = tuple(key for key in TARGETS if key != 'cours_eau')
