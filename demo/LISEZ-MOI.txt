@@ -1,7 +1,7 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
 DISTRIBUTION CONSTRUITE SOUS LINUX — extension 0.9.17, modèle GEMAPI 907.
-Construction depuis un clone propre en conteneur Ubuntu/QGIS ; poste hôte Windows.
+Construction depuis un clone propre sous Ubuntu 24.04 LTS avec QGIS Desktop natif.
 Dans les fiches SE, AH, Digue, composantes AH et Site terrestre, ouvrir Synthèse
 pour consulter les indicateurs du patrimoine enregistré. Les fiches secondaires
 affichent leur contexte hiérarchique. Les désordres proposent Historique ; les
@@ -12,7 +12,7 @@ Les formulaires patrimoniaux enrichis nécessitent gemapi-qgis actif, sans
 autorisation Python de formulaire. Choisir Famille du patrimoine,
 puis Patrimoine de rattachement. Un changement de famille efface le précédent
 choix. En l’absence des deux listes, suivre la notice visible dans la fiche.
-Pour utiliser 0.9.17, installer le ZIP et choisir « Ouvrir la démo ».
+Pour utiliser 0.9.17, installer le ZIP et choisir « Ouvrir la démo ». Les prestations et les observations partagent le même éditeur de photographies.
 Pour retrouver une base personnelle 905 ou plus ancienne, utiliser le projet
 et la version de l’extension correspondants. Aucune migration automatique
 des bases personnelles n’est effectuée.

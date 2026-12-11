@@ -87,9 +87,12 @@ class Gallery(QWidget):
         columns = 2 if self.family != 'prestations' or self.browser.viewport().width() >= 520 else 1
         width = min(390, max(120, self.browser.viewport().width() // columns - 42))
         size = QSize(width, 265) if self.family == 'prestations' else QSize(250, 150)
+        thumbnails = {}
         for index, (key, name, date, comment, path) in enumerate(self.rows):
             if index % columns == 0: parts.append('<tr>')
-            image, message = thumbnail(path, size)
+            if path not in thumbnails:
+                thumbnails[path] = thumbnail(path, size)
+            image, message = thumbnails[path]
             if image is not None:
                 url = QUrl(f'gemapi-thumbnail:{index}')
                 self.browser.document().addResource(QTextDocument.ImageResource, url, image)

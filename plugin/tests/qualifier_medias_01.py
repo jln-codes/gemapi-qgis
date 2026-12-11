@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from time import perf_counter
 import traceback
 
 if 'GEMAPI_FORM02' not in os.environ:
@@ -37,8 +38,10 @@ def prestation(plugin, db, root, images):
     form.photos.add_files(images[:3])
     form.photos.editor.fields['commentaire'].setPlainText('Commentaire de la troisième prise')
     form.photos.up.click()
-    form.formScroll.ensureWidgetVisible(form.photos, 15, 25)
     form._update_save_state()
+    settle()
+    scrollbar = form.formScroll.verticalScrollBar()
+    scrollbar.setValue(scrollbar.maximum())
     settle()
     grab(form, 'prestation-photographies')
     form.saveButton.click()
@@ -117,6 +120,26 @@ def observation(plugin, db, images):
     settle()
 
 
+def gallery_volume(dbpath, db, uid, reference):
+    from gemapi_qgis.photo_gallery import Gallery
+    from gemapi_qgis.spatialite import transaction
+    with closing(connect(dbpath, 'Volume fictif 907')) as writer, transaction(writer):
+        writer.executemany('INSERT INTO photos(prestation_id,ordre,storage_key) VALUES (?,?,?)',
+                           ((uid, number, reference) for number in range(3, 2501)))
+    gallery = Gallery(iface.mainWindow(), 'prestations')
+    gallery.resize(720, 550)
+    measurements = []
+    for offset in (0, 1200, 2496):
+        gallery.offset = offset
+        start = perf_counter()
+        gallery.load(db, uid)
+        measurements.append(round((perf_counter() - start) * 1000, 1))
+        assert gallery.total == 2500 and len(gallery.rows) == min(12, 2500 - offset)
+    gallery.deleteLater()
+    report['pagination_volume'] = {'references': 2500, 'offsets': [0, 1200, 2496],
+                                   'chargement_et_rendu_ms': measurements}
+
+
 def run():
     try:
         root = out / 'Montagny de recette'
@@ -133,6 +156,7 @@ def run():
             uid, stored = prestation(plugin, db, root, images)
             report['galeries'] = galleries(plugin, db, uid, stored)
             observation(plugin, db, images)
+            gallery_volume(root / 'montagny.sqlite', db, uid, stored[0]['storage_key'])
             assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
             assert not db.execute('PRAGMA foreign_key_check').fetchall()
         report.update(prestation=True, observation=True, revision_metadata=True, ordre=True, suppression_logique=True)

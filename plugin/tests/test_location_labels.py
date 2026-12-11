@@ -95,7 +95,7 @@ class LocationLabels(unittest.TestCase):
                'RefPosition:99', 'RefRive:99', 'Prestation', '2026-10-29','RefCote:99']
         with patch('gemapi_qgis.creation.load_prestation',
                    return_value=(row, [('digues', DIGUE, 'Digue métier')])):
-            self.form.load_existing(SimpleNamespace(executeSql=lambda query: [(2154, "epsg", 2154)]), OBJECT)
+            self.form.load_existing(SimpleNamespace(executeSql=lambda query: [(2154, "epsg", 2154)], execute=lambda query, params: []), OBJECT)
         self.assertIn('Rivière test (Digue métier)', self.form.selectedList.item(0).text())
         self.assertEqual(self.form._associations(), [('digues', DIGUE)])
         self.assertFalse(update_prestation(None, OBJECT, '1', REQUIRED, REQUIRED,

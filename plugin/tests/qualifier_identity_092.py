@@ -82,13 +82,14 @@ def main():
                     if 'id' in [c[1] for c in db.execute('PRAGMA table_info("'+n+'")')]]
             return {n:db.execute('SELECT * FROM "'+n+'" ORDER BY id').fetchall() for n in tables}
     before=business_snapshot();print('Démo chargée',flush=True)
+    from gemapi_qgis.spatialite import VERSION
+
     def valid():
         assert len(project.mapLayers())==66
         assert len(project.relationManager().relations())==(182 if VERSION >= 907 else 181)
         assert all(l.isValid() for l in project.mapLayers().values())
         assert all(r.isValid() for r in project.relationManager().relations().values())
     valid()
-    from gemapi_qgis.spatialite import VERSION
     with sqlite3.connect((demo/'montagny.sqlite').as_uri()+'?mode=ro',uri=True) as db:
         assert db.execute('PRAGMA user_version').fetchone()[0]==VERSION
         assert db.execute('SELECT count(*) FROM prestations').fetchone()[0]==100

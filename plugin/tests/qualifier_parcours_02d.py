@@ -254,7 +254,7 @@ def run():
         with closing(connect(dbpath, 'Contrôle indépendant', readonly=True)) as db:
             if expect in (None, '740'):
                 prestations(plugin, db)
-            if version == '0.9.16':
+            if version in ('0.9.16', '0.9.17'):
                 surveillance(plugin, db, expect in (None, '740'))
                 if expect in (None, '740'):
                     transfer(plugin, db)
