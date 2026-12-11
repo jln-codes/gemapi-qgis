@@ -191,7 +191,9 @@ class SpatialFormTests(unittest.TestCase):
 
     def test_hydro_text_family_and_single_attachment(self):
         self.click(6000,0);self.form.distanceSpin.setValue(0)
-        self.assertIn("digue",self.proposals());self.assertNotIn("riviere",self.proposals())
+        # Un cours d’eau proche reste candidat même lorsqu’une digue le recouvre.
+        self.assertIn("digue", self.proposals())
+        self.assertIn("riviere", self.proposals())
         self.form.searchEdit.setText("stock")
         self.assertEqual(self.proposals(),["stockage"])
         self.form.searchEdit.clear()

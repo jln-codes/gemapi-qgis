@@ -31,6 +31,7 @@ __pycache__/
 !/docs/recette-patrimoine-global-01/*.png
 !/docs/recette-01/*.png
 !/docs/recette-modele-905/*.png
+!/docs/recette-parcours-02d/*.png
 /docs/**/*.csv
 /docs/**/*.qgz
 /MISTRAL_API_KEY.txt

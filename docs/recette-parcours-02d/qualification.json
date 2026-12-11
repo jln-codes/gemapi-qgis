@@ -1,0 +1,63 @@
+{
+  "qgis": "3.44.15-Solothurn",
+  "archive_sha256": "19921310b7f116d697a6576eaaa95d671e015f6c12626e4546cb5a4ec94bb7ba",
+  "connexions_par_pool": 4,
+  "panneau_px": {
+    "0.9.15": [
+      279,
+      406
+    ],
+    "0.9.16": [
+      228,
+      406
+    ]
+  },
+  "candidats_prestations_identiques": 6,
+  "hauteurs_disponibles_px": {
+    "600": {
+      "signalement": 552,
+      "geometrie": 552,
+      "photographies": 552,
+      "observation": 552,
+      "gestion": 552,
+      "correction_photo": 470
+    },
+    "740": {
+      "signalement": 690,
+      "geometrie": 690,
+      "photographies": 690,
+      "candidats": 480,
+      "observation": 690,
+      "gestion": 670,
+      "correction_photo": 470
+    },
+    "900": {
+      "signalement": 690,
+      "geometrie": 690,
+      "photographies": 690,
+      "observation": 690,
+      "gestion": 670,
+      "correction_photo": 470
+    }
+  },
+  "transfert_actualise": true,
+  "brouillon_natif_conserve": true,
+  "surveillance": {
+    "ecritures_independantes": true,
+    "suppressions_sans_cascade": true,
+    "fichiers_conserves": true,
+    "correction_et_annulation_photos": true
+  },
+  "export_pdf": true,
+  "profil_vierge": [
+    "profil vierge",
+    "activation/accueil/démo",
+    "formulaires",
+    "rapports/assistant",
+    "base vierge 906 et ouverture base seule",
+    "désactivation",
+    "isolation sentinelles",
+    "données métier démo inchangées",
+    "collecte après fermeture du processus QGIS"
+  ]
+}

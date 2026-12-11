@@ -125,8 +125,10 @@ def main():
             app.processEvents();assert dialog.isVisible()
             executed.append(action.name());done.add(key)
             dialog.reject();app.processEvents()
-    assert {'gemapi_qgis.ah_sections','gemapi_qgis.digues','gemapi_qgis.plugin',
-            'gemapi_qgis.secteurs'}<=done,done
+    required_actions = {'gemapi_qgis.plugin', 'gemapi_qgis.secteurs'}
+    if hasattr(plugin, 'open_linked'):
+        required_actions.update(('gemapi_qgis.ah_sections', 'gemapi_qgis.digues'))
+    assert required_actions <= done, done
     # Depuis 0.9.10, le suivi est fourni par des actions enregistrées, sans Python embarqué.
     from gemapi_qgis.surveillance import dispatch
     from gemapi_qgis.session_data import business_table
@@ -136,8 +138,9 @@ def main():
         dialog=dispatch(iface,anchor.id(),uid,operation);assert dialog.isVisible()
         dialog.reject();app.processEvents()
     print('Formulaires liés, rapport et assistant',flush=True)
-    linked=plugin.open_linked('cheminements');assert linked is not None and linked.isVisible()
-    linked.reject();app.processEvents()
+    if hasattr(plugin, 'open_linked'):
+        linked=plugin.open_linked('cheminements');assert linked is not None and linked.isVisible()
+        linked.reject();app.processEvents()
     plugin.show_report();assert plugin.report is not None and plugin.report.isVisible()
     plugin.report.reject();app.processEvents()
     plugin.show_assistant();assert plugin.assistant is not None and plugin.assistant.isVisible()

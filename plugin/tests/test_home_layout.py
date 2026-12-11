@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from qgis.PyQt.QtCore import QEvent, QPoint, QRect, Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QAction, QApplication, QMainWindow, QToolBar, QStyleFactory
+from qgis.PyQt.QtWidgets import QAction, QApplication, QMainWindow, QPushButton, QToolBar, QStyleFactory
 from qgis.core import QgsApplication, QgsProject, QgsVectorLayer, QgsDataSourceUri
 from qgis.gui import QgsMapCanvas
 
@@ -79,20 +79,17 @@ class HomeLayoutTests(unittest.TestCase):
         self.assertIs(home.parentWidget(), self.iface.canvas)
         self.assertNotIn(home, QApplication.topLevelWidgets())
         self.assertEqual(home.windowModality(), Qt.NonModal)
-        longest = 0
-        heights = 0
         for row, (name, text, action) in enumerate(BUTTONS):
             button = getattr(home, name)
             self.assertTrue(button.isVisible())
             self.assertEqual(button.text(), text)
             self.assertGreaterEqual(button.height(), button.minimumSizeHint().height())
             self.assertEqual(button.font().pointSizeF(), self.iface.window.font().pointSizeF())
-            longest = max(longest, button.sizeHint().width())
-            heights += button.height()
             if name in ('createButton','manageButton','reportButton','surveillanceButton'):
                 self.assertEqual(button.width(), home.createButton.width())
             button.click()
             actions[action].assert_called_once()
+        longest = max(button.sizeHint().width() for button in home.findChildren(QPushButton) if button.isVisible())
         self.assertLessEqual(home.width(), longest + 60)
         self.assertLessEqual(home.height(), 560)
         self.assertEqual(home.prestationsGroup.title(),'Prestations')

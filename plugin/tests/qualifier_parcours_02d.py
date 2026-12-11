@@ -208,7 +208,8 @@ def transfer(plugin, db):
     settle()
     from gemapi_qgis.patrimoine import parent
     assert before != proposed and parent(db, ('parties_physiques', uid)) == proposed
-    assert proposed[1] in form._gemapi_details.browser.toHtml()
+    from gemapi_qgis.feature_details import designation
+    assert designation(db, proposed) in form._gemapi_details.browser.toPlainText()
     window.reject()
     settle()
     assert layer.startEditing()
