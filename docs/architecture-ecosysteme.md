@@ -24,9 +24,9 @@ Dans le projet Desktop 0.9.15, le patrimoine demeure éditable nativement, y com
 
 ## Produits et branches
 
-Main distribue la version Desktop stable avec son ZIP installable, sa base Montagny et son QGZ autonome. Development ajoute le prototype QField expérimental et ses outils. Legacy conserve l’édition historique à 16 tables, sans synchronisation automatique. Linux est l’environnement canonique de construction des distributions ; l’identité binaire de constructions entre Linux et Windows n’est pas exigée.
+Main distribue la version Desktop stable avec son ZIP installable, sa base Montagny et son QGZ autonome. Development ajoute le cycle des prestations dans l’extension GEMAPI Terrain, distribuée séparément de Desktop. Legacy conserve l’édition historique à 16 tables, sans synchronisation automatique. Linux est l’environnement canonique de construction des distributions ; l’identité binaire de constructions entre Linux et Windows n’est pas exigée.
 
-Le prototype QField bénéficie d’un premier essai utilisateur Android très positif, notamment pour la simplicité des formulaires. Il conserve son catalogue patrimonial, son raccourci QML « Depuis cet objet », ses formulaires natifs, scripts, tests, captures et archive Android. La collecte est rapatriée puis intégrée explicitement dans une nouvelle copie de Montagny. La gestion des conflits, suppressions et patrimoines ayant évolué ainsi que la synchronisation multiagent restent à concevoir et qualifier. Ce prototype n’est pas présenté comme un système industrialisé.
+Le prototype QField 902 reste la référence historique de l’ergonomie Android. Le cycle 908 reprend le catalogue patrimonial, « Depuis cet objet » et les formulaires natifs. Le lot terrain porte les changements des prestations et de leurs photographies sur le projet d’origine après revue d’un bilan. Les conflits non résolus bloquent la réintégration. La mise à disposition de patrimoines nouvellement saisis sur le terrain relève de QFIELD-03. [Cycle 908](GEMAPI-QFIELD-02B.md).
 
 Les bases personnelles et médias restent locaux. Les données institutionnelles et configurations privées restent hors du dépôt public ; les recettes utilisent uniquement les données fictives et géographiques publiques documentées. Les rapports distinguent automatisation, parcours graphiques et validations humaines.
 

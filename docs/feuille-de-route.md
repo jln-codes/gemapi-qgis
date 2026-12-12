@@ -32,7 +32,7 @@ La version 0.9.18 impose un chemin unique par acquisition et matérialise les ph
 
 ## 3. QFIELD-02B
 
-Achever un premier cycle bureau-terrain complet pour les prestations à partir du prototype existant. Préparer l’envoi, la saisie terrain et la réintégration des prestations et de leurs photographies, avec contrôle des collisions.
+GEMAPI Terrain 0.1.0 prépare le projet complet de prestations et réintègre les changements et photographies dans la base 908 de départ. Le bilan protège contre les écritures concurrentes incompatibles. Le paquet Montagny permet la recette sur téléphone. [Cycle et qualification](GEMAPI-QFIELD-02B.md).
 
 ## 4. QFIELD-03
 
