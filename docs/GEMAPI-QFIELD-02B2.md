@@ -25,6 +25,8 @@ Le GeoPackage contient l’identifiant de collecte, l’auteur, le SCR et l’em
 | Géométrie existante redessinée | Plusieurs parties donnent un multi. Pour une seule partie, le caractère multiple déjà enregistré est conservé |
 | Capture patrimoniale | Type exact du parent, y compris un multi à une seule partie |
 
+L’aperçu recadre la carte et surligne le parent dont provient le cliché. L’essai qui sollicitait directement le dessin en cours faisait fermer QField sur une surface. Le parcours livré utilise les outils de sélection et de cadrage de QField. La partie de carte visible dépend de la place occupée par le formulaire.
+
 Une édition des attributs conserve la capture existante. Le déplacement d’un parent après la réintégration ne modifie pas rétroactivement la prestation. Une édition de tracé ou un changement de parent d’une prestation héritée transforme son emprise historique en géométrie propre à la prestation, avec une date de capture modifiée seulement si le tracé change.
 
 ## Suppression et conflits
@@ -40,11 +42,11 @@ Le modèle 909 exige une égalité binaire avec la géométrie courante du paren
 QGIS Desktop **3.44.15** et QField **4.4.0** sous Ubuntu 24.04. Qualification Linux automatisée et graphique, avec projets fictifs et profils isolés. La recette Android de cette livraison reste à effectuer.
 
 - La recette QGIS a confirmé la copie permanente de Montagny avec une modification métier enregistrée, 90 fichiers photo, la protection d’un brouillon et le refus pendant édition native. Le ZIP retourné a retrouvé son bordereau sans dialogue de récupération. L’original temporaire a été nettoyé après fermeture du profil de recette.
-- Les essais automatisés contrôlent les retours multi-missions et par dossier ou ZIP, l’incompatibilité de bordereau, les chemins d’archive dangereux, les trois dimensions des géométries, les captures exactes, le renommage du parent, le conflit sur une emprise patrimoniale nouvelle, les auteurs, les photos, le rollback, la réimportation et deux SCR de stockage. [Script de qualification](../plugin/tests/qualifier_qfield_02b.py)
+- Les essais automatisés contrôlent les retours multi-missions et par dossier ou ZIP, l’incompatibilité de bordereau, les chemins d’archive dangereux, les trois dimensions des géométries, les captures exactes, le renommage du parent, le conflit sur une emprise patrimoniale nouvelle, les auteurs, les photos, le rollback, la réimportation et deux SCR de stockage. Les six tests PDF ciblés passent également. [Script de qualification](../plugin/tests/qualifier_qfield_02b.py)
 
-- QField Linux a créé et enregistré une prestation à partir du panneau fictif de Montagny via **Depuis cet objet**, sans dessin. La connexion indépendante retrouve un multipoint à une seule partie, sa géométrie exacte et son heure de capture après réintégration par ZIP. La suppression native du brouillon devenu fiche a demandé confirmation et créé un marqueur horodaté. Le retour de cet abandon seul n’a proposé aucune écriture. Le même ZIP de capture réintégré ne crée pas de doublon.
+- QField Linux a créé et enregistré une prestation à partir du panneau fictif de Montagny via **Depuis cet objet**, sans dessin. La connexion indépendante retrouve un multipoint à une seule partie, sa géométrie exacte et son heure de capture après réintégration par ZIP. La suppression native du brouillon devenu fiche a demandé confirmation et créé un marqueur horodaté. Le retour de cet abandon seul n’a proposé aucune écriture. Le même ZIP de capture réintégré ne crée pas de doublon. Un brouillon surfacique a affiché son emprise en surbrillance avant validation et son annulation n’a laissé ni fiche ni marqueur.
 
-[Copie permanente dans QGIS Desktop](recette-qfield-02b2/montagny-permanent.png) · [Menu de capture QField](recette-qfield-02b2/capture-menu.png) · [Formulaire prérempli](recette-qfield-02b2/capture-formulaire.png) · [Confirmation de suppression QField](recette-qfield-02b2/suppression-confirmation.png)
+[Copie permanente dans QGIS Desktop](recette-qfield-02b2/montagny-permanent.png) · [Menu de capture QField](recette-qfield-02b2/capture-menu.png) · [Formulaire prérempli](recette-qfield-02b2/capture-formulaire.png) · [Confirmation de suppression QField](recette-qfield-02b2/suppression-confirmation.png) · [Aperçu de la capture surfacique](recette-qfield-02b2/apercu-surface.png)
 
 - [GEMAPI Terrain 0.1.2](../dist-terrain/gemapi-terrain-0.1.2.zip)
 - [Montagny 909 pour QField](../dist-terrain/montagny-terrain-909.zip)

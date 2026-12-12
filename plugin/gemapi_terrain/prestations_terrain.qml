@@ -17,8 +17,9 @@ Item {
         const couche = fiche.selection.focusedLayer
         if (!couche || !couche.readOnly)
             return null
-        const id = fiche.selection.focusedFeature.attribute("id")
-        const famille = fiche.selection.focusedFeature.attribute("famille")
+        const feature = fiche.selection.focusedFeature
+        const id = feature.attribute("id")
+        const famille = feature.attribute("famille")
         if (typeof famille !== "string" || !/^[a-z_]+$/.test(famille)) return null
         if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id))
             return null
@@ -30,7 +31,8 @@ Item {
         it.close()
         return parent ? {
             id: id, famille: parent.attribute("famille"), nom: parent.attribute("libelle"),
-            emprise: parent.attribute("emprise"), type: Number(parent.attribute("type_capture"))
+            emprise: parent.attribute("emprise"), type: Number(parent.attribute("type_capture")),
+            couche: couche, fid: Number(feature.attribute("terrain_fid"))
         } : null
     }
 
@@ -63,7 +65,7 @@ Item {
         brouillon.setAttribute("type_capture", parent.type)
         brouillon.setAttribute("capture_terrain", new Date().toISOString())
         panneau.featureModel.feature = brouillon
-        apercu = { couche: cible, feature: brouillon }
+        apercu = { couche: parent.couche, fid: parent.fid, cible: cible, feature: brouillon }
         panneau.state = "Add"
         panneau.open()
         iface.mainWindow().displayToast("Vérifiez sur la carte l’emprise de " + parent.nom)
@@ -86,11 +88,11 @@ Item {
         target: action.panneau
         function onOpened() {
             const capture = action.apercu
-            action.apercu = null
-            if (capture && action.panneau.featureModel.currentLayer === capture.couche) {
+            if (capture && action.panneau.featureModel.currentLayer === capture.cible) {
                 const settings = iface.mapCanvas().mapSettings
-                settings.setExtent(QfFeatureUtils.extent(settings, capture.couche, capture.feature), true)
-                action.panneau.featureModel.updateRubberband()
+                settings.setExtent(QfFeatureUtils.extent(settings, capture.cible, capture.feature), true)
+                if (Number.isSafeInteger(capture.fid))
+                    QfLayerUtils.selectFeaturesInLayer(capture.couche, [capture.fid])
             }
             const parent = action.enAttente
             action.enAttente = null
@@ -100,6 +102,11 @@ Item {
             f.setAttribute("famille", parent.famille)
             f.setAttribute("parent_id", parent.id)
             action.panneau.featureModel.feature = f
+        }
+        function onClosed() {
+            if (action.apercu && Number.isSafeInteger(action.apercu.fid))
+                QfLayerUtils.selectFeaturesInLayer(action.apercu.couche, [])
+            action.apercu = null
         }
     }
     Connections {
