@@ -52,4 +52,11 @@ QGIS Desktop **3.44.15** et QField **4.4.0** sous Ubuntu 24.04. Qualification Li
 - [Montagny 909 pour QField](../dist-terrain/montagny-terrain-909.zip)
 - [gemapi-qgis 0.9.19](../dist/gemapi-qgis-0.9.19.zip)
 
+Les deux ZIP Terrain sont construits depuis un clone propre Linux du commit `8078747`. Les contrôles du paquet décompressé retrouvent les 13 familles de rattachement, 100 prestations et 105 fiches photo de prestations, dont 85 JPEG disponibles. Les quatre couches de collecte sont éditables. La référence du bureau reste externe au paquet.
+
+| ZIP | SHA-256 |
+| --- | --- |
+| `gemapi-terrain-0.1.2.zip` | `47a2d57001edce2c30c96a5fbdfa59295a864e8c8861246a8e1810dc611083e0` |
+| `montagny-terrain-909.zip` | `c5a7e4161fb92026926fc4bd0660627c1d7722cd7aeeeb8d34287ea1b7c8ddda` |
+
 Les ZIP de référence et leurs empreintes sont archivés localement sous `audits/qfield-02b2/original/`.
