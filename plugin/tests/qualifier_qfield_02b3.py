@@ -17,6 +17,7 @@ if 'GEMAPI_FORM02' not in os.environ:
 os.environ['GEMAPI_FORM03'] = '1'
 sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 from qgis.PyQt.QtCore import QDate, QTimer, QUrl
+from qgis.PyQt import sip
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QFileDialog, QInputDialog, QMessageBox, QTabWidget
 from qgis.core import Qgis, QgsApplication, QgsSettings
 from qualifier_formulaires_02 import errors, grab, iface, layer_for, monitor, out, project, report, select, settle, step, utils
@@ -173,19 +174,19 @@ def forms(desktop, database):
                for field in ('prestation', 'observation')}
         missing = db.execute("SELECT id,prestation_id FROM photos WHERE storage_key LIKE '%absente-test-pdf-%' LIMIT 1").fetchone()
     for field, (uid, parent) in (*ids.items(), ('manquante', missing)):
-        layer = layer_for('observations' if field == 'observation' else 'prestations_fiches')
+        layer = layer_for('observations' if field == 'observation' else 'qgis_prestations_fiches')
         feature = next(layer.getFeatures(request_equal('id', parent)))
         parent_window = iface.getFeatureForm(layer, feature)
         parent_window.show()
         settle()
-        parent_form = parent_window.attributeForm()
+        parent_form = desktop._forms_presentation.forms[sip.unwrapinstance(parent_window.attributeForm())]
         assert select(parent_form.findChild(QTabWidget), 'Photographies')
         gallery = parent_form._gemapi_details.page
         assert 'Ouvrir la fiche photographique' in gallery.browser.toHtml()
         gallery.navigate(QUrl('photos/' + uid))
         settle()
         window, = gallery.dialogs
-        form = window.attributeForm()
+        form = desktop._forms_presentation.forms[sip.unwrapinstance(window.attributeForm())]
         page = form._gemapi_details.page
         assert isinstance(page, SinglePhoto)
         assert not page.record, 'Décodage anticipé à l’ouverture.'

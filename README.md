@@ -1,6 +1,6 @@
 # GEMAPI-QGIS
 
-La branche `development` fournit la version **0.9.20**, modèle SQLite **909**. La gestion patrimoniale utilise les formulaires natifs enrichis. Prestations et Surveillance réalisent les écritures opérationnelles ; leurs fiches Desktop sont consultatives. Les transferts atomiques, l’éditeur tracé–tronçons, les synthèses et les relations directes sont préservés. [Qualification IDENTITE-01](docs/GEMAPI-IDENTITE-01.md).
+La branche `development` fournit la version **0.9.20**, modèle SQLite **909**. La gestion patrimoniale utilise les formulaires natifs enrichis. Prestations et Surveillance réalisent les écritures opérationnelles ; leurs fiches Desktop sont consultatives. Les transferts atomiques, l’éditeur tracé–tronçons, les synthèses et les relations directes sont préservés. [Qualification QFIELD-02B3](docs/GEMAPI-QFIELD-02B3.md).
 
 **gemapi-qgis** est un écosystème autonome de gestion du patrimoine GEMAPI : QGIS Desktop, extension métier gemapi-qgis, QField, SQLite/SpatiaLite et outils de préparation et de réintégration des données terrain. Son objectif est une expérience métier aussi fonctionnelle et fluide que gemapi-app, autant que possible, sans infrastructure serveur obligatoire. Projets, bases et photographies restent dans des dossiers locaux autonomes.
 
