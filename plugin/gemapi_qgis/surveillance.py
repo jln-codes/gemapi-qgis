@@ -2,7 +2,7 @@
 from pathlib import Path
 from sqlite3 import Error as SqlError
 from uuid import UUID
-from qgis.PyQt.QtCore import Qt, QObject, pyqtSignal
+from qgis.PyQt.QtCore import QDate, Qt, QObject, pyqtSignal
 from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QDialogButtonBox, QTabWidget, QWidget, QComboBox, QCheckBox, QLineEdit,
     QTextBrowser, QMessageBox, QListWidget, QListWidgetItem, QInputDialog)
@@ -70,7 +70,11 @@ class SurveillanceDialog(QDialog):
         self.setWindowTitle(('Modifier le désordre' if uid else 'Signaler un désordre') if table == 'desordres' else
                             ('Corriger une observation' if uid else 'Consigner une observation'))
         try:
-            values = read_record(self.db, table, uid) if uid else {}
+            if uid:
+                values = read_record(self.db, table, uid)
+            else:
+                field = 'date_debut' if table == 'desordres' else 'date_observation'
+                values = {field: QDate.currentDate().toString('yyyy-MM-dd')}
             if uid:
                 self.revision = values['version']; parent = patrimoine.parent(self.db, (table, uid))
                 if table == 'desordres':

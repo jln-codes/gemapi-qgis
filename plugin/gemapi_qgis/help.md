@@ -111,6 +111,8 @@ relue à sa réouverture pour respecter le contrôle de version.
 
 ## Créer une prestation
 
+Une nouvelle prestation propose le technicien actif comme responsable et la date locale du jour pour le début et la fin. Modifiez ces valeurs selon l’intervention. Le choix du responsable est indépendant de l’auteur enregistré dans la traçabilité.
+
 **1. Localiser l'intervention**
 
 Dessinez un point, une ligne ou un polygone. Les géométries multiples (multipoints, multilignes, multipolygones) sont également autorisées.
@@ -207,13 +209,15 @@ Le composant est fourni par l’extension active : aucune autorisation de macros
 Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
 # Surveillance du patrimoine
 
+La date locale du jour est proposée lors d’une nouvelle observation ou d’un nouveau signalement. La date de fin d’un désordre reste à renseigner si elle est connue. À l’ajout d’une photo, la date de prise de vue EXIF est reprise lorsqu’elle peut être lue. Sinon, le formulaire Desktop propose le jour local. Ces dates restent modifiables.
+
 Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** ouvrent directement leur saisie. **Gérer les fiches** permet la recherche et le suivi. **Signaler un désordre** demande un patrimoine de rattachement, des caractéristiques et sa propre géométrie. Pour rattacher un désordre ou une observation, utilisez les sélecteurs ou **Choisir le patrimoine sur la carte…**. Le clic propose les candidats dans un rayon ajustable. Sélectionnez-en un et confirmez. Échap rend la main à l’outil précédent. Pour un désordre, dessinez sa géométrie séparément dans l’onglet **Localisation**. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
 
 Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une observation** permet une observation directe d’un patrimoine, même sans désordre.
 
 Démarrer ces parcours depuis le module Surveillance, avec ses sélecteurs ou **Choisir le patrimoine sur la carte…**. Les fiches patrimoniales ne proposent plus de saisie opérationnelle ; leurs relations restent consultables. Les désordres conservent Historique, les observations Photographies. Les fiches de consultation sont en lecture seule ; les corrections passent par le module Surveillance. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
 
-Dans **Photographies**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer la référence** modifie le brouillon. Une photographie déjà enregistrée conserve son fichier lors de la validation. Les photographies enregistrées sont consultables dans la galerie ; leur fiche permet de corriger les métadonnées.
+Dans **Photographies**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier photos du projet, sans modifier les originaux. **Retirer la référence** modifie le brouillon. Une photographie déjà enregistrée conserve son fichier lors de la validation. La galerie donne accès à la fiche individuelle et à la visionneuse. Corrigez les métadonnées dans le module indiqué par le bandeau de la fiche.
 
 Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.
 

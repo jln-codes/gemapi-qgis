@@ -27,7 +27,7 @@ from .photo_paths import project_root
 from .surveillance_widgets import PendingPhotos
 from .management import load_prestation
 from .perf import measure, profiled
-from .session_data import CACHE_ENABLED, connection_from_project
+from .session_data import CACHE_ENABLED, connection_from_project, local_author
 from .window_geometry import initialize_window
 from .prestation_focus import focus_prestation
 
@@ -124,6 +124,8 @@ class CreationDialog(QDialog):
         self._load_reference("prestataires", self.prestataireCombo, "nom")
         self._load_statuses()
         self._load_technicians()
+        if self.mode == "create":
+            self._default_intervention()
         self.searchEdit.textChanged.connect(self._filter_objects)
         self.mapSelectButton.clicked.connect(self._toggle_map_selection)
         self.nearbyOnly.toggled.connect(self._filter_objects)
@@ -1410,6 +1412,19 @@ class CreationDialog(QDialog):
                 refreshed = False
         return refreshed
 
+    def _default_intervention(self):
+        today = QDate.currentDate() if self.mode == "create" else self._empty_date
+        self.debutDate.setDate(today)
+        self.finDate.setDate(today)
+        index = 0
+        if self.mode == "create":
+            try:
+                path = _connection_info(QgsProject.instance())
+                index = max(0, self.technicienCombo.findData(local_author(path)))
+            except ValueError:
+                pass
+        self.technicienCombo.setCurrentIndex(index)
+
     def _reset(self):
         self._assistant_draft = False
         self._edit_saved = False
@@ -1435,9 +1450,7 @@ class CreationDialog(QDialog):
         self.typeCombo.setCurrentIndex(0)
         self.prestataireCombo.setCurrentIndex(0)
         self.statutCombo.setCurrentIndex(0)
-        self.technicienCombo.setCurrentIndex(0)
-        self.debutDate.setDate(self._empty_date)
-        self.finDate.setDate(self._empty_date)
+        self._default_intervention()
         self.selectedList.clear()
         self.coteCombo.setCurrentIndex(0)
         self.positionCombo.setCurrentIndex(0)

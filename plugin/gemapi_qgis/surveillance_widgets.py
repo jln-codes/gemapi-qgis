@@ -1,5 +1,5 @@
 """Composants de saisie communs aux signalements et observations."""
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from sqlite3 import Error as SqlError
 from collections import Counter
@@ -17,6 +17,20 @@ from .surveillance_data import PARENTS
 from .surveillance_media import image_source
 from .patrimony_spatial import candidate_query
 from .window_geometry import initialize_window
+
+
+def acquisition_date(source):
+    """Reprendre la date EXIF de prise de vue d’un original importé."""
+    from osgeo import gdal
+    try:
+        image = gdal.OpenEx(str(source), gdal.OF_RASTER | gdal.OF_READONLY)
+        if image is not None:
+            taken = image.GetMetadataItem('EXIF_DateTimeOriginal')
+            if taken:
+                return datetime.strptime(taken, '%Y:%m:%d %H:%M:%S').date().isoformat()
+    except (RuntimeError, ValueError):
+        pass
+    return date.today().isoformat()
 
 
 class DateField(QWidget):
@@ -310,7 +324,8 @@ class PendingPhotos(QWidget):
         additions = []
         for filename in files:
             source, _ = image_source(filename)
-            additions.append({'source': str(source), 'values': {'designation': source.stem, 'valid': 0}})
+            additions.append({'source': str(source), 'values': {
+                'designation': source.stem, 'date_photo': acquisition_date(source), 'valid': 0}})
         if additions:
             self.flush()
             self.items.extend(additions)

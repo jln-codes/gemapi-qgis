@@ -48,7 +48,7 @@ Ubuntu 24.04.5 LTS, SQLite 3.45.1 et SpatiaLite 5.1.0.
 
 Les trois ZIP ont été construits sous Linux depuis le clone propre du commit source `224d384`. Le catalogue de la base embarquée correspond à la signature 909. L’extraction vérifie les cinq originaux et leurs 90 copies indépendantes. Les vingt fichiers de recette PDF restent absents.
 
-- [gemapi-qgis 0.9.19](../dist/gemapi-qgis-0.9.19.zip)
+- [gemapi-qgis 0.9.19](https://github.com/jln-codes/gemapi-qgis/blob/565842e/dist/gemapi-qgis-0.9.19.zip)
 - [GEMAPI Terrain 0.1.1](https://github.com/jln-codes/gemapi-qgis/blob/565842e60c38d67481478578449b4c1574225753/dist-terrain/gemapi-terrain-0.1.1.zip)
 - [Montagny 909 pour QField](https://github.com/jln-codes/gemapi-qgis/blob/565842e60c38d67481478578449b4c1574225753/dist-terrain/montagny-terrain-909.zip)
 

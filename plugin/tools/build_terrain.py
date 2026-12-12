@@ -60,7 +60,7 @@ def demo_zip(destination, desktop, work):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('sortie', type=Path)
-    cli.add_argument('--montagny', type=Path, help='ZIP canonique gemapi-qgis 0.9.19')
+    cli.add_argument('--montagny', type=Path, help='ZIP canonique gemapi-qgis 0.9.20')
     cli.add_argument('--travail', type=Path, default=ROOT / 'audits')
     args = cli.parse_args()
     args.sortie.mkdir(parents=True, exist_ok=True)

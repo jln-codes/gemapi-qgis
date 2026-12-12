@@ -22,7 +22,7 @@ ALIASES = {
     'famille': 'Famille patrimoniale', 'parent_id': 'Objet de rattachement',
     'designation': 'Désignation', 'type_prestation_id': 'Type de prestation',
     'date_debut': 'Début', 'date_fin': 'Fin', 'statut_id': 'Statut',
-    'prestataire_id': 'Prestataire', 'technicien_id': 'Technicien',
+    'prestataire_id': 'Prestataire', 'technicien_id': 'Technicien responsable',
     'quantite': 'Quantité', 'unite': 'Unité', 'description': 'Description',
     'cote_id': 'Côté', 'position_id': 'Position', 'rive_id': 'Rive',
     'nom': 'Nom', 'commentaire': 'Commentaire', 'categorie': 'Catégorie',
@@ -154,10 +154,6 @@ def tracking(layer, author_id):
         layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expression, update))
 
 
-def checkbox(layer, field):
-    widget(layer, field, 'CheckBox', {'CheckedState': 1, 'UncheckedState': 0})
-
-
 def capture_form(layer, catalog, references, status_id, author_id, photographs):
     config, root = form(layer)
     pages = {name: tab(root, name) for name in GROUPS}
@@ -194,11 +190,11 @@ def capture_form(layer, catalog, references, status_id, author_id, photographs):
         widget(layer, field, 'DateTime', {'display_format': 'dd/MM/yyyy', 'field_format': 'yyyy-MM-dd', 'calendar_popup': True})
     constraint(layer, 'date_fin', 'to_date("date_fin") >= to_date("date_debut")', 'La fin doit suivre ou égaler le début.')
     defaults = {'date_debut': "format_date(now(), 'yyyy-MM-dd')", 'date_fin': "format_date(now(), 'yyyy-MM-dd')",
-                'statut_id': literal(status_id), **{field: literal(value) for field, value in LOCATION_DEFAULTS.items()}}
+                'statut_id': literal(status_id), 'technicien_id': literal(author_id),
+                **{field: literal(value) for field, value in LOCATION_DEFAULTS.items()}}
     for field, expr in defaults.items():
         layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expr))
-    for field in ('technicien_id', 'prestataire_id'):
-        config.setReuseLastValue(layer.fields().indexFromName(field), True)
+    config.setReuseLastValue(layer.fields().indexFromName('prestataire_id'), True)
     widget(layer, 'description', 'TextEdit', {'IsMultiline': True})
     photo_tab = tab(root, 'Photographies')
     photo_tab.addChildElement(QgsAttributeEditorRelation(photographs.id(), photo_tab))
@@ -209,15 +205,16 @@ def capture_form(layer, catalog, references, status_id, author_id, photographs):
 def photo_form(layer, author_id):
     config, root = form(layer)
     add_fields(layer, tab(root, 'Photographie'),
-               ('storage_key', 'designation', 'commentaire', 'date_photo', 'ordre', 'valid'))
+               ('storage_key', 'designation', 'commentaire', 'date_photo', 'ordre'))
     tracking(layer, author_id)
     widget(layer, 'prestation_id', 'Hidden')
+    widget(layer, 'valid', 'Hidden')
     widget(layer, 'storage_key', 'ExternalResource', PHOTO_WIDGET)
     widget(layer, 'commentaire', 'TextEdit', {'IsMultiline': True})
     widget(layer, 'date_photo', 'DateTime', {'display_format': 'dd/MM/yyyy', 'field_format': 'yyyy-MM-dd',
                                             'calendar_popup': True, 'allow_null': True})
-    checkbox(layer, 'valid')
-    layer.setDefaultValueDefinition(layer.fields().indexFromName('ordre'), QgsDefaultValue('1'))
+    for field, expression in (('ordre', '1'), ('valid', '0'), ('date_photo', "format_date(now(), 'yyyy-MM-dd')")):
+        layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expression))
     constraint(layer, 'ordre', '"ordre" >= 1', 'L’ordre doit être un entier positif.')
     layer.setCustomProperty('QFieldSync/attachment_naming',
                             json.dumps({'storage_key': "'photos/' || " + UUID_EXPR + " || '.{extension}'"}))

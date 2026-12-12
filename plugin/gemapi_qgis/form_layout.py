@@ -105,7 +105,7 @@ def configure(root, db):
         form = node(layer, 'attributeEditorForm')
         if table in SURVEILLANCE_TABLES:
             note=node(form,'attributeEditorTextElement',name='gemapi_surveillance_notice',showLabel=0)
-            note.text=SURVEILLANCE_NOTICE
+            note.text = PHOTO_NOTICE if table == 'photos' else SURVEILLANCE_NOTICE
         sheet = container(form, 'Fiche', tab=True)
         identification = container(sheet, 'Identification', columns=1)
         parent = container(sheet, 'Rattachement', columns=1)
@@ -392,6 +392,8 @@ PRESTATION_NOTICE = ('Vue en lecture seule. La création et l’édition des pre
                     'se font depuis l’extension gemapi-qgis.')
 SURVEILLANCE_NOTICE = ('Vue en lecture seule. La création, la correction et la suppression '
                       'se font depuis le module Surveillance de gemapi-qgis.')
+PHOTO_NOTICE = ('Vue en lecture seule. Gérez la photographie depuis le module Prestations ou '
+                'Surveillance, selon son rattachement.')
 
 
 def configure_watercourse_form(layer):

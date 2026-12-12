@@ -17,6 +17,7 @@ from .data import (ORIGINS, PHOTO_PATTERN, REFERENCES, STORE, canonical_uuid, ex
 from .package import read_reference, write_exclusive
 
 PHOTO_DATA = ('prestation_id', *METADATA, 'ordre')
+PHOTO_CONTENT = tuple(key for key in PHOTO_DATA if key != 'valid')
 
 
 @dataclass
@@ -144,17 +145,18 @@ def desired_photo(folder, row, initial, before):
                 source = str(candidate)
     if before and before['prestation_id'] != row['prestation_id']:
         raise ValueError('Une photographie enregistrée ne change pas de prestation.')
-    changed = (not initial or any(row[key] != initial[key] for key in PHOTO_DATA)
-               or value != old_value or sha != before['sha256'])
+    image_changed = not before or value != old_value or sha != before['sha256']
+    changed = image_changed or not initial or any(row[key] != initial[key] for key in PHOTO_CONTENT)
     if not changed:
         return before, False, None
-    if type(row['ordre']) is not int or row['ordre'] < 1 or row['valid'] not in (0, 1):
-        raise ValueError('Ordre ou validation photographique invalide.')
+    if type(row['ordre']) is not int or row['ordre'] < 1:
+        raise ValueError('Ordre photographique invalide.')
     if not value and not initial and not (row['commentaire'] or '').strip():
         raise ValueError('Ajoutez un fichier ou un commentaire à la photographie.')
     if row['date_photo']:
         date.fromisoformat(row['date_photo'])
-    return {**{key: row[key] for key in PHOTO_DATA},
+    return {**{key: row[key] for key in PHOTO_CONTENT},
+            'valid': 0 if image_changed else before['valid'],
             'storage_key': before['storage_key'] if before and value == old_value else value,
             'sha256': sha}, True, source
 
@@ -163,7 +165,7 @@ def equivalent(table, actual, desired):
     if actual is None or desired is None:
         return actual is desired
     if table == 'photos':
-        return (all(actual[key] == desired[key] for key in (*PHOTO_DATA, 'sha256'))
+        return (all(actual[key] == desired[key] for key in (*PHOTO_CONTENT, 'sha256'))
                 and bool(actual['storage_key']) == bool(desired['storage_key']))
     return (all(actual[key] == value for key, value in desired.items() if key != 'capture')
             and same_instant(actual['capture'], desired['capture']))

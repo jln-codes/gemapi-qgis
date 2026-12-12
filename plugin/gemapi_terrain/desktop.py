@@ -54,8 +54,8 @@ class TerrainPlugin:
             self.toolbar.deleteLater()
 
     def context(self):
-        if not utils.isPluginLoaded('gemapi_qgis') or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.19':
-            raise ValueError('Activez gemapi-qgis 0.9.19 dans QGIS.')
+        if not utils.isPluginLoaded('gemapi_qgis') or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.20':
+            raise ValueError('Activez gemapi-qgis 0.9.20 dans QGIS.')
         from gemapi_qgis.project_context import current, layer_path
         from gemapi_qgis.photo_paths import project_root
         from gemapi_qgis.native_edit import ensure_saved
@@ -75,7 +75,9 @@ class TerrainPlugin:
         from gemapi_qgis.photo_paths import project_file
         from gemapi_qgis.project_open import open_in_qgis
         from gemapi_qgis.session_data import local_author, set_local_author
-        from .permanent import copy_demo, require_saved_demo
+        from gemapi_qgis.spatialite import connect
+        from contextlib import closing
+        from .permanent import copy_demo, existing_demo, require_saved_demo
         main = utils.plugins['gemapi_qgis']
         project = QgsProject.instance()
         if QMessageBox.question(self.window, 'Conserver Montagny',
@@ -92,10 +94,42 @@ class TerrainPlugin:
         name = name.strip()
         if not name or Path(name).name != name or name in ('.', '..') or any(char in name for char in '\\:'):
             raise ValueError('Saisissez un nom de dossier simple.')
+        destination = Path(parent) / name
+        existing = existing_demo(destination)
         author = local_author(source)
-        qgz = copy_demo(source, project_file(), Path(parent) / name)
-        if author:
-            set_local_author(qgz.parent / source.name, author)
+        if existing:
+            choice = QMessageBox(QMessageBox.Question, 'Copie permanente de Montagny',
+                                 'Ce dossier contient déjà une copie permanente de Montagny.', parent=self.window)
+            reuse = choice.addButton('Utiliser le projet existant', QMessageBox.AcceptRole)
+            replace = choice.addButton('Remplacer par une nouvelle démonstration', QMessageBox.ActionRole)
+            choice.addButton(QMessageBox.Cancel)
+            choice.setDefaultButton(reuse)
+            choice.exec()
+            if choice.clickedButton() == reuse:
+                if author and not local_author(existing.database):
+                    with closing(connect(existing.database, readonly=True)) as db:
+                        if db.execute('SELECT 1 FROM techniciens WHERE id=? AND actif=1', (author,)).fetchone():
+                            set_local_author(existing.database, author)
+                return open_in_qgis(self.iface, existing.project)
+            if choice.clickedButton() != replace:
+                return False
+            missions = (' Le dossier contient des missions. Pour réintégrer un retour déjà en circulation, '
+                        'ouvrez le projet de sauvegarde avec ses bordereaux.' if existing.has_missions else '')
+            if QMessageBox.question(
+                    self.window, 'Confirmer le remplacement de Montagny',
+                    'Une nouvelle copie du projet ouvert prendra cette place. La copie précédente, avec ses '
+                    'données et photographies, sera conservée intégralement dans un dossier de sauvegarde voisin.'
+                    + missions + '\n\nVous pouvez annuler et choisir une autre destination.',
+                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+                return False
+        previous_author = local_author(existing.database) if existing else None
+        qgz, saved = copy_demo(source, project_file(), destination, replace=existing)
+        if saved:
+            if previous_author:
+                set_local_author(saved / existing.database.name, previous_author)
+            QMessageBox.information(self.window, 'Montagny sauvegardé',
+                                    f'La copie précédente complète est conservée dans ce dossier.\n{saved}')
+        set_local_author(qgz.parent / source.name, author or '')
         return open_in_qgis(self.iface, qgz)
 
     def export_project(self):

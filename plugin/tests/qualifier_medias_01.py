@@ -272,8 +272,8 @@ def run():
         assert project.read(str(root / 'prestations_demo.qgz'))
         plugin = utils.plugins['gemapi_qgis']
         version = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert version in ('0.9.17', '0.9.18', '0.9.19')
-        actor = identities(plugin, root) if version == '0.9.19' else None
+        assert version in ('0.9.17', '0.9.18', '0.9.19', '0.9.20')
+        actor = identities(plugin, root) if version in ('0.9.19', '0.9.20') else None
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
         assert all(project.relationManager().relation(key).isValid()

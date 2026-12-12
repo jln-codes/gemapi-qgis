@@ -42,6 +42,10 @@ Le modèle 909 et gemapi-qgis 0.9.19 utilisent le référentiel techniciens pour
 
 GEMAPI Terrain 0.1.2 prépare les missions dans le projet Desktop et associe automatiquement les retours QField à leur bordereau. La copie permanente de Montagny conserve les écritures enregistrées. Les captures patrimoniales, la suppression explicite et les retours par ZIP sont détaillés avec les limites du modèle 909. [Livraison et qualification](GEMAPI-QFIELD-02B2.md)
 
+### QFIELD-02B3 — Derniers correctifs ergonomiques
+
+GEMAPI Terrain 0.1.3 et gemapi-qgis 0.9.20 conservent le modèle 909 et le format de mission de Terrain 0.1.2. Montagny permet de reprendre une copie permanente ou d’en préparer une nouvelle en sauvegardant l’ancienne et ses missions. Les dates et le responsable sont proposés à la création. La validation des photographies terrain relève du bureau. Les fiches individuelles agrandissent l’image et indiquent le module correspondant à leur parent. [Livraison et qualification](GEMAPI-QFIELD-02B3.md)
+
 ## 4. QFIELD-03
 
 Étendre le cycle bureau-terrain à la surveillance et à l’édition du patrimoine utile sur le terrain, notamment les AH, leurs composants, les sites terrestres et le patrimoine secondaire. Les contours territoriaux, les communes et les cours d’eau restent consultatifs. L’édition des digues reste à arbitrer.

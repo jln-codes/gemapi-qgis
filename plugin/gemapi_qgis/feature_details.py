@@ -235,14 +235,14 @@ class Details(QgsAttributeFormInterface):
             self.page.anchorClicked.connect(self.navigate)
             tabs.insertTab(1, self.page, 'Historique')
         elif family in ('observations','prestations','photos'):
-            from .photo_gallery import Gallery
-            self.page = Gallery(form, family)
+            from .photo_gallery import Gallery, SinglePhoto
+            self.page = SinglePhoto(form) if family == 'photos' else Gallery(form, family)
             index = next((i for i in range(tabs.count()) if tabs.tabText(i) == 'Photographies'), 1)
             if tabs.tabText(index) == 'Photographies':
                 fallback = tabs.widget(index)
                 tabs.removeTab(index)
                 fallback.hide()
-            tabs.insertTab(index, self.page, 'Photographies')
+            tabs.insertTab(index, self.page, 'Photographie' if family == 'photos' else 'Photographies')
         bar = QHBoxLayout()
         consultation=family in ('prestations','desordres','observations','photos')
         if family not in STRUCTURES and not consultation:
@@ -262,8 +262,9 @@ class Details(QgsAttributeFormInterface):
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         self.surveillance_buttons = []
         if consultation:
-            from .form_layout import PRESTATION_NOTICE,SURVEILLANCE_NOTICE
-            native_note = next((w for w in form.findChildren(QLabel) if w.text() in (PRESTATION_NOTICE,SURVEILLANCE_NOTICE)), None)
+            from .form_layout import PHOTO_NOTICE, PRESTATION_NOTICE, SURVEILLANCE_NOTICE
+            notices = (PHOTO_NOTICE, PRESTATION_NOTICE, SURVEILLANCE_NOTICE)
+            native_note = next((w for w in form.findChildren(QLabel) if w.text() in notices), None)
             if native_note is not None:
                 native_note.hide()
             self.browser.hide()
@@ -320,6 +321,8 @@ class Details(QgsAttributeFormInterface):
                 if hasattr(self.page, 'clear'): self.page.clear()
             return
         objet = self.family, str(feature['id'])
+        module = {'prestations': 'Prestations', 'desordres': 'Surveillance',
+                  'observations': 'Surveillance'}.get(self.family)
         uri = QgsDataSourceUri(self.form.layer().source())
         try:
             with closing(connect(uri.database(), 'Fiche patrimoniale', readonly=True, timeout=0.2)) as db:
@@ -333,8 +336,12 @@ class Details(QgsAttributeFormInterface):
                     self.browser.setHtml(f'<small><b>Patrimoine enregistré</b></small> · {breadcrumb}'
                                          + (f'<br><small>{measures}</small>' if measures else ''))
                     if self.banner is not None:
+                        if self.family == 'photos':
+                            parent = patrimoine.parent(db, objet)
+                            if parent:
+                                module = {'prestations': 'Prestations', 'observations': 'Surveillance'}.get(parent[0])
                         self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),
-                                                   module='Prestations' if self.family=='prestations' else 'Surveillance')
+                                                   module=module)
                 if self.transfer is not None:
                     self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
@@ -347,8 +354,7 @@ class Details(QgsAttributeFormInterface):
             unavailable = 'Informations indisponibles. Changez d’onglet ou rouvrez la fiche.'
             self.browser.setText(unavailable)
             if self.banner is not None:
-                self.banner.update_context(unavailable, readonly=self.form.layer().readOnly(),
-                                           module='Prestations' if self.family=='prestations' else 'Surveillance')
+                self.banner.update_context(unavailable, readonly=self.form.layer().readOnly(), module=module)
             if self.page is not None and hasattr(self.page, 'clear'): self.page.clear()
 
     def navigate(self, url):

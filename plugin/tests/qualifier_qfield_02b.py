@@ -136,7 +136,8 @@ def qualify(fixture, out):
         assert delete(store, 'collecte_points', create_prestation(store)) == 0
         photograph, name = add_photo(folder, store, point, next((office / 'photos').glob('*.jpg')), 1)
         second, _ = add_photo(folder, store, point, next((office / 'photos').glob('*.jpg')), 2)
-        feature(store, 'collecte_photos', photograph, ordre=3, commentaire='Commentaire corrigé')
+        # Le format 3 de Terrain 0.1.2 exposait encore le champ valid.
+        feature(store, 'collecte_photos', photograph, ordre=3, commentaire='Commentaire corrigé', valid=1)
         try:
             blocked = delete(store, 'collecte_points', point) != 0
         except RuntimeError as error:
@@ -145,7 +146,9 @@ def qualify(fixture, out):
         photos = store.GetLayerByName('collecte_photos')
         old_photo = photos.GetNextFeature()
         observed['photo'] = old_photo.GetField('id')
-        feature(store, 'collecte_photos', observed['photo'], ordre=9, commentaire='Commentaire sur une photo existante')
+        observed['valid'] = old_photo.GetField('valid')
+        feature(store, 'collecte_photos', observed['photo'], ordre=9, commentaire='Commentaire sur une photo existante',
+                valid=1-observed['valid'])
         photos.ResetReading()
         for item in photos:
             old_uid, old_key = item.GetField('id'), item.GetField('storage_key')
@@ -213,6 +216,8 @@ def qualify(fixture, out):
         assert db.execute("SELECT GeometryType(geom) FROM prestations WHERE id=?", (observed['multipart'],)).fetchone() == ('MULTIPOINT',)
         assert db.execute('SELECT ordre,commentaire,cree_par,modifie_par FROM photos WHERE id=?', (observed['photo'],)).fetchone() == (
             9, 'Commentaire sur une photo existante', None, field_author)
+        assert db.execute('SELECT valid FROM photos WHERE id=?', (observed['photo'],)).fetchone() == (observed['valid'],)
+        assert db.execute('SELECT valid FROM photos WHERE id=?', (photo,)).fetchone() == (0,)
         path, rank, comment = db.execute('SELECT storage_key,ordre,commentaire FROM photos WHERE id=?', (photo,)).fetchone()
         assert (rank, comment) == (3, 'Commentaire corrigé') and (office / path).read_bytes() == photo_bytes
         photo_uid, old_key = observed['photo_supprimée']
@@ -222,6 +227,10 @@ def qualify(fixture, out):
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     repeat = preview(source, office, folder, receipt)
     assert not repeat.steps and not repeat.errors and not repeat.conflicts and repeat.replayed == 13, repeat.summary()
+    with closing(connect(source, desk_author)) as db, transaction(db):
+        db.execute('UPDATE photos SET valid=1 WHERE id=?', (photo,))
+    repeat = preview(source, office, folder, receipt)
+    assert not repeat.steps and not repeat.conflicts and repeat.replayed == 13, repeat.summary()
     with_store(other, lambda store: feature(store, 'collecte_points', edit_id, designation='Conflit du second terrain'))
     assert preview(source, office, other, token).conflicts
     with_store(other, lambda store: create_prestation(store, uid=point, designation='Collision'))

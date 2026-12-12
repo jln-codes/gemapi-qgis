@@ -48,9 +48,9 @@ QGIS Desktop **3.44.15** et QField **4.4.0** sous Ubuntu 24.04. Qualification Li
 
 [Copie permanente dans QGIS Desktop](recette-qfield-02b2/montagny-permanent.png) · [Menu de capture QField](recette-qfield-02b2/capture-menu.png) · [Formulaire prérempli](recette-qfield-02b2/capture-formulaire.png) · [Confirmation de suppression QField](recette-qfield-02b2/suppression-confirmation.png) · [Aperçu de la capture surfacique](recette-qfield-02b2/apercu-surface.png)
 
-- [GEMAPI Terrain 0.1.2](../dist-terrain/gemapi-terrain-0.1.2.zip)
-- [Montagny 909 pour QField](../dist-terrain/montagny-terrain-909.zip)
-- [gemapi-qgis 0.9.19](../dist/gemapi-qgis-0.9.19.zip)
+- [GEMAPI Terrain 0.1.2](https://github.com/jln-codes/gemapi-qgis/blob/314551c/dist-terrain/gemapi-terrain-0.1.2.zip)
+- [Montagny 909 pour QField](https://github.com/jln-codes/gemapi-qgis/blob/314551c/dist-terrain/montagny-terrain-909.zip)
+- [gemapi-qgis 0.9.19](https://github.com/jln-codes/gemapi-qgis/blob/314551c/dist/gemapi-qgis-0.9.19.zip)
 
 Les deux ZIP Terrain sont construits depuis un clone propre Linux du commit `8078747`. Les contrôles du paquet décompressé retrouvent les 13 familles de rattachement, 100 prestations et 105 fiches photo de prestations, dont 85 JPEG disponibles. Les quatre couches de collecte sont éditables. La référence du bureau reste externe au paquet.
 

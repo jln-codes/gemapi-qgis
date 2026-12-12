@@ -2,9 +2,9 @@
 from html import escape
 
 from qgis.PyQt.QtCore import Qt, QSize, QTimer, QUrl
-from qgis.PyQt.QtGui import QImageReader, QPixmap, QTextDocument
+from qgis.PyQt.QtGui import QImageIOHandler, QImageReader, QPixmap, QTextDocument
 from qgis.PyQt.QtWidgets import (QTextBrowser, QVBoxLayout, QWidget, QDialog, QLabel,
-                                 QScrollArea, QPushButton, QHBoxLayout)
+                                 QScrollArea, QPushButton, QHBoxLayout, QSizePolicy)
 from .photo_paths import resolve_photo
 
 PAGE_SIZE = 12
@@ -20,19 +20,81 @@ def thumbnail(reference, size=QSize(250, 150)):
     reader.setAutoTransform(True)
     if not reader.canRead() or not reader.size().isValid():
         return None, 'Fichier image illisible'
-    reader.setScaledSize(reader.size().scaled(size, Qt.KeepAspectRatio))
+    if reader.transformation() & QImageIOHandler.TransformationRotate90:
+        size = QSize(size.height(), size.width())
+    bounds = reader.size().boundedTo(size)
+    reader.setScaledSize(reader.size().scaled(bounds, Qt.KeepAspectRatio))
     result = reader.read()
     return (result, '') if not result.isNull() else (None, 'Fichier image illisible')
 
 
 def records(db, family, uid, offset):
     from .photo_records import PARENT_FIELDS
-    field = 'id' if family == 'photos' else PARENT_FIELDS[family]
+    field = PARENT_FIELDS[family]
     total, = db.execute(f'SELECT count(*) FROM photos WHERE {field}=?', (uid,)).fetchone()
     rows = db.execute(f"""SELECT id,designation,date_photo,commentaire,storage_key
                           FROM photos WHERE {field}=? ORDER BY ordre,id LIMIT ? OFFSET ?""",
                       (uid, PAGE_SIZE, offset)).fetchall()
     return total, rows
+
+
+class SinglePhoto(QWidget):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.record = None
+        self.preview = QLabel(alignment=Qt.AlignCenter)
+        self.preview.setObjectName('gemapi_single_photo')
+        self.preview.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.zoom = QPushButton('Agrandir…')
+        self.zoom.clicked.connect(self.view_image)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.preview, 1)
+        layout.addWidget(self.zoom, alignment=Qt.AlignHCenter)
+        self.resize_timer = QTimer(self, singleShot=True, interval=100)
+        self.resize_timer.timeout.connect(self.render)
+        self.clear()
+
+    def clear(self):
+        self.record = None
+        self.resize_timer.stop()
+        self.preview.setText('Photographie indisponible')
+        self.zoom.setEnabled(False)
+
+    reset = clear
+
+    def load(self, db, uid):
+        self.record = db.execute('SELECT designation,storage_key FROM photos WHERE id=?', (uid,)).fetchone()
+        self.resize_timer.stop()
+        self.render()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.record:
+            self.resize_timer.start()
+
+    def render(self):
+        if not self.record:
+            self.clear()
+            return
+        bounds = self.preview.contentsRect().size().boundedTo(QSize(1100, 850))
+        if bounds.isEmpty():
+            return
+        image, message = thumbnail(self.record[1], bounds)
+        self.zoom.setEnabled(image is not None)
+        if image is None:
+            self.preview.setText(message)
+        else:
+            self.preview.setPixmap(QPixmap.fromImage(image))
+
+    def view_image(self):
+        if self.record:
+            name, reference = self.record
+            image, message = thumbnail(reference, QSize(2000, 1600))
+            if image is not None:
+                open_image(self, name, image)
+            else:
+                self.preview.setText(message)
+                self.zoom.setEnabled(False)
 
 
 class Gallery(QWidget):

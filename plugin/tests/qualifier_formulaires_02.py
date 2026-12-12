@@ -23,6 +23,7 @@ def launch():
     cli.add_argument('--navigation', action='store_true', help='Rejouer le cas du volet des entités replié')
     cli.add_argument('--qgis', default='qgis')
     cli.add_argument('--connexions', type=int, help='Taille explicite du pool dans le seul profil jetable')
+    cli.add_argument('--terrain', type=Path, help='ZIP de GEMAPI Terrain à installer également')
     cli.add_argument('--script', type=Path, default=Path(__file__), help='Parcours Desktop utilisant ce lanceur')
     args = cli.parse_args()
     output = args.sortie.resolve()
@@ -42,14 +43,20 @@ def launch():
                 store['extract_payload'](payload, demo)
             else:
                 tar.extractall(demo, filter='data')
+    if args.terrain:
+        with ZipFile(args.terrain) as z:
+            z.extractall(extensions)
     (profile / 'QGIS').mkdir()
     # La référence 0.9.5 peut interrompre QGIS pendant son démarrage sous Linux.
     enabled = 'false' if args.avant else 'true'
     pool = f'[core]\nconnection-pool-maximum-concurrent-connections={args.connexions}\n' if args.connexions else ''
+    terrain = 'gemapi_terrain=true\n' if args.terrain else ''
     (profile / 'QGIS/QGIS3.ini').write_text(
-        f'[PythonPlugins]\ngemapi_qgis={enabled}\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n'
+        f'[PythonPlugins]\ngemapi_qgis={enabled}\n{terrain}[locale]\noverrideFlag=true\nuserLocale=fr_FR\n'
         '[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n'+pool)
-    env = dict(os.environ, GEMAPI_FORM02=str(output), GEMAPI_FORM02_AVANT=str(int(args.avant)),
+    temp = output / 'tmp'
+    temp.mkdir()
+    env = dict(os.environ, TMPDIR=str(temp), GEMAPI_FORM02=str(output), GEMAPI_FORM02_AVANT=str(int(args.avant)),
                GEMAPI_TEST_SCRIPT=str(args.script.resolve()),
                GEMAPI_FORM02_NAV=str(int(args.navigation)), GEMAPI_FORM02_ZIP=sha256(args.archive.read_bytes()).hexdigest())
     subprocess.run([args.qgis, '--nologo', '--noversioncheck', '--profiles-path', str(profiles),
