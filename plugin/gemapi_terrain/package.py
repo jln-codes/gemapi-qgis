@@ -221,7 +221,8 @@ def entries(package):
     if len(roots) != 1:
         raise ValueError('Le ZIP doit contenir exactement un projet de collecte GEMAPI.')
     root = roots[0]
-    project_files = {STORE, STORE + '-wal', STORE + '-shm', DATABASE,
+    ignored = {STORE + '-shm', PROJECT + '.qgz.png'}
+    project_files = {STORE, STORE + '-wal', DATABASE,
                      PROJECT + '.qgz', PROJECT + '.qml', 'LICENSE', 'NOTICE', 'SOURCES.md'}
     for path, entry in items.items():
         if entry.is_dir() and path in (root, *root.parents):
@@ -233,9 +234,10 @@ def entries(package):
         if entry.is_dir():
             if path_text == 'photos':
                 continue
-        elif (path_text in project_files or PHOTO_PATTERN.fullmatch(path_text)):
-            if path_text != STORE + '-shm':
-                yield relative, entry
+        elif path_text in ignored:
+            continue
+        elif path_text in project_files or PHOTO_PATTERN.fullmatch(path_text):
+            yield relative, entry
             continue
         raise ValueError(f'Fichier inattendu dans le retour terrain : {path}.')
     if root / (PROJECT + '.qgz') not in items:

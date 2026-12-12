@@ -11,7 +11,7 @@ GEMAPI Terrain **0.1.2** fonctionne avec gemapi-qgis **0.9.19** et SQLite **909*
 
 La copie permanente prend une sauvegarde SQLite de la base ouverte, conserve ses écritures validées, recopie la photothèque et conserve le QGZ enregistré avec une URI relative vers la nouvelle base. Le technicien sélectionné est repris pour la copie. Le cycle de nettoyage de la démonstration temporaire continue après la bascule. Les couches temporaires supplémentaires doivent être enregistrées dans QGIS si leur contenu doit être conservé.
 
-Le GeoPackage contient l’identifiant de collecte, l’auteur, le SCR et l’empreinte du bordereau. Les états de référence restent sur le poste Desktop. L’extraction du ZIP vérifie les chemins, les types d’entrée, les noms en double et les fichiers attendus. Elle accepte une enveloppe de dossier autour du projet. Elle retire ses fichiers de travail à la fermeture du bilan. Les départs au format précédent se terminent avec Terrain 0.1.1.
+Le GeoPackage contient l’identifiant de collecte, l’auteur, le SCR et l’empreinte du bordereau. Les états de référence restent sur le poste Desktop. L’extraction du ZIP vérifie les chemins, les types d’entrée, les noms en double et les fichiers attendus. La vignette générée par QField est ignorée. Elle accepte une enveloppe de dossier autour du projet. Elle retire ses fichiers de travail à la fermeture du bilan. Les départs au format précédent se terminent avec Terrain 0.1.1.
 
 ## Capture et géométries
 
@@ -42,7 +42,9 @@ QGIS Desktop **3.44.15** et QField **4.4.0** sous Ubuntu 24.04. Qualification Li
 - La recette QGIS a confirmé la copie permanente de Montagny avec une modification métier enregistrée, 90 fichiers photo, la protection d’un brouillon et le refus pendant édition native. Le ZIP retourné a retrouvé son bordereau sans dialogue de récupération. L’original temporaire a été nettoyé après fermeture du profil de recette.
 - Les essais automatisés contrôlent les retours multi-missions et par dossier ou ZIP, l’incompatibilité de bordereau, les chemins d’archive dangereux, les trois dimensions des géométries, les captures exactes, le renommage du parent, le conflit sur une emprise patrimoniale nouvelle, les auteurs, les photos, le rollback, la réimportation et deux SCR de stockage. [Script de qualification](../plugin/tests/qualifier_qfield_02b.py)
 
-[Copie permanente dans QGIS Desktop](recette-qfield-02b2/montagny-permanent.png) · [Menu de capture QField](recette-qfield-02b2/capture-menu.png) · [Formulaire prérempli](recette-qfield-02b2/capture-formulaire.png)
+- QField Linux a créé et enregistré une prestation à partir du panneau fictif de Montagny via **Depuis cet objet**, sans dessin. La connexion indépendante retrouve un multipoint à une seule partie, sa géométrie exacte et son heure de capture après réintégration par ZIP. La suppression native du brouillon devenu fiche a demandé confirmation et créé un marqueur horodaté. Le retour de cet abandon seul n’a proposé aucune écriture. Le même ZIP de capture réintégré ne crée pas de doublon.
+
+[Copie permanente dans QGIS Desktop](recette-qfield-02b2/montagny-permanent.png) · [Menu de capture QField](recette-qfield-02b2/capture-menu.png) · [Formulaire prérempli](recette-qfield-02b2/capture-formulaire.png) · [Confirmation de suppression QField](recette-qfield-02b2/suppression-confirmation.png)
 
 - [GEMAPI Terrain 0.1.2](../dist-terrain/gemapi-terrain-0.1.2.zip)
 - [Montagny 909 pour QField](../dist-terrain/montagny-terrain-909.zip)

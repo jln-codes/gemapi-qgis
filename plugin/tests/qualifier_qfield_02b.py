@@ -137,9 +137,22 @@ def qualify(fixture, out):
         photograph, name = add_photo(folder, store, point, next((office / 'photos').glob('*.jpg')), 1)
         second, _ = add_photo(folder, store, point, next((office / 'photos').glob('*.jpg')), 2)
         feature(store, 'collecte_photos', photograph, ordre=3, commentaire='Commentaire corrigé')
-        old_photo = store.GetLayerByName('collecte_photos').GetNextFeature()
+        try:
+            blocked = delete(store, 'collecte_points', point) != 0
+        except RuntimeError as error:
+            blocked = 'Supprimez d’abord' in str(error)
+        assert blocked, 'Une prestation a été supprimée malgré ses photos'
+        photos = store.GetLayerByName('collecte_photos')
+        old_photo = photos.GetNextFeature()
         observed['photo'] = old_photo.GetField('id')
         feature(store, 'collecte_photos', observed['photo'], ordre=9, commentaire='Commentaire sur une photo existante')
+        photos.ResetReading()
+        for item in photos:
+            old_uid, old_key = item.GetField('id'), item.GetField('storage_key')
+            if old_uid not in (observed['photo'], photograph, second) and old_key and (office / old_key).is_file():
+                observed['photo_supprimée'] = (old_uid, old_key)
+                break
+        assert delete(store, 'collecte_photos', observed['photo_supprimée'][0]) == 0
         return edit_id, delete_id, point, line, poly, photograph, second, name
     edit_id, delete_id, point, line, poly, photo, second, name = with_store(folder, edit)
     with closing(connect(source, desk_author)) as db, transaction(db):
@@ -147,7 +160,7 @@ def qualify(fixture, out):
         db.execute('UPDATE prestations SET designation=? WHERE id=?', ('Modification uniquement bureau', office_id))
         db.execute("UPDATE sites_terrestres SET designation='Site renommé au bureau' WHERE id=?", (capture_parent,))
     baseline = preview(source, office, folder, receipt)
-    assert not baseline.errors and not baseline.conflicts and len(baseline.steps) == 12, baseline.summary()
+    assert not baseline.errors and not baseline.conflicts and len(baseline.steps) == 13, baseline.summary()
     print(baseline.summary(), flush=True)
     before_files = set((office / 'photos').iterdir())
     before = source.read_bytes()
@@ -202,10 +215,13 @@ def qualify(fixture, out):
             9, 'Commentaire sur une photo existante', None, field_author)
         path, rank, comment = db.execute('SELECT storage_key,ordre,commentaire FROM photos WHERE id=?', (photo,)).fetchone()
         assert (rank, comment) == (3, 'Commentaire corrigé') and (office / path).read_bytes() == photo_bytes
+        photo_uid, old_key = observed['photo_supprimée']
+        assert not db.execute('SELECT 1 FROM photos WHERE id=?', (photo_uid,)).fetchone()
+        assert (office / old_key).is_file(), 'Fichier historique effacé'
         assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     repeat = preview(source, office, folder, receipt)
-    assert not repeat.steps and not repeat.errors and not repeat.conflicts and repeat.replayed == 12, repeat.summary()
+    assert not repeat.steps and not repeat.errors and not repeat.conflicts and repeat.replayed == 13, repeat.summary()
     with_store(other, lambda store: feature(store, 'collecte_points', edit_id, designation='Conflit du second terrain'))
     assert preview(source, office, other, token).conflicts
     with_store(other, lambda store: create_prestation(store, uid=point, designation='Collision'))
@@ -282,6 +298,7 @@ def verify_missions(source, office, out, actor):
             for path in folder.rglob('*'):
                 if path.is_file() and not path.name.endswith(('-wal', '-shm')):
                     zip.write(path, 'mission/' + path.relative_to(folder).as_posix())
+            zip.writestr('mission/prestations_terrain.qgz.png', b'QField thumbnail')
     with open_return(wrapped) as folder:
         assert locate_receipt(office, folder) == receipt
     hostile = out / 'retour-hostile.zip'
