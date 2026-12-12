@@ -1,11 +1,11 @@
 [general]
 name=GEMAPI Terrain
-version=0.1.0
+version=0.1.1
 qgisMinimumVersion=3.44
 description=Préparation et réintégration de dossiers terrain pour les prestations GEMAPI.
-about=Échanges locaux QField et QGIS Desktop. Dépend de gemapi-qgis 0.9.18 et du modèle SQLite 908.
+about=Échanges locaux QField et QGIS Desktop. Dépend de gemapi-qgis 0.9.19 et du modèle SQLite 909.
 author=SIG Milieux
 email=
 category=Vector
 experimental=True
-plugin_dependencies=gemapi-qgis==0.9.18
+plugin_dependencies=gemapi-qgis==0.9.19

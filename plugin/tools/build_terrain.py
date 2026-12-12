@@ -1,5 +1,6 @@
 """Construire l’extension GEMAPI Terrain et le dossier de recette Montagny."""
 import argparse
+from contextlib import closing
 from configparser import ConfigParser
 from pathlib import Path
 import sys
@@ -36,6 +37,7 @@ def demo_zip(destination, desktop, work):
     sys.path.insert(0, str(ROOT / 'plugin'))
     from qgis.core import QgsApplication
     from gemapi_terrain.package import archive, prepare
+    from gemapi_qgis.spatialite import VERSION, connect
 
     app = QgsApplication([], False)
     app.initQgis()
@@ -43,11 +45,14 @@ def demo_zip(destination, desktop, work):
         temp = Path(temporary)
         demo = temp / 'bureau'
         extract_demo(desktop, demo)
-        terrain, receipt = prepare(demo / 'montagny.sqlite', demo, temp / 'terrain', 'Agent de recette')
+        source = demo / 'montagny.sqlite'
+        with closing(connect(source, readonly=True)) as db:
+            actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY nom, prenom, id').fetchone()
+        terrain, _ = prepare(source, demo, temp / 'terrain', actor)
         for src, name in ((ROOT / 'LICENSE', 'LICENSE'), (ROOT / 'NOTICE', 'NOTICE'),
                           (ROOT / 'demo/data/SOURCES.md', 'SOURCES.md')):
             (terrain / name).write_bytes(src.read_bytes())
-        target = destination / 'montagny-terrain-908.zip'
+        target = destination / f'montagny-terrain-{VERSION}.zip'
         archive(terrain, target)
     return target
 
@@ -55,7 +60,7 @@ def demo_zip(destination, desktop, work):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('sortie', type=Path)
-    cli.add_argument('--montagny', type=Path, help='ZIP canonique gemapi-qgis 0.9.18')
+    cli.add_argument('--montagny', type=Path, help='ZIP canonique gemapi-qgis 0.9.19')
     cli.add_argument('--travail', type=Path, default=ROOT / 'audits')
     args = cli.parse_args()
     args.sortie.mkdir(parents=True, exist_ok=True)

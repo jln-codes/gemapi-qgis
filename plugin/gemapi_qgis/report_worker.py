@@ -50,7 +50,6 @@ def main(input_path, output_path):
         if payload.get("report_kind") == "detailed":
             pages = export_detailed_report(
                 payload["records"], output_path,
-                editor_login=payload.get("editor_login"),
                 editor_name=payload.get("editor_name"), progress=progress,
                 map_background=payload.get("map_background", "epure"))
         elif payload.get("report_kind") == "synthetic":

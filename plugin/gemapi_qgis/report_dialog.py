@@ -454,7 +454,7 @@ class ReportDialog(QDialog):
             self.summaryLabel.setText(
                 f"{len(records)} prestation(s) distincte(s) correspondent à la sélection.")
             warnings = report_warnings(records, self._filters, self.other_statuses)
-            self._editor_login, self._editor_name = resolve_report_editor(self.connection)
+            self._editor_name = resolve_report_editor(self.connection)
             self._start_worker(records, warnings)
         except ValueError as error:
             self._finish_failure(str(error))
@@ -474,7 +474,7 @@ class ReportDialog(QDialog):
             "records": records, "filters": self._filters, "summary": self._summary,
             "warnings": warnings,
             "include_maps": self._include_maps, "map_background": self._map_background,
-            "report_kind": self._report_kind, "editor_login": self._editor_login,
+            "report_kind": self._report_kind,
             "editor_name": self._editor_name,
         }, ensure_ascii=False), encoding="utf-8")
         self._partial = self._destination.with_name(

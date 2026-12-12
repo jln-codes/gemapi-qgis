@@ -176,11 +176,13 @@ def verify(distribution, folder, reference):
             raise AssertionError("Modification sans contexte GEMAPI acceptée")
     names = {"contour_administratif": "Contour de recette",
              "bassin_hydrographique": "Bassin de recette"}
-    with closing(connect(named_path, "Recette")) as db:
+    with closing(connect(named_path, readonly=True)) as db:
+        actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
+    with closing(connect(named_path, actor)) as db:
         with transaction(db):
             for table, name in names.items():
                 db.execute(f"UPDATE {table} SET nom=?", (name,))
-    with closing(connect(named_path, "Recette", readonly=True)) as db:
+    with closing(connect(named_path, readonly=True)) as db:
         for table, name in names.items():
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]

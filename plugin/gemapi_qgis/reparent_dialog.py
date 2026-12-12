@@ -93,9 +93,11 @@ class ReparentDialog(QDialog):
         trace_form.addRow('UUID', readonly_label(uid))
         created, = self.db.execute(f'SELECT cree_le FROM {table} WHERE id=?', (uid,)).fetchone()
         trace_form.addRow('Création', readonly_label(created))
-        for field in ('version', 'modifie_par', 'date_modification'):
+        from .spatialite import technician_name
+        for field in ('version', 'cree_par', 'date_modification', 'modifie_par'):
             if field in record:
-                trace_form.addRow(field_label(field), readonly_label(record[field]))
+                value = technician_name(self.db, record[field]) if field in ('cree_par', 'modifie_par') else record[field]
+                trace_form.addRow(field_label(field), readonly_label(value))
         content.addWidget(trace)
         content.addStretch()
 

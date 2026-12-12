@@ -4,7 +4,7 @@ import sqlite3
 
 from qgis import utils
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsSettings
-from qgis.PyQt.QtWidgets import (QAction, QFileDialog, QInputDialog, QMenu, QMessageBox, QToolBar, QToolButton)
+from qgis.PyQt.QtWidgets import (QAction, QFileDialog, QMenu, QMessageBox, QToolBar, QToolButton)
 
 
 class TerrainPlugin:
@@ -54,15 +54,15 @@ class TerrainPlugin:
             self.toolbar.deleteLater()
 
     def context(self):
-        if not utils.isPluginLoaded('gemapi_qgis') or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.18':
-            raise ValueError('Activez gemapi-qgis 0.9.18 dans QGIS.')
+        if not utils.isPluginLoaded('gemapi_qgis') or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.19':
+            raise ValueError('Activez gemapi-qgis 0.9.19 dans QGIS.')
         from gemapi_qgis.project_context import current, layer_path
         from gemapi_qgis.photo_paths import project_root
         from gemapi_qgis.native_edit import ensure_saved
         project = QgsProject.instance()
         context = current(project)
         if not context.path:
-            raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 908.')
+            raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 909.')
         anchor = next(layer for layer in project.mapLayers().values()
                       if layer.providerType() == 'spatialite' and layer_path(layer, project) == context.path)
         ensure_saved(anchor)
@@ -80,15 +80,12 @@ class TerrainPlugin:
             if source.is_relative_to(root_path()):
                 raise ValueError('La démo temporaire disparaît à la fermeture. Ouvrez une copie durable du dossier '
                                  'Montagny pour préparer un aller-retour.')
-            collector, ok = QInputDialog.getText(self.window, self.menu_name, 'Nom de l’agent terrain', text=local_author())
-            if not ok:
-                return
             name, _ = QFileDialog.getSaveFileName(self.window, 'Choisir le nom du ZIP terrain',
                                                    str(root.with_name(root.name + '-terrain.zip')), 'Projet QField (*.zip)')
             if not name:
                 return
             path = Path(name).with_suffix('.zip')
-            destination, receipt = prepare(source, root, path.with_suffix(''), collector, zip_path=path)
+            destination, receipt = prepare(source, root, path.with_suffix(''), local_author(source), zip_path=path)
             QgsSettings().setValue('gemapi_terrain/dernier_bordereau', str(receipt))
             QMessageBox.information(self.window, self.menu_name,
                                     f'Transférez le ZIP vers QField.\n{path}\n\n'
@@ -123,7 +120,7 @@ class TerrainPlugin:
             box.exec()
             if box.clickedButton() != apply:
                 return
-            actor = local_author()
+            actor = local_author(source)
             journal = integrate(source, root, folder, receipt, actor, plan,
                                 ensure_saved=lambda: ensure_saved(anchor, anchor_source))
             project = QgsProject.instance()

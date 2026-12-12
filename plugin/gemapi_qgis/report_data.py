@@ -116,8 +116,9 @@ def report_context(records, filters):
 
 
 def resolve_report_editor(connection):
-    """Le rédacteur du rapport est l’auteur local déclaré sur ce poste."""
-    return None, connection.actor
+    """Nom du technicien actif pour les rapports de cette base."""
+    from .spatialite import technician_name
+    return technician_name(connection, connection.actor, active=True)
 
 
 def _relations_sql(include_indirect=False):

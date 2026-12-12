@@ -30,12 +30,12 @@ def visits(db):
     fk = ",".join(f"v.{t.fk},d.{t.fk}" for key, t in TARGETS.items() if key != "cours_eau")
     sql = f"""
         WITH patrimoine AS ({' UNION ALL '.join(branches)})
-        SELECT v.id,v.date_observation,v.observateur,v.designation,d.id,d.designation,
+        SELECT v.id,v.date_observation,v.designation,d.id,d.designation,
                o.famille,o.id,o.nom,(SELECT COUNT(*) FROM photos f WHERE f.observation_id=v.id)
         FROM observations v LEFT JOIN desordres d ON d.id=v.desordre_id
         JOIN patrimoine o ON o.id=coalesce({fk}) AND o.famille={kind}
         ORDER BY v.date_observation,v.id"""
-    fields = ("id", "date", "observateur", "designation", "desordre_id", "desordre",
+    fields = ("id", "date", "designation", "desordre_id", "desordre",
               "famille", "objet_id", "nom", "photos")
     return [dict(zip(fields, row)) for row in db.executeSql(sql)]
 
@@ -136,8 +136,8 @@ def analytics_pdf(kind, records, destination):
                                                     + "</tr>" for row in rows) + "</tbody></table>")
 
     if kind == "visits":
-        content = table(("Date et observateur", "Patrimoine concerné", "Observation", "Photos"),
-                        ((f"{r['date'] or '—'} · {r['observateur'] or '—'}",
+        content = table(("Date de l’observation", "Patrimoine concerné", "Observation", "Photos"),
+                        ((r["date"],
                           f"{TARGETS[r['famille']].label} · {r['nom'] or r['objet_id']}",
                           (f"Désordre · {r['desordre'] or r['desordre_id']}"
                            if r["desordre_id"] else "Observation directe") + " · " + (r["designation"] or "—"),

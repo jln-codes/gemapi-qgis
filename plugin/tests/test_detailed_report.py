@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -28,11 +29,16 @@ class DetailedReportTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.app.exitQgis()
 
-    def test_editor_uses_local_author(self):
-        class Connection:
-            actor = "Alice Dupont"
+    def test_editor_uses_active_technician(self):
+        class Connection(sqlite3.Connection):
+            actor = "test-uuid"
 
-        self.assertEqual(resolve_report_editor(Connection()), (None, "Alice Dupont"))
+        with Connection(":memory:") as db:
+            db.execute("CREATE TABLE techniciens(id, prenom, nom, actif)")
+            db.execute("INSERT INTO techniciens VALUES ('test-uuid','Alice','Dupont',1)")
+            self.assertEqual(resolve_report_editor(db), "Alice Dupont")
+            db.execute("UPDATE techniciens SET actif=0")
+            self.assertIsNone(resolve_report_editor(db))
 
     def test_photo_section_is_always_built(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -159,7 +165,7 @@ class DetailedReportTests(unittest.TestCase):
                     path = root / f"detailed-{count}.pdf"
                     self.assertEqual(export_detailed_report(
                         [current], path, include_photos=False if count == 2 else True,
-                        editor_login="report_editor", editor_name="Alice Dupont"), 1)
+                        editor_name="Alice Dupont"), 1)
                     info = subprocess.check_output(["pdfinfo", str(path)], text=True)
                     self.assertIn("Pages:           1", info)
                     self.assertIn("Page size:       595 x 842 pts (A4)", info)
@@ -211,10 +217,10 @@ class DetailedReportTests(unittest.TestCase):
                     ["pdfimages", "-list", str(relative_pdf)], text=True))
                 unknown = root / "unresolved-editor.pdf"
                 export_detailed_report([record], unknown, include_photos=False,
-                                       editor_login="compte.inconnu", editor_name=None)
+                                       editor_name=None)
                 unknown_text = subprocess.check_output(
                     ["pdftotext", "-layout", str(unknown), "-"], text=True)
-                self.assertIn("identité non résolue (login : compte.inconnu)", unknown_text)
+                self.assertIn("Identité non renseignée", unknown_text)
                 long_record = dict(record, description="Description étendue " * 80,
                                    photo_1=str(photos[0]),
                                    photo_1_commentaire="Légende longue " * 20)

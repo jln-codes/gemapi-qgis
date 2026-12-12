@@ -44,7 +44,7 @@ def business_expression(table, fields, ids):
     if table == 'ah_sections':
         return section_expression('"designation"','"id"')
     if table == 'observations':
-        return """coalesce(nullif(trim("designation"),''),concat('Observation du ',format_date(to_date("date_observation"),'dd/MM/yyyy'),' ', "observateur"))"""
+        return """coalesce(nullif(trim("designation"),''),concat('Observation du ',format_date(to_date("date_observation"),'dd/MM/yyyy')))"""
     if table == 'photos':
         return """coalesce(nullif(trim("designation"),''),file_name("storage_key"),'Photographie')"""
     if table in ('qgis_prestations__ah', 'qgis_prestations__sites_terrestres'):

@@ -1,4 +1,5 @@
 """QGIS entry point for prestation management and reports."""
+from contextlib import closing
 from pathlib import Path
 from sqlite3 import Error as SqlError
 import traceback
@@ -8,7 +9,7 @@ from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QEvent, QFileSystemWatcher, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
-from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, QgsSettings, Qgis
+from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
 
 from .browser_connection import refresh_browser, register_project_databases
 from .creation import CreationDialog
@@ -18,9 +19,10 @@ from .management import ManageDialog
 from .window_geometry import CompactHomePositioner
 from .perf import profiled
 from .session_data import SessionData
-from .session_data import ANCHORS, AUTHOR_SETTING, _connection_info, business_table, local_author, source_path, writable_database
+from .session_data import ANCHORS, _connection_info, business_table, local_author, set_local_author, source_path, writable_database
 from .permissions import prestation_permissions
 from .native_edit import NativeEditing
+from .spatialite import connect, create_technician, technician_name
 
 
 _active_plugin = None
@@ -135,7 +137,7 @@ class SigMilieuxUX(QObject):
         self.action.setToolTip("gemapi-qgis")
         self.action.setCheckable(True)
         self.action.triggered.connect(self._toggle_interface)
-        self.author_action = QAction("Auteur local…", self.iface.mainWindow())
+        self.author_action = QAction("Technicien actif…", self.iface.mainWindow())
         self.author_action.triggered.connect(self.set_author)
         self.iface.addPluginToMenu("gemapi-qgis", self.author_action)
         self.menu_action = QAction("gemapi-qgis", self.iface.mainWindow())
@@ -247,6 +249,15 @@ class SigMilieuxUX(QObject):
                 self._register_browser_connections()
         active = context.path is not None
         writable = active and writable_database(context.path)
+        author_name = None
+        if active:
+            try:
+                with closing(connect(context.path, readonly=True)) as db:
+                    author_name = technician_name(db, local_author(context.path), active=True)
+            except (OSError, SqlError, ValueError):
+                pass
+        self.author_action.setEnabled(active)
+        self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
         self.report_action.setEnabled(active)
         self.browser_action.setEnabled(active and not self._temporary_database())
         if self.home is not None:
@@ -259,8 +270,11 @@ class SigMilieuxUX(QObject):
                 button.setVisible(active)
             self.home.createButton.setVisible(active)
             self.home.createButton.setEnabled(writable)
-            self.home.contextLabel.setText(context.reason)
-            self.home.contextLabel.setVisible(bool(context.reason))
+            identity = ("Technicien actif : " + author_name if author_name
+                        else "Technicien actif : à sélectionner")
+            self.home.contextLabel.setText(identity if active else context.reason)
+            self.home.contextLabel.setToolTip("Menu Extensions → gemapi-qgis → Technicien actif…" if active else "")
+            self.home.contextLabel.setVisible(active or bool(context.reason))
             self._home_positioner.reposition()
 
     def _temporary_database(self):
@@ -402,11 +416,45 @@ class SigMilieuxUX(QObject):
             self.demo.refresh()
 
     def set_author(self, *_):
-        author, accepted = QInputDialog.getText(
-            self.iface.mainWindow(), "Auteur local", "Nom inscrit sur les prochaines modifications",
-            text=local_author())
-        if accepted:
-            QgsSettings().setValue(AUTHOR_SETTING, author.strip())
+        window = self.iface.mainWindow()
+        title = "Technicien actif"
+        try:
+            project = self.session.project
+            path = _connection_info(project)
+            if any(layer.providerType() == 'spatialite' and layer.isEditable()
+                   and source_path(QgsDataSourceUri(layer.source()), project) == path
+                   for layer in project.mapLayers().values()):
+                raise ValueError("Terminez ou annulez l’édition native avant de changer de technicien.")
+            with closing(connect(path, local_author(path), readonly=not writable_database(path))) as db:
+                rows = db.execute(
+                    "SELECT id, trim(coalesce(prenom || ' ', '') || nom) "
+                    "FROM techniciens WHERE actif=1 ORDER BY nom, prenom, id"
+                ).fetchall()
+                if not rows:
+                    if db.readonly:
+                        raise ValueError("Aucun technicien actif dans cette base en lecture seule.")
+                    if db.execute("SELECT 1 FROM techniciens LIMIT 1").fetchone():
+                        raise ValueError("Aucun technicien actif dans cette base.")
+                    nom, ok = QInputDialog.getText(window, title, "Nom du premier technicien")
+                    if not ok:
+                        return
+                    prenom, ok = QInputDialog.getText(window, title, "Prénom du premier technicien")
+                    if not ok:
+                        return
+                    uid = create_technician(db, nom, prenom)
+                else:
+                    names = [name for _, name in rows]
+                    labels = [f"{name} · {key[:8]}" if names.count(name) > 1 else name for key, name in rows]
+                    selected = next((i for i, (key, _) in enumerate(rows) if key == db.actor), 0)
+                    choice, ok = QInputDialog.getItem(window, title, "Technicien pour cette base", labels, selected, False)
+                    if not ok:
+                        return
+                    uid = rows[labels.index(choice)][0]
+            set_local_author(path, uid)
+            self.session.clear("technicien")
+            self._refresh_project()
+        except (OSError, SqlError, ValueError) as error:
+            self.iface.messageBar().pushWarning(title, str(error))
 
     def close_reparent(self, *_):
         if self.reparent_dialog is not None:

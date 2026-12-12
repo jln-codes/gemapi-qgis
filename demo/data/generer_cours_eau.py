@@ -28,7 +28,7 @@ def export():
         wkb = geom.ExportToWkb(ogr.wkbNDR).hex()
         lines.append("INSERT INTO cours_eau (id,designation,type_ecoulement,direction,source,geom,cree_le,modifie_par,date_modification) VALUES "
                      f"('{uid}',{literal(f['nom'])},NULL,{direction},{literal(f['source'])},"
-                     f"GeomFromWKB(X'{wkb}',2154),{literal(FIXTURE_TIME)},'postgres',{literal(FIXTURE_TIME)});")
+                     f"GeomFromWKB(X'{wkb}',2154),{literal(FIXTURE_TIME)},NULL,{literal(FIXTURE_TIME)});")
     return "\n".join([*lines, ""])
 
 

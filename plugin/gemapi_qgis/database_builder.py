@@ -60,10 +60,9 @@ def build_database(destination, *, srid=EPSG_2154.srid, fixtures=()):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as temp:
         path = Path(temp) / "gemapi.sqlite"
-        # L’auteur de la fixture qualifiée fait partie des données historiques.
-        with closing(connect(path, "postgres", create=True, clock=lambda: FIXTURE_TIME)) as db:
+        with closing(connect(path, create=True, clock=lambda: FIXTURE_TIME)) as db:
             install_schema(db, srid, fixtures)
-            with transaction(db):
+            with transaction(db, installation=True):
                 db.execute("UPDATE spatialite_history SET timestamp='2026-01-01T00:00:00.000Z'")
                 for field in ("last_insert", "last_update", "last_delete"):
                     db.execute(f"UPDATE geometry_columns_time SET {field}='2026-01-01T00:00:00.000Z' "

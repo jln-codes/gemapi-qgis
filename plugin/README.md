@@ -4,7 +4,7 @@ Les fiches SE et AH présentent les indicateurs du modèle 904. [Formulaires et 
 
 [Construire un projet depuis l’extension installée](gemapi_qgis/constructeur.md)
 
-Cette extension utilise le modèle 905 et le projet fictif de référence. Le menu, les formulaires, le contexte d’auteur local, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
+Cette extension utilise le modèle 909 et le projet fictif de référence. Le menu, les formulaires, le choix du technicien actif, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
 ## Installation et dépendances
 
@@ -43,7 +43,7 @@ par UUID.
 
 Choisir **Ouvrir la démo** depuis le panneau gemapi-qgis. Le projet comprend 66 couches SpatiaLite, un fond OSM et 184 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md).
 
-Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. Le nom du compte du poste sert d’auteur local par défaut. **Extensions → gemapi-qgis → Auteur local…** permet de le modifier dans le profil QGIS.
+Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. **Extensions → gemapi-qgis → Technicien actif…** sélectionne l’auteur métier dans le référentiel de la base ouverte. La lecture reste possible sans sélection. [Traçabilité et amorçage d’une base neuve](../docs/GEMAPI-IDENTITE-01.md)
 
 Les tables éditables utilisent les transactions automatiques groupées de QGIS. On peut enregistrer et annuler depuis les outils natifs, avec le plugin actif pour fournir le contexte d’auteur sur la transaction. Terminer l’édition native avant une commande du plugin qui écrit sur le même fichier. Les prestations cartographiques et les couches par dimension des enfants de site sont des vues de consultation. Les actions de carte ouvrent la fiche métier correspondante.
 

@@ -43,7 +43,7 @@ def related(layer, table, uid, family):
     for child in sources(layer, family):
         fields = child.fields()
         names = ('id','libelle','nom','designation','storage_key','date_photo',
-                 'date_observation','observateur','type_prestation','commentaire','date_debut',
+                 'date_observation','type_prestation','commentaire','date_debut',
                  'ah_id','debut_m','fin_m')
         if family != 'ah_sections':
             request.setFlags(QgsFeatureRequest.NoGeometry)

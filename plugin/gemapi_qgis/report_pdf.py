@@ -631,7 +631,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
 
 
 def export_detailed_report(records, destination, include_photos=False,
-                           editor_login=None, editor_name=None, progress=None,
+                           editor_name=None, progress=None,
                            export_dpi=150, _layout_sink=None,
                            _shared_basemap=_UNSET_BASEMAP, _generated_on=None,
                            map_background="epure"):
@@ -641,8 +641,7 @@ def export_detailed_report(records, destination, include_photos=False,
         raise ValueError("Aucune prestation : aucun PDF n'est produit.")
     if len(records) > _DETAILED_BATCH_SIZE and _layout_sink is None:
         return _export_detailed_batched(
-            records, destination, include_photos, editor_login,
-            editor_name, progress, export_dpi, map_background)
+            records, destination, include_photos, editor_name, progress, export_dpi, map_background)
     configure_report_font()
     layout_started = perf_counter() if ENABLED else None
     layout = QgsPrintLayout(QgsProject.instance())
@@ -655,8 +654,7 @@ def export_detailed_report(records, destination, include_photos=False,
                    else _shared_basemap)
     retained = [basemap] if basemap else []
     generated_on = _generated_on or date.today().strftime("%d/%m/%Y")
-    editor = editor_name or (f"identité non résolue (login : {editor_login})"
-                             if editor_login else "identité non résolue (login indisponible)")
+    editor = editor_name or "Identité non renseignée"
     width, height = 190, 73
 
     def line(value, x, y, w=190, size=8, bold=False, color=None):
@@ -897,8 +895,7 @@ def export_detailed_report(records, destination, include_photos=False,
     return len(page_bases)
 
 
-def _export_detailed_batched(records, destination, include_photos, editor_login,
-                             editor_name, progress, export_dpi, map_background):
+def _export_detailed_batched(records, destination, include_photos, editor_name, progress, export_dpi, map_background):
     """Keep each QGIS scene small while preserving one vector PDF and V04 pages."""
     configure_report_font()
     if progress:
@@ -925,7 +922,7 @@ def _export_detailed_batched(records, destination, include_photos, editor_login,
 
         pages = export_detailed_report(
             chunk, destination, include_photos=include_photos,
-            editor_login=editor_login, editor_name=editor_name,
+            editor_name=editor_name,
             progress=report_build, export_dpi=export_dpi,
             _layout_sink=collect, _shared_basemap=basemap,
             _generated_on=generated_on, map_background=map_background)

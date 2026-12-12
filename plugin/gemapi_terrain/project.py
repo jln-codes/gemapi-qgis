@@ -1,4 +1,4 @@
-"""Constructeur QField repris de QFIELD-01 et adapté au modèle 908."""
+"""Constructeur QField repris de QFIELD-01 et adapté au modèle 909."""
 import json
 
 from qgis.core import (
@@ -27,8 +27,8 @@ ALIASES = {
     'cote_id': 'Côté', 'position_id': 'Position', 'rive_id': 'Rive',
     'nom': 'Nom', 'commentaire': 'Commentaire', 'categorie': 'Catégorie',
     'source_trace': 'Source du tracé', 'type_ecoulement': 'Type d’écoulement', 'insee': 'Code INSEE',
-    'storage_key': 'Photographie', 'photographe': 'Photographe', 'date_photo': 'Date de prise de vue',
-    'ordre': 'Ordre d’affichage', 'valid': 'Validée', 'agent': 'Agent terrain',
+    'storage_key': 'Photographie', 'date_photo': 'Date de prise de vue',
+    'ordre': 'Ordre d’affichage', 'valid': 'Validée',
     'multiple': 'Conserver le type multiple, même avec une seule partie',
     'reprendre': 'Capturer la géométrie du parent au retour bureau',
     'retirer': 'Retirer au retour',
@@ -37,7 +37,7 @@ GROUPS = {
     'Prestation': ('famille', 'parent_id', 'type_prestation_id', 'designation', 'statut_id',
                    'date_debut', 'date_fin', 'prestataire_id', 'technicien_id'),
     'Détails': ('quantite', 'unite', 'description', 'cote_id', 'position_id'),
-    'Collecte': ('agent', 'multiple', 'reprendre', 'retirer'),
+    'Collecte': ('multiple', 'reprendre', 'retirer'),
 }
 PHOTO_WIDGET = {'RelativeStorage': 1, 'DocumentViewer': 1, 'FileWidget': True,
                 'FileWidgetFilter': 'Images (*.jpg *.jpeg *.png *.webp)'}
@@ -148,12 +148,12 @@ def relation(project, parent, child, child_field, name, *, family=False):
     return rel
 
 
-def tracking(layer, collector):
-    for field in ('fid', 'id', 'instant'):
+def tracking(layer, author_id):
+    for field in ('fid', 'id', 'instant', 'auteur_id'):
         widget(layer, field, 'Hidden')
     for field, expression, update in (
             ('id', UUID_EXPR, False), ('instant', UTC_EXPR, True),
-            ('agent', "coalesce(nullif(@operator_name, ''), " + literal(collector) + ")", False)):
+            ('auteur_id', literal(author_id), False)):
         layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expression, update))
 
 
@@ -161,7 +161,7 @@ def checkbox(layer, field):
     widget(layer, field, 'CheckBox', {'CheckedState': 1, 'UncheckedState': 0})
 
 
-def capture_form(layer, catalog, references, status_id, collector, photographs):
+def capture_form(layer, catalog, references, status_id, author_id, photographs):
     config, root = form(layer)
     pages = {name: tab(root, name) for name in GROUPS}
     for name, fields in GROUPS.items():
@@ -171,7 +171,7 @@ def capture_form(layer, catalog, references, status_id, collector, photographs):
     position.setVisibilityExpression(
         QgsOptionalExpression(QgsExpression("current_value('famille') = 'cours_eau'"), True))
     add_fields(layer, position, ('rive_id',))
-    tracking(layer, collector)
+    tracking(layer, author_id)
     widget(layer, 'capture_terrain', 'Hidden')
     shape_changed = '''geom_to_wkt($geometry, 17) IS NOT
                        geom_to_wkt(geometry(get_feature(@layer_id,'id',"id")), 17)'''
@@ -207,11 +207,11 @@ def capture_form(layer, catalog, references, status_id, collector, photographs):
     layer.setEditFormConfig(config)
 
 
-def photo_form(layer, collector):
+def photo_form(layer, author_id):
     config, root = form(layer)
     add_fields(layer, tab(root, 'Photographie'),
-               ('storage_key', 'designation', 'commentaire', 'date_photo', 'photographe', 'ordre', 'valid', 'retirer', 'agent'))
-    tracking(layer, collector)
+               ('storage_key', 'designation', 'commentaire', 'date_photo', 'ordre', 'valid', 'retirer'))
+    tracking(layer, author_id)
     widget(layer, 'prestation_id', 'Hidden')
     widget(layer, 'storage_key', 'ExternalResource', PHOTO_WIDGET)
     widget(layer, 'commentaire', 'TextEdit', {'IsMultiline': True})
@@ -227,7 +227,7 @@ def photo_form(layer, collector):
     layer.setEditFormConfig(config)
 
 
-def build_project(folder, source, srid, collector):
+def build_project(folder, source, srid, author_id):
     project = QgsProject(None, Qgis.ProjectCapabilities())
     qgz = folder / (PROJECT + '.qgz')
     project.setFileName(str(qgz))
@@ -242,13 +242,13 @@ def build_project(folder, source, srid, collector):
     catalog = add_layer(project, None, gpkg(folder, 'catalogue', 'Catalogue patrimonial'))
     refs = {ref: add_layer(project, None, gpkg(folder, ref, f'Référentiel — {ref}')) for ref in REFERENCES}
     photos = add_layer(project, None, gpkg(folder, 'collecte_photos', 'Photographies terrain'), editable=True)
-    photo_form(photos, collector)
+    photo_form(photos, author_id)
     status_id, = source.execute("SELECT id FROM statuts_prestations WHERE code='EN_COURS'").fetchone()
     prestations = []
     for suffix, (_, label) in DIMENSIONS.items():
         layer = add_layer(project, capture, gpkg(folder, f'collecte_{suffix}', f'Saisie · {label}'), editable=True)
         photographs = relation(project, layer, photos, 'prestation_id', 'Photographies de la prestation')
-        capture_form(layer, catalog, refs, status_id, collector, photographs)
+        capture_form(layer, catalog, refs, status_id, author_id, photographs)
         style(layer, '#e34b23', 1.15)
         prestations.append(layer)
     rows = source.execute('SELECT f_table_name, f_geometry_column, geometry_type FROM geometry_columns '

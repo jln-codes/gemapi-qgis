@@ -125,13 +125,15 @@ class NativeEditing:
             return
         self._watch_group(self.project.transactionGroup(layer.providerType(), tx.connectionString()))
         try:
-            actor = literal(local_author())
+            actor = local_author(source_path(QgsDataSourceUri(layer.source()), self.project))
+            if not actor:
+                raise ValueError("Choisissez le technicien actif dans le menu gemapi-qgis.")
             success, error = tx.executeSql(f"""
                 INSERT INTO _ecriture(id,auteur,instant)
                 VALUES (1,CASE WHEN (SELECT foreign_keys FROM pragma_foreign_keys)=1
                                AND (SELECT recursive_triggers FROM pragma_recursive_triggers)=1
                                AND (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)=0
-                               THEN {actor} END,{literal(utc_now())})
+                               THEN {literal(actor)} ELSE '' END,{literal(utc_now())})
                 ON CONFLICT(id) DO NOTHING
             """)
         except (OSError, ValueError) as exc:

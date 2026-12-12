@@ -1,10 +1,13 @@
 erDiagram
     _ecriture {
         INTEGER id PK
-        TEXT auteur
+        TEXT auteur FK
+        TEXT creation_table
+        TEXT creation_id
         TEXT instant
         INTEGER fermeture FK
     }
+    techniciens |o--o{ _ecriture : "auteur"
     _ecriture |o--o{ _ecriture : "fermeture"
     _qgis_types {
         BLOB points
@@ -17,20 +20,26 @@ erDiagram
         TEXT designation
         TEXT categorie
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
     cours_eau |o--o{ ah : "cours_eau_id"
+    techniciens |o--o{ ah : "cree_par"
+    techniciens |o--o{ ah : "modifie_par"
     ah_ouvrage {
         TEXT id PK
         TEXT ah_id FK
         TEXT designation
         BLOB geom
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
     ah ||--o{ ah_ouvrage : "ah_id"
+    techniciens |o--o{ ah_ouvrage : "cree_par"
+    techniciens |o--o{ ah_ouvrage : "modifie_par"
     ah_sections {
         TEXT designation
         TEXT id PK
@@ -42,10 +51,13 @@ erDiagram
         TEXT date_validation
         TEXT commentaire
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
     ah ||--o{ ah_sections : "ah_id"
+    techniciens |o--o{ ah_sections : "cree_par"
+    techniciens |o--o{ ah_sections : "modifie_par"
     ah_stockage {
         TEXT id PK
         TEXT ah_id FK
@@ -55,10 +67,13 @@ erDiagram
         REAL surface_km2
         BLOB geom
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
     ah ||--o{ ah_stockage : "ah_id"
+    techniciens |o--o{ ah_stockage : "cree_par"
+    techniciens |o--o{ ah_stockage : "modifie_par"
     bassin_hydrographique {
         INTEGER id PK
         TEXT nom
@@ -90,7 +105,8 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT digue_id FK
     }
@@ -98,7 +114,9 @@ erDiagram
     ah_sections |o--o{ cheminements : "ah_section_id"
     ah_stockage |o--o{ cheminements : "ah_stockage_id"
     cotes ||--o{ cheminements : "cote_id"
+    techniciens |o--o{ cheminements : "cree_par"
     digues |o--o{ cheminements : "digue_id"
+    techniciens |o--o{ cheminements : "modifie_par"
     positions ||--o{ cheminements : "position_id"
     sites_terrestres |o--o{ cheminements : "site_terrestre_id"
     types_cheminement ||--o{ cheminements : "type_cheminement_id"
@@ -108,9 +126,12 @@ erDiagram
         TEXT nom
         BLOB geom
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ communes : "cree_par"
+    techniciens |o--o{ communes : "modifie_par"
     contour_administratif {
         INTEGER id PK
         TEXT nom
@@ -133,9 +154,12 @@ erDiagram
         TEXT source
         BLOB geom
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ cours_eau : "cree_par"
+    techniciens |o--o{ cours_eau : "modifie_par"
     desordres {
         TEXT equipement_mesure_id FK
         TEXT ouvrage_hydraulique_id FK
@@ -167,7 +191,8 @@ erDiagram
         TEXT cree_le
         TEXT cheminement_id FK
         TEXT vegetation_id FK
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT structure_id FK
     }
@@ -177,8 +202,10 @@ erDiagram
     categories_desordre |o--o{ desordres : "categorie_desordre_id"
     cheminements |o--o{ desordres : "cheminement_id"
     cotes ||--o{ desordres : "cote_id"
+    techniciens |o--o{ desordres : "cree_par"
     digues |o--o{ desordres : "digue_id"
     equipements_mesure |o--o{ desordres : "equipement_mesure_id"
+    techniciens |o--o{ desordres : "modifie_par"
     ouvrages_hydrauliques |o--o{ desordres : "ouvrage_hydraulique_id"
     ouvrages_particuliers |o--o{ desordres : "ouvrage_particulier_id"
     parties_physiques |o--o{ desordres : "partie_physique_id"
@@ -196,12 +223,15 @@ erDiagram
         TEXT identifiant_externe
         TEXT commentaire
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         BLOB geom
         TEXT source_trace
     }
     cours_eau |o--o{ digues : "cours_eau_id"
+    techniciens |o--o{ digues : "cree_par"
+    techniciens |o--o{ digues : "modifie_par"
     systemes ||--o{ digues : "systeme_endiguement_id"
     equipements_mesure {
         TEXT id PK
@@ -221,7 +251,8 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT digue_id FK
         TEXT ah_ouvrage_id FK
@@ -232,7 +263,9 @@ erDiagram
     ah_sections |o--o{ equipements_mesure : "ah_section_id"
     ah_stockage |o--o{ equipements_mesure : "ah_stockage_id"
     cotes ||--o{ equipements_mesure : "cote_id"
+    techniciens |o--o{ equipements_mesure : "cree_par"
     digues |o--o{ equipements_mesure : "digue_id"
+    techniciens |o--o{ equipements_mesure : "modifie_par"
     positions ||--o{ equipements_mesure : "position_id"
     sources_information |o--o{ equipements_mesure : "source_id"
     types_equipement_mesure ||--o{ equipements_mesure : "type_id"
@@ -273,13 +306,13 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT ah_ouvrage_id FK
         TEXT ah_stockage_id FK
         TEXT ah_section_id FK
         TEXT site_terrestre_id FK
-        TEXT observateur
         TEXT digue_id FK
         TEXT structure_id FK
     }
@@ -287,9 +320,11 @@ erDiagram
     ah_sections |o--o{ observations : "ah_section_id"
     ah_stockage |o--o{ observations : "ah_stockage_id"
     cheminements |o--o{ observations : "cheminement_id"
+    techniciens |o--o{ observations : "cree_par"
     desordres |o--o{ observations : "desordre_id"
     digues |o--o{ observations : "digue_id"
     equipements_mesure |o--o{ observations : "equipement_mesure_id"
+    techniciens |o--o{ observations : "modifie_par"
     ouvrages_hydrauliques |o--o{ observations : "ouvrage_hydraulique_id"
     ouvrages_particuliers |o--o{ observations : "ouvrage_particulier_id"
     parties_physiques |o--o{ observations : "partie_physique_id"
@@ -320,7 +355,8 @@ erDiagram
         REAL hauteur
         INTEGER annee_construction
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT digue_id FK
         TEXT ah_section_id FK
@@ -329,7 +365,9 @@ erDiagram
     ah_sections |o--o{ ouvrages_hydrauliques : "ah_section_id"
     ah_stockage |o--o{ ouvrages_hydrauliques : "ah_stockage_id"
     cotes ||--o{ ouvrages_hydrauliques : "cote_id"
+    techniciens |o--o{ ouvrages_hydrauliques : "cree_par"
     digues |o--o{ ouvrages_hydrauliques : "digue_id"
+    techniciens |o--o{ ouvrages_hydrauliques : "modifie_par"
     positions ||--o{ ouvrages_hydrauliques : "position_id"
     types_ouvrage_hydraulique |o--o{ ouvrages_hydrauliques : "type_id"
     ouvrages_particuliers {
@@ -349,7 +387,8 @@ erDiagram
         INTEGER version
         TEXT type_id FK
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT digue_id FK
         TEXT ah_ouvrage_id FK
@@ -361,7 +400,9 @@ erDiagram
     ah_sections |o--o{ ouvrages_particuliers : "ah_section_id"
     ah_stockage |o--o{ ouvrages_particuliers : "ah_stockage_id"
     cotes ||--o{ ouvrages_particuliers : "cote_id"
+    techniciens |o--o{ ouvrages_particuliers : "cree_par"
     digues |o--o{ ouvrages_particuliers : "digue_id"
+    techniciens |o--o{ ouvrages_particuliers : "modifie_par"
     positions ||--o{ ouvrages_particuliers : "position_id"
     sites_terrestres |o--o{ ouvrages_particuliers : "site_terrestre_id"
     types_ouvrage_particulier |o--o{ ouvrages_particuliers : "type_id"
@@ -382,7 +423,8 @@ erDiagram
         TEXT source_id FK
         TEXT cote_id FK
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT ah_ouvrage_id FK
         TEXT ah_section_id FK
@@ -390,7 +432,9 @@ erDiagram
     ah_ouvrage |o--o{ parties_physiques : "ah_ouvrage_id"
     ah_sections |o--o{ parties_physiques : "ah_section_id"
     cotes ||--o{ parties_physiques : "cote_id"
+    techniciens |o--o{ parties_physiques : "cree_par"
     digues |o--o{ parties_physiques : "digue_id"
+    techniciens |o--o{ parties_physiques : "modifie_par"
     sources_information |o--o{ parties_physiques : "source_id"
     types_partie_physique ||--o{ parties_physiques : "type_partie_id"
     photos {
@@ -405,10 +449,12 @@ erDiagram
         INTEGER version
         TEXT storage_key
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
-        TEXT photographe
     }
+    techniciens |o--o{ photos : "cree_par"
+    techniciens |o--o{ photos : "modifie_par"
     observations |o--o{ photos : "observation_id"
     prestations |o--o{ photos : "prestation_id"
     positions {
@@ -422,9 +468,12 @@ erDiagram
         TEXT nom
         INTEGER actif
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ prestataires : "cree_par"
+    techniciens |o--o{ prestataires : "modifie_par"
     prestations {
         TEXT rive_id FK
         TEXT position_id FK
@@ -450,7 +499,8 @@ erDiagram
         BLOB geom
         TEXT technicien_id FK
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT controle_rattachement FK
         INTEGER nombre_points
@@ -474,8 +524,10 @@ erDiagram
     prestations |o--o{ prestations : "controle_rattachement"
     cotes ||--o{ prestations : "cote_id"
     cours_eau |o--o{ prestations : "cours_eau_id"
+    techniciens |o--o{ prestations : "cree_par"
     digues |o--o{ prestations : "digue_id"
     equipements_mesure |o--o{ prestations : "equipement_mesure_id"
+    techniciens |o--o{ prestations : "modifie_par"
     ouvrages_hydrauliques |o--o{ prestations : "ouvrage_hydraulique_id"
     ouvrages_particuliers |o--o{ prestations : "ouvrage_particulier_id"
     parties_physiques |o--o{ prestations : "partie_physique_id"
@@ -504,9 +556,12 @@ erDiagram
         TEXT designation
         BLOB geom
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ sites_terrestres : "cree_par"
+    techniciens |o--o{ sites_terrestres : "modifie_par"
     sources_information {
         TEXT id PK
         TEXT designation
@@ -517,9 +572,13 @@ erDiagram
         TEXT id PK
         TEXT code
         TEXT libelle
-        TEXT modifie_par
+        TEXT cree_le
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ statuts_prestations : "cree_par"
+    techniciens |o--o{ statuts_prestations : "modifie_par"
     structures_constitutives {
         TEXT id PK
         TEXT designation
@@ -534,7 +593,8 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT type_structure_id FK
         BLOB geom_lignes
@@ -550,9 +610,11 @@ erDiagram
     ah_sections |o--o{ structures_constitutives : "ah_section_id"
     ah_stockage |o--o{ structures_constitutives : "ah_stockage_id"
     cotes ||--o{ structures_constitutives : "cote_id"
+    techniciens |o--o{ structures_constitutives : "cree_par"
     digues |o--o{ structures_constitutives : "digue_id"
     fonctions_structure |o--o{ structures_constitutives : "fonction_id"
     materiaux_structure |o--o{ structures_constitutives : "materiau_id"
+    techniciens |o--o{ structures_constitutives : "modifie_par"
     positions ||--o{ structures_constitutives : "position_id"
     sources_information |o--o{ structures_constitutives : "source_id"
     types_structure ||--o{ structures_constitutives : "type_structure_id"
@@ -572,19 +634,24 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ systemes : "cree_par"
+    techniciens |o--o{ systemes : "modifie_par"
     techniciens {
         TEXT id PK
         TEXT nom
         TEXT prenom
-        TEXT login
         INTEGER actif
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
+    techniciens |o--o{ techniciens : "cree_par"
+    techniciens |o--o{ techniciens : "modifie_par"
     troncons_virtuels {
         TEXT designation
         TEXT id PK
@@ -637,10 +704,14 @@ erDiagram
         TEXT code
         TEXT libelle
         INTEGER actif
-        TEXT modifie_par
+        TEXT cree_le
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
     }
     prestations_categorie ||--o{ types_prestations : "categorie_id"
+    techniciens |o--o{ types_prestations : "cree_par"
+    techniciens |o--o{ types_prestations : "modifie_par"
     types_structure {
         TEXT id PK
         TEXT code
@@ -674,7 +745,8 @@ erDiagram
         INTEGER valid
         INTEGER version
         TEXT cree_le
-        TEXT modifie_par
+        TEXT cree_par FK
+        TEXT modifie_par FK
         TEXT date_modification
         TEXT digue_id FK
     }
@@ -682,7 +754,9 @@ erDiagram
     ah_sections |o--o{ vegetation : "ah_section_id"
     ah_stockage |o--o{ vegetation : "ah_stockage_id"
     cotes ||--o{ vegetation : "cote_id"
+    techniciens |o--o{ vegetation : "cree_par"
     digues |o--o{ vegetation : "digue_id"
     familles_vegetation ||--o{ vegetation : "famille_vegetation"
+    techniciens |o--o{ vegetation : "modifie_par"
     positions ||--o{ vegetation : "position_id"
     sites_terrestres |o--o{ vegetation : "site_terrestre_id"

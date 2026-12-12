@@ -10,10 +10,10 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from gemapi_qgis.spatialite import VERSION, connect, installed_srid
+from gemapi_qgis.spatialite import VERSION, connect, installed_srid, require_actor
 from gemapi_qgis.surveillance_media import fingerprint
 
-from .data import (DATABASE, FORMAT, PHOTO_PATTERN, PROJECT, REFERENCE, STORE, create_store, digest,
+from .data import (DATABASE, FORMAT, PHOTO_PATTERN, PROJECT, REFERENCE, STORE, canonical_uuid, create_store, digest,
                    exchange_db, historical_file, identity, mobile_state, office_state, parent_state, payload)
 from .project import build_project
 
@@ -75,16 +75,13 @@ def archive(folder, destination):
         raise
 
 
-def prepare(source, media_root, destination, collector, *, zip_path=None):
-    if VERSION != 908:
-        raise ValueError('GEMAPI Terrain 0.1.0 exige gemapi-qgis 0.9.18 et le modèle 908.')
+def prepare(source, media_root, destination, author_id, *, zip_path=None):
+    if VERSION != 909:
+        raise ValueError('GEMAPI Terrain 0.1.1 exige gemapi-qgis 0.9.19 et le modèle 909.')
     source = Path(source).resolve(strict=True)
     root = Path(media_root).resolve(strict=True)
     destination = Path(destination).absolute()
     receipt = destination.with_name(destination.name + '.reception.json')
-    collector = collector.strip()
-    if not collector:
-        raise ValueError('Renseignez le nom de l’agent terrain.')
     if destination.resolve().is_relative_to((root / 'photos').resolve()):
         raise ValueError('Choisissez un dossier terrain extérieur aux photographies du bureau.')
     if zip_path is not None:
@@ -97,8 +94,9 @@ def prepare(source, media_root, destination, collector, *, zip_path=None):
     with TemporaryDirectory(dir=destination.parent) as temp:
         folder = Path(temp) / 'terrain'
         folder.mkdir()
-        with closing(connect(source, 'Préparation terrain', readonly=True)) as db:
+        with closing(connect(source, readonly=True)) as db:
             db.execute('BEGIN')
+            author_id = require_actor(db, author_id)
             srid = installed_srid(db)
             state = office_state(db, root)
             parents = parent_state(db)
@@ -107,17 +105,17 @@ def prepare(source, media_root, destination, collector, *, zip_path=None):
                 db.backup(map_copy)
                 map_copy.execute('PRAGMA journal_mode=DELETE')
             paths = terrain_photos(state, root, folder)
-            create_store(folder, db, state, paths, srid, collection)
-            build_project(folder, db, srid, collector)
+            create_store(folder, db, state, paths, srid, collection, author_id)
+            build_project(folder, db, srid, author_id)
         with exchange_db(folder / STORE) as mobile:
-            terrain = mobile_state(mobile, collection, srid)
+            terrain = mobile_state(mobile, collection, srid, author_id)
         date = datetime.now(timezone.utc).isoformat()
         reference = payload({'format': FORMAT, 'modele': VERSION, 'identifiant': collection, 'srid': srid,
-                             'agent': collector, 'depart': date, 'parents': parents, 'bureau': state, 'terrain': terrain})
+                             'auteur_id': author_id, 'depart': date, 'parents': parents, 'bureau': state, 'terrain': terrain})
         write_exclusive(folder / REFERENCE, reference)
         shutil.copyfile(Path(__file__).with_name(PROJECT + '.qml'), folder / (PROJECT + '.qml'))
         token = {'identifiant': collection, 'reference_sha256': digest(reference),
-                 'source': str(source), 'fichier': source_identity}
+                 'source': str(source), 'fichier': source_identity, 'auteur_id': author_id}
         if source_identity != identity(source):
             raise ValueError('Le fichier Desktop a changé pendant la préparation.')
         # Le bordereau reste au bureau. Il authentifie l’état initial ainsi que la base de destination.
@@ -147,6 +145,7 @@ def read_reference(folder, receipt, desktop):
         raise ValueError('L’état de référence du retour est incomplet ou modifié.')
     reference = json.loads(contents)
     if (reference['format'] != FORMAT or reference['modele'] != VERSION
-            or reference['identifiant'] != token['identifiant']):
+            or reference['identifiant'] != token['identifiant']
+            or canonical_uuid(reference['auteur_id']) != token['auteur_id']):
         raise ValueError('Provenance du retour terrain incompatible.')
     return reference

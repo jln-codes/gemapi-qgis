@@ -13094,13 +13094,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="login" configurationFlags="NoFlag">
-          <editWidget type="">
-            <config>
-              <Option />
-            </config>
-          </editWidget>
-        </field>
         <field name="actif" configurationFlags="NoFlag">
           <editWidget type="">
             <config>
@@ -13127,7 +13120,6 @@ def my_form_open(dialog, layer, feature):
         <alias name="" index="0" field="id" />
         <alias name="" index="1" field="nom" />
         <alias name="" index="2" field="prenom" />
-        <alias name="" index="3" field="login" />
         <alias name="" index="4" field="actif" />
         <alias name="" index="6" field="modifie_par" />
         <alias name="" index="7" field="date_modification" />
@@ -13136,7 +13128,6 @@ def my_form_open(dialog, layer, feature):
         <default expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" field="id" />
         <default expression="" applyOnUpdate="0" field="nom" />
         <default expression="" applyOnUpdate="0" field="prenom" />
-        <default expression="" applyOnUpdate="0" field="login" />
         <default expression="" applyOnUpdate="0" field="actif" />
         <default expression="" applyOnUpdate="0" field="modifie_par" />
         <default expression="" applyOnUpdate="0" field="date_modification" />
@@ -13145,7 +13136,6 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="1" field="nom" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="prenom" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="login" constraints="2" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="1" field="actif" constraints="1" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="modifie_par" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="date_modification" constraints="0" unique_strength="0" />
@@ -13154,7 +13144,6 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="id" exp="" />
         <constraint desc="" field="nom" exp="" />
         <constraint desc="" field="prenom" exp="" />
-        <constraint desc="" field="login" exp="" />
         <constraint desc="" field="actif" exp="" />
         <constraint desc="" field="modifie_par" exp="" />
         <constraint desc="" field="date_modification" exp="" />
@@ -13168,7 +13157,6 @@ def my_form_open(dialog, layer, feature):
           <column name="id" hidden="0" width="-1" type="field" />
           <column name="nom" hidden="0" width="-1" type="field" />
           <column name="prenom" hidden="0" width="-1" type="field" />
-          <column name="login" hidden="0" width="-1" type="field" />
           <column name="actif" hidden="0" width="-1" type="field" />
           <column name="date_modification" hidden="0" width="-1" type="field" />
           <column name="modifie_par" hidden="0" width="-1" type="field" />
@@ -25858,7 +25846,6 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="suite_apporter_id" index="13" showLabel="1" />
           <attributeEditorField name="nombre_desordres" index="14" showLabel="1" />
           <attributeEditorField name="valid" index="15" showLabel="1" />
-          <attributeEditorField name="observateur" index="24" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="desordre_id" index="1" showLabel="1" />
@@ -26147,15 +26134,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="observateur" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" type="bool" value="false" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
         <field name="digue_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
@@ -26206,7 +26184,6 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_stockage_id" name="Stockage AH" index="21" />
         <alias field="ah_section_id" name="Section AH" index="22" />
         <alias field="site_terrestre_id" name="Site terrestre" index="23" />
-        <alias field="observateur" name="Observateur" index="24" />
         <alias field="digue_id" name="Digue" index="25" />
         <alias field="structure_id" name="Structure constitutive" index="26" />
       </aliases>
@@ -26239,7 +26216,6 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="site_terrestre_id" editable="1" />
-        <field name="observateur" editable="1" />
         <field name="digue_id" editable="1" />
         <field name="structure_id" editable="1" />
       </editable>
@@ -26283,7 +26259,6 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="commentaire" index="4" showLabel="1" />
           <attributeEditorField name="valid" index="5" showLabel="1" />
           <attributeEditorField name="storage_key" index="7" showLabel="1" />
-          <attributeEditorField name="photographe" index="11" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="observation_id" index="1" showLabel="1" />
@@ -26408,15 +26383,6 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="photographe" configurationFlags="NoFlag">
-          <editWidget type="TextEdit">
-            <config>
-              <Option type="Map">
-                <Option name="IsMultiline" type="bool" value="false" />
-              </Option>
-            </config>
-          </editWidget>
-        </field>
       </fieldConfiguration>
       <aliases>
         <alias field="id" name="Identifiant" index="0" />
@@ -26430,7 +26396,6 @@ def my_form_open(dialog, layer, feature):
         <alias field="cree_le" name="Création" index="8" />
         <alias field="modifie_par" name="Dernier auteur" index="9" />
         <alias field="date_modification" name="Dernière modification" index="10" />
-        <alias field="photographe" name="Photographe" index="11" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -26448,7 +26413,6 @@ def my_form_open(dialog, layer, feature):
         <field name="cree_le" editable="0" />
         <field name="modifie_par" editable="0" />
         <field name="date_modification" editable="0" />
-        <field name="photographe" editable="1" />
       </editable>
       <constraintExpressions>
         <constraint field="storage_key" exp="&quot;storage_key&quot; IS NULL OR (&quot;storage_key&quot; LIKE 'photos/%' AND NOT array_contains(string_to_array(&quot;storage_key&quot;,'/'),'..'))" desc="Choisir un chemin relatif dans photos/." />

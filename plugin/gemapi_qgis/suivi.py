@@ -4,9 +4,9 @@ from .record import TARGETS
 FIELDS = {
     'desordres': ('designation', 'type_desordre_id', 'categorie_desordre_id', 'lieu_dit', 'cote_id',
                   'position_id', 'source_id', 'date_debut', 'date_fin', 'commentaire', 'valid'),
-    'observations': ('designation', 'date_observation', 'observateur', 'urgence_id', 'evolution',
+    'observations': ('designation', 'date_observation', 'urgence_id', 'evolution',
                      'suite', 'suite_apporter_id', 'nombre_desordres', 'valid'),
-    'photos': ('designation', 'date_photo', 'photographe', 'storage_key', 'commentaire', 'valid'),
+    'photos': ('designation', 'date_photo', 'storage_key', 'commentaire', 'valid'),
 }
 REFS = dict(type_desordre_id='types_desordre', categorie_desordre_id='categories_desordre',
             cote_id='cotes', position_id='positions', source_id='sources_information',

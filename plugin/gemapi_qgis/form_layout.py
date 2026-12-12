@@ -8,10 +8,10 @@ from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATI
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
               'ah_stockage', 'sites_terrestres'}
-TRACE = ('id', 'version', 'cree_le', 'modifie_par', 'date_modification')
+TRACE = ('id', 'version', 'cree_le', 'cree_par', 'date_modification', 'modifie_par')
 LABELS = {'nom': 'Nom', 'designation': 'Désignation', 'libelle': 'Libellé',
           'commentaire': 'Commentaire', 'id': 'Identifiant (UUID)', 'version': 'Révision',
-          'cree_le': 'Création', 'modifie_par': 'Dernier auteur',
+          'cree_le': 'Création', 'cree_par': 'Auteur de création', 'modifie_par': 'Dernier auteur',
           'date_modification': 'Dernière modification', 'valid': 'Validé',
           'valide_par': 'Validé par', 'date_validation': 'Date de validation',
           'date_debut': 'Début', 'date_fin': 'Fin', 'ah_id': 'Aménagement hydraulique',
@@ -75,16 +75,21 @@ def configure(root, db):
             continue
         if table in (*PRESTATION_VIEWS,*SURVEILLANCE_TABLES):layer.set('readOnly','1')
         configure_table(layer, table, db, layers_by_table)
+        fields = [row[1] for row in db.execute(f'PRAGMA table_xinfo("{table}")')]
         if table == 'cours_eau':
             configure_watercourse_form(layer)
+            configure_authors(layer, layers_by_table, fields)
             continue
         if table in PRESTATION_VIEWS:
             configure_prestation_form(layer, table, db, layers_by_table)
+            configure_authors(layer, layers_by_table, fields)
             continue
         if table in TERRITORIAL:
             node(layer.find('attributeEditorForm'), 'attributeEditorField',
                  name='surface_km2_numerique', index=2, showLabel=1)
             continue
+        if 'cree_par' in fields:
+            configure_authors(layer, layers_by_table, fields)
         if table not in FORM_SUPPORTS and table not in STRUCTURAL and table != 'photos':
             continue
         catalogue = list(db.execute(f'PRAGMA table_xinfo("{table}")'))
@@ -125,7 +130,7 @@ def configure(root, db):
             if table == 'ah_stockage' and field in AREA_DIVISORS:
                 continue
             if field not in by_name:
-                if field not in ('designation','cote_id','position_id', 'prestation_id', 'ordre') and (table, field) != ('ah','categorie'):
+                if field not in (*TRACE, 'designation','cote_id','position_id', 'prestation_id', 'ordre') and (table, field) != ('ah','categorie'):
                     continue
                 cfg = node(configs,'field',name=field)
                 widget = node(cfg,'editWidget',type='TextEdit')
@@ -255,6 +260,44 @@ def field_label(field):
     return LABELS.get(field) or extra.get(field) or field.removesuffix('_id').replace('_',' ').capitalize()
 
 
+def configure_authors(layer, ids, fields):
+    configs = layer.find('fieldConfiguration')
+    if configs is None:
+        configs = node(layer, 'fieldConfiguration')
+    aliases = layer.find('aliases')
+    if aliases is None:
+        aliases = node(layer, 'aliases')
+    editable = layer.find('editable')
+    if editable is None:
+        editable = node(layer, 'editable')
+    for field in (field for field in TRACE if field in fields and field != 'id'):
+        alias = aliases.find(f"alias[@field='{field}']")
+        if alias is None:
+            alias = node(aliases, 'alias', field=field)
+        alias.set('name', field_label(field))
+        alias.set('index', str(fields.index(field)))
+        lock = editable.find(f"field[@name='{field}']")
+        if lock is None:
+            lock = node(editable, 'field', name=field)
+        lock.set('editable', '0')
+        if field not in ('cree_par', 'modifie_par'):
+            continue
+        cfg = configs.find(f"field[@name='{field}']")
+        if cfg is None:
+            cfg = node(configs, 'field', name=field)
+        widget = cfg.find('editWidget')
+        if widget is None:
+            widget = node(cfg, 'editWidget')
+        widget.clear()
+        widget.set('type', 'ValueRelation')
+        options = node(node(widget, 'config'), 'Option', type='Map')
+        for key, value, kind in (
+            ('Layer', ids['techniciens'], 'QString'), ('Key', 'id', 'QString'),
+            ('Value', 'nom_complet', 'QString'), ('AllowNull', 'true', 'bool')
+        ):
+            node(options, 'Option', name=key, value=value, type=kind)
+
+
 def configure_table(layer, table, db, ids):
     fields = {r[1] for r in db.execute(f'PRAGMA table_xinfo("{table}")') if r[2].upper()!='BLOB'}
     if not fields:
@@ -265,6 +308,10 @@ def configure_table(layer, table, db, ids):
     expressions = layer.find('expressionfields')
     if expressions is None:
         expressions = node(layer,'expressionfields')
+    if table == 'techniciens':
+        node(expressions, 'field', name='nom_complet',
+             expression="""trim(concat("prenom", ' ', "nom"))""",
+             type=10, typeName='text', length=0, precision=0, subType=0, comment='')
     if table == 'cours_eau':
         for field in list(expressions):
             if field.get('name') in HYDRO_FIELDS:expressions.remove(field)
@@ -314,7 +361,7 @@ def configure_table(layer, table, db, ids):
                'ah_id','systeme_endiguement_id','cours_eau_id','type_prestation','prestataire','statut','technicien',
                'type_prestation_id','prestataire_id','statut_id','technicien_id','type_desordre_id','urgence_id','type_partie_id','type_structure_id','type_id',
                'type_cheminement_id','famille_vegetation','categorie','classement','population_protegee',
-               'niveau_protection','date_debut','date_fin','date_observation','date_photo','observateur',
+               'niveau_protection','date_debut','date_fin','date_observation','date_photo',
                'longueur_m','longueur_m_numerique','surface_ha_numerique','surface_m2_numerique','surface_km2_numerique',
                'debut_m','fin_m','abrege','insee','quantite','unite','storage_key']
     aliases = layer.find('aliases')
@@ -357,7 +404,7 @@ def configure_watercourse_form(layer):
     configs=layer.find('fieldConfiguration');editable=layer.find('editable');aliases=layer.find('aliases')
     if editable is None:editable=node(layer,'editable')
     if aliases is None:aliases=node(layer,'aliases')
-    names=['id','designation','type_ecoulement','direction','source','cree_le','modifie_par','date_modification',*HYDRO_FIELDS]
+    names=['id','designation','type_ecoulement','direction','source',*(field for field in TRACE if field not in ('id', 'version')),*HYDRO_FIELDS]
     for field in names:
         cfg=configs.find(f"field[@name='{field}']")
         if cfg is None:cfg=node(configs,'field',name=field)
@@ -432,7 +479,7 @@ def configure_prestation_form(layer, table, db, ids):
         (container(sheet,'Description'), ('description',)),
         (container(form,'Photographies',tab=True,columns=2), ()),
         (container(form,'Mesures historiques',tab=True,columns=2), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
-        (container(form,'Traçabilité',tab=True,columns=2), ('id','date_modification','modifie_par')),
+        (container(form,'Traçabilité',tab=True,columns=2), tuple(field for field in TRACE if field in columns)),
     ]
     photo_tab = next(group for group, fields in groups if group.get('name') == 'Photographies')
     photo_note = node(photo_tab, 'attributeEditorTextElement', name='gemapi_photo_notice', showLabel=0)

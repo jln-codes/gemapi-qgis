@@ -158,7 +158,7 @@ def render(db, objet):
 
 
 def observation_rows(db, uid, offset=0, limit=PAGE_SIZE):
-    return db.execute('''SELECT o.id,o.date_observation,o.observateur,o.designation,u.libelle,o.evolution,
+    return db.execute('''SELECT o.id,o.date_observation,o.designation,u.libelle,o.evolution,
                          s.libelle,o.suite,(SELECT count(*) FROM photos p WHERE p.observation_id=o.id)
                          FROM observations o LEFT JOIN urgences u ON u.id=o.urgence_id
                          LEFT JOIN suites_apporter s ON s.id=o.suite_apporter_id
@@ -173,11 +173,11 @@ def history(db, uid, offset=0):
     if not rows:
         return '<p>Aucune observation enregistrée pour ce désordre.</p>'
     parts.append('<p>De la plus récente à la plus ancienne. À date égale, ordre stable des fiches.</p>')
-    for index, (key, date, observer, label, urgency, evolution, suite, action, photos) in enumerate(rows):
+    for index, (key, date, label, urgency, evolution, suite, action, photos) in enumerate(rows):
         latest = index == 0 and offset == 0
         parts.append(f'<table width="98%" cellpadding="5"><tr bgcolor="{"#d2e8de" if latest else "#edf3f5"}"><td>'
                      f'{"<b>Dernière observation</b> · " if latest else ""}<a href="observations/{key}">{date_label(date)}'
-                     f' · {text(label or "Observation")}</a><br>Observateur : {text(observer)} · Photographies : {photos}'
+                     f' · {text(label or "Observation")}</a><br>Photographies : {photos}'
                      f'<br>{"Urgence de la dernière observation" if latest else "Urgence"} : <b>{text(urgency)}</b>'
                      f'<br>Évolution : {text(evolution)}<br>Suite à apporter : {text(suite)}'
                      f'<br>Suite : {text(action)}</td></tr></table><br>')

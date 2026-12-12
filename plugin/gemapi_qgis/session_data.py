@@ -1,6 +1,6 @@
 """Découverte de la base locale et cache de session QGIS."""
 
-from getpass import getuser
+from hashlib import sha256
 import os
 from pathlib import Path
 from time import perf_counter
@@ -14,14 +14,22 @@ from .spatialite import connect, installed_srid
 
 CACHE_ENABLED = os.environ.get("GEMAPI_QGIS_CACHE", "1").strip().lower() not in (
     "0", "false", "no")
-AUTHOR_SETTING = "gemapi_qgis/local_author"
+AUTHOR_SETTING = "gemapi_qgis/technicien_actif"
 DIMENSIONS = ("points", "lignes", "polygones")
 ANCHORS = {"prestations", "prestations_fiches", "prestations_carte"}
 BUSINESS_TABLES = ANCHORS | TARGETS.keys()
 
 
-def local_author():
-    return QgsSettings().value(AUTHOR_SETTING, "", type=str).strip() or getuser()
+def _author_key(path):
+    return AUTHOR_SETTING + "/" + sha256(os.fsencode(Path(path).resolve())).hexdigest()
+
+
+def local_author(path):
+    return QgsSettings().value(_author_key(path), "", type=str) or None
+
+
+def set_local_author(path, technician_id):
+    QgsSettings().setValue(_author_key(path), technician_id)
 
 
 def business_table(uri):
@@ -67,12 +75,13 @@ def connection_for_layer(layer, allowed_tables):
     path = source_path(uri)
     if path != _connection_info(QgsProject.instance()):
         raise ValueError("La couche ne correspond pas à la base GEMAPI active.")
-    return _open(path, local_author())
+    return _open(path, local_author(path))
 
 
 @profiled("manager.connection")
 def connection_from_project():
-    return _open(_connection_info(QgsProject.instance()), local_author())
+    path = _connection_info(QgsProject.instance())
+    return _open(path, local_author(path))
 
 
 class SessionData:
@@ -103,7 +112,7 @@ class SessionData:
         if self._fixed and self._identity not in (None, identity):
             raise ValueError("Le projet a changé. Rouvrez la fiche depuis le panneau GEMAPI.")
         self._identity = identity
-        scope = (path, stat.st_dev, stat.st_ino, writable_database(path), local_author())
+        scope = (path, stat.st_dev, stat.st_ino, writable_database(path), local_author(path))
         if self._connection is not None and scope == self._scope:
             version, = self._connection.execute("PRAGMA data_version").fetchone()
             if version != self._data_version:

@@ -16,7 +16,7 @@ from gemapi_qgis.photo_records import METADATA
 from gemapi_qgis.record import FIELDS, LOCATION_DEFAULTS, TARGETS
 from gemapi_qgis.surveillance_media import fingerprint
 
-FORMAT = 1
+FORMAT = 2
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
 REFERENCE = 'reference.json'
@@ -32,10 +32,10 @@ REFERENCES = {
     'prestataires': 'prestataire_id', 'techniciens': 'technicien_id',
     'cotes': 'cote_id', 'positions': 'position_id', 'rives': 'rive_id',
 }
-REQUIRED = {'id', 'famille', 'parent_id', *REFERENCES.values(), 'date_debut', 'date_fin', 'instant'}
+REQUIRED = {'id', 'famille', 'parent_id', *REFERENCES.values(), 'date_debut', 'date_fin', 'instant', 'auteur_id'}
 PREST_FIELDS = ('id', 'famille', 'parent_id', *FIELDS, 'multiple', 'reprendre', 'retirer',
-                'capture_terrain', 'instant', 'agent')
-PHOTO_FIELDS = ('id', 'prestation_id', *METADATA, 'ordre', 'storage_key', 'retirer', 'instant', 'agent')
+                'capture_terrain', 'instant', 'auteur_id')
+PHOTO_FIELDS = ('id', 'prestation_id', *METADATA, 'ordre', 'storage_key', 'retirer', 'instant', 'auteur_id')
 INTEGERS = ('multiple', 'reprendre', 'retirer', 'valid', 'ordre')
 PHOTO_PATTERN = re.compile(r'photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.[a-z0-9]{1,12}')
 
@@ -95,15 +95,16 @@ def parent_key(family, uid):
 def office_state(db, root):
     fks = [target.fk for target in TARGETS.values()]
     query = (f'SELECT id,{",".join((*FIELDS, *fks))},Hex(AsBinary(geom)),origine_mesures,'
-             'capture_le,date_modification FROM prestations ORDER BY id')
+             'capture_le,date_modification,cree_par,modifie_par FROM prestations ORDER BY id')
     prestations = {}
     for uid, *rest in db.execute(query):
         family, parent = next((f, v) for f, v in zip(TARGETS, rest[len(FIELDS):]) if v)
-        wkb, origin, capture, revision = rest[-4:]
+        wkb, origin, capture, revision, creator, editor = rest[-6:]
         prestations[uid] = {'values': dict(zip(FIELDS, rest)), 'famille': family, 'parent_id': parent,
-                            'wkb': wkb.lower(), 'origin': origin, 'capture': capture, 'rev': revision}
+                            'wkb': wkb.lower(), 'origin': origin, 'capture': capture, 'rev': revision,
+                            'cree_par': creator, 'modifie_par': editor}
     photos = {}
-    columns = ('id', 'prestation_id', *METADATA, 'ordre', 'storage_key', 'version', 'date_modification')
+    columns = ('id', 'prestation_id', *METADATA, 'ordre', 'storage_key', 'version', 'date_modification', 'cree_par', 'modifie_par')
     for stored in db.execute(f'SELECT {",".join(columns)} FROM photos WHERE prestation_id IS NOT NULL'):
         row = dict(zip(columns, stored))
         file = historical_file(root, row['storage_key'])
@@ -175,7 +176,7 @@ def geometry(wkb, keep_multi):
     return shape
 
 
-def create_store(folder, source, state, photo_paths, srid, collection):
+def create_store(folder, source, state, photo_paths, srid, collection, author_id):
     ogr.UseExceptions()
     path = folder / STORE
     store = ogr.GetDriverByName('GPKG').CreateDataSource(str(path))
@@ -208,10 +209,10 @@ def create_store(folder, source, state, photo_paths, srid, collection):
             shape = ogr.ForceTo(shape, kind)
         add_feature(layers[kind], {'id': uid, 'famille': row['famille'], 'parent_id': row['parent_id'],
                                    **row['values'], 'multiple': int(multiple), 'instant': row['capture'],
-                                   'capture_terrain': row['capture']}, shape)
+                                   'capture_terrain': row['capture'], 'auteur_id': author_id}, shape)
     for uid, row in state['photos'].items():
         add_feature(photos, {**{key: row.get(key) for key in PHOTO_FIELDS}, 'id': uid,
-                             'storage_key': photo_paths[uid],
+                             'storage_key': photo_paths[uid], 'auteur_id': author_id,
                              'instant': row['date_modification'] or state['prestations'][row['prestation_id']]['capture']})
     store.CommitTransaction()
     layer = catalogue = ref = photos = None
@@ -219,8 +220,8 @@ def create_store(folder, source, state, photo_paths, srid, collection):
     store = None
 
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute('CREATE TABLE collecte_info(format INTEGER NOT NULL, identifiant TEXT NOT NULL, srid INTEGER NOT NULL)')
-        db.execute('INSERT INTO collecte_info VALUES(?,?,?)', (FORMAT, collection, srid))
+        db.execute('CREATE TABLE collecte_info(format INTEGER NOT NULL, identifiant TEXT NOT NULL, srid INTEGER NOT NULL, auteur_id TEXT NOT NULL)')
+        db.execute('INSERT INTO collecte_info VALUES(?,?,?,?)', (FORMAT, collection, srid, author_id))
         db.execute('CREATE UNIQUE INDEX catalogue_id ON catalogue(famille,id)')
         prest_tables = [f'collecte_{suffix}' for suffix in DIMENSIONS]
         for table in (*prest_tables, 'collecte_photos'):
@@ -229,6 +230,10 @@ def create_store(folder, source, state, photo_paths, srid, collection):
                        SELECT RAISE(ABORT,'Cochez le champ Retirer au retour pour supprimer cette fiche'); END''')
             db.execute(f'''CREATE TRIGGER {table}_identite BEFORE UPDATE OF id ON {table}
                        WHEN NEW.id IS NOT OLD.id BEGIN SELECT RAISE(ABORT,'Identité de collecte immuable'); END''')
+            for event in ('INSERT', 'UPDATE'):
+                db.execute(f'''CREATE TRIGGER {table}_auteur_{event} BEFORE {event} ON {table}
+                           WHEN NEW.auteur_id IS NOT (SELECT auteur_id FROM collecte_info)
+                           BEGIN SELECT RAISE(ABORT,'Auteur terrain différent de celui du départ'); END''')
         db.execute("CREATE UNIQUE INDEX collecte_photos_chemin ON collecte_photos(storage_key) WHERE storage_key <> ''")
         for table in prest_tables:
             for event in ('INSERT', 'UPDATE'):
@@ -251,8 +256,8 @@ def create_store(folder, source, state, photo_paths, srid, collection):
                        WHEN NOT ({parent_exists}) BEGIN SELECT RAISE(ABORT,'Prestation terrain absente'); END""")
 
 
-def mobile_state(db, collection, srid):
-    if [tuple(row) for row in db.execute('SELECT * FROM collecte_info')] != [(FORMAT, collection, srid)]:
+def mobile_state(db, collection, srid, author_id):
+    if [tuple(row) for row in db.execute('SELECT * FROM collecte_info')] != [(FORMAT, collection, srid, canonical_uuid(author_id))]:
         raise ValueError('Le GeoPackage ne correspond pas au départ enregistré.')
     if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
         raise ValueError('Le GeoPackage terrain est incomplet ou endommagé.')
@@ -267,6 +272,8 @@ def mobile_state(db, collection, srid):
                                  f'ST_SRID(GeomFromGPB(geom)) FROM {table} ORDER BY id'):
             row = dict(zip(PREST_FIELDS, result))
             uid = canonical_uuid(row.pop('id'))
+            if row['auteur_id'] != author_id:
+                raise ValueError(f'Auteur terrain inattendu pour {uid}.')
             if uid in prestations or result[-1] != srid or result[-2] is None:
                 raise ValueError(f'UUID dupliqué, géométrie ou SCR invalide : {uid}.')
             shape = geometry(result[-2].hex(), bool(row['multiple']))
@@ -277,6 +284,8 @@ def mobile_state(db, collection, srid):
     for result in db.execute(f'SELECT {",".join(PHOTO_FIELDS)} FROM collecte_photos ORDER BY id'):
         row = dict(result)
         uid = canonical_uuid(row.pop('id'))
+        if row['auteur_id'] != author_id:
+            raise ValueError(f'Auteur terrain inattendu pour la photographie {uid}.')
         if uid in photos or row['prestation_id'] not in prestations:
             raise ValueError(f'Photographie dupliquée ou sans prestation : {uid}.')
         path = row['storage_key']

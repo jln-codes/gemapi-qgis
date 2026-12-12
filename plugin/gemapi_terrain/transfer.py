@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from gemapi_qgis.record import FIELDS, LOCATION_DEFAULTS, TARGETS, validate
 from gemapi_qgis.photo_records import METADATA
-from gemapi_qgis.spatialite import connect, installed_srid, transaction
+from gemapi_qgis.spatialite import connect, installed_srid, require_actor, transaction
 from gemapi_qgis.spatialite_operations import insert
 from gemapi_qgis.surveillance_media import fingerprint, image_source, photo_batch
 
@@ -57,7 +57,7 @@ def same_instant(previous, proposed):
 
 
 def trace(frame, row):
-    return {'agent': (row.get('agent') or frame['agent']).strip(),
+    return {'auteur_terrain': row['auteur_id'],
             'instant_terrain': row.get('instant') or frame['depart']}
 
 
@@ -190,6 +190,10 @@ def analyse(db, root, frame, mobile, folder, creations):
     if installed_srid(db) != frame['srid']:
         raise ValueError('Le SCR de la base Desktop a changé.')
     plan = Plan(frame['identifiant'])
+    try:
+        require_actor(db, frame['auteur_id'])
+    except ValueError:
+        plan.errors.append('Le technicien terrain est absent ou désactivé au bureau.')
     current = office_state(db, root)
     parents = parent_state(db)
     for table in ('prestations', 'photos'):
@@ -309,9 +313,9 @@ def integrated_creations(receipt, collection):
 
 def preview(source, root, folder, receipt):
     source, folder, receipt, frame = inputs(source, folder, receipt)
-    with closing(connect(source, 'Contrôle terrain', readonly=True)) as db, exchange_db(folder / STORE) as mobile:
+    with closing(connect(source, readonly=True)) as db, exchange_db(folder / STORE) as mobile:
         db.execute('BEGIN')
-        state = mobile_state(mobile, frame['identifiant'], frame['srid'])
+        state = mobile_state(mobile, frame['identifiant'], frame['srid'], frame['auteur_id'])
         return analyse(db, Path(root).resolve(), frame, state, folder, integrated_creations(receipt, frame['identifiant']))
 
 
@@ -325,18 +329,22 @@ def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=N
     root = Path(root).resolve()
     if ensure_saved:
         ensure_saved()
+    with closing(connect(source, readonly=True)) as db:
+        require_actor(db, actor)
     sources = [step for step in confirmed.steps if 'source' in step]
     photos = [{'source': step['source']} for step in sources]
     journal = receipt.with_name(f'{receipt.stem}-{uuid4()}.integration.json')
-    audit = {'collecte': frame['identifiant'], 'statut': 'prévu', 'auteur_bureau': actor,
+    audit = {'collecte': frame['identifiant'], 'statut': 'prévu', 'technicien_import': actor,
+             'auteur_terrain': frame['auteur_id'],
              'opérations': [{key: step[key] for key in ('table', 'id', 'action', 'provenance')}
                             for step in confirmed.steps]}
     write_exclusive(journal, payload(audit))
-    with closing(connect(source, actor)) as db, exchange_db(folder / STORE) as mobile:
-        state = mobile_state(mobile, frame['identifiant'], frame['srid'])
+    with closing(connect(source, frame['auteur_id'])) as db, exchange_db(folder / STORE) as mobile:
+        state = mobile_state(mobile, frame['identifiant'], frame['srid'], frame['auteur_id'])
         with photo_batch(db, root, photos) as staged, transaction(db):
             if ensure_saved:
                 ensure_saved()
+            require_actor(db, actor)
             actual = analyse(db, root, frame, state, folder, integrated_creations(receipt, frame['identifiant']))
             if actual != confirmed:
                 raise ValueError('La collecte ou la base a changé depuis le bilan. Recommencez.\n' + actual.summary())

@@ -1,4 +1,4 @@
-# Modèle GEMAPI complet 908
+# Modèle GEMAPI complet 909
 
 La [convention 905](../docs/GEMAPI-MODELE-905.md) définit les désignations, la filiation obligatoire et les FK de localisation. Le [complément 906](../docs/GEMAPI-MODELE-906-POSTGRESQL.md) unifie l’identification des sections AH et ajoute leur longueur virtuelle en mètres. Les surfaces générées et les liens de filiation sont documentés dans le [contrat du modèle 904](../docs/GEMAPI-PATRIMOINE-GLOBAL-01.md).
 
@@ -8,7 +8,7 @@ Les huit familles à géométrie simple ou multiple disposent d’une colonne Mu
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Diagramme PDF](schema.pdf) · [Signature du catalogue](catalogue.sha256)
 
-Le SQL installe les 47 tables du modèle 908, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. La colonne de provenance des données fictives conserve l’auteur historique de leur génération.
+Le SQL installe les 47 tables du modèle 909, les référentiels, les vues et les déclencheurs dans une base neuve avec SpatiaLite 5. Les nomenclatures sont installées avant les règles de traçabilité. Les sept fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. Les auteurs historiques de Montagny sont inconnus du référentiel et conservés comme NULL dans les clés étrangères. Leur provenance source figure dans le relevé de conversion.
 
 Depuis la racine du clone, exécuter avec le Python de QGIS et une destination neuve :
 
@@ -66,3 +66,5 @@ La [transition 908](../docs/GEMAPI-MEDIAS-01B.md#transition-depuis-906-ou-907) c
 ## Bases personnelles de version 800 ou 900
 
 Les extensions 0.9.1 et 0.9.2 utilisent le même modèle SQLite 901. Les bases 800 et 900 restent utilisables avec leurs distributions historiques 0.8.16 et 0.9.0. Aucune migration automatique n’est réalisée. La reconstruction explicite de Montagny concerne uniquement ce scénario fictif et restaure les captures historiques avant l’installation des déclencheurs métier, en conservant les contraintes de structure et de géométrie. [Contrat, matrice et différences](../docs/GEMAPI-SIMPLIFICATION-01.md)
+
+La [conversion 908 → 909](../docs/GEMAPI-IDENTITE-01-CONVERSION.md) installe le modèle 909 dans un dossier neuf et conserve les UUID, géométries, mesures et fichiers disponibles. Elle produit un relevé privé des identités historiques et des références photographiques à vérifier.

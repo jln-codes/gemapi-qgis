@@ -26,7 +26,7 @@ Item {
                           "structures_constitutives", "ouvrages_hydrauliques", "equipements_mesure", "vegetation"]
         for (let i = 0; i < families.length; i++) {
             const dim = i % 3
-            const label = "Banc 908 · " + families[i]
+            const label = "Banc 909 · " + families[i]
             const layer = qgisProject.mapLayersByName("Saisie · " + dimensions[dim])[0]
             if (first(layer, "\"designation\" = '" + label + "'")) continue
             const feature = QfFeatureUtils.createFeature(layer, QfGeometryUtils.createGeometryFromWkt(forms[dim]))
@@ -38,26 +38,29 @@ Item {
             feature.setAttribute("parent_id", first(catalogue, '"famille" = \'' + families[i] + "'").attribute("id"))
             feature.setAttribute("designation", label)
             feature.setAttribute("multiple", 1)
+            const author = first(layer).attribute("auteur_id")
+            if (!author || feature.attribute("auteur_id") !== author) throw new Error("Auteur absent ou incorrect")
             const uid = feature.attribute("id")
             if (!QfLayerUtils.addFeature(layer, feature)) throw new Error("Échec " + families[i])
-            console.log("BANC-908", dimensions[dim], families[i], uid)
+            console.log("BANC-909", dimensions[dim], families[i], uid)
             if (i === 0) {
                 for (const order of [1, 2]) {
                     const photo = QfFeatureUtils.createFeature(photoLayer)
+                    if (photo.attribute("auteur_id") !== author) throw new Error("Auteur photo absent ou incorrect")
                     photo.setAttribute("prestation_id", uid)
                     photo.setAttribute("ordre", order)
                     photo.setAttribute("commentaire", "Photo du banc " + order)
                     photo.setAttribute("storage_key", "photos/00000000-0000-4000-8000-00000000000" + order + ".jpg")
                     if (!QfLayerUtils.addFeature(photoLayer, photo)) throw new Error("Photo " + order)
-                    console.log("BANC-908 photo", order, photo.attribute("id"))
+                    console.log("BANC-909 photo", order, photo.attribute("id"))
                 }
             }
         }
-        console.log("BANC-908 terminé")
+        console.log("BANC-909 terminé")
     }
 
     Component.onCompleted: Qt.callLater(function() {
         try { run() }
-        catch(e) { console.error("BANC-908 erreur", e.stack, e) }
+        catch(e) { console.error("BANC-909 erreur", e.stack, e) }
     })
 }

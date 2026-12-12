@@ -10,6 +10,14 @@ QGIS demande quoi faire des modifications du projet courant avant son remplaceme
 
 Les copies temporaires sont nettoyées après libération des accès. « Enregistrer sous » peut encore faire pointer un QGZ vers la base temporaire. Pour un travail durable, créer sa propre base ou travailler dans une extraction personnelle de la livraison Montagny.
 
+## Technicien actif
+
+Avant toute saisie, choisir **Extensions → gemapi-qgis → Technicien actif…**. Le panneau affiche le nom et le prénom du technicien choisi. Le choix reste mémorisé dans le profil QGIS pour ce fichier SQLite. La même commande permet de le changer entre deux sessions d’édition.
+
+Dans un projet neuf, la commande permet de saisir le nom et le prénom du premier technicien. Les techniciens suivants sont gérés dans la couche **techniciens**. Un technicien désactivé reste lisible sur les fiches historiques. Les fiches, galeries et rapports restent consultables sans technicien actif.
+
+Les onglets **Traçabilité** indiquent l’auteur de création et celui de dernière modification. Le champ Technicien de suivi de la prestation garde sa propre signification. Lors de la préparation d’un projet terrain, le technicien actif devient l’auteur de cette collecte. Le journal de retour indique séparément le technicien qui l’intègre.
+
 # Assistant IA
 
 Cliquer sur l’icône gemapi-qgis pour afficher le panneau, puis ouvrir **Assistant IA**

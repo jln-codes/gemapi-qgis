@@ -119,7 +119,7 @@ def change_parent(db, table, uid, version, current, proposed):
 def linked_record(db, table, uid):
     type_field, _ = CLASSIFICATION[table]
     columns = ["id", "designation", type_field, "commentaire", "date_debut", "date_fin", "valid",
-               "modifie_par", "date_modification", *EXTRA_FIELDS.get(table, ()),
+               "cree_par", "modifie_par", "date_modification", *EXTRA_FIELDS.get(table, ()),
                *(TARGETS[p].fk for p in SUPPORTS[table])]
     if revision_field(table) == "version":
         columns.append("version")

@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 908
+# Dictionnaire SpatiaLite GEMAPI · modèle 909
 
 Catalogue des 47 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -11,7 +11,9 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `id` | INTEGER | oui | — | Clé primaire, INTEGER |
-| `auteur` | TEXT | oui | — | TEXT |
+| `auteur` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `creation_table` | TEXT | non | — | TEXT |
+| `creation_id` | TEXT | non | — | TEXT |
 | `instant` | TEXT | oui | — | TEXT |
 | `fermeture` | INTEGER | non | — | Colonne calculée par la base → _ecriture.id (NO ACTION) |
 
@@ -32,7 +34,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `designation` | TEXT | oui | — | TEXT |
 | `categorie` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `ah_ouvrage`
@@ -44,7 +47,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `designation` | TEXT | non | — | TEXT |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `ah_sections`
@@ -61,7 +65,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `date_validation` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `ah_stockage`
@@ -76,7 +81,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
 | `geom` | BLOB | oui | — | POLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `bassin_hydrographique`
@@ -129,7 +135,8 @@ Valeurs distribuées
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 
@@ -142,7 +149,8 @@ Valeurs distribuées
 | `nom` | TEXT | oui | — | TEXT |
 | `geom` | BLOB | oui | — | MultiPolygon XY, EPSG:2154 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 Unicité supplémentaire sur (`insee`).
@@ -185,7 +193,8 @@ Valeurs distribuées
 | `source` | TEXT | oui | — | TEXT |
 | `geom` | BLOB | oui | — | MultiLineString XY, EPSG:2154 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `desordres`
@@ -222,7 +231,8 @@ Valeurs distribuées
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 
@@ -237,7 +247,8 @@ Valeurs distribuées
 | `identifiant_externe` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `source_trace` | TEXT | non | — | TEXT |
@@ -263,7 +274,8 @@ Valeurs distribuées
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
@@ -374,13 +386,13 @@ Valeurs distribuées
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
-| `observateur` | TEXT | non | — | TEXT |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 
@@ -409,7 +421,8 @@ Valeurs distribuées
 | `hauteur` | REAL | non | — | REAL |
 | `annee_construction` | INTEGER | non | — | INTEGER |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
@@ -434,7 +447,8 @@ Valeurs distribuées
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_particulier.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
@@ -462,7 +476,8 @@ Valeurs distribuées
 | `source_id` | TEXT | non | — | TEXT → sources_information.id (RESTRICT) |
 | `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
@@ -482,9 +497,9 @@ Valeurs distribuées
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `storage_key` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-| `photographe` | TEXT | non | — | TEXT |
 
 Unicité supplémentaire sur (`storage_key`).
 
@@ -516,7 +531,8 @@ Valeurs distribuées
 | `nom` | TEXT | oui | — | TEXT |
 | `actif` | INTEGER | oui | true | INTEGER |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `prestations`
@@ -547,7 +563,8 @@ Valeurs distribuées
 | `geom` | BLOB | oui | — | POINT, MULTIPOINT, LINESTRING, MULTILINESTRING, POLYGON, MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `technicien_id` | TEXT | oui | — | TEXT → techniciens.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `controle_rattachement` | TEXT | non | — | Colonne calculée par la base → prestations.id (NO ACTION) |
 | `nombre_points` | INTEGER | non | — | INTEGER |
@@ -605,7 +622,8 @@ Valeurs distribuées
 | `designation` | TEXT | oui | — | TEXT |
 | `geom` | BLOB | oui | — | MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `sources_information`
@@ -633,7 +651,9 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `code` | TEXT | oui | — | TEXT |
 | `libelle` | TEXT | oui | — | TEXT |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_le` | TEXT | non | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 Unicité supplémentaire sur (`code`) et (`libelle`).
@@ -662,7 +682,8 @@ Valeurs distribuées
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `type_structure_id` | TEXT | oui | — | TEXT → types_structure.id (RESTRICT) |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -707,7 +728,8 @@ Valeurs distribuées
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 ### `techniciens`
@@ -717,13 +739,11 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `nom` | TEXT | oui | — | TEXT |
 | `prenom` | TEXT | non | — | TEXT |
-| `login` | TEXT | non | — | TEXT |
 | `actif` | INTEGER | oui | true | INTEGER |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-
-Unicité supplémentaire sur (`login`).
 
 ### `troncons_virtuels`
 
@@ -962,7 +982,9 @@ Valeurs distribuées
 | `code` | TEXT | oui | — | TEXT |
 | `libelle` | TEXT | oui | — | TEXT |
 | `actif` | INTEGER | oui | true | INTEGER |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_le` | TEXT | non | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 
 Unicité supplémentaire sur (`code`).
@@ -1045,7 +1067,8 @@ Valeurs distribuées
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 
@@ -1053,11 +1076,11 @@ Valeurs distribuées
 
 ### `prestations_carte`
 
-`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `geom`, `technicien_id`, `cree_le`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
+`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `geom`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
 
 ### `prestations_fiches`
 
-`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
 
 ### `v_ah_surfaces`
 
@@ -1239,6 +1262,30 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_communes_UPDATE` | trigger | `communes` |
 | `auteur_cours_eau_INSERT` | trigger | `cours_eau` |
 | `auteur_cours_eau_UPDATE` | trigger | `cours_eau` |
+| `auteur_creation_immuable_ah` | trigger | `ah` |
+| `auteur_creation_immuable_ah_ouvrage` | trigger | `ah_ouvrage` |
+| `auteur_creation_immuable_ah_sections` | trigger | `ah_sections` |
+| `auteur_creation_immuable_ah_stockage` | trigger | `ah_stockage` |
+| `auteur_creation_immuable_cheminements` | trigger | `cheminements` |
+| `auteur_creation_immuable_communes` | trigger | `communes` |
+| `auteur_creation_immuable_cours_eau` | trigger | `cours_eau` |
+| `auteur_creation_immuable_desordres` | trigger | `desordres` |
+| `auteur_creation_immuable_digues` | trigger | `digues` |
+| `auteur_creation_immuable_equipements_mesure` | trigger | `equipements_mesure` |
+| `auteur_creation_immuable_observations` | trigger | `observations` |
+| `auteur_creation_immuable_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
+| `auteur_creation_immuable_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
+| `auteur_creation_immuable_parties_physiques` | trigger | `parties_physiques` |
+| `auteur_creation_immuable_photos` | trigger | `photos` |
+| `auteur_creation_immuable_prestataires` | trigger | `prestataires` |
+| `auteur_creation_immuable_prestations` | trigger | `prestations` |
+| `auteur_creation_immuable_sites_terrestres` | trigger | `sites_terrestres` |
+| `auteur_creation_immuable_statuts_prestations` | trigger | `statuts_prestations` |
+| `auteur_creation_immuable_structures_constitutives` | trigger | `structures_constitutives` |
+| `auteur_creation_immuable_systemes` | trigger | `systemes` |
+| `auteur_creation_immuable_techniciens` | trigger | `techniciens` |
+| `auteur_creation_immuable_types_prestations` | trigger | `types_prestations` |
+| `auteur_creation_immuable_vegetation` | trigger | `vegetation` |
 | `auteur_desordres_INSERT` | trigger | `desordres` |
 | `auteur_desordres_UPDATE` | trigger | `desordres` |
 | `auteur_digues_INSERT` | trigger | `digues` |
@@ -1291,10 +1338,13 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_prestataires` | trigger | `prestataires` |
 | `creation_prestations` | trigger | `prestations` |
 | `creation_sites_terrestres` | trigger | `sites_terrestres` |
+| `creation_statuts_prestations` | trigger | `statuts_prestations` |
 | `creation_structures_constitutives` | trigger | `structures_constitutives` |
 | `creation_systemes` | trigger | `systemes` |
 | `creation_techniciens` | trigger | `techniciens` |
+| `creation_types_prestations` | trigger | `types_prestations` |
 | `creation_vegetation` | trigger | `vegetation` |
+| `dernier_technicien_actif` | trigger | `techniciens` |
 | `garde_ah_DELETE` | trigger | `ah` |
 | `garde_ah_INSERT` | trigger | `ah` |
 | `garde_ah_UPDATE` | trigger | `ah` |
@@ -1430,6 +1480,8 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_vegetation_DELETE` | trigger | `vegetation` |
 | `garde_vegetation_INSERT` | trigger | `vegetation` |
 | `garde_vegetation_UPDATE` | trigger | `vegetation` |
+| `identite_ecriture` | trigger | `_ecriture` |
+| `identite_ecriture_immuable` | trigger | `_ecriture` |
 | `mesures_coherentes` | trigger | `prestations` |
 | `mesures_insert` | trigger | `prestations` |
 | `mesures_update` | trigger | `prestations` |

@@ -5,7 +5,7 @@ from .spatialite_operations import Conflit, insert
 
 
 PARENT_FIELDS = {'prestations': 'prestation_id', 'observations': 'observation_id'}
-METADATA = ('designation', 'date_photo', 'photographe', 'commentaire', 'valid')
+METADATA = ('designation', 'date_photo', 'commentaire', 'valid')
 
 
 def load_photos(db, family, uid):

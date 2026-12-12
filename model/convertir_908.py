@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from uuid import UUID
 
 from plugin.gemapi_qgis.database_builder import SCHEMA, install_schema
-from plugin.gemapi_qgis.spatialite import APPLICATION_ID, GemapiConnection, connect, installed_srid
+from plugin.gemapi_qgis.spatialite import APPLICATION_ID, VERSION, GemapiConnection, connect, installed_srid
 from .photos_907 import prestation_photos
 
 
@@ -97,6 +97,8 @@ def transfer(db, old, version, root, stage):
 
 
 def convert(source, destination, *, media_root=None):
+    if VERSION != 908:
+        raise ValueError("Utilisez l’outil livré avec gemapi-qgis 0.9.18 pour convertir d’abord en 908.")
     source, destination = Path(source).resolve(strict=True), Path(destination).absolute()
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
