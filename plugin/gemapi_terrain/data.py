@@ -16,10 +16,10 @@ from gemapi_qgis.photo_records import METADATA
 from gemapi_qgis.record import FIELDS, LOCATION_DEFAULTS, TARGETS
 from gemapi_qgis.surveillance_media import fingerprint
 
-FORMAT = 2
+FORMAT = 3
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
-REFERENCE = 'reference.json'
+RECEIPT = 'reception.json'
 PROJECT = 'prestations_terrain'
 DIMENSIONS = {
     'points': (ogr.wkbMultiPoint, 'Point'),
@@ -33,10 +33,10 @@ REFERENCES = {
     'cotes': 'cote_id', 'positions': 'position_id', 'rives': 'rive_id',
 }
 REQUIRED = {'id', 'famille', 'parent_id', *REFERENCES.values(), 'date_debut', 'date_fin', 'instant', 'auteur_id'}
-PREST_FIELDS = ('id', 'famille', 'parent_id', *FIELDS, 'multiple', 'reprendre', 'retirer',
+PREST_FIELDS = ('id', 'famille', 'parent_id', *FIELDS, 'parent_capture', 'type_capture',
                 'capture_terrain', 'instant', 'auteur_id')
-PHOTO_FIELDS = ('id', 'prestation_id', *METADATA, 'ordre', 'storage_key', 'retirer', 'instant', 'auteur_id')
-INTEGERS = ('multiple', 'reprendre', 'retirer', 'valid', 'ordre')
+PHOTO_FIELDS = ('id', 'prestation_id', *METADATA, 'ordre', 'storage_key', 'instant', 'auteur_id')
+INTEGERS = ('type_capture', 'valid', 'ordre')
 PHOTO_PATTERN = re.compile(r'photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.[a-z0-9]{1,12}')
 
 
@@ -116,9 +116,9 @@ def office_state(db, root):
 def parent_state(db):
     result = {}
     for family, target in TARGETS.items():
-        for uid, revision, wkb in db.execute(
-                f'SELECT id,date_modification,AsBinary({target.geometry}) FROM {family}'):
-            result[parent_key(family, uid)] = [revision, digest(wkb) if wkb else None]
+        for uid, wkb in db.execute(
+                f'SELECT id,AsBinary({target.geometry}) FROM {family}'):
+            result[parent_key(family, uid)] = digest(wkb) if wkb else None
     return result
 
 
@@ -148,7 +148,7 @@ def add_fields(layer, names):
     for name in names:
         field = ogr.FieldDefn(name, ogr.OFTInteger if name in INTEGERS else ogr.OFTString)
         field.SetNullable(name not in ('id', 'prestation_id', *REQUIRED))
-        if name in INTEGERS:
+        if name in ('ordre', 'valid'):
             field.SetDefault('1' if name == 'ordre' else '0')
         layer.CreateField(field)
 
@@ -190,11 +190,23 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     photos = store.CreateLayer('collecte_photos', geom_type=ogr.wkbNone)
     add_fields(photos, PHOTO_FIELDS)
     catalogue = store.CreateLayer('catalogue', geom_type=ogr.wkbNone)
-    add_fields(catalogue, ('famille', 'id', 'libelle'))
+    add_fields(catalogue, ('famille', 'id', 'libelle', 'emprise', 'type_capture'))
 
     store.StartTransaction()
+    geoms = {(family, uid): wkb for family, target in TARGETS.items()
+             for uid, wkb in source.execute(f'SELECT id,AsBinary({target.geometry}) FROM {family}') if wkb}
     for family, uid, label in catalog_rows(source):
-        add_feature(catalogue, {'famille': family, 'id': uid, 'libelle': label})
+        values = {'famille': family, 'id': uid, 'libelle': label}
+        if wkb := geoms.get((family, uid)):
+            shape = QgsGeometry()
+            shape.fromWkb(wkb)
+            kind = int(shape.wkbType())
+            if not shape.isMultipart():
+                shape.convertToMultiType()
+            wkt = shape.asWkt(17)
+            if kind in range(1, 7) and QgsGeometry.fromWkt(wkt).asWkb() == shape.asWkb():
+                values.update(type_capture=kind, emprise=wkt)
+        add_feature(catalogue, values)
     for table, rows in reference_rows(source):
         ref = store.CreateLayer(table, geom_type=ogr.wkbNone)
         add_fields(ref, ('id', 'libelle'))
@@ -203,12 +215,11 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     for uid, row in state['prestations'].items():
         shape = ogr.CreateGeometryFromWkb(bytes.fromhex(row['wkb']))
         kind = ogr.GT_Flatten(shape.GetGeometryType())
-        multiple = kind in layers
-        if not multiple:
+        if kind not in layers:
             kind += 3
             shape = ogr.ForceTo(shape, kind)
         add_feature(layers[kind], {'id': uid, 'famille': row['famille'], 'parent_id': row['parent_id'],
-                                   **row['values'], 'multiple': int(multiple), 'instant': row['capture'],
+                                   **row['values'], 'instant': row['capture'],
                                    'capture_terrain': row['capture'], 'auteur_id': author_id}, shape)
     for uid, row in state['photos'].items():
         add_feature(photos, {**{key: row.get(key) for key in PHOTO_FIELDS}, 'id': uid,
@@ -220,14 +231,29 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     store = None
 
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute('CREATE TABLE collecte_info(format INTEGER NOT NULL, identifiant TEXT NOT NULL, srid INTEGER NOT NULL, auteur_id TEXT NOT NULL)')
-        db.execute('INSERT INTO collecte_info VALUES(?,?,?,?)', (FORMAT, collection, srid, author_id))
+        db.execute('''CREATE TABLE collecte_info(format INTEGER NOT NULL, identifiant TEXT NOT NULL,
+                   srid INTEGER NOT NULL, auteur_id TEXT NOT NULL, bordereau_sha256 TEXT)''')
+        db.execute('INSERT INTO collecte_info(format,identifiant,srid,auteur_id) VALUES(?,?,?,?)',
+                   (FORMAT, collection, srid, author_id))
         db.execute('CREATE UNIQUE INDEX catalogue_id ON catalogue(famille,id)')
+        db.execute('''CREATE TABLE collecte_suppressions(
+                   famille TEXT NOT NULL CHECK(famille IN ('prestations','photos')),
+                   id TEXT NOT NULL, instant TEXT NOT NULL, auteur_id TEXT NOT NULL,
+                   PRIMARY KEY(famille,id))''')
         prest_tables = [f'collecte_{suffix}' for suffix in DIMENSIONS]
         for table in (*prest_tables, 'collecte_photos'):
             db.execute(f'''CREATE UNIQUE INDEX {table}_id ON {table}(id)''')
-            db.execute(f'''CREATE TRIGGER {table}_retirer BEFORE DELETE ON {table} BEGIN
-                       SELECT RAISE(ABORT,'Cochez le champ Retirer au retour pour supprimer cette fiche'); END''')
+            family = 'photos' if table == 'collecte_photos' else 'prestations'
+            if family == 'prestations':
+                db.execute(f'''CREATE TRIGGER {table}_photos BEFORE DELETE ON {table}
+                           WHEN EXISTS(SELECT 1 FROM collecte_photos WHERE prestation_id=OLD.id)
+                           BEGIN SELECT RAISE(ABORT,'Supprimez d’abord les fiches photographiques liées'); END''')
+            db.execute(f'''CREATE TRIGGER {table}_supprime AFTER DELETE ON {table} BEGIN
+                       INSERT INTO collecte_suppressions VALUES
+                       ('{family}',OLD.id,strftime('%Y-%m-%dT%H:%M:%fZ','now'),OLD.auteur_id); END''')
+            db.execute(f'''CREATE TRIGGER {table}_uuid_supprime BEFORE INSERT ON {table}
+                       WHEN EXISTS(SELECT 1 FROM collecte_suppressions WHERE famille='{family}' AND id=NEW.id)
+                       BEGIN SELECT RAISE(ABORT,'UUID déjà supprimé dans cette collecte'); END''')
             db.execute(f'''CREATE TRIGGER {table}_identite BEFORE UPDATE OF id ON {table}
                        WHEN NEW.id IS NOT OLD.id BEGIN SELECT RAISE(ABORT,'Identité de collecte immuable'); END''')
             for event in ('INSERT', 'UPDATE'):
@@ -257,7 +283,8 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
 
 
 def mobile_state(db, collection, srid, author_id):
-    if [tuple(row) for row in db.execute('SELECT * FROM collecte_info')] != [(FORMAT, collection, srid, canonical_uuid(author_id))]:
+    if [tuple(row) for row in db.execute('SELECT format,identifiant,srid,auteur_id FROM collecte_info')] != [
+            (FORMAT, collection, srid, canonical_uuid(author_id))]:
         raise ValueError('Le GeoPackage ne correspond pas au départ enregistré.')
     if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
         raise ValueError('Le GeoPackage terrain est incomplet ou endommagé.')
@@ -276,7 +303,7 @@ def mobile_state(db, collection, srid, author_id):
                 raise ValueError(f'Auteur terrain inattendu pour {uid}.')
             if uid in prestations or result[-1] != srid or result[-2] is None:
                 raise ValueError(f'UUID dupliqué, géométrie ou SCR invalide : {uid}.')
-            shape = geometry(result[-2].hex(), bool(row['multiple']))
+            shape = geometry(result[-2].hex(), True)
             row['wkb'] = bytes(shape.asWkb()).hex()
             prestations[uid] = row
     photos = {}
@@ -294,4 +321,12 @@ def mobile_state(db, collection, srid, author_id):
                 raise ValueError(f'Chemin photographique dupliqué : {path}.')
             paths.add(path)
         photos[uid] = row
-    return {'prestations': prestations, 'photos': photos}
+    active = {'prestations': prestations, 'photos': photos}
+    removed = {'prestations': {}, 'photos': {}}
+    for family, uid, instant, author in db.execute(
+            'SELECT famille,id,instant,auteur_id FROM collecte_suppressions ORDER BY famille,id'):
+        canonical_uuid(uid)
+        if family not in removed or author != author_id or uid in active[family] or uid in removed[family]:
+            raise ValueError(f'Suppression terrain incohérente : {uid}.')
+        removed[family][uid] = {'instant': instant, 'auteur_id': author}
+    return {**active, 'suppressions': removed}

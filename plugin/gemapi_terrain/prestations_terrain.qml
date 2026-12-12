@@ -10,6 +10,7 @@ Item {
     readonly property var tableau: iface.findItemByObjectName("dashBoard")
     readonly property var mode: iface.findItemByObjectName("stateMachine")
     property var enAttente: null
+    property var apercu: null
     readonly property var objet: {
         if (!fiche || fiche.state !== "FeatureForm" || fiche.selection.focusedItem < 0)
             return null
@@ -27,7 +28,45 @@ Item {
             "\"id\" = '" + id + "' AND \"famille\" = '" + famille + "'")
         const parent = it.hasNext() ? it.next() : null
         it.close()
-        return parent ? { id: id, famille: parent.attribute("famille"), nom: parent.attribute("libelle") } : null
+        return parent ? {
+            id: id, famille: parent.attribute("famille"), nom: parent.attribute("libelle"),
+            emprise: parent.attribute("emprise"), type: Number(parent.attribute("type_capture"))
+        } : null
+    }
+
+    function reprendre() {
+        const parent = objet
+        if (!parent || !parent.emprise || parent.type < 1 || parent.type > 6)
+            return
+        const dimension = ["Point", "Ligne", "Surface"][(parent.type - 1) % 3]
+        const cible = qgisProject.mapLayersByName("Saisie · " + dimension)[0]
+        if (!cible || cible.readOnly || !tableau.allowActiveLayerChange || panneau.opened)
+            return
+        const geometrie = QfGeometryUtils.createGeometryFromWkt(parent.emprise)
+        const f = QfFeatureUtils.createFeature(cible, geometrie)
+        if (QfFeatureUtils.attributeIsNull(f.attribute("id"))) {
+            iface.mainWindow().displayToast("Impossible de préparer la géométrie du patrimoine.")
+            return
+        }
+        enAttente = null
+        fiche.state = "Hidden"
+        tableau.activeLayer = cible
+        iface.mainWindow().changeMode("digitize")
+        if (tableau.activeLayer !== cible) return
+        panneau.featureModel.currentLayer = cible
+        panneau.featureModel.feature = f
+        panneau.featureModel.resetAttributes(true)
+        const brouillon = panneau.featureModel.feature
+        brouillon.setAttribute("famille", parent.famille)
+        brouillon.setAttribute("parent_id", parent.id)
+        brouillon.setAttribute("parent_capture", parent.famille + "/" + parent.id)
+        brouillon.setAttribute("type_capture", parent.type)
+        brouillon.setAttribute("capture_terrain", new Date().toISOString())
+        panneau.featureModel.feature = brouillon
+        apercu = { couche: cible, feature: brouillon }
+        panneau.state = "Add"
+        panneau.open()
+        iface.mainWindow().displayToast("Vérifiez sur la carte l’emprise de " + parent.nom)
     }
 
     function demarrer(dimension) {
@@ -46,6 +85,13 @@ Item {
     Connections {
         target: action.panneau
         function onOpened() {
+            const capture = action.apercu
+            action.apercu = null
+            if (capture && action.panneau.featureModel.currentLayer === capture.couche) {
+                const settings = iface.mapCanvas().mapSettings
+                settings.setExtent(QfFeatureUtils.extent(settings, capture.couche, capture.feature), true)
+                action.panneau.featureModel.updateRubberband()
+            }
             const parent = action.enAttente
             action.enAttente = null
             if (!parent || action.panneau.state !== "Add" || action.panneau.featureModel.currentLayer !== parent.couche)
@@ -100,12 +146,17 @@ Item {
         Menu {
             id: choix
             y: bouton.height
-            width: 180
+            width: 275
             Material.theme: Material.Light
             background: Rectangle { color: "white"; border.color: "#64766B"; radius: 6 }
             MenuItem { text: "Saisir un point"; onTriggered: action.demarrer("Point") }
             MenuItem { text: "Saisir une ligne"; onTriggered: action.demarrer("Ligne") }
             MenuItem { text: "Saisir une surface"; onTriggered: action.demarrer("Surface") }
+            MenuItem {
+                text: "Reprendre la géométrie du patrimoine"
+                enabled: !!(action.objet && action.objet.emprise)
+                onTriggered: action.reprendre()
+            }
         }
     }
 }

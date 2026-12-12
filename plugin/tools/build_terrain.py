@@ -10,8 +10,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from .build_plugin import ROOT, extract_demo
 
 PLUGIN = ROOT / 'plugin/gemapi_terrain'
-FILES = ('__init__.py', 'metadata.txt', 'data.py', 'package.py', 'project.py', 'transfer.py', 'desktop.py',
-         'prestations_terrain.qml')
+FILES = ('__init__.py', 'metadata.txt', 'data.py', 'package.py', 'project.py', 'transfer.py', 'desktop.py', 'permanent.py',
+         'prestations_terrain.qml', 'README.md')
 
 
 def plugin_zip(destination):

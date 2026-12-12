@@ -12,7 +12,7 @@ Le modèle métier canonique reste commun avec PostgreSQL ; les implémentations
 
 ## Terrain QField
 
-GEMAPI Terrain 0.1.1 prépare un projet QField depuis une base 909 et réintègre les prestations et photographies après comparaison avec l’état de départ. Le technicien actif devient l’auteur de la collecte. Le technicien qui réintègre est identifié dans le journal. [ZIP de l’extension Terrain](dist-terrain/gemapi-terrain-0.1.1.zip) · [Paquet Montagny 909](dist-terrain/montagny-terrain-909.zip) · [Procédure et qualifications](docs/GEMAPI-IDENTITE-01.md)
+GEMAPI Terrain 0.1.2 prépare un projet QField depuis une base 909 et réintègre les prestations et photographies après comparaison avec l’état de départ. Le technicien actif devient l’auteur de la collecte. Le technicien qui réintègre est identifié dans le journal. [ZIP de l’extension Terrain](dist-terrain/gemapi-terrain-0.1.2.zip) · [Paquet Montagny 909](dist-terrain/montagny-terrain-909.zip) · [Procédure et qualifications](docs/GEMAPI-QFIELD-02B2.md)
 
 Le [rapport QFIELD-01](docs/GEMAPI-QFIELD-01.md) décrit le prototype 902 et sa première recette ergonomique sur Android. Le [rapport QFIELD-02B](docs/GEMAPI-QFIELD-02B.md) conserve les résultats du premier cycle sur le modèle 908.
 

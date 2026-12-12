@@ -3,8 +3,8 @@ from pathlib import Path
 import sqlite3
 
 from qgis import utils
-from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsSettings
-from qgis.PyQt.QtWidgets import (QAction, QFileDialog, QMenu, QMessageBox, QToolBar, QToolButton)
+from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject
+from qgis.PyQt.QtWidgets import (QAction, QFileDialog, QInputDialog, QMenu, QMessageBox, QToolBar, QToolButton)
 
 
 class TerrainPlugin:
@@ -71,71 +71,115 @@ class TerrainPlugin:
             raise ValueError('Enregistrez le QGZ et son dossier avant le transfert.')
         return context.path, root, anchor
 
+    def make_permanent(self, source):
+        from gemapi_qgis.photo_paths import project_file
+        from gemapi_qgis.project_open import open_in_qgis
+        from gemapi_qgis.session_data import local_author, set_local_author
+        from .permanent import copy_demo, require_saved_demo
+        main = utils.plugins['gemapi_qgis']
+        project = QgsProject.instance()
+        if QMessageBox.question(self.window, 'Conserver Montagny',
+                                'Créer une copie permanente du projet ouvert pour cette mission ?',
+                                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Yes) != QMessageBox.Yes:
+            return False
+        require_saved_demo(main, project)
+        parent = QFileDialog.getExistingDirectory(self.window, 'Dossier parent de la copie de Montagny')
+        if not parent:
+            return False
+        name, ok = QInputDialog.getText(self.window, 'Conserver Montagny', 'Nom du dossier', text='Montagny')
+        if not ok:
+            return False
+        name = name.strip()
+        if not name or Path(name).name != name or name in ('.', '..') or any(char in name for char in '\\:'):
+            raise ValueError('Saisissez un nom de dossier simple.')
+        author = local_author(source)
+        qgz = copy_demo(source, project_file(), Path(parent) / name)
+        if author:
+            set_local_author(qgz.parent / source.name, author)
+        return open_in_qgis(self.iface, qgz)
+
     def export_project(self):
         try:
-            from gemapi_qgis.demo_storage import root_path
+            from gemapi_qgis.demo_storage import recognized
             from gemapi_qgis.session_data import local_author
-            from .package import prepare
+            from .package import prepare_mission
             source, root, _ = self.context()
-            if source.is_relative_to(root_path()):
-                raise ValueError('La démo temporaire disparaît à la fermeture. Ouvrez une copie durable du dossier '
-                                 'Montagny pour préparer un aller-retour.')
-            name, _ = QFileDialog.getSaveFileName(self.window, 'Choisir le nom du ZIP terrain',
-                                                   str(root.with_name(root.name + '-terrain.zip')), 'Projet QField (*.zip)')
-            if not name:
+            if recognized(source.parent):
+                if not self.make_permanent(source):
+                    return
+                source, root, _ = self.context()
+            title, ok = QInputDialog.getText(self.window, self.menu_name, 'Intitulé de la mission')
+            if not ok:
                 return
-            path = Path(name).with_suffix('.zip')
-            destination, receipt = prepare(source, root, path.with_suffix(''), local_author(source), zip_path=path)
-            QgsSettings().setValue('gemapi_terrain/dernier_bordereau', str(receipt))
-            QMessageBox.information(self.window, self.menu_name,
-                                    f'Transférez le ZIP vers QField.\n{path}\n\n'
-                                    f'Conservez ce bordereau au bureau.\n{receipt}\n\n'
-                                    f'Copie autonome préparée dans {destination}.')
+            path = prepare_mission(source, root, local_author(source), title)
+            QMessageBox.information(self.window, self.menu_name, f'Transférez ce ZIP vers QField.\n{path}')
         except (ValueError, RuntimeError, OSError, sqlite3.Error) as exc:
             QMessageBox.critical(self.window, self.menu_name, str(exc))
 
+    def choose_return(self):
+        choice = QMessageBox(QMessageBox.Question, self.menu_name,
+                             'Choisissez le format de la collecte retournée.', parent=self.window)
+        zip_button = choice.addButton('ZIP QField…', QMessageBox.AcceptRole)
+        folder_button = choice.addButton('Dossier QField…', QMessageBox.AcceptRole)
+        choice.addButton(QMessageBox.Cancel)
+        choice.exec()
+        if choice.clickedButton() == zip_button:
+            name, _ = QFileDialog.getOpenFileName(self.window, 'ZIP retourné depuis QField', '', 'Collecte QField (*.zip)')
+            return name
+        if choice.clickedButton() == folder_button:
+            return QFileDialog.getExistingDirectory(self.window, 'Dossier complet exporté depuis QField')
+        return None
+
     def import_project(self):
         try:
-            from gemapi_qgis.native_edit import ensure_saved
-            from gemapi_qgis.project_context import layer_path
-            from gemapi_qgis.session_data import business_table, local_author
-            from .transfer import integrate, preview
+            from .package import locate_receipt, open_return
             source, root, anchor = self.context()
-            anchor_source = anchor.source()
-            folder = QFileDialog.getExistingDirectory(self.window, 'Dossier complet exporté depuis QField')
-            if not folder:
+            selected = self.choose_return()
+            if not selected:
                 return
-            receipt, _ = QFileDialog.getOpenFileName(self.window, 'Bordereau conservé au départ',
-                                                     QgsSettings().value('gemapi_terrain/dernier_bordereau', '', type=str),
-                                                     'Bordereau de départ (*.reception.json)')
-            if not receipt:
-                return
-            plan = preview(source, root, folder, receipt)
-            if plan.conflicts or plan.errors or not plan.steps:
-                QMessageBox.information(self.window, 'Bilan de réintégration', plan.summary())
-                return
-            box = QMessageBox(QMessageBox.Question, 'Bilan de réintégration', plan.summary(), parent=self.window)
-            apply = box.addButton('Réintégrer le lot', QMessageBox.AcceptRole)
-            box.addButton('Annuler', QMessageBox.RejectRole)
-            box.exec()
-            if box.clickedButton() != apply:
-                return
-            actor = local_author(source)
-            journal = integrate(source, root, folder, receipt, actor, plan,
-                                ensure_saved=lambda: ensure_saved(anchor, anchor_source))
-            project = QgsProject.instance()
-            for layer in project.mapLayers().values():
-                if (layer.providerType() == 'spatialite' and layer_path(layer, project) == source
-                        and business_table(QgsDataSourceUri(layer.source())) in
-                        ('photos', 'prestations', 'prestations_fiches', 'prestations_carte')):
-                    layer.reload()
-                    layer.updateExtents(True)
-                    layer.triggerRepaint()
-            main = utils.plugins.get('gemapi_qgis')
-            if main and main.session:
-                main.session.invalidate_native()
-                main._refresh_saved_forms(source)
-            self.iface.mapCanvas().refresh()
-            QMessageBox.information(self.window, 'Collecte réintégrée', str(journal))
+            with open_return(selected) as folder:
+                receipt = locate_receipt(root, folder)
+                if receipt is None:
+                    name, _ = QFileDialog.getOpenFileName(
+                        self.window, 'Bordereau introuvable · sélectionner le bordereau de cette mission',
+                        str(root), 'Bordereau GEMAPI (*.json)')
+                    if not name:
+                        return
+                    receipt = Path(name)
+                self.return_collection(source, root, anchor, folder, receipt)
         except (ValueError, TypeError, KeyError, RuntimeError, OSError, sqlite3.Error) as exc:
             QMessageBox.critical(self.window, self.menu_name, str(exc))
+
+    def return_collection(self, source, root, anchor, folder, receipt):
+        from gemapi_qgis.native_edit import ensure_saved
+        from gemapi_qgis.project_context import layer_path
+        from gemapi_qgis.session_data import business_table, local_author
+        from .transfer import integrate, preview
+        anchor_source = anchor.source()
+        plan = preview(source, root, folder, receipt)
+        if plan.conflicts or plan.errors or not plan.steps:
+            QMessageBox.information(self.window, 'Bilan de réintégration', plan.summary())
+            return
+        box = QMessageBox(QMessageBox.Question, 'Bilan de réintégration', plan.summary(), parent=self.window)
+        apply = box.addButton('Réintégrer le lot', QMessageBox.AcceptRole)
+        box.addButton('Annuler', QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() != apply:
+            return
+        actor = local_author(source)
+        integrate(source, root, folder, receipt, actor, plan,
+                            ensure_saved=lambda: ensure_saved(anchor, anchor_source))
+        project = QgsProject.instance()
+        for layer in project.mapLayers().values():
+            if (layer.providerType() == 'spatialite' and layer_path(layer, project) == source
+                    and business_table(QgsDataSourceUri(layer.source())) in
+                    ('photos', 'prestations', 'prestations_fiches', 'prestations_carte')):
+                layer.reload()
+                layer.updateExtents(True)
+                layer.triggerRepaint()
+        main = utils.plugins.get('gemapi_qgis')
+        if main and main.session:
+            main.session.invalidate_native()
+            main._refresh_saved_forms(source)
+        self.iface.mapCanvas().refresh()
+        QMessageBox.information(self.window, 'Collecte réintégrée', 'Les écritures du bilan ont été enregistrées.')

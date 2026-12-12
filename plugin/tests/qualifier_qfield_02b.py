@@ -7,6 +7,7 @@ import shutil
 import sqlite3
 from unittest.mock import patch
 from uuid import uuid4
+from zipfile import ZipFile
 
 from osgeo import ogr
 from qgis.core import QgsApplication, QgsProject
@@ -15,7 +16,7 @@ from gemapi_qgis.database_builder import build_database
 from gemapi_qgis.spatialite import connect, create_technician, transaction
 from gemapi_qgis.surveillance_media import pending
 from gemapi_terrain.data import FIELDS, STORE, exchange_db
-from gemapi_terrain.package import prepare
+from gemapi_terrain.package import locate_receipt, open_return, prepare, prepare_mission
 from gemapi_terrain.transfer import integrate, preview
 
 
@@ -54,6 +55,26 @@ def prestation(layer, photo_parent=None):
     raise AssertionError('Témoin indisponible.')
 
 
+def delete(store, table, uid):
+    layer = store.GetLayerByName(table)
+    layer.SetAttributeFilter(f"id='{uid}'")
+    item = layer.GetNextFeature()
+    layer.SetAttributeFilter(None)
+    assert item is not None, (table, uid)
+    return layer.DeleteFeature(item.GetFID())
+
+
+def parent_capture(store, family, uid):
+    catalog = store.GetLayerByName('catalogue')
+    catalog.SetAttributeFilter(f"famille='{family}' AND id='{uid}'")
+    row = catalog.GetNextFeature()
+    catalog.SetAttributeFilter(None)
+    kind = row.GetField('type_capture')
+    table = ('collecte_points', 'collecte_lignes', 'collecte_polygones')[(kind - 1) % 3]
+    return create_prestation(store, table, row.GetField('emprise'), famille=family, parent_id=uid,
+                             parent_capture=f'{family}/{uid}', type_capture=kind)
+
+
 def add_photo(folder, store, parent, image, order):
     uid, filename = str(uuid4()), f'photos/{uuid4()}.jpg'
     shutil.copyfile(image, folder / filename)
@@ -86,6 +107,8 @@ def qualify(fixture, out):
     with closing(connect(source, desk_author)) as db, transaction(db):
         db.execute("INSERT INTO sites_terrestres(id,designation,geom) "
                    "SELECT ?, 'Site de recette supprimable',geom FROM sites_terrestres LIMIT 1", (missing_parent,))
+        capture_point, = db.execute("SELECT id FROM ouvrages_particuliers WHERE ST_Dimension(geometry)=0 LIMIT 1").fetchone()
+        capture_line, = db.execute('SELECT id FROM digues LIMIT 1').fetchone()
         capture_parent, = db.execute("SELECT id FROM sites_terrestres WHERE id<>? LIMIT 1", (missing_parent,)).fetchone()
     witness = source.read_bytes()
     folder, receipt = prepare(source, office, out / 'terrain', field_author)
@@ -101,12 +124,16 @@ def qualify(fixture, out):
         edit_id = next(item.GetField('id') for item in layer)
         feature(store, 'collecte_points', edit_id, designation='Modifié sur le terrain')
         delete_id = prestation(store.GetLayerByName('collecte_polygones'), has_photo)
-        feature(store, 'collecte_polygones', delete_id, retirer=1)
+        assert delete(store, 'collecte_polygones', delete_id) == 0
         point = create_prestation(store)
         line = create_prestation(store, 'collecte_lignes', 'MULTILINESTRING ((833450 6508500,833453 6508504))')
         poly = create_prestation(store, 'collecte_polygones',
-                                 'MULTIPOLYGON (((833450 6508500,833454 6508500,833450 6508503,833450 6508500)))', multiple=1)
-        observed['capture'] = create_prestation(store, famille='sites_terrestres', parent_id=capture_parent, reprendre=1)
+                                 'MULTIPOLYGON (((833450 6508500,833454 6508500,833450 6508503,833450 6508500)))')
+        observed['capture'] = parent_capture(store, 'sites_terrestres', capture_parent)
+        observed['capture_point'] = parent_capture(store, 'ouvrages_particuliers', capture_point)
+        observed['capture_line'] = parent_capture(store, 'digues', capture_line)
+        observed['multipart'] = create_prestation(store, wkt='MULTIPOINT ((833450 6508500),(833451 6508501))')
+        assert delete(store, 'collecte_points', create_prestation(store)) == 0
         photograph, name = add_photo(folder, store, point, next((office / 'photos').glob('*.jpg')), 1)
         second, _ = add_photo(folder, store, point, next((office / 'photos').glob('*.jpg')), 2)
         feature(store, 'collecte_photos', photograph, ordre=3, commentaire='Commentaire corrigé')
@@ -118,8 +145,9 @@ def qualify(fixture, out):
     with closing(connect(source, desk_author)) as db, transaction(db):
         office_id, = db.execute('SELECT id FROM prestations WHERE id NOT IN (?,?) LIMIT 1', (edit_id, delete_id)).fetchone()
         db.execute('UPDATE prestations SET designation=? WHERE id=?', ('Modification uniquement bureau', office_id))
+        db.execute("UPDATE sites_terrestres SET designation='Site renommé au bureau' WHERE id=?", (capture_parent,))
     baseline = preview(source, office, folder, receipt)
-    assert not baseline.errors and not baseline.conflicts and len(baseline.steps) == 9, baseline.summary()
+    assert not baseline.errors and not baseline.conflicts and len(baseline.steps) == 12, baseline.summary()
     print(baseline.summary(), flush=True)
     before_files = set((office / 'photos').iterdir())
     before = source.read_bytes()
@@ -157,12 +185,19 @@ def qualify(fixture, out):
         assert db.execute('SELECT designation,cree_par,modifie_par FROM prestations WHERE id=?', (edit_id,)).fetchone() == ('Modifié sur le terrain', None, field_author)
         rows = [db.execute('SELECT GeometryType(geom),nombre_points,longueur_m,surface_m2,capture_le,cree_par,modifie_par '
                            'FROM prestations WHERE id=?', (uid,)).fetchone() for uid in (point, line, poly)]
-        assert [row[0] for row in rows] == ['POINT', 'LINESTRING', 'MULTIPOLYGON'], rows
+        assert [row[0] for row in rows] == ['POINT', 'LINESTRING', 'POLYGON'], rows
         assert rows[0][1] == 1 and rows[1][2] == 5 and rows[2][3] == 6
         assert all(row[-3:] == ('2026-03-01T10:15:00Z', field_author, field_author) for row in rows)
         assert db.execute('SELECT p.geom=s.geom,p.origine_mesures,p.capture_le FROM prestations p '
                           'JOIN sites_terrestres s ON s.id=p.site_terrestre_id WHERE p.id=?',
                           (observed['capture'],)).fetchone() == (1, 'Patrimoine de rattachement', '2026-03-01T10:15:00Z')
+        for family, field, geom in (('ouvrages_particuliers', 'ouvrage_particulier_id', 'geometry'),
+                                    ('digues', 'digue_id', 'geom')):
+            uid = observed['capture_point' if family == 'ouvrages_particuliers' else 'capture_line']
+            assert db.execute(f'SELECT p.geom=s.{geom},p.origine_mesures FROM prestations p '
+                              f'JOIN {family} s ON s.id=p.{field} WHERE p.id=?', (uid,)).fetchone() == (
+                                  1, 'Patrimoine de rattachement')
+        assert db.execute("SELECT GeometryType(geom) FROM prestations WHERE id=?", (observed['multipart'],)).fetchone() == ('MULTIPOINT',)
         assert db.execute('SELECT ordre,commentaire,cree_par,modifie_par FROM photos WHERE id=?', (observed['photo'],)).fetchone() == (
             9, 'Commentaire sur une photo existante', None, field_author)
         path, rank, comment = db.execute('SELECT storage_key,ordre,commentaire FROM photos WHERE id=?', (photo,)).fetchone()
@@ -170,7 +205,7 @@ def qualify(fixture, out):
         assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     repeat = preview(source, office, folder, receipt)
-    assert not repeat.steps and not repeat.errors and not repeat.conflicts and repeat.replayed == 9, repeat.summary()
+    assert not repeat.steps and not repeat.errors and not repeat.conflicts and repeat.replayed == 12, repeat.summary()
     with_store(other, lambda store: feature(store, 'collecte_points', edit_id, designation='Conflit du second terrain'))
     assert preview(source, office, other, token).conflicts
     with_store(other, lambda store: create_prestation(store, uid=point, designation='Collision'))
@@ -178,21 +213,27 @@ def qualify(fixture, out):
     with_store(other, lambda store: create_prestation(store, famille='sites_terrestres', parent_id=missing_parent))
     with closing(connect(source, desk_author)) as db, transaction(db):
         db.execute("UPDATE sites_terrestres SET designation='Site modifié' WHERE id=?", (missing_parent,))
-    assert any('Parent modifié' in item for item in preview(source, office, other, token).conflicts)
+    assert not any('Parent' in item for item in preview(source, office, other, token).conflicts)
+    with_store(other, lambda store: parent_capture(store, 'sites_terrestres', missing_parent))
+    with closing(connect(source, desk_author)) as db, transaction(db):
+        db.execute('UPDATE sites_terrestres SET geom=ST_Translate(geom,1,1,0) WHERE id=?', (missing_parent,))
+    assert any('Emprise du parent modifiée' in item for item in preview(source, office, other, token).conflicts)
     with closing(connect(source, desk_author)) as db, transaction(db):
         db.execute('DELETE FROM sites_terrestres WHERE id=?', (missing_parent,))
     assert any('Parent disparu' in item for item in preview(source, office, other, token).conflicts)
     with closing(sqlite3.connect(other / STORE)) as db, db:
-        db.execute('DROP TRIGGER collecte_polygones_retirer')
+        db.execute('DROP TRIGGER collecte_polygones_supprime')
     def remove_row(store):
         layer = store.GetLayerByName('collecte_polygones')
         layer.SetAttributeFilter(f"id='{delete_id}'")
         assert layer.DeleteFeature(layer.GetNextFeature().GetFID()) == 0
     with_store(other, remove_row)
     assert any('fiche de départ absente' in item for item in preview(source, office, other, token).errors)
+    with_store(folder, lambda store: create_prestation(store))
     with closing(connect(source, desk_author)) as db, transaction(db):
         db.execute('UPDATE techniciens SET actif=0 WHERE id=?', (field_author,))
     assert any('désactivé' in error for error in preview(source, office, folder, receipt).errors)
+    verify_missions(source, office, out, desk_author)
     for srid in (2154, 3948):
         blank = out / f'neuf-{srid}'
         blank.mkdir()
@@ -216,6 +257,42 @@ def qualify(fixture, out):
         assert not preview(dbpath, blank, terrain, receipt_blank).steps
         project.clear()
     print('Retour atomique et reprise · invariants 909 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
+
+
+def verify_missions(source, office, out, actor):
+    first = prepare_mission(source, office, actor, 'Tournée secteur nord')
+    second = prepare_mission(source, office, actor, 'Tournée secteur sud')
+    assert first.parent != second.parent
+    with ZipFile(first) as zip:
+        assert not any(name.endswith('reception.json') or name == 'reference.json' for name in zip.namelist())
+    with open_return(first) as folder:
+        receipt = locate_receipt(office, folder)
+        assert receipt == first.parent / 'reception.json'
+        assert not preview(source, office, folder, receipt).steps
+        try:
+            preview(source, office, folder, second.parent / 'reception.json')
+        except ValueError as exc:
+            assert 'ne correspond pas' in str(exc)
+        else:
+            raise AssertionError('Mauvais bordereau accepté.')
+        # Le dossier et le ZIP à répertoire enveloppe suivent le même parcours.
+        assert not preview(source, office, folder, receipt).errors
+        wrapped = out / 'retour.zip'
+        with ZipFile(wrapped, 'w') as zip:
+            for path in folder.rglob('*'):
+                if path.is_file() and not path.name.endswith(('-wal', '-shm')):
+                    zip.write(path, 'mission/' + path.relative_to(folder).as_posix())
+    with open_return(wrapped) as folder:
+        assert locate_receipt(office, folder) == receipt
+    hostile = out / 'retour-hostile.zip'
+    with ZipFile(hostile, 'w') as zip:
+        zip.writestr('../hors-dossier', 'refus attendu')
+    try:
+        with open_return(hostile):
+            raise AssertionError('Chemin ZIP extérieur accepté.')
+    except ValueError as exc:
+        assert 'Entrée ZIP non autorisée' in str(exc)
+    print('Missions multiples · bordereaux privés · retour ZIP et dossier · refus d’archive dangereuse', flush=True)
 
 
 if __name__ == '__main__':

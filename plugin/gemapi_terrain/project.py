@@ -29,15 +29,11 @@ ALIASES = {
     'source_trace': 'Source du tracé', 'type_ecoulement': 'Type d’écoulement', 'insee': 'Code INSEE',
     'storage_key': 'Photographie', 'date_photo': 'Date de prise de vue',
     'ordre': 'Ordre d’affichage', 'valid': 'Validée',
-    'multiple': 'Conserver le type multiple, même avec une seule partie',
-    'reprendre': 'Capturer la géométrie du parent au retour bureau',
-    'retirer': 'Retirer au retour',
 }
 GROUPS = {
     'Prestation': ('famille', 'parent_id', 'type_prestation_id', 'designation', 'statut_id',
                    'date_debut', 'date_fin', 'prestataire_id', 'technicien_id'),
     'Détails': ('quantite', 'unite', 'description', 'cote_id', 'position_id'),
-    'Collecte': ('multiple', 'reprendre', 'retirer'),
 }
 PHOTO_WIDGET = {'RelativeStorage': 1, 'DocumentViewer': 1, 'FileWidget': True,
                 'FileWidgetFilter': 'Images (*.jpg *.jpeg *.png *.webp)'}
@@ -137,6 +133,7 @@ def relation(project, parent, child, child_field, name, *, family=False):
     rel = QgsRelation(QgsRelationContext(project))
     rel.setId(f'{parent.id()}_{child.id()}')
     rel.setName(name)
+    rel.setStrength(Qgis.RelationshipStrength.Association)
     rel.setReferencedLayer(parent.id())
     rel.setReferencingLayer(child.id())
     rel.addFieldPair(child_field, 'id')
@@ -172,19 +169,22 @@ def capture_form(layer, catalog, references, status_id, author_id, photographs):
         QgsOptionalExpression(QgsExpression("current_value('famille') = 'cours_eau'"), True))
     add_fields(layer, position, ('rive_id',))
     tracking(layer, author_id)
-    widget(layer, 'capture_terrain', 'Hidden')
+    for field in ('capture_terrain', 'parent_capture', 'type_capture'):
+        widget(layer, field, 'Hidden')
     shape_changed = '''geom_to_wkt($geometry, 17) IS NOT
                        geom_to_wkt(geometry(get_feature(@layer_id,'id',"id")), 17)'''
-    capture = f'''CASE WHEN "capture_terrain" IS NULL OR {shape_changed} THEN {UTC_EXPR}
+    capture = f'''CASE WHEN "parent_capture" IS NOT NULL AND "capture_terrain" IS NOT NULL
+                       THEN "capture_terrain"
+                  WHEN "capture_terrain" IS NULL OR {shape_changed} THEN {UTC_EXPR}
                   ELSE "capture_terrain" END'''
     layer.setDefaultValueDefinition(layer.fields().indexFromName('capture_terrain'), QgsDefaultValue(capture, True))
-    for field in ('multiple', 'reprendre', 'retirer'):
-        checkbox(layer, field)
+    layer.setCustomProperty('QFieldSync/geometry_editing_locked_expression', '"parent_capture" IS NOT NULL')
     choices(layer, 'famille', [(target.label, family) for family, target in sorted(TARGETS.items(), key=lambda item: item[1].label)])
     relation_widget(layer, 'parent_id', catalog, '''"famille" = current_value('famille')''')
     constraint(layer, 'parent_id',
-               f'''coalesce(attribute(get_feature('{catalog.id()}', map('famille', "famille", 'id', "parent_id")), 'famille') = "famille", FALSE)''',
-               'Choisissez un objet de la famille sélectionnée.')
+               f'''coalesce(attribute(get_feature('{catalog.id()}', map('famille', "famille", 'id', "parent_id")), 'famille') = "famille", FALSE)
+               AND ("parent_capture" IS NULL OR "parent_capture" = ("famille" || '/' || "parent_id"))''',
+               'Choisissez un objet de la famille sélectionnée. Une capture conserve son parent.')
     for ref, field in REFERENCES.items():
         relation_widget(layer, field, references[ref])
     for field in REQUIRED:
@@ -202,23 +202,21 @@ def capture_form(layer, catalog, references, status_id, author_id, photographs):
     widget(layer, 'description', 'TextEdit', {'IsMultiline': True})
     photo_tab = tab(root, 'Photographies')
     photo_tab.addChildElement(QgsAttributeEditorRelation(photographs.id(), photo_tab))
-    layer.setDisplayExpression('''CASE WHEN "retirer" THEN 'À retirer · ' ELSE '' END ||
-                               coalesce("designation", 'Prestation terrain')''')
+    layer.setDisplayExpression('''coalesce("designation", 'Prestation terrain')''')
     layer.setEditFormConfig(config)
 
 
 def photo_form(layer, author_id):
     config, root = form(layer)
     add_fields(layer, tab(root, 'Photographie'),
-               ('storage_key', 'designation', 'commentaire', 'date_photo', 'ordre', 'valid', 'retirer'))
+               ('storage_key', 'designation', 'commentaire', 'date_photo', 'ordre', 'valid'))
     tracking(layer, author_id)
     widget(layer, 'prestation_id', 'Hidden')
     widget(layer, 'storage_key', 'ExternalResource', PHOTO_WIDGET)
     widget(layer, 'commentaire', 'TextEdit', {'IsMultiline': True})
     widget(layer, 'date_photo', 'DateTime', {'display_format': 'dd/MM/yyyy', 'field_format': 'yyyy-MM-dd',
                                             'calendar_popup': True, 'allow_null': True})
-    for field in ('valid', 'retirer'):
-        checkbox(layer, field)
+    checkbox(layer, 'valid')
     layer.setDefaultValueDefinition(layer.fields().indexFromName('ordre'), QgsDefaultValue('1'))
     constraint(layer, 'ordre', '"ordre" >= 1', 'L’ordre doit être un entier positif.')
     layer.setCustomProperty('QFieldSync/attachment_naming',
@@ -227,11 +225,11 @@ def photo_form(layer, author_id):
     layer.setEditFormConfig(config)
 
 
-def build_project(folder, source, srid, author_id):
+def build_project(folder, source, srid, author_id, title='Prestations terrain'):
     project = QgsProject(None, Qgis.ProjectCapabilities())
     qgz = folder / (PROJECT + '.qgz')
     project.setFileName(str(qgz))
-    project.setTitle('GEMAPI — Prestations terrain')
+    project.setTitle(f'GEMAPI — {title}')
     crs = QgsCoordinateReferenceSystem(f'EPSG:{srid}')
     project.setCrs(crs)
     project.setFilePathStorage(Qgis.FilePathType.Relative)

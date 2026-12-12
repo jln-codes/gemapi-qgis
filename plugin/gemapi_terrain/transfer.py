@@ -13,7 +13,7 @@ from gemapi_qgis.spatialite_operations import insert
 from gemapi_qgis.surveillance_media import fingerprint, image_source, photo_batch
 
 from .data import (ORIGINS, PHOTO_PATTERN, REFERENCES, STORE, canonical_uuid, exchange_db,
-                   mobile_state, office_state, parent_key, parent_state, payload)
+                   digest, geometry, mobile_state, office_state, parent_key, parent_state, payload)
 from .package import read_reference, write_exclusive
 
 PHOTO_DATA = ('prestation_id', *METADATA, 'ordre')
@@ -70,7 +70,7 @@ def canonical_geometry(db, wkb, srid):
 
 def desired_prestation(db, frame, parents, row, initial, before):
     changed = not initial or any(row[key] != initial[key] for key in
-                                 (*FIELDS, 'famille', 'parent_id', 'wkb', 'reprendre'))
+                                 (*FIELDS, 'famille', 'parent_id', 'wkb', 'parent_capture', 'type_capture'))
     if not changed:
         return before, False
     family, uid = row['famille'], canonical_uuid(row['parent_id'])
@@ -79,8 +79,8 @@ def desired_prestation(db, frame, parents, row, initial, before):
     key = parent_key(family, uid)
     if key not in parents:
         raise ValueError(f'Parent disparu au bureau ({key}).')
-    if parents[key] != frame['parents'].get(key):
-        raise ValueError(f'Parent modifié au bureau depuis le départ ({key}).')
+    if key not in frame['parents']:
+        raise ValueError(f'Parent absent du catalogue de départ ({key}).')
     current_quantity = before['values']['quantite'] if before else None
     values = {key: row.get(key) for key in FIELDS}
     if family != 'cours_eau':
@@ -93,24 +93,26 @@ def desired_prestation(db, frame, parents, row, initial, before):
         if not db.execute(f'SELECT 1 FROM {ref} WHERE id=?', (values[field],)).fetchone():
             raise ValueError(f'Référence {field} disparue au bureau ({values[field]}).')
     redraw = not initial or row['wkb'] != initial['wkb']
-    recapture = bool(row['reprendre']) or (before and before['origin'] == ORIGINS[1]
-                                         and not redraw and links[0] != (before['famille'], before['parent_id']))
+    recapture = row['parent_capture'] is not None
     if recapture:
-        column = TARGETS[family].geometry
-        wkb, = db.execute(f'SELECT AsBinary({column}) FROM {family} WHERE id=?', (uid,)).fetchone()
-        if not wkb:
-            raise ValueError('Aucune géométrie à reprendre sur le patrimoine.')
-        wkb, origin = wkb.hex(), ORIGINS[1]
+        kind = row['type_capture']
+        if initial or row['parent_capture'] != key or type(kind) is not int or kind not in range(1, 7):
+            raise ValueError('Provenance de la capture patrimoniale incohérente.')
+        shape = geometry(row['wkb'], kind >= 4)
+        wkb = canonical_geometry(db, bytes(shape.asWkb()).hex(), frame['srid'])
+        if int(shape.wkbType()) != kind or digest(bytes.fromhex(wkb)) != frame['parents'][key]:
+            raise ValueError('La capture ne correspond pas à l’emprise patrimoniale du départ.')
+        origin = ORIGINS[1]
     elif redraw:
-        wkb, origin = canonical_geometry(db, row['wkb'], frame['srid']), ORIGINS[0]
+        keep_multi = bool(before and geometry(before['wkb'], True).isMultipart())
+        shape = geometry(row['wkb'], keep_multi)
+        wkb = canonical_geometry(db, bytes(shape.asWkb()).hex(), frame['srid'])
+        origin = ORIGINS[0]
     else:
         wkb, origin = before['wkb'], before['origin']
-    if recapture:
-        capture = row['instant']
-    elif redraw:
-        capture = row['capture_terrain'] or row['instant']
-    else:
-        capture = before['capture']
+        if links[0] != (before['famille'], before['parent_id']):
+            origin = ORIGINS[0]
+    capture = (row['capture_terrain'] or row['instant']) if redraw else before['capture']
     time_value(capture)
     return {'values': values, 'famille': family, 'parent_id': uid,
             'wkb': wkb, 'origin': origin, 'capture': capture}, True
@@ -190,32 +192,39 @@ def analyse(db, root, frame, mobile, folder, creations):
     if installed_srid(db) != frame['srid']:
         raise ValueError('Le SCR de la base Desktop a changé.')
     plan = Plan(frame['identifiant'])
-    try:
-        require_actor(db, frame['auteur_id'])
-    except ValueError:
-        plan.errors.append('Le technicien terrain est absent ou désactivé au bureau.')
     current = office_state(db, root)
     parents = parent_state(db)
     for table in ('prestations', 'photos'):
         before = frame['bureau'][table]
         initial = frame['terrain'][table]
-        for uid in sorted(initial.keys() - mobile[table].keys()):
+        removed = mobile['suppressions'][table]
+        for uid in sorted(initial.keys() - mobile[table].keys() - removed.keys()):
             plan.errors.append(f'{table} {uid} · fiche de départ absente du retour.')
+        for uid, row in removed.items():
+            try:
+                time_value(row['instant'])
+                if uid in initial:
+                    decide(plan, table, uid, trace(frame, row), before[uid], current[table].get(uid),
+                           None, True, creations)
+                elif (table, uid) in creations and uid in current[table]:
+                    plan.conflicts.append(f'{table} {uid} · fiche déjà intégrée. '
+                                          'Préparez un nouveau départ pour la supprimer.')
+            except (TypeError, ValueError) as exc:
+                plan.errors.append(f'{table} {uid} · {exc}')
         for uid, row in mobile[table].items():
             actual = current[table].get(uid)
             old, seed = before.get(uid), initial.get(uid)
             source = None
             try:
-                if row['retirer'] not in (0, 1) or (table == 'prestations' and
-                        any(row[key] not in (0, 1) for key in ('reprendre', 'multiple'))):
-                    raise ValueError('Indicateur de collecte invalide.')
-                if row['retirer']:
-                    desired, changed = None, seed is not None
-                elif table == 'prestations':
+                if table == 'prestations':
+                    if (row['parent_capture'] is None) != (row['type_capture'] is None):
+                        raise ValueError('Métadonnées de capture patrimoniale incomplètes.')
                     desired, changed = desired_prestation(db, frame, parents, row, seed, old)
+                    if changed and row['parent_capture'] and not equivalent(table, actual, desired):
+                        if parents[row['parent_capture']] != frame['parents'][row['parent_capture']]:
+                            raise ValueError(f"Emprise du parent modifiée au bureau ({row['parent_capture']}). "
+                                             'Le modèle 909 exige une emprise identique au moment de la première intégration.')
                 else:
-                    if mobile['prestations'][row['prestation_id']]['retirer']:
-                        raise ValueError('Marquez d’abord le retrait des références de la prestation à supprimer.')
                     desired, changed, source = desired_photo(folder, row, seed, old)
                     if old is None and db.execute('SELECT 1 FROM photos WHERE id=? AND observation_id IS NOT NULL',
                                                   (uid,)).fetchone():
@@ -223,7 +232,7 @@ def analyse(db, root, frame, mobile, folder, creations):
                 decide(plan, table, uid, trace(frame, row), old, actual, desired, changed, creations, source)
             except (ValueError, TypeError, OSError) as exc:
                 message = f'{table} {uid} · {exc}'
-                if str(exc).startswith(('Parent disparu', 'Parent modifié', 'UUID déjà utilisé')):
+                if str(exc).startswith(('Parent disparu', 'Parent absent', 'Emprise du parent modifiée', 'UUID déjà utilisé')):
                     plan.conflicts.append(message)
                 else:
                     plan.errors.append(message)
@@ -240,6 +249,13 @@ def analyse(db, root, frame, mobile, folder, creations):
             if parent not in current['prestations'] and not any(
                     s['id'] == parent and s['table'] == 'prestations' and s['action'] == 'create' for s in plan.steps):
                 plan.conflicts.append(f"Photos {step['id']} · prestation {parent} absente au bureau.")
+    if plan.steps:
+        author = db.execute('SELECT actif FROM techniciens WHERE id=?', (frame['auteur_id'],)).fetchone()
+        if author is None:
+            plan.errors.append('Le technicien du départ a disparu du référentiel.')
+        elif author[0] != 1:
+            plan.errors.append('Le technicien du départ est désactivé. '
+                               'Le modèle 909 exige un technicien actif pour chaque nouvelle écriture.')
     return plan
 
 

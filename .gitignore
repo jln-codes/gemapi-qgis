@@ -34,6 +34,7 @@ __pycache__/
 !/docs/recette-parcours-02d/*.png
 !/docs/recette-medias-01/*.png
 !/docs/recette-qfield-02b/*.png
+!/docs/recette-qfield-02b2/*.png
 !/docs/recette-identite-01/*.png
 /docs/**/*.csv
 /docs/**/*.qgz

@@ -37,7 +37,6 @@ Item {
             feature.setAttribute("famille", families[i])
             feature.setAttribute("parent_id", first(catalogue, '"famille" = \'' + families[i] + "'").attribute("id"))
             feature.setAttribute("designation", label)
-            feature.setAttribute("multiple", 1)
             const author = first(layer).attribute("auteur_id")
             if (!author || feature.attribute("auteur_id") !== author) throw new Error("Auteur absent ou incorrect")
             const uid = feature.attribute("id")
