@@ -24,7 +24,7 @@ Ouvrir la SQLite convertie depuis gemapi-qgis 0.9.18 pour créer un nouveau QGZ.
 
 ## Qualification
 
-Le ZIP canonique a été construit sous Ubuntu 24.04 LTS avec QGIS Desktop 3.44.15 et Python 3.12.3, depuis un clone propre du commit source `4ef0cf8`. Son SHA-256 est `87a0eed5def343b4138f81ed3a7723fd47411b8a4a7efe550ac95ce2530f0782`. [ZIP installable](../dist/gemapi-qgis-0.9.18.zip).
+Le ZIP canonique a été construit sous Ubuntu 24.04 LTS avec QGIS Desktop 3.44.15 et Python 3.12.3, depuis un clone propre du commit source `4ef0cf8`. Son SHA-256 est `87a0eed5def343b4138f81ed3a7723fd47411b8a4a7efe550ac95ce2530f0782`. [ZIP installable](https://github.com/jln-codes/gemapi-qgis/blob/c1615aeb0cb0c2c97509c2f0ff88a133432b3647/dist/gemapi-qgis-0.9.18.zip).
 
 | Archive installable | Taille |
 | --- | ---: |

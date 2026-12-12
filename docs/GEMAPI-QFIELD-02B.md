@@ -1,6 +1,6 @@
 # GEMAPI-QFIELD-02B · Cycle des prestations
 
-GEMAPI Terrain 0.1.0 complète gemapi-qgis 0.9.18 et utilise le modèle SQLite 908. Les deux extensions occupent une seule barre d’outils GEMAPI. Terrain propose la préparation d’un projet QField local et la réintégration de sa collecte. [ZIP de l’extension](../dist-terrain/gemapi-terrain-0.1.0.zip) · [Paquet Android de Montagny](../dist-terrain/montagny-terrain-908.zip).
+GEMAPI Terrain 0.1.0 complète gemapi-qgis 0.9.18 et utilise le modèle SQLite 908. Les deux extensions occupent une seule barre d’outils GEMAPI. Terrain propose la préparation d’un projet QField local et la réintégration de sa collecte. [ZIP de l’extension](https://github.com/jln-codes/gemapi-qgis/blob/c1615aeb0cb0c2c97509c2f0ff88a133432b3647/dist-terrain/gemapi-terrain-0.1.0.zip) · [Paquet Android de Montagny](https://github.com/jln-codes/gemapi-qgis/blob/c1615aeb0cb0c2c97509c2f0ff88a133432b3647/dist-terrain/montagny-terrain-908.zip).
 
 ## Préparer puis travailler hors connexion
 

@@ -1,6 +1,6 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
-DISTRIBUTION CONSTRUITE SOUS LINUX — extension 0.9.18, modèle GEMAPI 908.
+DISTRIBUTION CONSTRUITE SOUS LINUX — extension 0.9.19, modèle GEMAPI 909.
 Construction depuis un clone propre sous Ubuntu 24.04 LTS avec QGIS Desktop natif.
 Dans les fiches SE, AH, Digue, composantes AH et Site terrestre, ouvrir Synthèse
 pour consulter les indicateurs du patrimoine enregistré. Les fiches secondaires
@@ -12,15 +12,20 @@ Les formulaires patrimoniaux enrichis nécessitent gemapi-qgis actif, sans
 autorisation Python de formulaire. Choisir Famille du patrimoine,
 puis Patrimoine de rattachement. Un changement de famille efface le précédent
 choix. En l’absence des deux listes, suivre la notice visible dans la fiche.
-Pour utiliser 0.9.18, installer le ZIP et choisir « Ouvrir la démo ». Les prestations et les observations partagent le même éditeur de photographies.
-Pour une base personnelle 906 ou 907, la conversion explicite du dépôt produit
-un dossier 908 neuf. Pour les bases plus anciennes, utiliser le projet et la
-version de l’extension correspondants.
+Installer le ZIP 0.9.19 puis choisir « Ouvrir la démo ». Pour saisir,
+choisir Extensions > gemapi-qgis > Technicien actif…. Le choix est
+mémorisé pour cette base. La même commande permet de créer le premier
+technicien d’une base neuve.
+
+Pour une base personnelle 908, la commande model.convertir_909 produit
+un dossier 909 neuf et un relevé de conversion privé. Ouvrir la nouvelle
+base avec 0.9.19 pour reconstruire le QGZ. Pour les bases plus anciennes,
+utiliser d’abord l’outil de conversion de la version SQLite correspondante.
 
 Transition depuis l’ancienne extension SQLite 0.9.1 :
 - désinstaller manuellement l’ancienne extension ;
 - fermer complètement QGIS puis le redémarrer ;
-- installer gemapi-qgis-0.9.18.zip et activer gemapi-qgis.
+- installer gemapi-qgis-0.9.19.zip et activer gemapi-qgis.
 Le paquet installé est gemapi_qgis/. Renseigner à nouveau les préférences
 locales. Aucune migration ni suppression automatique de gemapi_app
 n’est effectuée ; cet identifiant est réservé à la version PostgreSQL.

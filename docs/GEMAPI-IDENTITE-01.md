@@ -31,17 +31,31 @@ Le prototype 902 reste sur sa branche expérimentale. Le commit `c1615ae` conser
 
 ## Qualification
 
+Ubuntu 24.04.5 LTS, SQLite 3.45.1 et SpatiaLite 5.1.0.
+
 - SQL 909 et conversion sur deux copies fictives. Amorçage, auteurs immuables, désactivation avec lecture historique, refus de suppression d’un auteur référencé, annulation et intégrité contrôlés depuis une connexion indépendante.
-- QGIS Desktop **3.44.15-Solothurn** sous Linux natif, profil vierge, pool par défaut de quatre connexions et politique Python normale. Création du premier technicien, mémorisation par base, édition native, refus de changer d’auteur pendant l’édition, rendu des noms, création et modification d’une prestation, observation avec photos, quatre galeries et projet déplacé. Six tests PDF ciblés.
+- QGIS Desktop **3.44.15-Solothurn** sous Linux natif, profil vierge, pool par défaut de quatre connexions et politique Python normale. Création du premier technicien, mémorisation par base, édition native, refus de changer d’auteur pendant l’édition, rendu des noms, création et modification d’une prestation, observation avec photos, quatre galeries et projet déplacé. Six tests PDF ciblés et vingt tests complémentaires de session, médias et Surveillance.
+- Les deux ZIP installés côte à côte dans un second profil QGIS vierge ont partagé une barre d’outils. La préparation a repris l’UUID du technicien actif dans le paquet et le bordereau. Le bilan a reconnu la collecte intacte et la préparation a refusé une session d’édition native en cours.
 - Qualification automatisée des retours. Créations, modifications et suppressions canonisées, conservation des modifications du bureau, conflits, collisions d’UUID, parent modifié ou disparu, reprise et réimportation, photographie absente ou invalide, rollback, deux collectes depuis le même état et préparation en EPSG:2154 et EPSG:3948.
+- QField **4.4.0** Linux, binaire officiel et accès réseau bloqué. Le banc QML de recette a persisté 13 prestations couvrant les trois dimensions et deux références photographiques. Une prestation existante a aussi été modifiée via le formulaire natif, puis le projet a été rouvert. Une connexion indépendante a contrôlé les 16 opérations réintégrées avec un technicien de bureau différent, leurs deux horodatages et l’absence de doublons à la réimportation. QField a journalisé des avertissements GDAL lors de comptages de couches de référence. Les formulaires testés ont chargé leurs valeurs et les écritures ont persisté. [API QField utilisée par le banc de recette](https://raw.githubusercontent.com/opengisch/QField/v4.4.0/src/core/utils/qflayerutils.h)
 - Le paquet Android est fourni pour la recette humaine. Les parcours Linux et les tests automatisés sont les seules qualifications de cette livraison.
 
-### Captures Desktop
+### Captures QGIS et QField
 
-[Traçabilité d’un site terrestre avec deux auteurs résolus](recette-identite-01/tracabilite-noms.png) · [Éditeur photographique d’une prestation](recette-identite-01/prestation-photographies.png) · [Photographies d’une observation](recette-identite-01/observation-photographies.png)
+[Traçabilité d’un site terrestre avec deux auteurs résolus](recette-identite-01/tracabilite-noms.png) · [Éditeur photographique d’une prestation](recette-identite-01/prestation-photographies.png) · [Photographies d’une observation](recette-identite-01/observation-photographies.png) · [Prestation modifiée dans QField Linux](recette-identite-01/prestation-qfield-909.png)
 
 ## Distribution
+
+Les trois ZIP ont été construits sous Linux depuis le clone propre du commit source `224d384`. Le catalogue de la base embarquée correspond à la signature 909. L’extraction vérifie les cinq originaux et leurs 90 copies indépendantes. Les vingt fichiers de recette PDF restent absents.
 
 - [gemapi-qgis 0.9.19](../dist/gemapi-qgis-0.9.19.zip)
 - [GEMAPI Terrain 0.1.1](../dist-terrain/gemapi-terrain-0.1.1.zip)
 - [Montagny 909 pour QField](../dist-terrain/montagny-terrain-909.zip)
+
+| ZIP | SHA-256 |
+| --- | --- |
+| `gemapi-qgis-0.9.19.zip` | `fc2d03f8078b95761ec4fe19042c44736ecc43ec8d929ff55ac9c94f3d58424c` |
+| `gemapi-terrain-0.1.1.zip` | `09c65893bbd103cac6a1a6e450085c84f057126c2b67110ca5b0a56da7acd028` |
+| `montagny-terrain-909.zip` | `85c82961cf32cf2c7464f88bc5214224e7d9aa0379ac0089a6cf86541fe06c80` |
+
+Les trois ZIP d’origine et leur manifeste SHA-256 ont été archivés localement sous `audits/identite-01/original/`.

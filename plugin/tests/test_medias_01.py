@@ -25,7 +25,9 @@ class Medias(unittest.TestCase):
         self.root = Path(work.name)
         self.database = self.root / 'montagny.sqlite'
         shutil.copyfile(demo_directory() / 'montagny.sqlite', self.database)
-        self.db = connect(self.database, 'Qualification photographique')
+        with closing(connect(self.database, readonly=True)) as reader:
+            actor, = reader.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
+        self.db = connect(self.database, actor)
         self.addCleanup(self.db.close)
         self.reader = connect(self.database, 'Relecture', readonly=True)
         self.addCleanup(self.reader.close)

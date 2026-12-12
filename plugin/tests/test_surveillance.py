@@ -33,7 +33,9 @@ class Surveillance(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory(dir=ROOT/'audits',prefix='surveillance-')
         self.root=Path(self.tmp.name);self.path=self.root/'montagny.sqlite'
         shutil.copyfile(demo_directory()/'montagny.sqlite',self.path)
-        self.db=connect(self.path,'Recette surveillance')
+        with closing(connect(self.path, readonly=True)) as reader:
+            actor, = reader.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
+        self.db = connect(self.path, actor)
         self.parent=('digues',self.db.execute('SELECT id FROM digues LIMIT 1').fetchone()[0])
         self.external=self.root/'exterieur';self.external.mkdir()
         self.images=[]
