@@ -1,0 +1,142 @@
+"""Différentiel SQL du profil SEAH-Suivi, avant installation SpatiaLite."""
+import csv
+from hashlib import sha256
+from pathlib import Path
+import re
+import sqlite3
+
+from plugin.gemapi_qgis.crs import qualified_business_crs
+from plugin.gemapi_qgis.database_builder import SCHEMA, schema_sql, statements
+from plugin.gemapi_qgis.spatialite import APPLICATION_ID, VERSION
+
+GEMAPI = "gemapi"
+SEAH = "seah-suivi"
+TITLES = {GEMAPI: "GEMAPI", SEAH: "SEAH-Suivi"}
+APPLICATIONS = {GEMAPI: APPLICATION_ID, SEAH: int.from_bytes(b"SEAH", "big")}
+CATALOGUES = Path(__file__).with_name("catalogues_917.csv")
+
+CHILDREN = ("cheminements", "vegetation", "ouvrages_particuliers",
+            "desordres", "observations", "prestations")
+EXCLUDED = {"sites_terrestres", "bassin_hydrographique"}
+REMOVED = {
+    *EXCLUDED, "prestations__sites_terrestres", "qgis_prestations__sites_terrestres",
+    *(f"{table}_site_terrestre_id_idx" for table in CHILDREN),
+    *(pattern.format(table) for table in EXCLUDED for pattern in (
+        "garde_{}_INSERT", "garde_{}_UPDATE", "garde_{}_DELETE", "creation_{}",
+        "auteur_creation_immuable_{}", "attribution_{}", "auteur_{}_INSERT", "auteur_{}_UPDATE")),
+    "revision_bassin_hydrographique",
+}
+SPATIAL = {("RecoverGeometryColumn", table) for table in EXCLUDED} | {
+    ("CreateSpatialIndex", "sites_terrestres")}
+
+# Les fragments sont propres à une instruction nommée. Chaque retrait doit
+# correspondre exactement une fois, même dans les listes UPDATE OF (SQLite
+# accepte silencieusement les colonnes inconnues dans ces listes).
+SITE_COLUMN = r"^    site_terrestre_id TEXT REFERENCES sites_terrestres\(id\) ON DELETE RESTRICT[^\n]*,\n"
+SITE_TERM = r" \+ \(site_terrestre_id IS NOT NULL\)"
+CHANGES = {
+    **{table: (SITE_COLUMN, SITE_TERM) for table in CHILDREN if table != "prestations"},
+    "prestations": (SITE_COLUMN, SITE_TERM, " OR site_terrestre_id IS NOT NULL"),
+    **{f"auteur_{table}_UPDATE": (",site_terrestre_id",) for table in CHILDREN},
+    "prestations_fiches": (r" p\.site_terrestre_id,",),
+    **{f"qgis_prestations_carte_{dim}": (r"^       p\.site_terrestre_id,\n",)
+       for dim in ("points", "lignes", "polygones")},
+    "v_liens_patrimoine": tuple(
+        f"^UNION ALL\nSELECT 'sites_terrestres', site_terrestre_id, '{table}', id "
+        f"FROM {table} WHERE site_terrestre_id IS NOT NULL\n" for table in CHILDREN),
+    "v_perimetres_numerotation": (
+        " ou un site", "^    UNION ALL SELECT 'sites_terrestres', id, 'sites_terrestres', id FROM sites_terrestres\n"),
+    "v_objets_patrimoine": (r"^    UNION ALL\n    SELECT 'sites_terrestres', id, [^\n]+ FROM sites_terrestres o\n",),
+    "_emprises_rattachement": (
+        r"^UNION ALL\nSELECT p\.id AS prestation_id, o\.geom AS geom\n"
+        r"FROM prestations p JOIN sites_terrestres o ON o\.id=p\.site_terrestre_id\n",),
+    "garde_prestations_objets_INSERT": (",'sites_terrestres'",),
+    "patrimoine_principal_associe": (r"^      OR NEW\.site_terrestre_id IS NOT OLD\.site_terrestre_id\n",),
+    "verifier_emprise_insert": (r",NEW\.site_terrestre_id",),
+    "verifier_emprise_update": (r",NEW\.site_terrestre_id",
+                                r"^      NEW\.site_terrestre_id IS NOT OLD\.site_terrestre_id OR\n"),
+}
+
+
+def specialise(commands):
+    expected = REMOVED | set(CHANGES) | SPATIAL | {"application_id"}
+    output = []
+    for sql in commands:
+        ddl = re.search(r"^CREATE (?:UNIQUE )?(?:TABLE|INDEX|VIEW|TRIGGER) (\w+)", sql, re.M)
+        spatial = re.search(r"^SELECT (RecoverGeometryColumn|CreateSpatialIndex)\('(\w+)'", sql, re.M)
+        if ddl and ddl[1] in REMOVED:
+            expected.remove(ddl[1])
+            continue
+        if spatial and spatial.groups() in SPATIAL:
+            expected.remove(spatial.groups())
+            continue
+        if ddl and ddl[1] in CHANGES:
+            expected.remove(ddl[1])
+            for fragment in CHANGES[ddl[1]]:
+                sql, count = re.subn(fragment, "", sql, flags=re.M)
+                if count != 1:
+                    raise ValueError(f"{ddl[1]} · {count} occurrences de {fragment!r}, une attendue")
+        if sql.strip() == f"PRAGMA application_id={APPLICATION_ID};":
+            expected.remove("application_id")
+            sql = f"\nPRAGMA application_id={APPLICATIONS[SEAH]};\n"
+        output.append(sql)
+    if expected:
+        raise ValueError(f"Différentiel SEAH incomplet, instructions manquantes {expected}")
+    result = "".join(output)
+    if re.search(r"site_terrestre|sites_terrestres|bassin_hydrographique", result, re.I):
+        raise ValueError("Référence résiduelle à une famille exclue")
+    return result
+
+
+def profile_sql(profile, srid):
+    if profile == GEMAPI:
+        return schema_sql(srid)
+    if profile == SEAH:
+        return specialise(statements(SCHEMA, srid))
+    raise ValueError(f"Profil inconnu {profile!r}")
+
+
+def fingerprint(db):
+    rows = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
+                      "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name")
+    payload = "".join("\t".join(v or "" for v in row) + "\n" for row in rows)
+    return sha256(payload.encode()).hexdigest()
+
+
+def identify(db):
+    """Contrôler un catalogue installé, y compris si son en-tête a été altéré."""
+    app_id, = db.execute("PRAGMA application_id").fetchone()
+    version, = db.execute("PRAGMA user_version").fetchone()
+    profile = next((p for p, code in APPLICATIONS.items() if app_id == code), None)
+    if profile is None or version != VERSION:
+        raise ValueError("Profil ou version SQLite inconnu")
+    refs = db.execute("SELECT DISTINCT g.srid, lower(s.auth_name), s.auth_srid FROM geometry_columns g "
+                      "LEFT JOIN spatial_ref_sys s ON s.srid=g.srid").fetchall()
+    if len(refs) != 1:
+        raise ValueError("Un seul SCR de stockage attendu")
+    code, authority, declared = refs[0]
+    if authority != "epsg" or code != declared:
+        raise ValueError("SCR de stockage incohérent")
+    srid = qualified_business_crs(code).srid
+    with CATALOGUES.open(encoding="ascii", newline="") as stream:
+        hashes = [r["sha256"] for r in csv.DictReader(stream)
+                  if r["profil"] == profile and int(r["srid"]) == srid]
+    if hashes != [fingerprint(db)]:
+        raise ValueError(f"Catalogue incompatible avec {profile} EPSG:{srid}")
+    return profile, srid
+
+
+def read_catalogue(path):
+    """Ouvrir en lecture seule un des deux catalogues pour la documentation."""
+    db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+    try:
+        identify(db)
+        db.enable_load_extension(True)
+        try:
+            db.load_extension("mod_spatialite")
+        finally:
+            db.enable_load_extension(False)
+        return db
+    except BaseException:
+        db.close()
+        raise

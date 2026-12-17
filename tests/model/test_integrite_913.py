@@ -5,14 +5,16 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 
-from plugin.gemapi_qgis.spatialite import connect, transaction, utc_now
+from plugin.gemapi_qgis.spatialite import transaction, utc_now
 from tests.model.test_prestations_objets_912 import Fixture
 
 
 class NativeWrites(unittest.TestCase):
+    fixture = Fixture
+
     def test_off_alone_cannot_commit_open_context(self):
         root = self.enterContext(TemporaryDirectory())
-        f = Fixture(Path(root) / "native.sqlite")
+        f = self.fixture(Path(root) / "native.sqlite")
         f.db.close()
         with closing(sqlite3.connect(f.path, isolation_level=None)) as db:
             db.enable_load_extension(True)
@@ -30,15 +32,17 @@ class NativeWrites(unittest.TestCase):
             self.assertEqual(error.exception.sqlite_errorcode, sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY)
             self.assertTrue(db.in_transaction)
             db.rollback()
-        with closing(connect(f.path, readonly=True)) as reader:
+        with closing(f.reader()) as reader:
             self.assertEqual(reader.execute("SELECT * FROM _ecriture").fetchall(), [])
             self.assertEqual(reader.execute("PRAGMA foreign_key_check").fetchall(), [])
 
 
 class ControlledWrites(unittest.TestCase):
+    fixture = Fixture
+
     def setUp(self):
         root = self.enterContext(TemporaryDirectory())
-        self.f = Fixture(Path(root) / "controle.sqlite")
+        self.f = self.fixture(Path(root) / "controle.sqlite")
         self.db = self.f.db
         self.addCleanup(self.db.close)
         with transaction(self.db):
@@ -46,7 +50,7 @@ class ControlledWrites(unittest.TestCase):
         self.initial = self.snapshot()
 
     def snapshot(self):
-        with closing(connect(self.f.path, readonly=True)) as reader:
+        with closing(self.f.reader()) as reader:
             self.assertEqual(reader.execute("SELECT * FROM _ecriture").fetchall(), [])
             self.assertEqual(reader.execute("PRAGMA foreign_key_check").fetchall(), [])
             self.assertEqual(reader.execute("PRAGMA integrity_check").fetchall(), [("ok",)])

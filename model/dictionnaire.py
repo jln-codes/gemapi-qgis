@@ -4,8 +4,7 @@ from contextlib import closing
 from pathlib import Path
 import re
 
-from plugin.gemapi_qgis.spatialite import connect
-from .generer import SCHEMA
+from .profils import GEMAPI, TITLES, identify, profile_sql, read_catalogue
 
 
 def cell(value):
@@ -46,7 +45,9 @@ def domain(table, field, typ, geo, generated):
 
 
 def document(db):
-    ddl = SCHEMA.read_text(encoding="utf-8")
+    profile, srid = identify(db)
+    ddl = profile_sql(profile, srid)
+    title = TITLES[profile]
     tables=sorted(re.findall(r"^CREATE TABLE (\w+) ",ddl,re.M))
     refs=set(re.findall(r"^INSERT INTO (\w+) ",ddl,re.M))
     geometries={1:"Point",2:"LineString",3:"Polygon",4:"MultiPoint",5:"MultiLineString",6:"MultiPolygon",0:"Geometry"}
@@ -62,7 +63,7 @@ def document(db):
                 geo[table,field] = ", ".join(dict.fromkeys(types)) + " ; valide, non vide, " + geo[table,field].split(" XY, ")[-1] + " XY"
     version = db.execute("PRAGMA user_version").fetchone()[0]
     app_id = db.execute("PRAGMA application_id").fetchone()[0]
-    out=[f"# Dictionnaire SpatiaLite GEMAPI · modèle {version}",
+    out=[f"# Dictionnaire SpatiaLite {title} · modèle {version}",
          f"Catalogue des {len(tables)} tables installées. Identifiant d’application {app_id}. "
          "Les identités UUID sont du texte "
          "canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.",
@@ -122,5 +123,7 @@ if __name__=="__main__":
     cli.add_argument("database",type=Path)
     cli.add_argument("sortie",type=Path)
     args=cli.parse_args()
-    with closing(connect(args.database,"documentation",readonly=True)) as db:
+    with closing(read_catalogue(args.database)) as db:
+        if identify(db)[0] != GEMAPI and args.sortie.resolve() == Path(__file__).with_name("dictionnaire.md").resolve():
+            cli.error("Choisir un fichier distinct du dictionnaire canonique.")
         args.sortie.write_text(document(db),encoding="utf-8")

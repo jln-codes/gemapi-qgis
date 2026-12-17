@@ -60,6 +60,7 @@ case "$phase" in
         ;;
     desktop)
         /usr/bin/python3 -m unittest -v \
+            tests.model.test_profils_917 tests.model.test_integrite_seah \
             tests.model.test_prestations_mixtes_913 tests.model.test_referentiels_917 \
             tests.model.test_integrite_913 tests.model.test_contributions_914 tests.model.test_formulaires_913 \
             plugin.tests.test_projet_913

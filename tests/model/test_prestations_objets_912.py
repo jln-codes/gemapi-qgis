@@ -27,6 +27,13 @@ class Fixture:
         with closing(connect(path)) as db:
             self.actor = create_technician(db, 'Technicien fictif')
         self.db = connect(path, self.actor)
+        self.seed()
+
+    def reader(self):
+        return connect(self.path, readonly=True)
+
+    def seed(self, *, site=True):
+        srid = self.srid
         with transaction(self.db):
             self.prestataire, self.digue, self.autre, self.site = [uid() for _ in range(4)]
             self.db.execute("INSERT INTO prestataires(id,nom) VALUES(?,'Fictif')", (self.prestataire,))
@@ -35,8 +42,9 @@ class Fixture:
             for key in (self.digue, self.autre):
                 self.db.execute("""INSERT INTO digues(id,systeme_endiguement_id,designation,geom)
                     VALUES(?,?,'Digue fictive',GeomFromText('LINESTRING(0 0,10 0)',?))""", (key, se, srid))
-            self.db.execute("INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,'Site',CastToMultiPolygon(GeomFromText(?,?)))",
-                            (self.site, POLYGON, srid))
+            if site:
+                self.db.execute("INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,'Site',CastToMultiPolygon(GeomFromText(?,?)))",
+                                (self.site, POLYGON, srid))
 
     def prestation(self, wkt=POLYGON, *, parent=None, fk='digue_id', origine='Prestation'):
         key = uid()
@@ -85,7 +93,7 @@ class Fixture:
             capture_le=? WHERE id=?""", (prestation, when, prestation))
 
     def row(self, p):
-        with closing(connect(self.path, readonly=True)) as independent:
+        with closing(self.reader()) as independent:
             return independent.execute("""SELECT GeometryType(geom),ST_Srid(geom),nombre_points,longueur_m,
                 surface_m2,quantite,origine_mesures,capture_le,hex(geom)
                 FROM prestations WHERE id=?""", (p,)).fetchone()
@@ -130,7 +138,7 @@ class Contract(unittest.TestCase):
                 independent = self.f.row(p)
                 self.assertIsNone(independent)
             self.assertEqual(self.f.row(p)[:6], (kind,2154,points,length,area,'1.25'))
-        with closing(connect(self.f.path, readonly=True)) as db:
+        with closing(self.f.reader()) as db:
             self.assertEqual(db.execute('PRAGMA integrity_check').fetchall(), [('ok',)])
             self.assertFalse(db.execute('PRAGMA foreign_key_check').fetchall())
             self.assertEqual(db.execute('SELECT DISTINCT nombre_objets FROM v_emprises_associations').fetchall(), [(2,)])

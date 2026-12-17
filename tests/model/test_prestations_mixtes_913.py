@@ -11,6 +11,8 @@ from plugin.gemapi_qgis.report_scope import sector_contacts_sql
 
 
 class Mixed(legacy.Contract):
+    fixture = Fixture
+
     def mixed(self, f=None, *, disorders=False):
         f = f or self.f
         p = f.prestation()
@@ -123,7 +125,7 @@ class Mixed(legacy.Contract):
         from pathlib import Path
         for srid in (2154,*range(3942,3951)):
             with self.subTest(srid=srid):
-                f=Fixture(Path(self.temp)/f'mixed-{srid}.sqlite',srid)
+                f=self.fixture(Path(self.temp)/f'mixed-{srid}.sqlite',srid)
                 with closing(f.db),transaction(f.db): p,_=self.mixed(f)
                 self.assertEqual(f.row(p)[:6],('GEOMETRYCOLLECTION',srid,2,12,150,'1.25'))
 

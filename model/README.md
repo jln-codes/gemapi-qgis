@@ -22,6 +22,20 @@ Omettre `--demo` pour une installation vide avec référentiels. Le rendu des di
 
 Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` et les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut.
 
+## Profils SQL 917
+
+Le profil par défaut `gemapi` conserve le modèle complet. Pour installer ou exporter le profil spécialisé, utiliser un chemin neuf. Voir le [contrat des entrées](../docs/GEMAPI-REFERENTIELS-01-MIGRATION.md).
+
+```sh
+mkdir -p audits/seah-01a/exemple
+python3 -m model.generer audits/seah-01a/exemple/base.sqlite --profil seah-suivi --srid 2154
+python3 -m model.generer audits/seah-01a/exemple/schema.sql --profil seah-suivi --srid 2154 --sql
+python3 -m model.dictionnaire audits/seah-01a/exemple/base.sqlite audits/seah-01a/exemple/dictionnaire.md
+python3 -m model.diagrammes audits/seah-01a/exemple/base.sqlite --sortie audits/seah-01a/exemple
+```
+
+La commande `--demo`, les projets et les extensions actuels ciblent exclusivement GEMAPI. Le [différentiel](profils.py) s'applique avant installation. Toute évolution du SQL exige de comparer les catalogues neufs et de contrôler les [empreintes par profil et SCR](catalogues_917.csv) avant de revoir leurs valeurs de référence. Ne pas régénérer les témoins automatiquement au cours des tests.
+
 ## Intégrité des écritures 917
 
 La [note d’intégrité SQLite](../docs/GEMAPI-SQLITE-INTEGRITE-01.md) distingue les contrôles du catalogue SQL et ceux des connexions applicatives. La construction est qualifiée sous conditions avec SQLite 3.45.1, SpatiaLite 5.1.0 et les connexions protégées par `connect` et `transaction`. Ne jamais affecter `defer_foreign_keys`, même à OFF. L’écriture SQL native avec SQLite 3.53.4 reste non qualifiée sous Windows et sous Linux.

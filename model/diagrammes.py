@@ -3,7 +3,7 @@ import argparse
 from contextlib import closing
 from pathlib import Path
 import re
-import sqlite3
+from .profils import GEMAPI, TITLES, identify, profile_sql, read_catalogue
 
 from reportlab.graphics import renderPDF, renderSVG
 from reportlab.graphics.shapes import Drawing, Group, Line, Polygon, Rect, String
@@ -18,7 +18,7 @@ WIDTH, HEIGHT = 842, 595
 
 
 def catalogue(db):
-    ddl = (MODEL / "schema.sql").read_text(encoding="utf-8")
+    ddl = profile_sql(*identify(db))
     names = re.findall(r"^CREATE TABLE (\w+)\s*\(", ddl, re.M | re.I)
     graph = {}
     for table in sorted(names):
@@ -38,8 +38,11 @@ def catalogue(db):
 def diagrams(db, output):
     graph = catalogue(db)
     edition, version = (db.execute(f"PRAGMA {p}").fetchone()[0] for p in ("application_id", "user_version"))
-    srid, = (r[0] for r in db.execute("SELECT DISTINCT srid FROM geometry_columns"))
-    caption = f"GEMAPI  /  EPSG:{srid}  /  schéma {version}  /  application {edition}"
+    profile, srid = identify(db)
+    if profile != GEMAPI and output.resolve() == MODEL:
+        raise ValueError("Choisir --sortie hors du dossier des diagrammes canoniques.")
+    title = TITLES[profile]
+    caption = f"{title}  /  EPSG:{srid}  /  schéma {version}  /  application {edition}"
     mmd = ["erDiagram"]
     cards = []
     for table, relations in graph.items():
@@ -97,5 +100,5 @@ if __name__ == "__main__":
     cli.add_argument("database", type=Path)
     cli.add_argument("--sortie", type=Path, default=MODEL)
     args = cli.parse_args()
-    with closing(sqlite3.connect(args.database.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+    with closing(read_catalogue(args.database)) as db:
         diagrams(db,args.sortie)

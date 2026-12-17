@@ -10,8 +10,10 @@ from tests.model.test_prestations_objets_912 import Fixture, CAPTURE, NEW_CAPTUR
 
 
 class Contributions(unittest.TestCase):
+    fixture = Fixture
+
     def test_roles(self):
-        f = Fixture(Path(self.enterContext(TemporaryDirectory()))/'test.sqlite')
+        f = self.fixture(Path(self.enterContext(TemporaryDirectory()))/'test.sqlite')
         db = self.enterContext(closing(f.db))
         with transaction(db):
             p = f.prestation()
