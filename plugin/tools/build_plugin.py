@@ -30,7 +30,7 @@ PLUGIN_DIR = PROJECT_DIR / "gemapi_qgis"
 DIST_DIR = PROJECT_DIR.parent / "dist" / "gemapi"
 PACKAGE_NAME = "gemapi_qgis"
 ARCHIVE_NAME = "gemapi-qgis"
-REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
+REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/votre_logo.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('permissions.py', 'prestation_focus.py'))
 # BEGIN GEMAPI
 REQUIRED_FILES.update(('assistant.py', 'assistant_dialog.py', 'voice.py'))
@@ -58,7 +58,8 @@ ALLOWED_IMPORTS.add('report_scope')
 ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widgets', 'surveillance_media'))
 ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
 ALLOWED_IMPORTS.update(('photo_records', 'associations', 'association_picker'))
-ALLOWED_IMPORTS.add('reparent_dialog')
+REQUIRED_FILES.update(('report_logo.py', 'date_display.py'))
+ALLOWED_IMPORTS.update(('reparent_dialog', 'report_logo', 'date_display'))
 REPORT_SURVEILLANCE = ("report_disorders", "surveillance_report_data", "surveillance_report_action")
 REQUIRED_FILES.update(f"{name}.py" for name in REPORT_SURVEILLANCE)
 ALLOWED_IMPORTS.update(REPORT_SURVEILLANCE)
@@ -339,7 +340,7 @@ def build_distribution(destination, version, *, reference=None, revision=None):
         verify_manifest(stage, version, revision=revision)
         subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(stage)],
                        check=True, cwd=ROOT)
-        if ARCHIVE_NAME == "seah-suivi":
+        if ARCHIVE_NAME == "seah-suivi-qgis":
             from plugin.tools.seah import inspect_member
             for member in stage.iterdir():
                 inspect_member(member.name, member.read_bytes())

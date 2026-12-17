@@ -17,7 +17,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
-from plugin.tools.build_plugin import (DEMO_MEMBER, DEMO_STORAGE, NOTICES, PHOTO_MANIFEST, check_files,
+from plugin.tools.build_plugin import (ARCHIVE_NAME, DEMO_MEMBER, DEMO_STORAGE, NOTICES, PHOTO_MANIFEST, check_files,
                                       extract_demo, validate_archive, validate_plugin, verify_manifest)
 from plugin.gemapi_qgis.spatialite import EDITION, VERSION, connect, transaction
 from plugin.tools.build_qfield import FILES as QFIELD_FILES, installer_name, mobile_names
@@ -112,9 +112,9 @@ def verify_qfield(distribution, version):
             assert package.read(f'gemapi_qfield/{name}') == (ROOT / 'plugin/gemapi_qfield' / name).read_bytes()
         metadata = configparser.ConfigParser()
         metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
-        assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'SEAH-Suivi QField')
-        assert metadata['general']['version'] == '0.9.5'
-        assert metadata['general']['plugin_dependencies'] == ('gemapi-qgis' if FULL else 'SEAH-Suivi') + f'=={version}'
+        assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'seah-suivi-qfield')
+        assert metadata['general']['version'] == '0.9.6'
+        assert metadata['general']['plugin_dependencies'] == ARCHIVE_NAME + f'=={version}'
 
     assert (VERSION, FORMAT) == (917, 11)
     baseline = None
@@ -235,7 +235,7 @@ def verify_other_edition(distribution):
 def verify(distribution, folder, reference, *, desktop_candidate=False, revision=None):
     version = validate_plugin()
     if desktop_candidate:
-        check_files(distribution, {f"{'gemapi-qgis' if FULL else 'seah-suivi'}-{version}.zip"})
+        check_files(distribution, {f"{ARCHIVE_NAME}-{version}.zip"})
     else:
         verify_manifest(distribution, version, revision=revision)
         verify_qfield(distribution, version)
@@ -243,7 +243,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
             from plugin.tools.seah import inspect_member
             for member in distribution.iterdir():
                 inspect_member(member.name, member.read_bytes())
-    plugin = distribution / f"{'gemapi-qgis' if FULL else 'seah-suivi'}-{version}.zip"
+    plugin = distribution / f"{ARCHIVE_NAME}-{version}.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
         check_content(package)
@@ -294,7 +294,12 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         page = layer.find("attributeEditorForm/attributeEditorContainer[@name='Fiche']")
         trace = layer.find("attributeEditorForm/attributeEditorContainer[@name='Traçabilité']")
         assert [f.get('name') for f in trace.findall('attributeEditorField')] == [
-            'version', 'cree_le', 'cree_par', 'date_modification', 'modifie_par']
+            'version', 'cree_le_affichage', 'cree_par', 'date_modification_affichage', 'modifie_par']
+        from plugin.gemapi_qgis.date_display import timestamp_expression
+        for field in ('cree_le', 'date_modification'):
+            formatted = layer.find(f"expressionfields/field[@name='{field}_affichage']")
+            assert formatted.get('expression') == timestamp_expression(field)
+            assert layer.find(f"editable/field[@name='{field}_affichage']").get('editable') == "0"
         note = page.find("attributeEditorTextElement[@name='Note :']")
         assert note is not None and note.text == "Un seul multipolygone autorisé."
         assert page.find("attributeEditorField[@name='nom']") is not None

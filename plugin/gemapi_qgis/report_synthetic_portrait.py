@@ -14,6 +14,8 @@ from qgis.core import (
     QgsProject, QgsRectangle, QgsSingleSymbolRenderer, QgsVectorLayer, QgsWkbTypes,
 )
 
+from .report_logo import add_logo
+from .date_display import display_date
 from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
                           distinct_records, format_measure, measure_lines,
                           group_label,
@@ -23,7 +25,7 @@ from .report_maps import (record_srid, apply_minimum_report_scale,
                           background, fit_extent, IgnNetworkProbe, location, dimensional_sources)
 from .perf import ENABLED, _log, measure
 from .report_pdf import (BLUE, DARK_BLUE, GRAY, GROUP_BAND_GAP_MM,
-                         GROUP_LEVEL_2, GROUP_LEVEL_3, INSTITUTIONAL_LOGO,
+                         GROUP_LEVEL_2, GROUP_LEVEL_3,
                          PALE, TABLE_HEADER_TEXT, _ReportLayoutIterator, _label, _lines,
                          configure_report_font)
 
@@ -137,12 +139,7 @@ def _page(layout, number):
            base + 8, 143, 10, 14, BLUE, True)
     _label(layout, "Édité le " + date.today().strftime("%d/%m/%Y"), LEFT_MM,
            base + 21, 143, 6, 8, GRAY)
-    logo = QgsLayoutItemPicture(layout)
-    logo.setPicturePath(str(INSTITUTIONAL_LOGO))
-    logo.setResizeMode(QgsLayoutItemPicture.Zoom)
-    layout.addLayoutItem(logo)
-    logo.attemptMove(QgsLayoutPoint(155, base + 5))
-    logo.attemptResize(QgsLayoutSize(45, 24))
+    add_logo(layout, 155, base + 5, 45, 24)
     return base
 
 
@@ -222,8 +219,7 @@ def _cell_lines(record, grouped):
         for contact in record.get('sectors', []):
             territory.append('Intersection avec ' + contact['nom'] + ' : ' +
                              format_measure(contact['longueur']) + ' m · ' + str(contact['points']) + ' contact(s) ponctuel(s)')
-    dates = [str(record.get("date_debut") or "—"),
-             str(record.get("date_fin") or "—")]
+    dates = [display_date(record.get(key)) or "—" for key in ("date_debut", "date_fin")]
     return (pieces(dates, TABLE_COLUMNS[0][2]),
             pieces(prestation, TABLE_COLUMNS[1][2]),
             pieces(intervenants, TABLE_COLUMNS[2][2]),

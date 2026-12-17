@@ -78,7 +78,7 @@ def montagny(root):
 
 def brand(text):
     return re.sub(r"\bGEMAPI(?:-QGIS)?\b", "SEAH-Suivi",
-                  text.replace("gemapi-qgis", "SEAH-Suivi").replace("gemapi-qfield", "SEAH-Suivi QField"))
+                  text.replace("gemapi-qgis", "seah-suivi-qgis").replace("gemapi-qfield", "seah-suivi-qfield"))
 
 
 def shared(text):
@@ -258,14 +258,16 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5775360", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "75c6734d7d6e9dad99f673673fa537221587df5580bb5c396a5bf52afb394286"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5785600", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "f84ac4c54cad734a9f051b591b31b4bddfc2905ecb3436a1cbd28f48c2e35586"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(text)
         elif name in ("plugin/tools/build_plugin.py", "plugin/tools/build_qfield.py"):
-            text = shared(source.read_text()).replace("gemapi-qgis", "SEAH-Suivi").replace("# GEMAPI |", "# SEAH-Suivi |")
-            text = text.replace("gemapi-qfield-", "seah-qfield-").replace('ARCHIVE_NAME = "SEAH-Suivi"', 'ARCHIVE_NAME = "seah-suivi"')
+            text = (shared(source.read_text())
+                    .replace("gemapi-qgis", "seah-suivi-qgis")
+                    .replace("gemapi-qfield", "seah-suivi-qfield")
+                    .replace("# GEMAPI |", "# SEAH-Suivi |"))
             path.write_text(text)
         elif name == "NOTICE":
             path.write_text(source.read_text().replace("Communes, contour administratif et bassin versant", "Communes et contour administratif"))

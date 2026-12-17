@@ -54,7 +54,8 @@ class PackageTests(unittest.TestCase):
                               package.read("gemapi_qgis/LICENSE"))
                 self.assertIn(b"Version 2, June 1991", package.read("gemapi_qgis/COPYING"))
                 self.assertIn(b"license=GPL-2.0-or-later", package.read("gemapi_qgis/metadata.txt"))
-                logo = package.read("gemapi_qgis/assets/logo_institutionnel.webp")
+                logo = package.read("gemapi_qgis/assets/votre_logo.webp")
+                self.assertNotIn("gemapi_qgis/assets/logo_institutionnel.webp", names)
                 self.assertEqual((logo[:4], logo[8:12]), (b"RIFF", b"WEBP"))
                 self.assertIn(f"{build.PACKAGE_NAME}/help.md", names)
                 self.assertIn(b"Cr\xc3\xa9er une prestation",

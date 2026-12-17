@@ -28,7 +28,7 @@ class ReportDataTests(unittest.TestCase):
         point = {"has_geometry": True, "own_points": 2, "origine_mesures": "Patrimoine de rattachement",
                  "capture_le": "2026-03-11", "quantite": 7, "unite": "arbres"}
         self.assertIn("Nombre de points cartographiés : 2", measure_lines(point))
-        self.assertIn("Capture : 2026-03-11", measure_lines(point))
+        self.assertIn("Capture : 11/03/2026", measure_lines(point))
         self.assertIn("Quantité déclarée : 7 arbres",measure_lines(point))
 
     def test_filters_and_select_only(self):
@@ -212,7 +212,7 @@ class ReportDataTests(unittest.TestCase):
             ({"own_area": 1250, "origine_mesures": "Patrimoine de rattachement", "quantite": 7, "unite": "arbres"},
              ["Surface cartographiée : 1 250,0 m²", "Emprise : Ensemble du patrimoine principal", "Quantité déclarée : 7 arbres"]),
             ({"own_length": 209.45, "capture_le": "2026-10-04"},
-             ["Longueur cartographiée : 209,4 m", "Capture : 2026-10-04"]),
+             ["Longueur cartographiée : 209,4 m", "Capture : 04/10/2026"]),
         )
         for record, expected in cases:
             with self.subTest(record=record):

@@ -1,4 +1,4 @@
-# Recette coordonnée 917 • gemapi-qgis 0.9.39 et gemapi-qfield 0.9.5
+# Recette coordonnée 917 • gemapi-qgis 0.9.40 et gemapi-qfield 0.9.6
 
 Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -16,6 +16,7 @@ Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de 
 - Pour commencer depuis les commandes natives, sélectionner la couche **Prestations** dans le sélecteur de numérisation et ajouter une fiche. Renseigner la famille et le patrimoine de rattachement. Depuis chaque point d’entrée, utiliser **Emprise et associations** dans l’onglet **Prestation**.
 - Choisir **Reprendre l’emprise du patrimoine**, **Dessiner l’emprise sur la carte** ou **Utiliser la géométrie des objets associés**. Cocher les objets à associer. Dans le dernier mode, cocher aussi **Emprise** sur les objets dont la géométrie doit être utilisée. Une seule catégorie de contributeurs est autorisée. Un désordre présélectionné ne contribue que si vous le choisissez explicitement.
 - **Période** utilise les dates de début des désordres. La période initiale s’étend du début de prestation moins sept jours à la fin plus sept jours. Modifier les bornes ou désactiver le filtre. Les objets non datés sont inclus par défaut, le filtrage des composants est facultatif. Les objets déjà liés restent disponibles hors période.
+- Pour sélectionner directement un composant, le cocher puis choisir **Rattacher directement à ce composant**. La fiche de prestation se réaffiche avec le composant comme patrimoine principal. Son emprise est présélectionnée si elle est disponible. Les autres champs saisis sont conservés. Une prestation créée depuis la fiche d’un composant reprend la même présélection.
 - Choisir **Appliquer à la fiche**, remplir les champs métier et valider. En mode dessin, la prestation se rouvre automatiquement sur **Emprise et associations**. Choisir **Dessiner…**, puis Point, Ligne ou Surface. En cas d’interruption, reprendre le dessin ou utiliser **Abandonner la création**. Les photographies d’une nouvelle prestation à dessiner sont accessibles après le dessin.
 - Sur la fiche d’un désordre, **Associer à une prestation existante** propose les prestations disponibles du même patrimoine. La recherche peut être étendue à la mission. Le nouveau lien est informatif. **Prestations associées** permet de consulter les prestations liées.
 - Depuis une représentation cartographique, ouvrir la prestation propriétaire. Les représentations historiques montrent le cliché de départ. Après changement des sources, retrouver la fiche dans **Prestations**. La nouvelle géométrie associative sera calculée au bureau. Les modifications de liens non contributifs préservent la capture historique.
@@ -38,3 +39,6 @@ Fermer la mission et exporter son dossier complet depuis QField. Dans le projet 
 Le technicien de terrain doit encore être actif. Une nouvelle reprise du patrimoine doit correspondre à sa géométrie lors du retour. Toute modification concurrente incompatible des sources d’une nouvelle emprise associative doit être résolue avant intégration. Si deux missions ont attribué le même numéro sur un même patrimoine, le retour en conflit est refusé. Personnaliser la désignation de la nouvelle fiche dans QField, conserver son UUID et réessayer.
 
 Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. Les projets de mission conservent les dimensions des nouvelles photos.
+
+
+Sur la carte, le bouton **Toutes** de la barre des extensions utilise les couches métier identifiables du projet. Basculer sur **Couche active** pour limiter l’identification à la couche choisie dans la légende ou la barre native de numérisation. Le mode **Toutes** rétablit les drapeaux initiaux. Les couches de contexte restent exclues.

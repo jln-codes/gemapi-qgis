@@ -19,7 +19,7 @@ export GEMAPI_RECETTE_DIST="$output/montagny"
 edition=$(/usr/bin/python3 -c 'from gemapi_qgis.spatialite import EDITION; print(EDITION)')
 desktop=gemapi-qgis
 terrain=gemapi-qfield
-if [[ $edition == seah-suivi ]]; then desktop=seah-suivi; terrain=seah-qfield; fi
+if [[ $edition == seah-suivi ]]; then desktop=seah-suivi-qgis; terrain=seah-suivi-qfield; fi
 shopt -s nullglob
 desktop_archives=("$distribution"/$desktop-*.zip)
 terrain_archives=("$distribution"/$terrain-*.zip)
@@ -81,7 +81,7 @@ case "$phase" in
             plugin.tests.test_linked_contract plugin.tests.test_operation_policy_02c \
             plugin.tests.test_referentiels_desktop plugin.tests.test_patrimony_layout
         # Les bancs de rendu s'exécutent dans des processus Qt distincts.
-        for module in test_reports_916 test_reports_914 test_report_data test_report_maps test_synthetic_report test_synthetic_portrait_report; do
+        for module in test_reports_916 test_reports_914 test_report_data test_report_maps test_synthetic_report test_synthetic_portrait_report test_report_logo; do
             /usr/bin/python3 -m unittest -v "plugin.tests.$module"
         done
         ;;

@@ -25,14 +25,14 @@ from .report_data import (GROUPS, ah_recognition_lines, association_role, direct
                           grouped_entries, measure_lines,
                           normalized_filters, own_totals, report_context)
 from .photo_paths import resolve_photo
+from .report_logo import add_logo
+from .date_display import display_date
 from .report_maps import (MAP_HEIGHT_MM, MAP_WIDTH_MM,
                           apply_minimum_report_scale, IgnNetworkProbe,
                           background, location_layers)
 from .perf import ENABLED, _log, measure, profiled
 
 
-# Institutional logo in PDF headers; the toolbar keeps icons/icon.png.
-INSTITUTIONAL_LOGO = Path(__file__).parent / "assets" / "logo_institutionnel.webp"
 FONT_PROBE = "Français ÉéÈèÊêÀàÂâÎîÔôÙùÛûÇçŒœ ²° —–’©"
 PREFERRED_FONTS = ("DejaVu Sans", "Liberation Sans", "Arial", "Segoe UI", "Noto Sans")
 _REPORT_FONT_FAMILY = None
@@ -232,12 +232,7 @@ def _page(layout, number, generated_on):
            202, 10, 17, BLUE, True)
     _label(layout, "Édité le " + generated_on.strftime("%d/%m/%Y"), LEFT,
            base + 20, 202, 6, 9, GRAY)
-    logo = QgsLayoutItemPicture(layout)
-    logo.setPicturePath(str(INSTITUTIONAL_LOGO))
-    logo.setResizeMode(QgsLayoutItemPicture.Zoom)
-    layout.addLayoutItem(logo)
-    logo.attemptMove(QgsLayoutPoint(223, base + 4))
-    logo.attemptResize(QgsLayoutSize(64, 28))
+    add_logo(layout, 223, base + 4, 64, 28)
     return base
 
 
@@ -295,7 +290,7 @@ def _group_heading(layout, node, level, y):
 
 
 def _row_cells(record):
-    dates = (record["date_debut"] or "—") + " / " + (record["date_fin"] or "—")
+    dates = " / ".join(display_date(record.get(key)) or "—" for key in ("date_debut", "date_fin"))
     patrimony = [record.get("designation") or "Sans désignation"]
     if record.get("objects"):
         patrimony.append("Rattachement : " + direct_attachment_label(record))
@@ -686,14 +681,9 @@ def export_detailed_report(records, destination, include_photos=False,
             progress("Mise en page des prestations", index + 1, len(records))
         base = new_page()  # QGIS adds a 10 mm scene gap between pages.
         continuation = []
-        line("Rapport de prestations — gemapi-qgis", 10, base + 9, 110, 14, True, BLUE)
+        line("Rapport de prestations — GEMAPI-QGIS", 10, base + 9, 110, 14, True, BLUE)
         line(f"Édité par {editor} le {generated_on}", 10, base + 20, 145, 8, False, GRAY)
-        logo = QgsLayoutItemPicture(layout)
-        logo.setPicturePath(str(INSTITUTIONAL_LOGO))
-        logo.setResizeMode(QgsLayoutItemPicture.Zoom)
-        layout.addLayoutItem(logo)
-        logo.attemptMove(QgsLayoutPoint(138.8, base + 10))
-        logo.attemptResize(QgsLayoutSize(61.2, 29))
+        add_logo(layout, 138.8, base + 10, 61.2, 29)
 
         card = _label(layout, "", 10, base + 33, 190, 75, background=QColor("#f5f8fb"))
         line("FICHE DE PRESTATION", 14, base + 35, 175, 9, True, BLUE)
@@ -718,7 +708,7 @@ def export_detailed_report(records, destination, include_photos=False,
         line("Technicien", 140, base + 58, 25, 7, True, GRAY)
         line(record.get("technician"), 165, base + 58, 31)
         line("Dates", 14, base + 65, 20, 7, True, GRAY)
-        line(f"{record.get('date_debut') or '—'}  →  {record.get('date_fin') or '—'}",
+        line(f"{display_date(record.get('date_debut')) or '—'}  →  {display_date(record.get('date_fin')) or '—'}",
              34, base + 65, 94)
         if record.get("quantite") is not None:
             line("Quantité déclarée", 129, base + 65, 39, 7, True, GRAY)
@@ -857,6 +847,9 @@ def export_detailed_report(records, destination, include_photos=False,
                     name_label.setVAlign(Qt.AlignTop)
                     image_bottom = slot_y + slot_height
                 caption = comment or f"Photographie {n + 1}"
+                shooting_date = display_date(record.get(f"photo_{n + 1}_date"))
+                if shooting_date:
+                    caption = f"{shooting_date} · {caption}"
                 caption_lines = _lines(caption, 48)
                 if len(caption_lines) > 2:
                     continuation.append((f"Légende photographie {n + 1}",

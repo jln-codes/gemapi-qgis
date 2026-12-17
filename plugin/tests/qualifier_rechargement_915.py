@@ -5,12 +5,14 @@ import json
 import os
 from pathlib import Path
 import sys
+import subprocess
 import traceback
 from unittest.mock import patch
 import weakref
 
 from qgis import utils
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
+from qgis.PyQt.QtGui import QImage
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QFileDialog
 from qgis.core import Qgis, QgsApplication, QgsProject
 
@@ -89,6 +91,50 @@ def reopen(path, label, expected):
     assert inspect(label, path) == expected
 
 
+def select_logo():
+    from gemapi_qgis.report_logo import profile_logo
+    action = utils.plugins[key].logo_action
+    assert action.text() == "Choisir le logo des rapports…"
+    target = profile_logo()
+    assert not target.exists()
+    with patch.object(QFileDialog, "getOpenFileName", return_value=("", "")) as chooser:
+        action.trigger()
+        chooser.assert_called_once()
+    assert not target.exists()
+    for extension, size in (("png", (120, 60)), ("jpg", (75, 110)), ("webp", (90, 75))):
+        source = out / f"logo-fictif.{extension}"
+        image = QImage(*size, QImage.Format_RGB32)
+        image.fill(0xFF305966)
+        assert image.save(str(source))
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(str(source), "")):
+            action.trigger()
+        assert target.read_bytes() == source.read_bytes()
+    with patch.object(QFileDialog, "getOpenFileName", return_value=("", "")):
+        action.trigger()
+    assert target.read_bytes() == source.read_bytes()
+    return sha256(target.read_bytes()).hexdigest()
+
+
+def verify_logo(expected):
+    from gemapi_qgis.report_logo import profile_logo
+    assert sha256(profile_logo().read_bytes()).hexdigest() == expected
+    # Une nouvelle application QGIS retrouve le même fichier dans le même profil.
+    profile = QgsApplication.qgisSettingsDirPath()
+    program = """from hashlib import sha256
+from pathlib import Path
+import sys
+from qgis.core import QgsApplication
+app = QgsApplication([], False)
+app.initQgis()
+from gemapi_qgis.report_logo import profile_logo
+assert sha256(profile_logo().read_bytes()).hexdigest() == sys.argv[1]
+"""
+    # Le profil de qualification contient le ZIP fraîchement réinstallé.
+    env = dict(os.environ, QGIS_CUSTOM_CONFIG_PATH=str(Path(profile).parents[1]),
+               PYTHONPATH=str(Path(profile) / "python/plugins"), QT_QPA_PLATFORM="offscreen")
+    subprocess.run(["/usr/bin/python3", "-c", program, expected], env=env, check=True, timeout=60)
+
+
 def run():
     try:
         from pyplugin_installer import instance
@@ -103,6 +149,7 @@ def run():
         else:
             assert not project.mapLayers()
 
+        logo = select_logo() if version_before == version_after else None
         old_plugin = weakref.ref(utils.plugins[key])
         old_modules = {name: weakref.ref(module) for name, module in sys.modules.copy().items()
                        if name == key or name.startswith(key + ".")}
@@ -134,6 +181,9 @@ def run():
         assert utils.pluginMetadata(key, "version") == version_after
         from gemapi_qgis.project_open import NewProjectDialog
         assert hasattr(NewProjectDialog, "validate_destination")
+        if logo:
+            verify_logo(logo)
+            report["logo_profil_sha256"] = logo
         if scenario == "projet-ouvert":
             assert inspect("projet conservé pendant la mise à jour", prior) == original_ids
         print("Création après mise à jour", flush=True)

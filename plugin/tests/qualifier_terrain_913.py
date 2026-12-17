@@ -11,7 +11,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from osgeo import ogr
-from qgis.core import QgsApplication, QgsMapLayer, QgsProject
+from qgis.core import Qgis, QgsApplication, QgsMapLayer, QgsProject
 
 from gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from gemapi_qgis.spatialite import connect, transaction
@@ -105,6 +105,16 @@ def check_project(folder, srid, count):
             layer = layers[prefix + '_' + dim]
             assert layer.crs() == project.crs() and layer.readOnly() == (prefix == 'carte')
             assert layer.fields().indexOf('prestation_id') >= 0 and layer.fields().indexOf('quantite') < 0
+    prestation = layers[OWNER]
+    for layer, field in ((prestation, 'date_debut'), (prestation, 'date_fin'),
+                         (layers['collecte_photos'], 'date_photo')):
+        setup = layer.editorWidgetSetup(layer.fields().indexOf(field))
+        assert setup.type() == 'DateTime'
+        assert (setup.config()['field_format'], setup.config()['display_format']) == ('yyyy-MM-dd', 'dd/MM/yyyy')
+    for field in ('instant_affichage', 'capture_terrain_affichage'):
+        index = prestation.fields().indexOf(field)
+        assert index >= 0 and prestation.fields().fieldOrigin(index) == Qgis.FieldOrigin.Expression
+        assert 'datetime_from_epoch' in prestation.expressionField(index)
     relations = [rel for rel in project.relationManager().relations().values()
                  if rel.referencingLayer() == layers['collecte_photos'] and rel.referencedLayer() == layers[OWNER]]
     assert len(relations) == 1 and relations[0].isValid()

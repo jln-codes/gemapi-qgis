@@ -6,7 +6,7 @@ GEMAPI-QGIS réunit la gestion patrimoniale, les prestations, le suivi du patrim
 
 | Modèle SQLite | Desktop | QField | Format terrain |
 | --- | --- | --- | --- |
-| 917 | 0.9.39 | 0.9.5 | 11 |
+| 917 | 0.9.40 | 0.9.6 | 11 |
 
 - [Installer et utiliser Desktop](plugin/README.md)
 - [Préparer et réintégrer une mission](plugin/gemapi_qfield/README.md)

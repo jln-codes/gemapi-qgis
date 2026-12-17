@@ -19,6 +19,7 @@ from .data import DATABASE, DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TA
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
 from .scope import TRONCONS
+from gemapi_qgis.date_display import DATE_FORMAT, timestamp_expression
 from gemapi_qgis.photo_paths import MEDIA_ROOTS
 from gemapi_qgis.record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
 from gemapi_qgis.suivi import FIELDS as FOLLOW_UP_FIELDS, LABELS as FOLLOW_UP_LABELS, UNDEFINED_DISORDER_TYPE
@@ -58,7 +59,7 @@ PHOTO_WIDGET = {'RelativeStorage': 1, 'DocumentViewer': 1, 'FileWidget': True,
                 'FileWidgetFilter': 'Images (*.jpg *.jpeg *.png *.webp)'}
 COLORS = {'cours_eau': '#5790ac', 'digues': '#a45531', 'ah_sections': '#915385', 'ah_ouvrage': '#a35977',
           'ah_stockage': '#8ec6cb', 'sites_terrestres': '#abd5ae', 'communes': '#f2eee3'}
-DATE_WIDGET = {'display_format': 'dd/MM/yyyy', 'field_format': 'yyyy-MM-dd',
+DATE_WIDGET = {'display_format': DATE_FORMAT, 'field_format': 'yyyy-MM-dd',
                'calendar_popup': True, 'allow_null': True}
 
 
@@ -236,6 +237,23 @@ def classified_type(layer, reference, family, undefined=None):
     layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(default, True))
 
 
+def trace_tab(layer, config):
+    fields = {'cree_le': 'Création', 'date_modification': 'Dernière modification',
+              'date_validation': 'Validation', 'instant': 'Dernière saisie terrain',
+              'capture_terrain': 'Capture de l’emprise'}
+    fields = {name: label for name, label in fields.items() if layer.fields().indexFromName(name) >= 0}
+    if not fields:
+        return
+    page = tab(config.invisibleRootContainer(), 'Traçabilité')
+    for name, label in fields.items():
+        virtual = name + '_affichage'
+        index = layer.addExpressionField(timestamp_expression(name), QgsField(virtual, QVariant.String))
+        layer.setFieldAlias(index, label)
+        config.setReadOnly(index, True)
+        widget(layer, virtual, 'TextEdit')
+        add_fields(layer, page, (virtual,))
+
+
 def tracking_dates(layer):
     for field, label in (('date_debut', 'Début du suivi'), ('date_fin', 'Fin du suivi')):
         idx = layer.fields().indexFromName(field)
@@ -299,12 +317,13 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
         photo_tab = tab(root, 'Photographies')
         photo_tab.addChildElement(QgsAttributeEditorRelation(photographs.id(), photo_tab))
     if spec.table == 'observations':
-        title = f"""concat('Observation · ', "date_observation", ' · ',
+        title = f"""concat('Observation · ', format_date(to_date("date_observation"), '{DATE_FORMAT}'), ' · ',
             attribute(get_feature('{catalog.id()}',map('famille',"famille",'id',"parent_id")),'libelle'))"""
     else:
         title = f"""attribute(get_feature('{catalog.id()}',map(
             'famille',{literal(spec.table)},'id',"id")),'libelle')"""
     layer.setDisplayExpression(f"""coalesce(nullif(trim("designation"), ''), {title}, {literal(LABELS[spec.table])})""")
+    trace_tab(layer, config)
     layer.setEditFormConfig(config)
 
 
@@ -361,12 +380,13 @@ Button {
     for field in ('capture_terrain', 'parent_capture', 'type_capture', 'selection_initiale', 'emprise'):
         widget(layer, field, 'Hidden')
     parent = parent_form(layer, catalog, TARGETS)
-    constraint(layer, 'parent_id',
-               f'''{parent} AND "famille" NOT IN ('ah','desordres')
-               AND ("parent_capture" IS NULL OR "parent_capture" = ("famille" || '/' || "parent_id"))
-               AND "origine" IN ('À dessiner','Prestation','Patrimoine de rattachement',
-                                 'Composants associés','Désordres associés')''',
-               'Vérifiez le rattachement et ouvrez Emprise et associations pour choisir l’emprise.')
+    constraint(layer, 'parent_id', f"""{parent} AND "famille" NOT IN ('ah','desordres')""",
+               'Choisissez un patrimoine de rattachement valide.')
+    constraint(layer, 'origine',
+               """coalesce("origine" IN ('À dessiner','Prestation','Patrimoine de rattachement',
+                                         'Composants associés','Désordres associés'), FALSE)
+                  AND ("parent_capture" IS NULL OR "parent_capture" = ("famille" || '/' || "parent_id"))""",
+               'Ouvrez Emprise et associations pour choisir une emprise valide.')
     choices(layer, 'categorie_prestation_id', categories)
     for ref, field in REFERENCES.items():
         if ref == 'types_prestations':
@@ -377,7 +397,7 @@ Button {
         layer.setFieldConstraint(layer.fields().indexFromName(field), QgsFieldConstraints.ConstraintNotNull,
                                  QgsFieldConstraints.ConstraintStrengthHard)
     for field in ('date_debut', 'date_fin'):
-        widget(layer, field, 'DateTime', {'display_format': 'dd/MM/yyyy', 'field_format': 'yyyy-MM-dd', 'calendar_popup': True})
+        widget(layer, field, 'DateTime', {'display_format': DATE_FORMAT, 'field_format': 'yyyy-MM-dd', 'calendar_popup': True})
     constraint(layer, 'date_fin', 'to_date("date_fin") >= to_date("date_debut")', 'La fin doit suivre ou égaler le début.')
     defaults = {'date_debut': "format_date(now(), 'yyyy-MM-dd')", 'date_fin': "format_date(now(), 'yyyy-MM-dd')",
                 'statut_id': literal(status_id), 'technicien_id': literal(author_id),
@@ -395,8 +415,9 @@ Button {
     photo_tab.addChildElement(QgsAttributeEditorRelation(photographs.id(), photo_tab))
     layer.setDisplayExpression(f"""coalesce(nullif(trim("designation"), ''), concat(
         attribute(get_feature('{references['types_prestations'].id()}', 'id', "type_prestation_id"), 'libelle'),
-        ' · ', "date_debut", ' · ',
+        ' · ', format_date(to_date("date_debut"), '{DATE_FORMAT}'), ' · ',
         attribute(get_feature('{catalog.id()}',map('famille',"famille",'id',"parent_id")),'libelle')))""")
+    trace_tab(layer, config)
     layer.setEditFormConfig(config)
 
 
@@ -505,13 +526,15 @@ def photo_form(layer, author_id, prestations, observations, catalog):
     widget(layer, 'valid', 'Hidden')
     widget(layer, 'storage_key', 'ExternalResource', PHOTO_WIDGET)
     widget(layer, 'commentaire', 'TextEdit', {'IsMultiline': True})
-    widget(layer, 'date_photo', 'DateTime', {'display_format': 'dd/MM/yyyy', 'field_format': 'yyyy-MM-dd',
+    widget(layer, 'date_photo', 'DateTime', {'display_format': DATE_FORMAT, 'field_format': 'yyyy-MM-dd',
                                             'calendar_popup': True, 'allow_null': True})
     for field, expression in (('valid', '0'), ('date_photo', "format_date(now(), 'yyyy-MM-dd')")):
         layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expression))
     layer.setCustomProperty('QFieldSync/attachment_naming',
                             json.dumps({'storage_key': photo_naming(prestations, observations, catalog)}))
-    layer.setDisplayExpression('''coalesce(nullif(trim("designation"),''), nullif(trim("commentaire"),''), concat('Photographie ', "date_photo"))''')
+    layer.setDisplayExpression(f'''coalesce(nullif(trim("designation"),''), nullif(trim("commentaire"),''),
+        concat('Photographie ', format_date(to_date("date_photo"), '{DATE_FORMAT}')))''')
+    trace_tab(layer, config)
     layer.setEditFormConfig(config)
 
 
@@ -635,6 +658,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         add_fields(layer, summary, ('nom', 'designation', 'commentaire', 'categorie',
                                     'date_debut', 'date_fin', 'type_ecoulement', 'insee'))
         tracking_dates(layer)
+        trace_tab(layer, config)
         if table == 'troncons_virtuels':
             layer.setDisplayExpression("""coalesce(nullif(trim("designation"), ''), concat(
                 'Tronçon ', "debut_m", ' – ', "fin_m", ' m'))""")

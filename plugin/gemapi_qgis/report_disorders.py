@@ -13,6 +13,8 @@ from qgis.core import (
     QgsPrintLayout, QgsProject,
 )
 
+from .report_logo import add_logo
+from .date_display import display_date as _date
 from .perf import ENABLED, measure
 from .photo_gallery import thumbnail
 from .report_data import association_role
@@ -36,10 +38,6 @@ GEOMETRIES = {
     "POINT": "Point", "MULTIPOINT": "Multipoint", "LINESTRING": "Ligne",
     "MULTILINESTRING": "Multiligne", "POLYGON": "Polygone", "MULTIPOLYGON": "Multipolygone",
 }
-
-
-def _date(value):
-    return date.fromisoformat(value).strftime("%d/%m/%Y") if value else None
 
 
 def _lines(value, width=CONTENT, size=9):
@@ -121,8 +119,9 @@ class _Pages:
         self.pages += 1
         self.number += 1
         self.y = 11
+        add_logo(self.layout, WIDTH - LEFT - 45, self.base + 8, 45, 24)
         self.mark("GEMAPI  /  SUIVI DU PATRIMOINE", 5, 9, TEAL, bold=True)
-        self.mark(self.title, 11, 19, BLUE, bold=True)
+        self.mark(self.title, 11, 19, BLUE, bold=True, width=CONTENT - 49)
         self.mark(f"Édité le {_date(date.today().isoformat())}", 6, 8, GRAY)
         _label(self.layout, f"GEMAPI · Suivi du patrimoine  /  Page {self.number}", LEFT, self.base + 282,
                CONTENT, 5, 8, GRAY)

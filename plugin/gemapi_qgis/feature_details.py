@@ -15,6 +15,7 @@ from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, 
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 
+from .date_display import display_date
 from . import patrimoine
 from .associations import rows_by_owner
 from .admin_dashboard import number, indicator_card, INVENTORY, FOLLOW
@@ -74,9 +75,7 @@ def text(value):
 
 
 def date_label(value):
-    if value and len(value) == 10:
-        return '/'.join(reversed(value.split('-')))
-    return str(value or '—')
+    return display_date(value) or '—'
 
 
 def designation(db, objet):

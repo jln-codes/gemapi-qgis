@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLab
                                  QVBoxLayout, QWidget, QInputDialog)
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes, QgsProject
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext, QgsDualView
+from .date_display import display_date
 from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, RELATION_TABS, TITLES
 from .linked_objects import SUPPORTS
 from .patrimony_forms import matching_layers, value
@@ -145,10 +146,10 @@ class Relations(QWidget):
                     cell.setIcon(QIcon(QPixmap.fromImage(reader.read())))
                     self.listing.setIconSize(QSize(90,62))
                     self.listing.setRowHeight(row,66)
-                detail = value(feature,'date_photo')
+                detail = display_date(value(feature, 'date_photo'))
             else:
-                detail = next((value(feature, k) for k in ('date_observation', 'type_prestation',
-                              'commentaire','date_debut') if value(feature,k)), '')
+                detail = (display_date(value(feature, 'date_observation')) or value(feature, 'type_prestation')
+                          or value(feature, 'commentaire') or display_date(value(feature, 'date_debut')))
             cell.setData(Qt.UserRole, key)
             self.listing.setItem(row,0,cell)
             self.listing.setItem(row,1,QTableWidgetItem(str(detail or '')))

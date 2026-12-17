@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Controls.Material
+import org.qgis
 import org.qfield.core
 import org.qfield.gui
 
@@ -11,6 +12,8 @@ Item {
     readonly property var panneau: iface.findItemByObjectName("overlayFeatureFormDrawer")
     readonly property var tableau: iface.findItemByObjectName("dashBoard")
     readonly property var mode: iface.findItemByObjectName("stateMachine")
+    readonly property var infoProjet: iface.findItemByObjectName("projectInfo")
+    property var couchesIdentifiables: []
     property var enAttente: null
     property var rattachementInitial: null
     property string dessinApresValidation: ""
@@ -48,6 +51,45 @@ Item {
         onLinkActivated: link => Qt.openUrlExternally(link)
         background: Rectangle { color: "white"; opacity: 0.94 }
     }
+    function identifierCoucheActive() {
+        const active = identification.checked && infoProjet ? infoProjet.activeLayer : null
+        for (const layer of couchesIdentifiables) {
+            if (!layer) continue
+            const identifiable = !identification.checked || layer === active
+            layer.flags = identifiable ? layer.flags | MapLayer.Identifiable
+                                       : layer.flags & ~MapLayer.Identifiable
+        }
+    }
+
+    ToolButton {
+        id: identification
+        objectName: "gemapiIdentification"
+        checkable: true
+        enabled: !!action.infoProjet && action.couchesIdentifiables.length > 0
+        text: checked ? "Couche active" : "Toutes"
+        ToolTip.text: "Couches interrogées sur la carte"
+        ToolTip.visible: hovered
+        onToggled: action.identifierCoucheActive()
+    }
+
+    Connections {
+        target: action.infoProjet
+        function onActiveLayerChanged() { action.identifierCoucheActive() }
+    }
+
+    Component.onCompleted: {
+        couchesIdentifiables = Object.values(QfProjectUtils.mapLayers(qgisProject))
+            .filter(layer => layer.flags & MapLayer.Identifiable)
+        iface.addItemToPluginsToolbar(identification)
+    }
+
+    Component.onDestruction: {
+        if (identification.checked) {
+            for (const layer of couchesIdentifiables)
+                if (layer) layer.flags = layer.flags | MapLayer.Identifiable
+        }
+    }
+
     readonly property var objet: {
         if (!fiche || fiche.state !== "FeatureForm" || fiche.selection.focusedItem < 0)
             return null
@@ -111,28 +153,69 @@ Item {
         const defaults = QfFeatureUtils.createFeature(cible)
         panneau.featureModel.feature = defaults
         panneau.featureModel.resetAttributes(true)
-        const choixInitial = identifiant(desordre)
-            ? JSON.stringify({mode: "", liens: ["desordres/" + desordre], sources: []}) : null
-        rattachementInitial = {famille: parent.famille, id: parent.id, choixInitial: choixInitial,
-            defaults: defaults}
+        const association = identifiant(desordre) ? ["desordres/" + desordre] : []
+        const config = JSON.parse(expressions.evaluate("@gemapi_associations") || "{}")
+        const composant = (config.composants || {})[parent.famille]
+            ? liens.parentEffectif(parent.famille, parent.id, config) : null
+        const reprise = empriseDisponible(composant) ? composant : null
+        rattachementInitial = {famille: parent.famille, id: parent.id, defaults: defaults,
+            capture: attributsEmprise({mode: reprise ? "patrimoine" : "", liens: association, sources: []}, reprise)}
         panneau.state = "Add"
         panneau.open()
     }
 
+    function brouillonPrestation() {
+        if (!panneau || !panneau.opened || panneau.state !== "Add"
+            || panneau.featureModel.currentLayer !== couche("Prestations")) return null
+        const modele = panneau.featureForm.model
+        return {id: modele.attribute("id"), parent: modele.attribute("famille"),
+            parentId: modele.attribute("parent_id"), origine: modele.attribute("origine"),
+            desir: modele.attribute("selection_initiale"),
+            debut: liens.jour(modele.attribute("date_debut")), fin: liens.jour(modele.attribute("date_fin"))}
+    }
+
+    function memeBrouillon(source) {
+        const actuel = brouillonPrestation()
+        return actuel && actuel.id === source.id && actuel.parent === source.parent && actuel.parentId === source.parentId
+    }
+
+    function modifierBrouillon(attributs) {
+        // Le formulaire et ses relations filtrées relisent la même entité mise à jour.
+        const modele = panneau.featureModel
+        const feature = modele.feature
+        for (const [champ, valeur] of Object.entries(attributs))
+            feature.setAttribute(champ, valeur)
+        modele.feature = feature
+    }
+
+    function attributsEmprise(liste, parent) {
+        return {
+            selection_initiale: liste.mode || liste.liens.length ? JSON.stringify(liste) : null,
+            parent_capture: parent ? parent.famille + "/" + parent.id : null,
+            type_capture: parent ? parent.type : null,
+            emprise: parent ? parent.emprise : null,
+            capture_terrain: parent ? new Date().toISOString() : null,
+            origine: parent ? "Patrimoine de rattachement"
+                : liste.mode === "dessin" ? "À dessiner"
+                : liste.mode === "sources" && liste.sources.length
+                    ? (liste.sources[0].startsWith("desordres/") ? "Désordres associés" : "Composants associés")
+                    : ""
+        }
+    }
+
+    function empriseDisponible(parent) {
+        return parent && typeof parent.emprise === "string" && parent.emprise.length > 0
+            && parent.type >= 1 && parent.type <= 6
+    }
+
     function ouvrirChoixEmprise() {
-        const cible = couche("Prestations")
-        if (panneau.opened && panneau.state === "Add" && panneau.featureModel.currentLayer === cible) {
-            const f = panneau.featureModel.feature
-            const famille = f.attribute("famille")
-            const parent = f.attribute("parent_id")
-            if (!admissible(famille) || !identifiant(parent)) {
+        const source = brouillonPrestation()
+        if (source) {
+            if (!admissible(source.parent) || !identifiant(source.parentId)) {
                 iface.mainWindow().displayToast("Choisissez d’abord le patrimoine de rattachement.")
                 return
             }
-            liens.ouvrir({famille: "prestations", nouvelle: true, parent: famille, parentId: parent,
-                id: f.attribute("id"), origine: f.attribute("origine"),
-                desir: f.attribute("selection_initiale"), debut: liens.jour(f.attribute("date_debut")),
-                fin: liens.jour(f.attribute("date_fin"))})
+            liens.ouvrir(Object.assign({famille: "prestations", nouvelle: true}, source))
         } else if (consultation && consultation.famille === "prestations") {
             liens.ouvrir(consultation)
         }
@@ -234,18 +317,16 @@ Item {
             action.rattachementInitial = null
             if (rattachement && action.panneau.state === "Add"
                 && action.panneau.featureModel.currentLayer === action.couche("Prestations")) {
-                // Renseigner le parent après l’initialisation de la liste filtrée par famille.
+                // Les valeurs par défaut peuvent être réinitialisées lors de l’ouverture native.
                 const modele = action.panneau.featureForm.model
-                // QField peut réinitialiser les champs lors de la réouverture du tiroir.
-                for (const champ of ["id", "categorie_prestation_id", "type_prestation_id", "statut_id", "technicien_id", "date_debut", "date_fin",
-                    "cote_id", "position_id", "rive_id", "instant", "auteur_id"]) {
-                    if (!modele.attribute(champ))
-                        modele.changeAttribute(champ, rattachement.defaults.attribute(champ))
+                const attributs = Object.assign({famille: rattachement.famille, parent_id: rattachement.id},
+                    rattachement.capture)
+                for (const champ of ["id", "categorie_prestation_id", "type_prestation_id", "statut_id",
+                    "technicien_id", "date_debut", "date_fin", "cote_id", "position_id", "rive_id", "instant", "auteur_id"]) {
+                    if (QfFeatureUtils.attributeIsNull(modele.attribute(champ)))
+                        attributs[champ] = rattachement.defaults.attribute(champ)
                 }
-                modele.changeAttribute("famille", rattachement.famille)
-                modele.changeAttribute("parent_id", rattachement.id)
-                if (rattachement.choixInitial)
-                    modele.changeAttribute("selection_initiale", rattachement.choixInitial)
+                action.modifierBrouillon(attributs)
             }
             const parent = action.enAttente
             action.enAttente = null
@@ -483,7 +564,7 @@ Item {
                     && liens.cle(row.libelle + " " + row.date).includes(liens.cle(recherchePrestation.text)))
                 delegate: ItemDelegate {
                     width: ListView.view.width
-                    text: modelData.libelle + (modelData.date ? " · " + modelData.date : "")
+                    text: modelData.libelle + (modelData.date ? " · " + liens.dateAffichee(modelData.date) : "")
                     onClicked: {
                         prestationsExistantes.close()
                         liens.ouvrir({famille: "prestations", id: modelData.id, ajout: prestationsExistantes.desordre.id})
@@ -540,9 +621,9 @@ Item {
         readonly property bool dessin: editable && !source.nouvelle && source.origine === "À dessiner" && !modifies
         readonly property bool abandon: dessin && source.fid > Number(expressions.evaluate("@gemapi_derniere_prestation_exportee"))
 
-        function trouver(famille, uid) {
+        function trouver(famille, uid, config = configuration) {
             if (!action.identifiant(uid)) return null
-            for (const nom of configuration[famille] || []) {
+            for (const nom of config[famille] || []) {
                 const couche = action.couche(nom)
                 const rows = action.lire(couche, '"id" = \'' + uid + '\'', f => f)
                 if (rows.length) return {couche: couche, feature: rows[0]}
@@ -645,8 +726,8 @@ Item {
             open()
         }
 
-        function parentEffectif(famille, id) {
-            const cible = trouver(famille, id)
+        function parentEffectif(famille, id, config = configuration) {
+            const cible = trouver(famille, id, config)
             if (cible)
                 return action.emprise({famille: famille, id: id, mobile: true, couche: cible.couche,
                     feature: cible.feature, fid: Number(cible.feature.attribute("fid")),
@@ -672,6 +753,10 @@ Item {
         function jour(valeur) {
             if (QfFeatureUtils.attributeIsNull(valeur)) return ""
             return typeof valeur === "string" ? valeur.slice(0, 10) : Qt.formatDate(valeur, "yyyy-MM-dd")
+        }
+
+        function dateAffichee(jourIso) {
+            return jourIso ? jourIso.split("-").reverse().join("/") : ""
         }
 
         function decalage(jour, jours) {
@@ -702,26 +787,16 @@ Item {
             const liste = {mode: origine, liens: choix, sources: sources}
             const heritage = origine === "patrimoine" && (source.nouvelle || nouvelleEmprise)
             const parent = heritage ? parentEffectif(source.parent, source.parentId) : null
-            if (heritage && (!parent || !parent.emprise || !(parent.type >= 1 && parent.type <= 6))) {
+            if (heritage && !action.empriseDisponible(parent)) {
                 message.text = "Emprise du patrimoine indisponible."
                 return
             }
             if (source.nouvelle) {
-                const f = action.panneau.featureModel.feature
-                if (f.attribute("id") !== source.id || f.attribute("famille") !== source.parent
-                    || f.attribute("parent_id") !== source.parentId) {
+                if (!action.memeBrouillon(source)) {
                     message.text = "Le rattachement a changé. Rouvrez les choix d’emprise."
                     return
                 }
-                const modele = action.panneau.featureForm.model
-                modele.changeAttribute("selection_initiale", JSON.stringify(liste))
-                modele.changeAttribute("parent_capture", heritage ? source.parent + "/" + source.parentId : null)
-                modele.changeAttribute("type_capture", heritage ? parent.type : null)
-                modele.changeAttribute("emprise", heritage ? parent.emprise : null)
-                modele.changeAttribute("capture_terrain", heritage ? new Date().toISOString() : null)
-                modele.changeAttribute("origine", heritage ? "Patrimoine de rattachement"
-                    : origine === "dessin" ? "À dessiner"
-                    : sources[0].startsWith("desordres/") ? "Désordres associés" : "Composants associés")
+                action.modifierBrouillon(action.attributsEmprise(liste, parent))
                 close()
                 iface.mainWindow().displayToast(origine === "dessin"
                     ? "Après validation de la fiche, dessinez son emprise sur la carte."
@@ -744,6 +819,27 @@ Item {
             } else {
                 message.text = "Enregistrement refusé. Annulez puis rouvrez les associations."
             }
+        }
+
+        function rattacherComposant(cle) {
+            if (!action.memeBrouillon(source)) {
+                message.text = "Le rattachement a changé. Rouvrez les choix d’emprise."
+                return
+            }
+            const [famille, id] = cle.split("/")
+            const parent = parentEffectif(famille, id)
+            if (!parent || !action.admissible(famille)) {
+                message.text = "Le composant de rattachement n’est plus disponible."
+                return
+            }
+            const reprise = action.empriseDisponible(parent) ? parent : null
+            const liste = {mode: reprise ? "patrimoine" : "",
+                liens: choix.filter(key => key.startsWith("desordres/")), sources: []}
+            action.modifierBrouillon(Object.assign({famille: famille, parent_id: id},
+                action.attributsEmprise(liste, reprise)))
+            close()
+            iface.mainWindow().displayToast(reprise ? "Composant et emprise repris dans la fiche."
+                : "Composant rattaché. Choisissez une emprise pour cette prestation.")
         }
 
         function appliquer(liste, parent) {
@@ -840,8 +936,8 @@ Item {
                         periodeActive.checked = liens.filtre
                         nonDates.checked = liens.inclureSansDate
                         filtrerComposants.checked = liens.daterComposants
-                        du.text = liens.debut
-                        au.text = liens.fin
+                        du.text = liens.dateAffichee(liens.debut)
+                        au.text = liens.dateAffichee(liens.fin)
                         periode.open()
                     }
                 }
@@ -853,17 +949,21 @@ Item {
                 width: Math.min(380, parent.width - 18)
                 modal: true
                 title: "Date de début des objets"
-                function valide(texte) {
-                    const d = new Date(texte + "T12:00:00")
-                    return !isNaN(d.getTime()) && Qt.formatDate(d, "yyyy-MM-dd") === texte
+                function iso(texte) {
+                    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texte)) return ""
+                    const iso = texte.split("/").reverse().join("-")
+                    const date = new Date(iso + "T12:00:00")
+                    return !isNaN(date.getTime()) && Qt.formatDate(date, "yyyy-MM-dd") === iso ? iso : ""
                 }
-                readonly property bool correcte: valide(du.text) && valide(au.text) && du.text <= au.text
+                readonly property string debutIso: iso(du.text)
+                readonly property string finIso: iso(au.text)
+                readonly property bool correcte: !!debutIso && !!finIso && debutIso <= finIso
                 contentItem: ColumnLayout {
                     CheckBox { id: periodeActive; text: "Filtrer par période" }
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: "Du / au · AAAA-MM-JJ. Les liens restent visibles hors période."
+                        text: "Du / au · JJ/MM/AAAA. Les liens restent visibles hors période."
                     }
                     RowLayout {
                         enabled: periodeActive.checked
@@ -875,8 +975,8 @@ Item {
                         enabled: periodeActive.checked
                         text: liens.source && liens.source.nouvelle ? "Aujourd’hui ± 7 jours" : "Prestation ± 7 jours"
                         onClicked: {
-                            du.text = liens.decalage(liens.source.debut, -7)
-                            au.text = liens.decalage(liens.source.fin || liens.source.debut, 7)
+                            du.text = liens.dateAffichee(liens.decalage(liens.source.debut, -7))
+                            au.text = liens.dateAffichee(liens.decalage(liens.source.fin || liens.source.debut, 7))
                         }
                     }
                     CheckBox { id: nonDates; text: "Inclure les objets non datés"; enabled: periodeActive.checked }
@@ -891,8 +991,8 @@ Item {
                                 liens.daterComposants = filtrerComposants.checked
                                 liens.inclureSansDate = nonDates.checked
                                 if (periode.correcte) {
-                                    liens.debut = du.text
-                                    liens.fin = au.text
+                                    liens.debut = periode.debutIso
+                                    liens.fin = periode.finIso
                                 }
                                 periode.close()
                             }
@@ -953,7 +1053,7 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: modelData.nom + (modelData.contexte ? "\n" + modelData.contexte : "")
-                            + (liens.prestation ? " · " + (modelData.date || "Non daté") : "")
+                            + (liens.prestation ? " · " + (liens.dateAffichee(modelData.date) || "Non daté") : "")
                             + ((!liens.editable || liens.confirmation) && liens.selection[modelData.id] === 1
                                ? " · Contribue à l’emprise" : "")
                         textFormat: Text.PlainText
@@ -981,22 +1081,10 @@ Item {
                 }
             }
             Button {
-                visible: liens.editable && !!liens.source.nouvelle && liens.choix.length === 1
-                    && !liens.choix[0].startsWith("desordres/") && !liens.confirmation
+                readonly property var objets: liens.choix.filter(key => !key.startsWith("desordres/"))
+                visible: liens.editable && !!liens.source.nouvelle && objets.length === 1 && !liens.confirmation
                 text: "Rattacher directement à ce composant"
-                onClicked: {
-                    const [famille, id] = liens.choix[0].split("/")
-                    const modele = action.panneau.featureForm.model
-                    modele.changeAttribute("selection_initiale", null)
-                    modele.changeAttribute("parent_capture", null)
-                    modele.changeAttribute("type_capture", null)
-                    modele.changeAttribute("emprise", null)
-                    modele.changeAttribute("capture_terrain", null)
-                    modele.changeAttribute("origine", "")
-                    modele.changeAttribute("famille", famille)
-                    modele.changeAttribute("parent_id", id)
-                    liens.ouvrir(Object.assign({}, liens.source, {parent: famille, parentId: id, origine: "", desir: ""}))
-                }
+                onClicked: liens.rattacherComposant(objets[0])
             }
             Label {
                 visible: liens.dessin

@@ -41,6 +41,8 @@ def report(edition, evidence, lot, revision):
                if "qfield" not in p.name and not p.name.startswith("montagny")]
     if reload["sha256_apres"] != sha256(plugin.read_bytes()).hexdigest():
         raise ValueError("La réinstallation porte sur une autre extension")
+    if not reload.get("logo_profil_sha256"):
+        raise ValueError("Le logo personnalisé n’a pas été vérifié après réinstallation et redémarrage")
     sqlite, spatialite, geos = desktop["moteurs"]
     full = edition == "gemapi"
     identity = "GEMAPI-QGIS" if full else "SEAH-Suivi"
@@ -58,6 +60,7 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 - Modèle 917 à {48 if full else 46} tables, catalogue et référentiels, transactions et annulations.
 - Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
 - Format 11 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
+- Logo générique et logo personnalisé. Réinstallation, relecture dans un nouveau processus QGIS et rendu proportionnel dans les cinq modèles PDF.
 - {scope}
 - Refus du ZIP de format 11 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
 
@@ -67,7 +70,7 @@ QGIS Desktop en profil vierge, création et réouverture des dix projets, démon
 
 ## Recette humaine en attente
 
-Valider sur poste et appareil QField, notamment les gestes de collecte et la prise de photos. Les essais Windows et le matériel audio restent hors de cette qualification Linux. Conserver la réserve SQLite 3.53.4. La publication définitive attend la recette humaine.
+Valider sur poste et appareil QField, notamment les gestes de collecte et la prise de photos. Les essais Windows, Android sur appareil et audio matériel demandent leur propre qualification. Conserver la réserve SQLite 3.53.4. La publication définitive attend la recette humaine.
 """
     path = lot / "QUALIFICATION.md"
     path.write_text(text)

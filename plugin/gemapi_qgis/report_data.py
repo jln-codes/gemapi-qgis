@@ -7,6 +7,7 @@ fixed by this module; user text is escaped through ``literal``.
 import json
 from uuid import UUID
 
+from .date_display import display_timestamp
 from .report_scope import STRUCTURAL, compatible_groups, selection_sql, parents_sql, sectors_json_sql
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
 from .linked_objects import SUPPORTS, parent_columns
@@ -38,7 +39,7 @@ ROW_FIELDS = (
     "id", "designation", "date_debut", "date_fin", "type", "technician",
     "provider", "statut", "description", "quantite", "unite", "own_length",
     "own_area", "has_geometry", "objects", "communes", "parents",
-    "photo_1", "photo_1_commentaire", "photo_2", "photo_2_commentaire",
+    "photo_1", "photo_1_commentaire", "photo_1_date", "photo_2", "photo_2_commentaire", "photo_2_date",
     "own_wkt", "reference_geometries", "cote", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts", "sectors",
     "nb_desordres", "nb_composants", "nb_sources_associees",
 )
@@ -367,7 +368,6 @@ def _effective_geometry_sql():
 
 
 def _report_photos_sql(photo_count):
-    # Le renderer historique attend deux couples chemin/commentaire.
     if photo_count not in (0, 1, 2):
         raise ValueError("Une fiche accepte au plus deux photographies.")
     # Distinguer une fiche sans fichier ('') d'un emplacement sans fiche (NULL).
@@ -375,7 +375,7 @@ def _report_photos_sql(photo_count):
         f"(SELECT {column} FROM photos f JOIN prestations owner ON owner.id=f.prestation_id "
         "WHERE f.prestation_id=p.id ORDER BY coalesce(f.date_photo,owner.date_fin) DESC,"
         f"f.id LIMIT 1 OFFSET {offset})" if offset < photo_count else "NULL"
-        for offset in (0, 1) for column in ("coalesce(f.storage_key,'')", "f.commentaire")
+        for offset in (0, 1) for column in ("coalesce(f.storage_key,'')", "f.commentaire", "f.date_photo")
     )
 
 
@@ -573,7 +573,7 @@ def measure_lines(record, include_quantity=True):
     if links:
         lines.append("Objets associés : " + ", ".join(links))
     if record.get("capture_le"):
-        lines.append("Capture : " + str(record["capture_le"]))
+        lines.append("Capture : " + display_timestamp(record["capture_le"]))
     if include_quantity and record.get("quantite") is not None:
         lines.append("Quantité déclarée : " + str(record["quantite"]) +
                      (" " + str(record["unite"]) if record.get("unite") else ""))

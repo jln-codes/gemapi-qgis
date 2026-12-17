@@ -69,6 +69,7 @@ class SigMilieuxUX(QObject):
         self.toolbar = None
         self.reparent_dialog = None
         self.browser_action = None
+        self.logo_action = None
         self.author_action = None
         self.help_dock = None
         self.home = None
@@ -143,6 +144,10 @@ class SigMilieuxUX(QObject):
         self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
         self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
         self.iface.addPluginToMenu("gemapi-qgis", self.browser_action)
+        from .report_logo import choose_logo
+        self.logo_action = QAction("Choisir le logo des rapports…", self.iface.mainWindow())
+        self.logo_action.triggered.connect(lambda: choose_logo(self.iface.mainWindow()))
+        self.iface.addPluginToMenu("gemapi-qgis", self.logo_action)
         window = self.iface.mainWindow()
         self.toolbar = window.findChild(QToolBar, TOOLBAR_NAME)
         if self.toolbar is None:
@@ -384,6 +389,10 @@ class SigMilieuxUX(QObject):
             self.help_dock.close()
             self.help_dock.deleteLater()
             self.help_dock = None
+        if self.logo_action:
+            self.iface.removePluginMenu("gemapi-qgis", self.logo_action)
+            self.logo_action.deleteLater()
+            self.logo_action = None
         if self.browser_action:
             self.iface.removePluginMenu("gemapi-qgis", self.browser_action)
             self.browser_action.deleteLater()

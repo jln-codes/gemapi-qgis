@@ -2,6 +2,7 @@
 from xml.etree import ElementTree as ET
 from qgis.core import QgsDataSourceUri, QgsValueMapFieldFormatter
 
+from .date_display import DATE_FORMAT, timestamp_expression
 from .linked_objects import SUPPORTS, CLASSIFICATION, OPTIONAL_TYPE
 from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATION_TABS, business_expression,
                            parent_expression, reference_layer_ids, section_expression, SURVEILLANCE_TABLES)
@@ -328,12 +329,43 @@ def configure(root, db):
         set_text(layer, 'editforminitfilepath', '')
 
 
+    for layer in layers:
+        table = QgsDataSourceUri(layer.findtext('datasource')).table()
+        if table and layer.find('attributeEditorForm') is not None:
+            present_timestamps(layer, len(list(db.execute(f'PRAGMA table_xinfo("{table}")'))))
+
+
+def present_timestamps(layer, field_count):
+    for item in layer.findall('.//attributeEditorField'):
+        name = item.get('name')
+        if name not in ('cree_le', 'date_modification', 'date_validation', 'capture_le'):
+            continue
+        expressions = layer.find('expressionfields')
+        if expressions is None:
+            expressions = node(layer, 'expressionfields')
+        virtual = name + '_affichage'
+        index = field_count + len(expressions)
+        node(expressions, 'field', name=virtual, type=10, typeName='text', length=0,
+             precision=0, subType=0, comment='', expression=timestamp_expression(name))
+        aliases = layer.find('aliases')
+        if aliases is None:
+            aliases = node(layer, 'aliases')
+        node(aliases, 'alias', field=virtual, index=index,
+             name='Date de capture' if name == 'capture_le' else field_label(name))
+        editable = layer.find('editable')
+        if editable is None:
+            editable = node(layer, 'editable')
+        node(editable, 'field', name=virtual, editable=0)
+        item.set('name', virtual)
+        item.set('index', str(index))
+
+
 def date_widget(widget, required=False):
     widget.clear()
     widget.set('type', 'DateTime')
     options = node(node(widget, 'config'), 'Option', type='Map')
     for key, value, typ in [('field_format','yyyy-MM-dd','QString'),
-                            ('display_format','dd/MM/yyyy','QString'),
+                            ('display_format',DATE_FORMAT,'QString'),
                             ('calendar_popup','true','bool'),('allow_null','false' if required else 'true','bool')]:
         node(options, 'Option', name=key, type=typ, value=value)
 
@@ -623,7 +655,7 @@ def configure_prestation_form(layer, table, db, ids):
                 node(options,'Option',name=key,value=val,type='QString')
         if field in ('date_debut','date_fin'):
             widget.set('type','DateTime')
-            for key, val, typ in [('field_format','yyyy-MM-dd','QString'),('display_format','dd/MM/yyyy','QString'),
+            for key, val, typ in [('field_format','yyyy-MM-dd','QString'),('display_format',DATE_FORMAT,'QString'),
                                    ('calendar_popup','true','bool')]:
                 node(options,'Option',name=key,value=val,type=typ)
         alias = aliases.find(f"alias[@field='{field}']")

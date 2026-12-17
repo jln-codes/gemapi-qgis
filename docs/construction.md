@@ -2,7 +2,7 @@
 
 Utiliser Linux et le Python de QGIS. La référence de qualification est QGIS 3.44.15 avec SQLite 3.45.1 et SpatiaLite 5.1.0. La [CI](../.github/workflows/qualification.yml) épingle la suite de paquets QGIS LTR et contrôle les versions installées.
 
-Utiliser un clone propre de la branche d’intégration. Les deux éditions partagent le modèle 917, les versions Desktop 0.9.39 et QField 0.9.5 et le format terrain 11. Le constructeur GEMAPI-QGIS conserve les 48 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 46 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
+Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 917, les versions Desktop 0.9.40 et QField 0.9.6 et le format terrain 11. Le constructeur GEMAPI-QGIS conserve les 48 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 46 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
 
 ## Qualification coordonnée
 
