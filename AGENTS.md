@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le modèle SQLite 917, Desktop 0.9.40, gemapi-qfield 0.9.6 et le format terrain 11 forment le socle courant. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le modèle SQLite 917, Desktop 0.9.41, gemapi-qfield 0.9.7 et le format terrain 11 forment le socle courant. Le modèle se construit à neuf.
 
 ## Rétrocompatibilité
 

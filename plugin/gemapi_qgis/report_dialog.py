@@ -664,7 +664,7 @@ class ReportDialog(QDialog):
         self._progress.update_stage("Démarrage du moteur PDF")
         self._worker_started = perf_counter()
         process.start(program, [str(Path(__file__).with_name("report_worker.py")),
-                                str(payload_path), str(self._partial)])
+                                str(payload_path), str(self._partial), QgsApplication.qgisSettingsDirPath()])
 
     def _read_worker_output(self):
         if self._process is None:

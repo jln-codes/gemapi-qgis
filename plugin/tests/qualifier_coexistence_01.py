@@ -1,0 +1,416 @@
+"""Installer et éprouver les deux couples ZIP dans un même QGIS Desktop."""
+from contextlib import closing
+from hashlib import sha256
+from io import BytesIO
+from importlib import import_module
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import time
+import traceback
+from unittest.mock import patch
+from zipfile import ZipFile
+
+EDITIONS = ("gemapi", "seah-suivi")
+DESKTOP = {"gemapi": "gemapi_qgis", "seah-suivi": "seah_suivi_qgis"}
+FIELD = {"gemapi": "gemapi_qfield", "seah-suivi": "seah_suivi_qfield"}
+LOGOS = {"gemapi": (143, 67, 0xFF22478A), "seah-suivi": (79, 113, 0xFF1F743F)}
+
+
+def archives(lots, edition):
+    desktop, = (lots / edition).glob(f"{edition}-qgis-*.zip")
+    terrain, = (lots / edition).glob(f"{edition}-qfield-*.zip")
+    return desktop, terrain
+
+
+def launch(lots, output, existing=None):
+    command = ["qgis", "--nologo", "--noversioncheck", "--code", str(Path(__file__).resolve())]
+    if not os.environ.get("DISPLAY"):
+        command[:0] = ["xvfb-run", "-a"]
+    for first in EDITIONS:
+        work = output / (first + "-en-premier")
+        profile = work / "profils/profiles/default/QGIS"
+        profile.mkdir(parents=True)
+        (profile / "QGIS3.ini").write_text(
+            "[locale]\noverrideFlag=true\nuserLocale=fr_FR\n"
+            "[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n"
+        )
+        temp = work / "tmp"
+        temp.mkdir()
+        # The installed modules must be the only copies that can satisfy their imports.
+        env = dict(os.environ, GEMAPI_COEXISTENCE=str(work), GEMAPI_COEXISTENCE_LOTS=str(lots),
+                   GEMAPI_COEXISTENCE_FIRST=first, TMPDIR=str(temp), QT_QPA_PLATFORM="offscreen")
+        env.pop("PYTHONPATH", None)
+        if existing:
+            env["GEMAPI_COEXISTENCE_EXISTING"] = str(existing)
+        for phase in ("installation", "redemarrage"):
+            with (work / f"{phase}.log").open("xb") as log:
+                subprocess.run([*command, "--profiles-path", str(work / "profils")],
+                               env=dict(env, GEMAPI_COEXISTENCE_PHASE=phase), cwd=work,
+                               stdout=log, stderr=subprocess.STDOUT, timeout=600, check=True)
+            assert (work / ("resultat.json" if phase == "redemarrage" else "installation.json")).is_file()
+
+
+def qualify():
+    from osgeo import ogr
+    from pyplugin_installer import instance
+    from qgis import utils
+    from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsProject, QgsSettings,
+                           QgsVectorLayer)
+    from qgis.gui import QgsGui, QgsMessageBarItem
+    from qgis.PyQt import sip
+    from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
+    from qgis.PyQt.QtGui import QImage
+    from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QMessageBox, QToolBar
+    from qgis.utils import iface
+
+    output = Path(os.environ["GEMAPI_COEXISTENCE"])
+    lots = Path(os.environ["GEMAPI_COEXISTENCE_LOTS"])
+    first = os.environ["GEMAPI_COEXISTENCE_FIRST"]
+    order = (first, next(edition for edition in EDITIONS if edition != first))
+    restarting = os.environ["GEMAPI_COEXISTENCE_PHASE"] == "redemarrage"
+    evidence = {"qgis": Qgis.QGIS_VERSION, "ordre": order, "etapes": []}
+    forbidden_messages = []
+    unexpected = []
+    async_errors = []
+    project = QgsProject.instance()
+    plug_dir = Path(QgsApplication.qgisSettingsDirPath()) / "python/plugins"
+
+    def note(message):
+        evidence["etapes"].append(message)
+        with (output / "etapes.txt").open("a") as log:
+            print(message, file=log)
+
+    def settle(ready=lambda: True, timeout=8):
+        limit = time.monotonic() + timeout
+        while True:
+            QApplication.processEvents()
+            QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            if ready():
+                return
+            assert time.monotonic() < limit, evidence["etapes"]
+            time.sleep(0.02)
+
+    def module(edition, suffix):
+        return import_module(DESKTOP[edition] + "." + suffix)
+
+    def field_module(edition, suffix):
+        return import_module(FIELD[edition] + "." + suffix)
+
+    def check_installation(edition):
+        desktop, field = DESKTOP[edition], FIELD[edition]
+        for key, version, kind in ((desktop, "0.9.41", "qgis"), (field, "0.9.7", "qfield")):
+            assert utils.isPluginLoaded(key), key
+            assert utils.pluginMetadata(key, "version") == version
+            assert utils.pluginMetadata(key, "name") == f"{edition}-{kind}"
+            assert Path(sys.modules[key].__file__).resolve().is_relative_to(plug_dir), key
+        assert utils.pluginMetadata(field, "plugin_dependencies") == f"{edition}-qgis==0.9.41"
+        tool = utils.plugins[desktop]
+        assert iface.mainWindow().findChild(QToolBar, desktop + "_toolbar") is tool.toolbar
+        assert utils.plugins[field].toolbar is tool.toolbar
+        return tool
+
+    def install(edition):
+        for path in archives(lots, edition):
+            assert instance().installFromZipFile(str(path)), path
+        return check_installation(edition)
+
+    def read(qgz):
+        project.setDirty(False)
+        assert iface.newProject(False)
+        assert project.read(str(qgz)), qgz
+        invalid = [layer.name() for layer in project.mapLayers().values() if not layer.isValid()]
+        assert not invalid, invalid
+        # The Desktop context is refreshed after the project signal burst.
+        settle(lambda: all(tool.context is not None for key in DESKTOP.values()
+                           if (tool := utils.plugins.get(key))))
+
+    def check_context(expected):
+        for edition in EDITIONS:
+            desktop = utils.plugins.get(DESKTOP[edition])
+            terrain = utils.plugins.get(FIELD[edition])
+            if not desktop:
+                continue
+            active = edition == expected
+            assert desktop.author_action.isEnabled() == active
+            assert desktop.browser_action.isEnabled() == active
+            assert bool(desktop.native_editing._callbacks) == active
+            assert bool(desktop._forms_presentation._operational) == active
+            assert all(action.isEnabled() == active for action in terrain.actions)
+            desktop.show_dialog()
+            assert desktop.home.newBaseButton.isVisible() == (not active)
+            assert desktop.home.openBaseButton.isVisible() == (not active)
+            desktop.home.hide()
+
+    def ordinary():
+        assert iface.newProject(False)
+        # Reuse a métier-looking table name on an unrelated QGIS layer.
+        project.addMapLayer(QgsVectorLayer("Point?crs=epsg:2154&field=id:string", "observations", "memory"))
+        settle(lambda: all(tool.context is not None for key in DESKTOP.values()
+                           if (tool := utils.plugins.get(key))))
+        check_context(None)
+        registry = QgsGui.editorWidgetRegistry().factories()
+        assert registry["GemapiFeatureForm"].callback(next(iter(project.mapLayers().values()))) is None
+        project.setDirty(False)
+
+    def layer_for(table):
+        return next(layer for layer in project.mapLayers().values()
+                    if QgsDataSourceUri(layer.source()).table() == table)
+
+    def open_demo(edition, qgz, *, old=False):
+        read(qgz)
+        check_context(edition)
+        layer = layer_for("vegetation")
+        registry = QgsGui.editorWidgetRegistry().factories()
+        assert registry["GemapiPatrimonyParent"].callback(layer).__module__ == DESKTOP[edition] + ".patrimony_forms"
+        commands = [action.command() for candidate in project.mapLayers().values()
+                    if isinstance(candidate, QgsVectorLayer) for action in candidate.actions().actions()
+                    if "dispatch_map_edit" in action.command() or ".secteurs import ouvrir" in action.command()]
+        expected = "gemapi_qgis" if old else DESKTOP[edition]
+        assert len(commands) == 5 and all("from " + expected + "." in command for command in commands), commands
+        return layer
+
+    def form_and_trace(edition, path, layer):
+        actor_api = module(edition, "session_data")
+        form_api = module(edition, "patrimony_forms")
+        db_api = module(edition, "spatialite")
+        with closing(db_api.connect(path, readonly=True)) as db:
+            actor, = db.execute("SELECT id FROM techniciens WHERE actif ORDER BY id LIMIT 1").fetchone()
+            actor_api.set_local_author(path, actor)
+            assert layer.startEditing()
+            feature = next(layer.getFeatures())
+            uid = feature["id"]
+            original = db.execute("SELECT invasive,version FROM vegetation WHERE id=?", (uid,)).fetchone()
+            dialog = iface.getFeatureForm(layer, feature)
+            dialog.show()
+            settle()
+            selector = dialog.findChild(form_api.ParentSelector)
+            assert selector is not None and selector.isEnabled()
+            dialog.close()
+            dialog.deleteLater()
+            settle()
+            assert layer.changeAttributeValue(feature.id(), layer.fields().indexOf("invasive"), 1 - original[0])
+            assert layer.commitChanges(), layer.commitErrors()
+            saved = db.execute("SELECT invasive,version,modifie_par FROM vegetation WHERE id=?", (uid,)).fetchone()
+            assert saved == (1 - original[0], original[1] + 1, actor), saved
+            photos = db.execute("SELECT storage_key FROM photos WHERE storage_key IS NOT NULL")
+            assert any((path.parent / photo).is_file() for photo, in photos)
+            assert sum(1 for path in path.parent.rglob("*.jpg")) == 90
+        return actor
+
+    def logo(edition, *, verify_only=False):
+        logo_api = module(edition, "report_logo")
+        target = logo_api.profile_logo()
+        png = output / (edition + ".png")
+        if not verify_only:
+            width, height, color = LOGOS[edition]
+            image = QImage(width, height, QImage.Format_RGB32)
+            image.fill(color)
+            assert image.save(str(png))
+            with patch.object(QFileDialog, "getOpenFileName", return_value=(str(png), "")):
+                utils.plugins[DESKTOP[edition]].logo_action.trigger()
+        assert target.read_bytes() == png.read_bytes()
+        assert target.parent.name == edition and target.is_relative_to(Path(QgsApplication.qgisSettingsDirPath()))
+        return sha256(target.read_bytes()).hexdigest()
+
+    def pdf(edition):
+        tool = utils.plugins[DESKTOP[edition]]
+        tool.show_report(family="prestations")
+        dialog = tool.report
+        dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData("synthetic"))
+        dialog.mapBackgroundCombo.setCurrentIndex(dialog.mapBackgroundCombo.findData("sans"))
+        selected, = dialog.connection.executeSql(
+            "SELECT type_prestation_id FROM prestations GROUP BY type_prestation_id ORDER BY count(*),type_prestation_id LIMIT 1"
+        )[0]
+        query = module(edition, "report_data").filter_option_queries()["types"]
+        dialog.pickers["types"].fill(dialog.connection.executeSql(query), (selected,))
+        dialog._invalidate()
+        settle(lambda: dialog.exportButton.isEnabled() and dialog.match_count is not None)
+        assert dialog.match_count < 10, dialog.match_count
+        path = output / (edition + ".pdf")
+        with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")):
+            dialog.exportButton.click()
+        assert dialog._busy
+        settle(lambda: not dialog._busy, 120)
+        assert path.is_file(), dialog.statusLabel.text()
+        width, height, _color = LOGOS[edition]
+        images = subprocess.check_output(["pdfimages", "-list", str(path)], text=True)
+        found = [line.split() for line in images.splitlines()[2:]]
+        assert any(row[3:5] == [str(width), str(height)] for row in found), images
+        dialog.close()
+        settle()
+
+    def mission(edition, actor, other_paths):
+        plugin = utils.plugins[FIELD[edition]]
+        source, root, anchor = plugin.context()
+        package = field_module(edition, "package")
+        transfer = field_module(edition, "transfer")
+        data = field_module(edition, "data")
+        selection = field_module(edition, "scope").Selection
+        db = module(edition, "spatialite")
+        native = module(edition, "native_edit")
+        paths = []
+        for selective in (False, True):
+            with closing(db.connect(source, readonly=True)) as reader:
+                objects = reader.execute("SELECT id FROM digues ORDER BY id LIMIT 1").fetchone()
+            scope = selection(objects=(("digues", objects[0]),)) if selective else None
+            title = "Mission sélective" if selective else "Mission complète"
+            path = package.prepare_mission(source, root, actor, title, selection=scope)
+            paths.append(path)
+            with package.open_return(path) as returned:
+                receipt = package.locate_receipt(root, returned)
+                store = ogr.Open(str(returned / data.STORE), 1)
+                layer = store.GetLayerByName("collecte_prestations")
+                record = layer.GetNextFeature()
+                uid = record.GetField("id")
+                record.SetField("description", title)
+                assert layer.SetFeature(record) == 0
+                del record, layer, store
+                plan = transfer.preview(source, root, returned, receipt)
+                assert not plan.errors and not plan.conflicts and len(plan.steps) == 1, plan.summary()
+                transfer.integrate(source, root, returned, receipt, actor, plan,
+                                   ensure_saved=lambda: native.ensure_saved(anchor))
+                replay = transfer.preview(source, root, returned, receipt)
+                assert not (replay.errors or replay.conflicts or replay.steps), replay.summary()
+            with closing(db.connect(source, readonly=True)) as reader:
+                assert reader.execute("SELECT description FROM prestations WHERE id=?", (uid,)).fetchone() == (title,)
+        for path in other_paths:
+            with package.open_return(path) as returned:
+                try:
+                    package.locate_receipt(root, returned)
+                except ValueError as error:
+                    assert "Édition de mission incompatible" in str(error), error
+                else:
+                    raise AssertionError(path)
+        return paths
+
+    def app_message(widget):
+        if widget.inherits("QgsMessageBarItem"):
+            item = sip.cast(widget, QgsMessageBarItem)
+            if item.level() in (Qgis.Warning, Qgis.Critical):
+                if "L'installation de la police Open Sans a échoué" in item.text():
+                    evidence["police"] = item.text()
+                else:
+                    forbidden_messages.append(item.text())
+
+    def close_dialogs():
+        modal = QApplication.activeModalWidget()
+        if isinstance(modal, QMessageBox) and modal.windowTitle() == "Rapport généré":
+            modal.accept()
+        elif modal is not None:
+            unexpected.append(modal.windowTitle())
+            modal.reject()
+
+    def run():
+        iface.mapCanvas().freeze(True)
+        iface.messageBar().widgetAdded.connect(app_message)
+        QgsApplication.messageLog().messageReceived[str, str, Qgis.MessageLevel].connect(
+            lambda message, tag, level: print(tag, message, flush=True)
+            if level in (Qgis.Warning, Qgis.Critical) else None)
+        sys.excepthook = lambda *error: async_errors.append("".join(traceback.format_exception(*error)))
+        timer = QTimer(iface.mainWindow())
+        timer.timeout.connect(close_dialogs)
+        timer.start(50)
+        phase = "redémarrage" if restarting else "installation"
+        try:
+            note(phase)
+            paths = {edition: output / edition / "prestations_demo.qgz" for edition in EDITIONS}
+            if restarting:
+                prior = json.loads((output / "installation.json").read_text())
+                evidence["installation"] = prior
+                for edition in order:
+                    check_installation(edition)
+                    assert logo(edition, verify_only=True) == prior["logos"][edition]
+                    open_demo(edition, paths[edition])
+                ordinary()
+            else:
+                evidence["archives"] = {}
+                for edition in order:
+                    install(edition)
+                    note("ZIP installés " + edition)
+                    evidence["archives"][edition] = [sha256(path.read_bytes()).hexdigest()
+                                                    for path in archives(lots, edition)]
+                    paths[edition].parent.mkdir()
+                    module(edition, "demo_storage").extract_reference(paths[edition].parent)
+                ordinary()
+                evidence["logos"] = {edition: logo(edition) for edition in order}
+                assert len(set(evidence["logos"].values())) == 2
+                returns = {}
+                for edition in order:
+                    note("Démo, formulaire, écriture native et rapport " + edition)
+                    layer = open_demo(edition, paths[edition])
+                    note("Formulaire et traçabilité " + edition)
+                    actor = form_and_trace(edition, paths[edition].with_name("montagny.sqlite"), layer)
+                    note("Processus PDF " + edition)
+                    pdf(edition)
+                    note("Missions complète, sélective et rejeu " + edition)
+                    returns[edition] = mission(edition, actor, [p for lot in returns.values() for p in lot])
+                package = field_module(first, "package")
+                for path in returns[order[-1]]:
+                    with package.open_return(path) as returned:
+                        try:
+                            package.locate_receipt(paths[first].parent, returned)
+                        except ValueError as error:
+                            assert "Édition de mission incompatible" in str(error)
+                        else:
+                            raise AssertionError(path)
+                note("Refus croisés des quatre missions")
+                if existing := os.environ.get("GEMAPI_COEXISTENCE_EXISTING"):
+                    for edition in order:
+                        folder = output / ("existant-" + edition)
+                        folder.mkdir()
+                        prior_zip, _ = archives(Path(existing), edition)
+                        with ZipFile(prior_zip) as archive:
+                            member, = [name for name in archive.namelist() if name.endswith("/montagny.tar.xz")]
+                            with tarfile.open(fileobj=BytesIO(archive.read(member)), mode="r:xz") as tar:
+                                for name in ("prestations_demo.qgz", "montagny.sqlite"):
+                                    (folder / name).write_bytes(tar.extractfile(name).read())
+                        prior_qgz = folder / "prestations_demo.qgz"
+                        before = sha256(prior_qgz.read_bytes()).hexdigest()
+                        open_demo(edition, prior_qgz, old=True)
+                        assert sha256(prior_qgz.read_bytes()).hexdigest() == before
+                        note("Ouverture du QGZ 0.9.40 " + edition + " · SHA-256 " + before)
+                ordinary()
+                for edition in order:
+                    other, = (key for key in EDITIONS if key != edition)
+                    other_tool = check_installation(other)
+                    open_demo(other, paths[other])
+                    install(edition)
+                    assert check_installation(other) is other_tool
+                    check_context(other)
+                    note("Réinstallation indépendante " + edition)
+                    for key in (FIELD[edition], DESKTOP[edition]):
+                        instance().uninstallPlugin(key, quiet=True)
+                        assert not utils.isPluginLoaded(key) and not (plug_dir / key).exists(), key
+                    assert iface.mainWindow().findChild(QToolBar, DESKTOP[edition] + "_toolbar") is None
+                    assert check_installation(other) is other_tool
+                    check_context(other)
+                    note("Désinstallation indépendante " + edition)
+                    for key in (DESKTOP[edition], FIELD[edition]):
+                        QgsSettings().remove("/PythonPlugins/" + key)
+                    install(edition)
+                    assert logo(edition, verify_only=True) == evidence["logos"][edition]
+                ordinary()
+            assert not async_errors, async_errors
+            assert not forbidden_messages, forbidden_messages
+            assert not unexpected, unexpected
+            project.setDirty(False)
+            (output / ("resultat.json" if restarting else "installation.json")).write_text(
+                json.dumps(evidence, indent=2, ensure_ascii=False) + "\n")
+            timer.stop()
+            iface.actionExit().trigger()
+        except Exception:
+            (output / "echec.txt").write_text(traceback.format_exc()
+                + "\n" + repr(forbidden_messages) + "\n" + repr(unexpected) + "\n" + "\n".join(async_errors))
+            os._exit(1)
+
+    QTimer.singleShot(100, run)
+
+
+if "GEMAPI_COEXISTENCE" in os.environ:
+    qualify()
+elif __name__ == "__main__":
+    launch(*(Path(item).resolve() for item in sys.argv[1:]))

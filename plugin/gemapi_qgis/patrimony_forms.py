@@ -15,6 +15,8 @@ from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsA
 
 from .linked_objects import SUPPORTS as LINKED_SUPPORTS
 from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
+from .project_context import owns_layer
+from .spatialite import EDITION
 from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
                           PRESENTATION_WIDGET, STRUCTURAL, TRACE, field_label)
 
@@ -223,7 +225,7 @@ class ParentInterface(QgsAttributeFormInterface):
 def deactivate():
     factory = QgsGui.editorWidgetRegistry().factories().get(PARENT_WIDGET)
     if factory is not None:
-        factory.builder = None
+        factory.owners.pop(EDITION, None)
     for selector in tuple(_selectors):
         if not sip.isdeleted(selector):
             selector.retired = True
@@ -376,22 +378,32 @@ class ParentWrapper(QgsEditorWidgetWrapper):
             super().setEnabled(False)
 
 
-class ParentFactory(QgsEditorWidgetFactory):
-    """QGIS owns this factory until exit (3.44 exposes no unregisterWidget)."""
-    def __init__(self):
-        super().__init__('GEMAPI — Famille et patrimoine')
-        self.builder = None
+class ProjectWidgetFactory(QgsEditorWidgetFactory):
+    """QGIS conserve la fabrique commune jusqu'à la fermeture du profil."""
 
-    def create(self, layer, field, editor, parent):
-        if self.builder is not None:
-            return self.builder(layer, field, editor, parent)
-        return ParentWrapper(layer, field, editor, parent, enabled=False)
+    def __init__(self, title):
+        super().__init__(title)
+        self.owners = {}
+
+    def callback(self, layer):
+        return next((create for owns, create in self.owners.values() if owns(layer)), None)
 
     def configWidget(self, layer, field, parent):
-        return None  # The contract is derived from the installed model, not user options.
+        return None
 
     def fieldScore(self, layer, field):
-        return 0  # Never auto-select this widget for an unrelated project's field.
+        return 0
+
+
+class ParentFactory(ProjectWidgetFactory):
+    def __init__(self):
+        super().__init__('Famille et patrimoine')
+
+    def create(self, layer, field, editor, parent):
+        callback = self.callback(layer)
+        if callback is not None:
+            return callback(layer, field, editor, parent)
+        return ParentWrapper(layer, field, editor, parent, enabled=False)
 
 
 class ComponentNameWrapper(QgsEditorWidgetWrapper):
@@ -419,29 +431,17 @@ class ComponentNameWrapper(QgsEditorWidgetWrapper):
             self.widget().setText('' if text is None or text == NULL else str(text))
 
 
-class FeatureFactory(QgsEditorWidgetFactory):
-    """Le champ de traçabilité conserve son éditeur natif et identifie sa fiche."""
+class FeatureFactory(ProjectWidgetFactory):
     def __init__(self):
-        super().__init__('GEMAPI — Fiche patrimoniale')
-        self.presentation = None
+        super().__init__('Fiche patrimoniale')
 
     def create(self, layer, field, editor, parent):
-        if (layer.fields().at(field).name() == 'designation'
-                and QgsDataSourceUri(layer.source()).table() in LINKED_SUPPORTS):
-            return ComponentNameWrapper(layer, field, editor, parent)
-        form = parent
-        while form is not None and not form.inherits('QgsAttributeForm'):
-            form = form.parentWidget()
-        if form is not None and self.presentation is not None and layer.providerType() == 'spatialite':
-            self.presentation.attach(sip.cast(form, QgsAttributeForm))
-        registry = QgsGui.editorWidgetRegistry()
-        return registry.factories()['TextEdit'].create(layer, field, editor, parent)
-
-    def fieldScore(self, layer, field):
-        return 0
-
-    def configWidget(self, layer, field, parent):
-        return None
+        callback = self.callback(layer)
+        if callback is not None:
+            wrapper = callback(layer, field, editor, parent)
+            if wrapper is not None:
+                return wrapper
+        return QgsGui.editorWidgetRegistry().factories()['TextEdit'].create(layer, field, editor, parent)
 
 
 class FormsPresentation(QObject):
@@ -461,7 +461,7 @@ class FormsPresentation(QObject):
         self.table_creation.close()
         factory = QgsGui.editorWidgetRegistry().factories().get(PRESENTATION_WIDGET)
         if factory is not None:
-            factory.presentation = None
+            factory.owners.pop(EDITION, None)
         for form in self.forms.values():
             if not sip.isdeleted(form):
                 form.removeEventFilter(self)
@@ -480,6 +480,20 @@ class FormsPresentation(QObject):
         self.project.layersAdded.disconnect(self.configure_loaded_forms)
         self.project.layersWillBeRemoved['QStringList'].disconnect(self.release_operations)
         self.deleteLater()
+
+    def owns(self, layer):
+        return owns_layer(layer, self.project)
+
+    def feature_editor(self, layer, field, editor, parent):
+        if (layer.fields().at(field).name() == 'designation'
+                and QgsDataSourceUri(layer.source()).table() in LINKED_SUPPORTS):
+            return ComponentNameWrapper(layer, field, editor, parent)
+        form = parent
+        while form is not None and not form.inherits('QgsAttributeForm'):
+            form = form.parentWidget()
+        if form is not None:
+            self.attach(sip.cast(form, QgsAttributeForm))
+        return None
 
     def refresh_saved(self, path):
         from .session_data import source_path
@@ -531,6 +545,7 @@ class FormsPresentation(QObject):
                         'Terminez ou annulez explicitement la session native en cours. Cette couche opérationnelle sera ensuite consultative.')
 
     def configure_loaded_forms(self, layers):
+        layers = tuple(layer for layer in layers if self.owns(layer))
         self.protect_operations(layers)
         desktop = self.project.readEntry('gemapi', 'interface', '')[0] == 'desktop'
         for layer in layers:
@@ -620,15 +635,14 @@ def activate():
         factory = ParentFactory()
         if not registry.registerWidget(PARENT_WIDGET, factory):
             raise RuntimeError('Enregistrement du sélecteur patrimonial refusé par QGIS.')
-    # Replace the callback on reload; never duplicate the QGIS-owned factory.
-    factory.builder = ParentWrapper
     presentation = FormsPresentation(QApplication.instance())
+    factory.owners[EDITION] = (presentation.owns, ParentWrapper)
     feature_factory = registry.factories().get(PRESENTATION_WIDGET)
     if feature_factory is None:
         feature_factory = FeatureFactory()
         if not registry.registerWidget(PRESENTATION_WIDGET, feature_factory):
             raise RuntimeError('Enregistrement des fiches patrimoniales refusé par QGIS.')
-    feature_factory.presentation = presentation
+    feature_factory.owners[EDITION] = (presentation.owns, presentation.feature_editor)
     return presentation
 
 

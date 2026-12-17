@@ -31,6 +31,7 @@ class ProjectSource:
     projects: tuple[Path, ...] = ()
     databases: tuple[Path, ...] = ()
     reason: str = ""
+    other_edition: bool = False
 
 
 def _spatial_metadata(db):
@@ -147,7 +148,8 @@ def inspect_source(path, *, find_projects=True):
         identity, = db.execute("PRAGMA application_id").fetchone()
         version, = db.execute("PRAGMA user_version").fetchone()
     if identity != APPLICATION_ID and identity in (1195724097, 1397047624):
-        return ProjectSource("incompatible", path, reason="Édition incompatible avec cette extension.")
+        return ProjectSource("incompatible", path, reason="Édition incompatible avec cette extension.",
+                             other_edition=True)
     if identity != APPLICATION_ID:
         return ProjectSource("foreign", path)
     if version != VERSION:

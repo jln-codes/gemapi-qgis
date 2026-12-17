@@ -431,7 +431,7 @@ def run():
         for attempt in range(3):
             from gemapi_qgis.patrimony_forms import ParentSelector as CurrentSelector,ParentWrapper
             assert QgsGui.editorWidgetRegistry().factories()[PARENT_WIDGET] is factory
-            assert factory.builder is ParentWrapper
+            assert next(iter(factory.owners.values()))[1] is ParentWrapper
             assert len(QgsGui.editorWidgetRegistry().factories())==registry_count
             assert layer.startEditing()
             dialog=iface.getFeatureForm(layer,reread(layer,feature['id']));dialogs.append(dialog)

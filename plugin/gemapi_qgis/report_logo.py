@@ -8,11 +8,16 @@ from qgis.PyQt.QtGui import QImageReader
 from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
 
 
+from .spatialite import EDITION
+
+
 DEFAULT_LOGO = Path(__file__).with_name("assets") / "votre_logo.webp"
+worker_profile = None
 
 
 def profile_logo():
-    return Path(QgsApplication.qgisSettingsDirPath()) / "gemapi" / "logo-rapports"
+    profile = worker_profile or Path(QgsApplication.qgisSettingsDirPath())
+    return profile / EDITION / "logo-rapports"
 
 
 def save_logo(source):

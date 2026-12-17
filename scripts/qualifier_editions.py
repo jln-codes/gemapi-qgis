@@ -26,6 +26,21 @@ def run(directory, log, command, revision):
         result.check_returncode()
 
 
+def verify_coexistence(work, revision):
+    root = work / "coexistence"
+    run(ROOT, work / "coexistence.log",
+        [sys.executable, "plugin/tests/qualifier_coexistence_01.py", str(work / "dist"), str(root)], revision)
+    for first in EDITIONS:
+        evidence = json.loads((root / (first + "-en-premier") / "resultat.json").read_text())
+        if evidence["ordre"][0] != first:
+            raise ValueError("Ordre d’installation incorrect dans la preuve de coexistence")
+        for edition, hashes in evidence["installation"]["archives"].items():
+            lot = work / "dist" / edition
+            installed = [next(lot.glob(f"{edition}-{kind}-*.zip")) for kind in ("qgis", "qfield")]
+            if hashes != [sha256(path.read_bytes()).hexdigest() for path in installed]:
+                raise ValueError("La coexistence a été éprouvée avec d’autres ZIP")
+
+
 def report(edition, evidence, lot, revision):
     projects = json.loads((evidence / "projets/resultat.json").read_text())
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
@@ -67,6 +82,8 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 ## Parcours graphiques automatisés réussis
 
 QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
+
+Coexistence des quatre ZIP testée dans un même profil vierge pour chaque ordre d’installation. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
 ## Recette humaine en attente
 
@@ -116,6 +133,7 @@ def main():
         tasks = [pool.submit(qualify, edition, work, revision) for edition in EDITIONS]
         for task in tasks:
             task.result()
+        verify_coexistence(work, revision)
         checks = [pool.submit(verify_lot, edition, work, revision) for edition in EDITIONS]
         for check in checks:
             check.result()

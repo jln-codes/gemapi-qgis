@@ -202,7 +202,11 @@ class SectorDialog(QDialog):
 
 def ouvrir(iface, layer_id, digue_id):
     try:
-        layer = QgsProject.instance().mapLayer(layer_id)
+        from .project_context import current
+        project = QgsProject.instance()
+        if current(project).path is None:
+            return None
+        layer = project.mapLayer(layer_id)
         if layer is None:
             raise ValueError("La couche a été retirée.")
         ensure_saved(layer, layer.source())

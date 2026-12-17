@@ -1,5 +1,6 @@
 """Composition hors ligne du candidat SEAH-Suivi dans un arbre neuf."""
 import ast
+from hashlib import sha256
 import json
 from io import BytesIO
 import tarfile
@@ -46,7 +47,7 @@ def project(path):
             if excluded.search(" ".join([node.text or "", *node.attrib.values()])):
                 parent.remove(node)
     tree.write(path, encoding="utf-8", xml_declaration=True)
-    path.write_text(brand(path.read_text()))
+    path.write_text(identity(brand(path.read_text())))
 
 
 def montagny(root):
@@ -79,6 +80,22 @@ def montagny(root):
 def brand(text):
     return re.sub(r"\bGEMAPI(?:-QGIS)?\b", "SEAH-Suivi",
                   text.replace("gemapi-qgis", "seah-suivi-qgis").replace("gemapi-qfield", "seah-suivi-qfield"))
+
+
+def identity(text):
+    return text.replace("gemapi_qgis", "seah_suivi_qgis").replace("gemapi_qfield", "seah_suivi_qfield")
+
+
+def green_icon(source, path):
+    # Exchange the green and blue channels in both representations.
+    if path.suffix == ".svg":
+        text = source.read_text().replace("fond bleu", "fond vert")
+        path.write_text(text.replace("#2a4863", "#2a6348"))
+    else:
+        from PIL import Image
+        with Image.open(source) as image:
+            red, green, blue = image.split()
+            Image.merge("RGB", (red, blue, green)).save(path)
 
 
 def shared(text):
@@ -236,13 +253,17 @@ def compose(target):
     subprocess.run([sys.executable, "scripts/check_public_content.py"], check=True, cwd=ROOT)
     target.mkdir(parents=True)
     names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    icons = {}
     for name in filter(None, names):
         source = ROOT / name
         if source.name in EXCLUSIVE or name.startswith(("gemapi_assistant_", "plugin/tests/test_assistant", "plugin/tests/test_voice")):
             continue
-        path = target / name
+        path = target / identity(name)
         path.parent.mkdir(parents=True, exist_ok=True)
-        if name == "model/schema.sql":
+        if name in ("plugin/gemapi_qgis/icons/icon.png", "plugin/gemapi_qgis/icons/icon.svg"):
+            green_icon(source, path)
+            icons[identity(name)] = sha256(path.read_bytes()).hexdigest()
+        elif name == "model/schema.sql":
             path.write_text(specialise(statements(SCHEMA, template=True)))
         elif name == "demo/projet/montagny.qgs.in":
             shutil.copyfile(source, path)
@@ -257,26 +278,39 @@ def compose(target):
                             layout.remove(item)
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
+            if name == "plugin/gemapi_qfield/desktop.py":
+                text = text.replace("menu_icon = QIcon()", 'menu_icon = QIcon(str(Path(__file__).parent.parent / "seah_suivi_qgis/icons/icon.png"))')
             if path.name == "demo_storage.py":
                 text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5785600", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "f84ac4c54cad734a9f051b591b31b4bddfc2905ecb3436a1cbd28f48c2e35586"', text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "e8bdb5ead65f5c258598ae027e6bb638d12bd0b136b77eb35f6dc0ee0c8b5a3f"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
-            path.write_text(text)
+            path.write_text(identity(text))
         elif name in ("plugin/tools/build_plugin.py", "plugin/tools/build_qfield.py"):
             text = (shared(source.read_text())
                     .replace("gemapi-qgis", "seah-suivi-qgis")
                     .replace("gemapi-qfield", "seah-suivi-qfield")
                     .replace("# GEMAPI |", "# SEAH-Suivi |"))
-            path.write_text(text)
+            path.write_text(identity(text))
         elif name == "NOTICE":
             path.write_text(source.read_text().replace("Communes, contour administratif et bassin versant", "Communes et contour administratif"))
         elif name == "demo/data/SOURCES.md":
             path.write_text(notice(source.read_text()))
         elif name == "model/generer.py":
-            path.write_text(source.read_text().replace(' "07_bassin_hydrographique.sql",', ''))
+            path.write_text(identity(source.read_text().replace(' "07_bassin_hydrographique.sql",', '')))
         elif name == "plugin/tests/test_referentiels_desktop.py":
-            path.write_text(shared(source.read_text()))
+            path.write_text(identity(shared(source.read_text())))
+        elif name == "plugin/tests/qualifier_coexistence_01.py":
+            shutil.copyfile(source, path)
+        elif path.suffix in (".py", ".md", ".txt", ".sh", ".sha256"):
+            path.write_text(identity(source.read_text()))
         else:
             shutil.copyfile(source, path)
+    approval = target / "scripts/ressources-publiables.sha256"
+    lines = approval.read_text().splitlines()
+    for index, line in enumerate(lines):
+        digest, sep, name = line.partition("  ")
+        if name in icons:
+            lines[index] = icons[name] + sep + name
+    approval.write_text("\n".join(lines) + "\n")
     montagny(target)

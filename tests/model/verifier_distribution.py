@@ -113,7 +113,7 @@ def verify_qfield(distribution, version):
         metadata = configparser.ConfigParser()
         metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
         assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'seah-suivi-qfield')
-        assert metadata['general']['version'] == '0.9.6'
+        assert metadata['general']['version'] == '0.9.7'
         assert metadata['general']['plugin_dependencies'] == ARCHIVE_NAME + f'=={version}'
 
     assert (VERSION, FORMAT) == (917, 11)

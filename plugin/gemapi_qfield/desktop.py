@@ -3,8 +3,9 @@ from pathlib import Path
 import sqlite3
 
 from qgis import utils
-from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, QgsSettings
-from qgis.PyQt.QtCore import Qt
+from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject
+from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (QAction, QFileDialog, QInputDialog, QMenu, QMessageBox,
                                 QProgressDialog, QToolBar, QToolButton)
 
@@ -18,23 +19,14 @@ class QFieldPlugin:
         self.window = iface.mainWindow()
         self.actions = []
 
-    def check_replacement(self):
-        if (utils.isPluginLoaded('gemapi_terrain')
-                or QgsSettings().value('PythonPlugins/gemapi_terrain', False, type=bool)):
-            raise ValueError('Désactivez et désinstallez GEMAPI Terrain, puis rechargez gemapi-qfield. '
-                             'Les missions et bordereaux restent dans leurs dossiers.')
-
     def initGui(self):
-        try:
-            self.check_replacement()
-        except ValueError as error:
-            self.iface.messageBar().pushWarning(self.menu_name, str(error))
-            return
+        menu_icon = QIcon()
         self.menu = QMenu(self.menu_name, self.window)
         for label, callback in (
                 ('Préparer un projet terrain…', self.export_project),
                 ('Réintégrer une collecte…', self.import_project)):
-            action = QAction(label, self.window)
+            action = QAction(menu_icon, label, self.window)
+            action.setObjectName(f"gemapi_qfield_{callback.__name__}")
             action.triggered.connect(callback)
             self.iface.addPluginToMenu(self.menu_name, action)
             self.menu.addAction(action)
@@ -47,15 +39,46 @@ class QFieldPlugin:
         self.button = QToolButton(self.toolbar)
         self.button.setText('QField')
         self.button.setToolTip(self.menu_name)
-        self.button.setIcon(QgsApplication.getThemeIcon('/mActionMapTips.svg'))
+        self.button.setObjectName("gemapi_qfield_menu")
+        self.button.setIcon(menu_icon if not menu_icon.isNull()
+                            else QgsApplication.getThemeIcon('/mActionMapTips.svg'))
         self.button.setMenu(self.menu)
         self.button.setPopupMode(QToolButton.InstantPopup)
         self.toolbar_action = self.toolbar.addWidget(self.button)
         self.toolbar.show()
 
+        project = QgsProject.instance()
+        self.availability = QTimer(self.window)
+        self.availability.setSingleShot(True)
+        self.availability.timeout.connect(self.update_availability)
+        self.project_signals = (project.cleared, project.readProject, project.layersAdded, project.layersRemoved)
+        for signal in self.project_signals:
+            signal.connect(self.schedule_availability)
+        self.update_availability()
+
+    def schedule_availability(self, *_):
+        self.availability.start(0)
+
+    def desktop_available(self):
+        return (utils.isPluginLoaded('gemapi_qgis')
+                and utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.41')
+
+    def update_availability(self):
+        enabled = False
+        if self.desktop_available():
+            from gemapi_qgis.project_context import current
+            enabled = current(QgsProject.instance()).path is not None
+        self.button.setEnabled(enabled)
+        for action in self.actions:
+            action.setEnabled(enabled)
+
     def unload(self):
         if not self.actions:
             return
+        for signal in self.project_signals:
+            signal.disconnect(self.schedule_availability)
+        self.availability.stop()
+        self.availability.deleteLater()
         for action in self.actions:
             self.iface.removePluginMenu(self.menu_name, action)
             action.deleteLater()
@@ -70,10 +93,8 @@ class QFieldPlugin:
             self.toolbar.deleteLater()
 
     def context(self):
-        self.check_replacement()
-        if (not utils.isPluginLoaded('gemapi_qgis')
-                or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.40'):
-            raise ValueError('Activez gemapi-qgis 0.9.40 pour le modèle 917. '
+        if not self.desktop_available():
+            raise ValueError('Activez gemapi-qgis 0.9.41 pour le modèle 917. '
                              'Terminez les anciennes missions avec leurs extensions de départ.')
         from .package import require_exchange_model
         require_exchange_model()

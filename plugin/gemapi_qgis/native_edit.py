@@ -1,7 +1,8 @@
 """Contexte GEMAPI sur la transaction du fournisseur natif de QGIS."""
 
-from qgis.core import Qgis, QgsDataSourceUri, QgsProject, QgsVectorLayer
+from qgis.core import Qgis, QgsDataSourceUri, QgsProject
 
+from .project_context import owns_layer
 from .record import literal
 from .session_data import _connection_info, local_author, source_path
 from .spatialite import utc_now
@@ -46,7 +47,7 @@ class NativeEditing:
 
     def _add(self, layers):
         for layer in layers:
-            if not isinstance(layer, QgsVectorLayer) or layer.providerType() != "spatialite":
+            if layer.id() in self._callbacks or not owns_layer(layer, self.project):
                 continue
 
             def editing_started(current=layer):
@@ -65,6 +66,11 @@ class NativeEditing:
             for signal, callback in signals:
                 signal.connect(callback)
             self._callbacks[layer.id()] = signals
+
+    def sync_layers(self, layers):
+        owned = {layer.id(): layer for layer in layers if owns_layer(layer, self.project)}
+        self._removed(self._callbacks.keys() - owned.keys())
+        self._add(owned.values())
 
     def _after_rollback(self):
         self._active_transaction = None

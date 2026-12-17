@@ -47,7 +47,11 @@ def dispatch_map_edit(iface, layer_id, prestation_id):
         plugin = _active_plugin
         if plugin is None or plugin.iface is not iface or plugin._unloading:
             raise ValueError("Le plugin gemapi-qgis n'est pas actif.")
-        uid = resolve_map_prestation(QgsProject.instance(), layer_id, prestation_id)
+        from .project_context import current
+        project = QgsProject.instance()
+        if current(project).path is None:
+            return None
+        uid = resolve_map_prestation(project, layer_id, prestation_id)
         return plugin.open_prestation(uid, origin="map")
     except Exception as error:
         if hasattr(iface, "messageBar"):
@@ -133,19 +137,23 @@ class SigMilieuxUX(QObject):
         QgsMessageLog.logMessage(
             f"Plugin chargé : version {version} ; chemin {Path(__file__).resolve()}",
             "gemapi-qgis", Qgis.Info)
-        self.action = QAction(QIcon(str(Path(__file__).parent / "icons" / "icon.png")),
-                              "", self.iface.mainWindow())
+        icon = QIcon(str(Path(__file__).parent / "icons" / "icon.png"))
+        self.action = QAction(icon, "", self.iface.mainWindow())
+        self.action.setObjectName("gemapi_qgis_home")
         self.action.setToolTip("gemapi-qgis")
         self.action.setCheckable(True)
         self.action.triggered.connect(self._toggle_interface)
-        self.author_action = QAction("Technicien actif…", self.iface.mainWindow())
+        self.author_action = QAction(icon, "Technicien actif…", self.iface.mainWindow())
+        self.author_action.setObjectName("gemapi_qgis_author_action")
         self.author_action.triggered.connect(self.set_author)
         self.iface.addPluginToMenu("gemapi-qgis", self.author_action)
-        self.browser_action = QAction("Afficher la base dans l’explorateur", self.iface.mainWindow())
+        self.browser_action = QAction(icon, "Afficher la base dans l’explorateur", self.iface.mainWindow())
+        self.browser_action.setObjectName("gemapi_qgis_browser_action")
         self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
         self.iface.addPluginToMenu("gemapi-qgis", self.browser_action)
         from .report_logo import choose_logo
-        self.logo_action = QAction("Choisir le logo des rapports…", self.iface.mainWindow())
+        self.logo_action = QAction(icon, "Choisir le logo des rapports…", self.iface.mainWindow())
+        self.logo_action.setObjectName("gemapi_qgis_logo_action")
         self.logo_action.triggered.connect(lambda: choose_logo(self.iface.mainWindow()))
         self.iface.addPluginToMenu("gemapi-qgis", self.logo_action)
         window = self.iface.mainWindow()
@@ -231,17 +239,16 @@ class SigMilieuxUX(QObject):
         self._schedule_browser_update()
 
     def _refresh_project(self):
-        from .project_context import layer_path, qualify
+        from .project_context import current
         project = self.session.project
-        paths = {path for layer in project.mapLayers().values()
-                 if (path := layer_path(layer, project)) is not None}
+        context = current(project)
+        self.native_editing.sync_layers(project.mapLayers().values())
         watched = set(self.files.files()) | set(self.files.directories())
-        desired = {str(path if path.is_file() else path.parent) for path in paths}
+        desired = {str(context.path)} if context.path is not None else set()
         if watched - desired:
             self.files.removePaths(sorted(watched - desired))
         if desired - watched:
             self.files.addPaths(sorted(desired - watched))
-        context = qualify(paths)
         if self.context != context:
             if self.context is not None and self.context.path is not None:
                 self._project_closing()

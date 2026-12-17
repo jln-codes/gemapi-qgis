@@ -10,7 +10,7 @@ def _emit(payload):
     print(json.dumps(payload, ensure_ascii=False), flush=True)
 
 
-def main(input_path, output_path):
+def main(input_path, output_path, profile=""):
     perf_enabled = os.environ.get("GEMAPI_QGIS_PERF", "").strip().lower() in ("1", "true", "yes")
     if perf_enabled:
         os.environ["GEMAPI_QGIS_PERF_WORKER"] = "1"
@@ -25,6 +25,7 @@ def main(input_path, output_path):
             "Vérifiez ou réparez l'installation QGIS."
         ) from error
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from gemapi_qgis import report_logo
     from gemapi_qgis.report_pdf import (
         configure_report_font, export_detailed_report,
         inspect_report_fonts,
@@ -35,6 +36,8 @@ def main(input_path, output_path):
     prefix = os.environ.get("QGIS_PREFIX_PATH", "")
     if prefix and Path(prefix).is_dir():
         QgsApplication.setPrefixPath(prefix, True)
+    # Le processus autonome initialise son propre profil QGIS par défaut.
+    report_logo.worker_profile = Path(profile) if profile else None
     app = QgsApplication([], True)
     app.initQgis()
     if perf_enabled:
@@ -81,7 +84,7 @@ def main(input_path, output_path):
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1], sys.argv[2])
+        main(*sys.argv[1:])
     except Exception as error:
         _emit({"error": str(error) or type(error).__name__})
         raise SystemExit(1)

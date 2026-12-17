@@ -23,30 +23,50 @@ def _inspect(path, stamp):
     return inspect_source(path, find_projects=False)
 
 
-def qualify(paths):
+def _source(path):
+    stat = path.stat()
+    identity = (stat.st_dev, stat.st_ino) if stat.st_ino else (path,)
+    wal = Path(str(path) + "-wal")
+    try:
+        wal_time = wal.stat().st_mtime_ns
+    except FileNotFoundError:
+        wal_time = None
+    return identity, _inspect(path, (identity, stat.st_ctime_ns, stat.st_mtime_ns, wal_time))
+
+
+def owns_layer(layer, project):
+    if layer.providerType() != "spatialite":
+        return False
+    path = layer_path(layer, project)
+    if path is None:
+        return False
+    try:
+        return _source(path)[1].kind == "database"
+    except (OSError, sqlite3.Error, ValueError):
+        return False
+
+
+def qualify(paths, *, project=False):
     candidates = {}
     unavailable = False
+    other_edition = False
     for path in sorted(set(paths)):
         try:
-            stat = path.stat()
-            identity = (stat.st_dev, stat.st_ino) if stat.st_ino else (path,)
-            wal = Path(str(path) + "-wal")
-            try:
-                wal_time = wal.stat().st_mtime_ns
-            except FileNotFoundError:
-                wal_time = None
-            result = _inspect(path, (identity, stat.st_ctime_ns, stat.st_mtime_ns, wal_time))
+            identity, result = _source(path)
+            if project and result.other_edition:
+                other_edition = True
+                continue
             if result.kind in ("database", "incompatible"):
                 candidates[identity] = Context(path, identity) if result.kind == "database" else Context(reason=result.reason)
         except (OSError, sqlite3.Error, ValueError):
             unavailable = True
-    if len(candidates) > 1:
-        return Context(reason="Plusieurs bases GEMAPI dans le projet.")
+    if len(candidates) > 1 or (candidates and other_edition):
+        return Context(reason="Plusieurs bases métier dans le projet.")
     if candidates:
         return next(iter(candidates.values()))
-    return Context(reason="Source locale indisponible." if unavailable else "")
+    return Context(reason="Source locale indisponible." if unavailable and not project else "")
 
 
 def current(project):
-    return qualify(path for layer in project.mapLayers().values()
-                   if (path := layer_path(layer, project)) is not None)
+    return qualify((path for layer in project.mapLayers().values()
+                    if (path := layer_path(layer, project)) is not None), project=True)

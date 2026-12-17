@@ -64,6 +64,9 @@ jobs:
           path: |
             audits/qualification-*/*/verification.log
             audits/qualification-*/*/terrain.log
+            audits/qualification-*/coexistence.log
+            audits/qualification-*/coexistence/*/installation.log
+            audits/qualification-*/coexistence/*/redemarrage.log
             audits/qualification-*/*/recette-desktop/qualification.json
             audits/qualification-*/*/*/resultat.json
             audits/qualification-*/*/*/echec.txt
