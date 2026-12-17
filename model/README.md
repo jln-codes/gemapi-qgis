@@ -24,7 +24,7 @@ Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. E
 
 ## Profils SQL 917
 
-Le profil par défaut `gemapi` conserve le modèle complet. Pour installer ou exporter le profil spécialisé, utiliser un chemin neuf. Voir le [contrat des entrées](../docs/GEMAPI-REFERENTIELS-01-MIGRATION.md).
+Le profil par défaut `gemapi` conserve le modèle complet. Pour installer ou exporter le profil spécialisé, utiliser un chemin neuf. Voir les [ressources officielles du modèle 917](#ressources-officielles-du-modèle-917).
 
 ```sh
 mkdir -p audits/seah-01a/exemple
