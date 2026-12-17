@@ -71,6 +71,11 @@ def qualify(fixture, out):
         assert metadata_only.ids['photos'] == whole_history.ids['photos']
         assert not metadata_only.available and len(metadata_only.retained) == len(whole_history.available)
         roots = whole_history.selected | whole_history.descendants | {('ah', ah)}
+        # Le témoin de suppression doit avoir des descendants uniquement au bureau.
+        support = None
+        if not FULL:
+            support, = db.execute("SELECT id FROM ah WHERE id<>? ORDER BY id LIMIT 1", (ah,)).fetchone()
+            roots = roots | {('ah', support)}
         selection = Selection(objects=tuple(sorted(roots)), descendants=False)
         partial = calculate(db, office, selection, 2154, historical_file)
         assert partial.retained and partial.available and partial.missing
@@ -103,10 +108,10 @@ def qualify(fixture, out):
         assert bytes(actual.geometry().asWkb()) == expected
         project.clear()
 
-    qualify_return(source, office, out, selective, receipt, author, importer, digue, ah, outside, held)
+    qualify_return(source, office, out, selective, receipt, author, importer, digue, ah, outside, held, support)
 
 
-def qualify_return(source, office, out, selective, receipt, author, importer, digue, ah, outside, held):
+def qualify_return(source, office, out, selective, receipt, author, importer, digue, ah, outside, held, support):
     image = next((office / 'photos').glob('*.jpg'))
     with closing(connect(source, readonly=True)) as db:
         outside_before = db.execute(f'SELECT * FROM {FAMILY} WHERE id=?', (outside,)).fetchone()
@@ -132,7 +137,7 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
     def create_parent(store, **values):
         if FULL:
             return create(store, 'p_sites_terrestres_6', 6, author, values)
-        return create(store, 'p_ah_stockage_3', 3, author, dict(famille='ah', parent_id=ah, **values))
+        return create(store, 'p_ah_stockage_3', 3, author, dict(famille='ah', parent_id=support, **values))
 
     def make_lot(store):
         blocked(lambda: delete(store, 'p_ah_100', ah), 'conservés au bureau')
