@@ -1,0 +1,499 @@
+"""Cycle 917/11 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+import shutil
+import sqlite3
+from time import perf_counter
+from unittest.mock import patch
+from uuid import uuid4
+
+from osgeo import ogr
+from qgis.core import QgsApplication, QgsMapLayer, QgsProject
+
+from gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
+from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qfield import transfer
+from gemapi_qfield.association_store import COMMAND, FAMILY, OWNER, TABLE
+from gemapi_qfield.data import PROJECT, STORE
+from gemapi_qfield.package import archive, open_return, prepare
+from gemapi_qfield.scope import Selection
+from qualifier_qfield_02b import INSTANT, add_photo, create_prestation, delete, draw, feature, with_store
+from qualifier_qfield_03a import SHAPES, create
+
+COMPONENTS = 'Composants associés'
+DISORDERS = 'Désordres associés'
+DRAWING = 'Prestation'
+PARENT = 'Patrimoine de rattachement'
+POINT = 'MULTIPOINT ((833450 6508500))'
+LINE = 'MULTILINESTRING ((833450 6508500,833453 6508504))'
+
+
+def links(db, uid, *, mobile=False):
+    if mobile:
+        query = f'SELECT famille,objet_id,id FROM {TABLE} WHERE prestation_id=?'
+        args = (uid,)
+    else:
+        query = """SELECT famille,objet_id,association_id FROM v_prestations_objets WHERE prestation_id=?
+                   UNION ALL
+                   SELECT 'desordres',desordre_id,id FROM desordres_prestations WHERE prestation_id=?"""
+        args = (uid, uid)
+    rows = db.execute(query, args).fetchall()
+    result = {family + '/' + target: key for family, target, key in rows}
+    assert len(rows) == len(result) == len(set(result.values()))
+    return result
+
+
+def selection_json(targets, sources=None, mode=None):
+    if sources is None:
+        sources = targets
+    return json.dumps(dict(liens=list(targets), sources=list(sources),
+                           mode=mode or ('sources' if sources else 'dessin')))
+
+
+def choose(store, author, owner, initial, targets, *, sources=None, mode=None, inactive=(), **extra):
+    """Même commande que le sélecteur. Aucun accès aux tables canoniques."""
+    layer = store.GetLayerByName(COMMAND)
+    item = ogr.Feature(layer.GetLayerDefn())
+    for name, value in dict(prestation_id=owner, initial=json.dumps([key + ("/0" if key in inactive else "/1") for key in initial]),
+                            selection=selection_json(targets, sources, mode), instant=INSTANT,
+                            auteur_id=author, **extra).items():
+        item.SetField(name, value)
+    assert layer.CreateFeature(item) == 0
+
+
+def snapshot(db, uid):
+    row = db.execute("""SELECT geom, capture_le, origine_mesures, nombre_points, longueur_m, surface_m2
+                        FROM prestations WHERE id=?""", (uid,)).fetchone()
+    assert row
+    return row, links(db, uid)
+
+
+def check_capture(db, uid, expected, origin, measures, srid=2154, *, informational=0):
+    assert db.execute("""SELECT p.geom=v.geom, p.origine_mesures, ST_SRID(p.geom),
+        p.nombre_points,p.longueur_m,p.surface_m2,v.nombre_objets FROM prestations p
+        JOIN v_emprises_associations v ON v.prestation_id=p.id WHERE p.id=?""",
+        (uid,)).fetchone() == (1, origin, srid, *measures, len(expected) - informational)
+    assert links(db, uid) == expected
+
+
+def integrity(db):
+    assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+    assert not db.execute('PRAGMA foreign_key_check').fetchall()
+    assert not db.execute('SELECT 1 FROM _ecriture').fetchall()
+
+
+def refused(call, *reasons):
+    try:
+        call()
+    except (RuntimeError, ValueError, sqlite3.Error) as error:
+        assert any(text in str(error) for text in reasons), error
+    else:
+        raise AssertionError(f'Opération acceptée malgré {reasons}')
+
+
+def check_project(folder, srid, count):
+    project = QgsProject()
+    assert project.read(str(folder / (PROJECT + '.qgz')))
+    assert project.crs().authid() == f'EPSG:{srid}'
+    layers = {layer.source().split('|layername=')[-1]: layer for layer in project.mapLayers().values()}
+    assert layers[OWNER].featureCount() == count and not layers[OWNER].isSpatial() and not layers[OWNER].readOnly()
+    for prefix in ('dessin', 'carte'):
+        for dim in ('points', 'lignes', 'polygones'):
+            layer = layers[prefix + '_' + dim]
+            assert layer.crs() == project.crs() and layer.readOnly() == (prefix == 'carte')
+            assert layer.fields().indexOf('prestation_id') >= 0 and layer.fields().indexOf('quantite') < 0
+    relations = [rel for rel in project.relationManager().relations().values()
+                 if rel.referencingLayer() == layers['collecte_photos'] and rel.referencedLayer() == layers[OWNER]]
+    assert len(relations) == 1 and relations[0].isValid()
+    groups = project.layerTreeRoot()
+    assert groups.findGroup('Suivi du patrimoine')
+    assert layers['collecte_photos'].fields().indexOf('ordre') < 0
+    observations = layers['p_observations_100']
+    assert observations.fields().indexOf('commentaire') >= 0
+    assert observations.fields().indexOf('evolution') < 0
+    for layer in (layers[OWNER], observations, layers['p_ouvrages_hydrauliques_5']):
+        for idx in range(len(layer.fields())):
+            setup = layer.editorWidgetSetup(idx)
+            if setup.type() == 'ValueRelation':
+                assert not setup.config()['AllowNull']
+    types = layers['types_desordre']
+    assert [(r['id'], r['libelle']) for r in types.getFeatures()
+            if r['libelle'].startswith('Indéfini')] == [('RefTypeDesordre:99', 'Indéfini')]
+    for kind in (4, 5, 6):
+        layer = layers[f'p_desordres_{kind}']
+        idx = layer.fields().indexOf('type_desordre_id')
+        assert "'RefTypeDesordre:99'" in layer.defaultValueDefinition(idx).expression()
+        assert not layer.editorWidgetSetup(idx).config()['AllowNull']
+    for basin in project.mapLayersByName('Bassin versant'):
+        assert groups.findLayer(basin.id()).isVisible()
+    assert groups.children()[-1].name() == 'Fonds de carte'
+    tiles, = groups.children()[-1].findLayers()
+    assert not tiles.isVisible() and 'openstreetmap' in tiles.layer().source().lower()
+    project.clear()
+
+
+def check_troncons(folder, count):
+    project = QgsProject()
+    assert project.read(str(folder / (PROJECT + '.qgz')))
+    layer, = project.mapLayersByName('Tronçon virtuel')
+    assert layer.isValid() and layer.readOnly() and layer.flags() & QgsMapLayer.Identifiable
+    assert layer.featureCount() == count and all(f.hasGeometry() for f in layer.getFeatures())
+    project.clear()
+
+
+def collect(store, author, digue):
+    parent = dict(famille='digues', parent_id=digue)
+    point = create(store, 'p_equipements_mesure_4', 4, author, dict(**parent, type_id='ECH', date_debut='2026-03-01'), wkt=POINT)
+    line = create(store, 'p_cheminements_5', 5, author, dict(
+        **parent, type_cheminement_id='VAC', designation='Chemin témoin'), wkt=LINE)
+    area = create(store, 'p_ouvrages_particuliers_6', 6, author, parent)
+    components = ['equipements_mesure/' + point, 'cheminements/' + line, 'ouvrages_particuliers/' + area]
+    faults = ['desordres/' + create(store, f'p_desordres_{k}', k, author, parent, wkt=POINT if k == 4 else SHAPES[k]) for k in (4, 6)]
+    for key in components + faults:
+        family, uid = key.split('/')
+        catalogue = store.GetLayerByName('catalogue')
+        catalogue.SetAttributeFilter(f"famille='{family}' AND id='{uid}' AND parent_id='{digue}'")
+        entry = catalogue.GetNextFeature()
+        assert entry is not None
+        if key == components[0]:
+            assert entry.GetField('date_metier') == '2026-03-01'
+            assert entry.GetField('libelle').startswith('Échelle limnimétrique-')
+        if family == 'desordres':
+            assert entry.GetField('libelle').startswith('IND-')
+        catalogue.SetAttributeFilter(None)
+    mixture = create_prestation(store, None, **parent, quantite='1.25', selection_initiale=selection_json(components))
+    disorder = create_prestation(store, None, **parent, selection_initiale=selection_json(faults))
+    direct = create_prestation(store, LINE, famille='equipements_mesure', parent_id=point)
+    inherited = create_prestation(store, POINT, famille='equipements_mesure', parent_id=point,
+                                  parent_capture=components[0], type_capture=1)
+    return components, faults, mixture, disorder, direct, inherited
+
+
+def qualify(fixture, out):
+    office = out / 'bureau'
+    shutil.copytree(fixture, office)
+    source = office / 'montagny.sqlite'
+    image = next((office / 'photos').glob('*.jpg'))
+    with closing(connect(source, readonly=True)) as db:
+        author, importer = [uid for uid, in db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 2')]
+        digue, other = [uid for uid, in db.execute('SELECT id FROM digues ORDER BY id LIMIT 2')]
+        count, = db.execute('SELECT count(*) FROM prestations').fetchone()
+        troncon = db.execute('SELECT id FROM qgis_troncons_virtuels_carte ORDER BY id').fetchall()
+        old_id, = db.execute("SELECT id FROM prestations WHERE origine_mesures=? ORDER BY id LIMIT 1",
+                             (COMPONENTS,)).fetchone()
+        old = snapshot(db, old_id)
+
+    def depart(name, selection=None):
+        times = {}
+        folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
+        print(name, json.dumps(times, sort_keys=True), flush=True)
+        reference = json.loads(receipt.read_bytes())
+        assert (reference['format'], reference['modele']) == (11, 917)
+        plan = transfer.preview(source, office, folder, receipt)
+        assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
+        return folder, receipt
+
+    def commit(folder, receipt, *, inject=False):
+        start = perf_counter()
+        plan = transfer.preview(source, office, folder, receipt)
+        print(f'Bilan {receipt.name} · {perf_counter()-start:.3f} s', flush=True)
+        assert plan.steps and not (plan.errors or plan.conflicts), plan.summary()
+        if inject:
+            original = transfer.apply_steps
+
+            def fail(db, actual, files, srid):
+                assert db.execute('PRAGMA defer_foreign_keys').fetchone() == (0,)
+                assert db.execute('SELECT auteur FROM _ecriture').fetchone() == (author,)
+                refused(lambda: db.execute('PRAGMA defer_foreign_keys=OFF'), 'authorized')
+                original(db, actual, files, srid)
+                raise sqlite3.IntegrityError('Échec injecté après capture')
+
+            with patch.object(transfer, 'apply_steps', fail):
+                refused(lambda: transfer.integrate(source, office, folder, receipt, importer, plan), 'Échec injecté')
+            with closing(connect(source, readonly=True)) as db:
+                assert not db.execute('SELECT 1 FROM prestations WHERE id=?', (mixture,)).fetchone()
+                assert not db.execute('SELECT 1 FROM photos WHERE id=?', (photo,)).fetchone()
+                integrity(db)
+            assert not (office / file).exists()
+        journal = transfer.integrate(source, office, folder, receipt, importer, plan)
+        log = json.loads(journal.read_bytes())
+        assert (log['auteur_terrain'], log['technicien_import']) == (author, importer)
+        second = transfer.preview(source, office, folder, receipt)
+        assert not (second.conflicts or second.errors or second.steps), second.summary()
+        assert transfer.integrate(source, office, folder, receipt, importer, second) is None
+
+    full, receipt = depart('complet')
+    check_project(full, 2154, count)
+    check_troncons(full, len(troncon))
+    selected_troncon, _ = depart('troncon', Selection(objects=(('troncons_virtuels', troncon[0][0]),),
+                                                     descendants=False, photos='none'))
+    check_troncons(selected_troncon, 1)
+    components, faults, mixture, disorder, direct, inherited = with_store(full, lambda store: collect(store, author, digue))
+    # Les quatre origines restent possibles avec des liens dès la première insertion.
+    def initial(store, mode, wkt=None, contributors=()):
+        extra = dict(parent_capture=components[0], type_capture=1) if mode == 'patrimoine' else {}
+        component = mode == 'patrimoine'
+        return create_prestation(store, wkt,
+            famille='equipements_mesure' if component else 'digues',
+            parent_id=components[0].split('/')[1] if component else digue,
+            selection_initiale=selection_json(faults if component else components + faults, contributors, mode),
+            **extra)
+    secondary = with_store(full, lambda s: initial(s, 'sources', contributors=faults[:1]))
+    dated = with_store(full, lambda s: initial(s, 'dessin', LINE))
+    monument = with_store(full, lambda s: initial(s, 'patrimoine', POINT))
+    with closing(sqlite3.connect(full / STORE)) as db:
+        # Annulation après validation de la fiche et avant le dessin réel.
+        draft = with_store(full, lambda s: initial(s, 'dessin'))
+        draft_links = list(links(db, draft, mobile=True).values())
+        assert len(draft_links) == len(components + faults)
+        refused(lambda: with_store(full, lambda s: choose(
+            s, author, draft, (), (), mode='abandon')), 'Les liens ont changé')
+        with_store(full, lambda s: choose(
+            s, author, draft, draft_links, (), mode='abandon', inactive=draft_links))
+        assert not db.execute(f'SELECT 1 FROM {OWNER} WHERE id=?', (draft,)).fetchall()
+        assert not links(db, draft, mobile=True)
+        for uid in (dated, old_id):
+            existing = list(links(db, uid, mobile=True).values())
+            refused(lambda: with_store(full, lambda s: choose(
+                s, author, uid, existing, (), mode='abandon')), 'nouvelle prestation à dessiner')
+    photo, file = with_store(full, lambda store: add_photo(full, store, mixture, image, 1))
+    with closing(sqlite3.connect(full / STORE)) as db:
+        original = links(db, mixture, mobile=True)
+        other_links = links(db, disorder, mobile=True)
+        assert original.keys() == set(components) and other_links.keys() == set(faults)
+        assert db.execute(f'SELECT selection_initiale FROM {OWNER} WHERE id=?', (mixture,)).fetchone() == (None,)
+        assert db.execute('SELECT prestation_id FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchone()
+    for bad, reason in ((components + faults, 'Une seule catégorie'), (faults * 2, 'Sélection invalide'),
+                        (['desordres/' + str(uuid4())], 'absent')):
+        refused(lambda: with_store(full, lambda store: choose(store, author, mixture, original.values(), bad)), reason)
+    refused(lambda: with_store(full, lambda store: choose(store, author, mixture, [], faults)), 'liens ont changé')
+    refused(lambda: with_store(full, lambda store: delete(store, OWNER, disorder)), 'associations')
+    returned = out / 'retour.zip'
+    archive(full, returned)
+    with open_return(returned) as folder:
+        commit(folder, receipt, inject=True)
+    with closing(connect(source, readonly=True)) as db:
+        check_capture(db, mixture, original, COMPONENTS, (1, 5, 12.5))
+        check_capture(db, disorder, other_links, DISORDERS, (1, None, 12.5))
+        assert snapshot(db, old_id) == old
+        for key, origin, number in ((secondary, DISORDERS, 5), (dated, DRAWING, 5), (monument, PARENT, 2)):
+            assert snapshot(db, key)[0][2] == origin
+            assert len(links(db, key)) == number
+        assert db.execute('SELECT nombre_objets FROM v_emprises_associations WHERE prestation_id=?',
+                          (secondary,)).fetchone() == (1,)
+        historical = snapshot(db, mixture)
+        assert db.execute('SELECT origine_mesures,longueur_m,equipement_mesure_id FROM prestations WHERE id=?',
+                          (direct,)).fetchone() == (DRAWING, 5, components[0].split('/')[1])
+        assert db.execute('SELECT p.origine_mesures,p.geom=e.geometry FROM prestations p JOIN equipements_mesure e '
+                          'ON p.equipement_mesure_id=e.id WHERE p.id=?', (inherited,)).fetchone() == (PARENT, 1)
+        assert db.execute('SELECT prestation_id,storage_key,cree_par FROM photos WHERE id=?',
+                          (photo,)).fetchone() == (mixture, file, author)
+        assert (office / file).read_bytes() == image.read_bytes()
+        integrity(db)
+
+    # Une seule des trois sources associées est embarquée. La géométrie complète
+    # et les liens gardés au bureau restent indépendants de la forme courante.
+    point, line, area = [item.split('/')[1] for item in components]
+    limited = Selection(objects=(('digues', digue), ('digues', other), ('equipements_mesure', point)),
+                        descendants=False, observations=False, desordres=False, photos='none')
+    partial, token = depart('partiel', limited)
+    excluded = json.loads(token.read_bytes())['selection']['exclus'][FAMILY]
+    assert set(excluded) >= {original[key] for key in components[1:]}
+    assert not (partial / file).exists()
+    with closing(sqlite3.connect(partial / STORE)) as db:
+        assert links(db, mixture, mobile=True) == {components[0]: original[components[0]]}
+        assert db.execute(f'SELECT verrou FROM {OWNER} WHERE id=?', (mixture,)).fetchone()[0]
+        for dim in ('points', 'lignes', 'polygones'):
+            assert db.execute(f'SELECT count(*) FROM carte_{dim} WHERE prestation_id=?', (mixture,)).fetchone() == (1,)
+        assert not db.execute("SELECT id FROM catalogue WHERE id IN (?,?)", (line, area)).fetchall()
+        assert db.execute('SELECT storage_key FROM collecte_photos WHERE id=?', (photo,)).fetchone() == (None,)
+        status, = db.execute(f'SELECT id FROM statuts_prestations WHERE id<>(SELECT statut_id FROM {OWNER} '
+                             'WHERE id=?) LIMIT 1', (mixture,)).fetchone()
+
+    with closing(connect(source, importer)) as db, transaction(db):
+        db.execute('UPDATE cheminements SET geom_lignes=ST_Translate(geom_lignes,1,1,0) WHERE id=?', (line,))
+    refused(lambda: with_store(partial, lambda s: choose(s, author, mixture, [original[components[0]]], [])),
+            'verrouillée')
+    refused(lambda: with_store(partial, lambda s: feature(s, OWNER, mixture, origine=DRAWING)), 'bureau')
+    # Les deux gardes BEFORE UPDATE sont applicables. Leur ordre est libre.
+    refused(lambda: with_store(partial, lambda s: feature(s, OWNER, mixture, parent_id=other)), 'composants', 'bureau')
+    refused(lambda: with_store(partial, lambda s: draw(s, mixture, LINE, author)), 'verrou')
+    refused(lambda: with_store(partial, lambda s: delete(s, OWNER, disorder)), 'bureau')
+    with_store(partial, lambda s: feature(s, OWNER, mixture, description='Relecture', quantite='2,5', statut_id=status))
+    with_store(partial, lambda s: feature(s, 'collecte_photos', photo, commentaire='Photo conservée'))
+    commit(partial, token)
+    with closing(connect(source, readonly=True)) as db:
+        assert snapshot(db, mixture) == historical
+        assert db.execute('SELECT description,quantite,statut_id FROM prestations WHERE id=?',
+                          (mixture,)).fetchone() == ('Relecture', '2.5', status)
+        assert db.execute('SELECT storage_key,commentaire FROM photos WHERE id=?',
+                          (photo,)).fetchone() == (file, 'Photo conservée')
+        assert (office / file).read_bytes() == image.read_bytes()
+        integrity(db)
+    # Une mission altérée ne peut pas retirer une source même sans les gardes locales.
+    with closing(sqlite3.connect(partial / STORE)) as db, db:
+        db.execute('DROP TRIGGER lien_retenu')
+        db.execute(f'DELETE FROM {TABLE} WHERE id=?', (original[components[0]],))
+    refused_plan = transfer.preview(source, office, partial, token)
+    assert refused_plan.conflicts or refused_plan.errors, refused_plan.summary()
+
+    # Des liens informatifs sur les trois modes, malgré la modification de la ligne source au bureau.
+    both = components + faults
+    notes, proof = depart('informatifs')
+    with closing(connect(source, readonly=True)) as db:
+        snapshots = {k: snapshot(db, k)[0] for k in (mixture, direct, inherited)}
+    with_store(notes, lambda s: choose(s, author, mixture, original.values(), both, sources=components))
+    with_store(notes, lambda s: choose(s, author, direct, [], faults, sources=[]))
+    with_store(notes, lambda s: choose(s, author, inherited, [], faults, sources=[], mode='patrimoine'))
+    with closing(sqlite3.connect(notes / STORE)) as db:
+        expected = {k: links(db, k, mobile=True) for k in snapshots}
+        assert set(expected[mixture]) == set(both)
+        assert all(expected[mixture][key] == uid for key, uid in original.items())
+        assert db.execute('SELECT count(*) FROM carte_points WHERE prestation_id=?', (mixture,)).fetchone() == (1,)
+        assert db.execute('SELECT count(*) FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchone() == (1,)
+    # Le transfert ultérieur d’un composant déjà associé ne rend pas un lien simple géométrique.
+    with closing(connect(source, importer)) as db, transaction(db):
+        db.execute('UPDATE ouvrages_particuliers SET digue_id=? WHERE id=?', (other, area))
+    commit(notes, proof)
+    with closing(connect(source, importer)) as db, transaction(db):
+        db.execute('UPDATE ouvrages_particuliers SET digue_id=? WHERE id=?', (digue, area))
+    with closing(connect(source, readonly=True)) as db:
+        for uid, shape in snapshots.items():
+            assert snapshot(db, uid) == (shape, expected[uid])
+        assert db.execute('SELECT DISTINCT contribue_emprise FROM desordres_prestations WHERE prestation_id=?',
+                          (mixture,)).fetchall() == [(0,)]
+        integrity(db)
+    # Un simple lien hors mission suffit à verrouiller, même avec toutes les sources géométriques.
+    complete_shapes, proof = depart('partiel-informatif', Selection(
+        objects=(('digues', digue),), desordres=False, observations=False, photos='none'))
+    with closing(sqlite3.connect(complete_shapes / STORE)) as db:
+        assert links(db, mixture, mobile=True) == original
+        assert db.execute(f'SELECT verrou FROM {OWNER} WHERE id=?', (mixture,)).fetchone()[0]
+        with db:
+            refused(lambda: db.execute(f'UPDATE {TABLE} SET contribue_emprise=0 WHERE prestation_id=?',
+                                       (mixture,)), 'verrouillée')
+    # Le changement de famille contributrice maintient les deux ensembles et leurs UUID.
+    role, proof = depart('roles')
+    mixed = expected[mixture]
+    inactive = [mixed[k] for k in faults]
+    with_store(role, lambda s: choose(s, author, mixture, mixed.values(), both, sources=faults, inactive=inactive))
+    refused(lambda: with_store(role, lambda s: choose(
+        s, author, mixture, mixed.values(), both, sources=components, inactive=inactive)), 'liens ont changé')
+    commit(role, proof)
+    with closing(connect(source, readonly=True)) as db:
+        assert links(db, mixture) == mixed
+        assert db.execute('SELECT origine_mesures,nombre_points,longueur_m,surface_m2 FROM prestations WHERE id=?',
+                          (mixture,)).fetchone() == (DISORDERS, 1, None, 12.5)
+        assert db.execute('SELECT DISTINCT contribue_emprise FROM v_prestations_objets WHERE prestation_id=?',
+                          (mixture,)).fetchall() == [(0,)]
+        integrity(db)
+    restore, proof = depart('retour-roles')
+    with_store(restore, lambda s: choose(s, author, mixture, mixed.values(), components, inactive=original.values()))
+    for uid, mode in ((direct, 'dessin'), (inherited, 'patrimoine')):
+        ids = expected[uid].values()
+        with_store(restore, lambda s: choose(s, author, uid, ids, [], inactive=ids, mode=mode))
+    commit(restore, proof)
+    with closing(connect(source, readonly=True)) as db:
+        check_capture(db, mixture, original, COMPONENTS, (1, 5, 12.5))
+        for uid in (direct, inherited):
+            assert snapshot(db, uid) == (snapshots[uid], {})
+        integrity(db)
+
+    # Trois transitions de mode et un rejet concurrent sur le même départ.
+    selection = Selection(objects=(('digues', digue),), photos='none')
+    new, new_token = depart('modes', selection)
+    rival, rival_token = depart('concurrent', selection)
+    with_store(new, lambda s: choose(s, author, mixture, original.values(), faults))
+    with_store(new, lambda s: choose(s, author, disorder, other_links.values(), []))
+    incomplete = transfer.preview(source, office, new, new_token)
+    assert incomplete.errors or incomplete.conflicts, incomplete.summary()
+    with_store(new, lambda s: draw(s, disorder, LINE, author))
+    with_store(new, lambda s: choose(s, author, direct, [], faults))
+    with closing(sqlite3.connect(new / STORE)) as db:
+        new_links = links(db, mixture, mobile=True)
+        direct_links = links(db, direct, mobile=True)
+        assert new_links.keys() == direct_links.keys() == set(faults)
+        assert not db.execute('SELECT 1 FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchall()
+    commit(new, new_token)
+    with closing(connect(source, readonly=True)) as db:
+        check_capture(db, mixture, new_links, DISORDERS, (1, None, 12.5))
+        check_capture(db, direct, direct_links, DISORDERS, (1, None, 12.5))
+        assert not links(db, disorder)
+        assert db.execute('SELECT origine_mesures,longueur_m FROM prestations WHERE id=?',
+                          (disorder,)).fetchone() == (DRAWING, 5)
+        assert db.execute('SELECT prestation_id,storage_key FROM photos WHERE id=?',
+                          (photo,)).fetchone() == (mixture, file)
+        assert db.execute('SELECT quantite FROM prestations WHERE id=?', (mixture,)).fetchone() == ('2.5',)
+        integrity(db)
+    with_store(rival, lambda s: choose(s, author, mixture, original.values(), faults))
+    concurrent = transfer.preview(source, office, rival, rival_token)
+    assert concurrent.conflicts and not concurrent.errors, concurrent.summary()
+
+    # La comparaison des sources est rejouée sous verrou avant toute écriture.
+    updated, ref = depart('sources', selection)
+    with_store(updated, lambda s: choose(s, author, mixture, new_links.values(), components))
+    plan = transfer.preview(source, office, updated, ref)
+    assert plan.steps and not (plan.errors or plan.conflicts), plan.summary()
+    with closing(connect(source, importer)) as db, transaction(db):
+        db.execute('UPDATE cheminements SET geom_lignes=ST_Translate(geom_lignes,1,1,0) WHERE id=?', (line,))
+        db.execute('UPDATE ouvrages_particuliers SET digue_id=? WHERE id=?', (other, area))
+    conflict = transfer.preview(source, office, updated, ref)
+    assert conflict.conflicts, conflict.summary()
+    refused(lambda: transfer.integrate(source, office, updated, ref, importer, plan), 'depuis le bilan')
+    with closing(connect(source, readonly=True)) as db:
+        check_capture(db, mixture, new_links, DISORDERS, (1, None, 12.5))
+        integrity(db)
+    print('Format 11 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
+          flush=True)
+
+
+def storage_crs(out):
+    """Petits projets autonomes dans les dix SCR, sans dépendance envers Montagny."""
+    from tests.model.test_prestations_objets_912 import Fixture
+
+    for srid in QUALIFIED_BUSINESS_CRS:
+        office = out / str(srid)
+        office.mkdir()
+        (office / 'photos').mkdir()
+        f = Fixture(office / 'modele.sqlite', srid)
+        with closing(f.db) as db, transaction(db):
+            f.prestation()
+        folder, token = prepare(f.path, office, office / 'terrain', f.actor)
+        check_project(folder, srid, 1)
+        components, faults, mixture, disorder, direct, inherited = with_store(
+            folder, lambda store: collect(store, f.actor, f.digue))
+        with closing(sqlite3.connect(folder / STORE)) as db:
+            initial = links(db, mixture, mobile=True)
+        with_store(folder, lambda store: choose(store, f.actor, mixture, initial.values(),
+                                                components + faults, sources=components))
+        with closing(sqlite3.connect(folder / STORE)) as db:
+            expected = links(db, mixture, mobile=True)
+        plan = transfer.preview(f.path, office, folder, token)
+        assert plan.steps and not (plan.errors or plan.conflicts), plan.summary()
+        transfer.integrate(f.path, office, folder, token, f.actor, plan)
+        with closing(connect(f.path, readonly=True)) as db:
+            assert len(expected) == 5 and all(expected[key] == link for key, link in initial.items())
+            check_capture(db, mixture, expected, COMPONENTS, (1, 5, 12.5), srid, informational=2)
+            assert db.execute('SELECT contribue_emprise FROM desordres_prestations WHERE prestation_id=?',
+                              (mixture,)).fetchall() == [(0,), (0,)]
+            assert db.execute('SELECT DISTINCT ST_SRID(geom) FROM prestations WHERE id IN (?,?,?)',
+                              (disorder, direct, inherited)).fetchall() == [(srid,)]
+            integrity(db)
+        print(f'EPSG:{srid} · retour validé', flush=True)
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('montagny', type=Path)
+    cli.add_argument('sortie', type=Path)
+    cli.add_argument('--scr', action='store_true', help='Ajouter les dix projets de contrôle des SCR')
+    args = cli.parse_args()
+    args.sortie.mkdir()
+    app = QgsApplication([], False)
+    app.initQgis()
+    qualify(args.montagny.resolve(), args.sortie.resolve())
+    if args.scr:
+        storage_crs(args.sortie.resolve())

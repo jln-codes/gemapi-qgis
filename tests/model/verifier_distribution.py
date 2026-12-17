@@ -1,0 +1,411 @@
+"""Contrôler le dossier distribuable et ses index spatiaux sur une copie jetable."""
+import argparse
+import configparser
+from contextlib import closing
+from hashlib import sha256
+from io import BytesIO
+import lzma
+import shutil
+from pathlib import Path, PurePosixPath, PureWindowsPath
+import re
+import sqlite3
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+from qualifier_sqlite04 import compare_fixture
+from plugin.tools.build_plugin import (DEMO_MEMBER, DEMO_STORAGE, NOTICES, PHOTO_MANIFEST, check_files,
+                                      extract_demo, validate_archive, validate_plugin, verify_manifest)
+from plugin.gemapi_qgis.spatialite import VERSION, connect, transaction
+from plugin.tools.build_qfield import FILES as QFIELD_FILES, installer_name, mobile_names
+
+ROOT = Path(__file__).resolve().parents[2]
+PRIVATE = re.compile(rb"(?:/home/|/Users/|/mnt/[a-z]/|/tmp/|[A-Za-z]:[\\/]Users[\\/]|"
+                     rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
+                     rb"(?:postgres(?:ql)?://)[^\s/@]+:[^\s/@]+@|"
+                     rb"(?:MISTRAL_API_KEY|password)\s*=\s*[\"']?[A-Za-z0-9_-]{16,})", re.I)
+
+
+def check_content(package):
+    names = package.namelist()
+    assert len(names) == len(set(names)) and package.testzip() is None
+    for name in names:
+        assert not PureWindowsPath(name).drive and not name.startswith(("/", "\\")) and ".." not in PurePosixPath(name).parts
+        assert not PRIVATE.search(package.read(name)), f"Chemin privé ou valeur sensible dans {name}"
+
+
+def check_invasive(layer):
+    widget = layer.find("fieldConfiguration/field[@name='invasive']/editWidget")
+    assert widget is not None and widget.get('type') == 'CheckBox', layer.findtext('layername')
+    options = {o.get('name'): o.get('value') for o in widget.findall('config/Option/Option')}
+    assert (options['CheckedState'], options['UncheckedState']) == ('1', '0')
+    assert options.get('AllowNullState', options.get('AllowNull')) == 'false'
+    default = layer.find("defaults/default[@field='invasive']")
+    assert (default.get('expression'), default.get('applyOnUpdate')) == ('0', '0')
+    assert layer.find(".//attributeEditorField[@name='invasive']") is not None
+    assert layer.find("aliases/alias[@field='invasive']").get('name') == 'Végétation invasive'
+
+
+def check_mobile_choices(layers, owner, db):
+    """Contrôler les widgets réellement livrés dans les deux projets mobiles."""
+    for kind in (4, 5, 6):
+        source = f'|layername=p_vegetation_{kind}'
+        check_invasive(next(layer for layer in layers if layer.findtext('datasource', '').endswith(source)))
+    for layer in layers:
+        for field in layer.findall('./fieldConfiguration/field'):
+            name = field.get('name')
+            widget = field.find('editWidget')
+            if widget is None:
+                continue
+            if widget.get('type') == 'ValueMap':
+                labels = [node.get('name') for node in widget.findall('./config/Option/Option/Option/Option')]
+                assert labels and 'NULL' not in labels and labels.count('Indéfini') <= 1, (name, labels)
+                if name == 'famille':
+                    assert 'Indéfini' not in labels
+            elif widget.get('type') == 'ValueRelation':
+                options = {o.get('name'): o.get('value') for o in widget.findall('./config/Option/Option')}
+                assert options.get('AllowNull') == 'false', name
+                if name == 'type_desordre_id':
+                    assert 'RefTypeDesordre:99' in options['FilterExpression']
+                    assert "current_value('categorie_desordre_id')" in options['FilterExpression']
+                    default = layer.find("defaults/default[@field='type_desordre_id']")
+                    assert "'RefTypeDesordre:99'" in default.get('expression')
+    for table in ('cotes', 'rives', 'positions', 'urgences', 'types_desordre', 'types_cheminement',
+                  'types_structure', 'types_partie_physique', 'types_equipement_mesure',
+                  'types_ouvrage_hydraulique', 'types_ouvrage_particulier', 'fonctions_structure',
+                  'materiaux_structure', 'types_prestations', 'familles_vegetation'):
+        labels = [r[0] for r in db.execute(f'SELECT libelle FROM {table}')]
+        assert labels.count('Indéfini') == 1 and 'NULL' not in labels, table
+    for table, count in (('types_prestations', 61), ('types_desordre', 68)):
+        assert db.execute(f'SELECT count(DISTINCT id) FROM {table}').fetchone() == (count,)
+    category = owner.find("fieldConfiguration/field[@name='categorie_prestation_id']/editWidget")
+    assert category.get('type') == 'ValueMap'
+    kind = owner.find("fieldConfiguration/field[@name='type_prestation_id']/editWidget")
+    assert kind.get('type') == 'ValueRelation'
+    condition = kind.find("config/Option/Option[@name='FilterExpression']").get('value')
+    assert "current_value('categorie_prestation_id')" in condition
+    category_id, type_id = db.execute(
+        "SELECT categorie_id, id FROM types_prestations WHERE libelle='Indéfini'").fetchone()
+    category_default = owner.find("defaults/default[@field='categorie_prestation_id']")
+    assert (category_default.get('expression'), category_default.get('applyOnUpdate')) == (repr(category_id), '0')
+    type_default = owner.find("defaults/default[@field='type_prestation_id']")
+    assert repr(type_id) in type_default.get('expression')
+
+
+def verify_qfield(distribution, version):
+    sys.path.insert(0, str(ROOT / 'plugin'))
+    from gemapi_qfield.association_store import COMMAND, OWNER, TABLE
+    from gemapi_qfield.data import DATABASE, DIMENSIONS, FORMAT, PROJECT, STORE
+    from gemapi_qfield.package import mobile_header, open_return
+
+    with ZipFile(distribution / installer_name()) as package:
+        check_content(package)
+        assert set(package.namelist()) == {
+            f'gemapi_qfield/{name}' for name in (*QFIELD_FILES, 'LICENSE', 'NOTICE')
+        }
+        for name in QFIELD_FILES:
+            assert package.read(f'gemapi_qfield/{name}') == (ROOT / 'plugin/gemapi_qfield' / name).read_bytes()
+        metadata = configparser.ConfigParser()
+        metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
+        assert metadata['general']['name'] == 'gemapi-qfield'
+        assert metadata['general']['version'] == '0.9.4'
+        assert metadata['general']['plugin_dependencies'] == f'gemapi-qgis=={version}'
+
+    assert (VERSION, FORMAT) == (917, 11)
+    baseline = None
+    full_shapes = {}
+    for selective, name in enumerate(mobile_names()):
+        with open_return(distribution / name) as folder:
+            _, srid, _, _, exchange, surveillance, scoped = mobile_header(folder)
+            assert (srid, exchange, surveillance, scoped) == (2154, FORMAT, True, bool(selective))
+            assert (folder / DATABASE).is_file() == (not scoped)
+            assert (folder / (PROJECT + '.qml')).read_bytes() == (
+                ROOT / 'plugin/gemapi_qfield' / (PROJECT + '.qml')).read_bytes()
+            with ZipFile(folder / (PROJECT + '.qgz')) as archive:
+                root = ElementTree.fromstring(archive.read(PROJECT + '.qgs'))
+            layers = root.findall('./projectlayers/maplayer')
+            assert layers and all(not (layer.findtext('datasource') or '').startswith('/') for layer in layers)
+            for layer in layers:
+                context = layer.findtext('layername') in ('Contour administratif', 'Communes', 'Bassin versant')
+                background = layer.get('type') == 'raster'
+                assert layer.findtext('flags/Identifiable') == ('0' if context or background else '1'), layer.findtext('layername')
+                if context or layer.findtext('layername') in ('Digue', 'Tronçon virtuel'):
+                    assert layer.get('readOnly') == '1', layer.findtext('layername')
+            tree = root.find('layer-tree-group')
+            groups = [group.get('name') for group in tree.findall('layer-tree-group')]
+            assert 'Suivi du patrimoine' in groups and groups[-1] == 'Fonds de carte'
+            osm = tree.find("layer-tree-group[@name='Fonds de carte']/layer-tree-layer[@name='OpenStreetMap']")
+            assert osm.get('checked') == 'Qt::Unchecked'
+            assert any('tile.openstreetmap.org/' in layer.findtext('datasource', '') for layer in layers)
+            owner, = [layer for layer in layers if layer.findtext('datasource', '').endswith('|layername=' + OWNER)]
+            related = {r.get('referencingLayer') for r in root.findall('relations/relation')
+                       if r.get('referencedLayer') == owner.findtext('id')}
+            for table in ('collecte_photos', *(f'{prefix}_{suffix}' for prefix in ('dessin', 'carte')
+                                              for suffix in DIMENSIONS)):
+                child, = [layer for layer in layers if layer.findtext('datasource', '').endswith('|layername=' + table)]
+                assert child.findtext('id') in related
+                if table.startswith('carte_'):
+                    assert child.get('readOnly') == '1'
+            assert any('dossier_photo' in value for node in root.iter() for value in (node.text or '', *node.attrib.values()))
+            assert all((folder / item).is_file() for item in ('NOTICE', 'LICENSE', 'SOURCES.md'))
+            with closing(sqlite3.connect(folder / STORE)) as db:
+                assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+                check_mobile_choices(layers, owner, db)
+                assert db.execute('SELECT format FROM collecte_info').fetchall() == [(FORMAT,)]
+                assert db.execute(f'SELECT count(*), count(DISTINCT id), count(verrou) FROM {OWNER}').fetchone() == (
+                    (7, 7, 1) if scoped else (100, 100, 0))
+                assert not db.execute("SELECT 1 FROM gpkg_geometry_columns WHERE table_name=?", (OWNER,)).fetchall()
+                assert not db.execute(f"""SELECT 1 FROM {TABLE} a LEFT JOIN {OWNER} p ON p.id=a.prestation_id
+                                           LEFT JOIN catalogue c ON c.famille=a.famille AND c.id=a.objet_id
+                                           WHERE p.id IS NULL OR c.id IS NULL""").fetchall()
+                assert db.execute(f'SELECT DISTINCT contribue_emprise FROM {TABLE}').fetchall() == [(1,)]
+                couples = db.execute(f"SELECT objet_id,prestation_id FROM {TABLE} WHERE famille='desordres'").fetchall()
+                assert len(couples) == len(set(couples)) == 3
+                assert len({pair[0] for pair in couples}) == len({pair[1] for pair in couples}) == 2
+                components = db.execute(f"""SELECT prestation_id,count(*),count(DISTINCT famille) FROM {TABLE}
+                                             WHERE famille<>'desordres' GROUP BY prestation_id ORDER BY 2""").fetchall()
+                assert [(n, families) for _, n, families in components] == (
+                    [(1, 1), (4, 3)] if scoped else [(2, 2), (2, 2), (4, 3)])
+                if scoped:
+                    assert db.execute(f'SELECT id FROM {OWNER} WHERE verrou IS NOT NULL').fetchall() == [(components[0][0],)]
+                representations = {}
+                for prefix in ('dessin', 'carte'):
+                    for suffix in DIMENSIONS:
+                        table = f'{prefix}_{suffix}'
+                        assert not {'designation', 'quantite'}.intersection(
+                            row[1] for row in db.execute(f'PRAGMA table_info({table})'))
+                        assert not db.execute(f"""SELECT 1 FROM {table} t LEFT JOIN {OWNER} p ON p.id=t.prestation_id
+                                                  WHERE p.id IS NULL OR t.geom IS NULL""").fetchall()
+                        for uid, geom in db.execute(f'SELECT prestation_id,geom FROM {table}'):
+                            forms = representations.setdefault(uid, {})
+                            assert table not in forms
+                            forms[table] = sha256(geom).digest()
+                assert representations.keys() == {uid for uid, in db.execute(f'SELECT id FROM {OWNER}')}
+                assert {uid for uid, shapes in representations.items() if len(shapes) > 1} == {
+                    uid for uid, _, _ in components}
+                if scoped:
+                    # Même cliché complet pour la fiche dont une source n'a pas été embarquée.
+                    assert all(shapes == full_shapes[uid] for uid, shapes in representations.items())
+                else:
+                    full_shapes = representations
+                assert not db.execute(f'SELECT 1 FROM {COMMAND}').fetchone()
+                photo_count, = db.execute('SELECT count(*) FROM collecte_photos').fetchone()
+                photos = sum(path.is_file() for root in ('photos', 'medias') for path in (folder / root).rglob('*'))
+            if scoped:
+                assert (photo_count, photos) == (5, 2)
+                assert photo_count < baseline[0] and photos < baseline[1]
+            else:
+                baseline = photo_count, photos
+                assert baseline == (110, 90)
+            print(f'{name} · format {exchange} · {photo_count} fiches photo · {photos} fichiers')
+
+
+def verify(distribution, folder, reference, *, desktop_candidate=False, revision=None):
+    version = validate_plugin()
+    if desktop_candidate:
+        check_files(distribution, {f"gemapi-qgis-{version}.zip"})
+    else:
+        verify_manifest(distribution, version, revision=revision)
+        verify_qfield(distribution, version)
+    plugin = distribution / f"gemapi-qgis-{version}.zip"
+    validate_archive(plugin)
+    with ZipFile(plugin) as package:
+        check_content(package)
+        metadata = configparser.ConfigParser(interpolation=None)
+        metadata.read_string(package.read("gemapi_qgis/metadata.txt").decode("utf-8"))
+        assert metadata["general"]["qgisMinimumVersion"] == "3.44"
+        assert metadata["general"]["version"] == version
+        payload = package.read("gemapi_qgis/" + DEMO_MEMBER)
+    with tarfile.open(fileobj=BytesIO(lzma.decompress(payload))) as archive:
+        names = archive.getnames()
+        media = [name for name in names if name.endswith('.jpg')]
+        assert len(names) == 8 and len(media) == 5
+        mapping = DEMO_STORAGE["photo_manifest"](archive.extractfile(PHOTO_MANIFEST.name).read())
+        assert all(archive.extractfile(name).read() == (ROOT / 'demo/photos' / Path(name).name).read_bytes()
+                   for name in media)
+    demo = folder / "Montagny"
+    extract_demo(plugin, demo)
+    with ZipFile(demo / "prestations_demo.qgz") as project:
+        check_content(project)
+        xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
+    layers = xml.findall("./projectlayers/maplayer")
+    vectors = [layer for layer in layers if layer.findtext("provider") == "spatialite"]
+    template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
+    assert {layer.findtext("id") for layer in layers} == {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
+    assert {r.get("id") for r in xml.findall("relations/relation")} == {r.get("id") for r in template.findall("relations/relation")}
+    for shape in ('points', 'lignes', 'polygones'):
+        check_invasive(next(layer for layer in vectors if layer.findtext("id") == f"vegetation_{shape}_gemapi"))
+    for table in ("prestataires", "techniciens", "types_prestations"):
+        layer = next(layer for layer in vectors if f'table="{table}"' in layer.findtext("datasource"))
+        title = "libelle" if table == "types_prestations" else "nom"
+        assert layer.find(f"fieldConfiguration/field[@name='{title}']/editWidget").get("type") == "GemapiFeatureForm"
+        widget = layer.find("fieldConfiguration/field[@name='actif']/editWidget")
+        assert widget.get("type") == "CheckBox"
+        assert {item.get("name"): item.get("value") for item in widget.findall("config/Option/Option")} == {
+            "CheckedState": "1", "UncheckedState": "0", "AllowNull": "false"}
+        default = layer.find("defaults/default[@field='actif']")
+        assert (default.get("expression"), default.get("applyOnUpdate")) == ("1", "0")
+        form = layer.find("attributeEditorForm")
+        assert form.find(".//attributeEditorField[@name='id']") is None
+        assert form.find(".//attributeEditorRelation") is None
+        for field in ("cree_le", "cree_par", "date_modification", "modifie_par"):
+            assert layer.find(f"editable/field[@name='{field}']").get("editable") == "0"
+    for table in ("contour_administratif", "bassin_hydrographique"):
+        layer = next(layer for layer in layers if layer.findtext("id") == f"montagny_{table}")
+        assert layer.find("fieldConfiguration/field[@name='nom']") is not None
+        assert layer.find("aliases/alias[@field='nom']") is not None
+        page = layer.find("attributeEditorForm/attributeEditorContainer[@name='Fiche']")
+        trace = layer.find("attributeEditorForm/attributeEditorContainer[@name='Traçabilité']")
+        assert [f.get('name') for f in trace.findall('attributeEditorField')] == [
+            'version', 'cree_le', 'cree_par', 'date_modification', 'modifie_par']
+        note = page.find("attributeEditorTextElement[@name='Note :']")
+        assert note is not None and note.text == "Un seul multipolygone autorisé."
+        assert page.find("attributeEditorField[@name='nom']") is not None
+        assert [f.get('name') for f in page.findall('attributeEditorField')] == [
+            'nom', 'surface_km2_numerique']
+        assert layer.find("attributetableconfig/columns/column[@name='surface_km2_numerique']").get("hidden") == "0"
+        tree_layer = xml.find(f".//layer-tree-layer[@id='montagny_{table}']")
+        assert tree_layer is not None and tree_layer.get("checked") == "Qt::Checked"
+        assert layer.find("attributetableconfig/columns/column[@name='nom']") is not None
+    assert all(layer.findtext("datasource").startswith("dbname='./montagny.sqlite' ") for layer in vectors)
+    other, = [layer for layer in layers if layer not in vectors]
+    assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")
+    for element in xml.iter():
+        for value in (element.text or "", *element.attrib.values()):
+            assert not re.match(r"^(?:file:|/[^/]|[a-zA-Z]:[\\/]|\\\\)", value.strip()), element.tag
+
+    db_path = demo / "montagny.sqlite"
+    if reference:
+        compare_fixture(db_path, reference)
+    with closing(connect(db_path, "Distribution", readonly=True)) as db:
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        catalogue = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
+                               "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
+        payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
+                          for row in catalogue).encode("utf-8")
+        expected = (ROOT / "model/catalogue.sha256").read_text(encoding="ascii").split()[0]
+        assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
+        for table in ("contour_administratif", "bassin_hydrographique"):
+            fields = {row[1]: row for row in db.execute(f"PRAGMA table_xinfo({table})")}
+            column = fields["nom"]
+            assert column[2] == "TEXT" and column[3] == 0 and column[4] is None
+            assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE nom IS NOT NULL").fetchone() == (0,)
+            assert fields["surface_km2"][6] == 2
+            assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
+        assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
+        links = db.execute("SELECT desordre_id,prestation_id FROM desordres_prestations").fetchall()
+        assert len(links) == len(set(links)) == 3
+        assert len({pair[0] for pair in links}) == len({pair[1] for pair in links}) == 2
+        assert all("desordres_prestations" not in layer.findtext("datasource", default="")
+                   for layer in vectors)
+
+        sections = {row[1]: row for row in db.execute('PRAGMA table_xinfo(ah_sections)')}
+        assert sections['longueur_m'][6] == 2
+        assert sections['valid'][2:5] == ('INTEGER', 1, 'false')
+        assert not {'valide_par', 'date_validation'}.intersection(sections)
+        assert db.execute('SELECT DISTINCT valid FROM ah_sections').fetchall() == [(0,)]
+        assert db.execute('SELECT count(*) FROM ah_sections WHERE longueur_m IS NOT ST_Length(geom_reference)').fetchone() == (0,)
+        assert db.execute("SELECT categorie, count(*) FROM ah GROUP BY categorie ORDER BY categorie").fetchall() == [
+            ("RC", 2), ("ZEC", 3)]
+        storage = {row[1]: row for row in db.execute("PRAGMA table_xinfo(ah_stockage)")}
+        assert "categorie" not in storage and all(storage[f"surface_{u}"][6] == 2 for u in ("m2", "ha", "km2"))
+        assert db.execute("SELECT COUNT(*) FROM ah_stockage WHERE surface_ha IS NOT ST_Area(geom)/10000.0").fetchone() == (0,)
+        urgency = next(row for row in db.execute("PRAGMA table_info(observations)") if row[1] == "urgence_id")
+        assert urgency[3:5] == (1, "'RefUrgence:99'")
+        assert db.execute("SELECT COUNT(*) FROM prestations__ah").fetchone() == (36,)
+        assert db.execute("SELECT CheckSpatialMetaData()").fetchone() == (3,)
+        originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
+        assert len(originals) == 5
+        assert db.execute("SELECT count(*), count(DISTINCT storage_key) FROM photos").fetchone() == (110, 110)
+        counts = db.execute("""SELECT n,COUNT(*) FROM (
+            SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
+            GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
+        assert counts == [(0, 158), (1, 1), (2, 2)]
+        missing, present = {}, set()
+        for photo, uid, path in db.execute("SELECT id,prestation_id,storage_key FROM photos"):
+            if path not in mapping:
+                slot = int(Path(path).stem.rsplit("-", 1)[-1])
+                assert path == f"photos/absente-test-pdf-{uid}-{slot}.jpg"
+                assert not (demo / path).exists() and uid not in missing
+                missing[uid] = slot
+            else:
+                assert path == f"photos/{photo}.jpg"
+                present.add(path)
+        assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
+        assert len(present) == 90 and present == set(mapping)
+        if not desktop_candidate:
+            for name, source in NOTICES.items():
+                assert (distribution / name).read_bytes() == source.read_bytes(), name
+        assert {file.relative_to(demo).as_posix() for file in (demo / "photos").iterdir()} == present
+        files = [demo / path for path in present]
+        assert len({path.stat().st_ino for path in files}) == 90
+        for path, name in mapping.items():
+            file = demo / path
+            assert not file.is_symlink() and file.stat().st_nlink == 1
+            assert file.read_bytes() == originals[name].read_bytes(), path
+        assert db.execute("SELECT count(*) FROM _ecriture").fetchone() == (0,)
+        views = dict(db.execute("SELECT view_name,read_only FROM views_geometry_columns"))
+        assert views and all(views.values())
+        for name in views:
+            assert db.execute("SELECT 1 FROM sqlite_schema WHERE name=? AND type='view'", (name,)).fetchone()
+        geometry = db.execute("SELECT f_table_name,f_geometry_column,srid,coord_dimension,spatial_index_enabled FROM geometry_columns").fetchall()
+        assert len(geometry) == 31 and sum(row[4] for row in geometry) == 26
+        for table, field, srid, dimension, _ in geometry:
+            assert srid == 2154 and dimension == 2
+            assert not db.execute(f'SELECT 1 FROM "{table}" WHERE "{field}" IS NOT NULL AND '
+                                  f'(ST_SRID("{field}")<>2154 OR ST_IsValid("{field}")<>1) LIMIT 1').fetchone(), (table, field)
+    # CheckSpatialIndex utilise une table temporaire de travail sur la copie extraite.
+    with closing(sqlite3.connect(db_path)) as db:
+        db.enable_load_extension(True)
+        db.load_extension("mod_spatialite")
+        db.enable_load_extension(False)
+        for table, field, _, _, indexed in geometry:
+            if indexed:
+                assert db.execute("SELECT CheckSpatialIndex(?,?)", (table, field)).fetchone() == (1,), (table, field)
+    # Vérifier les permissions et la saisie des libellés sur une copie jetable.
+    named_path = folder / "nom-test.sqlite"
+    shutil.copyfile(db_path, named_path)
+    with closing(sqlite3.connect(named_path)) as raw:
+        raw.enable_load_extension(True)
+        raw.load_extension("mod_spatialite")
+        raw.enable_load_extension(False)
+        try:
+            raw.execute("UPDATE contour_administratif SET nom='refusé'")
+        except sqlite3.DatabaseError:
+            raw.rollback()
+        else:
+            raise AssertionError("Modification sans contexte GEMAPI acceptée")
+    names = {"contour_administratif": "Contour de recette",
+             "bassin_hydrographique": "Bassin de recette"}
+    with closing(connect(named_path, readonly=True)) as db:
+        actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
+    with closing(connect(named_path, actor)) as db:
+        with transaction(db):
+            for table, name in names.items():
+                db.execute(f"UPDATE {table} SET nom=?", (name,))
+    with closing(connect(named_path, readonly=True)) as db:
+        for table, name in names.items():
+            assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+    print(f"Modèle {VERSION}, {len(geometry)} colonnes géométriques, {sum(row[4] for row in geometry)} index spatiaux, "
+          f"{len(views)} vues spatiales en lecture seule, {len(media)} JPEG sources, "
+          f"{len(present)} JPEG matérialisés, {len(vectors)} couches locales.")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("distribution", type=Path)
+    parser.add_argument("--reference", type=Path, help="Base témoin pour les tables de la démonstration et le catalogue")
+    parser.add_argument("--candidat-desktop", action="store_true",
+                        help="Contrôler le ZIP Desktop seul avant la qualification coordonnée QField")
+    parser.add_argument("--revision", help="SHA Git attendu dans le manifeste de distribution")
+    args = parser.parse_args()
+    if args.revision and args.candidat_desktop:
+        parser.error("--revision nécessite le lot complet")
+    (ROOT / "audits").mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=ROOT / "audits") as folder:
+        verify(args.distribution, Path(folder), args.reference, desktop_candidate=args.candidat_desktop,
+               revision=args.revision)

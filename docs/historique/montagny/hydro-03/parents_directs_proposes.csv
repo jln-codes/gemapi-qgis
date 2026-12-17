@@ -1,0 +1,44 @@
+table,parent,libelle,avant,propose
+ah_ouvrage,105e1779-6ed4-0c38-d125-0a9902a5cc83,Remblai1 RC Pré des Saules,3,3
+ah_ouvrage,2ecb9aec-9850-2c8f-01ec-bb963dae7eb8,Remblai2 RC Pré des Saules,2,2
+ah_ouvrage,A4.OU,Remblai bordant la prairie,0,1
+ah_ouvrage,A5.OU,Ouvrage de régulation des Vernières,0,2
+ah_ouvrage,e69ec7ac-db96-b528-925c-d0c92b2f62b2,Remblai ZEC Rosière,1,1
+ah_sections,A4.SEC,Section traversant la prairie,0,1
+ah_sections,A5.SEC,Section des Vernières,0,1
+ah_sections,b0e238a8-89ae-541e-aa22-6d1449c6ae15,Section de ZEC de la Rosière,1,1
+ah_stockage,19880be4-f81e-58a8-be6a-4b09b031fd31,Bassin RC Pré des Saules,11,11
+ah_stockage,21a868f8-c213-56dd-91ce-a7edbc7b6dad,Bassin ZEC Rosière,2,2
+ah_stockage,A4.ST,Prairie de stockage de la Chalandraise,0,2
+ah_stockage,A5.ST,Stockage des Vernières,0,1
+cheminements,433f073b-5ab1-5800-bbf1-0e4529b2116e,Emprise de voie d’entretien,1,1
+cheminements,S4.CH,Chemin de visite du parc,0,2
+cours_eau,02ddddf0-4a8d-55a2-b6b1-f79e66f140fe,le Merdanson,0,1
+cours_eau,0e380dec-1cf7-511e-871e-0e0b73b69412,Ruisseau de Joux,9,7
+cours_eau,1fdf1d73-5cd8-5603-9ffd-63b01a2f8357,l'Abérau,5,5
+cours_eau,28c9df29-aa0c-5c9b-b0b3-08dfeabc3638,Béal de Servanay,7,4
+cours_eau,4a87500c-fe43-564a-b184-146bf7c2776b,l'Yzeron,0,1
+cours_eau,539f6326-0ef7-5d2f-bbea-ea71a80869fe,Ruisseau de Vernières,0,1
+cours_eau,5687c133-2ca9-54c3-9fe8-f83a8beb6254,la Sévenne,19,8
+cours_eau,b5bad951-a007-5c85-87d3-f60985bef34e,la Chalandraise,0,1
+cours_eau,c6333af1-9a6d-57b8-bfdd-73ba82ada9fd,Ruisseau de Maras,14,5
+cours_eau,ec7ac864-f2b5-5f34-8df9-922b282b7ce4,Béal du Rival,6,5
+digues,D4,Digue de la vallée de l’Yzeron,0,1
+digues,D5,Digue du Merdanson occidental,0,1
+digues,ba6083cb-d831-5c29-9bdb-3db5c97b4433,Digue des Saules,1,1
+mobilier,04bfcb97-f9d8-5b3a-afd4-ffc9a5eccbbf,Panneaux du point d’observation,1,1
+sites_terrestres,05446c45-bafe-4260-61dc-06a83477dfc1,Zone humide du Pré des Joncs,3,3
+sites_terrestres,0a633343-f3a8-1328-4450-1a6f0060eeb7,Bois de la Grande Rosière,2,2
+sites_terrestres,36044374-b91d-e253-59d6-3a237be2375d,Friche écologique des Quatre Vents,1,1
+sites_terrestres,S4,Parc arboré de suivi urbain,0,1
+sites_terrestres,S5,Prairie de gestion extensive,0,2
+troncons,D4.T1,Crête de la digue de l’Yzeron,0,2
+troncons,D4.T2,Talus de la digue de l’Yzeron,0,1
+troncons,D5.T1,Tronçon de berge du Merdanson,0,2
+troncons,f41c613e-9039-5ab7-85a9-6e3d6d5042d9,Tron-01,1,1
+vegetation,01d3583e-9708-5404-8512-092779b87fde,Roselière,1,1
+vegetation,07115a09-9b63-5cf0-a6a3-169c19669cbf,Fourré humide,4,4
+vegetation,0ffdbbf2-1dd5-567d-884b-65a24bd27d7d,Prairie,2,2
+vegetation,1c9d8376-72fa-595c-b103-b23378397d26,Haie,1,1
+vegetation,21b20688-2f42-5c93-be99-b9dd66c92f77,Boisement,2,2
+vegetation,S5.VE,Parcelle de fauche extensive,0,2

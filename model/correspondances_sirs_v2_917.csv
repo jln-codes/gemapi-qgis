@@ -1,0 +1,34 @@
+id_sirs,libelle_sirs,id_917,code_917,libelle_917,categorie_id_917,qualification,instruction
+RefPrestation:1,Entretien,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:2,Construction,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:3,Confortement,1845570f-bae1-5a8f-a1d6-bbad1a8bc439,CONFORTEMENT,Confortement,324e9306-b81b-54fa-be90-d05495939b28,Identique,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:9,Diagnostic visuel,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:10,Intervention d'urgence sur végétation,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:11,Travaux de confortement en urgence,1845570f-bae1-5a8f-a1d6-bbad1a8bc439,CONFORTEMENT,Confortement,324e9306-b81b-54fa-be90-d05495939b28,Fusion,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:12,Contrôle,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:13,Coupe,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:14,Débroussaillage,d8737de6-7a5e-5892-afc4-b51f5e882e26,DEBROUSSAILLAGE,Débroussaillage,577b2e19-8506-5d9d-833e-d1d69dcb292a,Identique,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:15,Plantation,e2659d31-52c3-5f87-884e-56eedd7e1ee9,PLANTATION,Plantation,60410105-fbdd-5890-9d20-a331b4e61e88,Identique,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:16,Traitement d'invasive,dbd87969-e4ec-5a62-8635-f9e81e3f14db,TRAITEMENT_DE_VEGETATION_INVASIVE,Traitement de végétation invasive,577b2e19-8506-5d9d-833e-d1d69dcb292a,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:17,Sondage à la pelle,0f501872-8b80-56b5-88d7-c882aa036af9,SONDAGE_GEOTECHNIQUE,Sondage géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:18,Réparation,19f8de16-cdc8-5c99-8f92-a16545c9323b,REPARATION,Réparation,324e9306-b81b-54fa-be90-d05495939b28,Identique,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:19,Pose de portail,3835a3e8-269b-5012-a12b-03fb2d79c1a1,POSE_D_EQUIPEMENT,Pose d'équipement,324e9306-b81b-54fa-be90-d05495939b28,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:20,Entretien de portail,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:21,Sondage destructif,0f501872-8b80-56b5-88d7-c882aa036af9,SONDAGE_GEOTECHNIQUE,Sondage géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:22,Panneau électrique,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:23,Sondage pénétrométrique,0f501872-8b80-56b5-88d7-c882aa036af9,SONDAGE_GEOTECHNIQUE,Sondage géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:24,Evacuation d'ordures,0d3f7178-78c8-5493-8a36-e6f7cc3226c1,ENLEVEMENT_DE_DECHETS,Enlèvement de déchets,577b2e19-8506-5d9d-833e-d1d69dcb292a,Renommage,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:25,Abattage arbre isolé,27da313c-421f-5a9d-9fdf-d9578940f7dd,ABATTAGE,Abattage,577b2e19-8506-5d9d-833e-d1d69dcb292a,Fusion,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:26,Traitement de terrier,d78bfb5e-6fff-5710-b44f-165bb2b884b0,TRAITEMENT_DE_TERRIERS,Traitement de terriers,577b2e19-8506-5d9d-833e-d1d69dcb292a,Renommage,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:27,Création de merlon,95206086-7912-5f94-a482-e4f2571b541b,CREATION_DE_MERLON,Création de merlon,324e9306-b81b-54fa-be90-d05495939b28,Identique,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:28,Traitement de passage sauvage,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:29,Visite technique approfondie,0a6c16c9-4db1-5b62-a786-aa6030ccef78,VTA,Visite technique approfondie (VTA),9c35773b-275f-5d24-a335-de716c53c1c9,Renommage,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:30,Inspection de digues,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:32,Déterrage de blaireaux,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:33,Dessouchage,4bddcb9b-2264-51e1-867d-1dfef7f2aa8b,DESSOUCHAGE,Dessouchage,577b2e19-8506-5d9d-833e-d1d69dcb292a,Identique,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:34,Sondage carotté,0f501872-8b80-56b5-88d7-c882aa036af9,SONDAGE_GEOTECHNIQUE,Sondage géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:35,Travaux d'entretien forestier,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:36,Surveillance continue,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:37,Surveillance annuelle,6157cd32-cf91-5234-afe0-60c9ce726343,VSP,Visite de surveillance programmée (VSP),9c35773b-275f-5d24-a335-de716c53c1c9,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.
+RefPrestation:38,Fauchage,b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e,FAUCHE,Fauche,577b2e19-8506-5d9d-833e-d1d69dcb292a,Renommage,"Conserver urgence, technique et contexte initiaux."
+RefPrestation:39,Capture de lapins,,,,,Arbitrage historique nécessaire,Examiner la nature précise de l’intervention.

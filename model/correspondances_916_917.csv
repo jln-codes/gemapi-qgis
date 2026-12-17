@@ -1,0 +1,258 @@
+table,id_916,code_916,libelle_916,categorie_id_916,id_917,code_917,libelle_917,categorie_id_917,qualification,instruction
+prestations_categorie,4946680e-3547-5f25-8508-2929a7f7a79e,,Entretien manuel,,577b2e19-8506-5d9d-833e-d1d69dcb292a,,Entretien,,Fusion,Conserver le procédé manuel ou mécanique dans le dossier historique.
+prestations_categorie,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,Scission,Suivre le type et arbitrer les opérations génériques.
+prestations_categorie,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,Études et investigations,,Scission,Suivre le type et arbitrer les opérations génériques.
+prestations_categorie,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,9c35773b-275f-5d24-a335-de716c53c1c9,,Surveillance,,Scission,Suivre le type et arbitrer les opérations génériques.
+prestations_categorie,ae1b972a-e127-5216-9660-7c66583eb893,,Plantations,,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,Fusion,Conserver le type Plantation.
+prestations_categorie,cf2572fb-9365-5ac5-bdf4-0d66581d9aaa,,Entretien mécanique,,577b2e19-8506-5d9d-833e-d1d69dcb292a,,Entretien,,Fusion,Conserver le procédé manuel ou mécanique dans le dossier historique.
+types_prestations,272003ca-7006-5f4b-b5ac-f6d84281a3e2,CURAGE,Curage,cf2572fb-9365-5ac5-bdf4-0d66581d9aaa,272003ca-7006-5f4b-b5ac-f6d84281a3e2,CURAGE,Curage,577b2e19-8506-5d9d-833e-d1d69dcb292a,Reclassement,
+types_prestations,6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d,ELAGAGE,Élagage,4946680e-3547-5f25-8508-2929a7f7a79e,6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d,ELAGAGE,Élagage,577b2e19-8506-5d9d-833e-d1d69dcb292a,Reclassement,
+types_prestations,72550422-0db6-50da-b7ee-bbfd0f67f068,CARTOGRAPHIE_TERRAIN,Cartographie de terrain,60410105-fbdd-5890-9d20-a331b4e61e88,72550422-0db6-50da-b7ee-bbfd0f67f068,CARTOGRAPHIE_TERRAIN,Cartographie de terrain,5f7e9a66-2b36-5a7f-856a-d731555af2cc,Reclassement,
+types_prestations,aae7d72e-377e-5cd8-a0fb-326d7bd03c5a,SUIVI,Suivi de milieu,60410105-fbdd-5890-9d20-a331b4e61e88,aae7d72e-377e-5cd8-a0fb-326d7bd03c5a,SUIVI,Suivi de milieu,9c35773b-275f-5d24-a335-de716c53c1c9,Reclassement,
+types_prestations,b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e,FAUCHE,Fauche,cf2572fb-9365-5ac5-bdf4-0d66581d9aaa,b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e,FAUCHE,Fauche,577b2e19-8506-5d9d-833e-d1d69dcb292a,Reclassement,
+types_prestations,cf98e704-4949-54b9-aa02-b65b55e8b83d,EMBACLES,Retrait d’embâcles,4946680e-3547-5f25-8508-2929a7f7a79e,cf98e704-4949-54b9-aa02-b65b55e8b83d,EMBACLES,Retrait d'embâcles,577b2e19-8506-5d9d-833e-d1d69dcb292a,Reclassement,
+types_prestations,d2fa2842-9125-5f4a-ad3f-0adffead207c,ETUDE,Étude,60410105-fbdd-5890-9d20-a331b4e61e88,,,,,Arbitrage historique nécessaire,Préciser la discipline étudiée.
+types_prestations,d8737de6-7a5e-5892-afc4-b51f5e882e26,DEBROUSSAILLAGE,Débroussaillage,cf2572fb-9365-5ac5-bdf4-0d66581d9aaa,d8737de6-7a5e-5892-afc4-b51f5e882e26,DEBROUSSAILLAGE,Débroussaillage,577b2e19-8506-5d9d-833e-d1d69dcb292a,Reclassement,
+types_prestations,da65d85b-ecf1-5481-bd2a-a47cf9b14544,RESTAURATION,Restauration écologique,60410105-fbdd-5890-9d20-a331b4e61e88,,,,,Arbitrage historique nécessaire,Identifier la technique de restauration.
+types_prestations,e2659d31-52c3-5f87-884e-56eedd7e1ee9,PLANTATION,Plantation,ae1b972a-e127-5216-9660-7c66583eb893,e2659d31-52c3-5f87-884e-56eedd7e1ee9,PLANTATION,Plantation,60410105-fbdd-5890-9d20-a331b4e61e88,Reclassement,
+statuts_prestations,421801d8-30be-4a5a-8e18-cb2b9ac0ea37,TERMINE,Terminé,,421801d8-30be-4a5a-8e18-cb2b9ac0ea37,TERMINE,Terminé,,Identique,
+statuts_prestations,58554fd0-fcc2-45b6-aa19-cc4a897af3fb,PLANIFIE,Planifié,,58554fd0-fcc2-45b6-aa19-cc4a897af3fb,PLANIFIE,Planifié,,Identique,
+statuts_prestations,9ee713ca-13a1-4358-b5d8-fa79627fc256,EN_COURS,En cours,,9ee713ca-13a1-4358-b5d8-fa79627fc256,EN_COURS,En cours,,Identique,
+statuts_prestations,fdd48590-aace-4693-946e-80c1f4d8693f,ANNULE,Annulé,,fdd48590-aace-4693-946e-80c1f4d8693f,ANNULE,Annulé,,Identique,
+categories_desordre,RefCategorieDesordre:1,,Érosion externe,,RefCategorieDesordre:1,,Érosion externe,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:1,,Érosion externe,,RefCategorieDesordre:10,,Faune,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:1,,Érosion externe,,RefCategorieDesordre:11,,Dégradations et occupations anthropiques,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:1,,Érosion externe,,RefCategorieDesordre:4,,Brèches et surverses,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:2,,Érosion interne,,RefCategorieDesordre:2,,Érosion interne,,Identique,
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:1,,Érosion externe,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:10,,Faune,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:2,,Érosion interne,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:3,,Désordres structurels,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:7,,Dégradation des matériaux et protections,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:8,,Dysfonctionnement des équipements,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:3,,Désordre affectant la structure,,RefCategorieDesordre:9,,Végétation,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:4,,Brèche,,RefCategorieDesordre:4,,Brèches et surverses,,Renommage,
+categories_desordre,RefCategorieDesordre:5,,"Conditions d'entretien de la digue, détérioration des équipements, activités illégales, gêne à la gestion",,RefCategorieDesordre:11,,Dégradations et occupations anthropiques,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:5,,"Conditions d'entretien de la digue, détérioration des équipements, activités illégales, gêne à la gestion",,RefCategorieDesordre:6,,Autres désordres,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:5,,"Conditions d'entretien de la digue, détérioration des équipements, activités illégales, gêne à la gestion",,RefCategorieDesordre:8,,Dysfonctionnement des équipements,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:5,,"Conditions d'entretien de la digue, détérioration des équipements, activités illégales, gêne à la gestion",,RefCategorieDesordre:9,,Végétation,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:6,,Autre,,RefCategorieDesordre:6,,Autres désordres,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:6,,Autre,,RefCategorieDesordre:8,,Dysfonctionnement des équipements,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:7,,Défaut sur dispositif de protection,,RefCategorieDesordre:7,,Dégradation des matériaux et protections,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+categories_desordre,RefCategorieDesordre:7,,Défaut sur dispositif de protection,,RefCategorieDesordre:9,,Végétation,,Scission,"Déterminer la catégorie par le type qualifié. Si absent, examiner le constat."
+cotes,RefCote:1,,Côté eau,,RefCote:1,,Côté eau,,Identique,
+cotes,RefCote:2,,Côté terre,,RefCote:2,,Côté terre,,Identique,
+cotes,RefCote:5,,Les deux côtés,,RefCote:5,,Les deux côtés,,Identique,
+cotes,RefCote:99,,Indéfini,,RefCote:99,,Indéfini,,Identique,
+fonctions_structure,RefFonction:1,,Drainage,,RefFonction:1,,Drainage,,Identique,
+fonctions_structure,RefFonction:10,,Filtration,,RefFonction:10,,Filtration,,Identique,
+fonctions_structure,RefFonction:11,,Accès/gestion,,RefFonction:11,,Accès / gestion,,Renommage,
+fonctions_structure,RefFonction:2,,Protection,,RefFonction:2,,Protection,,Identique,
+fonctions_structure,RefFonction:3,,Etanchéité,,RefFonction:3,,Étanchéité,,Renommage,
+fonctions_structure,RefFonction:4,,Protection contre l'érosion interne,,RefFonction:4,,Protection contre l'érosion interne,,Identique,
+fonctions_structure,RefFonction:5,,Anti-fouisseur,,RefFonction:5,,Anti-fouisseur,,Identique,
+fonctions_structure,RefFonction:6,,Stabilité d'ensemble,,RefFonction:6,,Stabilité d'ensemble,,Identique,
+fonctions_structure,RefFonction:7,,Dispositif de revanche,,RefFonction:7,,Dispositif de revanche,,Identique,
+fonctions_structure,RefFonction:8,,Fondation,,RefFonction:8,,Fondation,,Identique,
+fonctions_structure,RefFonction:9,,Parafouille,,RefFonction:9,,Parafouille,,Identique,
+fonctions_structure,RefFonction:99,,Indéfini,,RefFonction:99,,Indéfini,,Identique,
+materiaux_structure,ROC,ROC,Roche,,ROC,ROC,Roche,,Identique,
+materiaux_structure,RefMateriau:1,TEV,Terre végétale,,RefMateriau:1,TEV,Terre végétale,,Identique,
+materiaux_structure,RefMateriau:10,REM,Remblai,,RefMateriau:10,REM,Remblai,,Identique,
+materiaux_structure,RefMateriau:13,ROB,Roche bétonnée,,RefMateriau:13,ROB,Roche bétonnée,,Identique,
+materiaux_structure,RefMateriau:15,TVB,Tout-venant,,RefMateriau:15,TVB,Tout-venant,,Identique,
+materiaux_structure,RefMateriau:16,CON,Concassé,,RefMateriau:16,CON,Concassé,,Identique,
+materiaux_structure,RefMateriau:17,DEC,Déchets de carrière,,RefMateriau:17,DEC,Déchets de carrière,,Identique,
+materiaux_structure,RefMateriau:21,PAV,Pavés,,RefMateriau:21,PAV,Pavés,,Identique,
+materiaux_structure,RefMateriau:22,SAB,Sable,,RefMateriau:22,SAB,Sable,,Identique,
+materiaux_structure,RefMateriau:23,LIM,Limon,,RefMateriau:23,LIM,Limon,,Identique,
+materiaux_structure,RefMateriau:26,GOM,Géomembrane,,RefMateriau:26,GOM,Géomembrane,,Identique,
+materiaux_structure,RefMateriau:27,GEO,Géotextile,,RefMateriau:27,GEO,Géotextile,,Identique,
+materiaux_structure,RefMateriau:29,GAL,Galets,,RefMateriau:29,GAL,Galets,,Identique,
+materiaux_structure,RefMateriau:3,PMA,Pierres maçonnées,,RefMateriau:3,PMA,Pierres maçonnées,,Identique,
+materiaux_structure,RefMateriau:31,FRA,Fraisat recyclé,,RefMateriau:31,FRA,Fraisat recyclé,,Identique,
+materiaux_structure,RefMateriau:34,SCH,Schiste,,RefMateriau:34,SCH,Schiste,,Identique,
+materiaux_structure,RefMateriau:35,BEC,Bentonite-ciment,,RefMateriau:35,BEC,Bentonite-ciment,,Identique,
+materiaux_structure,RefMateriau:39,ARG,Argile,,RefMateriau:39,ARG,Argile,,Identique,
+materiaux_structure,RefMateriau:4,PSE,Pierres sèches,,RefMateriau:4,PSE,Pierres sèches,,Identique,
+materiaux_structure,RefMateriau:5,BET,Béton,,RefMateriau:5,BET,Béton,,Identique,
+materiaux_structure,RefMateriau:6,BOI,Bois,,RefMateriau:6,BOI,Bois,,Identique,
+materiaux_structure,RefMateriau:7,VET,Végétalisé,,,,,,Suppression,"Couverture végétale, matériau à vérifier. Ne pas créer de patrimoine automatiquement."
+materiaux_structure,RefMateriau:8,ACI,Acier,,RefMateriau:8,ACI,Acier,,Identique,
+materiaux_structure,RefMateriau:9,ENB,Enrobé,,RefMateriau:9,ENB,Enrobé,,Identique,
+materiaux_structure,RefMateriau:99,IND,Indéfini,,RefMateriau:99,IND,Indéfini,,Identique,
+types_structure,RefNature:10,OUP,Ouvrage parafouille,,RefNature:10,OUP,Ouvrage parafouille,,Identique,
+types_structure,RefNature:12,FOM,Fondation meuble,,RefNature:19,FON,Fondation,,Fusion,"Conserver la nature meuble ou rocheuse, sans déduire le matériau."
+types_structure,RefNature:13,FOR,Fondation rocheuse,,RefNature:19,FON,Fondation,,Fusion,"Conserver la nature meuble ou rocheuse, sans déduire le matériau."
+types_structure,RefNature:16,PER,Perré,,RefNature:16,PER,Perré,,Identique,
+types_structure,RefNature:18,PAR,Paroi étanche,,RefNature:18,PAR,Paroi étanche,,Identique,
+types_structure,RefNature:2,RVT,Revêtement,,RefNature:2,RVT,Revêtement,,Identique,
+types_structure,RefNature:3,PAL,Palplanches,,RefNature:3,PAL,Palplanches,,Identique,
+types_structure,RefNature:4,PIX,Pieux,,RefNature:4,PIX,Pieux,,Identique,
+types_structure,RefNature:6,MUR,Mur de soutènement,,RefNature:6,MUR,Mur de soutènement,,Identique,
+types_structure,RefNature:8,GAB,Gabions,,RefNature:8,GAB,Gabions,,Identique,
+types_structure,RefNature:9,ENR,Enrochement,,RefNature:9,ENR,Enrochement,,Identique,
+types_structure,RefNature:99,IND,Indéfini,,RefNature:99,IND,Indéfini,,Identique,
+positions,RefPosition:10,,Franc-bord,,RefPosition:10,,Franc-bord,,Identique,
+positions,RefPosition:11,,Berge,,RefPosition:11,,Berge,,Identique,
+positions,RefPosition:16,,Risberme,,RefPosition:16,,Risberme,,Identique,
+positions,RefPosition:17,,Lit,,RefPosition:17,,Lit,,Identique,
+positions,RefPosition:6,,Talus,,RefPosition:6,,Talus,,Identique,
+positions,RefPosition:7,,Plusieurs parties,,RefPosition:7,,Plusieurs parties,,Identique,
+positions,RefPosition:8,,Crête,,RefPosition:8,,Crête,,Identique,
+positions,RefPosition:99,,Indéfini,,RefPosition:99,,Indéfini,,Identique,
+rives,RefRive:1,,Gauche,,RefRive:1,,Gauche,,Identique,
+rives,RefRive:2,,Droite,,RefRive:2,,Droite,,Identique,
+rives,RefRive:3,,Les deux,,RefRive:3,,Les deux,,Identique,
+rives,RefRive:99,,Indéfini,,RefRive:99,,Indéfini,,Identique,
+suites_apporter,RefSuiteApporter:1,,Aucune,,RefSuiteApporter:1,,Aucune,,Identique,
+suites_apporter,RefSuiteApporter:2,,Surveillance,,RefSuiteApporter:2,,Surveillance,,Identique,
+suites_apporter,RefSuiteApporter:3,,Entretien,,RefSuiteApporter:3,,Entretien,,Identique,
+suites_apporter,RefSuiteApporter:4,,Etudes,,RefSuiteApporter:4,,Études,,Renommage,
+suites_apporter,RefSuiteApporter:5,,Travaux,,RefSuiteApporter:5,,Travaux,,Identique,
+suites_apporter,RefSuiteApporter:6,,Archivé,,RefSuiteApporter:6,,Archivé,,Identique,
+suites_apporter,RefSuiteApporter:7,,Prioritaire,,,,,,Suppression,Préserver la mention de priorité. Ne pas en déduire une urgence.
+suites_apporter,RefSuiteApporter:8,,Constat,,RefSuiteApporter:8,,Constat,,Identique,
+types_desordre,RefTypeDesordre:1,ERD,"Erosion longitudinale diverse, autre que celle due au cours d'eau",RefCategorieDesordre:1,RefTypeDesordre:1,ERD,Érosion de surface,RefCategorieDesordre:1,Renommage,
+types_desordre,RefTypeDesordre:10,IFU,"Indice de fuite (ex: zone humide, laisse de fuite)",RefCategorieDesordre:2,RefTypeDesordre:10,IFU,Indice de fuite,RefCategorieDesordre:2,Renommage,
+types_desordre,RefTypeDesordre:11,ERF,Erosion (longitudinale) due au fleuve,RefCategorieDesordre:1,RefTypeDesordre:11,ERF,Érosion fluviale,RefCategorieDesordre:1,Renommage,
+types_desordre,RefTypeDesordre:12,RUP,Rupture de réseaux,RefCategorieDesordre:3,RefTypeDesordre:12,RUP,Rupture de réseau,RefCategorieDesordre:3,Renommage,
+types_desordre,RefTypeDesordre:13,CEB,Crête bombée (redant),RefCategorieDesordre:3,RefTypeDesordre:13,CEB,Crête bombée,RefCategorieDesordre:3,Renommage,
+types_desordre,RefTypeDesordre:14,PTB,Point bas,RefCategorieDesordre:3,RefTypeDesordre:14,PTB,Point bas,RefCategorieDesordre:3,Identique,
+types_desordre,RefTypeDesordre:15,ALT,"Altération des pierres ou du béton d'un ouvrage de maçonnerie, corrosion d'un ouvrage métallique",RefCategorieDesordre:7,RefTypeDesordre:78,ALM,Altération de matériau,RefCategorieDesordre:7,Scission,Vérifier le matériau et le constat. Ne jamais présumer la corrosion.
+types_desordre,RefTypeDesordre:15,ALT,"Altération des pierres ou du béton d'un ouvrage de maçonnerie, corrosion d'un ouvrage métallique",RefCategorieDesordre:7,RefTypeDesordre:79,CRR,Corrosion,RefCategorieDesordre:7,Scission,Vérifier le matériau et le constat. Ne jamais présumer la corrosion.
+types_desordre,RefTypeDesordre:16,DEC,"Décollement, dissociation, mauvais contact entre deux éléments d'ouvrage de nature différente",RefCategorieDesordre:7,RefTypeDesordre:16,DEC,Décollement / dissociation,RefCategorieDesordre:7,Renommage,
+types_desordre,RefTypeDesordre:17,DEJ,"Déjointement, pierres enlevées sur maçonnerie",RefCategorieDesordre:7,RefTypeDesordre:17,DEJ,Déjointement,RefCategorieDesordre:7,Renommage,
+types_desordre,RefTypeDesordre:18,DST,"Déstructuration d'un ouvrage (effondrement, démantèlement...)",RefCategorieDesordre:3,RefTypeDesordre:18,DST,Déstructuration d'ouvrage,RefCategorieDesordre:3,Renommage,
+types_desordre,RefTypeDesordre:19,PRV,Prélèvement de matériau de la digue,RefCategorieDesordre:5,RefTypeDesordre:19,PRV,Prélèvement de matériaux,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:2,FIS,Fissure dans le terrain ou sur une structure rigide,RefCategorieDesordre:3,RefTypeDesordre:2,FIS,Fissure,RefCategorieDesordre:3,Renommage,
+types_desordre,RefTypeDesordre:20,PZO,Tête de piézomètre découverte ou observée lors de la visite,RefCategorieDesordre:5,,,,,Suppression,"Observation de piézomètre, sans désordre présumé."
+types_desordre,RefTypeDesordre:21,SDG,Sondage (en principe à la tarière manuelle) effectué dans la digue au cours de la visite,RefCategorieDesordre:6,,,,,Suppression,Examiner comme prestation de sondage.
+types_desordre,RefTypeDesordre:22,SUD,Surverse directe,RefCategorieDesordre:1,RefTypeDesordre:22,SUD,Surverse,RefCategorieDesordre:4,Fusion,Conserver le sens direct ou en retour.
+types_desordre,RefTypeDesordre:23,SUR,Surverse par retour,RefCategorieDesordre:1,RefTypeDesordre:22,SUD,Surverse,RefCategorieDesordre:4,Fusion,Conserver le sens direct ou en retour.
+types_desordre,RefTypeDesordre:24,BRD,Brèche par renard direct,RefCategorieDesordre:4,RefTypeDesordre:24,BRD,Brèche par érosion interne,RefCategorieDesordre:4,Fusion,Conserver le sens direct ou en retour.
+types_desordre,RefTypeDesordre:25,BRR,Brèche par renard en retour,RefCategorieDesordre:4,RefTypeDesordre:24,BRD,Brèche par érosion interne,RefCategorieDesordre:4,Fusion,Conserver le sens direct ou en retour.
+types_desordre,RefTypeDesordre:26,BSD,Brèche par surverse directe,RefCategorieDesordre:4,RefTypeDesordre:26,BSD,Brèche par surverse,RefCategorieDesordre:4,Fusion,Conserver le sens direct ou en retour.
+types_desordre,RefTypeDesordre:27,BSR,Brèche par surverse en retour,RefCategorieDesordre:4,RefTypeDesordre:26,BSD,Brèche par surverse,RefCategorieDesordre:4,Fusion,Conserver le sens direct ou en retour.
+types_desordre,RefTypeDesordre:28,DSA,Dépôt sauvage,RefCategorieDesordre:5,RefTypeDesordre:28,DSA,Dépôt sauvage,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:29,RDH,Renard Hydraulique,RefCategorieDesordre:3,RefTypeDesordre:29,RDH,Renard hydraulique,RefCategorieDesordre:2,Reclassement,
+types_desordre,RefTypeDesordre:3,FON,"Fontis, indice d'activité karstique (infiltration)",RefCategorieDesordre:2,RefTypeDesordre:3,FON,Fontis,RefCategorieDesordre:2,Arbitrage historique nécessaire,Vérifier le fontis. Un simple indice karstique ne suffit pas.
+types_desordre,RefTypeDesordre:30,CHS,Canalisation hors service,RefCategorieDesordre:3,RefTypeDesordre:30,CHS,Canalisation hors service,RefCategorieDesordre:8,Reclassement,
+types_desordre,RefTypeDesordre:31,BRE,Brèche par cause indéterminée,RefCategorieDesordre:4,RefTypeDesordre:31,BRE,Brèche de cause indéterminée,RefCategorieDesordre:4,Renommage,
+types_desordre,RefTypeDesordre:32,COR,Corps étranger affectant l'intégrité de la structure,RefCategorieDesordre:3,RefTypeDesordre:32,COR,Corps étranger,RefCategorieDesordre:3,Renommage,
+types_desordre,RefTypeDesordre:33,BPR,Brèche provoquée,RefCategorieDesordre:4,RefTypeDesordre:33,BPR,Brèche provoquée,RefCategorieDesordre:4,Identique,
+types_desordre,RefTypeDesordre:34,BAF,Brèche par affouillement,RefCategorieDesordre:4,RefTypeDesordre:34,BAF,Brèche par affouillement,RefCategorieDesordre:4,Identique,
+types_desordre,RefTypeDesordre:35,ARR,Arrachement d'une partie de la digue lié à une chute d'arbre,RefCategorieDesordre:3,,,,,Arbitrage historique nécessaire,Examiner la chute et les dommages au terrain séparément.
+types_desordre,RefTypeDesordre:36,PAS,Passage sauvage d'engins motorisés,RefCategorieDesordre:5,RefTypeDesordre:36,PAS,Circulation motorisée non autorisée,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:37,FOS,Fossé en pied de digue,RefCategorieDesordre:2,,,,,Suppression,Conserver la description du fossé.
+types_desordre,RefTypeDesordre:38,VAN,Vandalisme sur ouvrage de voirie,RefCategorieDesordre:5,RefTypeDesordre:38,VAN,Vandalisme,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:39,BMQ,Borne manquante,RefCategorieDesordre:5,RefTypeDesordre:39,BMQ,Équipement manquant,RefCategorieDesordre:8,Reclassement,
+types_desordre,RefTypeDesordre:4,MVT,"Affaissement, glissement, tassement, tout indice de mouvement du terrain ou d'une structure rigide",RefCategorieDesordre:3,RefTypeDesordre:4,MVT,Mouvement de terrain ou de structure,RefCategorieDesordre:3,Renommage,
+types_desordre,RefTypeDesordre:40,BDT,Borne détériorée,RefCategorieDesordre:5,RefTypeDesordre:40,BDT,Équipement détérioré,RefCategorieDesordre:8,Reclassement,
+types_desordre,RefTypeDesordre:41,INR,Inondation par refoulement,RefCategorieDesordre:6,RefTypeDesordre:41,INR,Inondation par refoulement,RefCategorieDesordre:6,Identique,
+types_desordre,RefTypeDesordre:42,CLO,"Clôture ""sauvage""sur la digue",RefCategorieDesordre:5,RefTypeDesordre:86,CNA,Construction non autorisée,RefCategorieDesordre:11,Arbitrage historique nécessaire,Seulement sur preuve du caractère non autorisé. Sinon conserver le constat sans ce classement.
+types_desordre,RefTypeDesordre:43,BAT,Bâtiment encastré dans la digue,RefCategorieDesordre:5,RefTypeDesordre:86,CNA,Construction non autorisée,RefCategorieDesordre:11,Arbitrage historique nécessaire,Seulement sur preuve du caractère non autorisé. Sinon conserver le constat sans ce classement.
+types_desordre,RefTypeDesordre:44,VID,Vide important entre blocs d'enrochement,RefCategorieDesordre:3,RefTypeDesordre:59,ERG,Dégradation d'enrochements,RefCategorieDesordre:7,Fusion,Conserver le détail du constat initial.
+types_desordre,RefTypeDesordre:45,NID,Nid de poule,RefCategorieDesordre:3,RefTypeDesordre:71,DTS,Dégradation de surface,RefCategorieDesordre:1,Fusion,Conserver le détail du constat initial.
+types_desordre,RefTypeDesordre:46,CAT,Canalisation traversante,RefCategorieDesordre:6,RefTypeDesordre:46,CAT,Canalisation traversante,RefCategorieDesordre:6,Identique,
+types_desordre,RefTypeDesordre:47,CAL,Canalisation longitudinale,RefCategorieDesordre:6,RefTypeDesordre:47,CAL,Canalisation longitudinale,RefCategorieDesordre:6,Identique,
+types_desordre,RefTypeDesordre:48,LAB,Labour,RefCategorieDesordre:5,RefTypeDesordre:48,LAB,Labour,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:49,REM,Remblais non autorisé contre la digue,RefCategorieDesordre:5,RefTypeDesordre:49,REM,Remblai non autorisé,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:5,PIE,Piétinements d'animaux sur la digue,RefCategorieDesordre:1,RefTypeDesordre:5,PIE,Piétinement animal,RefCategorieDesordre:10,Reclassement,
+types_desordre,RefTypeDesordre:50,VEG,Présence de végétation gênante,RefCategorieDesordre:5,RefTypeDesordre:50,VEG,Végétation gênante,RefCategorieDesordre:9,Reclassement,
+types_desordre,RefTypeDesordre:51,PIT,Piétinements anthropiques,RefCategorieDesordre:1,RefTypeDesordre:51,PIT,Piétinement anthropique,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:52,ESS,Escalier sauvage,RefCategorieDesordre:5,RefTypeDesordre:86,CNA,Construction non autorisée,RefCategorieDesordre:11,Arbitrage historique nécessaire,Seulement sur preuve du caractère non autorisé. Sinon conserver le constat sans ce classement.
+types_desordre,RefTypeDesordre:53,SOU,Souches,RefCategorieDesordre:3,RefTypeDesordre:53,SOU,Souches,RefCategorieDesordre:9,Reclassement,
+types_desordre,RefTypeDesordre:54,ESC,Escalier maçonné dans la digue,RefCategorieDesordre:5,RefTypeDesordre:86,CNA,Construction non autorisée,RefCategorieDesordre:11,Arbitrage historique nécessaire,Seulement sur preuve du caractère non autorisé. Sinon conserver le constat sans ce classement.
+types_desordre,RefTypeDesordre:55,MUR,Mur de soutènement,RefCategorieDesordre:5,RefTypeDesordre:86,CNA,Construction non autorisée,RefCategorieDesordre:11,Arbitrage historique nécessaire,Seulement sur preuve du caractère non autorisé. Sinon conserver le constat sans ce classement.
+types_desordre,RefTypeDesordre:56,ELS,En limite de surverse,RefCategorieDesordre:4,,,,,Suppression,Conserver la limite observée sans présumer une surverse.
+types_desordre,RefTypeDesordre:57,AFF,Affouillement,RefCategorieDesordre:1,RefTypeDesordre:57,AFF,Affouillement,RefCategorieDesordre:1,Identique,
+types_desordre,RefTypeDesordre:58,AMG,Anomalie sur matelas de gabions,RefCategorieDesordre:7,RefTypeDesordre:58,AMG,Dégradation de gabions,RefCategorieDesordre:7,Renommage,
+types_desordre,RefTypeDesordre:59,ERG,Enrochement gélif,RefCategorieDesordre:7,RefTypeDesordre:59,ERG,Dégradation d'enrochements,RefCategorieDesordre:7,Fusion,Conserver le détail du constat initial.
+types_desordre,RefTypeDesordre:6,RAV,Indice de ravinement sur talus ou plateforme (a priori dans le sens transversal),RefCategorieDesordre:1,RefTypeDesordre:6,RAV,Ravinement,RefCategorieDesordre:1,Renommage,
+types_desordre,RefTypeDesordre:60,AGG,Anomalie sur géo-grille,RefCategorieDesordre:7,RefTypeDesordre:60,AGG,Dégradation de géogrille,RefCategorieDesordre:7,Renommage,
+types_desordre,RefTypeDesordre:61,AMD,Anomalie sur matériaux drainant,RefCategorieDesordre:7,RefTypeDesordre:61,AMD,Dégradation de dispositif drainant,RefCategorieDesordre:7,Renommage,
+types_desordre,RefTypeDesordre:62,ACV,Anomalie sur couvert végétal,RefCategorieDesordre:7,RefTypeDesordre:62,ACV,Défaut de couverture végétale,RefCategorieDesordre:9,Reclassement,
+types_desordre,RefTypeDesordre:63,DBD,Défaut de bouclage de la digue (lien avec structure adjacente inexistant...),RefCategorieDesordre:4,RefTypeDesordre:63,DBD,Défaut de bouclage,RefCategorieDesordre:4,Renommage,
+types_desordre,RefTypeDesordre:64,DEV,Défaut d'entretien de la végétation,RefCategorieDesordre:5,,,,,Suppression,Vérifier le constat avant tout classement en végétation gênante.
+types_desordre,RefTypeDesordre:65,OHP,"Ouvrage hydraulique privé (morceaux de digues, merlon...)",RefCategorieDesordre:6,,,,,Suppression,"Vérifier le patrimoine, sa présence ne constitue pas un désordre."
+types_desordre,RefTypeDesordre:66,SUC,Absence/désorganisation sucres bétons,RefCategorieDesordre:5,RefTypeDesordre:39,BMQ,Équipement manquant,RefCategorieDesordre:8,Scission,"Vérifier absence, détérioration ou autre situation sur pièces."
+types_desordre,RefTypeDesordre:66,SUC,Absence/désorganisation sucres bétons,RefCategorieDesordre:5,RefTypeDesordre:40,BDT,Équipement détérioré,RefCategorieDesordre:8,Scission,"Vérifier absence, détérioration ou autre situation sur pièces."
+types_desordre,RefTypeDesordre:67,DOH,Dysfonctionnement d’ouvrage hydraulique,RefCategorieDesordre:6,RefTypeDesordre:67,DOH,Dysfonctionnement d'ouvrage hydraulique,RefCategorieDesordre:8,Reclassement,
+types_desordre,RefTypeDesordre:68,GDA,Géométrie de la digue non adaptée,RefCategorieDesordre:6,RefTypeDesordre:68,GDA,Géométrie inadaptée,RefCategorieDesordre:6,Renommage,
+types_desordre,RefTypeDesordre:69,OSO,Occupation sauvage de l’ouvrage,RefCategorieDesordre:5,RefTypeDesordre:69,OSO,Occupation non autorisée,RefCategorieDesordre:11,Reclassement,
+types_desordre,RefTypeDesordre:7,TER,Débouché de TERrier ou galerie d'animaux fouisseurs,RefCategorieDesordre:3,RefTypeDesordre:7,TER,Terrier / galerie,RefCategorieDesordre:10,Reclassement,
+types_desordre,RefTypeDesordre:70,VEI,Végétation invasive,RefCategorieDesordre:5,RefTypeDesordre:70,VEI,Végétation invasive,RefCategorieDesordre:9,Reclassement,Ne pas déduire invasive par proximité ni systématiquement.
+types_desordre,RefTypeDesordre:71,DTS,"Détérioration/dégradation de surface (trous, bauges etc.)",RefCategorieDesordre:1,RefTypeDesordre:71,DTS,Dégradation de surface,RefCategorieDesordre:1,Fusion,Conserver le détail du constat initial.
+types_desordre,RefTypeDesordre:72,AGA,Anomalie sur Grillage Anti-fouisseur,RefCategorieDesordre:7,RefTypeDesordre:72,AGA,Dégradation de grillage anti-fouisseur,RefCategorieDesordre:7,Renommage,
+types_desordre,RefTypeDesordre:73,DFB,"Défaut sur batardeau et/ou glissière (manquant, dégradé, cassé etc.)",RefCategorieDesordre:5,RefTypeDesordre:73,DFB,Défaut de batardeau ou de glissière,RefCategorieDesordre:8,Reclassement,
+types_desordre,RefTypeDesordre:74,EMB,Embâcle,RefCategorieDesordre:5,RefTypeDesordre:74,EMB,Embâcle,RefCategorieDesordre:6,Reclassement,
+types_desordre,RefTypeDesordre:8,VED,"Présence de Végétation dangereuse (arbustive et/ou arborescente, ou de souches) ",RefCategorieDesordre:3,RefTypeDesordre:8,VED,Végétation dangereuse,RefCategorieDesordre:9,Reclassement,
+types_desordre,RefTypeDesordre:9,DEP,"Dépression, étang, zone d'emprunt (au delà du pied de digue)",RefCategorieDesordre:6,RefTypeDesordre:9,DEP,Dépression de terrain,RefCategorieDesordre:6,Arbitrage historique nécessaire,Vérifier la dépression. Un étang ou un emprunt ne suffit pas.
+types_desordre,RefTypeDesordre:99,IND,Indéfini,RefCategorieDesordre:6,RefTypeDesordre:99,IND,Indéfini,RefCategorieDesordre:6,Identique,
+types_equipement_mesure,AUT,autre,Autre équipement de mesure,,IND,indefini,Indéfini,,Arbitrage historique nécessaire,"Autre a été retiré. Identifier d’abord le type précis, sinon Indéfini avec conservation du texte."
+types_equipement_mesure,ECH,echelle_limnimetrique,Échelle limnimétrique,,ECH,echelle_limnimetrique,Échelle limnimétrique,,Identique,
+types_equipement_mesure,IND,indefini,Équipement de mesure indéfini,,IND,indefini,Indéfini,,Renommage,
+types_equipement_mesure,PIE,piezometre,Piézomètre,,PIE,piezometre,Piézomètre,,Identique,
+types_equipement_mesure,RDN,repere_nivellement,Repère de nivellement,,RDN,repere_nivellement,Repère de nivellement,,Identique,
+types_equipement_mesure,STA,station_mesure,Station de mesure,,STA,station_mesure,Station de mesure,,Identique,
+types_ouvrage_hydraulique,BBN,barbacane,Barbacane,,BBN,barbacane,Barbacane,,Identique,
+types_ouvrage_hydraulique,CLA,clapet,Clapet,,CLA,clapet,Clapet,,Identique,
+types_ouvrage_hydraulique,DEV,deversoir,Déversoir,,DEV,deversoir,Déversoir,,Identique,
+types_ouvrage_hydraulique,DIF,dispositif_fusible,Dispositif fusible,,DIF,dispositif_fusible,Dispositif fusible,,Identique,
+types_ouvrage_hydraulique,EXR,exutoire,Exutoire,,EXR,exutoire,Exutoire,,Identique,
+types_ouvrage_hydraulique,FOD,fosse_decantation,Fosse de décantation,,FOD,fosse_decantation,Fosse de décantation,,Identique,
+types_ouvrage_hydraulique,FOS,fosse_contre_fosse,Fossé ou contre-fossé,,FOS,fosse_contre_fosse,Fossé ou contre-fossé,,Identique,
+types_ouvrage_hydraulique,IND,indefini,Indéfini,,IND,indefini,Indéfini,,Identique,
+types_ouvrage_hydraulique,PAF,porte_a_flot,Porte à flot,,PAF,porte_a_flot,Porte à flot,,Identique,
+types_ouvrage_hydraulique,PAS,passe_poissons,Passe à poissons,,PAS,passe_poissons,Passe à poissons,,Identique,
+types_ouvrage_hydraulique,PDL,plage_depot_lit,Plage de dépôt,,PDL,plage_depot_lit,Plage de dépôt,,Identique,
+types_ouvrage_hydraulique,POS,poste_refoulement,Poste de refoulement,,STP,station_pompage,Station de pompage,,Fusion,Conserver la fonction de refoulement le cas échéant.
+types_ouvrage_hydraulique,PRISE_D_EAU,prise_d_eau,Prise d'eau,,PRISE_D_EAU,prise_d_eau,Prise d'eau,,Identique,
+types_ouvrage_hydraulique,RVH,ouvrage_revanche,Ouvrage de revanche,,RVH,ouvrage_revanche,Ouvrage de revanche,,Identique,
+types_ouvrage_hydraulique,SEU,seuil_deversoir,Seuil de déversoir,,SEU,seuil_deversoir,Seuil de déversoir,,Identique,
+types_ouvrage_hydraulique,SIH,siphon,Siphon,,SIH,siphon,Siphon,,Identique,
+types_ouvrage_hydraulique,SLT,seuil_lit,Seuil de lit,,SLT,seuil_lit,Seuil de lit,,Identique,
+types_ouvrage_hydraulique,STP,station_pompage,Station de pompage,,STP,station_pompage,Station de pompage,,Fusion,Conserver la fonction de refoulement le cas échéant.
+types_ouvrage_hydraulique,TTB,tete_buse,Tête de buse,,TTB,tete_buse,Buse,,Renommage,
+types_ouvrage_hydraulique,TVI,tour_vidange,Tour de vidange,,TVI,tour_vidange,Tour de vidange,,Identique,
+types_ouvrage_hydraulique,VAN,vanne,Vanne,,VAN,vanne,Vanne,,Identique,
+types_ouvrage_hydraulique,VBT,ouverture_batardable,Ouverture batardable,,VBT,ouverture_batardable,Ouverture batardable,,Identique,
+types_ouvrage_hydraulique,ZDP,zone_dissipation,Zone de dissipation,,ZDP,zone_dissipation,Zone de dissipation,,Identique,
+types_ouvrage_particulier,BAR,BAR,Barrière / chaîne,,BAR,BAR,Barrière / chaîne,,Identique,
+types_ouvrage_particulier,BOR,BOR,Borne de voirie,,BOR,BOR,Borne de voirie,,Identique,
+types_ouvrage_particulier,CAL,cale,Cale,,CAL,cale,Cale,,Identique,
+types_ouvrage_particulier,OBS,OBS,Ouvrage d'obstruction du passage,,,,,,Suppression,Documenter la fonction de l’ouvrage avant tout choix.
+types_ouvrage_particulier,POR,POR,Portail,,POR,POR,Portail,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:12,BOK,Borne PK,,RefOuvrageParticulier:12,BOK,Borne PK,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:14,SOB,Socle en béton,,RefOuvrageParticulier:14,SOB,Socle en béton,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:15,BRE,Borne réseau d'eau,,RefOuvrageParticulier:15,BRE,Borne réseau d'eau,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:2,BAT,Bâtiment ou construction,,RefOuvrageParticulier:2,BAT,Bâtiment ou construction,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:20,MRE,Mobilier récréatif,,RefOuvrageParticulier:20,MRE,Mobilier extérieur,,Renommage,
+types_ouvrage_particulier,RefOuvrageParticulier:6,CLO,Clôture,,RefOuvrageParticulier:6,CLO,Clôture,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:7,PON,Ponton,,RefOuvrageParticulier:7,PON,Ponton,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:8,PAN,Panneau,,RefOuvrageParticulier:8,PAN,Panneau,,Identique,
+types_ouvrage_particulier,RefOuvrageParticulier:99,IND,Indéfini,,RefOuvrageParticulier:99,IND,Indéfini,,Identique,
+types_partie_physique,BERGE,BERGE,Berge,,BERGE,BERGE,Berge,,Identique,
+types_partie_physique,CRETE,CRETE,Crête,,CRETE,CRETE,Crête,,Identique,
+types_partie_physique,FRANC_BORD,FRANC_BORD,Franc-bord,,FRANC_BORD,FRANC_BORD,Franc-bord,,Identique,
+types_partie_physique,INDETERMINE,INDETERMINE,Indéterminé,,INDETERMINE,INDETERMINE,Indéfini,,Renommage,
+types_partie_physique,LIT,LIT,Lit,,LIT,LIT,Lit,,Identique,
+types_partie_physique,RISBERME,RISBERME,Risberme,,RISBERME,RISBERME,Risberme,,Identique,
+types_partie_physique,TALUS,TALUS,Talus,,TALUS,TALUS,Talus,,Identique,
+urgences,RefUrgence:1,,Faible,,RefUrgence:1,,Faible,,Identique,
+urgences,RefUrgence:3,,Intermédiaire,,RefUrgence:3,,Intermédiaire,,Identique,
+urgences,RefUrgence:4,,Élevée,,RefUrgence:4,,Élevée,,Identique,
+urgences,RefUrgence:99,,Indéfini,,RefUrgence:99,,Indéfini,,Identique,
+types_cheminement,CAC,chemin_acces_technique,Chemin d'accès technique,,VAC,voie_acces,Voie d'accès,,Fusion,Conserver la fonction technique éventuelle.
+types_cheminement,CHE,voie_sur_digue,Voie sur digue,,,,,,Suppression,Ne pas déduire un usage pédestre.
+types_cheminement,ESC,escalier_acces,Escaliers,,ESC,escalier_acces,Escaliers,,Identique,
+types_cheminement,IND,indefini,Indéfini,,IND,indefini,Indéfini,,Identique,
+types_cheminement,PAS,passage_gue,Passage à gué,,PAS,passage_gue,Passage à gué,,Identique,
+types_cheminement,PNT,pont,Pont / passerelle,,PNT,pont,Pont / passerelle,,Identique,
+types_cheminement,RAM,rampe,Rampe,,RAM,rampe,Rampe,,Identique,
+types_cheminement,TUN,tunnel,Tunnel,,TUN,tunnel,Tunnel,,Identique,
+types_cheminement,VAC,voie_acces,Voie d'accès,,VAC,voie_acces,Voie d'accès,,Fusion,Conserver la fonction technique éventuelle.
+familles_vegetation,ARBRES,ARBRES,Arbres,,ARBRES,ARBRES,Arbres,,Identique,
+familles_vegetation,BUISSONS_ARBUSTES,BUISSONS_ARBUSTES,Buissons et arbustes,,BUISSONS_ARBUSTES,BUISSONS_ARBUSTES,Buissons et arbustes,,Identique,
+familles_vegetation,HERBACEES,HERBACEES,Herbacées,,HERBACEES,HERBACEES,Herbacées,,Identique,

@@ -1,0 +1,671 @@
+"""Sélecteur de parent intégré à QgsAttributeForm, sans écriture SQL directe."""
+from collections import Counter
+from pathlib import Path
+from weakref import WeakSet
+
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import Qt, QTimer, QObject, QEvent, QSignalBlocker
+from qgis.PyQt.QtWidgets import (QApplication, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
+                                QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QWidget, QSplitter)
+from qgis.core import (NULL, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
+                       Qgis, QgsFeatureRequest, QgsEditorWidgetSetup, QgsAttributeEditorContainer,
+                       QgsAttributeEditorField, QgsAttributeEditorTextElement)
+from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsAttributeFormInterface, QgsAttributeEditorContext,
+                      QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
+
+from .linked_objects import SUPPORTS as LINKED_SUPPORTS
+from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
+from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
+                          PRESENTATION_WIDGET, STRUCTURAL, TRACE, field_label)
+
+_selectors = WeakSet()
+
+def value(feature, field):
+    if field not in feature.fields().names(): return None
+    result = feature[field]
+    return None if result is None or result == NULL or result == '' else result
+
+
+def active():
+    from .plugin import _active_plugin
+    return _active_plugin is not None and not _active_plugin._unloading
+
+
+def matching_layers(layer, table):
+    """Lire les couches du même fichier, avec leur tampon/transaction QGIS."""
+    if sip.isdeleted(layer): return []
+    database = Path(QgsDataSourceUri(layer.source()).database()).resolve()
+    return [candidate for candidate in QgsProject.instance().mapLayers().values()
+            if isinstance(candidate, QgsVectorLayer) and candidate.providerType() == 'spatialite'
+            and QgsDataSourceUri(candidate.source()).table() == table
+            and Path(QgsDataSourceUri(candidate.source()).database()).resolve() == database]
+
+
+def parent_rows(layer, table):
+    candidates = matching_layers(layer, table)
+    complete = [candidate for candidate in candidates if not candidate.subsetString()]
+    rows = {}
+    for candidate in (complete[:1] or candidates):
+        fields = candidate.fields()
+        from qgis.core import QgsExpression
+        expression = QgsExpression(candidate.displayExpression())
+        names = set(expression.referencedColumns()) | {'id', TARGETS[table].name, 'designation'}
+        names = [name for name in names if fields.indexOf(name) >= 0]
+        request = QgsFeatureRequest()
+        if table != 'ah_sections':
+            request.setFlags(QgsFeatureRequest.NoGeometry)
+        request.setSubsetOfAttributes(names, fields)
+        for feature in candidate.getFeatures(request):
+            uid = value(feature, 'id')
+            if not uid:
+                continue
+            label = value(feature, TARGETS[table].name) or value(feature, 'designation')
+            if not label:
+                context = candidate.createExpressionContext()
+                context.setFeature(feature)
+                label = expression.evaluate(context)
+            rows[str(uid)] = str(label or (TARGETS[table].label + ' sans désignation'))
+    counts = Counter(rows.values())
+    return sorted(((uid, label + (' · réf. ' + uid[:8] if counts[label] > 1 else ''))
+                   for uid, label in rows.items()), key=lambda pair: pair[1].casefold())
+
+
+class ParentSelector(QWidget):
+    def __init__(self, form, layer, table, parent, wrapper):
+        super().__init__(parent)
+        self.setObjectName('gemapi_parent_selector')
+        self.form, self.layer, self.table = form, layer, table
+        self.wrapper = wrapper
+        self.retired = False
+        self.supports = SUPPORTS[table]
+        self.busy = False
+        self.family, self.parent_object = QComboBox(self), QComboBox(self)
+        self.family.setObjectName('gemapi_parent_family')
+        self.parent_object.setObjectName('gemapi_parent_object')
+        for combo in (self.family, self.parent_object):
+            combo.setMinimumWidth(145)
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(15)
+        self.family.addItem('Choisir une famille…', None)
+        for table_name in self.supports:
+            self.family.addItem(TARGETS[table_name].label, table_name)
+        self.message = QLabel(self); self.message.setWordWrap(True)
+        self.message.setStyleSheet('color: #874400;')
+        layout = QFormLayout(self); layout.setContentsMargins(0, 0, 0, 0)
+        layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        layout.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
+        layout.addRow('Famille du patrimoine', self.family)
+        layout.addRow('Patrimoine de rattachement', self.parent_object)
+        layout.addRow(self.message)
+        self.family.currentIndexChanged.connect(self.family_changed)
+        self.parent_object.currentIndexChanged.connect(self.parent_changed)
+        self.form.modeChanged.connect(self.update_enabled)
+        self.validation_timer = QTimer(self)
+        self.validation_timer.setSingleShot(True)
+        self.validation_timer.timeout.connect(self.sync_validation)
+        self.form.widgetValueChanged.connect(self.schedule_validation)
+        self.layer.destroyed.connect(self.validation_timer.stop)
+        _selectors.add(self)
+
+    def update_enabled(self, *_):
+        if sip.isdeleted(self.layer):
+            self.setEnabled(False)
+            return
+        editable = self.layer.isEditable() and self.form.mode() in (
+            QgsAttributeEditorContext.SingleEditMode, QgsAttributeEditorContext.AddFeatureMode,
+            QgsAttributeEditorContext.IdentifyMode)
+        self.setEnabled(editable and active() and not self.retired)
+        staged = self.wrapper.formFeature().id() < 0
+        can_select = (self.table not in LINKED_SUPPORTS or staged
+                      or self.form.mode() == QgsAttributeEditorContext.AddFeatureMode)
+        self.family.setEnabled(can_select)
+        self.parent_object.setEnabled(can_select and self.family.currentData() in self.supports)
+        hint = '' if can_select else 'Utilisez l’action de transfert.'
+        self.family.setToolTip(hint)
+        self.parent_object.setToolTip(hint)
+        if self.form.mode() == QgsAttributeEditorContext.MultiEditMode:
+            self.message.setText('Rattachement : modifier les fiches une par une.')
+
+    def restore(self, feature):
+        if sip.isdeleted(self.layer): return
+        self.busy = True
+        present = [(table, value(feature, TARGETS[table].fk)) for table in self.supports
+                   if value(feature, TARGETS[table].fk) is not None]
+        family = present[0][0] if len(present) == 1 else None
+        self.family.setCurrentIndex(max(0, self.family.findData(family)))
+        self.populate(present[0][1] if len(present) == 1 else None)
+        self.busy = False
+        self.message.setText('Plusieurs rattachements présents : choisissez un seul parent.' if len(present) > 1 else '')
+        self.update_enabled()
+        self.schedule_validation()
+
+    def populate(self, selected=None):
+        self.parent_object.blockSignals(True)
+        self.parent_object.clear()
+        family = self.family.currentData()
+        self.parent_object.addItem('Choisir un patrimoine…', None)
+        if family in self.supports:
+            for uid, label in parent_rows(self.layer, family):
+                self.parent_object.addItem(label, uid)
+            if selected and self.parent_object.findData(str(selected)) < 0:
+                self.parent_object.addItem('Parent indisponible — rattachement à vérifier', str(selected))
+            self.parent_object.setCurrentIndex(max(0, self.parent_object.findData(str(selected))))
+        self.parent_object.setEnabled(family in self.supports)
+        self.parent_object.blockSignals(False)
+
+    def write_values(self, family, uid):
+        # Native multi-field signal: QGIS owns dirty state, Cancel and persistence.
+        self.wrapper.owned_values = [uid if table == family and uid else NULL
+                                     for table in self.supports]
+        self.wrapper.emitValueChanged()
+
+    def family_changed(self, *_):
+        if self.busy or not active() or self.retired: return
+        self.populate()
+        self.write_values(None, None)
+        self.message.setText('Choisissez explicitement le patrimoine de rattachement.'
+                             if self.family.currentData() in self.supports else '')
+        self.sync_validation()
+
+    def parent_changed(self, *_):
+        if self.busy or not active() or self.retired: return
+        self.write_values(self.family.currentData(), self.parent_object.currentData())
+        self.message.setText('')
+        self.sync_validation()
+
+    def schedule_validation(self, *_):
+        self.validation_timer.start(0)
+
+    def sync_validation(self):
+        if sip.isdeleted(self.layer): return
+        valid = self.validate(self.form.currentFormFeature())
+        first = TARGETS[self.supports[0]].fk
+        for wrapper in self.form.findChildren(QgsEditorWidgetWrapper):
+            if wrapper.field().name() == first:
+                wrapper.updateConstraint(QgsEditorWidgetWrapper.ConstraintResultPass if valid
+                                         else QgsEditorWidgetWrapper.ConstraintResultFailHard,
+                                         '' if valid else self.message.text())
+        if valid: self.message.clear()
+
+    def validate(self, feature):
+        if sip.isdeleted(self.layer): return False
+        if not active() or self.retired:
+            self.message.setText('Extension désactivée : fermez puis rouvrez la fiche après activation.')
+            return False
+        family, uid = self.family.currentData(), self.parent_object.currentData()
+        present = {t: str(value(feature, TARGETS[t].fk)) for t in self.supports
+                   if value(feature, TARGETS[t].fk) is not None}
+        if family in self.supports and uid and present == {family: str(uid)}:
+            from qgis.core import QgsExpression
+            request = QgsFeatureRequest().setFilterExpression(QgsExpression.createFieldEqualityExpression('id', str(uid)))
+            request.setFlags(QgsFeatureRequest.NoGeometry)
+            request.setNoAttributes()
+            request.setLimit(1)
+            if any(next(parent.getFeatures(request), None) is not None
+                   for parent in matching_layers(self.layer, family)):
+                return True
+        self.message.setText('Choisissez une famille et un patrimoine existant.')
+        return False
+
+
+class ParentInterface(QgsAttributeFormInterface):
+    def __init__(self, form, selector):
+        super().__init__(form)
+        self.selector = selector
+
+    def featureChanged(self):
+        self.selector.restore(self.feature())
+
+    def acceptChanges(self, feature):
+        return self.selector.validate(feature)
+
+
+def deactivate():
+    factory = QgsGui.editorWidgetRegistry().factories().get(PARENT_WIDGET)
+    if factory is not None:
+        factory.builder = None
+    for selector in tuple(_selectors):
+        if not sip.isdeleted(selector):
+            selector.retired = True
+            selector.setEnabled(False)
+            selector.message.setText('Extension désactivée : fermez puis rouvrez cette fiche après activation.')
+            selector.sync_validation()
+
+
+class MissingValues(QgsAttributeFormInterface):
+    """Présentation locale des champs absents, sans préférence QGIS globale."""
+    def featureChanged(self):
+        QTimer.singleShot(0, self.present)
+
+    def present(self):
+        if sip.isdeleted(self):
+            return
+        form = self.form()
+        if form is None or sip.isdeleted(form):
+            return
+        feature = form.currentFormFeature()
+        for editor in form.findChildren(QDateTimeEdit):
+            # SIP expose parfois l'éditeur de QGIS sous son type de base Qt.
+            if not editor.inherits('QgsDateTimeEdit'):
+                continue
+            widget = sip.cast(editor, QgsDateTimeEdit)
+            widget.setNullRepresentation('Indéfini')
+            if widget.isNull():
+                widget.displayNull()
+        for widget in form.findChildren(QComboBox):
+            name = widget.objectName()
+            if feature.fields().indexOf(name) < 0 or widget.count() == 0:
+                continue
+            if widget.itemData(0) != NULL:
+                continue
+            # Garder le couple valeur/FK et les index de l'éditeur natif. Quand
+            # l'ancienne FK Indéfini est renseignée, elle reste sélectionnable.
+            undefined = next((i for i in range(1, widget.count())
+                              if widget.itemText(i) == 'Indéfini'), None)
+            label = 'Indéfini' if name not in TRACE else '—'
+            with QSignalBlocker(widget):
+                widget.setPlaceholderText(label)
+                widget.setItemText(0, label)
+                if widget.currentIndex() == -1 and feature[name] == NULL:
+                    widget.setCurrentIndex(0)
+                if undefined is not None and hasattr(widget.view(), 'setRowHidden'):
+                    has_reference = widget.currentIndex() == undefined
+                    widget.view().setRowHidden(0, has_reference)
+                    widget.view().setRowHidden(undefined, not has_reference)
+        # Ne toucher ni à une chaîne métier présente ni aux signaux des wrappers.
+        for widget in form.findChildren(QgsFilterLineEdit) + form.findChildren(QPlainTextEdit):
+            name = widget.objectName()
+            if feature.fields().indexOf(name) < 0:
+                continue
+            text = widget.text() if isinstance(widget, QgsFilterLineEdit) else widget.toPlainText()
+            absent = form.feature()[name] == NULL and text == 'NULL'
+            if name in TRACE and isinstance(widget, QgsFilterLineEdit):
+                # L'éditeur natif lit le texte brut pour sérialiser NULL.
+                # Masquer uniquement l'affichage du marqueur en lecture seule.
+                widget.setEchoMode(widget.NoEcho if absent else widget.Normal)
+                continue
+            if absent:
+                with QSignalBlocker(widget):
+                    if isinstance(widget, QgsFilterLineEdit):
+                        widget.setNullValue('')
+                        widget.setValue(None)
+                    else:
+                        widget.clear()
+                    widget.setPlaceholderText('Indéfini')
+
+
+def format_form(form):
+    if not hasattr(form, '_gemapi_missing_values'):
+        form._gemapi_missing_values = MissingValues(form)
+        form.addInterface(form._gemapi_missing_values)
+    form._gemapi_missing_values.present()
+    for widget in form.findChildren(QTextEdit) + form.findChildren(QPlainTextEdit):
+        if not isinstance(widget, QTextBrowser):
+            widget.setMaximumHeight(76)
+    if not hasattr(form, '_gemapi_form_sizing'):
+        form._gemapi_form_sizing = FormSizing(form)
+        form.installEventFilter(form._gemapi_form_sizing)
+    QTimer.singleShot(0, lambda: fit_form(form))
+
+
+class ParentWrapper(QgsEditorWidgetWrapper):
+    """One primary FK and its alternatives, saved atomically by QgsAttributeForm."""
+    def __init__(self, layer, field, editor, parent, enabled=True):
+        super().__init__(layer, field, editor, parent)
+        self.table = QgsDataSourceUri(layer.source()).table()
+        self.fields_owned = [TARGETS[t].fk for t in SUPPORTS.get(self.table, ())]
+        self.owned_values = [NULL] * len(self.fields_owned)
+        self.selector = None
+        self.available = enabled
+
+    def additionalFields(self):
+        return self.fields_owned[1:]
+
+    def additionalFieldValues(self):
+        return self.owned_values[1:]
+
+    def value(self):
+        return self.owned_values[0] if self.owned_values else NULL
+
+    def valid(self):
+        return bool(self.fields_owned) and self.field().name() == self.fields_owned[0]
+
+    def createWidget(self, parent):
+        form = parent
+        while form is not None and not form.inherits('QgsAttributeForm'):
+            form = form.parentWidget()
+        if form is None or not self.available or not active():
+            label = QLabel(NOTICE if not self.available else 'Rattachement : ouvrir le formulaire.', parent)
+            label.setWordWrap(True)
+            return label
+        form = sip.cast(form, QgsAttributeForm)
+        self.selector = ParentSelector(form, self.layer(), self.table, parent, self)
+        controller = ParentInterface(form, self.selector)
+        form.addInterface(controller)
+        form._gemapi_parent_interface = controller
+        return self.selector
+
+    def setFeature(self, feature):
+        # updateValues is not exposed by QGIS 3.44's Python bindings.
+        # setFeature IS virtual and provides every FK, including relation defaults.
+        if not feature.fields().count():
+            feature = QgsFeature(self.layer().fields())  # Empty selection during native table teardown.
+        self.setFormFeature(feature)
+        self.owned_values = [value(feature, name) if value(feature, name) is not None else NULL
+                             for name in self.fields_owned]
+        self.restore_selector()
+
+    def setValue(self, primary):
+        if not self.owned_values:
+            return
+        self.owned_values[0] = NULL if primary is None or primary == NULL or primary == '' else primary
+        self.restore_selector()
+
+    def restore_selector(self):
+        if self.selector is not None:
+            feature = QgsFeature(self.formFeature())
+            if not feature.fields().count(): return
+            for name, val in zip(self.fields_owned, self.owned_values):
+                feature.setAttribute(name, val)
+            self.selector.restore(feature)
+
+    def setEnabled(self, enabled):
+        if self.selector is not None:
+            self.selector.update_enabled()
+        else:
+            super().setEnabled(False)
+
+
+class ParentFactory(QgsEditorWidgetFactory):
+    """QGIS owns this factory until exit (3.44 exposes no unregisterWidget)."""
+    def __init__(self):
+        super().__init__('GEMAPI — Famille et patrimoine')
+        self.builder = None
+
+    def create(self, layer, field, editor, parent):
+        if self.builder is not None:
+            return self.builder(layer, field, editor, parent)
+        return ParentWrapper(layer, field, editor, parent, enabled=False)
+
+    def configWidget(self, layer, field, parent):
+        return None  # The contract is derived from the installed model, not user options.
+
+    def fieldScore(self, layer, field):
+        return 0  # Never auto-select this widget for an unrelated project's field.
+
+
+class ComponentNameWrapper(QgsEditorWidgetWrapper):
+    """Laisser le modèle attribuer le nom quand la saisie est vide.
+
+    Sous QGIS 3.44, TextEdit sérialise le texte brut même si la représentation
+    locale de NULL du QgsFilterLineEdit est une chaîne vide.
+    """
+    def createWidget(self, parent):
+        return QLineEdit(parent)
+
+    def initWidget(self, editor):
+        editor.setPlaceholderText('Automatique si vide à la création')
+        editor.textChanged.connect(self.emitValueChanged)
+
+    def valid(self):
+        return isinstance(self.widget(), QLineEdit)
+
+    def value(self):
+        text = self.widget().text()
+        return text if text.strip() else NULL
+
+    def setValue(self, text):
+        with QSignalBlocker(self.widget()):
+            self.widget().setText('' if text is None or text == NULL else str(text))
+
+
+class FeatureFactory(QgsEditorWidgetFactory):
+    """Le champ de traçabilité conserve son éditeur natif et identifie sa fiche."""
+    def __init__(self):
+        super().__init__('GEMAPI — Fiche patrimoniale')
+        self.presentation = None
+
+    def create(self, layer, field, editor, parent):
+        if (layer.fields().at(field).name() == 'designation'
+                and QgsDataSourceUri(layer.source()).table() in LINKED_SUPPORTS):
+            return ComponentNameWrapper(layer, field, editor, parent)
+        form = parent
+        while form is not None and not form.inherits('QgsAttributeForm'):
+            form = form.parentWidget()
+        if form is not None and self.presentation is not None and layer.providerType() == 'spatialite':
+            self.presentation.attach(sip.cast(form, QgsAttributeForm))
+        registry = QgsGui.editorWidgetRegistry()
+        return registry.factories()['TextEdit'].create(layer, field, editor, parent)
+
+    def fieldScore(self, layer, field):
+        return 0
+
+    def configWidget(self, layer, field, parent):
+        return None
+
+
+class FormsPresentation(QObject):
+    """Presentation only, supplied by the plugin instead of project Python."""
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.forms = {}
+        self._operational = {}
+        self.project = QgsProject.instance()
+        from .table_creation import TableCreation
+        self.table_creation = TableCreation(self)
+        self.project.layersAdded.connect(self.configure_loaded_forms)
+        self.project.layersWillBeRemoved['QStringList'].connect(self.release_operations)
+        self.configure_loaded_forms(self.project.mapLayers().values())
+
+    def close(self):
+        self.table_creation.close()
+        factory = QgsGui.editorWidgetRegistry().factories().get(PRESENTATION_WIDGET)
+        if factory is not None:
+            factory.presentation = None
+        for form in self.forms.values():
+            if not sip.isdeleted(form):
+                form.removeEventFilter(self)
+                panel = getattr(form, '_gemapi_relations', None)
+                if panel is not None:
+                    panel.setEnabled(False)
+                report_action = getattr(form, '_gemapi_surveillance_report', None)
+                if report_action is not None:
+                    report_action.button.hide()
+                details = getattr(form, '_gemapi_details', None)
+                if details is not None:
+                    details.close()
+        for layer in self._operational.values():
+            if not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
+        self._operational.clear()
+        self.project.layersAdded.disconnect(self.configure_loaded_forms)
+        self.project.layersWillBeRemoved['QStringList'].disconnect(self.release_operations)
+        self.deleteLater()
+
+    def refresh_saved(self, path):
+        from .session_data import source_path
+        for form in tuple(self.forms.values()):
+            if sip.isdeleted(form) or not form.layer() or not form.isVisible():
+                continue
+            if source_path(QgsDataSourceUri(form.layer().source()), self.project) != path:
+                continue
+            details = getattr(form, '_gemapi_details', None)
+            if details is not None:
+                details.schedule()
+            summary = getattr(form, '_gemapi_summary', None)
+            if summary is not None:
+                summary.featureChanged()
+            relations = getattr(form, '_gemapi_relations', None)
+            if relations is not None:
+                relations.refresh()
+
+    def _operation_stopped(self):
+        from .session_data import business_table
+        for layer in self._operational.values():
+            if (not sip.isdeleted(layer) and self.project.mapLayer(layer.id()) is layer and not layer.isEditable()
+                    and business_table(QgsDataSourceUri(layer.source())) in ('prestations','prestations_fiches','prestations_carte','desordres','observations','photos')):
+                layer.setReadOnly(True)
+
+    def release_operations(self,identifiers):
+        for key in identifiers:
+            layer=self._operational.pop(key,None)
+            if layer is not None and not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
+
+    def protect_operations(self,layers):
+        from .session_data import business_table
+        role=self.project.readEntry('gemapi','interface','')[0]
+        if role and role!='desktop':return
+        known=role=='desktop' or any(isinstance(l,QgsVectorLayer) and l.fields().indexOf('id')>=0 and
+            l.editorWidgetSetup(l.fields().indexOf('id')).type()==PRESENTATION_WIDGET for l in self.project.mapLayers().values())
+        if not known:return
+        for layer in layers:
+            if not isinstance(layer,QgsVectorLayer) or layer.providerType()!='spatialite':continue
+            if business_table(QgsDataSourceUri(layer.source())) not in ('prestations','prestations_fiches','prestations_carte','desordres','observations','photos'):continue
+            if layer.id() not in self._operational:
+                self._operational[layer.id()]=layer
+                layer.editingStopped.connect(self._operation_stopped)
+            if not layer.isEditable():layer.setReadOnly(True)
+            else:
+                from qgis.utils import iface
+                if iface is not None:
+                    iface.messageBar().pushWarning('Lecture seule Desktop',
+                        'Terminez ou annulez explicitement la session native en cours. Cette couche opérationnelle sera ensuite consultative.')
+
+    def configure_loaded_forms(self, layers):
+        self.protect_operations(layers)
+        desktop = self.project.readEntry('gemapi', 'interface', '')[0] == 'desktop'
+        for layer in layers:
+            if not isinstance(layer, QgsVectorLayer) or layer.providerType() != 'spatialite': continue
+            table = QgsDataSourceUri(layer.source()).table()
+            config = layer.editFormConfig()
+            if desktop and table in ACTIVE_REFERENCES and not layer.isEditable():
+                self.upgrade_active_reference(layer, table, config)
+    def upgrade_active_reference(self, layer, table, config):
+        names = layer.fields().names()
+        if not {'id', *ACTIVE_REFERENCES[table]}.issubset(names):
+            return
+        active = names.index('actif')
+        if (layer.defaultValueDefinition(active).expression() == '1'
+                and layer.editorWidgetSetup(active).type() == 'CheckBox'):
+            return
+        layer.setDefaultValueDefinition(active, QgsDefaultValue('1'))
+        layer.setEditorWidgetSetup(active, QgsEditorWidgetSetup('CheckBox', ACTIVE_CHECKBOX))
+        layer.setEditorWidgetSetup(names.index('id'), QgsEditorWidgetSetup('Hidden', {}))
+        config.clearTabs()
+        config.setLayout(Qgis.AttributeFormLayout.DragAndDrop)
+        for title, fields in (('Fiche', ACTIVE_REFERENCES[table]), ('Traçabilité', TRACE[1:])):
+            page = QgsAttributeEditorContainer(title, config.invisibleRootContainer())
+            for name in (name for name in fields if name in names):
+                index = names.index(name)
+                page.addChildElement(QgsAttributeEditorField(name, index, page))
+                if not layer.attributeAlias(index):
+                    layer.setFieldAlias(index, field_label(name))
+                if name in TRACE:
+                    config.setReadOnly(index, True)
+            config.addTab(page)
+        layer.setEditFormConfig(config)
+
+    def attach(self, form):
+        key = sip.unwrapinstance(form)
+        if key not in self.forms:
+            self.forms[key] = form
+            form.destroyed.connect(lambda *_, k=key: self.forms.pop(k, None))
+            form.installEventFilter(self)
+            if form.isVisible():
+                QTimer.singleShot(0, lambda: self.present(form))
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Show:
+            form = self.forms.get(sip.unwrapinstance(watched))
+            if form is not None:
+                QTimer.singleShot(0, lambda: self.present(form))
+        return False
+
+    def present(self, form):
+        if sip.isdeleted(self) or sip.isdeleted(form) or not active() or not form.layer():
+            return
+        from . import form_relations
+        table = QgsDataSourceUri(form.layer().source()).table()
+        form_relations.install(form, table)
+        if table in ('systemes', 'ah'):
+            from . import admin_dashboard
+            admin_dashboard.install(form, table)
+        else:
+            from . import feature_details
+            feature_details.install(form, table)
+        from .surveillance_report_action import install as install_report_action
+        install_report_action(form, table)
+        details = getattr(form, '_gemapi_details', None)
+        if details is not None:
+            details.schedule()
+        summary = getattr(form, '_gemapi_summary', None)
+        if summary is not None:
+            summary.featureChanged()
+        relations = getattr(form, '_gemapi_relations', None)
+        if relations is not None:
+            relations.refresh()
+        window = form.window()
+        if window.inherits('QgsAttributeDialog') and table in TITLES:
+            window.setWindowTitle(TITLES[table])
+        format_form(form)
+        if form.findChild(ParentSelector):
+            for label in form.findChildren(QLabel):
+                if NOTICE == label.text():
+                    label.hide()
+
+
+def activate():
+    registry = QgsGui.editorWidgetRegistry()
+    factory = registry.factories().get(PARENT_WIDGET)
+    if factory is None:
+        factory = ParentFactory()
+        if not registry.registerWidget(PARENT_WIDGET, factory):
+            raise RuntimeError('Enregistrement du sélecteur patrimonial refusé par QGIS.')
+    # Replace the callback on reload; never duplicate the QGIS-owned factory.
+    factory.builder = ParentWrapper
+    presentation = FormsPresentation(QApplication.instance())
+    feature_factory = registry.factories().get(PRESENTATION_WIDGET)
+    if feature_factory is None:
+        feature_factory = FeatureFactory()
+        if not registry.registerWidget(PRESENTATION_WIDGET, feature_factory):
+            raise RuntimeError('Enregistrement des fiches patrimoniales refusé par QGIS.')
+    feature_factory.presentation = presentation
+    return presentation
+
+
+class FormSizing(QObject):
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Show:
+            form = sip.cast(watched, QgsAttributeForm)
+            QTimer.singleShot(0, lambda: fit_form(form))
+        return False
+
+
+def fit_form(form):
+    if sip.isdeleted(form): return
+    window = form.window()
+    splitter = form.parentWidget()
+    while splitter is not None and not isinstance(splitter, QSplitter):
+        splitter = splitter.parentWidget()
+    if splitter is not None and splitter.count() == 2 and not splitter.property('gemapi_navigation'):
+        for index in range(2):
+            pane = splitter.widget(index)
+            if pane.inherits('QgsFeatureListView') or any(w.inherits('QgsFeatureListView') for w in pane.findChildren(QWidget)):
+                if splitter.sizes()[index] < 145:
+                    sizes = [max(120, splitter.width() - 230)] * 2
+                    sizes[index] = min(225, max(120, splitter.width() // 3))
+                    splitter.setSizes(sizes)
+                splitter.setProperty('gemapi_navigation', True)
+                break
+    if window is form or form.property('gemapi_initial_size'):
+        return
+    screen = window.screen().availableGeometry()
+    if not window.inherits('QgsAttributeDialog'): return
+    form.setProperty('gemapi_initial_size', True)
+    if QgsDataSourceUri(form.layer().source()).table() in ('systemes', 'ah'):
+        window.resize(min(910, screen.width()-60), min(625, screen.height()-80))
+        return
+    groups = [group for group in form.findChildren(QGroupBox)
+              if group.isVisibleTo(form) and group.title() in (
+                  'Identification', 'Rattachement', 'Caractéristiques', 'Informations complémentaires')]
+    height = sum(group.sizeHint().height() for group in groups) + 145
+    window.resize(min(780, screen.width()-60), min(max(360, height), screen.height()-80))

@@ -1,0 +1,266 @@
+# Accueil GEMAPI
+
+Cliquer sur l’icône de la barre d’outils. Dans un projet vide ou personnel, le panneau propose trois commandes et l’aide.
+
+- **Créer une base** construit un dossier de projet vierge. Saisir un nom, cliquer sur **Parcourir…** pour choisir un dossier de travail existant, puis sélectionner un SCR de stockage (Lambert-93 ou CC42 à CC50). Le projet sera créé dans un nouveau sous-dossier portant son nom. Les autres projets du dossier de travail restent en place. QGIS ouvre le QGZ une fois la construction vérifiée.
+- **Ouvrir une base** accepte un QGZ ou un fichier SQLite GEMAPI. Choisir le projet associé si plusieurs conviennent. Pour une base seule, confirmer la création du QGZ dans le même dossier que la base et sa photothèque.
+- **Ouvrir la démo** ouvre une nouvelle copie de Montagny et recrée ses 90 fichiers photographiques à partir des cinq originaux embarqués. Vingt références restent volontairement indisponibles pour la recette PDF. Cette copie est temporaire.
+
+QGIS demande quoi faire des modifications du projet courant avant son remplacement. Annuler conserve le projet ouvert. Avec une base compatible, le panneau affiche les prestations, les rapports, l’assistant et l’aide. Une base en lecture seule permet de consulter les fiches et les rapports. Si plusieurs bases GEMAPI sont présentes, retirer du projet les couches des bases secondaires pour retrouver les commandes métier.
+
+Les copies temporaires sont nettoyées après libération des accès. « Enregistrer sous » peut encore faire pointer un QGZ vers la base temporaire. Pour un travail durable, créer sa propre base ou travailler dans une extraction personnelle de la livraison Montagny.
+
+## Technicien actif
+
+Avant toute saisie, choisir **Extensions → gemapi-qgis → Technicien actif…**. Le panneau affiche le nom et le prénom du technicien choisi. Le choix reste mémorisé dans le profil QGIS pour ce fichier SQLite. La même commande permet de le changer entre deux sessions d’édition.
+
+Dans un projet neuf, la commande permet de saisir le nom et le prénom du premier technicien. Les techniciens suivants sont gérés dans la couche **techniciens**. Un technicien désactivé reste lisible sur les fiches historiques. Les fiches, galeries et rapports restent consultables sans technicien actif.
+
+Les onglets **Traçabilité** indiquent l’auteur de création et celui de dernière modification. Le champ Technicien de suivi de la prestation garde sa propre signification. Lors de la préparation d’un projet terrain, le technicien actif devient l’auteur de cette collecte. Le journal de retour indique séparément le technicien qui l’intègre.
+
+# Assistant IA
+
+Cliquer sur l’icône gemapi-qgis pour afficher le panneau, puis ouvrir **Assistant IA**
+et décrire la prestation en français. Un second clic masque l’interface en conservant
+la conversation et les brouillons ; le suivant restaure l’interface précédente.
+Les correspondances exactes ou normalisées uniques sont prioritaires. Mistral
+compare ensuite phonétiquement les noms complets, avec leur famille et leur parent.
+Une correspondance phonétique complète et unique peut préremplir le brouillon ;
+les autres cas demandent une clarification. Toutes les références et dates encore
+manquantes sont présentées ensemble. Choisir les candidats, saisir les dates, puis
+cliquer sur **Valider les corrections ensemble**. La date de fin manque ? Le champ
+reste vide jusqu'à votre saisie. Rien n'est sauvegardé par cette validation.
+Le récapitulatif local indique les champs reconnus et les informations encore nécessaires.
+Des espaces différents ou une citation reformulée avec le parent ne demandent pas
+de confirmation supplémentaire lorsque l'identité complète est vérifiée localement.
+Un article extérieur au nom est accepté si la référence est unique. Deux références
+identiques après normalisation restent à départager.
+Un prénom seul, un nom incomplet ou des homonymes non départagés restent à préciser.
+Une période explicite (par exemple « du 19 au 21 novembre 2026 ») renseigne les deux
+dates après contrôle dans votre message. Une fin explicitement annoncée est
+acceptée même si sa citation a été légèrement reformulée. Une fin prévue est acceptée pour une prestation
+planifiée ou en cours et apparaît comme prévue. Le seul statut Terminé ne fournit
+jamais une date de fin. Une date absente, incertaine ou contradictoire reste à vérifier.
+Si un nom source est invérifiable, les autres champs restent dans le brouillon ;
+seule la référence concernée demande un choix dans les listes, sans sélection automatique.
+Décrire un bassin ou des dépôts ne constitue pas une demande de géométrie propre.
+**Ouvrir le formulaire de création prérempli** ne sauvegarde rien : vérifier puis utiliser
+**Enregistrer la prestation** dans le formulaire habituel. Le bouton de retour restitue
+la conversation, conservée en mémoire pendant toute la session du plugin.
+
+**Nouvelle prestation** (commande discrète en bas, raccourci **Alt+N** également
+dans le formulaire) interrompt la dictée et les requêtes, puis prépare un brouillon
+vide. Une seule confirmation protège une saisie non enregistrée. Refuser conserve
+le brouillon et le formulaire. Les échanges restent visibles, séparés par
+« Prestation abandonnée — nouvelle prestation », et ne sont pas réutilisés comme
+contexte de la prochaine demande. Une sauvegarde réussie du formulaire issu de
+l’assistant prépare automatiquement le brouillon suivant, sans confirmation ni
+modification de la prestation déjà enregistrée.
+
+**🎙 Dicter** active le microphone par défaut. **■ Arrêter et transcrire** envoie
+le WAV à Voxtral ; **Annuler dictée** arrête sans envoyer. Après 60 secondes, la
+capture s'arrête et l'audio est transcrit automatiquement. L'indicateur rouge
+signale la capture ; pendant l'envoi, **Interrompre Voxtral** arrête la requête.
+Le texte reconnu apparaît dans la saisie modifiable et dans l'historique.
+Corriger puis cliquer sur **Envoyer** pour Mistral Small : il n'y a pas de soumission
+automatique. Le clavier conserve le même brouillon. L'audio reste uniquement en
+mémoire. En cas de microphone inaccessible, vérifier les autorisations de QGIS
+et l'entrée par défaut du système, ou continuer au clavier.
+
+**Réponses vocales**, désactivé par défaut, lit une phrase courte après la
+vérification locale d'une proposition. Ce choix est conservé dans le profil QGIS.
+Le récapitulatif texte reste affiché. **Arrêter la lecture** interrompt l'audio et
+la requête TTS en cours. **Relire** réutilise la dernière réponse audio en mémoire,
+ou la redemande à Voxtral si nécessaire, sans nouvel appel à Mistral Small.
+Seule la courte phrase est transmise au TTS, sans noms, référentiels, UUID ou géométries.
+Une nouvelle demande, une correction, la dictée, un nouveau brouillon ou le masquage
+de l'assistant arrêtent l'ancienne réponse. Aucun audio n'est écrit sur disque.
+Sans clé, réseau ou sortie audio utilisable, continuer au clavier : le brouillon
+et le formulaire restent disponibles. Une réponse vocale ne sauvegarde jamais la prestation.
+
+Le brouillon propose une seule cible patrimoniale parmi les familles du modèle. La prestation enregistrée conserve la géométrie dessinée ou récupérée sur cette cible. Les messages et les libellés nécessaires des référentiels et du patrimoine sont transmis à Mistral.
+Les UUID, secrets et géométries restent locaux. Sélectionner le fichier privé avec **Fichier de clé Mistral…**
+après installation ; la clé reste hors du plugin et de son ZIP. En cas d'échec ou de délai
+dépassé, réessayer le message. Les appels Mistral ne bloquent pas la fenêtre.
+
+# Aide — gemapi-qgis
+
+Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et sites terrestres, ainsi que de produire des rapports PDF sur la base locale SpatiaLite.
+
+La description est proposée dans la même analyse : elle conserve les précisions
+métier complémentaires, sans répéter les champs structurés. Elle reste modifiable
+dans le formulaire standard avant sauvegarde humaine.
+
+## Navigation et retour à la carte
+
+L’accueil compact est intégré en haut à droite du canevas, sans barre de titre
+ni déplacement manuel. Il suit le redimensionnement et laisse la carte interactive
+en dehors du panneau.
+L’icône principale est cochable : un clic affiche le panneau, un second masque
+les interfaces en conservant la saisie. Un nouveau clic restaure l’interface
+précédente ; l’état enfoncé suit les fenêtres réellement visibles.
+Il propose deux ensembles : Prestations (Créer une prestation, Gérer les prestations, Rapports) et Suivi du patrimoine (Signaler un désordre, Consigner une observation, Gérer les fiches, Rapports), ainsi que Assistant IA et Aide.
+Une seule fenêtre fonctionnelle est visible à la fois. Fermer une fiche non
+sauvegardée revient à son écran d’origine après confirmation si nécessaire.
+Après une sauvegarde réussie, le formulaire est masqué : la carte se centre sur
+l’emprise enregistrée de la prestation et l’accueil
+réapparaît. Sans géométrie exploitable, l’emprise est conservée et un message
+non bloquant l’indique. Le plugin, la connexion et les caches restent chargés.
+Créer une prestation démarre une nouvelle saisie ; une fiche d’édition est
+relue à sa réouverture pour respecter le contrôle de version.
+
+## Créer une prestation
+
+Une nouvelle prestation propose le technicien actif comme responsable et la date locale du jour pour le début et la fin. Modifiez ces valeurs selon l’intervention. Le choix du responsable est indépendant de l’auteur enregistré dans la traçabilité.
+
+Pour intervenir sur un seul équipement ou composant, choisissez-le directement comme **patrimoine principal**. Depuis sa fiche, ouvrez les relations, choisissez **Prestations directes** puis **Créer depuis cette fiche…**. L’onglet **Prestations associées** distingue les rattachements directs des interventions où cet objet est un composant secondaire.
+
+**1. Localiser l'intervention**
+
+En mode **Localisation saisie**, vous pouvez dessiner un point, une ligne ou un polygone. Les géométries multiples (multipoints, multilignes, multipolygones) sont également autorisées.
+
+Chaque prestation enregistre une emprise obligatoire avec sa provenance et sa date de capture. Vous pouvez dessiner une emprise propre ou récupérer la géométrie disponible du patrimoine choisi. Vous pouvez aussi utiliser les géométries d’objets liés. La forme et ses mesures restent figées lors des modifications ultérieures du patrimoine. Une correction explicite de la forme ou une nouvelle capture concerne la prestation sélectionnée.
+
+Le plugin assure le tracé Point, Ligne, Polygone et multipartie. L'accrochage
+aux sommets et segments relève de la configuration native du projet QGIS : il
+est désactivé dans les projets livrés et peut être activé dans QGIS si le
+travail exige des sommets coïncidents. Le filtre **Distance** et la sélection
+de localisation du plugin fonctionnent séparément de cet accrochage.
+
+**2. Choisir le patrimoine**
+
+Chaque prestation doit être rattachée à **un seul objet patrimonial**.
+
+Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, un stockage AH, une section AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, équipements de mesure, cheminements et végétation. Un tronçon virtuel sert à l’analyse des prestations sur la digue.
+
+Dans **Emprise et objets liés**, choisissez un mode.
+
+- **Ensemble du patrimoine principal** reprend la géométrie du patrimoine choisi.
+- **Localisation saisie** utilise le dessin de la prestation.
+- **Géométrie des objets liés sélectionnés** utilise uniquement les lignes cochées dans **Utiliser pour l’emprise**. Sélectionnez des désordres ou des composants, éventuellement de plusieurs familles. Une seule catégorie peut fournir la géométrie.
+
+Dans les trois modes, **Objets liés…** permet d’associer simultanément des désordres et des composants directs du patrimoine principal. Cocher une source crée aussi le lien. Décocher la source laisse le lien en place. Retirer le lien conserve l’objet lui-même.
+
+Le filtre porte sur la date de début métier de l’objet, entre sept jours avant le début de la prestation et sept jours après sa fin. Modifiez les bornes ou cochez **Toutes les dates**. **Sans date** inclut les objets non datés. **Composants aussi** applique la période aux composants. **Tous les patrimoines** et **Désordres archivés inclus** élargissent la recherche de désordres. Les objets déjà liés restent visibles même hors période.
+
+**Aperçu de l’emprise** simule la capture. Corriger la description, les photographies ou des liens informatifs conserve le cliché historique. Changer les sources utilise leurs géométries actuelles. En cas de conflit, rechargez la fiche et vérifiez les sources.
+
+La mesure cartographiée porte sur la forme capturée. La quantité déclarée et son unité figurent séparément.
+
+Le filtre **Distance** utilise le rayon configuré (500 m au départ). Il s'active
+automatiquement après un dessin ou un clic avec **Activer la sélection sur la carte**.
+Le dessin utilise toute la géométrie de la prestation ; le clic utilise un point
+temporaire et ne modifie pas cette géométrie. Le dernier dessin ou clic définit
+la référence. Modifier le rayon recalcule les propositions ; décocher Distance
+suspend la restriction. Sans géométrie ni point cliqué, Distance est inactif.
+Les propositions ne créent aucun rattachement automatiquement.
+
+Les digues et les sections affichent leur désignation. Pour une section sans désignation, la fiche affiche celle de son AH et un identifiant court. Le sélecteur conserve l’UUID de l’objet choisi. La recherche de proximité utilise sa géométrie propre ; elle ne crée aucun rattachement automatiquement. Le cours d’eau principal d’une digue ou d’un AH est une association descriptive facultative, sans contrainte de proximité ni règle de revalidation.
+
+**3. Renseigner la prestation**
+
+Complétez les champs obligatoires (*), puis les informations utiles : dates, intervenants, nature des travaux, description, etc.
+
+Dans **Photographies**, ajoutez plusieurs originaux, consultez leur aperçu et renseignez les métadonnées. Chaque acquisition reçoit son propre fichier, y compris si le même original est importé plusieurs fois. La galerie présente les prises de vue les plus récentes en premier. Sans date photographique, le tri utilise la date de l’observation ou la fin de la prestation, sans compléter la date manquante. Les égalités sont départagées par UUID. **Retirer la référence** retire seulement la fiche lors de l’enregistrement.
+
+Enregistrez la prestation.
+
+## Gérer les prestations
+
+Recherchez une prestation à l'aide des filtres, puis ouvrez sa fiche pour la consulter ou la modifier.
+
+Un fichier ouvert en lecture seule permet de consulter la fiche. Le formulaire est modifiable lorsque le fichier est accessible en écriture. Pour une prestation visible sur la carte,
+l'action **Modifier cette prestation** des couches points, lignes et polygones
+ouvre directement le même formulaire ; fermez-le pour revenir à QGIS. La
+consultation des huit mesures stockées reste disponible dans le formulaire
+QGIS natif des couches cartographiques et dans `prestations_fiches`.
+
+Pour supprimer une prestation, sélectionnez-la dans le gestionnaire et
+cliquez sur **Supprimer**. Vérifiez le libellé et l'UUID dans la confirmation :
+la suppression est définitive. **Non** annule sans écriture. Si la prestation
+a été modifiée ou supprimée depuis la recherche, actualisez la liste avant
+de recommencer. Retirez d’abord les références photographiques de la prestation. Son patrimoine, ses référentiels et les fichiers restent disponibles.
+
+## Produire un rapport
+
+Choisissez aucune photo, la dernière ou les deux dernières (par défaut) pour chaque prestation. Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre des observations inclut les observations directes et celles rattachées à un désordre. Le bilan par tronçon virtuel utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux tronçons virtuels compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
+
+Les regroupements AH suivent les rattachements explicites aux ouvrages, stockages, sections et objets liés. Les regroupements par cours d’eau suivent les associations descriptives renseignées dans les digues et les AH. Une intersection spatiale ne crée aucun rattachement patrimonial.
+
+Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces et quantités déclarées par unité. Une quantité est comptée une seule fois par prestation dans le total global et n’est pas ventilée entre tronçons virtuels. Les intersections sont réunies au sein d’une même fiche ; les interventions distinctes restent distinctes.
+
+## Utilisation dans QGIS
+
+Les couches et tables attributaires permettent de consulter les données et leurs relations.
+
+Dans la table attributaire, activez le crayon puis choisissez **Ajouter une entité par formulaire…** pour renseigner un prestataire, un technicien, un type de prestation, un système ou un aménagement hydraulique. Validez la fiche, puis enregistrez le groupe de modifications dans QGIS. Annuler la fiche laisse les autres modifications en cours. Les quatre codes de statut sont prédéfinis.
+
+Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Ses catalogues physiques permettent également de corriger les attributs sans changer la géométrie. Pour les écritures régulières, utilisez Prestations ou Suivi du patrimoine. Leurs couches Desktop sont en lecture seule. Enregistrez ou abandonnez explicitement le groupe de modifications natives avant une écriture spécialisée.
+
+Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Technicien actif…** permet de choisir l’auteur des modifications.
+
+
+## Digues et sections AH
+
+Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les sections AH possèdent une désignation physique et une longueur calculée distincte.
+
+**Éditer le tracé et les tronçons virtuels…** conserve la gestion combinée des abscisses et du tracé de digue dans une transaction. Une digue ne peut pas être enregistrée sans tracé valide. Le transfert patrimonial se fait depuis la fiche de l’objet concerné.
+
+## Cours d’eau
+
+La fiche affiche l’orientation confirmée, le nombre calculé de composantes et la qualification calculée (orientation et composante unique). Une modification géométrique invalide l’orientation. Ces informations ne constituent pas un prérequis nouveau pour saisir une prestation ; le cours d’eau principal d’une digue ou d’un AH reste descriptif.
+
+## Formulaires patrimoniaux
+
+Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagements hydrauliques. **Synthèse** présente les compteurs des objets enregistrés. Les désignations sont informatives ; utiliser Relations pour consulter les enfants directs dans une liste native filtrée. Pour saisir les informations administratives, utiliser **Fiche**. L’AH affiche le total des stockages en hectares, mètres carrés et kilomètres carrés. Chaque stockage présente son aire dans les mêmes unités. Les formulaires des deux périmètres territoriaux présentent leur aire en kilomètres carrés.
+
+À la création d’un objet secondaire en édition native, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Chaque objet secondaire exige exactement un parent. Pour modifier ensuite les caractéristiques, ouvrir la fiche et activer le crayon QGIS.
+
+Dans **Relations**, **Créer depuis cette fiche…** reste disponible pour un enfant patrimonial direct et préremplit le parent. Les prestations sont consultées en lecture seule depuis Relations ; leur création et modification se font dans le module. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer vers un autre patrimoine…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
+
+Les listes utilisent les objets du projet, y compris les parents déjà créés dans sa transaction non encore enregistrée. Les composantes AH indiquent leur AH ; les homonymes reçoivent une référence complémentaire. Les UUID et révisions sont en lecture seule dans Traçabilité. Les astérisques signalent les champs obligatoires ; les contraintes de la base restent applicables.
+
+Le composant est fourni par l’extension active : aucune autorisation de macros ou de fonctions Python de projet n’est nécessaire à ces formulaires. Conserver la politique de sécurité habituelle de QGIS. L’extension ne change jamais la politique Python du profil. Si les deux listes ne sont pas visibles, la notice de rattachement explique de fermer la fiche et d’activer l’extension. Après désactivation ou rechargement, rouvrir les fiches ; ne pas poursuivre dans une ancienne fiche. Le changement de rattachement en modification multiple n’est pas proposé : traiter les fiches une par une.
+
+Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Depuis une observation, choisir **Photographies** pour consulter les images. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
+# Suivi du patrimoine
+
+À la création d’un composant ou d’un désordre, laissez la désignation vide pour enregistrer un nom numéroté sur la digue, l’AH ou le site. Par exemple, Piézomètre-1 ou EMB-1. Vous pouvez ensuite le modifier. Un transfert conserve ce nom.
+
+La date locale du jour est proposée lors d’une nouvelle observation ou d’un nouveau signalement. La date de fin d’un désordre reste à renseigner si elle est connue. À l’ajout d’une photo, la date de prise de vue EXIF est reprise lorsqu’elle peut être lue. Sinon, la date reste vide. Ces dates restent modifiables.
+
+Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** ouvrent directement leur saisie. **Gérer les fiches** permet la recherche et le suivi. **Signaler un désordre** demande un patrimoine de rattachement, des caractéristiques et sa propre géométrie. Pour rattacher un désordre ou une observation, utilisez les sélecteurs ou **Choisir le patrimoine sur la carte…**. Le clic propose les candidats dans un rayon ajustable. Sélectionnez-en un et confirmez. Échap rend la main à l’outil précédent. Pour un désordre, dessinez sa géométrie séparément dans l’onglet **Localisation**. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+
+Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une observation** permet une observation directe d’un patrimoine, même sans désordre.
+
+Démarrer ces parcours depuis le module Suivi du patrimoine, avec ses sélecteurs ou **Choisir le patrimoine sur la carte…**. Les fiches patrimoniales donnent accès aux prestations directes. La saisie des désordres et des observations relève du module Suivi du patrimoine. Les désordres conservent Historique, les observations Photographies. Les fiches de consultation sont en lecture seule ; les corrections passent par le module Suivi du patrimoine. Enregistrez ou annulez vos éditions natives QGIS avant une écriture depuis le module. La géométrie d’un désordre n’est pas changée par une simple correction attributaire.
+
+Dans **Photographies**, sélectionnez plusieurs fichiers depuis n’importe quel dossier, puis renseignez leurs désignations et commentaires individuels. Les copies sont effectuées lors de l’enregistrement, dans le dossier `medias/` du projet, sans modifier les originaux. **Retirer la référence** modifie le brouillon. Une photographie déjà enregistrée conserve son fichier lors de la validation. La galerie donne accès à la fiche individuelle et à la visionneuse. Corrigez les métadonnées dans le module indiqué par le bandeau de la fiche.
+
+Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.
+
+Dans la galerie d’une observation enregistrée, choisissez la photographie puis **Corriger les métadonnées…** ou **Retirer la référence…**. Le chemin enregistré et l’identité restent conservés lors d’une correction. Retirer une référence conserve toujours le fichier physique. **Supprimer…** dans la gestion des désordres et observations exige une confirmation et refuse les objets ayant encore des descendants. Supprimez explicitement leurs références et enfants si cette suppression est réellement souhaitée ; aucune cascade automatique n’est réalisée.
+
+Chaque utilisateur travaille sur sa propre base SQLite. Conservez une sauvegarde du dossier complet. La combinaison future de bases nécessitera un traitement explicite des conflits.
+
+## Rapports de suivi du patrimoine
+
+Dans **Suivi du patrimoine → Rapports**, choisissez **Fiches et catalogue de désordres**
+ou **Registre synthétique des désordres**. Depuis la fiche d’un désordre ou d’un
+patrimoine, **Rapports de suivi du patrimoine…** ouvre le même dialogue avec son
+périmètre. La génération prend en compte les données enregistrées. Les
+désordres actifs sont proposés par défaut dans le panneau général. Depuis une
+fiche, le dialogue inclut aussi les désordres archivés.
+
+Vous pouvez combiner plusieurs valeurs dans chaque filtre. Les critères
+distincts se croisent. L’urgence correspond à la dernière observation liée au
+désordre. **Jamais observé** distingue l’absence d’observation de la valeur
+**Indéfini**. Les communes correspondent aux intersections avec la géométrie
+du désordre. Les groupes communaux peuvent se recouper.
+
+Les fiches commencent chacune sur une nouvelle page. Par désordre, choisissez aucune photo, les N dernières, la première et la dernière ou toutes. Une photo unique apparaît une seule fois.
+**Sans fond (hors ligne)** conserve la géométrie du désordre et, lorsqu’il est
+visible dans le cadre, le patrimoine de rattachement. Pendant la génération
+Suivi du patrimoine, **Annuler la génération** conserve le fichier de destination
+s’il existait déjà. Sélectionnez **Ouvrir le PDF** après la génération pour
+l’afficher dans le lecteur configuré sur votre poste.

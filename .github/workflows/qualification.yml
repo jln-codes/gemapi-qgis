@@ -1,0 +1,95 @@
+name: Qualification GEMAPI-QGIS
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      QGIS_DEB_VERSION: '1:3.44.15+40noble'
+      QT_QPA_PLATFORM: offscreen
+      QGIS_PREFIX_PATH: /usr
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Contrôler les sources publiables
+        run: |
+          python3 scripts/check_public_content.py
+          python3 tests/test_public_content.py
+          python3 -m unittest tests.test_distribution_manifest
+
+      - name: Installer la suite cohérente QGIS LTR
+        run: |
+          set -euo pipefail
+          sudo install -d -m 755 /etc/apt/keyrings
+          sudo curl --fail --silent --show-error --location https://download.qgis.org/downloads/qgis-archive-keyring.gpg --output /etc/apt/keyrings/qgis-archive-keyring.gpg
+          echo 'deb [signed-by=/etc/apt/keyrings/qgis-archive-keyring.gpg] https://qgis.org/ubuntu-ltr noble main' | sudo tee /etc/apt/sources.list.d/qgis.list
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends \
+            "qgis=$QGIS_DEB_VERSION" "qgis-common=$QGIS_DEB_VERSION" \
+            "python3-qgis=$QGIS_DEB_VERSION" "python3-qgis-common=$QGIS_DEB_VERSION" \
+            "qgis-providers=$QGIS_DEB_VERSION" "qgis-providers-common=$QGIS_DEB_VERSION" \
+            "libqgis-customwidgets=$QGIS_DEB_VERSION" \
+            python3-gdal python3-pil libsqlite3-mod-spatialite poppler-utils xvfb xauth
+          dpkg-query -W -f='${db:Status-Status}\t${source:Package}\t${Version}\t${binary:Package}\n' |
+            awk -F '\t' -v version="$QGIS_DEB_VERSION" '
+              $1 == "installed" && $2 == "qgis" {
+                print $4, $3
+                found = 1
+                if ($3 != version) mismatch = 1
+              }
+              END { exit (mismatch || !found) }
+            '
+
+      - name: Construire les quatre ZIP et contrôler le manifeste
+        env:
+          GEMAPI_SOURCE_REVISION: ${{ github.sha }}
+        run: |
+          /usr/bin/python3 plugin/tools/build_plugin.py \
+            --distribution "$RUNNER_TEMP/candidats" --revision "$GEMAPI_SOURCE_REVISION"
+          bash scripts/qualifier_distribution.sh "$RUNNER_TEMP/candidats" "$RUNNER_TEMP/qualification" reference
+
+      - name: Qualifier le modèle, le Desktop et les rapports
+        run: bash scripts/qualifier_distribution.sh "$RUNNER_TEMP/candidats" "$RUNNER_TEMP/qualification" desktop
+
+      - name: Qualifier les formulaires et les dix SCR dans QGIS Desktop
+        run: bash scripts/qualifier_distribution.sh "$RUNNER_TEMP/candidats" "$RUNNER_TEMP/qualification" graphique
+
+      - name: Qualifier le cycle terrain
+        run: bash scripts/qualifier_distribution.sh "$RUNNER_TEMP/candidats" "$RUNNER_TEMP/qualification" terrain
+
+      - name: Vérifier la réinstallation dans la même session QGIS
+        run: bash scripts/qualifier_distribution.sh "$RUNNER_TEMP/candidats" "$RUNNER_TEMP/qualification" reinstallation
+
+      - name: Conserver temporairement les preuves graphiques
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gemapi-preuves-qualification
+          path: |
+            ${{ runner.temp }}/qualification/*/resultat.json
+            ${{ runner.temp }}/qualification/*/echec.txt
+            ${{ runner.temp }}/qualification/*/etapes.txt
+            ${{ runner.temp }}/qualification/referentiels/*.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Conserver temporairement le lot qualifié
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gemapi-recette
+          path: ${{ runner.temp }}/candidats/
+          retention-days: 30
+          if-no-files-found: error

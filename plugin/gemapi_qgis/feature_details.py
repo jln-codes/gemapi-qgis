@@ -1,0 +1,488 @@
+"""Informations de fiche, en lecture seule et limitées à l'objet consulté.
+
+La filiation reste celle de patrimoine.py ; les listes éditables restent celles
+de form_relations. Aucun calcul de ce module ne commande d'écriture métier.
+"""
+from collections import Counter
+from contextlib import closing
+from html import escape
+import sqlite3
+
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QTimer, Qt
+from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, QHBoxLayout,
+                                 QFrame, QGroupBox, QWidget, QSizePolicy)
+from qgis.core import QgsDataSourceUri
+from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
+
+from . import patrimoine
+from .associations import rows_by_owner
+from .admin_dashboard import number, indicator_card, INVENTORY, FOLLOW
+from .form_catalog import FORM_TARGETS, PRESTATION_VIEWS, TITLES, RELATIONS
+from .linked_objects import SUPPORTS
+from .spatialite import connect
+from .suivi import OBSERVATION_ORDER
+
+STRUCTURES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'sites_terrestres')
+FAMILIES = (*STRUCTURES, *SUPPORTS, 'desordres', 'observations', 'photos', 'prestations')
+PAGE_SIZE = 25
+
+
+class InfoBanner(QWidget):
+    """Mode réel et contexte enregistré, dans un seul bandeau adaptable."""
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName('gemapi_info_banner')
+        self.label=QLabel(self)
+        self.label.setWordWrap(True)
+        self.label.setTextFormat(Qt.RichText)
+        self.label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Maximum)
+        bar=QHBoxLayout(self);bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
+        bar.addWidget(self.label,1)
+
+    def update_context(self, context_html, *, readonly=False, module=None):
+        mode='Vue en lecture seule.' if readonly else 'Édition native disponible selon la session QGIS.'
+        operations='Création, correction et suppression' if module=='Suivi du patrimoine' else 'Création et modification'
+        instructions=f' {operations} depuis le module {escape(module)}.' if readonly and module else ''
+        self.label.setText(f'<b>{mode}</b>{instructions}<br><b>Patrimoine enregistré</b> · {context_html}')
+
+
+def expand_native_tabs(tabs):
+    """Le texte hors onglet du gabarit crée un spacer extensible dans QGIS.
+
+    Donner l'espace au rang des onglets, sans imposer de hauteur aux champs.
+    La note native reste disponible lorsque l'extension est désactivée.
+    """
+    grid=tabs.parentWidget().layout()
+    if grid is None or not hasattr(grid,'getItemPosition'):return
+    index=grid.indexOf(tabs)
+    if index<0:return
+    row,_,span,_=grid.getItemPosition(index)
+    for i in range(grid.count()):
+        item=grid.itemAt(i)
+        if item.spacerItem() is not None:
+            spacer_row=grid.getItemPosition(i)[0]
+            item.spacerItem().changeSize(0,0,QSizePolicy.Minimum,QSizePolicy.Minimum)
+            grid.setRowStretch(spacer_row,0)
+    grid.setRowStretch(row,1)
+    grid.invalidate()
+
+
+def text(value):
+    return escape(str(value)) if value is not None else '—'
+
+
+def date_label(value):
+    if value and len(value) == 10:
+        return '/'.join(reversed(value.split('-')))
+    return str(value or '—')
+
+
+def designation(db, objet):
+    row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?', objet).fetchone()
+    return row[0] if row else TITLES.get(objet[0], 'Objet')
+
+
+def link(db, objet):
+    label = FORM_TARGETS[objet[0]].label if objet[0] in FORM_TARGETS else TITLES.get(objet[0], objet[0])
+    return f'{text(label)} · {text(designation(db, objet))}'
+
+
+def context(db, objet):
+    ancestors = patrimoine.ancetres(db, objet)
+    if ancestors:
+        return ' &nbsp;›&nbsp; '.join(link(db, row[:2]) for row in reversed(ancestors))
+    if objet[0] == 'sites_terrestres':
+        return 'Site terrestre · racine patrimoniale'
+    return 'Aucun parent enregistré'
+
+
+def geometry_details(db, objet):
+    family, uid = objet
+    if family == 'ah_sections':
+        row=db.execute('SELECT longueur_m FROM ah_sections WHERE id=?',(uid,)).fetchone()
+        return [('Longueur géométrique', number(row[0])+' m')] if row else []
+    if family == 'ah_stockage':
+        row = db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?', (uid,)).fetchone()
+        return [('Surface', f'{number(row[0])} ha · {number(row[1])} m² · {number(row[2])} km²')] if row else []
+    if family not in FORM_TARGETS:
+        return []
+    column = FORM_TARGETS[family].geometry
+    row = db.execute(f'SELECT ST_Dimension({column}),ST_Length({column}),ST_Area({column}),'
+                     f'ST_NumGeometries({column}) FROM {family} WHERE id=?', (uid,)).fetchone()
+    if not row:
+        return []
+    dimension, length, area, parts = row
+    if dimension == 1:
+        measure = number(length / 1000) + ' km' if length >= 1000 else number(length) + ' m'
+        return [('Tracé propre' if family == 'digues' else 'Longueur géométrique', measure)]
+    if dimension == 2:
+        return [('Surface géométrique', f'{number(area / 10000)} ha · {number(area)} m²')]
+    if dimension == 0 and parts > 1:
+        return [('Points de la géométrie', str(parts))]
+    return []
+
+
+def snapshot(db, objet):
+    """Même parcours indexé que les tableaux de bord, sans charger les photos."""
+    counts = Counter(m.objet[0] for m in patrimoine.descendants(db, objet, inclure_photos=False))
+    return counts
+
+
+def render(db, objet):
+    family, uid = objet
+    name = designation(db, objet)
+    parts = [f'<small>{text(TITLES[family])}</small><h2>{text(name)}</h2>',
+             f'<p>{context(db, objet)}</p>']
+    measures = geometry_details(db, objet)
+    if family == 'digues':
+        course = db.execute('SELECT c.designation FROM digues d JOIN cours_eau c ON c.id=d.cours_eau_id WHERE d.id=?', (uid,)).fetchone()
+        if course:
+            measures.append(('Cours d’eau principal', text(course[0])))
+    if family == 'ah_stockage':
+        category = db.execute('SELECT a.categorie FROM ah_stockage s JOIN ah a ON a.id=s.ah_id WHERE s.id=?', (uid,)).fetchone()
+        if category and category[0]:
+            measures.append(('Catégorie de l’AH parent', text(category[0])))
+    parts.append('<p>' + ' &nbsp; · &nbsp; '.join(f'{label} <b>{value}</b>' for label, value in measures) + '</p>')
+    total = snapshot(db, objet)
+    inventory = {key: title for key, title in INVENTORY.items() if key in RELATIONS[family]}
+    if family == 'digues':
+        inventory = {'troncons_virtuels':'Tronçons virtuels', **inventory}
+    parts.extend(('<table width="98%" cellspacing="3"><tr>',
+                  indicator_card('Inventaire associé', 'mIconLayerTree', '#d4e6f4',
+                                 [(title, total[key]) for key, title in inventory.items()], width=50),
+                  indicator_card('Suivi direct et indirect', 'mActionIdentify', '#e7dcf1',
+                                 [(title, total[key]) for key, title in FOLLOW.items()], width=50), '</tr></table>',
+                  '<p><small>Suivi agrégé de cet objet et de son patrimoine secondaire, dédupliqué par famille et UUID. '
+                  'Désordres tous états confondus. Les listes de l’onglet Relations correspondent aux liens directs.</small></p>'))
+    return ''.join(parts)
+
+
+def observation_rows(db, uid, offset=0, limit=PAGE_SIZE):
+    return db.execute(f'''SELECT o.id,o.date_observation,v.designation,u.libelle,o.commentaire,
+                         s.libelle,(SELECT count(*) FROM photos p WHERE p.observation_id=o.id)
+                         FROM observations o JOIN v_objets_patrimoine v ON v.famille='observations' AND v.objet_id=o.id
+                         LEFT JOIN urgences u ON u.id=o.urgence_id
+                         LEFT JOIN suites_apporter s ON s.id=o.suite_apporter_id
+                         WHERE o.desordre_id=? ORDER BY {OBSERVATION_ORDER} LIMIT ? OFFSET ?''',
+                      (uid, limit, offset)).fetchall()
+
+
+def history(db, uid, offset=0):
+    total, = db.execute('SELECT count(*) FROM observations WHERE desordre_id=?', (uid,)).fetchone()
+    rows = observation_rows(db, uid, offset)
+    parts = [f'<h3>Historique des observations ({total})</h3>']
+    if not rows:
+        return '<p>Aucune observation enregistrée pour ce désordre.</p>'
+    parts.append('<p>De la plus récente à la plus ancienne. À date égale, ordre stable des fiches.</p>')
+    for index, (key, date, label, urgency, comment, action, photos) in enumerate(rows):
+        latest = index == 0 and offset == 0
+        parts.append(f'<table width="98%" cellpadding="5"><tr bgcolor="{"#d2e8de" if latest else "#edf3f5"}"><td>'
+                     f'{"<b>Dernière observation</b> · " if latest else ""}<a href="observations/{key}">{date_label(date)}'
+                     f' · {text(label or "Observation")}</a><br>Photographies : {photos}'
+                     f'<br>{"Urgence de la dernière observation" if latest else "Urgence"} : <b>{text(urgency)}</b>'
+                     f'<br>Suite à apporter : {text(action or "Indéfini")}'
+                     f'<br>Commentaire : {text(comment)}</td></tr></table><br>')
+    if offset:
+        parts.append(f'<a href="page/{max(0, offset-PAGE_SIZE)}">← Plus récentes</a> &nbsp; ')
+    if offset + PAGE_SIZE < total:
+        parts.append(f'<a href="page/{offset+PAGE_SIZE}">Plus anciennes →</a>')
+    return ''.join(parts)
+
+
+def associated_html(db, family, uid):
+    if family in SUPPORTS:
+        return component_prestations(db, family, uid)
+    parts = []
+    if family == 'prestations':
+        last = None
+        for source, key, label, contributes in db.execute("""
+                SELECT a.famille,a.objet_id,o.designation,a.contribue_emprise FROM v_prestations_objets a
+                JOIN v_objets_patrimoine o USING(famille,objet_id)
+                WHERE a.prestation_id=? ORDER BY a.famille,o.designation,a.objet_id""", (uid,)):
+            if source != last:
+                parts.append(f"<h4>{text(TITLES[source])}</h4>")
+            last = source
+            role = 'Source de l’emprise' if contributes else 'Lien informatif'
+            parts.append(f'<p><a href="{source}/{key}">{text(label)}</a> · {role}</p>')
+    target = 'desordres' if family == 'prestations' else 'prestations'
+    records = rows_by_owner(db, family, (uid,)).get(uid, ())
+    if not records:
+        return ''.join(parts) or '<p>Aucune association enregistrée.</p>'
+    items = []
+    for row in records:
+        label = text(row['designation'])
+        details = ' · '.join(text(value) for value in (date_label(row['date']), row['statut']) if value)
+        details += ' · Source de l’emprise' if row['contribue_emprise'] else ' · Lien informatif'
+        href = f"{target}/{row['id']}"
+        items.append(f'<li><a href="{href}">{label}</a> <small>{details}</small></li>')
+    return ''.join(parts) + f"<h4>{text(TITLES[target])} ({len(records)})</h4><ul>{''.join(items)}</ul>"
+
+
+def component_prestations(db, family, uid):
+    entries = []
+    for title, query in (
+        ("Rattachement direct", "SELECT objet_id AS prestation_id,NULL AS contribue_emprise "
+                                "FROM v_liens_patrimoine WHERE famille='prestations' "
+                                "AND parent_famille=? AND parent_id=?"),
+        ("Composant secondaire", "SELECT prestation_id,contribue_emprise FROM v_prestations_objets "
+                                 "WHERE famille=? AND objet_id=?"),
+    ):
+        rows = db.execute(f"SELECT p.id,v.designation,p.date_debut,a.contribue_emprise FROM prestations p JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id "
+                          f"JOIN ({query}) a ON a.prestation_id=p.id ORDER BY p.date_debut DESC,p.id",
+                          (family, uid)).fetchall()
+        entries.append(f"<h4>{title} ({len(rows)})</h4>")
+        for key, name, when, contributes in rows:
+            role = '' if contributes is None else (' · Source de l’emprise' if contributes else ' · Lien informatif')
+            entries.append(f'<p><a href="prestations/{key}">{text(name)}</a> · {date_label(when)}{role}</p>')
+    return ''.join(entries)
+
+
+def open_object(form, family, uid, dialogs, *, anchor=None):
+    """Ouvrir une fiche séparée, sans toucher au tampon d'édition du parent."""
+    from qgis.utils import iface
+    from .form_relations import sources, request_equal
+    candidates = sources(anchor if anchor is not None else form.layer(), family)
+    for layer in candidates:
+        feature = next(layer.getFeatures(request_equal('id', uid)), None)
+        if feature is not None:
+            dialog = iface.getFeatureForm(layer, feature)
+            dialog.setObjectName('gemapi_context_dialog')
+            dialog.setAttribute(Qt.WA_DeleteOnClose)
+            dialogs.add(dialog)
+            dialog.finished.connect(lambda *_, d=dialog: dialogs.discard(d))
+            dialog.show()
+            return dialog
+
+
+class Details(QgsAttributeFormInterface):
+    def __init__(self, form, tabs, family):
+        super().__init__(form)
+        self.form, self.tabs, self.family = form, tabs, family
+        self.dialogs, self.connections = set(), []
+        self.offset = 0
+        self.closed = False
+        self.browser = QTextBrowser(form)
+        self.browser.setObjectName('gemapi_context')
+        self.browser.setOpenLinks(False)
+        self.timer = QTimer(self.browser)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.refresh)
+        self.page = None
+        self.associated = None
+        self.banner = None
+        if family in STRUCTURES:
+            tabs.insertTab(0, self.browser, 'Synthèse')
+            tabs.setCurrentIndex(0)
+        else:
+            self.browser.setFrameShape(QFrame.NoFrame)
+            self.browser.setFixedHeight(32)
+            self.browser.document().documentLayout().documentSizeChanged.connect(
+                lambda size: self.browser.setFixedHeight(max(32, min(80, int(size.height()) + 4))))
+        if family == 'desordres':
+            self.page = QTextBrowser(tabs)
+            self.page.setObjectName('gemapi_history')
+            self.page.setOpenLinks(False)
+            self.page.anchorClicked.connect(self.navigate)
+            tabs.insertTab(1, self.page, 'Historique')
+        elif family in ('observations','prestations','photos'):
+            from .photo_gallery import Gallery, SinglePhoto
+            self.page = SinglePhoto(form) if family == 'photos' else Gallery(form, family)
+            index = next((i for i in range(tabs.count()) if tabs.tabText(i) == 'Photographies'), 1)
+            if tabs.tabText(index) == 'Photographies':
+                fallback = tabs.widget(index)
+                tabs.removeTab(index)
+                fallback.hide()
+            tabs.insertTab(index, self.page, 'Photographie' if family == 'photos' else 'Photographies')
+        if family in ('prestations', 'desordres') or family in SUPPORTS:
+            self.associated = QTextBrowser(tabs)
+            self.associated.setObjectName('gemapi_associations')
+            self.associated.setOpenLinks(False)
+            self.associated.anchorClicked.connect(self.navigate)
+            tabs.insertTab(1, self.associated,
+                           'Objets liés' if family == 'prestations' else 'Prestations associées')
+        bar = QHBoxLayout()
+        consultation=family in ('prestations','desordres','observations','photos')
+        if family not in STRUCTURES and not consultation:
+            bar.addWidget(self.browser, 1)
+        else:
+            bar.addStretch()
+        self.transfer = None
+        if family in SUPPORTS:
+            self.transfer = QPushButton('Transférer vers un autre patrimoine…', form)
+            self.transfer.setObjectName('gemapi_transfer')
+            self.transfer.hide()
+            self.transfer.clicked.connect(self.open_transfer)
+            bar.addWidget(self.transfer, alignment=Qt.AlignTop)
+        bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
+        if not consultation and (self.transfer is not None or family not in STRUCTURES):
+            form.layout().insertLayout(0, bar)
+        # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
+        self.surveillance_buttons = []
+        if consultation:
+            from .form_layout import PHOTO_NOTICE, PRESTATION_NOTICE, SURVEILLANCE_NOTICE
+            notices = (PHOTO_NOTICE, PRESTATION_NOTICE, SURVEILLANCE_NOTICE,
+                       PHOTO_NOTICE.replace('Suivi du patrimoine', 'Surveillance'),
+                       SURVEILLANCE_NOTICE.replace('Suivi du patrimoine', 'Surveillance'))
+            native_note = next((w for w in form.findChildren(QLabel) if w.text() in notices), None)
+            if native_note is not None:
+                native_note.hide()
+            self.browser.hide()
+            self.banner=InfoBanner(form)
+            form.layout().insertWidget(0,self.banner)
+            if family in ('prestations', 'desordres'):
+                action = QPushButton("Créer une prestation associée…" if family == 'desordres'
+                                     else "Ouvrir dans Prestations…")
+                action.clicked.connect(self.open_prestation)
+                self.banner.layout().addWidget(action)
+            expand_native_tabs(tabs)
+            for group in form.findChildren(QGroupBox):
+                if family=='prestations' and group.title() == 'Rattachement':
+                    group.hide()
+        tabs.currentChanged.connect(self.schedule)
+        form.modeChanged.connect(self.schedule)
+        if self.transfer is not None:
+            for signal in (form.layer().editingStarted, form.layer().editingStopped):
+                signal.connect(self.schedule)
+                self.connections.append(signal)
+        self.featureChanged()
+
+    def schedule(self, *_):
+        if not self.closed:
+            self.timer.start(0)
+
+    def open_prestation(self):
+        from .plugin import _active_plugin
+        from .native_edit import ensure_saved
+        from qgis.utils import iface
+        try:
+            if _active_plugin is None:
+                raise ValueError("Activez gemapi-qgis.")
+            ensure_saved(self.form.layer())
+            uid = str(self.form.feature()['id'])
+            if self.family == 'prestations':
+                _active_plugin.open_prestation(uid)
+            else:
+                db = _active_plugin.session.connection()
+                _active_plugin.open_creation_from_disorder(uid, patrimoine.parent(db, ('desordres', uid)))
+        except (ValueError, sqlite3.Error, RuntimeError) as error:
+            iface.messageBar().pushWarning("Prestations", str(error))
+
+    def open_transfer(self):
+        from .form_relations import request_equal
+        from .plugin import _active_plugin
+        layer = self.form.layer()
+        key = str(self.form.feature()['id'])
+        dialog = _active_plugin.open_reparent(layer, self.family, key)
+        if dialog is not None:
+            def reload_feature(_):
+                if (not sip.isdeleted(self.form) and not layer.isEditable()
+                        and str(self.form.feature()['id']) == key):
+                    feature = next(layer.getFeatures(request_equal('id', key)), None)
+                    if feature is not None:
+                        self.form.setFeature(feature)
+            dialog.saved.connect(reload_feature)
+
+    def featureChanged(self):
+        self.offset = 0
+        if self.page is not None and hasattr(self.page, 'reset'):
+            self.page.reset()
+        self.schedule()
+
+    def refresh(self, *_):
+        if self.closed or sip.isdeleted(self.form):
+            return
+        feature = self.form.feature()
+        if self.form.mode() == QgsAttributeEditorContext.AddFeatureMode or not feature.isValid():
+            if self.transfer is not None:
+                self.transfer.hide()
+            self.browser.setText('Nouvel objet : le contexte et les mesures seront disponibles après enregistrement.')
+            if self.family in STRUCTURES and self.tabs.currentWidget() == self.browser:
+                self.tabs.setCurrentIndex(1)
+            if self.page is not None:
+                if hasattr(self.page, 'clear'): self.page.clear()
+            return
+        objet = self.family, str(feature['id'])
+        module = {'prestations': 'Prestations', 'desordres': 'Suivi du patrimoine',
+                  'observations': 'Suivi du patrimoine'}.get(self.family)
+        uri = QgsDataSourceUri(self.form.layer().source())
+        try:
+            with closing(connect(uri.database(), 'Fiche patrimoniale', readonly=True, timeout=0.2)) as db:
+                db.execute('BEGIN')
+                if self.family in STRUCTURES:
+                    if self.tabs.currentWidget() == self.browser:
+                        self.browser.setHtml(render(db, objet))
+                else:
+                    measures = ' · '.join(f'{label} : {val}' for label, val in geometry_details(db, objet))
+                    breadcrumb=context(db,objet)
+                    self.browser.setHtml(f'<small><b>Patrimoine enregistré</b></small> · {breadcrumb}'
+                                         + (f'<br><small>{measures}</small>' if measures else ''))
+                    if self.banner is not None:
+                        if self.family == 'photos':
+                            parent = patrimoine.parent(db, objet)
+                            if parent:
+                                module = {'prestations': 'Prestations', 'observations': 'Suivi du patrimoine'}.get(parent[0])
+                        self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),
+                                                   module=module)
+                if self.transfer is not None:
+                    self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
+                    self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
+                if self.associated is not None and self.tabs.currentWidget() == self.associated:
+                    self.associated.setHtml(associated_html(db, *objet))
+                if self.page is not None and self.tabs.currentWidget() == self.page:
+                    if self.family == 'desordres':
+                        self.page.setHtml(history(db, objet[1], self.offset))
+                    else:
+                        self.page.load(db, objet[1])
+        except (sqlite3.Error, ValueError):
+            unavailable = 'Informations indisponibles. Changez d’onglet ou rouvrez la fiche.'
+            self.browser.setText(unavailable)
+            if self.banner is not None:
+                self.banner.update_context(unavailable, readonly=self.form.layer().readOnly(), module=module)
+            if self.associated is not None:
+                self.associated.setText(unavailable)
+            if self.page is not None and hasattr(self.page, 'clear'): self.page.clear()
+
+    def navigate(self, url):
+        if self.closed:
+            return
+        pieces = url.path().split('/', 1)
+        if len(pieces) != 2:
+            return
+        family, key = pieces
+        if family == 'page' and key.isdigit():
+            self.offset = int(key)
+            self.refresh()
+        elif family in TITLES or family in FORM_TARGETS:
+            dialog = open_object(self.form, family, key, self.dialogs)
+            if dialog is None and self.associated is not None and self.tabs.currentWidget() == self.associated:
+                from qgis.utils import iface
+                iface.messageBar().pushWarning("Associations", "Fiche indisponible dans les couches du projet.")
+
+    def close(self):
+        self.closed = True
+        self.timer.stop()
+        if self.connections and not sip.isdeleted(self.form.layer()):
+            for signal in self.connections:
+                signal.disconnect(self.schedule)
+        for widget in (self.browser, self.page, self.associated):
+            if widget is not None:
+                widget.setEnabled(False)
+        if self.banner is not None:self.banner.setEnabled(False)
+        for button in self.surveillance_buttons:
+            button.setEnabled(False)
+        if self.transfer is not None:
+            self.transfer.setEnabled(False)
+        self.browser.setText('Activez gemapi-qgis puis rouvrez cette fiche pour consulter son contexte.')
+
+
+def install(form, table):
+    family = 'prestations' if table in PRESTATION_VIEWS else table
+    if family not in FAMILIES or hasattr(form, '_gemapi_details'):
+        return
+    tabs = next((w for w in form.findChildren(QTabWidget) if w.tabText(0) == 'Fiche'), None)
+    if tabs is not None:
+        interface = Details(form, tabs, family)
+        form._gemapi_details = interface
+        form.addInterface(interface)

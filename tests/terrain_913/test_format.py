@@ -1,0 +1,95 @@
+"""Contrôles du refus des formats 6 à 10 sur des supports jetables."""
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from uuid import uuid4
+
+from gemapi_qfield.heritage_store import add_guards
+from gemapi_qfield.heritage_transfer import desired_object
+from gemapi_qfield import disorder_names
+from gemapi_qfield.heritage import Contract, Field
+from gemapi_qfield.package import mobile_header
+from gemapi_qfield.data import STORE
+
+
+class Format(unittest.TestCase):
+    def test_numerotation_selective(self):
+        source = self.enterContext(closing(sqlite3.connect(':memory:')))
+        source.execute('CREATE TABLE v_numerotation_objets(famille,famille_principale,principal_id,designation)')
+        source.executemany("INSERT INTO v_numerotation_objets VALUES('desordres','digues',?,?)",
+                           [('a', 'IND-2'), ('a', 'IND-12'), ('a', 'Choix personnel-4'), ('b', 'IND-99')])
+        db = self.enterContext(closing(sqlite3.connect(':memory:')))
+        db.execute('CREATE TABLE catalogue(famille,id,titre,parent_famille,parent_id)')
+        db.execute("INSERT INTO catalogue VALUES('digues','a','La digue',NULL,NULL)")
+        db.execute('CREATE TABLE types_desordre(id,code)')
+        db.execute("INSERT INTO types_desordre VALUES('RefTypeDesordre:99','IND')")
+        db.execute('CREATE TABLE p_desordres_4(id,famille,parent_id,type_desordre_id,designation)')
+        spec = Contract('desordres', {}, (Field('type_desordre_id', 'TEXT', False, None, 'types_desordre'),),
+                        'geometry', (4,), True, True)
+        disorder_names.install(db, source, {'desordres': spec})
+        self.assertEqual(db.execute('SELECT * FROM collecte_series').fetchall(),
+                         [('desordres', 'digues', 'a', 'IND', 12)])
+        db.execute(f"""CREATE TRIGGER nom AFTER INSERT ON p_desordres_4 BEGIN
+            {disorder_names.allocate(spec, 'p_desordres_4')}
+            INSERT INTO catalogue SELECT 'desordres',id,designation,famille,parent_id
+            FROM p_desordres_4 WHERE id=NEW.id; END""")
+        db.executemany("INSERT INTO p_desordres_4 VALUES(?,'digues','a',?,?)",
+                       [('x', 'RefTypeDesordre:99', None), ('y', None, None), ('z', None, 'Choix libre')])
+        self.assertEqual(db.execute('SELECT designation FROM p_desordres_4 ORDER BY id').fetchall(),
+                         [('IND-13',), ('IND-14',), ('Choix libre',)])
+        db.execute("UPDATE p_desordres_4 SET designation='Personnalisé' WHERE id='y'")
+        self.assertEqual(db.execute('SELECT id FROM collecte_designations').fetchall(), [('x',)])
+
+    def test_indefini_preserve_la_valeur_et_la_validation_au_retour(self):
+        uid = 'RefTypeDesordre:99'
+        details = dict(cote_id='RefCote:99', position_id='RefPosition:99', date_debut=None, date_fin=None)
+        fields = (Field('type_desordre_id', 'TEXT', False, None, 'types_desordre'),
+                  Field('categorie_desordre_id', 'TEXT', False, None, 'categories_desordre'),
+                  Field('commentaire', 'TEXT', False, None, None),
+                  *(Field(name, 'TEXT', False, None, None) for name in details))
+        spec = Contract('desordres', {}, fields, None, (), True, True)
+        refs = {'types_desordre': {uid: 'autre'}, 'categories_desordre': {'cat'}}
+        for physical, mobile in ((None, uid), (uid, None)):
+            initial = dict(type_desordre_id=physical, categorie_desordre_id='cat',
+                           commentaire=None, valid=1, **details)
+            before = {'values': initial, 'wkb': None}
+            seed = dict(initial, type_desordre_id=uid)
+            row = dict(seed, type_desordre_id=mobile)
+            self.assertEqual(desired_object(spec, row, seed, before, refs), (before, False))
+            row['commentaire'] = 'Description'
+            actual, changed = desired_object(spec, row, seed, before, refs)
+            self.assertTrue(changed)
+            self.assertEqual(actual['values'], dict(initial, commentaire='Description'))
+
+    def test_lecteur_11_refuse_6_a_10(self):
+        for version in (6, 7, 8, 9, 10):
+            with TemporaryDirectory() as root:
+                with closing(sqlite3.connect(Path(root) / STORE)) as db, db:
+                    db.execute('CREATE TABLE collecte_info(format,identifiant,srid,auteur_id)')
+                    db.execute('INSERT INTO collecte_info VALUES(?,?,2154,?)', (version, str(uuid4()), str(uuid4())))
+                with self.assertRaisesRegex(ValueError, 'Format de collecte incompatible'):
+                    mobile_header(Path(root))
+
+    def test_deplacement_c_et_changement_b(self):
+        db = self.enterContext(closing(sqlite3.connect(':memory:')))
+        db.execute('CREATE TABLE collecte_info(auteur_id)')
+        db.execute('CREATE TABLE collecte_suppressions(famille,id,instant,auteur_id)')
+        actor, key = str(uuid4()), str(uuid4())
+        db.execute('INSERT INTO collecte_info VALUES(?)', (actor,))
+        for table in ('dessin', 'associee'):
+            db.execute(f'CREATE TABLE {table}(id,auteur_id,origine)')
+            add_guards(db, table, 'prestations')
+        with db:
+            db.execute("INSERT INTO dessin VALUES(?,?,'Prestation')", (key, actor))
+        # C, même sans les gardes des fichiers et des pivots.
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'déjà supprimé'), db:
+            db.execute('DELETE FROM dessin WHERE id=?', (key,))
+            db.execute("INSERT INTO associee VALUES(?,?,'Composants associés')", (key, actor))
+        self.assertEqual(db.execute('SELECT id FROM dessin').fetchall(), [(key,)])
+        # B, même ligne métier, seuls les attributs de mode changent.
+        with db:
+            db.execute("UPDATE dessin SET origine='Composants associés' WHERE id=?", (key,))
+        self.assertEqual(db.execute('SELECT id,origine FROM dessin').fetchall(), [(key, 'Composants associés')])
+        self.assertEqual(db.execute('SELECT * FROM collecte_suppressions').fetchall(), [])
