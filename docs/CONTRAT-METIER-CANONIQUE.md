@@ -1,8 +1,8 @@
 # Contrat métier canonique GEMAPI — modèle 917
 
-Ce document consolide les règles métier validées au modèle 917 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. Les transmissions PostgreSQL décrivent les évolutions à reprendre et les points à qualifier sur ce moteur. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Rapport 917](GEMAPI-REFERENTIELS-01.md)
+Ce document consolide les règles métier validées au modèle 917 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 917](../model/README.md#ressources-officielles-du-modèle-917)
 
-Les documents numérotés restent les archives des décisions, migrations et qualifications de leur version. Pris isolément, ils ne constituent plus le contrat actuel. En particulier, le 908 remplace le partage de chemin photo admis en 907, le 909 sépare l’auteur de saisie du responsable métier, le 910 simplifie la validation de la section AH, le 913 admet les emprises associatives mixtes et le 914 réserve l’exclusivité aux **contributions à l’emprise**. La présence d’un lien ne commande plus à elle seule une capture. [Transmissions 905 à 917](#historique-des-transmissions)
+Les éditions et bancs s’appuient sur les règles du modèle courant.
 
 ## Périmètre du catalogue
 
@@ -47,7 +47,7 @@ Chaque objet hors racine a exactement un parent dans l’ensemble admissible. To
 
 Les sept familles secondaires et les désordres admettent le simple et le multiple dans **une seule dimension** par objet. Le caractère multiple peut être conservé avec une seule partie. Les formes sont valides, non vides et en XY dans le SCR métrique de stockage. Cette édition qualifie Lambert-93 et les neuf projections coniques conformes (EPSG:2154 et 3942 à 3950). Le cours d’eau porte l’indication facultative de son sens. Sa validation calculée exige un sens confirmé et un seul tronçon géométrique. Le contour administratif et le bassin hydrographique sont des multipolygones, chacun limité à une fiche par base. Une commune est identifiée dans son référentiel par son code INSEE unique.
 
-Pour les tronçons, les bornes respectent `0 ≤ début < fin ≤ longueur du tracé`. Des bornes adjacentes et des lacunes sont possibles. Les intérieurs ne se recouvrent pas sur une même digue. Une correction du tracé exige la revalidation explicite de ses bornes dans la même opération. Les tronçons servent à l’analyse et ne sont pas des parents de prestations. [Analyse des prestations par tronçon](historique.md)
+Pour les tronçons, les bornes respectent `0 ≤ début < fin ≤ longueur du tracé`. Des bornes adjacentes et des lacunes sont possibles. Les intérieurs ne se recouvrent pas sur une même digue. Une correction du tracé exige la revalidation explicite de ses bornes dans la même opération. Les tronçons servent à l’analyse et ne sont pas des parents de prestations.
 
 ## Identités, référentiels et écriture
 
@@ -73,9 +73,9 @@ Une désignation fournie est conservée. À défaut, enregistrer une désignatio
 | Végétation | Famille de végétation | Arbres-1, Herbacées-1, Buissons et arbustes-1 |
 | Désordre | Code du type, unique et formé de trois lettres majuscules | EMB-1, TER-1, IFU-1, IND-1 |
 
-Pour le type BAR « Barrière / chaîne », le préfixe est « Barrière ». Les autres composants utilisent le libellé du type ou le nom générique de leur famille en l’absence de type qualifié. Aucun code de nommage supplémentaire ne leur est attribué. Pour les désordres, l’absence de type et le type explicite « Indéfini » ont la même signification. Ils partagent le préfixe **IND** et une seule série par patrimoine principal. Sur une même digue, deux désordres non qualifiés reçoivent par exemple IND-1 puis IND-2, même si l’un est directement rattaché à un équipement. La catégorie ne subdivise pas cette série. Les anciens noms DES-n sont conservés comme tout nom renseigné. Ils ne réservent aucun numéro IND. **EMB** identifie Embâcle dans la catégorie existante des conditions d’entretien. Aucune reclassification historique n’en découle.
+Pour le type BAR « Barrière / chaîne », le préfixe est « Barrière ». Les autres composants utilisent le libellé du type ou le nom générique de leur famille en l’absence de type qualifié. Aucun code de nommage supplémentaire ne leur est attribué. Pour les désordres, l’absence de type et le type explicite « Indéfini » ont la même signification. Ils partagent le préfixe **IND** et une seule série par patrimoine principal. Sur une même digue, deux désordres non qualifiés reçoivent par exemple IND-1 puis IND-2, même si l’un est directement rattaché à un équipement. La catégorie ne subdivise pas cette série. **EMB** identifie Embâcle dans la catégorie « Autres désordres ». Aucune reclassification historique n’en découle.
 
-Prendre le plus grand suffixe décimal déjà occupé pour ce préfixe, y compris par un nom personnalisé, puis ajouter un. Commencer à 1. La suppression du maximum permet de réutiliser son numéro. Une suppression, un changement de type ou un transfert ne renumérote jamais les fiches. Les homonymes peuvent être départagés à l’affichage par un extrait de l’UUID. Seul l’UUID identifie la fiche. En conversion, réserver les noms renseignés avant de numéroter les fiches anonymes par UUID croissant. Au retour de deux missions concurrentes, refuser une nouvelle désignation automatique en conflit et demander une personnalisation explicite dans la mission. Conserver l’UUID.
+Prendre le plus grand suffixe décimal déjà occupé pour ce préfixe, y compris par un nom personnalisé, puis ajouter un. Commencer à 1. La suppression du maximum permet de réutiliser son numéro. Une suppression, un changement de type ou un transfert ne renumérote jamais les fiches. Les homonymes peuvent être départagés à l’affichage par un extrait de l’UUID. Seul l’UUID identifie la fiche. Au retour de deux missions concurrentes, refuser une nouvelle désignation automatique en conflit et demander une personnalisation explicite dans la mission. Conserver l’UUID.
 
 ### Localisation descriptive
 
@@ -87,7 +87,7 @@ La partie physique porte le côté. Les six autres familles secondaires, les dé
 | Position | `RefPosition:` + 11 Berge, 6 Talus, 8 Crête, 16 Risberme, 10 Franc-bord, 17 Lit, 7 Plusieurs parties, 18 Pied de talus, 19 Sommet de talus, 20 Corps de digue, 99 Indéfini |
 | Rive | `RefRive:` + 1 Gauche, 2 Droite, 3 Les deux, 99 Indéfini |
 
-La nature d’une partie physique relève de son type, distinct du vocabulaire de position. Les anciennes catégories supprimées et les valeurs composites ou ambiguës se traitent sur preuve lors d’une reprise. [Correspondances historiques](GEMAPI-MODELE-905-POSTGRESQL.md)
+La nature d’une partie physique relève de son type, distinct du vocabulaire de position. Les anciennes catégories supprimées et les valeurs composites ou ambiguës se traitent sur preuve lors d’une reprise.
 
 ## Référentiels 917
 
@@ -101,7 +101,7 @@ Une prestation décrit une intervention avec un type rattaché à une catégorie
 
 Un désordre décrit un phénomène localisé. Il porte sa propre géométrie, sa désignation, sa catégorie, son type, sa localisation descriptive et ses dates de début et de fin selon les renseignements disponibles. Catégorie et type sont facultatifs. Le parcours de saisie filtre les types selon la catégorie et refuse une catégorie incompatible avec le type renseigné. Le choix unique « Indéfini » reste disponible quelle que soit la catégorie. Les filtres et regroupements des rapports réunissent les deux représentations sous ce même libellé. Le stockage vérifie séparément l’existence de ces références. Le suivi distingue les désordres actifs, sans date de fin, et archivés, avec date de fin. Une observation exige une date métier et décrit soit le suivi d’un désordre, soit une visite directe du patrimoine. Une visite directe ne crée aucun désordre intermédiaire. Elle regroupe une désignation facultative, la date d’observation, l’urgence, le choix « Suite à apporter », un commentaire libre et les photographies associées.
 
-L’urgence appartient à chaque observation. L’urgence est obligatoire. Le référentiel `RefUrgence:` propose 1 Faible, 3 Intermédiaire, 4 Élevée et 99 Indéfini, valeur initiale. Pour le désordre, les consommateurs de cette édition lisent l’urgence de sa dernière observation directe, par date d’observation décroissante puis UUID croissant à date égale. Cet ordre départage les fiches de façon stable. Une date identique reste insuffisante pour déduire une chronologie métier plus fine. Un désordre sans observation se distingue d’un désordre dont la dernière observation a une urgence indéfinie. [Rapports de surveillance](historique.md) · [Ordre partagé du suivi](../plugin/gemapi_qgis/suivi.py)
+L’urgence appartient à chaque observation. L’urgence est obligatoire. Le référentiel `RefUrgence:` propose 1 Faible, 3 Intermédiaire, 4 Élevée et 99 Indéfini, valeur initiale. Pour le désordre, les consommateurs de cette édition lisent l’urgence de sa dernière observation directe, par date d’observation décroissante puis UUID croissant à date égale. Cet ordre départage les fiches de façon stable. Une date identique reste insuffisante pour déduire une chronologie métier plus fine. Un désordre sans observation se distingue d’un désordre dont la dernière observation a une urgence indéfinie. [Ordre partagé du suivi](../plugin/gemapi_qgis/suivi.py)
 
 ### Photographies
 
@@ -142,19 +142,3 @@ Le cliché enregistré et ses mesures font foi pour l’historique. Une correcti
 Toute référence obligatoire doit désigner un objet existant et admissible. Les suppressions sont restrictives pour les dépendances référencées. Retirer les liens secondaires explicitement avant suppression d’un objet lié. Conserver les observations et photographies dépendantes, ou traiter leur retrait ou réaffectation selon les règles de parent avant suppression. Une désactivation de référence ou un archivage métier conserve l’accès à l’historique. Le modèle ne prescrit pas de durée générale de conservation, ni de purge automatique des fichiers ou des liens.
 
 Au retour terrain, comparer l’état au départ, le retour et l’état canonique. Les suppressions doivent être explicites. Une réintégration déjà appliquée ne produit pas de seconde écriture. Si un lien manque au périmètre d’une mission sélective, l’édition du principal, du mode, des liens et du cliché, ainsi que la suppression, restent verrouillées. Les corrections descriptives, de statut, de quantité et de photos restent possibles. Les liens non transférés, médias restés au bureau et captures historiques restent conservés. [Convention photographique et compatibilité des missions](convention-photographique.md)
-
-Une base 913 conforme peut être convertie hors place. Ses liens existants étaient tous contributifs et reprennent ce rôle, avec les UUID, clichés et mesures conservés. Ce constat est propre aux bases conformes au modèle 913. Les 232 emprises projetées de la reprise CouchDB restent à qualifier individuellement. Les anciennes désignations concurrentes, identités incertaines ou emprises sans provenance documentée nécessitent un arbitrage sur les données sources. Le contrat ne fixe pas de règle de reclassement automatique pour ces cas. [Transmission CouchDB](GEMAPI-MODELE-914-COUCHDB.md)
-
-## Historique des transmissions
-
-| Modèle | Évolution documentée |
-| --- | --- |
-| [905](GEMAPI-MODELE-905-POSTGRESQL.md) | Filiations, désignations et localisation relative |
-| [906](historique.md) | Désignation et longueur des sections AH |
-| [907](historique.md) · [908](historique.md) | Fiches photographiques et unicité du chemin |
-| [909](historique.md) · [910](historique.md) | Auteurs, techniciens et validation des sections AH |
-| [911](historique.md) · [912](historique.md) | Pivots secondaires, rattachement principal et premières captures associatives |
-| [913](historique.md) · [914](historique.md) | Captures mixtes et rôle contributif indépendant des liens |
-| [915](historique.md) | Suppression de la référence externe des digues |
-| [916](GEMAPI-MODELE-916-POSTGRESQL.md) | Suivi, nomenclatures, désignations enregistrées et tri chronologique des photographies |
-| [917](GEMAPI-REFERENTIELS-01-MIGRATION.md) | Nomenclatures, qualification historique, signalement de végétation invasive et transmission PostgreSQL |

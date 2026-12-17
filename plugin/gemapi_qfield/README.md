@@ -1,10 +1,10 @@
 # Recette coordonnée 917 • gemapi-qgis 0.9.38 et gemapi-qfield 0.9.4
 
-Ces candidats préparent au format terrain 11. Les missions antérieures restent attachées à leur couple de départ. Le format 11 inclut le filtre de catégorie des prestations et le signalement de la végétation invasive. Achever les missions 915 aux formats 8 et 9 avec leurs bases et extensions d’origine avant conversion. Pour toute mission 911 en circulation, conserver la base, son dossier terrain et les bordereaux avec gemapi-qgis 0.9.27 et gemapi-qfield 0.5.1. Terminer ses retours au format 6 dans cet environnement avant de convertir la base. Pour les missions 913 au format 7, terminer de même avec gemapi-qgis 0.9.31 et gemapi-qfield 0.6.0 sur la base de départ. Il n’existe aucune conversion automatique des missions.
+Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le bordereau identifie le format et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 
-1. Dans un profil QGIS 3.44 distinct, installer les ZIP des deux extensions dans cet ordre. Ne pas activer en parallèle l’ancienne extension GEMAPI Terrain. Ouvrir la démonstration ou une base 917, enregistrer les modifications en cours et choisir le technicien actif.
+1. Dans un profil QGIS 3.44 distinct, installer les ZIP des deux extensions dans cet ordre. Ouvrir la démonstration ou une base 917, enregistrer les modifications en cours et choisir le technicien actif.
 2. Choisir **QField → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Les ZIP Montagny fournis séparément sont des exercices autonomes de saisie. Pour essayer le retour, préparer sa propre mission depuis la démo permanente.
 
@@ -37,4 +37,4 @@ Fermer la mission et exporter son dossier complet depuis QField. Dans le projet 
 
 Le technicien de terrain doit encore être actif. Une nouvelle reprise du patrimoine doit correspondre à sa géométrie lors du retour. Toute modification concurrente incompatible des sources d’une nouvelle emprise associative doit être résolue avant intégration. Si deux missions ont attribué le même numéro sur un même patrimoine, le retour en conflit est refusé. Personnaliser la désignation de la nouvelle fiche dans QField, conserver son UUID et réessayer.
 
-Une mission 914 reste à terminer avec sa base et ses extensions de départ. Le bordereau identifie le format et le modèle canonique exact. Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. Les missions 915 déjà parties au format 8 conservent la convention `photos/`.
+Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. Les projets de mission conservent les dimensions des nouvelles photos.

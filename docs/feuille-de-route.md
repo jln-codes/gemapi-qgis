@@ -1,7 +1,9 @@
 # Feuille de route
 
-1. Qualifier la consolidation des sources du modèle 917 et de ses distributions.
-2. Arbitrer le périmètre et la fabrication de SEAH-Suivi depuis le socle complet.
+Le socle SQLite 917 et ses sources consolidées sont la référence de développement. Les distributions courantes sont construites et qualifiées depuis ce dépôt.
+
+1. Qualifier la recette utilisateur du socle complet.
+2. Préparer la distribution SEAH-Suivi dans le dépôt et la chaîne de construction communs, au titre de son chantier dédié.
 3. Qualifier les distributions par édition avant publication.
 
-Le constructeur des données professionnelles suit le [contrat de migration](GEMAPI-REFERENTIELS-01-MIGRATION.md) dans son espace séparé. Les outils d’import générique et les travaux environnementaux ont leurs propres jalons. Les preuves datées sont conservées avec les [références historiques](historique.md).
+Le constructeur professionnel et ses données sont gérés dans l’espace de migration. Les [ressources officielles du modèle](../model/README.md#ressources-officielles-du-modèle-917) restent dans GEMAPI-QGIS. Les anomalies et demandes d’amélioration se suivent dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues).

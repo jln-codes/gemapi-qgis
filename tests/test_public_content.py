@@ -40,7 +40,27 @@ class PublicContentTests(unittest.TestCase):
         for name in ("model/catalogue.sha256", "docs/construction.md", "demo/projet/styles.db"):
             self.assertFalse(self.checker["generated_source"](name))
 
-    def test_forced_git_entry_is_rejected_even_without_a_working_copy(self):
+    def test_ignore_policy_and_exact_asset_exceptions(self):
+        manifest = ROOT / "scripts/ressources-publiables.sha256"
+        approved = self.checker["manifest"](manifest.read_bytes())
+        rules = (ROOT / ".gitignore").read_text().splitlines()
+        reopened = {line[2:] for line in rules if line.startswith("!/") and not line.endswith("/")}
+        self.assertEqual(reopened, set(approved))
+        def ignored(name):
+            result = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "--no-index", "-q", "--", name])
+            self.assertIn(result.returncode, {0, 1})
+            return result.returncode == 0
+        for name in (*approved, "model/schema.sql", "demo/projet/montagny.qgs.in", "demo/data/14_patrimoine.json"):
+            self.assertFalse(ignored(name), name)
+        for name in ("dist/lot/notices.md", "sub/dist/lot/rapport-final.md", "sub/audits/config.json",
+                     "demo/photos/inconnue.jpg", "demo/gpkg/inconnu.gpkg", "partie/MISSION.ZIP",
+                     "partie/champ.GPKG", "partie/temp.QGS", "partie/VIDEO.MP4",
+                     "partie/trace.PDF", "partie/rapport-final.md", "partie/.env",
+                     "partie/.venv/bin/tool", "projet/medias/original.jpg", "jeu.private.csv",
+                     "captures/carte.png", "partie/donnees_metier/fiches.json"):
+            self.assertTrue(ignored(name), name)
+
+    def test_forced_git_entries_and_actual_staged_bytes(self):
         script = ROOT / "scripts/check_public_content.py"
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -48,15 +68,31 @@ class PublicContentTests(unittest.TestCase):
             (root / "scripts/ressources-publiables.sha256").touch()
             checker = root / "scripts/check_public_content.py"
             checker.write_bytes(script.read_bytes())
-            (root / ".gitignore").write_text("*.zip\n")
-            unwanted = root / "lot.zip"
-            unwanted.touch()
-            subprocess.run(["git", "init", "-q", folder], check=True)
-            subprocess.run(["git", "-C", folder, "add", "-f", unwanted.name], check=True)
-            unwanted.unlink()
-            result = subprocess.run(["python3", str(checker)], capture_output=True, text=True)
+            (root / ".gitignore").write_bytes((ROOT / ".gitignore").read_bytes())
+            def git(*args):
+                subprocess.run(["git", "-C", folder, *args], check=True)
+            def run():
+                return subprocess.run(["python3", str(checker)], capture_output=True, text=True)
+            git("init", "-q")
+            git("add", "--", "scripts", ".gitignore")
+            self.assertEqual(run().returncode, 0)
+            for name in ("lot.zip", "sub/audits/note.md", "sub/dist/manifest.txt",
+                         "photo.JPG", "projet.qgs", "donnees.gpkg", "media/fiche.txt", ".envrc"):
+                unwanted = root / name
+                unwanted.parent.mkdir(parents=True, exist_ok=True)
+                unwanted.touch()
+                git("add", "-f", "--", name)  # Simuler un contournement de la politique.
+                unwanted.unlink()
+            staged = root / "notes.md"
+            staged.write_bytes(MARKER)
+            git("add", "--", staged.name)
+            staged.write_bytes(b"Contenu de travail publiable")
+            result = run()
             self.assertEqual(result.returncode, 1)
-            self.assertIn("Produit généré ou temporaire", result.stderr)
+            for name in ("lot.zip", "sub/audits/note.md", "sub/dist/manifest.txt",
+                         "photo.JPG", "projet.qgs", "donnees.gpkg", "media/fiche.txt"):
+                self.assertIn(name + " · chemin ignoré présent dans l’index", result.stderr)
+            self.assertIn("notes.md · marqueur institutionnel", result.stderr)
 
     def test_generic_project_is_allowed(self):
         self.assertFalse(self.check_bytes(b"<qgis>dbname='./montagny.sqlite'</qgis>"))

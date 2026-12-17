@@ -15,7 +15,7 @@ Cette extension utilise le modèle 917 et le projet fictif de référence. Le me
 
 Copier le dossier de distribution indiqué dans le [guide d’accueil](../README.md). Installer le ZIP de l’extension **sans le décompresser** avec **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**, puis activer **gemapi-qgis** dans le profil destiné au projet. QGIS fournit PyQGIS, Qt et GDAL. Le fournisseur SpatiaLite et le module SQLite chargeable `mod_spatialite` doivent être disponibles. Sur Ubuntu 24.04, ce dernier est fourni par `libsqlite3-mod-spatialite`. Le profil peut être vérifié dans **Préférences → Profils utilisateurs**. Le journal QGIS, rubrique **gemapi-qgis**, indique la version et le fichier Python chargé.
 
-Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**. [Guide natif](../docs/historique.md).
+Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
 Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.38 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
@@ -23,7 +23,7 @@ Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comm
 
 Les contrôles natifs utilisent QGIS 3.44.15 sous Linux. La recette interactive Windows reste à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-La procédure de construction embarque le projet, la base et les photographies dans le ZIP installable. Construire les candidats sous `audits/`. [Construction et extraction](../demo/README.md).
+La procédure de construction embarque le projet, la base et les photographies dans le ZIP installable. Le lot courant est produit sous `dist/lot/`. [Construction et extraction](../demo/README.md).
 
 ### Assistant IA facultatif
 
@@ -46,7 +46,7 @@ par UUID.
 
 Choisir **Ouvrir la démo** depuis le panneau gemapi-qgis. Le projet comprend 64 couches SpatiaLite, un fond OSM et 178 relations. Le groupe Digues affiche les digues du système d’endiguement sélectionné. [Données et reconstruction de Montagny](../demo/README.md).
 
-Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. **Extensions → gemapi-qgis → Technicien actif…** sélectionne l’auteur métier dans le référentiel de la base ouverte. La lecture reste possible sans sélection. [Traçabilité et amorçage d’une base neuve](../docs/historique.md)
+Le plugin ouvre la base des couches de prestations du projet. Les permissions du fichier déterminent l’accès en écriture. **Extensions → gemapi-qgis → Technicien actif…** sélectionne l’auteur métier dans le référentiel de la base ouverte. La lecture reste possible sans sélection. [Traçabilité et amorçage](gemapi_qgis/constructeur.md)
 
 Les tables éditables utilisent les transactions automatiques groupées de QGIS. On peut enregistrer et annuler depuis les outils natifs, avec le plugin actif pour fournir le contexte d’auteur sur la transaction. Terminer l’édition native avant une commande du plugin qui écrit sur le même fichier. Les prestations cartographiques et les couches par dimension des enfants de site sont des vues de consultation. Les actions de carte ouvrent la fiche métier correspondante.
 
@@ -73,7 +73,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire audits/candidats-917/gemapi-qgis-0.9.38.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/lot/gemapi-qgis-0.9.38.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 
@@ -85,7 +85,7 @@ La commande suivante compare les réglages sur deux copies compatibles. L’opti
 
 ## Tracés propres et tronçons virtuels
 
-Les digues et sections AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons virtuels utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique. [Contrat 901 et qualification](../docs/historique.md)
+Les digues et sections AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons virtuels utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique.
 
 Les rapports utilisent le logo fictif « Bassin pilote – Service des eaux », livré dans `gemapi_qgis/assets/logo_institutionnel.webp`.
 
@@ -97,4 +97,4 @@ Le ZIP contient la notice GPL-2.0-or-later et le texte intégral de la GPL versi
 
 Pour contrôler une relation, rapprocher les identifiants des couches et les couples de champs du QGZ des colonnes de départ et d’arrivée retournées par `PRAGMA foreign_key_list(la_table)`. Une même FK peut relier plusieurs représentations cartographiques. Les vues de fiches et de consolidation disposent de relations QGIS de navigation.
 
-Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Le site peut porter des ouvrages particuliers, des cheminements et de la végétation. Les styles et les formulaires sont embarqués dans le projet. [Relations et widgets du projet](../docs/historique.md)
+Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Le site peut porter des ouvrages particuliers, des cheminements et de la végétation. Les styles et les formulaires sont embarqués dans le projet.

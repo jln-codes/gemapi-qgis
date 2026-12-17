@@ -4,29 +4,29 @@ Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modè
 
 ## Ouvrir et reconstruire Montagny
 
-Pour essayer le modèle 917, installer le ZIP candidat Desktop 0.9.38 du [lot de recette](../docs/GEMAPI-REFERENTIELS-01.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant. La [distribution opérationnelle 911](../docs/historique.md) reste indépendante.
+Pour essayer le modèle 917, installer le ZIP candidat Desktop 0.9.38 du [lot de recette](../docs/GEMAPI-REFERENTIELS-01.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
 
 Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --distribution audits/candidats-917
+/usr/bin/python3 plugin/tools/build_plugin.py --distribution dist/lot
 ```
 
 La commande installe les neuf lots SQL dans une base neuve, assemble le projet et embarque les cinq JPEG dans le ZIP. Le dossier de recette regroupe les extensions et les deux missions de test. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire audits/candidats-917/gemapi-qgis-0.9.38.zip --sortie audits/Montagny
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/lot/gemapi-qgis-0.9.38.zip --sortie audits/Montagny
 /usr/bin/python3 plugin/tools/build_plugin.py --demo audits/Montagny-reconstruit
 ```
 
 Le dossier autonome contient `prestations_demo.qgz`, `montagny.sqlite` et `photos/`. Déplacer l’ensemble, y compris le dossier `medias/` des nouvelles acquisitions. Les tests qui utilisent la démonstration peuvent prendre une copie de travail via `GEMAPI_RECETTE_DIST`. Par défaut, ils extraient le ZIP de la distribution dans un dossier de travail temporaire.
 
-Le modèle éditable `projet/montagny.qgs.in` décrit les couches et relations 08B, les formulaires, la présentation et les actions. Le générateur remplace `@BASE_RELATIVE@` dans les références du projet et de ses widgets. La ressource native `projet/styles.db` contient la bibliothèque de styles QGIS. Ces deux sources suffisent pour assembler le QGZ.
+Le modèle éditable `projet/montagny.qgs.in` décrit les couches et relations, les formulaires, la présentation et les actions. Le générateur remplace `@BASE_RELATIVE@` dans les références du projet et de ses widgets. La ressource native `projet/styles.db` contient la bibliothèque de styles QGIS. Ces deux sources suffisent pour assembler le QGZ.
 
 Pour transmettre la démonstration sous la forme d’un téléchargement unique, créer l’archive à la demande depuis le dossier construit. Elle contient également le ZIP installable de l’extension.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --archiver audits/candidats-917 --sortie audits/montagny.zip
+/usr/bin/python3 plugin/tools/build_plugin.py --archiver dist/lot --sortie dist/montagny.zip
 ```
 
 Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les cinq JPEG sources sont dans `photos/`. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
@@ -45,20 +45,14 @@ Les champs facultatifs `contour_administratif.nom` et `bassin_hydrographique.nom
 
 **© les contributeurs d'OpenStreetMap sous licence ODbL**. Les GeoPackages territoriaux et leurs exports sont distribués sous ODbL 1.0. [Sources, traitements et licences](data/SOURCES.md)
 
-Le [rapport des corrections DEMO-HYDRO-03](../docs/historique.md) présente les sections AH et les débouchés des affluents avant et après correction. L’[étude d’extension](../docs/historique.md) décrit le scénario dispersé retenu pour DEMO-HYDRO-04. Le [rapport DEMO-HYDRO-02](../docs/historique.md) décrit l’implantation antérieure à ces retouches.
-
-Pour comparer une retouche à l’état antérieur, extraire le témoin suivi par Git dans un fichier de recette neuf puis lancer le contrôle d’identités et de rattachements. Le répertoire `audits/` reçoit les sorties locales.
+Le [banc Montagny](../tests/model/test_demo_import.py) compare les identités, rattachements, tracés et supports qualifiés du jeu fictif.
 
 
 Dans le projet, le groupe **Territoire** propose le contour administratif rouge au-dessus du bassin versant noir. Cocher la limite voulue pour l’afficher. Les traits de 0,9 mm laissent voir les objets à l’intérieur.
 
 ## Parcours
 
-Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq sites terrestres illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. Trois structures constitutives et cinq tronçons virtuels présentent les familles de la version 0.9.1. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis. [Reconstruction et comparaison avec INIT-06](../docs/historique.md)
-
-## Reconstruction 901
-
-Les neuf cheminements sont devenus des lignes dessinées selon leurs corridors, leur tracé de crête ou la position de l’escalier. Deux désordres sans forme reçoivent une position fictive documentée dans [les décisions par UUID](data/reconstruction-901.json). Ces qualifications ne constituent pas une méthode de localisation de données professionnelles. Les 100 prestations et leurs emprises historiques, les cinq sections validées, les dates, révisions et liens sont conservés. [Rapport complet](../docs/historique.md)
+Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq sites terrestres illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis.
 
 ## Photographies et cas de recette PDF
 
@@ -79,4 +73,4 @@ ORDER BY p.id;
 
 Les opérations fictives portant sur les habitats utilisent Étude environnementale et celles sur les berges restaurées Confortement de berge. Le piétinement animal relève de Faune. Ces choix propres au scénario ne valent pas correspondance générale.
 
-`sql/18_cartographie.sql` requalifie trois prestations fictives en Cartographie de terrain : Yzeron (point, lignes et surface, quatre composants de trois familles), Merdanson (point et ligne) et secteur amont (ligne et surface). Un repère fictif est ajouté à l’Yzeron au début du cheminement. Les 100 UUID de prestations, leurs parents principaux et les 110 références photographiques sont conservés. Les vingt fichiers de recette PDF restent absents. Les onze liens issus de 913 contribuent explicitement à leur emprise depuis 914.
+`sql/18_cartographie.sql` requalifie trois prestations fictives en Cartographie de terrain : Yzeron (point, lignes et surface, quatre composants de trois familles), Merdanson (point et ligne) et secteur amont (ligne et surface). Un repère fictif est ajouté à l’Yzeron au début du cheminement. Les 100 UUID de prestations, leurs parents principaux et les 110 références photographiques sont conservés. Les vingt fichiers de recette PDF restent absents. Les onze liens de démonstration contribuent explicitement à leur emprise.

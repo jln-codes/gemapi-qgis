@@ -29,10 +29,9 @@ QField résout la filiation depuis le catalogue de la mission, y compris les obj
 
 En mission sélective, les trois modes d’export photographique restent disponibles. Un fichier laissé au bureau garde sa référence d’origine et reste distinct d’un fichier indisponible. Pour une référence historique dont le chemin ne peut pas circuler dans le ZIP, une copie temporaire peut être désignée par un chemin UUID compatible dans la mission ; le retour garde la référence canonique initiale.
 
-Le candidat historique 915 **Desktop 0.9.35 / QField 0.8.0** prépare au **format 9**. Il accepte aussi les retours intacts au format 8 dont le bordereau et la base de départ sont au modèle 915. Les acquisitions de ces missions restent sous `photos/`. Terminer les missions des autres modèles avec leur base et leurs versions de départ. La distribution opérationnelle reste au modèle 911 et au format 6. [Qualification](historique.md)
 
-## Classement et missions 916
+## Classement et rapports
 
-Desktop 0.9.37 et gemapi-qfield 0.9.3 utilisent le format 10. Les anciens rangs photographiques sont archivés dans le relevé de conversion privé. Le nouveau tri s’effectue par date de prise de vue décroissante puis UUID croissant. Pour une date absente, substituer au seul moment du tri la date d’observation ou la date de fin de prestation. Ne pas inscrire ce repli dans les métadonnées. Le mode terrain intermédiaire privilégie le fichier disponible le plus récent de chaque fiche. Les rapports signalent les références choisies mais indisponibles.
+Le tri s’effectue par date de prise de vue décroissante puis UUID croissant. Pour une date absente, substituer au seul moment du tri la date d’observation ou la date de fin de prestation. Ne pas inscrire ce repli dans les métadonnées. Le mode terrain intermédiaire privilégie le fichier disponible le plus récent de chaque fiche. Les rapports signalent les références choisies mais indisponibles.
 
-Le détail de prestation offre zéro, une ou deux photos récentes. Le détail de désordre sélectionne à l’échelle du désordre puis replace chaque photo auprès de son observation. Les modes proposés sont aucune, N dernières, extrêmes chronologiques sans doublon et toutes. Les missions des formats 8 et 9 doivent revenir dans leur environnement d’origine avant la conversion 915 → 916.
+Le détail de prestation offre zéro, une ou deux photos récentes. Le détail de désordre sélectionne à l’échelle du désordre puis replace chaque photo auprès de son observation. Les modes proposés sont aucune, N dernières, extrêmes chronologiques sans doublon et toutes.

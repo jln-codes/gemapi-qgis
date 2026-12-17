@@ -26,7 +26,7 @@ from zipfile import ZIP_STORED, ZIP_DEFLATED, ZipFile, ZipInfo
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 PLUGIN_DIR = PROJECT_DIR / "gemapi_qgis"
-DIST_DIR = PROJECT_DIR.parent / "audits" / "candidats-917"
+DIST_DIR = PROJECT_DIR.parent / "dist" / "lot"
 PACKAGE_NAME = "gemapi_qgis"
 ARCHIVE_NAME = "gemapi-qgis"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}

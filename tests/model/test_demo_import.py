@@ -101,8 +101,13 @@ def check_database(cursor):
         identity = {r["CdOH"]: r["id"] for r in csv.DictReader(stream)}
     with (ROOT / "demo/data/supports_montagny.csv").open() as stream:
         supports = list(csv.DictReader(stream))
-    with (ROOT / "docs/historique/montagny/hydro-03/scenario_objets.csv").open() as stream:
-        nouveaux = {identity[r["CdOH"]] for r in csv.DictReader(stream) if r["code"] in ("D4","D5","A4","A5")}
+    # Supports fictifs supplémentaires attendus par le scénario Montagny.
+    nouveaux = {identity[code] for code in (
+        "06C0000002000804693",
+        "06C0000002000804719",
+        "06C0000002000804708",
+        "06C0000002000804332",
+    )}
     assert nouveaux | {r["uuid"] for r in supports} == {uid for uid, in rows("SELECT id FROM _axes WHERE admissible")}
     assert {r["ancien_uuid"] for r in supports}.isdisjoint(axes)
     for uid, (name, wkb) in axes.items():

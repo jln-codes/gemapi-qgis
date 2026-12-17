@@ -4,11 +4,11 @@ Gemapi-qgis constitue un écosystème autonome associant QGIS Desktop, l’exten
 
 ## Contrat métier commun, implémentations adaptées
 
-Le contrat métier commun couvre identités, nomenclatures, filiations, associations, intégrité et captures historiques. Le catalogue canonique 917 compte 46 tables métier et référentiels applicatifs et deux tables techniques, pour 48 tables au total. Les transmissions numérotées retracent l’évolution des règles et des migrations. [Contrat métier canonique](CONTRAT-METIER-CANONIQUE.md)
+Le contrat métier commun couvre identités, nomenclatures, filiations, associations, intégrité et captures historiques. Le catalogue canonique 917 compte 46 tables métier et référentiels applicatifs et deux tables techniques, pour 48 tables au total. [Contrat métier canonique](CONTRAT-METIER-CANONIQUE.md)
 
 Gemapi-qgis et gemapi-app disposent d’architectures techniques indépendantes. La WebApp et sa PWA peuvent devenir les interfaces principales de gemapi-app, QGIS jouant un rôle complémentaire de cartographie et d’analyse. Chaque implémentation choisit ses moyens de respecter le contrat commun.
 
-Les fiches Desktop adaptent leur contenu à la vocation de l’objet. Les synthèses exploitent l’inventaire par famille et UUID et les liens de filiation du sous-arbre concerné. [Inventaire et filiations](historique.md) · [Formulaires enrichis](historique.md)
+Les fiches Desktop adaptent leur contenu à la vocation de l’objet. Les synthèses exploitent l’inventaire par famille et UUID et les liens de filiation du sous-arbre concerné.
 
 L’ergonomie exploite pleinement QGIS, QField et Qt : PyQGIS, PyQt, QML, JavaScript, widgets personnalisés, expressions et formulaires natifs enrichis. Aucune technologie n’est exclue par principe lorsqu’elle apporte un bénéfice ergonomique démontré. Les choix se qualifient sur des gestes métier observables, avec correction d’une erreur de rattachement et conservation des identités et médias après retour au bureau.
 
@@ -24,10 +24,10 @@ Dans les projets Desktop, le patrimoine demeure éditable nativement, y compris 
 
 ## Produits et branches
 
-Les missions complètes ou sélectives emportent un périmètre de travail hors connexion. Le retour compare la mission, le bordereau privé de départ et la base canonique. Le candidat garde une fiche de prestation par UUID, distingue les liens informatifs des sources d’emprise et verrouille les emprises partiellement exportées. Chaque mission est terminée avec sa base et son couple d’extensions de départ. [Qualification du candidat](GEMAPI-REFERENTIELS-01.md)
+Les missions complètes ou sélectives emportent un périmètre de travail hors connexion. Le retour compare la mission, le bordereau privé de départ et la base canonique. Le candidat garde une fiche de prestation par UUID, distingue les liens informatifs des sources d’emprise et verrouille les emprises partiellement exportées. Le retour exige la base et le bordereau de départ au format courant. [Qualification du candidat](GEMAPI-REFERENTIELS-01.md)
 
 La future spécialisation fera l’objet d’un arbitrage et d’une qualification propres.
 
 Les bases personnelles et médias restent locaux. Les données institutionnelles et configurations privées restent hors du dépôt public ; les recettes utilisent uniquement les données fictives et géographiques publiques documentées. Les rapports distinguent automatisation, parcours graphiques et validations humaines.
 
-[Rapport du prototype](historique.md) · [Stabilisation](historique.md) · [Prochains chantiers](feuille-de-route.md) · [Architecture des projets et historique des lots](historique.md)
+[Feuille de route](feuille-de-route.md)

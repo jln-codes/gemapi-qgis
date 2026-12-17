@@ -10,7 +10,7 @@ export PYTHONPATH=.:plugin
 python3 scripts/check_public_content.py
 python3 tests/test_public_content.py
 python3 -m unittest tests.test_distribution_manifest
-lot=audits/candidats-917
+lot=dist/lot
 preuves=audits/qualification-917
 /usr/bin/python3 plugin/tools/build_plugin.py --distribution "$lot"
 bash scripts/qualifier_distribution.sh "$lot" "$preuves" reference
@@ -28,4 +28,4 @@ Les tests hors interface couvrent le modèle, les connexions protégées, les ra
 
 Sur une machine sans variable `DISPLAY`, les bancs QGIS Desktop utilisent `xvfb-run`. Installer `xvfb` et `xauth` sur cet environnement. Le banc des tables ouvre un profil distinct pour les statuts. Le scénario des projets vierges vérifie par défaut les dix SCR. Après une interruption locale, la variable `GEMAPI_RECETTE_SCR` permet de reprendre des codes EPSG précis séparés par des espaces. Relever les SCR effectivement vérifiés.
 
-Les sorties locales restent dans des dossiers ignorés par Git. La CI relève les preuves pendant 14 jours et le lot candidat pendant 30 jours. La qualification de la CI et la [publication durable](publication.md) correspondent à deux opérations distinctes.
+Le lot courant et son manifeste restent dans `dist/lot/`. Placer le rapport final de qualification à côté de ce dossier, sous `dist/`, afin de préserver la liste fermée du manifeste. En cas de remontage, utiliser un dossier neuf sous `audits/` pour vérifier la construction et remplacer le lot courant après qualification. Garder les journaux, captures et preuves de test sous `audits/`. Les deux répertoires sont intégralement ignorés par Git. La CI relève les preuves pendant 14 jours et le lot candidat pendant 30 jours. La qualification de la CI et la [publication durable](publication.md) correspondent à deux opérations distinctes.

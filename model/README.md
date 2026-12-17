@@ -1,8 +1,8 @@
 # Modèle GEMAPI complet 917
 
-Le [contrat métier canonique](../docs/CONTRAT-METIER-CANONIQUE.md) consolide les règles du modèle 917. Les rapports numérotés gardent la trace des évolutions et des reprises propres à chaque version.
+Le [contrat métier canonique](../docs/CONTRAT-METIER-CANONIQUE.md) consolide les règles du modèle 917.
 
-Les huit familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés. [Édition native dans QGIS](../docs/historique.md)
+Les huit familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés.
 
 [Construire un projet depuis l’extension installée](../plugin/gemapi_qgis/constructeur.md)
 
@@ -18,13 +18,13 @@ python3 -m model.dictionnaire audits/complet.sqlite model/dictionnaire.md
 python3 -m model.diagrammes audits/complet.sqlite
 ```
 
-Omettre `--demo` pour une installation vide avec référentiels. Le rendu des diagrammes requiert ReportLab 4.2.5 dans l’environnement de documentation. Le rendu, le MMD et le dictionnaire lisent les colonnes et les relations sur l’installation effective. La base contrôle les règles différées et les révisions. Les clés des relations métier sont des UUID ou des codes de référentiel ; les FID de QGIS sont locaux aux couches.
+Omettre `--demo` pour une installation vide avec référentiels. Le rendu des diagrammes requiert ReportLab 4.2.5 dans l’environnement de documentation. Le rendu, le MMD et le dictionnaire lisent les colonnes et les relations sur l’installation effective. La base contrôle les règles différées et les révisions. Les clés des relations métier sont des UUID ou des codes de référentiel tandis que les FID de QGIS sont locaux aux couches.
 
-Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` ; les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut. La version 903 ajoute les règles administratives et d’urgence décrites dans le [contrat des données](../docs/historique.md).
+Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` et les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut.
 
 ## Intégrité des écritures 917
 
-La [qualification SQLite sous WSL](../docs/GEMAPI-SQLITE-INTEGRITE-01.md) distingue les contrôles du catalogue SQL et ceux des connexions applicatives. La construction est qualifiée sous conditions avec SQLite 3.45.1, SpatiaLite 5.1.0 et les connexions protégées par `connect` et `transaction`. Ne jamais affecter `defer_foreign_keys`, même à OFF. L’écriture SQL native avec SQLite 3.53.4 reste non qualifiée sous Windows et sous Linux.
+La [note d’intégrité SQLite](../docs/GEMAPI-SQLITE-INTEGRITE-01.md) distingue les contrôles du catalogue SQL et ceux des connexions applicatives. La construction est qualifiée sous conditions avec SQLite 3.45.1, SpatiaLite 5.1.0 et les connexions protégées par `connect` et `transaction`. Ne jamais affecter `defer_foreign_keys`, même à OFF. L’écriture SQL native avec SQLite 3.53.4 reste non qualifiée sous Windows et sous Linux.
 
 Les deux tables associatives exigent `contribue_emprise` (0 ou 1). Les liens peuvent coexister. Choisir les sources dans une seule catégorie. Conserver les UUID et réutiliser la capture historique tant que les sources et le mode restent identiques. La modification d’un lien informatif ne justifie aucun recalcul.
 
@@ -56,6 +56,18 @@ finally:
 PYTHON
 ```
 
-## Installation 917
+## Ressources officielles du modèle 917
 
-Construire une base neuve. Le [catalogue des valeurs](referentiels_917.csv) et les [correspondances](correspondances_916_917.csv) accompagnent la qualification des sources. Les procédures antérieures appartiennent à leurs versions respectives. Aucune conversion 916 → 917.
+Le constructeur externe crée une base neuve. Ces cinq ressources ont été vérifiées dans le [commit racine du dépôt actif](https://github.com/jln-codes/gemapi-qgis/commit/5278031da56d6463b1ce730005388f820edf70b4). Les chemins et les octets sont contractuels.
+
+| Référence | SHA-256 |
+| --- | --- |
+| [SQL source](schema.sql) | `64a6afb4eb1b22d466ab7bc28d958edcb2b72ef6cb03d90eb9ea1d7110790165` |
+| [Catalogue installé](catalogue.sha256), SCR de référence EPSG:2154 | `b23951276d239fb63ac016515783b4720fc02f066f33a175139b865abd782b58` |
+| [Valeurs initiales](referentiels_917.csv) | `b00f30433dcab4a25b6c521fa18a96c050f4ed39214fac654987e08b14b06899` |
+| [Correspondances 916 → 917](correspondances_916_917.csv) | `d5774aa0055be938d83687ad9b93171ac9672cfca190722b054aeab77211aa1d` |
+| [Prestations SIRS v2 documentées](correspondances_sirs_v2_917.csv) | `2309419435cb2bb2087dd5e6ebf2e25eae236be65889076c8177ae1aa5661e57` |
+
+Le fichier `catalogue.sha256` lui-même a pour SHA-256 `1a213117535d4cfe02482080d4b898c4cc05daeb3b7e3481725da105e6435c0b`. La valeur donnée dans le tableau est celle du catalogue **installé** en EPSG:2154. Les CSV utilisent UTF-8 et des clés textuelles.
+
+Vérifier la révision source et les cinq empreintes, reconstruire une base vierge dans le SCR choisi et contrôler les référentiels, les clés étrangères et l’intégrité. Le [banc 917](../tests/model/test_referentiels_917.py) vérifie le catalogue et les références en EPSG:2154. Chaque constructeur externe valide sa propre provenance Git et qualifie son chargement sur des données fictives. Les règles de reprise de données relèvent du projet de migration.

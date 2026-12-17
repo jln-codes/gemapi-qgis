@@ -12,7 +12,7 @@ La [CI de qualification](../.github/workflows/qualification.yml) construit les q
 depot=proprietaire/depot
 execution=123456789
 revision=$(git rev-parse HEAD)
-lot="audits/release-$execution"
+lot="dist/lot"
 gh run view "$execution" --repo "$depot" --json headSha,status,conclusion,event,headBranch
 gh run download "$execution" --repo "$depot" --name gemapi-recette --dir "$lot"
 export QT_QPA_PLATFORM=offscreen QGIS_PREFIX_PATH=/usr PYTHONDONTWRITEBYTECODE=1
@@ -20,7 +20,7 @@ export PYTHONPATH=.:plugin
 /usr/bin/python3 tests/model/verifier_distribution.py "$lot" --revision "$revision"
 ```
 
-Comparer `headSha` à `revision` avant tout dépôt d’actifs. Le contrôle vérifie la liste fermée de fichiers et leurs empreintes. En cas d’expiration de l’artefact, relancer la qualification pour ce SHA et identifier le nouveau lot par son manifeste. Les identités des missions et certains instants métier peuvent varier d’une construction à l’autre. [Documentation de téléchargement des artefacts](https://cli.github.com/manual/gh_run_download).
+Garder uniquement le lot courant dans `dist/lot/` et le rapport final sous `dist/`. Les preuves détaillées restent sous `audits/`. Comparer `headSha` à `revision` avant tout dépôt d’actifs. Le contrôle vérifie la liste fermée de fichiers et leurs empreintes. En cas d’expiration de l’artefact, relancer la qualification pour ce SHA et identifier le nouveau lot par son manifeste. Les identités des missions et certains instants métier peuvent varier d’une construction à l’autre. [Documentation de téléchargement des artefacts](https://cli.github.com/manual/gh_run_download).
 
 ## Préparer la page de téléchargement
 
