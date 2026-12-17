@@ -278,7 +278,7 @@ def compose(target):
                 text = text.replace("menu_icon = QIcon()", 'menu_icon = QIcon(str(Path(__file__).parent.parent / "seah_suivi_qgis/icons/icon.png"))')
             if path.name == "demo_storage.py":
                 text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5785600", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "2cb728861d4a4648ef28c8a7a38b5d83560108c4711260c712bd913d14882413"', text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "8d704409050a60db4b2d0304a3746fc8d1aad976f90327245fdc733da00fe453"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

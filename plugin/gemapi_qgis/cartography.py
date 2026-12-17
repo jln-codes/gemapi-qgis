@@ -166,8 +166,16 @@ def apply_charter(root, *, terrain=False):
             group = ET.Element("layer-tree-group", expanded="1", checked="Qt::Checked", name=name)
         else:
             tree.remove(group)
-        tree.insert(position, group)
-        position += 1
+        # Les tables et référentiels gardent leur groupe au-dessus du fond.
+        if name == GROUPS[-1][0]:
+            custom_order = tree.find("custom-order")
+            if custom_order is None:
+                tree.append(group)
+            else:
+                tree.insert(list(tree).index(custom_order), group)
+        else:
+            tree.insert(position, group)
+            position += 1
         group.set("name", name)
         group.set("checked", "Qt::Checked")
         ids.sort(key=lambda key: (FAMILIES[layers[key][0]][1],
