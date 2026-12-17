@@ -49,7 +49,11 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("p.date_debut<='2024-12-31'", query)
         geo_query = build_report_query({}, include_geometry=True)
         self.assertIn("AsWKT(p.geom,17)", geo_query)
-        self.assertIn("AsWKT(r.geom,17)", geo_query)
+        if EDITION == "gemapi":
+            self.assertIn("AsWKT(r.geom,17)", geo_query)
+        else:
+            self.assertIn("AsWKT(p.geom,17),'[]'", geo_query)
+            self.assertNotIn("sites_terrestres", geo_query)
         self.assertIn("FROM relations WHERE prestation_id=p.id", geo_query)
         self.assertIn("r.id=d.cours_eau_id", query)
         self.assertIn("r.id=a.cours_eau_id", query)
@@ -75,8 +79,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertFalse(any("groupes AH" in w for w in report_warnings([record], {"groups": ["ah"]})))
 
     def test_business_labels_hide_keys_without_merging_homonyms(self):
-        from gemapi_qgis.spatialite import EDITION
-from gemapi_qgis.report_data import (group_label, group_values,
+        from gemapi_qgis.report_data import (group_label, group_values,
             direct_attachment_label, ah_recognition_lines)
         for criterion in ("ah", "cours_eau", "digues", *SITE):
             for identifier in (ID1,ID2):

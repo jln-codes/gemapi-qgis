@@ -16,7 +16,7 @@ from qgis.core import (QgsDataSourceUri, QgsApplication, QgsVectorLayer, QgsProj
 from gemapi_qgis.form_layout import configure, STRUCTURAL, PARENT_WIDGET
 from gemapi_qgis.linked_objects import SUPPORTS
 from gemapi_qgis.form_catalog import FORM_TARGETS as TARGETS, FORM_SUPPORTS, RELATIONS
-from gemapi_qgis.spatialite import connect
+from gemapi_qgis.spatialite import EDITION, connect
 from gemapi_qgis.project_template import project_bytes
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -73,7 +73,7 @@ class PatrimonyLayout(unittest.TestCase):
             for column in after.findall("attributetableconfig/columns/column[@hidden='0']"):
                 self.assertNotEqual(column.get('name'),'id')
         self.assertEqual(ET.tostring(self.before.find('relations')),ET.tostring(self.after.find('relations')))
-        self.assertEqual(len(self.after.findall('relations/relation')),178)
+        self.assertEqual(len(self.after.findall('relations/relation')), 178 if EDITION == 'gemapi' else 161)
 
     def test_alternative_keys_never_visible(self):
         for layer in self.after.findall('projectlayers/maplayer'):

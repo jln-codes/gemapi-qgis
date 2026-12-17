@@ -11,7 +11,7 @@ from unicodedata import normalize
 from time import perf_counter
 from uuid import NAMESPACE_URL, uuid5
 
-from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.spatialite import EDITION, connect, transaction
 from gemapi_qgis.spatialite_operations import insert
 from gemapi_qgis.surveillance_report_data import count, prepare
 
@@ -113,11 +113,18 @@ def alternative_database(path):
     with closing(connect(path)) as db:
         actor = create_technician(db, "Qualification", "Technicien fictif")
     with closing(connect(path, actor)) as db, transaction(db):
-        parent = identity("cc48-site")
-        db.execute("""INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,?,
-            GeomFromText('MULTIPOLYGON(((1800000 7200000,1800500 7200000,1800500 7200500,
-                                        1800000 7200500,1800000 7200000)))',3948))""",
-                   (parent, "Site fictif CC48"))
+        parent = identity("cc48-parent")
+        polygon = "POLYGON((1800000 7200000,1800500 7200000,1800500 7200500,1800000 7200500,1800000 7200000))"
+        if EDITION == "gemapi":
+            db.execute("INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,?,CastToMultiPolygon(GeomFromText(?,3948)))",
+                       (parent, "Site fictif CC48", polygon))
+            link = {"site_terrestre_id": parent}
+        else:
+            ah = identity("cc48-ah")
+            db.execute("INSERT INTO ah(id,designation) VALUES(?,?)", (ah, "Aménagement fictif CC48"))
+            db.execute("INSERT INTO ah_stockage(id,ah_id,designation,geom) VALUES(?,?,?,GeomFromText(?,3948))",
+                       (parent, ah, "Stockage fictif CC48", polygon))
+            link = {"ah_stockage_id": parent}
         wkts = ("POINT(1800100 7200120)",
                 "MULTIPOINT((1800100 7200100),(1800300 7200200))",
                 "LINESTRING(1800100 7200100,1800300 7200200)",
@@ -126,7 +133,7 @@ def alternative_database(path):
                 "MULTIPOLYGON(((1800110 7200110,1800120 7200200,1800200 7200200,1800110 7200110)))")
         for index, wkt in enumerate(wkts):
             geometry = db.execute("SELECT GeomFromText(?,3948)", (wkt,)).fetchone()[0]
-            insert(db, "desordres", dict(id=identity(f"cc48-{index}"), site_terrestre_id=parent,
+            insert(db, "desordres", dict(id=identity(f"cc48-{index}"), **link,
                    designation=f"Désordre fictif CC48 n° {index+1}", geometry=geometry))
     return path
 

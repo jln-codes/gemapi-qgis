@@ -13,7 +13,7 @@ import sys
 
 from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsGeometry, QgsProject
-from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.spatialite import EDITION, connect, transaction
 from gemapi_qgis.spatialite_operations import Conflit
 from gemapi_qgis.surveillance_data import save, PARENTS, read_record, save_photo, delete_record
 from gemapi_qgis.photo_paths import patrimonial_directory
@@ -90,10 +90,12 @@ class Surveillance(unittest.TestCase):
             self.assertTrue(row['suite_apporter_id'])
             self.assertEqual(row['suite_apporter_id'], values['suite_apporter_id'])
 
-    def test_twelve_and_thirteen_physical_fk_contracts(self):
+    def test_physical_fk_contracts(self):
         for table in ('desordres','observations'):
             fks={row[2]:row[3] for row in self.db.execute(f'PRAGMA foreign_key_list({table})') if row[2] in (*PARENTS,'desordres')}
-            self.assertEqual(len(fks),12 if table=='desordres' else 13)
+            parents = 12 if EDITION == 'gemapi' else 11
+            self.assertEqual(len(fks), parents + (table == 'observations'))
+            self.assertEqual(set(fks), set(PARENTS) | ({'desordres'} if table == 'observations' else set()))
             for family,field in fks.items():
                 parent=(family,self.db.execute(f'SELECT id FROM {family} LIMIT 1').fetchone()[0])
                 uid,_=save(self.db,table,{} if table=='desordres' else OBS,parent,geometry=POINT if table=='desordres' else None)
