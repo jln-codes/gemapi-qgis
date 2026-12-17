@@ -45,8 +45,10 @@ def report(edition, evidence, lot, revision):
     full = edition == "gemapi"
     identity = "GEMAPI-QGIS" if full else "SEAH-Suivi"
     scope = ("Assistant et voix testés avec services simulés. Sites terrestres et bassin hydrographique conservés."
-             if full else "Contrôle récursif des ZIP, QGZ et TAR.XZ réussi. Les modules exclus figurent hors du lot. "
+             if full else "Contrôle récursif des ZIP, QGZ et TAR.XZ réussi. Aucun module conversationnel ou vocal, aucune commande dédiée ni référence aux familles exclues dans les fichiers contrôlés. "
              "La démonstration emploie cinq stockages fictifs supplémentaires.")
+    fonts = (" Le téléchargement de la police Open Sans a échoué pendant la réinstallation."
+             if "Open Sans a échoué" in str(reload) else "")
     text = f"""# {identity} · candidat 917
 
 Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. Les versions des extensions et les empreintes des fichiers figurent dans `manifeste-917.sha256`.
@@ -54,13 +56,13 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 ## Tests automatisés réussis
 
 - Modèle 917 à {48 if full else 46} tables, catalogue et référentiels, transactions et annulations.
-- Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée.
-- Format 11 identifié, missions complètes et sélectives, refus croisés, captures, liens hors périmètre, médias et rejeu. Retours vérifiés en EPSG 2154 et 3942 à 3950.
+- Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
+- Format 11 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
 - {scope}
 
 ## Parcours graphiques automatisés réussis
 
-QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session.
+QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
 
 ## Recette humaine en attente
 

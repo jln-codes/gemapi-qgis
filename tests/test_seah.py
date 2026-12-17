@@ -12,6 +12,7 @@ class Exclusions(unittest.TestCase):
                            ("helper.py", b"import wave"), ("cache.pyc", b""),
                            ("home.ui", b'<widget name="assistantButton"/>'),
                            ("schema.sql", b"CREATE TABLE sites_terrestres(id)"),
+                           ("help.md", b"ou le site."), ("notes.py", b"# les sites"),
                            ("legende", b"Bassin versant")]:
             with self.subTest(name=name):
                 contents = BytesIO()

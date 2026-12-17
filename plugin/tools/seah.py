@@ -151,13 +151,17 @@ def catalogues(text):
 
 # Expressions SQL, QML et règles de présentation propres au socle complet.
 CLAUSES = {
+    "disorder_names.py": [("la digue, l’AH et le site.", "la digue et l’AH.")],
+    "surveillance_report_data.py": [("    # La clé de l'ancien rapport est au singulier pour les sites.\n", "")],
+    "creation.py": [("A site and its children", "A parent and its children")],
     "permanent.py": [("main.assistant is not None or ", "")],
     "heritage_transfer.py": [("spec.table == 'sites_terrestres' or ", "")],
     "prestations_terrain.qml": [(' || parent.famille === "sites_terrestres"', ""),
                                (', "sites_terrestres"', "")],
     "photo_paths.py": [("|sites_terrestres", "")],
     "report_scope.py": [("CASE a.famille WHEN 'sites_terrestres' THEN 'site_terrestre' ELSE a.famille END", "a.famille")],
-    "report_maps.py": [('references = [reference for reference in references\n'
+    "report_maps.py": [("and show its site as map context", "in the map extent"),
+                       ('references = [reference for reference in references\n'
                          '                      if reference.get("famille") == "sites_terrestres"]', "references = []")],
     "report_data.py": [(",'site_terrestre','digues'", ",'digues'")],
 }
@@ -189,7 +193,7 @@ def notice(text):
     text = re.sub(r"^\| bassin_versant.*\n", "", text, flags=re.M)
     return brand(text.replace(", l’assistant", "").replace("Assistant IA et ", "")
                  .replace(" et sites terrestres", "").replace(", un site terrestre", "")
-                 .replace(" ou le site terrestre", "").replace(", le bassin versant", "")
+                 .replace(" ou le site terrestre", "").replace("la digue, l’AH ou le site.", "la digue ou l’AH.").replace(", le bassin versant", "")
                  .replace(", sites,", ",").replace(" et `bassin_versant.gpkg`", "")
                  .replace("les deux contours dérivés", "le contour dérivé")
                  .replace("Les trois fichiers", "Les deux fichiers")
@@ -208,6 +212,9 @@ def inspect_member(name, content):
                 if member.isfile():
                     inspect_member(member.name, archive.extractfile(member).read())
     else:
+        if name.endswith((".py", ".md", ".txt", ".ui", ".qml", ".qgs", ".sql")):
+            if re.search(r"\b(?:sites?|bassin)\b", content.decode("utf-8"), re.I):
+                raise ValueError(f"Famille inattendue dans SEAH-Suivi · {name}")
         if name.endswith((".pyc", ".pyo")) or forbidden(name.encode()) or forbidden(content):
             raise ValueError(f"Élément interdit dans SEAH-Suivi · {name}")
         if name.endswith(".py"):
