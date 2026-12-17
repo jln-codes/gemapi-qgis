@@ -15,9 +15,12 @@ from qgis.core import QgsApplication, QgsProject
 from gemapi_qgis.database_builder import build_database
 from gemapi_qgis.spatialite import connect, create_technician, transaction
 from gemapi_qgis.surveillance_media import pending
-from gemapi_qfield.data import FIELDS, STORE, exchange_db
+from gemapi_qfield.data import EDITION, FIELDS, STORE, exchange_db
 from gemapi_qfield.package import locate_receipt, open_return, prepare, prepare_mission
 from gemapi_qfield.transfer import integrate, preview
+
+FULL = EDITION == 'gemapi'
+FAMILY, FK = ('sites_terrestres', 'site_terrestre_id') if FULL else ('ah_stockage', 'ah_stockage_id')
 
 
 def feature(store, table, uid, **changes):
@@ -120,11 +123,12 @@ def qualify(fixture, out):
         field_author, desk_author = [row[0] for row in db.execute('SELECT id FROM techniciens ORDER BY id LIMIT 2')]
     missing_parent = str(uuid4())
     with closing(connect(source, desk_author)) as db, transaction(db):
-        db.execute("INSERT INTO sites_terrestres(id,designation,geom) "
-                   "SELECT ?, 'Site de recette supprimable',geom FROM sites_terrestres LIMIT 1", (missing_parent,))
+        extra = '' if FULL else ',ah_id'
+        db.execute(f"INSERT INTO {FAMILY}(id,designation,geom{extra}) "
+                   f"SELECT ?, 'Parent de recette supprimable',geom{extra} FROM {FAMILY} LIMIT 1", (missing_parent,))
         capture_point, = db.execute("SELECT id FROM ouvrages_particuliers WHERE ST_Dimension(geometry)=0 LIMIT 1").fetchone()
         capture_line, = db.execute('SELECT id FROM digues LIMIT 1').fetchone()
-        capture_parent, = db.execute("SELECT id FROM sites_terrestres WHERE id<>? LIMIT 1", (missing_parent,)).fetchone()
+        capture_parent, = db.execute(f"SELECT id FROM {FAMILY} WHERE id<>? LIMIT 1", (missing_parent,)).fetchone()
     witness = source.read_bytes()
     folder, receipt = prepare(source, office, out / 'terrain', field_author)
     assert source.read_bytes() == witness
@@ -141,7 +145,7 @@ def qualify(fixture, out):
         point = create_prestation(store)
         line = create_prestation(store, 'MULTILINESTRING ((833450 6508500,833453 6508504))')
         poly = create_prestation(store, 'MULTIPOLYGON (((833450 6508500,833454 6508500,833450 6508503,833450 6508500)))')
-        observed['capture'] = parent_capture(store, 'sites_terrestres', capture_parent)
+        observed['capture'] = parent_capture(store, FAMILY, capture_parent)
         observed['capture_point'] = parent_capture(store, 'ouvrages_particuliers', capture_point)
         observed['capture_line'] = parent_capture(store, 'digues', capture_line)
         observed['multipart'] = create_prestation(store, wkt='MULTIPOINT ((833450 6508500),(833451 6508501))')
@@ -173,7 +177,7 @@ def qualify(fixture, out):
     with closing(connect(source, desk_author)) as db, transaction(db):
         office_id, = db.execute('SELECT id FROM prestations WHERE id NOT IN (?,?) LIMIT 1', (edit_id, delete_id)).fetchone()
         db.execute('UPDATE prestations SET designation=? WHERE id=?', ('Modification uniquement bureau', office_id))
-        db.execute("UPDATE sites_terrestres SET designation='Site renommé au bureau' WHERE id=?", (capture_parent,))
+        db.execute(f"UPDATE {FAMILY} SET designation='Parent renommé au bureau' WHERE id=?", (capture_parent,))
     baseline = preview(source, office, folder, receipt)
     assert not baseline.errors and not baseline.conflicts and len(baseline.steps) == 13, baseline.summary()
     print(baseline.summary(), flush=True)
@@ -218,7 +222,7 @@ def qualify(fixture, out):
         assert rows[0][1] == 1 and rows[1][2] == 5 and rows[2][3] == 6
         assert all(row[-3:] == ('2026-03-01T10:15:00Z', field_author, field_author) for row in rows)
         assert db.execute('SELECT p.geom=s.geom,p.origine_mesures,p.capture_le FROM prestations p '
-                          'JOIN sites_terrestres s ON s.id=p.site_terrestre_id WHERE p.id=?',
+                          f'JOIN {FAMILY} s ON s.id=p.{FK} WHERE p.id=?',
                           (observed['capture'],)).fetchone() == (1, 'Patrimoine de rattachement', '2026-03-01T10:15:00Z')
         for family, field, geom in (('ouvrages_particuliers', 'ouvrage_particulier_id', 'geometry'),
                                     ('digues', 'digue_id', 'geom')):
@@ -248,16 +252,16 @@ def qualify(fixture, out):
     assert preview(source, office, other, token).conflicts
     with_store(other, lambda store: create_prestation(store, uid=point, designation='Collision'))
     assert any('collision' in part for part in preview(source, office, other, token).conflicts)
-    with_store(other, lambda store: create_prestation(store, famille='sites_terrestres', parent_id=missing_parent))
+    with_store(other, lambda store: create_prestation(store, famille=FAMILY, parent_id=missing_parent))
     with closing(connect(source, desk_author)) as db, transaction(db):
-        db.execute("UPDATE sites_terrestres SET designation='Site modifié' WHERE id=?", (missing_parent,))
+        db.execute(f"UPDATE {FAMILY} SET designation='Parent modifié' WHERE id=?", (missing_parent,))
     assert not any('Parent' in item for item in preview(source, office, other, token).conflicts)
-    with_store(other, lambda store: parent_capture(store, 'sites_terrestres', missing_parent))
+    with_store(other, lambda store: parent_capture(store, FAMILY, missing_parent))
     with closing(connect(source, desk_author)) as db, transaction(db):
-        db.execute('UPDATE sites_terrestres SET geom=ST_Translate(geom,1,1,0) WHERE id=?', (missing_parent,))
+        db.execute(f'UPDATE {FAMILY} SET geom=ST_Translate(geom,1,1,0) WHERE id=?', (missing_parent,))
     assert any('Emprise du parent modifiée' in item for item in preview(source, office, other, token).conflicts)
     with closing(connect(source, desk_author)) as db, transaction(db):
-        db.execute('DELETE FROM sites_terrestres WHERE id=?', (missing_parent,))
+        db.execute(f'DELETE FROM {FAMILY} WHERE id=?', (missing_parent,))
     assert any('Parent disparu' in item for item in preview(source, office, other, token).conflicts)
     with closing(sqlite3.connect(other / STORE)) as db, db:
         db.execute('DROP TRIGGER collecte_prestations_supprime')
@@ -281,17 +285,23 @@ def qualify(fixture, out):
             bootstrap = create_technician(db, 'Témoin', 'Recette')
         if srid == 3948:
             with closing(connect(dbpath, bootstrap)) as db, transaction(db):
-                db.execute("INSERT INTO sites_terrestres(designation,geom) VALUES "
-                           "('Site de recette CC48',GeomFromText("
-                           "'MULTIPOLYGON (((1833659 6941640,1833663 6941640,1833659 6941643,1833659 6941640)))',3948))")
+                polygon = "POLYGON ((1833659 6941640,1833663 6941640,1833659 6941643,1833659 6941640))"
+                if FULL:
+                    db.execute("INSERT INTO sites_terrestres(designation,geom) VALUES "
+                               "('Site de recette CC48',CastToMultiPolygon(GeomFromText(?,3948)))", (polygon,))
+                else:
+                    ah = str(uuid4())
+                    db.execute("INSERT INTO ah(id,designation) VALUES(?, 'AH de recette CC48')", (ah,))
+                    db.execute("INSERT INTO ah_stockage(ah_id,designation,geom) VALUES "
+                               "(?, 'Stockage de recette CC48',GeomFromText(?,3948))", (ah, polygon))
         terrain, receipt_blank = prepare(dbpath, blank, out / f'terrain-{srid}', bootstrap)
         project = QgsProject()
         assert project.read(str(terrain / 'prestations_terrain.qgz'))
         assert project.crs().authid() == f'EPSG:{srid}'
         assert all(layer.isValid() for layer in project.mapLayers().values())
         if srid == 3948:
-            site, = project.mapLayersByName('Site terrestre')
-            assert site.featureCount() == 1 and site.crs().authid() == 'EPSG:3948'
+            parent, = project.mapLayersByName('Site terrestre' if FULL else 'Stockage AH')
+            assert parent.featureCount() == 1 and parent.crs().authid() == 'EPSG:3948'
         assert not preview(dbpath, blank, terrain, receipt_blank).steps
         project.clear()
     print('Retour atomique et reprise · invariants 917 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)

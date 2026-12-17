@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from plugin.tools.build_plugin import CHECKSUMS, checksum_manifest, distribution_payload, verify_manifest
+from plugin.tools.build_plugin import CHECKSUMS, REPORT, checksum_manifest, distribution_payload, verify_manifest
 
 
 class DistributionManifestTests(unittest.TestCase):
@@ -26,6 +26,18 @@ class DistributionManifestTests(unittest.TestCase):
         verify_manifest(self.root, self.version, revision=self.revision)
         hashes = {f"{sha256(name.encode('ascii')).hexdigest()}  {name}" for name in self.payload}
         self.assertEqual(set(self.manifest.read_text().splitlines()[2:]), hashes)
+
+    def test_qualification_appended_after_archive_controls(self):
+        report = self.root / REPORT
+        report.write_text("Contrôles réussis")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            verify_manifest(self.root, self.version, revision=self.revision)
+        with self.manifest.open("a", encoding="ascii") as output:
+            print(sha256(report.read_bytes()).hexdigest(), REPORT, sep="  ", file=output)
+        verify_manifest(self.root, self.version, revision=self.revision)
+        report.write_text("Retouche après qualification")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            verify_manifest(self.root, self.version, revision=self.revision)
 
     def test_without_history(self):
         self.manifest.write_bytes(checksum_manifest(self.root, self.version))

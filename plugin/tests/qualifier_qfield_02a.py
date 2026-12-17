@@ -9,7 +9,7 @@ from time import perf_counter
 from unittest.mock import patch
 from uuid import uuid4
 
-from qgis.core import QgsApplication, QgsProject
+from qgis.core import QgsApplication, QgsMapLayer, QgsProject
 
 from gemapi_qgis.record import LOCATION_DEFAULTS
 from gemapi_qgis.spatialite import connect, transaction
@@ -18,7 +18,7 @@ from gemapi_qfield import transfer
 from gemapi_qfield.data import STORE, historical_file
 from gemapi_qfield.package import open_return, prepare_mission
 from gemapi_qfield.scope import Selection, calculate
-from qualifier_qfield_02b import delete, draw, feature, with_store
+from qualifier_qfield_02b import FAMILY, FK, FULL, delete, draw, feature, with_store
 from qualifier_qfield_03a import create
 from qualifier_qfield_03b import blocked, observation, photo
 
@@ -51,7 +51,7 @@ def qualify(fixture, out):
         author, importer = [uid for uid, in db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 2')]
         digue, = db.execute("SELECT id FROM digues WHERE designation='Digue des Prés'").fetchone()
         ah, = db.execute('SELECT id FROM ah ORDER BY id LIMIT 1').fetchone()
-        outside, = db.execute("SELECT id FROM sites_terrestres ORDER BY id LIMIT 1").fetchone()
+        outside, = db.execute(f"SELECT id FROM {FAMILY} ORDER BY id LIMIT 1").fetchone()
         ah_scope = calculate(db, office, Selection(objects=(('ah', ah),)), 2154, historical_file)
         assert any(ah_scope.ids[child] for child in ('ah_ouvrage', 'ah_stockage', 'ah_sections'))
         x, y = db.execute('SELECT X(StartPoint(geom)),Y(StartPoint(geom)) FROM digues WHERE id=?', (digue,)).fetchone()
@@ -89,8 +89,14 @@ def qualify(fixture, out):
         project = QgsProject()
         assert project.read(str(mobile/'prestations_terrain.qgz'))
         layer, = project.mapLayersByName('Digue')
-        basin, = project.mapLayersByName('Bassin versant')
-        assert basin.featureCount() == 1 and project.layerTreeRoot().findLayer(basin.id()).isVisible()
+        contour, = project.mapLayersByName('Contour administratif')
+        assert contour.featureCount() == 1 and not contour.flags() & QgsMapLayer.Identifiable
+        assert layer.flags() & QgsMapLayer.Identifiable
+        if FULL:
+            basin, = project.mapLayersByName('Bassin versant')
+            assert basin.featureCount() == 1 and project.layerTreeRoot().findLayer(basin.id()).isVisible()
+        else:
+            assert not project.mapLayersByName('Bassin versant')
         actual = next(item for item in layer.getFeatures() if item['id'] == digue)
         with closing(connect(source, readonly=True)) as db:
             expected, = db.execute('SELECT AsBinary(geom) FROM digues WHERE id=?', (digue,)).fetchone()
@@ -103,7 +109,7 @@ def qualify(fixture, out):
 def qualify_return(source, office, out, selective, receipt, author, importer, digue, ah, outside, held):
     image = next((office / 'photos').glob('*.jpg'))
     with closing(connect(source, readonly=True)) as db:
-        outside_before = db.execute('SELECT * FROM sites_terrestres WHERE id=?', (outside,)).fetchone()
+        outside_before = db.execute(f'SELECT * FROM {FAMILY} WHERE id=?', (outside,)).fetchone()
         retained_path, = db.execute('SELECT storage_key FROM photos WHERE id=?', (held,)).fetchone()
     original_bytes = (office / retained_path).read_bytes()
     # Dossier indépendant pour les altérations de paquet et les écritures canoniques.
@@ -112,7 +118,7 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
         shutil.copytree(mobile, returned)
     assert not (returned/'patrimoine.sqlite').exists()
     frame = json.loads(receipt.read_bytes())
-    assert outside in frame['selection']['exclus']['sites_terrestres']
+    assert outside in frame['selection']['exclus'][FAMILY]
     with closing(sqlite3.connect(returned/STORE)) as db:
         assert db.execute('SELECT storage_key,fichier_retenu FROM collecte_photos WHERE id=?', (held,)).fetchone() == (
             None,'Fichier historique conservé au bureau')
@@ -123,13 +129,18 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
         visit_type, category = db.execute(
             "SELECT id, categorie_id FROM types_prestations WHERE code='VISITE_PONCTUELLE'").fetchone()
 
+    def create_parent(store, **values):
+        if FULL:
+            return create(store, 'p_sites_terrestres_6', 6, author, values)
+        return create(store, 'p_ah_stockage_3', 3, author, dict(famille='ah', parent_id=ah, **values))
+
     def make_lot(store):
         blocked(lambda: delete(store, 'p_ah_100', ah), 'conservés au bureau')
-        site = create(store,'p_sites_terrestres_6',6,author,{'designation':'Site du départ sélectif'})
+        parent = create_parent(store, designation='Parent du départ sélectif')
         hedge = create(store, 'p_vegetation_5', 5, author, dict(
-            famille='sites_terrestres', parent_id=site, famille_vegetation='HAIE', invasive=1))
+            famille=FAMILY, parent_id=parent, famille_vegetation='HAIE', invasive=1))
         fault = create(store, 'p_desordres_4', 4, author, dict(
-            famille='sites_terrestres', parent_id=site, categorie_desordre_id='RefCategorieDesordre:2',
+            famille=FAMILY, parent_id=parent, categorie_desordre_id='RefCategorieDesordre:2',
             type_desordre_id='RefTypeDesordre:75'))
         visit = observation(store,author,'desordres',fault,'Contrôle du désordre sélectif')
         media = photo(returned,store,image,visit,author,1)
@@ -139,9 +150,9 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
             date_debut='2026-03-01',date_fin='2026-03-01'))
         draw(store, prestation, 'MULTIPOINT ((833450 6508500))', author)
         feature(store,'collecte_photos',held,commentaire='Métadonnée modifiée sans le fichier')
-        return site,hedge,fault,visit,media,prestation
+        return parent,hedge,fault,visit,media,prestation
 
-    site,hedge,fault,visit,(photo_id,photo_file),prestation = with_store(returned, make_lot)
+    parent,hedge,fault,visit,(photo_id,photo_file),prestation = with_store(returned, make_lot)
     plan = transfer.preview(source,office,returned,receipt)
     assert len(plan.steps) == 7 and not(plan.errors or plan.conflicts), plan.summary()
     write = transfer.apply_steps
@@ -157,12 +168,12 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
     again = transfer.preview(source,office,returned,receipt)
     assert again.replayed == 7 and not(again.errors or again.conflicts or again.steps), again.summary()
     with closing(connect(source,readonly=True)) as db:
-        assert db.execute('SELECT * FROM sites_terrestres WHERE id=?', (outside,)).fetchone() == outside_before
+        assert db.execute(f'SELECT * FROM {FAMILY} WHERE id=?', (outside,)).fetchone() == outside_before
         assert db.execute('SELECT desordre_id FROM observations WHERE id=?', (visit,)).fetchone() == (fault,)
-        assert db.execute('SELECT site_terrestre_id, famille_vegetation, invasive, designation FROM vegetation '
-                          'WHERE id=?', (hedge,)).fetchone() == (site, 'HAIE', 1, 'Haie-1')
-        assert db.execute('SELECT site_terrestre_id, type_desordre_id, designation FROM desordres '
-                          'WHERE id=?', (fault,)).fetchone() == (site, 'RefTypeDesordre:75', 'SUI-1')
+        assert db.execute(f'SELECT {FK}, famille_vegetation, invasive, designation FROM vegetation '
+                          'WHERE id=?', (hedge,)).fetchone() == (parent, 'HAIE', 1, 'Haie-1')
+        assert db.execute(f'SELECT {FK}, type_desordre_id, designation FROM desordres '
+                          'WHERE id=?', (fault,)).fetchone() == (parent, 'RefTypeDesordre:75', 'SUI-1')
         assert db.execute('SELECT digue_id, type_prestation_id FROM prestations '
                           'WHERE id=?', (prestation,)).fetchone() == (digue, visit_type)
         assert db.execute('SELECT storage_key,commentaire FROM photos WHERE id=?', (held,)).fetchone() == (
@@ -184,8 +195,7 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
         db.execute('DELETE FROM collecte_suppressions WHERE id=?', (ah,))
     assert any('absente du retour' in msg for msg in transfer.preview(source,office,returned,receipt).errors)
 
-    with_store(returned, lambda store: create(
-        store, 'p_sites_terrestres_6', 6, author, {'id': outside, 'designation': 'Hors mission'}))
+    with_store(returned, lambda store: create_parent(store, id=outside, designation='Hors mission'))
     assert any('fiche exclue au départ' in msg for msg in transfer.preview(source,office,returned,receipt).conflicts)
 
     def cancel(label):

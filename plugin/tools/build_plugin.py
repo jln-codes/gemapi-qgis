@@ -252,10 +252,11 @@ def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
     lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 11", f"# Source {revision or '-'}"]
-    payload = distribution_payload(version)
+    payload = sorted(distribution_payload(version))
+    # Le rapport est ajouté en dernier, après les contrôles du lot initial.
     if (directory / REPORT).is_file():
-        payload.add(REPORT)
-    for name in sorted(payload):
+        payload.append(REPORT)
+    for name in payload:
         with (directory / name).open("rb") as stream:
             digest = file_digest(stream, "sha256").hexdigest()
         lines.append(f"{digest}  {name}")

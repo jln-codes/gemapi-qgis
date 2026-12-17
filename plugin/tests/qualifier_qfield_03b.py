@@ -21,7 +21,7 @@ from gemapi_qfield.data import PROJECT, STORE, exchange_db
 from gemapi_qgis.photo_paths import PHOTO_PATTERN, managed_photo
 from gemapi_qfield.heritage import contracts
 from gemapi_qfield.package import archive, entries, open_return, prepare
-from qualifier_qfield_02b import create_prestation, delete, feature, with_store
+from qualifier_qfield_02b import FAMILY, FK, FULL, create_prestation, delete, feature, with_store
 from qualifier_qfield_03a import SHAPES, create
 
 DATE = '2026-03-01'
@@ -89,7 +89,7 @@ def attachment_path(folder, *, observation=None, prestation=None):
     return path
 
 
-def photo(folder, store, image, observation, author, order, *, prestation=None, family='sites_terrestres',
+def photo(folder, store, image, observation, author, order, *, prestation=None, family='sites_terrestres' if FULL else 'ah',
           native_suffix='jpg'):
     path = attachment_path(folder, observation=observation, prestation=prestation)
     assert path.startswith(f'medias/{family}/'), path
@@ -122,8 +122,9 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         author, importer = [uid for uid, in db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 2')]
         specs = contracts(db, surveillance=True)
-        assert len(specs['desordres'].parents) == 12
+        assert len(specs['desordres'].parents) == (12 if FULL else 11)
         assert set(specs['observations'].parents) == specs['desordres'].parents.keys() | {'desordres'}
+        ah, = db.execute('SELECT id FROM ah ORDER BY id LIMIT 1').fetchone()
         historical, = db.execute('SELECT id FROM desordres ORDER BY id LIMIT 1').fetchone()
         digue, = db.execute('SELECT id FROM digues ORDER BY id LIMIT 1').fetchone()
         category, kind = db.execute(
@@ -145,14 +146,19 @@ def qualify(fixture, out):
     invalid_media_paths(folder)
 
     def fieldwork(store):
-        site = create(store, 'p_sites_terrestres_6', 6, author, {'designation': 'Site suivi pendant la mission'})
+        table, shape_type = next(specs[FAMILY].layers())
+        fields = {'designation': 'Patrimoine suivi pendant la mission'}
+        if not FULL:
+            fields.update(famille='ah', parent_id=ah)
+        parent = create(store, table, shape_type, author, fields)
+        directory = 'sites_terrestres' if FULL else f'ah/{ah}/ah_stockage'
         faults = {}
         for number, shape in DISORDER_SHAPES.items():
             container = (number - 1) % 3 + 4
             if number <= 3:
                 single = ogr.CreateGeometryFromWkt(shape)
                 shape = ogr.ForceTo(single, container).ExportToWkt()
-            fields = dict(famille='sites_terrestres', parent_id=site, designation=f'Désordre {number}',
+            fields = dict(famille=FAMILY, parent_id=parent, designation=f'Désordre {number}',
                           categorie_desordre_id=category, type_desordre_id=kind, date_debut=DATE, valid=1)
             faults[number] = create(store, f'p_desordres_{container}', container, author, fields, wkt=shape)
         feature(store, 'p_desordres_4', faults[1], designation='Nouveau désordre renommé')
@@ -162,20 +168,20 @@ def qualify(fixture, out):
         feature(store, 'p_observations_100', assessed, commentaire='Une évolution à revalider')
         first = observation(store, author, 'desordres', faults[1], 'Premier suivi sur nouveau désordre')
         second = observation(store, author, 'desordres', historical, 'Suivi du désordre historique')
-        visit = observation(store, author, 'sites_terrestres', site, 'Visite directe')
+        visit = observation(store, author, FAMILY, parent, 'Visite directe')
         abandoned = observation(store, author, 'desordres', faults[1], 'Annulée sur le terrain')
         assert delete(store, 'p_observations_100', abandoned) == 0
         photos = [photo(folder, store, image, first, author, order) for order in (1, 2)]
         blocked(lambda: delete(store, 'p_observations_100', first), 'objets liés')
         blocked(lambda: delete(store, 'p_desordres_4', faults[1]), 'objets liés')
-        prestation = create_prestation(store, famille='sites_terrestres', parent_id=site)
+        prestation = create_prestation(store, famille=FAMILY, parent_id=parent)
         direct = photo(folder, store, image, visit, author, 1, native_suffix='terrain.JPG')
         intervention = photo(folder, store, image, None, author, 1, prestation=prestation)
-        assert all(path.startswith(f'medias/sites_terrestres/{site}/')
+        assert all(path.startswith(f'medias/{directory}/{parent}/')
                    for _, path in (*photos, direct, intervention))
-        return site, faults, first, second, visit, abandoned, photos, prestation, direct, intervention
+        return parent, faults, first, second, visit, abandoned, photos, prestation, direct, intervention
 
-    site, faults, first, second, visit, abandoned, photos, prestation, direct, intervention = with_store(folder, fieldwork)
+    parent, faults, first, second, visit, abandoned, photos, prestation, direct, intervention = with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
         assert mobile.execute('SELECT libelle FROM catalogue WHERE famille=? AND id=?',
                               ('desordres', faults[1])).fetchone()[0] == 'Nouveau désordre renommé'
@@ -195,7 +201,7 @@ def qualify(fixture, out):
         with patch.object(transfer, 'apply_steps', side_effect=fail):
             blocked(lambda: transfer.integrate(source, office, returned, receipt, importer, plan), 'compensation')
         with closing(connect(source, readonly=True)) as db:
-            assert not db.execute('SELECT 1 FROM sites_terrestres WHERE id=?', (site,)).fetchone()
+            assert not db.execute(f'SELECT 1 FROM {FAMILY} WHERE id=?', (parent,)).fetchone()
         assert all(not (office / file).exists() for _, file in (*photos, direct, intervention))
         transfer.integrate(source, office, returned, receipt, importer, plan)
         replay = transfer.preview(source, office, returned, receipt)
@@ -211,13 +217,13 @@ def qualify(fixture, out):
         assert db.execute('SELECT geometry,valid FROM desordres WHERE id=?',
                           (validated,)).fetchone() == (old_geometry, 1)
         assert db.execute('SELECT valid FROM observations WHERE id=?', (assessed,)).fetchone() == (0,)
-        assert db.execute('SELECT id,desordre_id,site_terrestre_id,urgence_id,valid,cree_par FROM observations '
+        assert db.execute(f'SELECT id,desordre_id,{FK},urgence_id,valid,cree_par FROM observations '
                           'WHERE id IN (?,?,?) ORDER BY id', (first, second, visit)).fetchall() == sorted((
                               (first, faults[1], None, 'RefUrgence:99', 0, author),
                               (second, historical, None, 'RefUrgence:99', 0, author),
-                              (visit, None, site, 'RefUrgence:99', 0, author)))
+                              (visit, None, parent, 'RefUrgence:99', 0, author)))
         assert not db.execute('SELECT 1 FROM observations WHERE id=?', (abandoned,)).fetchone()
-        assert db.execute('SELECT site_terrestre_id FROM prestations WHERE id=?', (prestation,)).fetchone() == (site,)
+        assert db.execute(f'SELECT {FK} FROM prestations WHERE id=?', (prestation,)).fetchone() == (parent,)
         for order, (uid, file) in enumerate(photos, 1):
             assert db.execute('SELECT observation_id,prestation_id,storage_key,commentaire,valid,cree_par FROM photos '
                               'WHERE id=?', (uid,)).fetchone() == (first, None, file, f'Photo {order}', 0, author)
@@ -233,10 +239,10 @@ def qualify(fixture, out):
     second_folder, second_receipt = prepare(source, office, out / 'suite', author)
     separate, separate_receipt = prepare(source, office, out / 'concurrent', importer)
 
-    # Deux missions légitimes sur le même site réservent le même numéro hors ligne.
+    # Deux missions légitimes sur le même patrimoine réservent le même numéro hors ligne.
     def new_auto(store, actor):
         return create(store, 'p_desordres_4', 4, actor, dict(
-            famille='sites_terrestres', parent_id=site, categorie_desordre_id='RefCategorieDesordre:10',
+            famille=FAMILY, parent_id=parent, categorie_desordre_id='RefCategorieDesordre:10',
             type_desordre_id='RefTypeDesordre:7'))
 
     first_auto = with_store(second_folder, lambda store: new_auto(store, author))
@@ -281,9 +287,9 @@ def qualify(fixture, out):
             'TER-1', 'RefCategorieDesordre:3', 'RefTypeDesordre:18')
         assert db.execute(details, (second_auto,)).fetchone() == (
             'Personnalisé', 'RefCategorieDesordre:10', 'RefTypeDesordre:7')
-        assert db.execute('SELECT digue_id,site_terrestre_id,GeometryType(geometry) FROM desordres WHERE id=?',
+        assert db.execute(f'SELECT digue_id,{FK},GeometryType(geometry) FROM desordres WHERE id=?',
                           (faults[2],)).fetchone() == (digue, None, 'MULTILINESTRING')
-        assert db.execute('SELECT desordre_id,site_terrestre_id FROM observations WHERE id=?',
+        assert db.execute(f'SELECT desordre_id,{FK} FROM observations WHERE id=?',
                           (visit,)).fetchone() == (faults[2], None)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     assert all((office / file).is_file() for _, file in photos)

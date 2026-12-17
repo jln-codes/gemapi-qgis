@@ -97,9 +97,7 @@ case "$phase" in
         /usr/bin/python3 plugin/tests/qualifier_terrain_913.py "$GEMAPI_RECETTE_DIST" "$output/cycle-terrain" --scr
         /usr/bin/python3 plugin/tests/qualifier_series_916.py "$GEMAPI_RECETTE_DIST" "$output/series-terrain"
         /usr/bin/python3 plugin/tests/qualifier_referentiels_terrain.py "$GEMAPI_RECETTE_DIST" "$output/referentiels-terrain"
-        lots=(03a)
-        if [[ $edition == gemapi ]]; then lots=(02b 03a 03b 02a); fi
-        for lot in "${lots[@]}"; do
+        for lot in 02b 03a 03b 02a; do
             /usr/bin/python3 "plugin/tests/qualifier_qfield_${lot}.py" "$GEMAPI_RECETTE_DIST" "$output/terrain-$lot"
         done
         ;;
