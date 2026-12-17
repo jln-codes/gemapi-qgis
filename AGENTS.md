@@ -4,7 +4,17 @@ Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais ut
 
 Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le modèle SQLite 917, Desktop 0.9.38, gemapi-qfield 0.9.4 et le format terrain 11 forment le socle courant. Le modèle se construit à neuf.
 
-**Rétrocompatibilité pendant le développement.** Aucune rétrocompatibilité n’est nécessaire à ce stade. Remplacer les candidats obsolètes. Tout mécanisme de conversion ou de lecture d’ancien format nécessite une validation explicite de l’utilisateur. Lorsque la rétrocompatibilité deviendra nécessaire, remplacer cette mention par une exigence explicite précisant les versions et formats pris en charge.
+## Rétrocompatibilité
+
+**Aucune rétrocompatibilité n’est nécessaire à ce stade du développement.**
+
+Maintenir une seule implémentation active du modèle courant et remplacer les versions candidates obsolètes. Ne pas introduire de mécanismes de compatibilité avec les versions antérieures, notamment de conversion entre versions intermédiaires ou de maintenance d’anciens formats, sans autorisation explicite de l’utilisateur.
+
+Les mécanismes existants devenus inutiles doivent être identifiés et supprimés.
+
+Lorsque la rétrocompatibilité deviendra nécessaire, cette règle sera remplacée par une exigence explicite définissant son périmètre et les versions et formats à prendre en charge.
+
+Cette règle ne concerne pas la conservation de l’historique Git ni les migrations de données expressément autorisées.
 
 ## Intégrité et parcours
 
