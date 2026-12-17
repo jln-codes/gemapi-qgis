@@ -61,6 +61,7 @@ case "$phase" in
         /usr/bin/python3 plugin/tools/build_plugin.py --demo "$output/montagny-reconstruit"
         diff -qr "$GEMAPI_RECETTE_DIST" "$output/montagny-reconstruit"
         /usr/bin/python3 tests/model/test_demo_import.py
+        /usr/bin/python3 plugin/tests/qualifier_cartographie_01.py "$GEMAPI_RECETTE_DIST" "$distribution" "$output/cartographie"
         ;;
     desktop)
         if [[ $edition == gemapi ]]; then

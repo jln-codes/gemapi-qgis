@@ -61,7 +61,7 @@ class QFieldPlugin:
 
     def desktop_available(self):
         return (utils.isPluginLoaded('gemapi_qgis')
-                and utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.41')
+                and utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.42')
 
     def update_availability(self):
         enabled = False
@@ -94,7 +94,7 @@ class QFieldPlugin:
 
     def context(self):
         if not self.desktop_available():
-            raise ValueError('Activez gemapi-qgis 0.9.41 pour le modèle 917. '
+            raise ValueError('Activez gemapi-qgis 0.9.42 pour le modèle 917. '
                              'Terminez les anciennes missions avec leurs extensions de départ.')
         from .package import require_exchange_model
         require_exchange_model()

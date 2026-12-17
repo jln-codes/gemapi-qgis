@@ -72,6 +72,7 @@ jobs:
             audits/qualification-*/*/*/echec.txt
             audits/qualification-*/*/*/etapes.txt
             audits/qualification-*/*/referentiels/*.png
+            audits/qualification-*/*/cartographie/*.png
           retention-days: 14
           if-no-files-found: ignore
 

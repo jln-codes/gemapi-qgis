@@ -11,6 +11,7 @@ from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform,
                        QgsCoordinateTransformContext, QgsDataSourceUri, QgsRectangle)
 
+from .cartography import apply_charter
 from .crs import EPSG_2154
 from .project_resources import resource_path
 from .form_layout import configure
@@ -94,6 +95,7 @@ def project_bytes(destination, database=None):
     database = Path(database) if database is not None else destination.parent / "montagny.sqlite"
     xml = resource_path("project.qgs.in").read_bytes()
     root = ET.fromstring(xml)
+    apply_charter(root)
     properties = ET.SubElement(root.find("properties"), "Patrimoine")
     ET.SubElement(properties, "edition", type="QString").text = EDITION
     with closing(connect(database, "Construction du projet", readonly=True)) as db:

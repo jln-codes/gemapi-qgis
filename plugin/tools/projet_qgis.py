@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assembler un projet sur une base GEMAPI, comparer ou synchroniser deux projets QGIS."""
 import argparse
+from contextlib import closing
 from copy import deepcopy
 from dataclasses import dataclass
 from io import BytesIO
@@ -10,6 +11,7 @@ from pathlib import Path
 import hashlib
 import re
 import shutil
+import sqlite3
 import sys
 import tempfile
 from xml.etree import ElementTree as ET
@@ -21,7 +23,10 @@ from qgis.core import QgsApplication, QgsDataSourceUri
 ROOT = Path(__file__).resolve().parents[2]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
+from plugin.gemapi_qgis.cartography import charter_archive
+from plugin.gemapi_qgis.project_service import local_database_path
 from plugin.gemapi_qgis.project_template import generate
+from plugin.gemapi_qgis.spatialite import VERSION
 
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
               'Annotations', 'mapViewDocks', 'mapcanvas/extent', 'mapcanvas/destinationsrs',
@@ -361,12 +366,29 @@ def compare(source, destination):
     return SyncPlan(source,destination,root,buffer.getvalue(),report,pending)
 
 
+def check_charter_source(path):
+    document = archive(path)["root"]
+    for layer in document.findall("./projectlayers/maplayer"):
+        if layer.findtext("provider") != "spatialite":
+            continue
+        database = local_database_path("spatialite", layer.findtext("datasource", ""), path)
+        if database is None or not database.is_file():
+            continue
+        with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+            identity, = connection.execute("PRAGMA application_id").fetchone()
+            version, = connection.execute("PRAGMA user_version").fetchone()
+        if identity in (1195724097, 1397047624) and version == VERSION:
+            return
+    raise ValueError(f"Ouvrez un QGZ Desktop associé à une base du modèle {VERSION}.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path)
     parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--charte', action='store_true', help='Appliquer la charte à une copie du QGZ source.')
     mode.add_argument('--generer', action='store_true', help='Assembler le projet sur --base, ou reproduire la présentation de Montagny.')
     mode.add_argument('--simuler', action='store_true', help='Comparer sans écrire (mode par défaut).')
     mode.add_argument('--appliquer', action='store_true', help='Sauvegarder puis écrire la destination.')
@@ -375,6 +397,18 @@ def main():
     parser.add_argument('--rapport', type=Path, help='Écrire explicitement le bilan JSON, sans secrets.')
     args = parser.parse_args()
     try:
+        if args.charte:
+            if args.source is None or args.base or args.rapport:
+                parser.error("--charte attend --source et une destination QGZ neuve.")
+            source, destination = args.source.resolve(), args.destination.resolve()
+            if source.suffix.lower() != ".qgz" or destination.suffix.lower() != ".qgz":
+                parser.error("La source et la destination doivent être des fichiers QGZ.")
+            if source.parent != destination.parent:
+                parser.error("Créer la copie dans le dossier du QGZ source pour conserver les chemins relatifs.")
+            check_charter_source(source)
+            charter_archive(source, destination)
+            print(destination)
+            return
         if args.generer:
             if args.source is not None or args.rapport:
                 parser.error('La génération utilise le modèle de demo/projet.')
@@ -410,7 +444,7 @@ def main():
                 print('Destination synchronisée ; source inchangée.')
         else:
             print('Simulation uniquement. Pour écrire, relancer avec --appliquer.')
-    except (ValueError,OSError) as error:
+    except (ValueError, OSError, sqlite3.Error) as error:
         parser.exit(2,'Conflit : '+str(error)+'\n')
 
 

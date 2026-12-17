@@ -70,9 +70,9 @@ EXTERNAL_FILES = {
     "resources/" + name: PROJECT_DIR.parent / path
     for name, path in runpy.run_path(str(PLUGIN_DIR / "project_resources.py"))["SOURCES"].items()
 }
-REQUIRED_FILES.update(("constructeur.md", "project_resources.py", "project_template.py", "project_service.py", "database_builder.py"))
+REQUIRED_FILES.update(("constructeur.md", "project_resources.py", "project_template.py", "cartography.py", "project_service.py", "database_builder.py"))
 REQUIRED_FILES.update(EXTERNAL_FILES)
-ALLOWED_IMPORTS.update(("project_resources", "project_template", "database_builder", "xml", "zipfile", "ctypes", "errno"))
+ALLOWED_IMPORTS.update(("project_resources", "project_template", "cartography", "database_builder", "xml", "zipfile", "ctypes", "errno"))
 
 
 DEMO_STORAGE = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))

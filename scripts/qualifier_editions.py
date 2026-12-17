@@ -44,6 +44,7 @@ def verify_coexistence(work, revision):
 def report(edition, evidence, lot, revision):
     projects = json.loads((evidence / "projets/resultat.json").read_text())
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
+    maps = json.loads((evidence / "cartographie/resultat.json").read_text())
     reload = json.loads((evidence / "rechargement/resultat.json").read_text())
     codes = {2154, *range(3942, 3951)}
     records = projects["projets"]
@@ -76,6 +77,7 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 - Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
 - Format 11 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
 - Logo générique et logo personnalisé. Réinstallation, relecture dans un nouveau processus QGIS et rendu proportionnel dans les cinq modèles PDF.
+- La charte a été contrôlée sur {len(maps['desktop'])} couches classées dans la démonstration Desktop, {len(maps['terrain-complet'])} dans la mission complète et {len(maps['terrain-selectif'])} dans la mission sélective. Ordre de légende et de rendu, géométries, couleurs, contours et visibilité de l’OSM vérifiés sous Linux. Les preuves graphiques sont conservées sous `audits/`.
 - {scope}
 - Refus du ZIP de format 11 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
 

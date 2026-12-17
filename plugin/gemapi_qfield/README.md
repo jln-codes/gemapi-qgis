@@ -1,4 +1,4 @@
-# Recette coordonnée 917 • gemapi-qgis 0.9.41 et gemapi-qfield 0.9.7
+# Recette coordonnée 917 • gemapi-qgis 0.9.42 et gemapi-qfield 0.9.8
 
 Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -10,7 +10,7 @@ Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le
 
 ## Collecter hors connexion
 
-Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de projet après vérification de sa provenance. Le groupe **Fonds de carte** propose OpenStreetMap sur demande en ligne. Laisser ce fond décoché hors connexion. Le contour du bassin versant est visible au départ lorsqu’il existe, même en mission sélective. Le choix du dernier fichier disponible par fiche privilégie la date de prise de vue puis, si elle manque, la date d’observation ou la fin de prestation. Les égalités sont départagées par UUID croissant.
+Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de projet après vérification de sa provenance. Le groupe **Fonds de carte** propose OpenStreetMap. Ouvrir ce groupe et toucher l’œil de la couche dans la légende pour l’activer ou le désactiver. Laisser ce fond décoché hors connexion. Le contour du bassin versant est visible au départ lorsqu’il existe, même en mission sélective. Le choix du dernier fichier disponible par fiche privilégie la date de prise de vue puis, si elle manque, la date d’observation ou la fin de prestation. Les égalités sont départagées par UUID croissant.
 
 - Depuis une digue, un autre patrimoine admissible ou un composant, choisir **Depuis cet objet → Créer une prestation**. Le rattachement est déjà rempli. Pour une intervention sur un seul composant, partir directement de sa fiche. Depuis un désordre, la même commande reprend son patrimoine direct et présélectionne le désordre comme objet associé.
 - Pour commencer depuis les commandes natives, sélectionner la couche **Prestations** dans le sélecteur de numérisation et ajouter une fiche. Renseigner la famille et le patrimoine de rattachement. Depuis chaque point d’entrée, utiliser **Emprise et associations** dans l’onglet **Prestation**.
@@ -38,7 +38,7 @@ Fermer la mission et exporter son dossier complet depuis QField. Dans le projet 
 
 Le technicien de terrain doit encore être actif. Une nouvelle reprise du patrimoine doit correspondre à sa géométrie lors du retour. Toute modification concurrente incompatible des sources d’une nouvelle emprise associative doit être résolue avant intégration. Si deux missions ont attribué le même numéro sur un même patrimoine, le retour en conflit est refusé. Personnaliser la désignation de la nouvelle fiche dans QField, conserver son UUID et réessayer.
 
-Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. Les projets de mission conservent les dimensions des nouvelles photos.
+Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. Les projets de mission conservent les dimensions des nouvelles photos. Le réglage natif de QField limite une dimension en pixels et utilise une qualité JPEG fixe lors du redimensionnement. La taille obtenue dépend du contenu photographié.
 
 
 Sur la carte, le bouton **Toutes** de la barre des extensions utilise les couches métier identifiables du projet. Basculer sur **Couche active** pour limiter l’identification à la couche choisie dans la légende ou la barre native de numérisation. Le mode **Toutes** rétablit les drapeaux initiaux. Les couches de contexte restent exclues.

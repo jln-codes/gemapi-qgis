@@ -194,10 +194,6 @@ def application(name, text):
         start = text.index("    reference_wkt = (")
         end = text.index("    associations = (", start)
         text = text[:start] + """    reference_wkt = "'[]'"\n""" + text[end:]
-    if name == "project.py":
-        start = text.index("        if table == 'bassin_hydrographique':")
-        end = text.index("            style(layer, COLORS", start)
-        text = text[:start] + text[end+4:]
     if name.endswith(".py") and forbidden(text.encode()):
         text = catalogues(text)
     text = text.replace('EDITION = "gemapi"', 'EDITION = "seah-suivi"')
@@ -282,7 +278,7 @@ def compose(target):
                 text = text.replace("menu_icon = QIcon()", 'menu_icon = QIcon(str(Path(__file__).parent.parent / "seah_suivi_qgis/icons/icon.png"))')
             if path.name == "demo_storage.py":
                 text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5785600", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "e8bdb5ead65f5c258598ae027e6bb638d12bd0b136b77eb35f6dc0ee0c8b5a3f"', text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "2cb728861d4a4648ef28c8a7a38b5d83560108c4711260c712bd913d14882413"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

@@ -1,0 +1,220 @@
+"""Charte des couches spatiales dans les projets Desktop et terrain."""
+from pathlib import Path
+import re
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from qgis.core import QgsDataSourceUri
+
+
+GROUPS = (
+    ("Suivi du patrimoine", (("desordres", "#D13531"),)),
+    ("Prestations", (("prestations", "#8C43B5"),)),
+    ("Composants du patrimoine", (
+        ("vegetation", "#3D8751"),
+        ("parties_physiques", "#BC9769"),
+        ("structures_constitutives", "#866F60"),
+        ("ouvrages_particuliers", "#D49529"),
+        ("ouvrages_hydrauliques", "#176F82"),
+        ("equipements_mesure", "#C9529E"),
+        ("cheminements", "#6E7078"),
+    )),
+    ("Digues et tronçons virtuels", (("digues", "#AF621F"), ("troncons_virtuels", "#AF621F"))),
+    ("Aménagements hydrauliques", (
+        ("ah_sections", "#718BB6"), ("ah_ouvrage", "#344D85"), ("ah_stockage", "#169DA5"),
+    )),
+    # BEGIN GEMAPI
+    ("Sites terrestres", (("sites_terrestres", "#B2DF8A"),)),
+    # END GEMAPI
+    ("Cours d’eau", (("cours_eau", "#1F78B4"),)),
+    ("Territoire", (
+        ("contour_administratif", None), ("communes", None),
+        # BEGIN GEMAPI
+        ("bassin_hydrographique", None),
+        # END GEMAPI
+    )),
+    ("Fonds de carte", (("osm", None),)),
+)
+FAMILIES = {family: (group, index, color) for group, members in GROUPS
+            for index, (family, color) in enumerate(members)}
+GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
+GROUP_NAMES = {"Digues et tronçons virtuels": "Digues", "Prestations": "Prestations terrain"}
+STATUS_PATTERNS = ("solid", "dash", "dot", "dash dot")
+STATUS_MARKERS = ("circle", "square", "diamond", "triangle")
+TERRAIN_PRESTATIONS = re.compile(r"(dessin|carte)_(points|lignes|polygones)$")
+
+
+def layer_family(layer):
+    source = layer.findtext("datasource", "")
+    provider = layer.findtext("provider")
+    if provider == "wms" and "tile.openstreetmap.org/" in source:
+        return "osm"
+    if layer.get("geometry") not in GEOMETRY_ORDER:
+        return None
+    if provider == "spatialite":
+        table = QgsDataSourceUri(source).table()
+        if table.startswith("(SELECT "):
+            match = re.search(r"\bFROM ([a-z_]+)\b", table)
+            table = match[1] if match else ""
+    elif provider == "ogr":
+        table = source.partition("|layername=")[2].split("|", 1)[0]
+    else:
+        return None
+    if table.startswith("qgis_prestations_carte") or TERRAIN_PRESTATIONS.fullmatch(table):
+        return "prestations"
+    if table == "qgis_troncons_virtuels_carte":
+        return "troncons_virtuels"
+    table = re.sub(r"^p_(.+)_[1-6]$", r"\1", table).removeprefix("carte_")
+    return table if table in FAMILIES else None
+
+
+def _properties(layer, values):
+    properties = {node.get("name"): node for node in layer.findall("./Option/Option")}
+    for name, value in values.items():
+        node = properties.get(name)
+        if node is None:
+            node = ET.SubElement(layer.find("Option"), "Option", name=name, type="QString")
+        node.set("value", value)
+
+
+def _restyle(layer, family, color, terrain):
+    rgba = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5)) + ",255"
+    renderer = layer.find("renderer-v2")
+    if renderer is None:
+        return
+    symbols = renderer.findall("./symbols/symbol")
+    status = {category.get("symbol"): index for index, category in
+              enumerate(renderer.findall("./categories/category"))}
+    for number, symbol in enumerate(symbols):
+        index = status.get(symbol.get("name"))
+        categorized = family == "prestations" and index is not None
+        section = family == "ah_sections" and renderer.get("type") == "RuleRenderer"
+        drawing = family == "prestations" and any(
+            term in layer.findtext("datasource", "") for term in
+            ("|layername=dessin_points", "|layername=dessin_lignes", "|layername=dessin_polygones")
+        )
+        for part in symbol.findall(".//layer"):
+            if part.get("class") == "SimpleMarker":
+                values = {"color": rgba}
+                if terrain:
+                    values.update(name="circle", size="2.7", outline_color="255,255,255,255",
+                                  outline_width="0.25")
+                if categorized:
+                    values["name"] = STATUS_MARKERS[index % len(STATUS_MARKERS)]
+                if drawing:
+                    values["name"] = "diamond"
+            elif part.get("class") == "SimpleLine":
+                values = {"line_color": rgba}
+                if terrain:
+                    values["line_width"] = "1.15" if family == "prestations" else "0.65"
+                if categorized or section:
+                    values["line_style"] = STATUS_PATTERNS[(index if categorized else number) % len(STATUS_PATTERNS)]
+                if family == "troncons_virtuels":
+                    values.update(line_style="dash", use_custom_dash="0")
+                if drawing:
+                    values.update(line_style="dash", use_custom_dash="1",
+                                  customdash="1.2;0.9", customdash_unit="MM")
+            elif part.get("class") == "SimpleFill":
+                values = {"color": rgba, "outline_color": rgba, "style": "no"}
+                if terrain:
+                    values["outline_width"] = "0.45"
+                if categorized:
+                    values["outline_style"] = STATUS_PATTERNS[index % len(STATUS_PATTERNS)]
+                if drawing:
+                    values["outline_style"] = "dash"
+            else:
+                continue
+            _properties(part, values)
+        symbol.set("alpha", "1")
+
+
+def apply_charter(root, *, terrain=False):
+    """Réordonner les couches métier tout en gardant les sources et les formulaires."""
+    tree = root.find("layer-tree-group")
+    layers = {}
+    for layer in root.findall("./projectlayers/maplayer"):
+        if (family := layer_family(layer)) is not None:
+            layers[layer.findtext("id")] = family, layer
+            if (color := FAMILIES[family][2]) is not None:
+                _restyle(layer, family, color, terrain)
+    if not layers:
+        raise ValueError("Aucune couche de la charte cartographique dans le projet.")
+
+    nodes = {}
+    parents = {child: parent for parent in tree.iter("layer-tree-group") for child in parent}
+    for parent in tuple(tree.iter("layer-tree-group")):
+        for node in list(parent.findall("layer-tree-layer")):
+            if node.get("id") in layers:
+                nodes[node.get("id")] = node
+                ancestor = parent
+                while ancestor is not None:
+                    if ancestor.get("checked") == "Qt::Unchecked":
+                        node.set("checked", "Qt::Unchecked")
+                        break
+                    ancestor = parents.get(ancestor)
+                parent.remove(node)
+
+    position = 1
+    for name, _ in GROUPS:
+        ids = [key for key, (family, layer) in layers.items()
+               if key in nodes and FAMILIES[family][0] == name]
+        if not ids:
+            continue
+        group = next((node for node in tree.findall("layer-tree-group")
+                      if node.get("name") in (name, GROUP_NAMES.get(name))), None)
+        if group is None:
+            group = ET.Element("layer-tree-group", expanded="1", checked="Qt::Checked", name=name)
+        else:
+            tree.remove(group)
+        tree.insert(position, group)
+        position += 1
+        group.set("name", name)
+        group.set("checked", "Qt::Checked")
+        ids.sort(key=lambda key: (FAMILIES[layers[key][0]][1],
+                                  GEOMETRY_ORDER.get(layers[key][1].get("geometry"), 3)))
+        for index, key in enumerate(ids):
+            node = nodes[key]
+            if terrain and layers[key][0] == "osm":
+                node.set("checked", "Qt::Unchecked")
+            group.insert(index, node)
+
+    for parent in reversed(tuple(tree.iter("layer-tree-group"))):
+        for group in parent.findall("layer-tree-group"):
+            if not group.findall(".//layer-tree-layer"):
+                parent.remove(group)
+    order = tree.find("custom-order")
+    if order is None:
+        order = ET.SubElement(tree, "custom-order")
+    order.clear()
+    order.set("enabled", "0")
+    for layer in tree.iter("layer-tree-layer"):
+        ET.SubElement(order, "item").text = layer.get("id")
+
+    if terrain:
+        settings = root.find("properties/qfieldsync")
+        if settings is None:
+            settings = ET.SubElement(root.find("properties"), "qfieldsync")
+        if settings.find("initialActiveLayer") is None:
+            # La légende QField 4.4.1 assimile un raster sans couche vectorielle
+            # active à la couche active et ignore alors le clic sur son œil.
+            active = next((node.get("id") for node in tree.iter("layer-tree-layer")
+                           if node.get("checked") == "Qt::Checked"
+                           and node.get("id") in layers and layers[node.get("id")][0] != "osm"), None)
+            if active is not None:
+                ET.SubElement(settings, "initialActiveLayer", type="QString").text = active
+
+
+def charter_archive(source, destination, *, terrain=False):
+    """Écrire un nouveau QGZ en conservant tous les membres autres que le QGS."""
+    with ZipFile(source) as archive:
+        members = archive.infolist()
+        document, = [info for info in members if Path(info.filename).suffix == ".qgs"]
+        xml = archive.read(document)
+        root = ET.fromstring(xml)
+        apply_charter(root, terrain=terrain)
+        with destination.open("xb") as stream, ZipFile(stream, "w") as output:
+            output.comment = archive.comment
+            for info in members:
+                data = (xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
+                        if info is document else archive.read(info))
+                output.writestr(info, data)

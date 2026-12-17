@@ -1,14 +1,16 @@
 """Construction du projet mobile et de ses formulaires natifs."""
 from contextlib import closing
 import json
+from pathlib import Path
 import sqlite3
+from tempfile import TemporaryDirectory
 
 from qgis.PyQt.QtCore import QVariant
 from qgis.core import (
     Qgis, QgsAttributeEditorContainer, QgsAttributeEditorField, QgsAttributeEditorQmlElement, QgsExpressionContextUtils,
     QgsAttributeEditorRelation, QgsCoordinateReferenceSystem, QgsDataSourceUri,
     QgsDefaultValue, QgsEditFormConfig, QgsEditorWidgetSetup, QgsExpression, QgsField,
-    QgsFieldConstraints, QgsFillSymbol, QgsLineSymbol, QgsMapLayer, QgsMarkerSymbol,
+    QgsFieldConstraints, QgsFillSymbol, QgsMapLayer,
     QgsOptionalExpression, QgsProject, QgsProperty, QgsRasterLayer, QgsRectangle, QgsReferencedRectangle,
     QgsRelation, QgsRelationContext, QgsVariantUtils, QgsVectorLayer,
 )
@@ -19,6 +21,7 @@ from .data import DATABASE, DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TA
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
 from .scope import TRONCONS
+from gemapi_qgis.cartography import charter_archive
 from gemapi_qgis.date_display import DATE_FORMAT, timestamp_expression
 from gemapi_qgis.photo_paths import MEDIA_ROOTS
 from gemapi_qgis.record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
@@ -57,8 +60,6 @@ GROUPS = {
 }
 PHOTO_WIDGET = {'RelativeStorage': 1, 'DocumentViewer': 1, 'FileWidget': True,
                 'FileWidgetFilter': 'Images (*.jpg *.jpeg *.png *.webp)'}
-COLORS = {'cours_eau': '#5790ac', 'digues': '#a45531', 'ah_sections': '#915385', 'ah_ouvrage': '#a35977',
-          'ah_stockage': '#8ec6cb', 'sites_terrestres': '#abd5ae', 'communes': '#f2eee3'}
 DATE_WIDGET = {'display_format': DATE_FORMAT, 'field_format': 'yyyy-MM-dd',
                'calendar_popup': True, 'allow_null': True}
 
@@ -139,19 +140,6 @@ def spatial(folder, table, title, geometry='', subset='', key='', family=None):
 
 def gpkg(folder, table, title):
     return QgsVectorLayer(f'{folder / STORE}|layername={table}', title, 'ogr')
-
-
-def style(layer, color, width=0.5):
-    kind = layer.geometryType()
-    if kind == Qgis.GeometryType.Point:
-        symbol = QgsMarkerSymbol.createSimple({'color': color, 'size': '2.7', 'outline_color': 'white', 'outline_width': '0.25'})
-    elif kind == Qgis.GeometryType.Line:
-        symbol = QgsLineSymbol.createSimple({'line_color': color, 'line_width': str(width)})
-    else:
-        symbol = QgsFillSymbol.createSimple({'color': color, 'outline_color': QColor(color).darker(125).name(), 'outline_width': '0.25'})
-        if color != COLORS['communes']:
-            symbol.setOpacity(0.55)
-    layer.renderer().setSymbol(symbol)
 
 
 def relation(project, parent, child, child_field, name, *, family=False, parent_family='famille'):
@@ -455,7 +443,6 @@ def prestation_layers(folder, project, group, catalog, refs, photos, status_id, 
             layer.setEditFormConfig(form_config)
             layer.setDisplayExpression(
                 f"""attribute(get_feature('{owner.id()}','id',"prestation_id"),'libelle_fiche')""")
-            style(layer, '#e34b23' if editable else '#007d78', 1.15)
     owner.setEditFormConfig(cfg)
     return owner
 
@@ -600,7 +587,6 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             heritage_form(layer, catalog, refs, spec, author_id, photographs)
             if layer.isSpatial():
                 extent.combineExtentWith(layer.extent())
-                style(layer, '#a4245e' if spec.table == 'desordres' else COLORS.get(spec.table, '#637865'), 0.65)
             parents.append((layer, spec.table))
             if spec.parents:
                 children.append((layer, spec.parents))
@@ -646,11 +632,21 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                   identifiable=table not in ('communes', 'contour_administratif', 'bassin_hydrographique'))
         if not scope or any(family == table for family, _ in scope.selected):
             extent.combineExtentWith(layer.extent())
-        if table == 'bassin_hydrographique':
+        if table == 'communes':
+            layer.renderer().setSymbol(QgsFillSymbol.createSimple({
+                'color': '#f2eee3', 'outline_color': QColor('#f2eee3').darker(125).name(),
+                'outline_width': '0.25'}))
+        elif table == 'contour_administratif':
+            symbol = QgsFillSymbol.createSimple({
+                'color': '#637865', 'outline_color': QColor('#637865').darker(125).name(),
+                'outline_width': '0.25'})
+            symbol.setOpacity(0.55)
+            layer.renderer().setSymbol(symbol)
+        # BEGIN GEMAPI
+        elif table == 'bassin_hydrographique':
             layer.renderer().setSymbol(QgsFillSymbol.createSimple({
                 'style': 'no', 'outline_color': '#145d91', 'outline_width': '0.7'}))
-        else:
-            style(layer, COLORS.get(table, '#637865'), 0.75 if table == 'digues' else 0.45)
+        # END GEMAPI
         if table not in ('communes', 'bassin_hydrographique') and not target:
             tree.findLayer(layer.id()).setItemVisibilityChecked(False)
         config, root = form(layer)
@@ -679,7 +675,8 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                 group.addChildElement(QgsAttributeEditorRelation(rel.id(), group))
         if group.children():
             layer.setEditFormConfig(config)
-    systemes = add_layer(project, heritage, gpkg(folder, 'systemes', 'Systèmes d’endiguement'))
+    tables = tree.addGroup('Tables et référentiels')
+    systemes = add_layer(project, tables, gpkg(folder, 'systemes', 'Systèmes d’endiguement'))
     systemes.setDisplayExpression('"designation"')
     config, root = form(systemes)
     add_fields(systemes, tab(root, 'Système d’endiguement'),
@@ -706,4 +703,8 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     if not project.write(str(qgz)):
         raise OSError('Impossible d’écrire le projet terrain.')
     project.clear()
+    with TemporaryDirectory(dir=folder) as temp:
+        styled = Path(temp) / qgz.name
+        charter_archive(qgz, styled, terrain=True)
+        styled.replace(qgz)
     return qgz
