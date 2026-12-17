@@ -6,11 +6,14 @@ from pathlib import Path
 from osgeo import ogr
 from contextlib import closing
 from plugin.tools.demo_reference import demo_directory
-from plugin.gemapi_qgis.spatialite import connect
+from plugin.gemapi_qgis.spatialite import EDITION, connect
 
 from test_demo_topologie import ROOT, territories
 
 PARENTS = ("site_terrestre", "ah_stockage", "ah_ouvrage", "ah_section", "digue")
+FULL = EDITION == "gemapi"
+if not FULL:
+    PARENTS = PARENTS[1:]
 PATRIMOINE = (*PARENTS, "partie_physique", "structure", "ouvrage_particulier", "ouvrage_hydraulique",
               "equipement_mesure", "vegetation", "cheminement")
 TARGETS = (*PATRIMOINE, "cours_eau")
@@ -28,7 +31,8 @@ def check_database(cursor):
         assert {tuple(row[:-1]): bytes(row[-1]) for row in data} == expected, table
 
     for table, count in {"systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
-                         "ah":5, "ah_stockage":5, "ah_ouvrage":6, "ah_sections":5, "sites_terrestres":5,
+                         "ah":5 if FULL else 10, "ah_stockage":5 if FULL else 10, "ah_ouvrage":6, "ah_sections":5,
+                         **({"sites_terrestres":5} if FULL else {}),
                          "prestations":100, "desordres":100, "observations":161, "photos":110}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
@@ -63,13 +67,14 @@ def check_database(cursor):
         else:
             assert Path(key).parent == Path("photos") and path.read_bytes().startswith(b"\xff\xd8"), key
 
-    for table, geom in (("digues","geom"), ("sites_terrestres","geom"), ("ah_stockage","geom"),
+    for table, geom in (("digues","geom"), *([("sites_terrestres","geom")] if FULL else []), ("ah_stockage","geom"),
                         ("prestations_carte","geom"), ("parties_physiques","geometry"), ("ah_ouvrage","geom")):
         assert rows(f"SELECT count(*) FROM {table} t CROSS JOIN contour_administratif c "
                     f"WHERE ST_Covers(c.geom,t.{geom})<>1 OR ST_IsValid(t.{geom})<>1") == [(0,)], table
-    assert rows("""WITH surfaces AS (
+    sites = "UNION ALL SELECT 'site', id, geom FROM sites_terrestres" if FULL else ""
+    assert rows(f"""WITH surfaces AS (
                       SELECT 'stockage' AS famille, id, geom FROM ah_stockage
-                      UNION ALL SELECT 'site', id, geom FROM sites_terrestres)
+                      {sites})
                    SELECT count(*) FROM surfaces a JOIN surfaces b
                      ON (a.famille,a.id)<(b.famille,b.id) AND ST_Intersects(a.geom,b.geom)""") == [(0,)]
     assert rows("SELECT count(DISTINCT GeometryType(geom)),count(*) FILTER (WHERE geom IS NULL) FROM prestations") == [(7,0)]

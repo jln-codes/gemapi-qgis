@@ -87,7 +87,9 @@ def report_context(records, filters):
             ("types", "type sélectionné", "types sélectionnés"),
             ("communes", "commune sélectionnée", "communes sélectionnées"),
             ("ah", "aménagement hydraulique sélectionné", "aménagements hydrauliques sélectionnés"),
+            # BEGIN GEMAPI
             ("site_terrestre", "site terrestre sélectionné", "sites terrestres sélectionnés"),
+            # END GEMAPI
             ("ah_stockage", "stockage AH sélectionné", "stockages AH sélectionnés"),
             ("ah_ouvrage", "ouvrage AH sélectionné", "ouvrages AH sélectionnés"),
             ("ah_sections", "section AH sélectionnée", "sections AH sélectionnées"),
@@ -166,9 +168,11 @@ def _relations_sql(include_indirect=False):
                         f"JOIN {support} support ON support.id=o.{TARGETS[support].fk} "
                         "JOIN ah a ON a.id=support.ah_id")
 
+        # BEGIN GEMAPI
         elif key == "sites_terrestres":
             parent = ""
             parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.designation AS parent_nom"
+        # END GEMAPI
         elif key == "cours_eau":
             parent = ""
             parent_cols = "'cours_eau' AS parent_kind, o.id AS parent_id, o.designation AS parent_nom"
@@ -191,8 +195,10 @@ def _relations_sql(include_indirect=False):
     for key in ("ah_stockage", "ah_ouvrage", *LINKED_OBJECTS):
         if key in LINKED_OBJECTS:
             for support in SUPPORTS[key]:
+                # BEGIN GEMAPI
                 if support == "sites_terrestres":
                     continue
+                # END GEMAPI
                 parent = ("JOIN digues a ON a.id=o.digue_id" if support == "digues" else
                           f"JOIN {support} s ON s.id=o.{TARGETS[support].fk} JOIN ah a ON a.id=s.ah_id")
                 parts.append(
@@ -234,7 +240,9 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         "types": "SELECT t.id,t.libelle,c.id,c.libelle FROM types_prestations t "
                  "JOIN prestations_categorie c ON c.id=t.categorie_id ORDER BY c.ordre,c.id,t.libelle,t.id",
         "ah": "SELECT id,designation FROM ah ORDER BY designation,id",
+        # BEGIN GEMAPI
         "site_terrestre": "SELECT id,designation FROM sites_terrestres ORDER BY designation,id",
+        # END GEMAPI
     }
     if include_providers:
         queries["providers"] = "SELECT id,nom FROM prestataires ORDER BY nom,id"

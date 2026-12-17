@@ -55,6 +55,10 @@ class PluginLifecycle(unittest.TestCase):
         self.plugin = classFactory(self.iface)
         self.plugin.initGui()
         self.addCleanup(self.plugin.unload)
+        from gemapi_qgis.session_data import set_local_author
+        db = self.plugin.session.connection()
+        actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
+        set_local_author(db.path, actor)
         self.db = self.plugin.session.connection()
 
     def test_draft_form_explicit_save_map_edit_and_delete(self):

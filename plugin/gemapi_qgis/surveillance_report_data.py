@@ -16,7 +16,9 @@ DISORDER_TYPE = f"coalesce(d.type_desordre_id,'{UNDEFINED_DISORDER_TYPE}')"
 
 FAMILIES = {key: title for key, title in STRUCTURAL.items()
             if key not in ("cours_eau", "troncons_virtuels", "site_terrestre")}
+# BEGIN GEMAPI
 FAMILIES["sites_terrestres"] = "Sites terrestres"
+# END GEMAPI
 PARENT_LABELS = {key: target.label for key, target in TARGETS.items()}
 PARENT_LABELS.update(systemes="Système d’endiguement", ah="Aménagement hydraulique")
 GROUPS = {**FAMILIES, "communes": "Communes", "categories": "Catégories",

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from osgeo import ogr
+from plugin.gemapi_qgis.spatialite import EDITION
 
 ROOT = Path(__file__).resolve().parents[2]
 GPKG = ROOT / "demo/gpkg"
@@ -10,7 +11,7 @@ TERRITORIES = (("communes", "communes", 64), ("territoire_administratif", "conto
 
 
 def territories():
-    for name, table, count in TERRITORIES:
+    for name, table, count in (TERRITORIES if EDITION == "gemapi" else TERRITORIES[:2]):
         ds = ogr.Open(str(GPKG / (name + ".gpkg")), 0)
         layer = ds.GetLayerByName(name)
         assert layer.GetSpatialRef().GetAuthorityCode(None) == "2154"

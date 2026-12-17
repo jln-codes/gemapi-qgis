@@ -19,9 +19,11 @@ def schema_sql(srid):
     return SCHEMA.read_text(encoding="utf-8").replace("/*storage_srid*/2154", str(code))
 
 
-def statements(path, srid=EPSG_2154.srid):
+def statements(path, srid=EPSG_2154.srid, *, template=False):
     pending = []
-    sql = path.read_text(encoding="utf-8").replace("/*storage_srid*/2154", str(qualified_business_crs(srid).srid))
+    sql = path.read_text(encoding="utf-8")
+    if not template:
+        sql = sql.replace("/*storage_srid*/2154", str(qualified_business_crs(srid).srid))
     for line in sql.splitlines(keepends=True):
         pending.append(line)
         if line.rstrip().endswith(";") and sqlite3.complete_statement("".join(pending)):

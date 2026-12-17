@@ -519,6 +519,8 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     project = QgsProject(None, Qgis.ProjectCapabilities())
     qgz = folder / (PROJECT + '.qgz')
     project.setFileName(str(qgz))
+    from .data import EDITION
+    project.writeEntry('Patrimoine', 'edition', EDITION)
     project.setTitle(f'GEMAPI — {title}')
     crs = QgsCoordinateReferenceSystem(f'EPSG:{srid}')
     project.setCrs(crs)
@@ -606,7 +608,9 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             progress('Construction des couches de consultation')
         target = TARGETS.get(table)
         title = target.label if target else {'communes': 'Communes', 'contour_administratif': 'Contour administratif',
+                                              # BEGIN GEMAPI
                                               'bassin_hydrographique': 'Bassin versant',
+                                              # END GEMAPI
                                               'troncons_virtuels': 'Tronçon virtuel'}[table]
         if subset:
             title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]

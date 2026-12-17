@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from model.generer import build
 from plugin.gemapi_qgis.record import FIELDS, delete_prestation, insert_prestation, update_prestation
-from plugin.gemapi_qgis.spatialite import connect, create_technician, transaction
+from plugin.gemapi_qgis.spatialite import EDITION, connect, create_technician, transaction
 
 DAY = '2026-02-01'
 CAPTURE = DAY + 'T09:00:00+00:00'
@@ -32,7 +32,7 @@ class Fixture:
     def reader(self):
         return connect(self.path, readonly=True)
 
-    def seed(self, *, site=True):
+    def seed(self, *, site=EDITION == "gemapi"):
         srid = self.srid
         with transaction(self.db):
             self.prestataire, self.digue, self.autre, self.site = [uid() for _ in range(4)]

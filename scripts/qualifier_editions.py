@@ -1,0 +1,118 @@
+"""Construire les deux candidats puis remplacer dist/ après les deux qualifications."""
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+from tempfile import mkdtemp
+
+ROOT = Path(__file__).resolve().parents[1]
+EDITIONS = ("gemapi", "seah-suivi")
+PHASES = ("reference", "desktop", "graphique", "terrain", "reinstallation")
+
+
+def run(directory, log, command, revision):
+    print(directory.name, log, flush=True)
+    env = dict(os.environ, GEMAPI_SOURCE_REVISION=revision, QT_QPA_PLATFORM="offscreen",
+               QGIS_PREFIX_PATH="/usr", PYTHONDONTWRITEBYTECODE="1",
+               PYTHONPATH=os.pathsep.join(map(str, (directory, directory / "plugin"))))
+    with log.open("xb") as stream:
+        result = subprocess.run(command, cwd=directory, env=env, stdout=stream, stderr=subprocess.STDOUT)
+    if result.returncode:
+        print(log.read_text(errors="replace")[-2400:], file=sys.stderr)
+        result.check_returncode()
+
+
+def report(edition, evidence, lot, revision):
+    projects = json.loads((evidence / "projets/resultat.json").read_text())
+    desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
+    reload = json.loads((evidence / "rechargement/resultat.json").read_text())
+    codes = {2154, *range(3942, 3951)}
+    records = projects["projets"]
+    if {r["epsg"] for r in records if r["ouverture"] and r["réouverture"]} != codes:
+        raise ValueError("Matrice de projets incomplète")
+    terrain = (evidence / "terrain.log").read_text()
+    if any(f"EPSG:{code} · retour validé" not in terrain for code in codes):
+        raise ValueError("Retours terrain incomplets")
+    plugin, = [p for p in lot.glob("*.zip")
+               if "qfield" not in p.name and not p.name.startswith("montagny")]
+    if reload["sha256_apres"] != sha256(plugin.read_bytes()).hexdigest():
+        raise ValueError("La réinstallation porte sur une autre extension")
+    sqlite, spatialite, geos = desktop["moteurs"]
+    full = edition == "gemapi"
+    identity = "GEMAPI-QGIS" if full else "SEAH-Suivi"
+    scope = ("Assistant et voix testés avec services simulés. Sites terrestres et bassin hydrographique conservés."
+             if full else "Contrôle récursif des ZIP, QGZ et TAR.XZ réussi. Les modules exclus figurent hors du lot. "
+             "La démonstration emploie cinq stockages fictifs supplémentaires.")
+    text = f"""# {identity} · candidat 917
+
+Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. Les versions des extensions et les empreintes des fichiers figurent dans `manifeste-917.sha256`.
+
+## Tests automatisés réussis
+
+- Modèle 917 à {48 if full else 46} tables, catalogue et référentiels, transactions et annulations.
+- Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée.
+- Format 11 identifié, missions complètes et sélectives, refus croisés, captures, liens hors périmètre, médias et rejeu. Retours vérifiés en EPSG 2154 et 3942 à 3950.
+- {scope}
+
+## Parcours graphiques automatisés réussis
+
+QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session.
+
+## Recette humaine en attente
+
+Valider sur poste et appareil QField, notamment les gestes de collecte et la prise de photos. Les essais Windows et le matériel audio restent hors de cette qualification Linux. Conserver la réserve SQLite 3.53.4. Aucune publication avant SEAH-01C.
+"""
+    path = lot / "QUALIFICATION.md"
+    path.write_text(text)
+    with (lot / "manifeste-917.sha256").open("a", encoding="ascii") as output:
+        print(sha256(path.read_bytes()).hexdigest(), path.name, sep="  ", file=output)
+
+
+def qualify(edition, work, revision):
+    lot = work / "dist" / edition
+    evidence = work / edition
+    evidence.mkdir()
+    tree = ROOT if edition == "gemapi" else work / "sources"
+    cmd = [sys.executable, "plugin/tools/build_plugin.py", "--edition", edition,
+           "--distribution", str(lot), "--revision", revision]
+    if tree != ROOT:
+        cmd.extend(["--sources", str(tree)])
+    run(ROOT, evidence / "construction.log", cmd, revision)
+    for phase in PHASES:
+        run(tree, evidence / (phase + ".log"),
+            ["bash", "scripts/qualifier_distribution.sh", str(lot), str(evidence), phase], revision)
+    report(edition, evidence, lot, revision)
+    run(tree, evidence / "verification.log", [sys.executable, "tests/model/verifier_distribution.py",
+                                             str(lot), "--revision", revision], revision)
+    run(tree, evidence / "public.log", [sys.executable, "scripts/check_public_content.py", str(lot)], revision)
+
+
+def main():
+    if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
+        sys.exit("Construire depuis une révision propre.")
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    (ROOT / "audits").mkdir(exist_ok=True)
+    work = Path(mkdtemp(prefix="qualification-", dir=ROOT / "audits"))
+    print(work, flush=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tasks = [pool.submit(qualify, edition, work, revision) for edition in EDITIONS]
+        for task in tasks:
+            task.result()
+    current = ROOT / "dist"
+    previous = work / "precedent"
+    if current.exists():
+        current.rename(previous)
+    try:
+        (work / "dist").rename(current)
+    except OSError:
+        if previous.exists():
+            previous.rename(current)
+        raise
+
+
+if __name__ == "__main__":
+    main()

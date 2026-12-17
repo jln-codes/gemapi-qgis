@@ -59,7 +59,8 @@ def probe(folder, output, app):
     project = QgsProject.instance()
     assert project.read(str(folder/'prestations_demo.qgz'))
     layers = [layer for layer in project.mapLayers().values() if layer.providerType() == 'spatialite']
-    assert len(layers) == 64 and all(layer.isValid() for layer in layers)
+    from gemapi_qgis.spatialite import EDITION
+    assert len(layers) == (64 if EDITION == "gemapi" else 61) and all(layer.isValid() for layer in layers)
     iface = Interface()
     iface.canvas.setDestinationCrs(project.crs())
     tool = plugin.SigMilieuxUX(iface)

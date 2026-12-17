@@ -26,7 +26,9 @@ TARGETS = {
     "ah_ouvrage": Target("Ouvrage AH", "ah_ouvrage_id"),
     "cours_eau": Target("Cours d'eau", "cours_eau_id"),
     "digues": Target("Digue", "digue_id"),
+    # BEGIN GEMAPI
     "sites_terrestres": Target("Site terrestre", "site_terrestre_id"),
+    # END GEMAPI
     "parties_physiques": Target("Partie physique", "partie_physique_id", "designation", "geometry"),
     "structures_constitutives": Target("Structure constitutive", "structure_id", "designation", "geometry"),
     "ouvrages_hydrauliques": Target("Ouvrage hydraulique", "ouvrage_hydraulique_id", "designation", "geometry"),

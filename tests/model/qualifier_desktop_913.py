@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from qgis.core import QgsApplication, QgsProject, QgsDataSourceUri, QgsFeatureRequest, Qgis
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication,QEvent
-from plugin.gemapi_qgis.spatialite import connect
+from plugin.gemapi_qgis.spatialite import EDITION, connect
 from plugin.gemapi_qgis.report_data import build_report_query,prepare_rows,own_totals,distinct_records
 from plugin.gemapi_qgis.report_maps import location_layers
 from plugin.gemapi_qgis.report_synthetic_portrait import group_layers_and_extent,export_synthetic_portrait_report
@@ -40,7 +40,7 @@ def probe(folder,output,app):
     project=QgsProject.instance()
     assert project.read(str(moved/'prestations_demo.qgz'))
     vectors=[l for l in project.mapLayers().values() if l.providerType()=='spatialite']
-    assert len(vectors)==64 and all(l.isValid() for l in vectors)
+    assert len(vectors) == (64 if EDITION == "gemapi" else 61) and all(l.isValid() for l in vectors)
     report={'qgis':Qgis.QGIS_VERSION,'couches':len(vectors),'consultation_ms':{}}
     with closing(connect(moved/'montagny.sqlite',readonly=True)) as db:
         report['moteurs']=db.execute('SELECT sqlite_version(),spatialite_version(),geos_version()').fetchone()

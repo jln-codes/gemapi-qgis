@@ -1,6 +1,6 @@
-# Recette coordonnée 917 • gemapi-qgis 0.9.38 et gemapi-qfield 0.9.4
+# Recette coordonnée 917 • gemapi-qgis 0.9.39 et gemapi-qfield 0.9.5
 
-Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le bordereau identifie le format et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 

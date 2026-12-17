@@ -1,6 +1,6 @@
-# gemapi-qgis 0.9.38 pour QGIS Desktop
+# gemapi-qgis 0.9.39 pour QGIS Desktop
 
-Le [candidat 917](../docs/GEMAPI-REFERENTIELS-01.md) s’essaie en profil distinct avec gemapi-qfield 0.9.4.
+Le [candidat 917](../docs/GEMAPI-REFERENTIELS-01.md) s’essaie en profil distinct avec gemapi-qfield 0.9.5.
 
 **Activer gemapi-qgis avant d’ouvrir les fiches du projet.** Sous QGIS 3.44.15, ouvrir un formulaire sans ses éditeurs GEMAPI peut fermer QGIS.
 
@@ -17,13 +17,13 @@ Copier le dossier de distribution indiqué dans le [guide d’accueil](../README
 
 Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.38 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.39 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
 Les contrôles natifs utilisent QGIS 3.44.15 sous Linux. La recette interactive Windows reste à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
-La procédure de construction embarque le projet, la base et les photographies dans le ZIP installable. Le lot courant est produit sous `dist/lot/`. [Construction et extraction](../demo/README.md).
+La procédure de construction embarque le projet, la base et les photographies dans le ZIP installable. Le lot courant est produit sous `dist/gemapi/`. [Construction et extraction](../demo/README.md).
 
 ### Assistant IA facultatif
 
@@ -73,7 +73,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/lot/gemapi-qgis-0.9.38.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.39.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 

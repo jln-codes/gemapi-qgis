@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from .crs import qualified_business_crs
 
+EDITION = "gemapi"
 APPLICATION_ID = 1195724097
 VERSION = 917
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
@@ -67,7 +68,7 @@ def connect(path, actor=None, *, create=False, readonly=False, clock=utc_now, ti
                 raise ValueError("Installation neuve requise")
         elif (db.execute("PRAGMA application_id").fetchone()[0],
               db.execute("PRAGMA user_version").fetchone()[0]) != (APPLICATION_ID, VERSION):
-            raise ValueError(f"Base GEMAPI de version SQLite {VERSION} attendue")
+            raise ValueError(f"Base GEMAPI de version SQLite {VERSION} attendue · édition incompatible")
         if not create:
             installed_srid(db)
             protect(db)

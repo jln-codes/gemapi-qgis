@@ -57,7 +57,8 @@ def inspect(label, path):
                                 spatialite=len(local), invalides=invalid, mauvais_scr=wrong_crs))
     assert Path(project.fileName()) == path, (path, project.fileName())
     assert project.crs().authid() == "EPSG:3950"
-    expected_local = 64
+    from gemapi_qgis.spatialite import EDITION
+    expected_local = 64 if EDITION == "gemapi" else 61
     assert len(layers) == expected_local + 1 and len(local) == expected_local and not invalid and not wrong_crs, report["etapes"][-1]
     return set(layers)
 

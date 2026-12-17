@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from gemapi_qgis.spatialite import EDITION
 from gemapi_qgis.report_data import (
     REPORT_FILTERS, ROW_FIELDS, build_management_query, build_report_query, group_name,
     grouped_entries, measure_lines, filter_option_queries,
@@ -12,6 +13,7 @@ from gemapi_qgis.report_data import (
 )
 
 
+SITE = ("site_terrestre",) if EDITION == "gemapi" else ()
 ID1 = "11111111-1111-1111-1111-111111111111"
 ID2 = "22222222-2222-2222-2222-222222222222"
 
@@ -73,9 +75,10 @@ class ReportDataTests(unittest.TestCase):
         self.assertFalse(any("groupes AH" in w for w in report_warnings([record], {"groups": ["ah"]})))
 
     def test_business_labels_hide_keys_without_merging_homonyms(self):
-        from gemapi_qgis.report_data import (group_label, group_values,
+        from gemapi_qgis.spatialite import EDITION
+from gemapi_qgis.report_data import (group_label, group_values,
             direct_attachment_label, ah_recognition_lines)
-        for criterion in ("ah", "cours_eau", "digues", "site_terrestre"):
+        for criterion in ("ah", "cours_eau", "digues", *SITE):
             for identifier in (ID1,ID2):
                 self.assertEqual(group_label(criterion,f"Même nom [{identifier}]"),"Même nom")
         self.assertEqual(direct_attachment_label({"objects":"cours_eau : La Clarence"}),
@@ -143,7 +146,7 @@ class ReportDataTests(unittest.TestCase):
 
     def test_current_patrimonial_families_and_parent_deduplication(self):
         self.assertTrue({"ah_stockage", "ah_ouvrage", "systemes", "troncons_virtuels"} <= set(REPORT_FILTERS))
-        self.assertTrue({"cours_eau", "digues", "ah", "site_terrestre"}
+        self.assertTrue({"cours_eau", "digues", "ah", *SITE}
                         <= set(REPORT_FILTERS))
         options = filter_option_queries(include_statuses=True, include_providers=True)
         for family in ("ah_stockage", "ah_ouvrage", "cours_eau", "digues"):
@@ -151,7 +154,7 @@ class ReportDataTests(unittest.TestCase):
             self.assertIn(f"{family}", options[family])
             self.assertIn("prestations l",
                           build_report_query({family: [ID1]}))
-        for parent, parent_kind in (("ah", "ah"), ("site_terrestre", "site_terrestre")):
+        for parent, parent_kind in ((key, key) for key in ("ah", *SITE)):
             query = build_report_query({parent: [ID1]}, count_only=True)
             self.assertIn(f"famille='{'sites_terrestres' if parent_kind=='site_terrestre' else parent_kind}'", query)
             self.assertIn("count(DISTINCT p.id)", query)

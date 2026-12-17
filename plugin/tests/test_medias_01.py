@@ -102,7 +102,9 @@ class Medias(unittest.TestCase):
         self.assertIsNone(resolve_reference(moved, 'medias/../photos/ancien.jpg'))
 
     def test_effective_patrimonial_roots(self):
-        for table in ('digues', 'ah', 'cours_eau', 'sites_terrestres'):
+        from gemapi_qgis.spatialite import EDITION
+        roots = ('digues', 'ah', 'cours_eau')
+        for table in (*roots, 'sites_terrestres') if EDITION == 'gemapi' else roots:
             uid, = self.reader.execute(f'SELECT id FROM {table} LIMIT 1').fetchone()
             self.assertEqual(patrimonial_directory(self.reader, (table, uid)), f'medias/{table}/{uid}')
         storage, ah = self.reader.execute('SELECT id,ah_id FROM ah_stockage LIMIT 1').fetchone()

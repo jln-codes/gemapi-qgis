@@ -1,6 +1,7 @@
 """Contrôler le dossier distribuable et ses index spatiaux sur une copie jetable."""
 import argparse
 import configparser
+import csv
 from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
@@ -18,9 +19,11 @@ from zipfile import ZipFile
 from qualifier_sqlite04 import compare_fixture
 from plugin.tools.build_plugin import (DEMO_MEMBER, DEMO_STORAGE, NOTICES, PHOTO_MANIFEST, check_files,
                                       extract_demo, validate_archive, validate_plugin, verify_manifest)
-from plugin.gemapi_qgis.spatialite import VERSION, connect, transaction
+from plugin.gemapi_qgis.spatialite import EDITION, VERSION, connect, transaction
 from plugin.tools.build_qfield import FILES as QFIELD_FILES, installer_name, mobile_names
 
+FULL = EDITION == "gemapi"
+TERRITORIES = ("contour_administratif", "bassin_hydrographique") if FULL else ("contour_administratif",)
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = re.compile(rb"(?:/home/|/Users/|/mnt/[a-z]/|/tmp/|[A-Za-z]:[\\/]Users[\\/]|"
                      rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
@@ -109,9 +112,9 @@ def verify_qfield(distribution, version):
             assert package.read(f'gemapi_qfield/{name}') == (ROOT / 'plugin/gemapi_qfield' / name).read_bytes()
         metadata = configparser.ConfigParser()
         metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
-        assert metadata['general']['name'] == 'gemapi-qfield'
-        assert metadata['general']['version'] == '0.9.4'
-        assert metadata['general']['plugin_dependencies'] == f'gemapi-qgis=={version}'
+        assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'SEAH-Suivi QField')
+        assert metadata['general']['version'] == '0.9.5'
+        assert metadata['general']['plugin_dependencies'] == ('gemapi-qgis' if FULL else 'SEAH-Suivi') + f'=={version}'
 
     assert (VERSION, FORMAT) == (917, 11)
     baseline = None
@@ -125,6 +128,7 @@ def verify_qfield(distribution, version):
                 ROOT / 'plugin/gemapi_qfield' / (PROJECT + '.qml')).read_bytes()
             with ZipFile(folder / (PROJECT + '.qgz')) as archive:
                 root = ElementTree.fromstring(archive.read(PROJECT + '.qgs'))
+            assert root.findtext("properties/Patrimoine/edition") == EDITION
             layers = root.findall('./projectlayers/maplayer')
             assert layers and all(not (layer.findtext('datasource') or '').startswith('/') for layer in layers)
             for layer in layers:
@@ -205,11 +209,15 @@ def verify_qfield(distribution, version):
 def verify(distribution, folder, reference, *, desktop_candidate=False, revision=None):
     version = validate_plugin()
     if desktop_candidate:
-        check_files(distribution, {f"gemapi-qgis-{version}.zip"})
+        check_files(distribution, {f"{'gemapi-qgis' if FULL else 'seah-suivi'}-{version}.zip"})
     else:
         verify_manifest(distribution, version, revision=revision)
         verify_qfield(distribution, version)
-    plugin = distribution / f"gemapi-qgis-{version}.zip"
+        if not FULL:
+            from plugin.tools.seah import inspect_member
+            for member in distribution.iterdir():
+                inspect_member(member.name, member.read_bytes())
+    plugin = distribution / f"{'gemapi-qgis' if FULL else 'seah-suivi'}-{version}.zip"
     validate_archive(plugin)
     with ZipFile(plugin) as package:
         check_content(package)
@@ -230,6 +238,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     with ZipFile(demo / "prestations_demo.qgz") as project:
         check_content(project)
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
+    assert xml.findtext("properties/Patrimoine/edition") == EDITION
     layers = xml.findall("./projectlayers/maplayer")
     vectors = [layer for layer in layers if layer.findtext("provider") == "spatialite"]
     template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
@@ -252,7 +261,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         assert form.find(".//attributeEditorRelation") is None
         for field in ("cree_le", "cree_par", "date_modification", "modifie_par"):
             assert layer.find(f"editable/field[@name='{field}']").get("editable") == "0"
-    for table in ("contour_administratif", "bassin_hydrographique"):
+    for table in TERRITORIES:
         layer = next(layer for layer in layers if layer.findtext("id") == f"montagny_{table}")
         assert layer.find("fieldConfiguration/field[@name='nom']") is not None
         assert layer.find("aliases/alias[@field='nom']") is not None
@@ -286,9 +295,10 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
         payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
                           for row in catalogue).encode("utf-8")
-        expected = (ROOT / "model/catalogue.sha256").read_text(encoding="ascii").split()[0]
+        with (ROOT / "model/catalogues_917.csv").open(encoding="ascii") as stream:
+            expected, = [r["sha256"] for r in csv.DictReader(stream) if r["profil"] == EDITION and r["srid"] == "2154"]
         assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
-        for table in ("contour_administratif", "bassin_hydrographique"):
+        for table in TERRITORIES:
             fields = {row[1]: row for row in db.execute(f"PRAGMA table_xinfo({table})")}
             column = fields["nom"]
             assert column[2] == "TEXT" and column[3] == 0 and column[4] is None
@@ -309,13 +319,13 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         assert db.execute('SELECT DISTINCT valid FROM ah_sections').fetchall() == [(0,)]
         assert db.execute('SELECT count(*) FROM ah_sections WHERE longueur_m IS NOT ST_Length(geom_reference)').fetchone() == (0,)
         assert db.execute("SELECT categorie, count(*) FROM ah GROUP BY categorie ORDER BY categorie").fetchall() == [
-            ("RC", 2), ("ZEC", 3)]
+            ("RC", 2), ("ZEC", 3 if FULL else 8)]
         storage = {row[1]: row for row in db.execute("PRAGMA table_xinfo(ah_stockage)")}
         assert "categorie" not in storage and all(storage[f"surface_{u}"][6] == 2 for u in ("m2", "ha", "km2"))
         assert db.execute("SELECT COUNT(*) FROM ah_stockage WHERE surface_ha IS NOT ST_Area(geom)/10000.0").fetchone() == (0,)
         urgency = next(row for row in db.execute("PRAGMA table_info(observations)") if row[1] == "urgence_id")
         assert urgency[3:5] == (1, "'RefUrgence:99'")
-        assert db.execute("SELECT COUNT(*) FROM prestations__ah").fetchone() == (36,)
+        assert db.execute("SELECT COUNT(*) FROM prestations__ah").fetchone() == (36 if FULL else 51,)
         assert db.execute("SELECT CheckSpatialMetaData()").fetchone() == (3,)
         originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
         assert len(originals) == 5
@@ -352,7 +362,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         for name in views:
             assert db.execute("SELECT 1 FROM sqlite_schema WHERE name=? AND type='view'", (name,)).fetchone()
         geometry = db.execute("SELECT f_table_name,f_geometry_column,srid,coord_dimension,spatial_index_enabled FROM geometry_columns").fetchall()
-        assert len(geometry) == 31 and sum(row[4] for row in geometry) == 26
+        assert (len(geometry), sum(row[4] for row in geometry)) == ((31, 26) if FULL else (29, 25))
         for table, field, srid, dimension, _ in geometry:
             assert srid == 2154 and dimension == 2
             assert not db.execute(f'SELECT 1 FROM "{table}" WHERE "{field}" IS NOT NULL AND '
@@ -384,10 +394,12 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
     with closing(connect(named_path, actor)) as db:
         with transaction(db):
-            for table, name in names.items():
+            for table in TERRITORIES:
+                name = names[table]
                 db.execute(f"UPDATE {table} SET nom=?", (name,))
     with closing(connect(named_path, readonly=True)) as db:
-        for table, name in names.items():
+        for table in TERRITORIES:
+            name = names[table]
             assert db.execute(f"SELECT nom FROM {table}").fetchone() == (name,)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()

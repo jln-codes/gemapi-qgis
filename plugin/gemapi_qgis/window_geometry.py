@@ -6,7 +6,9 @@ from qgis.PyQt.QtWidgets import QLayout, QPushButton, QScrollArea
 
 
 INITIAL_SIZES = {
+    # BEGIN GEMAPI
     "assistant": (760, 800),
+    # END GEMAPI
     "manage": (1000, 800),
     "prestation": (1000, 800),
     "report": (1000, 800),

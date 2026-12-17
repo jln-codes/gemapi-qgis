@@ -1,21 +1,23 @@
 # Jeu de données de démonstration GEMAPI
 
+La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 100 désordres, 161 observations et 110 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
+
 Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 917, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
-Pour essayer le modèle 917, installer le ZIP candidat Desktop 0.9.38 du [lot de recette](../docs/GEMAPI-REFERENTIELS-01.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
+Pour essayer le modèle 917, installer le ZIP candidat Desktop 0.9.39 du [lot de recette](../docs/GEMAPI-REFERENTIELS-01.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
 
 Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --distribution dist/lot
+/usr/bin/python3 plugin/tools/build_plugin.py --distribution audits/essai-gemapi
 ```
 
 La commande installe les neuf lots SQL dans une base neuve, assemble le projet et embarque les cinq JPEG dans le ZIP. Le dossier de recette regroupe les extensions et les deux missions de test. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/lot/gemapi-qgis-0.9.38.zip --sortie audits/Montagny
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.39.zip --sortie audits/Montagny
 /usr/bin/python3 plugin/tools/build_plugin.py --demo audits/Montagny-reconstruit
 ```
 
@@ -26,7 +28,7 @@ Le modèle éditable `projet/montagny.qgs.in` décrit les couches et relations, 
 Pour transmettre la démonstration sous la forme d’un téléchargement unique, créer l’archive à la demande depuis le dossier construit. Elle contient également le ZIP installable de l’extension.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --archiver dist/lot --sortie dist/montagny.zip
+/usr/bin/python3 plugin/tools/build_plugin.py --archiver dist/gemapi --sortie audits/montagny.zip
 ```
 
 Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les cinq JPEG sources sont dans `photos/`. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)

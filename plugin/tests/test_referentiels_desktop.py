@@ -5,7 +5,9 @@ import unittest
 from qgis.PyQt.QtCore import Qt
 from qgis.core import QgsApplication
 
+# BEGIN GEMAPI
 from gemapi_qgis.assistant import load_catalog, reference_context
+# END GEMAPI
 from gemapi_qgis.filter_picker import FilterPicker, ReportTypePicker
 from gemapi_qgis.report_data import filter_option_queries
 from gemapi_qgis.spatialite import connect
@@ -70,12 +72,14 @@ class Selecteurs(unittest.TestCase):
         self.assertEqual(len(visible(picker)), 5)
         self.assertIn('Terrier / galerie', [item.text() for item in visible(picker)])
 
+    # BEGIN GEMAPI
     def test_catalogue_assistant_sans_appel_externe(self):
         catalog = load_catalog(self.db, 'vegetation')
         rows = reference_context(catalog)['types_prestations']
         self.assertEqual(len(rows), 61)
         self.assertIn({'libelle': 'Création de mares', 'categorie': 'Génie écologique'}, rows)
         self.assertEqual(sum(r['libelle'] == 'Indéfini' for r in rows), 1)
+    # END GEMAPI
 
 
 if __name__ == '__main__':

@@ -1,0 +1,63 @@
+"""Refus des éléments étrangers avant la lecture des médias."""
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+from zipfile import ZipFile
+
+from gemapi_qfield import package
+from gemapi_qfield.data import EDITION, FORMAT, PROJECT, STORE, digest, payload
+from gemapi_qgis.spatialite import connect
+
+
+class Missions(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(TemporaryDirectory()))
+        self.other = "gemapi" if EDITION == "seah-suivi" else "seah-suivi"
+        self.path = self.folder / "autre.sqlite"
+        self.receipt = self.folder / "depart.json"
+        self.db = sqlite3.connect(self.folder / STORE)
+        self.addCleanup(self.db.close)
+        self.db.execute("""CREATE TABLE collecte_info(edition,format,identifiant,srid,auteur_id,
+                         bordereau_sha256,bordereau_surveillance_sha256)""")
+        content = payload({"edition": self.other})
+        self.receipt.write_bytes(content)
+        self.db.execute("INSERT INTO collecte_info VALUES(?,?,?,2154,?,NULL,?)",
+                        (EDITION, FORMAT, str(uuid4()), str(uuid4()), digest(content)))
+        self.db.commit()
+        self.project(EDITION)
+
+    def project(self, edition):
+        with ZipFile(self.folder / (PROJECT + ".qgz"), "w") as archive:
+            archive.writestr(PROJECT + ".qgs", "<qgis><properties><Patrimoine><edition>"
+                             + edition + "</edition></Patrimoine></properties></qgis>")
+
+    def test_extensions(self):
+        with patch.object(package, "DESKTOP_EDITION", self.other), self.assertRaisesRegex(ValueError, "incompatibles"):
+            package.require_exchange_model()
+
+    def test_base(self):
+        db = sqlite3.connect(self.path)
+        db.execute("PRAGMA user_version=917")
+        db.execute("PRAGMA application_id=" + ("1195724097" if self.other == "gemapi" else "1397047624"))
+        db.close()
+        with self.assertRaisesRegex(ValueError, "édition incompatible"):
+            connect(self.path)
+
+    def test_collecte(self):
+        for edition in (self.other, None):
+            with self.db:
+                self.db.execute("UPDATE collecte_info SET edition=?", (edition,))
+            with self.assertRaisesRegex(ValueError, "Édition de mission"):
+                package.mobile_header(self.folder)
+
+    def test_projet(self):
+        self.project(self.other)
+        with self.assertRaisesRegex(ValueError, "Édition du projet"):
+            package.mobile_header(self.folder)
+
+    def test_bordereau_meme_avec_empreinte_correcte(self):
+        with self.assertRaisesRegex(ValueError, "Édition du bordereau"):
+            package.read_reference(self.folder, self.receipt, self.path)

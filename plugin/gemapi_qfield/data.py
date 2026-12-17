@@ -16,6 +16,7 @@ from gemapi_qgis.record import FIELDS, LOCATION_DEFAULTS, TARGETS
 from gemapi_qgis.surveillance_media import fingerprint
 from . import association_store, heritage, heritage_store
 
+EDITION = "gemapi"
 FORMAT = 11
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
@@ -283,11 +284,11 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     store = None
 
     with closing(sqlite3.connect(path)) as db, db:
-        db.execute('''CREATE TABLE collecte_info(format INTEGER NOT NULL, identifiant TEXT NOT NULL,
+        db.execute('''CREATE TABLE collecte_info(edition TEXT NOT NULL, format INTEGER NOT NULL, identifiant TEXT NOT NULL,
                    srid INTEGER NOT NULL, auteur_id TEXT NOT NULL, bordereau_sha256 TEXT,
                    bordereau_surveillance_sha256 TEXT)''')
-        db.execute('INSERT INTO collecte_info(format,identifiant,srid,auteur_id) VALUES(?,?,?,?)',
-                   (FORMAT, collection, srid, author_id))
+        db.execute('INSERT INTO collecte_info(edition,format,identifiant,srid,auteur_id) VALUES(?,?,?,?,?)',
+                   (EDITION, FORMAT, collection, srid, author_id))
         if scope:
             db.execute('ALTER TABLE collecte_info ADD COLUMN bordereau_selectif_sha256 TEXT')
             db.execute('''CREATE TABLE collecte_dependances_retenues(
@@ -428,8 +429,8 @@ def context_layers(store, source, crs, scope):
 
 
 def mobile_state(db, collection, srid, author_id, *, specs):
-    if [tuple(row) for row in db.execute('SELECT format,identifiant,srid,auteur_id FROM collecte_info')] != [
-            (FORMAT, collection, srid, canonical_uuid(author_id))]:
+    if [tuple(row) for row in db.execute('SELECT edition,format,identifiant,srid,auteur_id FROM collecte_info')] != [
+            (EDITION, FORMAT, collection, srid, canonical_uuid(author_id))]:
         raise ValueError('Le GeoPackage ne correspond pas au départ enregistré.')
     if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
         raise ValueError('Le GeoPackage terrain est incomplet ou endommagé.')

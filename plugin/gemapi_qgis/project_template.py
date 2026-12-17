@@ -14,7 +14,7 @@ from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform,
 from .crs import EPSG_2154
 from .project_resources import resource_path
 from .form_layout import configure
-from .spatialite import connect, installed_srid
+from .spatialite import EDITION, connect, installed_srid
 
 
 def _project_extent(db, crs):
@@ -94,6 +94,8 @@ def project_bytes(destination, database=None):
     database = Path(database) if database is not None else destination.parent / "montagny.sqlite"
     xml = resource_path("project.qgs.in").read_bytes()
     root = ET.fromstring(xml)
+    properties = ET.SubElement(root.find("properties"), "Patrimoine")
+    ET.SubElement(properties, "edition", type="QString").text = EDITION
     with closing(connect(database, "Construction du projet", readonly=True)) as db:
         srid = installed_srid(db)
         configure(root, db)

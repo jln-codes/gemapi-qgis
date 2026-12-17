@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import lzma
 import tarfile
 from io import BytesIO
@@ -26,11 +27,14 @@ from zipfile import ZIP_STORED, ZIP_DEFLATED, ZipFile, ZipInfo
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 PLUGIN_DIR = PROJECT_DIR / "gemapi_qgis"
-DIST_DIR = PROJECT_DIR.parent / "dist" / "lot"
+DIST_DIR = PROJECT_DIR.parent / "dist" / "gemapi"
 PACKAGE_NAME = "gemapi_qgis"
 ARCHIVE_NAME = "gemapi-qgis"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/logo_institutionnel.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
-REQUIRED_FILES.update(('permissions.py', 'prestation_focus.py', 'assistant.py', 'assistant_dialog.py', 'voice.py'))
+REQUIRED_FILES.update(('permissions.py', 'prestation_focus.py'))
+# BEGIN GEMAPI
+REQUIRED_FILES.update(('assistant.py', 'assistant_dialog.py', 'voice.py'))
+# END GEMAPI
 REQUIRED_FILES.update(('form_layout.py', 'patrimony_forms.py', 'admin_dashboard.py', 'form_catalog.py', 'form_relations.py'))
 REQUIRED_FILES.add('patrimoine.py')
 REQUIRED_FILES.add('report_scope.py')
@@ -41,7 +45,10 @@ REQUIRED_FILES.add('reparent_dialog.py')
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", }
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
-ALLOWED_IMPORTS.update(('permissions', 'prestation_focus', 'assistant', 'assistant_dialog', 'voice', 're', 'difflib', 'array', 'io', 'wave'))
+ALLOWED_IMPORTS.update(('permissions', 'prestation_focus', 're', 'io'))
+# BEGIN GEMAPI
+ALLOWED_IMPORTS.update(('assistant', 'assistant_dialog', 'voice', 'difflib', 'array', 'wave'))
+# END GEMAPI
 REQUIRED_FILES.update(("suivi.py", "report_analytics.py", "secteurs.py", "crs.py", "linked_objects.py", "browser_connection.py", "spatialite.py", "spatialite_operations.py", "native_edit.py", "table_creation.py"))
 ALLOWED_IMPORTS.update(("suivi", "html", "report_analytics", "secteurs", "crs", "__future__", "types", "argparse", "linked_objects", "browser_connection", "copy", "getpass", "native_edit", "table_creation", "sqlite3", "spatialite", "spatialite_operations"))
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
@@ -228,6 +235,7 @@ def photo_names(database):
     return names
 
 
+REPORT = "QUALIFICATION.md"
 CHECKSUMS = f"manifeste-{MODEL}.sha256"
 REVISION = re.compile(r"[0-9a-f]{40}")
 
@@ -243,8 +251,11 @@ def manifest(version):
 def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
-    lines = [f"# GEMAPI | SQLite {MODEL}", f"# Source {revision or '-'}"]
-    for name in sorted(distribution_payload(version)):
+    lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 11", f"# Source {revision or '-'}"]
+    payload = distribution_payload(version)
+    if (directory / REPORT).is_file():
+        payload.add(REPORT)
+    for name in sorted(payload):
         with (directory / name).open("rb") as stream:
             digest = file_digest(stream, "sha256").hexdigest()
         lines.append(f"{digest}  {name}")
@@ -252,7 +263,7 @@ def checksum_manifest(directory, version, revision=None):
 
 
 def verify_manifest(directory, version, *, revision=None):
-    check_files(directory, manifest(version))
+    check_files(directory, manifest(version) | ({REPORT} if (directory / REPORT).is_file() else set()))
     contents = (directory / CHECKSUMS).read_bytes()
     lines = contents.splitlines()
     if len(lines) < 2:
@@ -327,12 +338,17 @@ def build_distribution(destination, version, *, reference=None, revision=None):
         verify_manifest(stage, version, revision=revision)
         subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(stage)],
                        check=True, cwd=ROOT)
+        if ARCHIVE_NAME == "seah-suivi":
+            from plugin.tools.seah import inspect_member
+            for member in stage.iterdir():
+                inspect_member(member.name, member.read_bytes())
         if destination.exists():
             if any(destination.iterdir()):
                 check_files(destination, expected)
                 if all((destination / name).read_bytes() == (stage / name).read_bytes()
                        for name in expected):
                     return
+                raise FileExistsError("Qualifiez le nouveau lot dans un dossier neuf sous audits/.")
             previous = Path(temp) / "previous"
             destination.rename(previous)
             try:
@@ -348,6 +364,8 @@ def bundle(directory, output, version):
     if output.resolve().is_relative_to(directory.resolve()):
         raise ValueError("Choisir une archive en dehors de la distribution")
     expected = manifest(version)
+    if (directory / REPORT).is_file():
+        expected.add(REPORT)
     verify_manifest(directory, version)
     validate_archive(directory / f"{ARCHIVE_NAME}-{version}.zip")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -379,7 +397,29 @@ def main():
                         help="Réutiliser une démo existante vérifiée pour le ZIP Desktop ou --distribution")
     parser.add_argument("--revision", help="SHA Git complet à inscrire au manifeste de la distribution")
     parser.add_argument("--sortie", type=Path, help="Chemin du ZIP autonome à créer hors de la distribution")
+    parser.add_argument("--edition", choices=("gemapi", "seah-suivi"), default="gemapi")
+    parser.add_argument("--sources", type=Path, help="Conserver les sources de qualification sous audits/")
     args = parser.parse_args()
+    if args.edition == "seah-suivi":
+        from plugin.tools.seah import compose
+        (ROOT / "audits").mkdir(exist_ok=True)
+        if args.sources and args.sources.exists():
+            parser.error("--sources nécessite un dossier neuf")
+        with TemporaryDirectory(dir=ROOT / "audits") as work:
+            target = args.sources or Path(work) / "sources"
+            compose(target.resolve())
+            command = [sys.executable, str(target.resolve() / "plugin/tools/build_plugin.py")]
+            for flag in ("distribution", "archiver", "demo", "extraire", "reference_demo", "sortie"):
+                path = getattr(args, flag)
+                if path:
+                    command.extend(["--" + flag.replace("_", "-"), str(path.resolve())])
+            if args.revision:
+                command.extend(["--revision", args.revision])
+            if not any((args.distribution, args.archiver, args.demo, args.extraire, args.reference_demo)):
+                parser.error("Indiquer une sortie pour SEAH-Suivi")
+            subprocess.run(command, cwd=target, check=True,
+                           env={**os.environ, "PYTHONPATH": str(target.resolve())})
+        return
     if args.revision and (not args.distribution or not REVISION.fullmatch(args.revision)):
         parser.error("--revision accompagne --distribution et attend un SHA Git complet")
     version = validate_plugin()

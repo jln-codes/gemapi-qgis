@@ -21,7 +21,9 @@ MARKER = '.gemapi-montagny.json'
 MONTAGNY = (
     ('systemes', '162c4869-a992-4ae2-8d95-32388a74076d'),
     ('ah', '1d016359-02e8-51b2-8b39-8b9e141de520'),
+    # BEGIN GEMAPI
     ('sites_terrestres', '05446c45-bafe-4260-61dc-06a83477dfc1'),
+    # END GEMAPI
     ('digues', '0b603afc-4782-5b91-a191-1e679fcce037'),
 )
 

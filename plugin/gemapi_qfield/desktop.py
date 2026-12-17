@@ -72,9 +72,11 @@ class QFieldPlugin:
     def context(self):
         self.check_replacement()
         if (not utils.isPluginLoaded('gemapi_qgis')
-                or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.38'):
-            raise ValueError('Activez gemapi-qgis 0.9.38 pour le modèle 917. '
+                or utils.pluginMetadata('gemapi_qgis', 'version') != '0.9.39'):
+            raise ValueError('Activez gemapi-qgis 0.9.39 pour le modèle 917. '
                              'Terminez les anciennes missions avec leurs extensions de départ.')
+        from .package import require_exchange_model
+        require_exchange_model()
         from gemapi_qgis.project_context import current, layer_path
         from gemapi_qgis.photo_paths import project_root
         from gemapi_qgis.native_edit import ensure_saved

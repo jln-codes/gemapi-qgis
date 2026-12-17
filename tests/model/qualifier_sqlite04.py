@@ -26,7 +26,7 @@ from gemapi_qgis.native_edit import NativeEditing
 from gemapi_qgis.patrimony_spatial import candidate_query
 from gemapi_qgis.report_data import build_report_query
 from gemapi_qgis.session_data import local_author
-from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.spatialite import EDITION, connect, transaction
 from model.generer import build
 
 
@@ -49,7 +49,7 @@ def compare_fixture(path, distributed):
     """Comparer le catalogue et les valeurs de toutes les tables du modèle, y compris les BLOB géométriques."""
     schema = (ROOT / 'model/schema.sql').read_text(encoding='utf-8')
     tables = re.findall(r'^CREATE TABLE (\w+) ', schema, re.M)
-    assert len(tables) == 48 and {'_ecriture', '_qgis_types', 'desordres_prestations'} <= set(tables)
+    assert len(tables) == (48 if EDITION == "gemapi" else 46) and {'_ecriture', '_qgis_types', 'desordres_prestations'} <= set(tables)
     with closing(sqlite3.connect(':memory:', uri=True)) as db:
         db.enable_load_extension(True)
         db.load_extension('mod_spatialite')

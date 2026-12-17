@@ -28,13 +28,15 @@ def check_layers(srid, path, ids=None):
     assert Path(project.fileName()) == path
     assert project.crs().authid() == f"EPSG:{srid}"
     layers = project.mapLayers()
-    assert len(layers) == 65
+    from gemapi_qgis.spatialite import EDITION
+    expected = 64 if EDITION == "gemapi" else 61
+    assert len(layers) == expected + 1
     assert not bad_layers, bad_layers
     invalid = [(layer.name(), layer.error().summary()) for layer in layers.values()
                if not layer.isValid()]
     assert not invalid, (srid, invalid)
     local = [layer for layer in layers.values() if layer.providerType() == "spatialite"]
-    assert len(local) == 64
+    assert len(local) == expected
     for layer in local:
         if layer.isSpatial():
             assert layer.crs().authid() == f"EPSG:{srid}", layer.name()

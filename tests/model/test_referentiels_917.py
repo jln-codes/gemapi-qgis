@@ -7,7 +7,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 
-from plugin.gemapi_qgis.spatialite import transaction
+from plugin.gemapi_qgis.spatialite import EDITION, transaction
 from tests.model.test_prestations_objets_912 import Fixture, uid
 
 MODEL = Path(__file__).resolve().parents[2] / "model"
@@ -39,7 +39,8 @@ class Referentiels(unittest.TestCase):
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name")
         payload = "".join("\t".join("" if v is None else str(v) for v in r) + "\n" for r in rows)
         self.assertEqual(sha256(payload.encode()).hexdigest(),
-                         (MODEL / "catalogue.sha256").read_text().split()[0])
+                         next(r["sha256"] for r in records("catalogues_917.csv")
+                              if r["profil"] == EDITION and r["srid"] == "2154"))
         snapshot = records("referentiels_917.csv")
         self.assertEqual(len(snapshot), sum(COUNTS.values()))
         for table, count in COUNTS.items():

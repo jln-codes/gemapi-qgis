@@ -11,15 +11,16 @@ import unicodedata
 from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
+from xml.etree import ElementTree
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 
-from gemapi_qgis.spatialite import VERSION, connect, installed_srid, require_actor
+from gemapi_qgis.spatialite import EDITION as DESKTOP_EDITION, VERSION, connect, installed_srid, require_actor
 from gemapi_qgis.surveillance_media import fingerprint
 from gemapi_qgis.photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
                                      PHOTO_PATTERN, managed_photo, media_archive_directory)
 
 from . import association_store
-from .data import (DATABASE, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest,
+from .data import (DATABASE, EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest,
                    exchange_db, historical_file, identity, mobile_state, office_state, parent_state, payload)
 from .heritage import contracts
 from .project import build_project
@@ -93,6 +94,8 @@ def archive(folder, destination, progress=None):
 
 
 def require_exchange_model():
+    if EDITION != DESKTOP_EDITION:
+        raise ValueError("Éditions Desktop et QField incompatibles.")
     if VERSION != 917:
         raise ValueError('Le format terrain 11 est réservé au modèle 917. '
                          'Terminez la mission avec le couple Desktop et QField de départ.')
@@ -147,7 +150,7 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
     shutil.copyfile(Path(__file__).with_name(PROJECT + '.qml'), folder / (PROJECT + '.qml'))
     if source_identity != identity(source):
         raise ValueError('Le fichier Desktop a changé pendant la préparation.')
-    frame = {'format': FORMAT, 'modele': VERSION, 'identifiant': collection, 'srid': srid,
+    frame = {'edition': EDITION, 'format': FORMAT, 'modele': VERSION, 'identifiant': collection, 'srid': srid,
                      'auteur_id': author_id, 'depart': datetime.now(timezone.utc).isoformat(),
                      'intitule': title, 'fichier': source_identity,
                      'surveillance': True, 'parents': parents, 'bureau': state, 'terrain': terrain}
@@ -224,6 +227,28 @@ def prepare_mission(source, root, author_id, title, *, progress=None, timings=No
     return folder / collection / name
 
 
+def check_project_edition(folder):
+    project = folder / (PROJECT + ".qgz")
+    if project.is_symlink() or not project.is_file():
+        raise ValueError("Projet de mission absent ou extérieur au dossier.")
+    try:
+        with ZipFile(project) as archive:
+            documents = [i for i in archive.infolist() if i.filename.endswith(".qgs")]
+            if len(documents) != 1 or documents[0].file_size > 32 << 20:
+                raise ValueError("Document de mission invalide.")
+            root = ElementTree.fromstring(archive.read(documents[0]))
+    except (BadZipFile, ElementTree.ParseError) as error:
+        raise ValueError("Projet de mission illisible.") from error
+    if root.findtext("properties/Patrimoine/edition") != EDITION:
+        raise ValueError("Édition du projet de mission incompatible.")
+
+
+def check_edition(db):
+    columns = {row[1] for row in db.execute("PRAGMA table_info(collecte_info)")}
+    if "edition" not in columns or db.execute("SELECT edition FROM collecte_info").fetchall() != [(EDITION,)]:
+        raise ValueError("Édition de mission incompatible. Utilisez les extensions de départ.")
+
+
 def mobile_header(folder):
     store = folder / STORE
     if not store.is_file() or store.is_symlink():
@@ -234,6 +259,8 @@ def mobile_header(folder):
     with closing(sqlite3.connect(store.as_uri() + '?mode=ro', uri=True)) as db:
         rows = db.execute('SELECT format,identifiant,srid,auteur_id FROM collecte_info').fetchall()
         if len(rows) == 1 and rows[0][0] == FORMAT:
+            check_edition(db)
+            check_project_edition(folder)
             fingerprint, = db.execute('SELECT bordereau_sha256 FROM collecte_info').fetchone()
             fields = {row[1] for row in db.execute('PRAGMA table_info(collecte_info)')}
             surveillance = 'bordereau_surveillance_sha256' in fields
@@ -272,6 +299,8 @@ def read_reference(folder, receipt, desktop):
     if digest(content) != expected:
         raise ValueError('Le bordereau ne correspond pas à cette collecte terrain.')
     token = json.loads(content)
+    if token.get('edition') != EDITION:
+        raise ValueError("Édition du bordereau incompatible.")
     if token.get('surveillance', False) is not surveillance:
         raise ValueError('Le bordereau et le GeoPackage couvrent des familles différentes.')
     if ('selection' in token) != selective:

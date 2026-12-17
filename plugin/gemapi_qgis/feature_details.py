@@ -93,8 +93,10 @@ def context(db, objet):
     ancestors = patrimoine.ancetres(db, objet)
     if ancestors:
         return ' &nbsp;›&nbsp; '.join(link(db, row[:2]) for row in reversed(ancestors))
+    # BEGIN GEMAPI
     if objet[0] == 'sites_terrestres':
         return 'Site terrestre · racine patrimoniale'
+    # END GEMAPI
     return 'Aucun parent enregistré'
 
 

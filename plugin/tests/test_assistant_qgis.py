@@ -6,10 +6,11 @@ import sys
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QByteArray, QObject, QPoint, QTimer, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QByteArray, QSettings, QObject, QPoint, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QComboBox, QMainWindow, QMessageBox, QToolButton
@@ -93,6 +94,10 @@ class QtAssistantTests(unittest.TestCase):
         cls.app.exitQgis()
 
     def setUp(self):
+        if not hasattr(self, "settings"):
+            folder = self.enterContext(TemporaryDirectory(dir=Path(__file__).resolve().parents[2] / "audits"))
+            settings = QSettings(str(Path(folder) / "profil.ini"), QSettings.IniFormat)
+            self.enterContext(patch("gemapi_qgis.assistant_dialog.QSettings", return_value=settings))
         self.parent = QMainWindow()
         self.session = Session()
         self.open_draft = Mock()
@@ -628,6 +633,12 @@ class QtAssistantTests(unittest.TestCase):
                              ('_load_technicians', technicians), ('_load_objects', objects)):
             stack.enter_context(patch.object(CreationDialog, name, method))
         stack.enter_context(patch('gemapi_qgis.assistant.load_catalog', return_value=copy.deepcopy(CATALOG)))
+        from gemapi_qgis.associations import LinkDraft
+        # Le brouillon lit normalement les révisions de tous les objets au démarrage.
+        inventory = Mock()
+        inventory.executeSql.return_value = []
+        stack.enter_context(patch.object(CreationDialog, "_load_locations"))
+        stack.enter_context(patch("gemapi_qgis.creation.LinkDraft", side_effect=lambda db: LinkDraft(inventory)))
         form = CreationDialog(iface, iface.window, session=self.session)
         self.addCleanup(lambda: None if sip.isdeleted(form) else form.deleteLater())
         return form

@@ -86,7 +86,9 @@ class CreationDialog(QDialog):
         self.verticalLayout.setSizeConstraint(QLayout.SetNoConstraint)
         initialize_window(self, "prestation", parent)
         self.mode = mode
+        # BEGIN GEMAPI
         self._assistant_draft = False
+        # END GEMAPI
         self._save_completed = False
         self.saved_prestation_id = None
         self._saved_scope_generation = None
@@ -644,7 +646,9 @@ class CreationDialog(QDialog):
         kind = {"ah_stockage": QgsWkbTypes.Polygon,
                 "ah_ouvrage": QgsWkbTypes.LineString,
                 "cours_eau": QgsWkbTypes.MultiLineString,
+                # BEGIN GEMAPI
                 "sites_terrestres": QgsWkbTypes.MultiPolygon,
+                # END GEMAPI
                 "digues": QgsWkbTypes.LineString,
                 "ah_sections": QgsWkbTypes.LineString}.get(table)
         if kind is not None:
@@ -1062,6 +1066,7 @@ class CreationDialog(QDialog):
         self._filter_objects()
         self._update_save_state()
 
+    # BEGIN GEMAPI
     @profiled("form.load_existing")
     def load_draft(self, values, associations):
         """Prefill a new, verified assistant draft. This method performs only reads."""
@@ -1108,6 +1113,7 @@ class CreationDialog(QDialog):
         self._update_geometry_status()
         self.statusLabel.setText("Brouillon IA prérempli, non enregistré. Vérifiez les champs puis cliquez sur Enregistrer.")
 
+    # END GEMAPI
     def _new_draft(self):
         try:
             self.draft = LinkDraft(self._connection())
@@ -1592,7 +1598,9 @@ class CreationDialog(QDialog):
 
     def _reset(self):
         self._associated_capture = False
+        # BEGIN GEMAPI
         self._assistant_draft = False
+        # END GEMAPI
         self._edit_saved = False
         self._edit_refresh_warning = ""
         self._save_completed = False

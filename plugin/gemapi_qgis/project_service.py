@@ -20,7 +20,7 @@ from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
 from .project_template import generate, project_bytes
-from .spatialite import APPLICATION_ID, VERSION, connect, installed_srid
+from .spatialite import APPLICATION_ID, EDITION, VERSION, connect, installed_srid
 
 
 @dataclass(frozen=True)
@@ -146,6 +146,8 @@ def inspect_source(path, *, find_projects=True):
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         identity, = db.execute("PRAGMA application_id").fetchone()
         version, = db.execute("PRAGMA user_version").fetchone()
+    if identity != APPLICATION_ID and identity in (1195724097, 1397047624):
+        return ProjectSource("incompatible", path, reason="Édition incompatible avec cette extension.")
     if identity != APPLICATION_ID:
         return ProjectSource("foreign", path)
     if version != VERSION:
@@ -166,6 +168,8 @@ def inspect_source(path, *, find_projects=True):
 def _validate_pair(project, database, *, published_path=None, blank=False):
     """Vérifier sur disque sans charger de fournisseur externe dans le projet courant."""
     root = _read_qgz(project)
+    if root.findtext("properties/Patrimoine/edition") != EDITION:
+        raise ValueError("Édition du projet incompatible.")
     template = ET.parse(resource_path("project.qgs.in")).getroot()
     local_layers = root.findall("projectlayers/maplayer")
     if ({layer.findtext("id") for layer in local_layers} !=

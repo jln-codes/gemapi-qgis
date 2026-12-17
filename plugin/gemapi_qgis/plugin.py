@@ -75,7 +75,9 @@ class SigMilieuxUX(QObject):
         self._home_positioner = None
         self.manage = None
         self.creation = None
+        # BEGIN GEMAPI
         self.assistant = None
+        # END GEMAPI
         self.report = None
         self.surveillance = None
         self.surveillance_actions = []
@@ -193,8 +195,10 @@ class SigMilieuxUX(QObject):
             if form is None:
                 continue
             form.finished.disconnect(finished)
+            # BEGIN GEMAPI
             if field == "assistant":
                 form.cancel_request()
+            # END GEMAPI
             if field == "report":
                 form.shutdown()
             else:
@@ -348,11 +352,13 @@ class SigMilieuxUX(QObject):
             self.browser_timer.stop()
             self.browser_timer.deleteLater()
             self.browser_timer = None
+        # BEGIN GEMAPI
         if self.assistant is not None:
             self.assistant.cancel_request()
             self.assistant.close()
             self.assistant.deleteLater()
             self.assistant = None
+        # END GEMAPI
         if _active_plugin is self:
             _active_plugin = None
         from sys import modules
@@ -536,7 +542,9 @@ class SigMilieuxUX(QObject):
             self.home.signalButton.clicked.connect(lambda:self.start_surveillance('desordres'))
             self.home.visitButton.clicked.connect(lambda:self.start_surveillance('observations'))
             self.home.helpButton.clicked.connect(self.show_help)
+            # BEGIN GEMAPI
             self.home.assistantButton.clicked.connect(self.show_assistant)
+            # END GEMAPI
             self.home.newBaseButton.clicked.connect(lambda: self._start_project("new"))
             self.home.openBaseButton.clicked.connect(lambda: self._start_project("open"))
             self.home.demoButton.clicked.connect(lambda: self._start_project("demo"))
@@ -608,8 +616,10 @@ class SigMilieuxUX(QObject):
         self._sync_action_state()
 
     def _show_functional(self, window, activate=True):
+        # BEGIN GEMAPI
         if window is self.creation and self.assistant is not None:
             window.addAction(self.assistant.new_action)
+        # END GEMAPI
         window.installEventFilter(self)
         self._last_functional = window
         self._switching_windows = True
@@ -641,8 +651,10 @@ class SigMilieuxUX(QObject):
             from .surveillance import events
             events.changed.emit(str(path))
         # The form refreshes its data and focuses the map after this synchronous hide.
+        # BEGIN GEMAPI
         if self._creation_origin == "assistant" and self.assistant is not None:
             self.assistant.prestation_saved()
+        # END GEMAPI
         self._switching_windows = True
         try:
             for window in self._functional_windows():
@@ -669,6 +681,7 @@ class SigMilieuxUX(QObject):
         old.shutdown()
         old.deleteLater()
 
+    # BEGIN GEMAPI
     def show_assistant(self, *_):
         if self.assistant is None:
             from .assistant_dialog import AssistantDialog
@@ -736,6 +749,7 @@ class SigMilieuxUX(QObject):
         self._show_functional(dialog)
         return dialog
 
+    # END GEMAPI
     @profiled("plugin.open_help")
     def show_help(self, *_):
         if self.help_dock is None:
@@ -910,9 +924,11 @@ class SigMilieuxUX(QObject):
             closed.deleteLater()
         if self._unloading or save_completed:
             return
+        # BEGIN GEMAPI
         if origin == "assistant" and self.assistant is not None:
             self.show_assistant()
             return
+        # END GEMAPI
         if origin == "map":
             if self.home is not None:
                 self._show_home()

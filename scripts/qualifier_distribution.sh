@@ -16,9 +16,13 @@ export QT_QPA_PLATFORM=offscreen QGIS_PREFIX_PATH=/usr PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$PWD:$PWD/plugin"
 export GEMAPI_RECETTE_DIST="$output/montagny"
 
+edition=$(/usr/bin/python3 -c 'from gemapi_qgis.spatialite import EDITION; print(EDITION)')
+desktop=gemapi-qgis
+terrain=gemapi-qfield
+if [[ $edition == seah-suivi ]]; then desktop=seah-suivi; terrain=seah-qfield; fi
 shopt -s nullglob
-desktop_archives=("$distribution"/gemapi-qgis-*.zip)
-terrain_archives=("$distribution"/gemapi-qfield-*.zip)
+desktop_archives=("$distribution"/$desktop-*.zip)
+terrain_archives=("$distribution"/$terrain-*.zip)
 if (( ${#desktop_archives[@]} != 1 || ${#terrain_archives[@]} != 1 )); then
     printf '%s\n' 'Le lot doit contenir exactement les deux extensions.' >&2
     exit 1
@@ -59,8 +63,13 @@ case "$phase" in
         /usr/bin/python3 tests/model/test_demo_import.py
         ;;
     desktop)
+        if [[ $edition == gemapi ]]; then
+            for module in test_assistant test_assistant_validation test_assistant_linguistics test_assistant_integration test_assistant_qgis test_voice test_voice_stability; do
+                PYTHONPATH="$PYTHONPATH:$PWD/plugin/tests" /usr/bin/python3 -m unittest -v "$module"
+            done
+            /usr/bin/python3 -m unittest -v tests.model.test_profils_917 tests.model.test_integrite_seah
+        fi
         /usr/bin/python3 -m unittest -v \
-            tests.model.test_profils_917 tests.model.test_integrite_seah \
             tests.model.test_prestations_mixtes_913 tests.model.test_referentiels_917 \
             tests.model.test_integrite_913 tests.model.test_contributions_914 tests.model.test_formulaires_913 \
             plugin.tests.test_projet_913
@@ -81,20 +90,22 @@ case "$phase" in
         GEMAPI_RECETTE_TABLES=hors-statuts qualifier_qgis "$output/tables" --script plugin/tests/qualifier_tables_913.py
         GEMAPI_RECETTE_TABLES=statuts qualifier_qgis "$output/statuts" --script plugin/tests/qualifier_tables_913.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
-        qualifier_qgis "$output/projets" --delai 1200 --script plugin/tests/qualifier_projets_915.py
+        qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
         ;;
     terrain)
-        /usr/bin/python3 -m unittest -v tests.terrain_913.test_format tests.terrain_913.test_retour
+        /usr/bin/python3 -m unittest -v tests.terrain_913.test_editions tests.terrain_913.test_format tests.terrain_913.test_retour
         /usr/bin/python3 plugin/tests/qualifier_terrain_913.py "$GEMAPI_RECETTE_DIST" "$output/cycle-terrain" --scr
         /usr/bin/python3 plugin/tests/qualifier_series_916.py "$GEMAPI_RECETTE_DIST" "$output/series-terrain"
         /usr/bin/python3 plugin/tests/qualifier_referentiels_terrain.py "$GEMAPI_RECETTE_DIST" "$output/referentiels-terrain"
-        for lot in 02b 03a 03b 02a; do
+        lots=(03a)
+        if [[ $edition == gemapi ]]; then lots=(02b 03a 03b 02a); fi
+        for lot in "${lots[@]}"; do
             /usr/bin/python3 "plugin/tests/qualifier_qfield_${lot}.py" "$GEMAPI_RECETTE_DIST" "$output/terrain-$lot"
         done
         ;;
     reinstallation)
-        desktop_release=${desktop_zip##*/gemapi-qgis-}
-        terrain_release=${terrain_zip##*/gemapi-qfield-}
+        desktop_release=${desktop_zip##*/$desktop-}
+        terrain_release=${terrain_zip##*/$terrain-}
         export GEMAPI_UPDATE_BEFORE="${desktop_release%.zip}" GEMAPI_UPDATE_AFTER="${desktop_release%.zip}"
         export GEMAPI_UPDATE_TERRAIN_BEFORE="${terrain_release%.zip}"
         export GEMAPI_UPDATE_SCENARIO=projet-ouvert

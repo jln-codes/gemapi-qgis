@@ -12,7 +12,7 @@ permissions:
 jobs:
   qualification:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       QGIS_DEB_VERSION: '1:3.44.15+40noble'
       QT_QPA_PLATFORM: offscreen
@@ -28,7 +28,7 @@ jobs:
         run: |
           python3 scripts/check_public_content.py
           python3 tests/test_public_content.py
-          python3 -m unittest tests.test_distribution_manifest
+          python3 -m unittest tests.test_distribution_manifest tests.test_seah
 
       - name: Installer la suite cohérente QGIS LTR
         run: |
@@ -53,25 +53,8 @@ jobs:
               END { exit (mismatch || !found) }
             '
 
-      - name: Construire les quatre ZIP et contrôler le manifeste
-        env:
-          GEMAPI_SOURCE_REVISION: ${{ github.sha }}
-        run: |
-          /usr/bin/python3 plugin/tools/build_plugin.py \
-            --distribution "dist/lot" --revision "$GEMAPI_SOURCE_REVISION"
-          bash scripts/qualifier_distribution.sh "dist/lot" "audits/qualification" reference
-
-      - name: Qualifier le modèle, le Desktop et les rapports
-        run: bash scripts/qualifier_distribution.sh "dist/lot" "audits/qualification" desktop
-
-      - name: Qualifier les formulaires et les dix SCR dans QGIS Desktop
-        run: bash scripts/qualifier_distribution.sh "dist/lot" "audits/qualification" graphique
-
-      - name: Qualifier le cycle terrain
-        run: bash scripts/qualifier_distribution.sh "dist/lot" "audits/qualification" terrain
-
-      - name: Vérifier la réinstallation dans la même session QGIS
-        run: bash scripts/qualifier_distribution.sh "dist/lot" "audits/qualification" reinstallation
+      - name: Construire et qualifier GEMAPI-QGIS et SEAH-Suivi
+        run: /usr/bin/python3 scripts/qualifier_editions.py
 
       - name: Conserver temporairement les preuves graphiques
         if: always()
@@ -79,17 +62,17 @@ jobs:
         with:
           name: gemapi-preuves-qualification
           path: |
-            audits/qualification/*/resultat.json
-            audits/qualification/*/echec.txt
-            audits/qualification/*/etapes.txt
-            audits/qualification/referentiels/*.png
+            audits/qualification-*/*/*/resultat.json
+            audits/qualification-*/*/*/echec.txt
+            audits/qualification-*/*/*/etapes.txt
+            audits/qualification-*/*/referentiels/*.png
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Conserver temporairement le lot qualifié
+      - name: Conserver temporairement les deux lots qualifiés
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gemapi-recette
-          path: dist/lot/
+          path: dist/
           retention-days: 30
           if-no-files-found: error

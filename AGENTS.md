@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le modèle SQLite 917, Desktop 0.9.38, gemapi-qfield 0.9.4 et le format terrain 11 forment le socle courant. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le modèle SQLite 917, Desktop 0.9.39, gemapi-qfield 0.9.5 et le format terrain 11 forment le socle courant. Le modèle se construit à neuf.
 
 **Rétrocompatibilité pendant le développement.** Aucune rétrocompatibilité n’est nécessaire à ce stade. Remplacer les candidats obsolètes. Tout mécanisme de conversion ou de lecture d’ancien format nécessite une validation explicite de l’utilisateur. Lorsque la rétrocompatibilité deviendra nécessaire, remplacer cette mention par une exigence explicite précisant les versions et formats pris en charge.
 
@@ -18,7 +18,7 @@ Le SQL natif dans `model/schema.sql` définit le modèle. Régénérer dictionna
 
 Le dépôt n’est ni un espace de travail temporaire ni une archive des chantiers. Les anomalies et demandes d’amélioration se suivent dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues). Actualiser les documents de référence existants. Ajouter un document Markdown seulement sur demande explicite de l’utilisateur ou pour remplacer un document canonique existant dans le cadre d’une tâche autorisée.
 
-- Placer les distributions reconstruites, leurs manifestes et leurs rapports finaux de qualification sous `dist/`. Conserver uniquement les livrables courants, sans accumulation de versions obsolètes.
+- Placer les distributions reconstruites, leurs manifestes et leurs rapports finaux de qualification sous `dist/gemapi/` et `dist/seah-suivi/`. Construire depuis une seule révision et qualifier les deux lots sous `audits/` avant tout remplacement. Aucune publication avant SEAH-01C et recette humaine. Les missions de format 11 portent obligatoirement leur édition. Achever les précédentes avec leur base et leurs extensions de départ. Conserver uniquement les livrables courants, sans accumulation de versions obsolètes.
 - Placer les rapports de travail, travaux intermédiaires, captures d’essais, journaux et preuves détaillées sous `audits/`.
 - Exclure intégralement `dist/` et `audits/` de Git, à toute profondeur et sans exception. Interdire l’ajout forcé d’un fichier ignoré et tout assouplissement opportuniste du `.gitignore`. Toute nouvelle exception de versionnement ailleurs nécessite une validation explicite de l’utilisateur.
 - Avant chaque commit, examiner les fichiers indexés et exécuter le [contrôle de contenu](scripts/check_public_content.py). Rejouer ce contrôle à chaque construction. Conserver uniquement les sources génériques et les ressources fictives ou géographiques redistribuables, avec licences et attributions. Les données institutionnelles, corpus réels, secrets et configurations privées restent dans des espaces externes.
