@@ -206,6 +206,32 @@ def verify_qfield(distribution, version):
             print(f'{name} · format {exchange} · {photo_count} fiches photo · {photos} fichiers')
 
 
+def verify_other_edition(distribution):
+    """Examiner les missions livrées par l’autre édition."""
+    from gemapi_qfield.data import DATABASE
+    from gemapi_qfield.package import locate_receipt, open_return
+
+    for name in mobile_names():
+        with open_return(distribution / name) as folder:
+            try:
+                locate_receipt(folder, folder)
+            except ValueError as error:
+                if not str(error).startswith("Édition de mission incompatible."):
+                    raise
+            else:
+                raise ValueError(f"Mission d’une autre édition acceptée · {name}")
+            database = folder / DATABASE
+            if database.is_file():
+                try:
+                    with closing(connect(database, readonly=True)):
+                        raise ValueError("Base de l’autre édition acceptée.")
+                except ValueError as error:
+                    if "édition incompatible" not in str(error):
+                        raise
+                print(f"{EDITION} · base de l’autre édition refusée")
+            print(f"{EDITION} · {name} de l’autre édition refusé")
+
+
 def verify(distribution, folder, reference, *, desktop_candidate=False, revision=None):
     version = validate_plugin()
     if desktop_candidate:
@@ -414,6 +440,7 @@ if __name__ == "__main__":
     parser.add_argument("--candidat-desktop", action="store_true",
                         help="Contrôler le ZIP Desktop seul avant la qualification coordonnée QField")
     parser.add_argument("--revision", help="SHA Git attendu dans le manifeste de distribution")
+    parser.add_argument("--autre-edition", type=Path, help="Lot de l’autre édition pour les essais croisés")
     args = parser.parse_args()
     if args.revision and args.candidat_desktop:
         parser.error("--revision nécessite le lot complet")
@@ -421,3 +448,5 @@ if __name__ == "__main__":
     with TemporaryDirectory(dir=ROOT / "audits") as folder:
         verify(args.distribution, Path(folder), args.reference, desktop_candidate=args.candidat_desktop,
                revision=args.revision)
+        if args.autre_edition:
+            verify_other_edition(args.autre_edition)

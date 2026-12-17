@@ -53,6 +53,20 @@ class Missions(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Édition de mission"):
                 package.mobile_header(self.folder)
 
+    def test_ancien_zip_11_sans_colonne_edition(self):
+        with self.db:
+            self.db.execute("ALTER TABLE collecte_info DROP COLUMN edition")
+        project = self.folder / (PROJECT + ".qgz")
+        with ZipFile(project, "w") as archive:
+            archive.writestr(PROJECT + ".qgs", "<qgis/>")
+        legacy = self.folder / "ancien-format-11.zip"
+        with ZipFile(legacy, "w") as archive:
+            archive.write(self.folder / STORE, STORE)
+            archive.write(project, project.name)
+        with package.open_return(legacy) as returned:
+            with self.assertRaisesRegex(ValueError, "Édition de mission incompatible.*extensions de départ"):
+                package.locate_receipt(self.folder, returned)
+
     def test_projet(self):
         self.project(self.other)
         with self.assertRaisesRegex(ValueError, "Édition du projet"):

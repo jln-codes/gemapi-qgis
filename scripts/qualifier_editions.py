@@ -59,6 +59,7 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 - Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
 - Format 11 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
 - {scope}
+- Refus du ZIP de format 11 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
 
 ## Parcours graphiques automatisés réussis
 
@@ -66,7 +67,7 @@ QGIS Desktop en profil vierge, création et réouverture des dix projets, démon
 
 ## Recette humaine en attente
 
-Valider sur poste et appareil QField, notamment les gestes de collecte et la prise de photos. Les essais Windows et le matériel audio restent hors de cette qualification Linux. Conserver la réserve SQLite 3.53.4. Aucune publication avant SEAH-01C.
+Valider sur poste et appareil QField, notamment les gestes de collecte et la prise de photos. Les essais Windows et le matériel audio restent hors de cette qualification Linux. Conserver la réserve SQLite 3.53.4. La publication définitive attend la recette humaine.
 """
     path = lot / "QUALIFICATION.md"
     path.write_text(text)
@@ -87,9 +88,17 @@ def qualify(edition, work, revision):
     for phase in PHASES:
         run(tree, evidence / (phase + ".log"),
             ["bash", "scripts/qualifier_distribution.sh", str(lot), str(evidence), phase], revision)
+
+
+def verify_lot(edition, work, revision):
+    lot = work / "dist" / edition
+    evidence = work / edition
+    tree = ROOT if edition == "gemapi" else work / "sources"
+    other, = (name for name in EDITIONS if name != edition)
     report(edition, evidence, lot, revision)
     run(tree, evidence / "verification.log", [sys.executable, "tests/model/verifier_distribution.py",
-                                             str(lot), "--revision", revision], revision)
+                                             str(lot), "--revision", revision,
+                                             "--autre-edition", str(work / "dist" / other)], revision)
     run(tree, evidence / "public.log", [sys.executable, "scripts/check_public_content.py", str(lot)], revision)
 
 
@@ -104,6 +113,9 @@ def main():
         tasks = [pool.submit(qualify, edition, work, revision) for edition in EDITIONS]
         for task in tasks:
             task.result()
+        checks = [pool.submit(verify_lot, edition, work, revision) for edition in EDITIONS]
+        for check in checks:
+            check.result()
     current = ROOT / "dist"
     previous = work / "precedent"
     if current.exists():

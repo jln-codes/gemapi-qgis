@@ -56,12 +56,15 @@ jobs:
       - name: Construire et qualifier GEMAPI-QGIS et SEAH-Suivi
         run: /usr/bin/python3 scripts/qualifier_editions.py
 
-      - name: Conserver temporairement les preuves graphiques
+      - name: Conserver temporairement les preuves de qualification
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gemapi-preuves-qualification
           path: |
+            audits/qualification-*/*/verification.log
+            audits/qualification-*/*/terrain.log
+            audits/qualification-*/*/recette-desktop/qualification.json
             audits/qualification-*/*/*/resultat.json
             audits/qualification-*/*/*/echec.txt
             audits/qualification-*/*/*/etapes.txt
