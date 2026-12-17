@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QByteArray, QSettings, QObject, QPoint, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
-from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtTest import QSignalSpy, QTest
 from qgis.PyQt.QtWidgets import QComboBox, QMainWindow, QMessageBox, QToolButton
 from qgis.core import QgsApplication
 from qgis.gui import QgsMapCanvas
@@ -301,10 +301,11 @@ class QtAssistantTests(unittest.TestCase):
         self.send(COMPLETE_PHRASE, response(**FULL)).complete()
         self.assertTrue(self.dialog.open_button.isEnabled())
         reply = self.send('Corriger le technicien.', b'')
-        ticks = []
-        QTimer.singleShot(5, lambda: ticks.append(True))
-        QTest.qWait(30)
-        self.assertTrue(ticks)
+        probe = QTimer(self.dialog)
+        probe.setSingleShot(True)
+        ticks = QSignalSpy(probe.timeout)
+        probe.start(5)
+        self.assertTrue(ticks.wait(2000), "Le signal de la minuterie Qt n’a pas été reçu.")
         self.assertTrue(self.dialog.progress.isVisible())
         self.assertFalse(self.dialog.open_button.isEnabled())
         self.dialog._timeout()
