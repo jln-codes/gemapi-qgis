@@ -129,7 +129,6 @@ class SigMilieuxUX(QObject):
         self.demo = lifetime()
         self.session.project.readProject.connect(self._schedule_browser_update)
         self.session.project.layersAdded.connect(self._schedule_browser_update)
-        self._schedule_browser_update()
 
         metadata = Path(__file__).with_name("metadata.txt").read_text(encoding="utf-8")
         version = next((line.partition("=")[2].strip() for line in metadata.splitlines()
@@ -165,6 +164,7 @@ class SigMilieuxUX(QObject):
         self.toolbar.setToolButtonStyle(Qt.ToolButtonIconOnly)
         self.toolbar.addAction(self.action)
         self.toolbar.show()
+        self._refresh_project()
 
     def _schedule_browser_update(self, *args):
         if not self._unloading:

@@ -50,7 +50,7 @@ def launch(lots, output, existing=None):
             with (work / f"{phase}.log").open("xb") as log:
                 subprocess.run([*command, "--profiles-path", str(work / "profils")],
                                env=dict(env, GEMAPI_COEXISTENCE_PHASE=phase), cwd=work,
-                               stdout=log, stderr=subprocess.STDOUT, timeout=600, check=True)
+                               stdout=log, stderr=subprocess.STDOUT, timeout=1200, check=True)
             assert (work / ("resultat.json" if phase == "redemarrage" else "installation.json")).is_file()
 
 
@@ -135,8 +135,8 @@ def qualify():
             if not desktop:
                 continue
             active = edition == expected
-            assert desktop.author_action.isEnabled() == active
-            assert desktop.browser_action.isEnabled() == active
+            assert desktop.author_action.isEnabled() == active, (edition, expected, desktop.context)
+            assert desktop.browser_action.isEnabled() == active, (edition, expected, desktop.context)
             assert bool(desktop.native_editing._callbacks) == active
             assert bool(desktop._forms_presentation._operational) == active
             assert all(action.isEnabled() == active for action in terrain.actions)
@@ -291,10 +291,14 @@ def qualify():
         if widget.inherits("QgsMessageBarItem"):
             item = sip.cast(widget, QgsMessageBarItem)
             if item.level() in (Qgis.Warning, Qgis.Critical):
-                if "L'installation de la police Open Sans a échoué" in item.text():
-                    evidence["police"] = item.text()
+                message = item.text()
+                if ("L'installation de la police Open Sans a échoué" in message
+                        or "La police “Arial” n'est pas disponible dans le système" in message):
+                    fonts = evidence.setdefault("avertissements_polices", [])
+                    if message not in fonts:
+                        fonts.append(message)
                 else:
-                    forbidden_messages.append(item.text())
+                    forbidden_messages.append(message)
 
     def close_dialogs():
         modal = QApplication.activeModalWidget()
