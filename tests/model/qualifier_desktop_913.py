@@ -97,7 +97,8 @@ def probe(folder,output,app):
         text=subprocess.check_output(['pdftotext','-enc','UTF-8','-layout',str(output/'detail.pdf'),'-']).decode()
         assert 'Photographie indisponible' in text
         assert 'Nombre de points cartographiés' in text and 'Longueur cartographiée' in text and 'Surface cartographiée' in text
-        assert 'Composants associés' in text
+        assert any(row['nb_composants'] for row in samples)
+        assert 'Objets associés' in text and 'composants' in text
         (output/'detail.txt').write_text(text,encoding='utf-8')
         summary=subprocess.check_output(['pdftotext','-enc','UTF-8','-layout',str(output/'synthese.pdf'),'-']).decode()
         assert f"Nombre de points cartographiés : {sum(r['own_points'] or 0 for r in mixed)}" in summary
