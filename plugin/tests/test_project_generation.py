@@ -8,6 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from qgis.core import QgsDataSourceUri
 from projet_qgis import archive, canonical, compare, digest
 from plugin.tools.demo_reference import demo_directory
+from plugin.gemapi_qgis.cartography import apply_charter
+from plugin.gemapi_qgis.spatialite import EDITION
 from subprocess import run
 
 
@@ -19,13 +21,16 @@ class ProjetDemo(unittest.TestCase):
         groups = [g.get("name") for g in tree.findall("layer-tree-group")]
         self.assertIn("Composants du patrimoine", groups)
         self.assertNotIn("Milieux terrestres", groups)
-        children = [n.get("name") for n in tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-group")]
-        self.assertIn("sites_terrestres", [n.get("name") for n in tree.findall("layer-tree-layer")])
-        self.assertEqual(len(children),7)
+        children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-layer")
+        self.assertEqual(len(children), 18)
+        self.assertEqual([n.get("name") for n in children if n.get("name").startswith("Réseaux et équipements")],
+                         [f"Réseaux et équipements ({kind})" for kind in ("points", "lignes", "polygones")])
+        self.assertEqual("Sites terrestres" in groups, EDITION == "gemapi")
         from xml.etree import ElementTree as ET
         template=ET.parse(Path(__file__).resolve().parents[2]/'demo/projet/montagny.qgs.in')
         from plugin.gemapi_qgis.project_template import complete_template
         complete_template(template.getroot())
+        apply_charter(template.getroot())
         expected={l.findtext('id'):l for l in template.findall('projectlayers/maplayer')}
         for layer in project.findall('projectlayers/maplayer'):
             self.assertEqual(canonical(layer.find('renderer-v2')),canonical(expected[layer.findtext('id')].find('renderer-v2')))
@@ -45,7 +50,7 @@ class ProjetDemo(unittest.TestCase):
             self.assertEqual({e.filename: b for e,b in reference["members"] if e.filename.endswith(".db")},
                              {e.filename: b for e,b in built["members"] if e.filename.endswith(".db")})
             layers = built["root"].findall("./projectlayers/maplayer")
-            self.assertEqual(sum(l.findtext("provider")=="spatialite" for l in layers),65)
+            self.assertEqual(sum(l.findtext("provider")=="spatialite" for l in layers), 71 if EDITION == "gemapi" else 68)
             for element in built["root"].iter():
                 for value in (*element.attrib.values(),element.text or ""):
                     if value.startswith(("dbname=", "service=")):

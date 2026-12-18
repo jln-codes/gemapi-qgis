@@ -19,7 +19,7 @@ from qgis.core import QgsDataSourceUri
 from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
-from .project_template import generate, project_bytes
+from .project_template import complete_template, generate, project_bytes
 from .spatialite import APPLICATION_ID, EDITION, VERSION, connect, installed_srid
 
 
@@ -173,6 +173,7 @@ def _validate_pair(project, database, *, published_path=None, blank=False):
     if root.findtext("properties/Patrimoine/edition") != EDITION:
         raise ValueError("Édition du projet incompatible.")
     template = ET.parse(resource_path("project.qgs.in")).getroot()
+    complete_template(template)
     local_layers = root.findall("projectlayers/maplayer")
     if ({layer.findtext("id") for layer in local_layers} !=
             {layer.findtext("id") for layer in template.findall("projectlayers/maplayer")}
