@@ -540,6 +540,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     follow_up = tree.addGroup('Suivi du patrimoine') if 'observations' in specs else None
     heritage = tree.addGroup('Patrimoine')
     territory = tree.addGroup('Territoire')
+    tables = tree.addGroup('Tables et référentiels')
     catalog = add_layer(project, None, gpkg(folder, 'catalogue', 'Catalogue patrimonial'))
     refs = {ref: add_layer(project, None, gpkg(folder, ref, f'Référentiel — {ref}'))
             for ref in sorted(REFERENCES.keys() | reference_tables(specs))}
@@ -580,8 +581,12 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             title = LABELS[spec.table]
             if len(variants) > 1:
                 title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]
-            group = follow_up if spec.table in FOLLOW_UP else heritage
-            layer = add_layer(project, group, gpkg(folder, table, title), editable=True)
+            layer = gpkg(folder, table, title)
+            if spec.table in FOLLOW_UP:
+                group = follow_up
+            else:
+                group = heritage if layer.isSpatial() else tables
+            add_layer(project, group, layer, editable=True)
             photographs = (relation(project, layer, photos, 'observation_id', 'Photographies de l’observation')
                            if spec.table == 'observations' else None)
             heritage_form(layer, catalog, refs, spec, author_id, photographs)
@@ -675,7 +680,6 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                 group.addChildElement(QgsAttributeEditorRelation(rel.id(), group))
         if group.children():
             layer.setEditFormConfig(config)
-    tables = tree.addGroup('Tables et référentiels')
     systemes = add_layer(project, tables, gpkg(folder, 'systemes', 'Systèmes d’endiguement'))
     systemes.setDisplayExpression('"designation"')
     config, root = form(systemes)

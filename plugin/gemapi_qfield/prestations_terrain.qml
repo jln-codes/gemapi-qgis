@@ -38,7 +38,7 @@ Item {
         parent: iface.mainWindow().contentItem
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 3
+        anchors.bottomMargin: iface.mainWindow().sceneBottomMargin + 24
         visible: {
             const couches = iface.mapCanvas().mapSettings.layers
             for (let i = 0; i < couches.length; i++)
@@ -47,7 +47,7 @@ Item {
         }
         padding: 3
         textFormat: Text.RichText
-        text: '<a href="https://www.openstreetmap.org/copyright">© les contributeurs d’OpenStreetMap</a>'
+        text: '<a style="color: #205b9d" href="https://www.openstreetmap.org/copyright">© les contributeurs d’OpenStreetMap</a>'
         onLinkActivated: link => Qt.openUrlExternally(link)
         background: Rectangle { color: "white"; opacity: 0.94 }
     }
@@ -64,9 +64,21 @@ Item {
     ToolButton {
         id: identification
         objectName: "gemapiIdentification"
+        // La colonne native est ancrée à droite et sa largeur peut rester nulle.
+        anchors.right: parent.right
         checkable: true
         enabled: !!action.infoProjet && action.couchesIdentifiables.length > 0
         text: checked ? "Couche active" : "Toutes"
+        contentItem: Label {
+            text: identification.text
+            color: "white"
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: 5
+            color: identification.checked ? "#34654c" : "#222222"
+        }
         ToolTip.text: "Couches interrogées sur la carte"
         ToolTip.visible: hovered
         onToggled: action.identifierCoucheActive()
