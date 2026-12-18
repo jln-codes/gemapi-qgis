@@ -307,7 +307,14 @@ def run():
             for name, content in members.items():
                 archive.writestr(name, content)
         assert project.read(str(qgz))
-        settle()
+        # La lecture du QGZ précède le rafraîchissement différé du contexte Desktop.
+        tool = utils.plugins['gemapi_qgis']
+        for _ in range(250):
+            settle()
+            if tool.context is not None and tool.context.path == (folder / 'montagny.sqlite').resolve():
+                break
+            QTest.qWait(20)
+        assert tool.context is not None and tool.context.path == (folder / 'montagny.sqlite').resolve()
         assert validation_rows() == original
         assert project.mapLayersByName('Tronçons')
         assert not project.mapLayersByName('Tronçons virtuels')
@@ -348,8 +355,24 @@ def run():
                                               and (layer.isSpatial() or table == 'systemes')
                                               for feature in layer.getFeatures() if feature['id'] == uid)
                         assert layer.startEditing()
-                        assert layer.changeAttributeValue(feature.id(), layer.fields().indexOf('commentaire'), 'Précision de recette')
+                        from qgis.core import QgsVariantUtils
+                        dialog = iface.getFeatureForm(layer, feature)
+                        dialog.show()
+                        settle()
+                        form = dialog.attributeForm()
+                        value = form.currentFormFeature()['valid']
+                        assert QgsVariantUtils.isNull(value) if expected is None else int(value) == expected, (table, repr(value))
+                        form.changeAttribute('commentaire', 'Précision de recette')
+                        settle()
+                        value = form.currentFormFeature()['valid']
+                        assert QgsVariantUtils.isNull(value) if expected is None else int(value) == expected, (table, repr(value))
+                        button = dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Ok)
+                        assert button.isEnabled(), table
+                        button.click()
+                        settle()
+                        dialog.deleteLater()
                         assert layer.commitChanges(), layer.commitErrors()
+                        assert db.execute(f'SELECT commentaire FROM {table} WHERE id=?', (uid,)).fetchone() == ('Précision de recette',)
                         assert db.execute(f'SELECT valid FROM {table} WHERE id=?', (uid,)).fetchone() == (expected,)
         assert not errors, errors
         assert not report['demandes_python']

@@ -18,7 +18,8 @@ from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TI
 from .project_context import owns_layer
 from .spatialite import EDITION
 from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
-                          PRESENTATION_WIDGET, STRUCTURAL, TRACE, field_label)
+                          PRESENTATION_WIDGET, STRUCTURAL, TRACE, field_label,
+                          VALIDATION_CHECKBOX, VALIDATION_VALUES)
 
 _selectors = WeakSet()
 
@@ -560,10 +561,10 @@ class FormsPresentation(QObject):
                     layer.setDefaultValueDefinition(valid, QgsDefaultValue('1', False))
                 nullable = not bool(layer.fields().at(valid).constraints().constraints()
                                     & QgsFieldConstraints.ConstraintNotNull)
-                checkbox = {'CheckedState': '1', 'UncheckedState': '0', 'AllowNullState': nullable}
+                widget_type, options = ('ValueMap', VALIDATION_VALUES) if nullable else ('CheckBox', VALIDATION_CHECKBOX)
                 setup = layer.editorWidgetSetup(valid)
-                if setup.type() != 'CheckBox' or setup.config() != checkbox:
-                    layer.setEditorWidgetSetup(valid, QgsEditorWidgetSetup('CheckBox', checkbox))
+                if setup.type() != widget_type or setup.config() != options:
+                    layer.setEditorWidgetSetup(valid, QgsEditorWidgetSetup(widget_type, options))
             title = CANONICAL_LAYER_TITLES.get(table)
             if title and layer.name() != title:
                 layer.setName(title)

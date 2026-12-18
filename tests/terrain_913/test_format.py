@@ -111,6 +111,28 @@ class Format(unittest.TestCase):
                 self.assertTrue(changed)
                 self.assertEqual(desired['values']['valid'], expected)
 
+    def test_validation_retour_geometrie_et_filiation(self):
+        from qgis.core import QgsGeometry
+        spec = Contract('equipements_mesure', {'digues': 'digue_id'},
+                        (Field('designation', 'TEXT', True, None, None),
+                         Field('commentaire', 'TEXT', False, None, None)),
+                        'geometry', (4,), True, True)
+        values = dict(designation='Témoin', commentaire=None,
+                      famille='digues', parent_id=str(uuid4()))
+        wkb = bytes(QgsGeometry.fromWkt('POINT(1 1)').asWkb()).hex()
+        seed = dict(values, wkb=wkb)
+        for previous in (None, 0, 1):
+            before = dict(values=dict(values, valid=previous), wkb=wkb)
+            self.assertEqual(desired_object(spec, seed, seed, before, {}), (before, False))
+            for changes, expected in (
+                ({'commentaire': 'Précision'}, previous),
+                ({'parent_id': str(uuid4())}, 0),
+                ({'wkb': bytes(QgsGeometry.fromWkt('POINT(2 2)').asWkb()).hex()}, 0),
+            ):
+                desired, changed = desired_object(spec, dict(seed, **changes), seed, before, {})
+                self.assertTrue(changed)
+                self.assertEqual(desired['values']['valid'], expected)
+
     def test_lecteur_13_refuse_6_a_12(self):
         for version in (6, 7, 8, 9, 10, 11, 12):
             with TemporaryDirectory() as root:

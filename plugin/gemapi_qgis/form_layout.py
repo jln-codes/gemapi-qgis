@@ -16,6 +16,8 @@ ACTIVE_REFERENCES = {
     'types_prestations': ('categorie_id', 'code', 'libelle', 'actif'),
 }
 ACTIVE_CHECKBOX = {'CheckedState': 1, 'UncheckedState': 0, 'AllowNull': False}
+VALIDATION_CHECKBOX = {'CheckedState': '1', 'UncheckedState': '0', 'AllowNullState': False}
+VALIDATION_VALUES = {'map': [{'Oui': 1}, {'Non': 0}, {'Indéfini': QgsValueMapFieldFormatter.NULL_VALUE}]}
 LABELS = {'nom': 'Nom', 'prenom': 'Prénom', 'actif': 'Actif',
           'categorie_id': 'Catégorie', 'designation': 'Désignation', 'libelle': 'Libellé',
           'commentaire': 'Commentaire', 'id': 'Identifiant (UUID)', 'version': 'Révision',
@@ -117,12 +119,20 @@ def configure(root, db):
                 cfg = node(configs, 'field', name='valid')
             cfg.clear()
             cfg.set('name', 'valid')
-            widget = node(cfg, 'editWidget', type='CheckBox')
-            options = node(node(widget, 'config'), 'Option', type='Map')
             nullable = not next(row[3] for row in columns_info if row[1] == 'valid')
-            for key, value in (('CheckedState', '1'), ('UncheckedState', '0')):
-                node(options, 'Option', name=key, type='QString', value=value)
-            node(options, 'Option', name='AllowNullState', type='bool', value=str(nullable).lower())
+            widget = node(cfg, 'editWidget', type='ValueMap' if nullable else 'CheckBox')
+            options = node(node(widget, 'config'), 'Option', type='Map')
+            if nullable:
+                # Le widget à trois états de QGIS peut afficher NULL comme coché.
+                entries = node(options, 'Option', name='map', type='List')
+                for entry in VALIDATION_VALUES['map']:
+                    label, value = next(iter(entry.items()))
+                    node(node(entries, 'Option', type='Map'), 'Option', name=label,
+                         type='int' if isinstance(value, int) else 'QString', value=value)
+            else:
+                for key, value in VALIDATION_CHECKBOX.items():
+                    node(options, 'Option', name=key, type='bool' if isinstance(value, bool) else 'QString',
+                         value=str(value).lower() if isinstance(value, bool) else value)
         if table == 'cours_eau':
             configure_watercourse_form(layer)
             configure_authors(layer, layers_by_table, fields)
