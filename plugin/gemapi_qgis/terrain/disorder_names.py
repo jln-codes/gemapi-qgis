@@ -2,7 +2,7 @@
 from collections import defaultdict
 import re
 
-from gemapi_qgis.record import LINKED_OBJECTS
+from ..record import LINKED_OBJECTS
 from .heritage import LABELS
 
 

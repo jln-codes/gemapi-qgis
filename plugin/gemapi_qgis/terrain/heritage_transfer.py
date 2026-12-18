@@ -2,13 +2,13 @@
 from datetime import date
 from math import isfinite
 
-from gemapi_qgis.spatialite_operations import insert, physical_values
-from gemapi_qgis.suivi import UNDEFINED_DISORDER_TYPE
+from ..spatialite_operations import insert, physical_values
+from ..suivi import UNDEFINED_DISORDER_TYPE
 
 from .data import canonical_uuid, digest, geometry, parent_key
 from .heritage import FAMILIES
 from .heritage_store import reference_tables
-from gemapi_qgis.photo_records import PARENT_FIELDS
+from ..photo_records import PARENT_FIELDS
 
 
 VALIDATION_FIELDS = {

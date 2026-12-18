@@ -13,10 +13,10 @@ from qgis.core import QgsApplication
 
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.record import LINKED_OBJECTS
-from gemapi_qfield.data import STORE, exchange_db
-from gemapi_qfield.heritage import contracts
-from gemapi_qfield.package import prepare
-from gemapi_qfield.transfer import integrate, preview
+from gemapi_qgis.terrain.data import STORE, exchange_db
+from gemapi_qgis.terrain.heritage import contracts
+from gemapi_qgis.terrain.package import prepare
+from gemapi_qgis.terrain.transfer import integrate, preview
 from qualifier_qfield_02b import create_prestation, delete, feature, with_store
 
 SHAPES = {
@@ -134,7 +134,7 @@ def qualify(fixture, out):
     plan = preview(source, office, folder, receipt)
     print(f'Bilan Montagny : {perf_counter()-start:.3f} s', flush=True)
     assert not plan.errors and not plan.conflicts and len(plan.steps) == len(created)+1, plan.summary()
-    from gemapi_qfield import transfer
+    from gemapi_qgis.terrain import transfer
     write = transfer.apply_steps
 
     def fail(*args):

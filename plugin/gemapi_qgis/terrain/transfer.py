@@ -7,12 +7,12 @@ from pathlib import Path
 import re
 from uuid import uuid4
 
-from gemapi_qgis.record import FIELDS, LOCATION_DEFAULTS, TARGETS, validate
-from gemapi_qgis.photo_records import METADATA
-from gemapi_qgis.photo_paths import PHOTO_UUID, managed_photo
-from gemapi_qgis.spatialite import connect, installed_srid, require_actor, transaction
-from gemapi_qgis.spatialite_operations import insert
-from gemapi_qgis.surveillance_media import fingerprint, image_source, photo_batch
+from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS, validate
+from ..photo_records import METADATA
+from ..photo_paths import PHOTO_UUID, managed_photo
+from ..spatialite import connect, installed_srid, require_actor, transaction
+from ..spatialite_operations import insert
+from ..surveillance_media import fingerprint, image_source, photo_batch
 
 from .data import (ORIGINS, REFERENCES, STORE, canonical_uuid, exchange_db,
                    digest, geometry, mobile_state, office_state, parent_key, parent_state, payload)

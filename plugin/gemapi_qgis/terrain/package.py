@@ -14,10 +14,10 @@ from uuid import uuid4
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 
-from gemapi_qgis.spatialite import EDITION as DESKTOP_EDITION, VERSION, connect, installed_srid, require_actor
-from gemapi_qgis.surveillance_media import fingerprint
-from gemapi_qgis.photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
-                                     PHOTO_PATTERN, managed_photo, media_archive_directory)
+from ..spatialite import VERSION, connect, installed_srid, require_actor
+from ..surveillance_media import fingerprint
+from ..photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
+                           PHOTO_PATTERN, managed_photo, media_archive_directory)
 
 from . import association_store
 from .data import (DATABASE, EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest,
@@ -94,11 +94,9 @@ def archive(folder, destination, progress=None):
 
 
 def require_exchange_model():
-    if EDITION != DESKTOP_EDITION:
-        raise ValueError("Éditions Desktop et QField incompatibles.")
     if VERSION != 919:
         raise ValueError('Le format terrain 13 est réservé au modèle 919. '
-                         'Terminez la mission avec le couple Desktop et QField de départ.')
+                         'Terminez la mission avec la version de départ.')
 
 
 def build_departure(source, root, folder, author_id, collection, title, *, selection=None,
@@ -246,7 +244,7 @@ def check_project_edition(folder):
 def check_edition(db):
     columns = {row[1] for row in db.execute("PRAGMA table_info(collecte_info)")}
     if "edition" not in columns or db.execute("SELECT edition FROM collecte_info").fetchall() != [(EDITION,)]:
-        raise ValueError("Édition de mission incompatible. Utilisez les extensions de départ.")
+        raise ValueError("Édition de mission incompatible. Utilisez l’édition de départ.")
 
 
 def mobile_header(folder):
@@ -274,7 +272,7 @@ def mobile_header(folder):
                     raise ValueError('En-tête de mission sélective incohérent.')
                 fingerprint, = db.execute('SELECT bordereau_selectif_sha256 FROM collecte_info').fetchone()
     if len(rows) != 1 or rows[0][0] != FORMAT:
-        raise ValueError('Format de collecte incompatible. Terminez les anciennes missions sur leur base avec les extensions de départ.')
+        raise ValueError('Format de collecte incompatible. Terminez les anciennes missions sur leur base avec la version de départ.')
     format, uid, srid, author = rows[0]
     if not surveillance:
         raise ValueError('Le format des associations exige le périmètre Surveillance et associations.')
@@ -306,7 +304,7 @@ def read_reference(folder, receipt, desktop):
     if ('selection' in token) != selective:
         raise ValueError('Le bordereau et le GeoPackage couvrent des périmètres différents.')
     if token.get('modele') != VERSION:
-        raise ValueError('Mission préparée avec un autre modèle ou format : terminez-la avec les extensions et la base de départ. '
+        raise ValueError('Mission préparée avec un autre modèle ou format : terminez-la avec la version et la base de départ. '
                          'Cette extension accepte les missions 919 au format 13.')
     if (token['format'], token['modele'], token['identifiant'], token['srid'], token['auteur_id']) != (
             format, VERSION, uid, srid, author):

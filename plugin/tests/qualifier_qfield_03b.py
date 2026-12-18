@@ -16,11 +16,11 @@ from qgis.core import QgsApplication, QgsExpression, QgsExpressionContext, QgsEx
 
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.spatialite_operations import insert
-from gemapi_qfield import transfer
-from gemapi_qfield.data import PROJECT, STORE, exchange_db
+from gemapi_qgis.terrain import transfer
+from gemapi_qgis.terrain.data import PROJECT, STORE, exchange_db
 from gemapi_qgis.photo_paths import PHOTO_PATTERN, managed_photo
-from gemapi_qfield.heritage import contracts
-from gemapi_qfield.package import archive, entries, open_return, prepare
+from gemapi_qgis.terrain.heritage import contracts
+from gemapi_qgis.terrain.package import archive, entries, open_return, prepare
 from qualifier_qfield_02b import FAMILY, FK, FULL, create_prestation, delete, feature, with_store
 from qualifier_qfield_03a import SHAPES, create
 

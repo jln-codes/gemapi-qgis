@@ -12,7 +12,7 @@ class DistributionManifestTests(unittest.TestCase):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.version = "0.9.46"
+        self.version = "0.9.47"
         self.revision = "a" * 40
         self.payload = distribution_payload(self.version)
         for name in self.payload:
@@ -21,8 +21,8 @@ class DistributionManifestTests(unittest.TestCase):
         self.manifest.write_bytes(checksum_manifest(self.root, self.version, self.revision))
 
     def test_hashes_and_revision(self):
-        self.assertEqual(len(self.payload), 8)
-        self.assertEqual(sum(name.endswith(".zip") for name in self.payload), 4)
+        self.assertEqual(len(self.payload), 7)
+        self.assertEqual(sum(name.endswith(".zip") for name in self.payload), 3)
         verify_manifest(self.root, self.version, revision=self.revision)
         hashes = {f"{sha256(name.encode('ascii')).hexdigest()}  {name}" for name in self.payload}
         self.assertEqual(set(self.manifest.read_text().splitlines()[2:]), hashes)

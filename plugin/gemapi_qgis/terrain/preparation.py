@@ -8,9 +8,9 @@ from qgis.PyQt.QtCore import QDate, QSignalBlocker, Qt
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox,
     QFormLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QVBoxLayout, QWidget)
 
-from gemapi_qgis.project_context import layer_path
-from gemapi_qgis.session_data import business_table
-from gemapi_qgis.spatialite import connect, installed_srid
+from ..project_context import layer_path
+from ..session_data import business_table
+from ..spatialite import connect, installed_srid
 from .data import historical_file
 from .heritage import LABELS
 from .scope import PATRIMONY, Selection, calculate

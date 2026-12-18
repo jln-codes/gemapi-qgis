@@ -14,10 +14,10 @@ from qgis.core import QgsApplication, QgsMapLayer, QgsProject
 from gemapi_qgis.record import LOCATION_DEFAULTS
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.surveillance_media import fingerprint
-from gemapi_qfield import transfer
-from gemapi_qfield.data import STORE, historical_file
-from gemapi_qfield.package import open_return, prepare_mission
-from gemapi_qfield.scope import Selection, calculate
+from gemapi_qgis.terrain import transfer
+from gemapi_qgis.terrain.data import STORE, historical_file
+from gemapi_qgis.terrain.package import open_return, prepare_mission
+from gemapi_qgis.terrain.scope import Selection, calculate
 from qualifier_qfield_02b import FAMILY, FK, FULL, delete, draw, feature, with_store
 from qualifier_qfield_03a import create
 from qualifier_qfield_03b import blocked, observation, photo

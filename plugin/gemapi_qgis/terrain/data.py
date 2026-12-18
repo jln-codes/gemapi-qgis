@@ -10,13 +10,13 @@ from uuid import UUID
 from osgeo import ogr, osr
 from qgis.core import QgsGeometry, QgsWkbTypes
 
-from gemapi_qgis.photo_paths import resolve_reference
-from gemapi_qgis.photo_records import METADATA, PARENT_FIELDS
-from gemapi_qgis.record import FIELDS, LOCATION_DEFAULTS, TARGETS
-from gemapi_qgis.surveillance_media import fingerprint
+from ..spatialite import EDITION
+from ..photo_paths import resolve_reference
+from ..photo_records import METADATA, PARENT_FIELDS
+from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS
+from ..surveillance_media import fingerprint
 from . import association_store, heritage, heritage_store
 
-EDITION = "gemapi"
 FORMAT = 13
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'

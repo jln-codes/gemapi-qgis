@@ -7,8 +7,8 @@ from unittest.mock import patch
 from uuid import uuid4
 from zipfile import ZipFile
 
-from gemapi_qfield import package
-from gemapi_qfield.data import EDITION, FORMAT, PROJECT, STORE, digest, payload
+from gemapi_qgis.terrain import package
+from gemapi_qgis.terrain.data import EDITION, FORMAT, PROJECT, STORE, digest, payload
 from gemapi_qgis.spatialite import connect
 
 
@@ -34,8 +34,8 @@ class Missions(unittest.TestCase):
             archive.writestr(PROJECT + ".qgs", "<qgis><properties><Patrimoine><edition>"
                              + edition + "</edition></Patrimoine></properties></qgis>")
 
-    def test_extensions(self):
-        with patch.object(package, "DESKTOP_EDITION", self.other), self.assertRaisesRegex(ValueError, "incompatibles"):
+    def test_modele_incompatible(self):
+        with patch.object(package, "VERSION", 918), self.assertRaisesRegex(ValueError, "réservé au modèle 919"):
             package.require_exchange_model()
 
     def test_base(self):
@@ -64,7 +64,7 @@ class Missions(unittest.TestCase):
             archive.write(self.folder / STORE, STORE)
             archive.write(project, project.name)
         with package.open_return(legacy) as returned:
-            with self.assertRaisesRegex(ValueError, "Édition de mission incompatible.*extensions de départ"):
+            with self.assertRaisesRegex(ValueError, "Édition de mission incompatible.*édition de départ"):
                 package.locate_receipt(self.folder, returned)
 
     def test_projet(self):

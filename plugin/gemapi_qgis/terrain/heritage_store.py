@@ -1,7 +1,7 @@
 """Représentations mobiles typées, catalogue et protections locales."""
 from osgeo import ogr
 
-from gemapi_qgis.suivi import UNDEFINED_DISORDER_TYPE
+from ..suivi import UNDEFINED_DISORDER_TYPE
 
 from . import disorder_names
 from .heritage import CATALOG_FAMILIES, LABELS, TRACKING, UNSET, reference_labels, static_links

@@ -25,9 +25,9 @@ from gemapi_qgis.form_relations import request_equal
 from gemapi_qgis.photo_gallery import SinglePhoto
 from gemapi_qgis.session_data import local_author, set_local_author
 from gemapi_qgis.spatialite import connect, transaction
-from gemapi_qfield.package import locate_receipt, open_return, prepare_mission
-from gemapi_qfield.permanent import MARKER, copy_demo, existing_demo
-from gemapi_qfield.transfer import preview
+from gemapi_qgis.terrain.package import locate_receipt, open_return, prepare_mission
+from gemapi_qgis.terrain.permanent import MARKER, copy_demo, existing_demo
+from gemapi_qgis.terrain.transfer import preview
 
 
 def select_choice(label):
@@ -216,10 +216,9 @@ def run():
     try:
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
-        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.20')
-        assert utils.pluginMetadata('gemapi_qfield', 'version') == os.getenv('GEMAPI_TEST_TERRAIN', '0.1.3')
+        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.47')
         desktop = utils.plugins['gemapi_qgis']
-        database = copies(desktop, utils.plugins['gemapi_qfield'])
+        database = copies(desktop, desktop.terrain)
         forms(desktop, database)
         assert not errors and not report['demandes_python'], (errors, report['demandes_python'])
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False, indent=2))

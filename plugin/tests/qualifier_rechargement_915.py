@@ -153,17 +153,11 @@ def run():
         old_plugin = weakref.ref(utils.plugins[key])
         old_modules = {name: weakref.ref(module) for name, module in sys.modules.copy().items()
                        if name == key or name.startswith(key + ".")}
-        before_terrain = os.environ.get("GEMAPI_UPDATE_TERRAIN_BEFORE")
-        if before_terrain:
-            assert utils.isPluginLoaded("gemapi_qfield")
-            assert utils.pluginMetadata("gemapi_qfield", "version") == before_terrain
+        assert len(utils.plugins[key].terrain_actions) == 2
         print("Installation du ZIP dans le même processus", os.getpid(), flush=True)
         assert instance().installFromZipFile(str(candidate))
         print("Installation terminée", flush=True)
-        if terrain := os.environ.get("GEMAPI_UPDATE_TERRAIN"):
-            assert instance().installFromZipFile(terrain)
-            assert utils.isPluginLoaded("gemapi_qfield")
-            report["version_qfield"] = utils.pluginMetadata("gemapi_qfield", "version")
+        assert len(utils.plugins[key].terrain_actions) == 2
         settle()
         gc.collect()
         report["ancienne_instance_vivante"] = old_plugin() is not None

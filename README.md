@@ -1,15 +1,15 @@
 # GEMAPI-QGIS
 
-Deux éditions partagent le modèle 919 et la [construction Linux](docs/construction.md). GEMAPI-QGIS conserve l’assistant, les sites terrestres et le bassin hydrographique. SEAH-Suivi conserve le contour administratif et les familles patrimoniales communes. Les deux couples peuvent coexister dans un profil QGIS. Les missions identifiées de format 13 ne sont échangeables qu’au sein de leur édition. Terminer les missions antérieures avec leur couple d’origine.
+Deux éditions partagent le modèle 919 et la [construction Linux](docs/construction.md). GEMAPI-QGIS conserve l’assistant, les sites terrestres et le bassin hydrographique. SEAH-Suivi conserve le contour administratif et les familles patrimoniales communes. Les deux extensions peuvent coexister dans un profil QGIS. Les missions identifiées de format 13 ne sont échangeables qu’au sein de leur édition. Réintégrer les missions 919/13 sur la base de départ avec leur bordereau.
 
-GEMAPI-QGIS réunit la gestion patrimoniale, les prestations, le suivi du patrimoine et les rapports dans QGIS Desktop. gemapi-qfield prépare et réintègre les missions hors connexion.
+GEMAPI-QGIS réunit la gestion patrimoniale, les prestations, le suivi du patrimoine et les rapports dans QGIS Desktop. La même extension prépare et réintègre les missions hors connexion.
 
-| Modèle SQLite | Desktop | QField | Format terrain |
-| --- | --- | --- | --- |
-| 919 | 0.9.46 | 0.9.12 | 13 |
+| Modèle SQLite | Extension unifiée | Format terrain |
+| --- | --- | --- |
+| 919 | 0.9.47 | 13 |
 
 - [Installer et utiliser Desktop](plugin/README.md)
-- [Préparer et réintégrer une mission](plugin/gemapi_qfield/README.md)
+- [Préparer et réintégrer une mission](plugin/gemapi_qgis/terrain/README.md)
 - [Créer une prestation dans QField](docs/NOTICE-QFIELD-PRESTATIONS.md)
 - [Contrat métier](docs/CONTRAT-METIER-CANONIQUE.md) et [architecture](docs/architecture-ecosysteme.md)
 - [Construction et qualification](docs/construction.md) et [publication des distributions](docs/publication.md)

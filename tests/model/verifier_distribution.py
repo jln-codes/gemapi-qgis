@@ -17,10 +17,9 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
-from plugin.tools.build_plugin import (ARCHIVE_NAME, DEMO_MEMBER, DEMO_STORAGE, NOTICES, PHOTO_MANIFEST, check_files,
+from plugin.tools.build_plugin import (ARCHIVE_NAME, DEMO_MEMBER, DEMO_STORAGE, NOTICES, mobile_names, PHOTO_MANIFEST, check_files,
                                       extract_demo, validate_archive, validate_plugin, verify_manifest)
 from plugin.gemapi_qgis.spatialite import EDITION, VERSION, connect, transaction
-from plugin.tools.build_qfield import FILES as QFIELD_FILES, installer_name, mobile_names
 
 FULL = EDITION == "gemapi"
 TERRITORIES = ("contour_administratif", "bassin_hydrographique") if FULL else ("contour_administratif",)
@@ -97,24 +96,11 @@ def check_mobile_choices(layers, owner, db):
     assert repr(type_id) in type_default.get('expression')
 
 
-def verify_qfield(distribution, version):
+def verify_qfield(distribution):
     sys.path.insert(0, str(ROOT / 'plugin'))
-    from gemapi_qfield.association_store import COMMAND, OWNER, TABLE
-    from gemapi_qfield.data import DATABASE, DIMENSIONS, FORMAT, PROJECT, STORE
-    from gemapi_qfield.package import mobile_header, open_return
-
-    with ZipFile(distribution / installer_name()) as package:
-        check_content(package)
-        assert set(package.namelist()) == {
-            f'gemapi_qfield/{name}' for name in (*QFIELD_FILES, 'LICENSE', 'NOTICE')
-        }
-        for name in QFIELD_FILES:
-            assert package.read(f'gemapi_qfield/{name}') == (ROOT / 'plugin/gemapi_qfield' / name).read_bytes()
-        metadata = configparser.ConfigParser()
-        metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
-        assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'seah-suivi-qfield')
-        assert metadata['general']['version'] == '0.9.12'
-        assert metadata['general']['plugin_dependencies'] == ARCHIVE_NAME + f'=={version}'
+    from gemapi_qgis.terrain.association_store import COMMAND, OWNER, TABLE
+    from gemapi_qgis.terrain.data import DATABASE, DIMENSIONS, FORMAT, PROJECT, STORE
+    from gemapi_qgis.terrain.package import mobile_header, open_return
 
     assert (VERSION, FORMAT) == (919, 13)
     baseline = None
@@ -125,7 +111,7 @@ def verify_qfield(distribution, version):
             assert (srid, exchange, surveillance, scoped) == (2154, FORMAT, True, bool(selective))
             assert (folder / DATABASE).is_file() == (not scoped)
             assert (folder / (PROJECT + '.qml')).read_bytes() == (
-                ROOT / 'plugin/gemapi_qfield' / (PROJECT + '.qml')).read_bytes()
+                ROOT / 'plugin/gemapi_qgis/terrain' / (PROJECT + '.qml')).read_bytes()
             with ZipFile(folder / (PROJECT + '.qgz')) as archive:
                 root = ElementTree.fromstring(archive.read(PROJECT + '.qgs'))
             assert root.findtext("properties/Patrimoine/edition") == EDITION
@@ -210,8 +196,8 @@ def verify_qfield(distribution, version):
 
 def verify_other_edition(distribution):
     """Examiner les missions livrées par l’autre édition."""
-    from gemapi_qfield.data import DATABASE
-    from gemapi_qfield.package import locate_receipt, open_return
+    from gemapi_qgis.terrain.data import DATABASE
+    from gemapi_qgis.terrain.package import locate_receipt, open_return
 
     for name in mobile_names():
         with open_return(distribution / name) as folder:
@@ -240,7 +226,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         check_files(distribution, {f"{ARCHIVE_NAME}-{version}.zip"})
     else:
         verify_manifest(distribution, version, revision=revision)
-        verify_qfield(distribution, version)
+        verify_qfield(distribution)
         if not FULL:
             from plugin.tools.seah import inspect_member
             for member in distribution.iterdir():
@@ -253,6 +239,9 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         metadata.read_string(package.read("gemapi_qgis/metadata.txt").decode("utf-8"))
         assert metadata["general"]["qgisMinimumVersion"] == "3.44"
         assert metadata["general"]["version"] == version
+        assert "plugin_dependencies" not in metadata["general"]
+        assert [p for p in package.namelist() if p.endswith("/metadata.txt")] == ["gemapi_qgis/metadata.txt"]
+        assert "gemapi_qgis/terrain/transfer.py" in package.namelist()
         payload = package.read("gemapi_qgis/" + DEMO_MEMBER)
     with tarfile.open(fileobj=BytesIO(lzma.decompress(payload))) as archive:
         names = archive.getnames()

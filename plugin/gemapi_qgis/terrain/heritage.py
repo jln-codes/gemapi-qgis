@@ -4,9 +4,9 @@ import json
 
 from osgeo import ogr
 
-from gemapi_qgis.record import TARGETS
-from gemapi_qgis.spatialite_operations import GEOMETRY_COLUMNS
-from gemapi_qgis.suivi import TITLES
+from ..record import TARGETS
+from ..spatialite_operations import GEOMETRY_COLUMNS
+from ..suivi import TITLES
 
 # Ordre topologique des familles éditées. Les relations admises proviennent des FK.
 HERITAGE = ('ah', 'sites_terrestres', 'ah_stockage', 'ah_ouvrage', 'ah_sections',

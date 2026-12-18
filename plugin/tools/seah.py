@@ -79,11 +79,11 @@ def montagny(root):
 
 def brand(text):
     return re.sub(r"\bGEMAPI(?:-QGIS)?\b", "SEAH-Suivi",
-                  text.replace("gemapi-qgis", "seah-suivi-qgis").replace("gemapi-qfield", "seah-suivi-qfield"))
+                  text.replace("gemapi-qgis", "seah-suivi-qgis"))
 
 
 def identity(text):
-    return text.replace("gemapi_qgis", "seah_suivi_qgis").replace("gemapi_qfield", "seah_suivi_qfield")
+    return text.replace("gemapi_qgis", "seah_suivi_qgis")
 
 
 def green_icon(source, path):
@@ -257,7 +257,7 @@ def compose(target):
         elif name == "demo/projet/montagny.qgs.in":
             shutil.copyfile(source, path)
             project(path)
-        elif name.startswith(("plugin/gemapi_qgis/", "plugin/gemapi_qfield/")) and path.suffix in (".py", ".qml", ".ui", ".md", ".txt"):
+        elif name.startswith("plugin/gemapi_qgis/") and path.suffix in (".py", ".qml", ".ui", ".md", ".txt"):
             text = source.read_text()
             if path.name == "home.ui":
                 tree = ET.fromstring(text)
@@ -267,18 +267,15 @@ def compose(target):
                             layout.remove(item)
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
-            if name == "plugin/gemapi_qfield/desktop.py":
-                text = text.replace("menu_icon = QIcon()", 'menu_icon = QIcon(str(Path(__file__).parent.parent / "seah_suivi_qgis/icons/icon.png"))')
             if path.name == "demo_storage.py":
                 text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5980160", text, flags=re.M)
                 text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "9179c263dffef2ff44ba6679c88d7408ed8566fb8590b7fe56871b17595fc140"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))
-        elif name in ("plugin/tools/build_plugin.py", "plugin/tools/build_qfield.py"):
+        elif name == "plugin/tools/build_plugin.py":
             text = (shared(source.read_text())
                     .replace("gemapi-qgis", "seah-suivi-qgis")
-                    .replace("gemapi-qfield", "seah-suivi-qfield")
                     .replace("# GEMAPI |", "# SEAH-Suivi |"))
             path.write_text(identity(text))
         elif name == "NOTICE":

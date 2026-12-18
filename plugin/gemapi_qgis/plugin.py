@@ -65,6 +65,8 @@ def dispatch_map_edit(iface, layer_id, prestation_id):
 TOOLBAR_NAME = "gemapi_qgis_toolbar"
 
 class SigMilieuxUX(QObject):
+    menu_name = "gemapi-qgis"
+
     @profiled("plugin.init")
     def __init__(self, iface):
         super().__init__()
@@ -75,6 +77,8 @@ class SigMilieuxUX(QObject):
         self.browser_action = None
         self.logo_action = None
         self.author_action = None
+        self.terrain = None
+        self.terrain_actions = []
         self.help_dock = None
         self.home = None
         self._home_positioner = None
@@ -139,26 +143,36 @@ class SigMilieuxUX(QObject):
         icon = QIcon(str(Path(__file__).parent / "icons" / "icon.png"))
         self.action = QAction(icon, "", self.iface.mainWindow())
         self.action.setObjectName("gemapi_qgis_home")
-        self.action.setToolTip("gemapi-qgis")
+        self.action.setToolTip(self.menu_name)
         self.action.setCheckable(True)
         self.action.triggered.connect(self._toggle_interface)
         self.author_action = QAction(icon, "Technicien actif…", self.iface.mainWindow())
         self.author_action.setObjectName("gemapi_qgis_author_action")
         self.author_action.triggered.connect(self.set_author)
-        self.iface.addPluginToMenu("gemapi-qgis", self.author_action)
+        self.iface.addPluginToMenu(self.menu_name, self.author_action)
         self.browser_action = QAction(icon, "Afficher la base dans l’explorateur", self.iface.mainWindow())
         self.browser_action.setObjectName("gemapi_qgis_browser_action")
         self.browser_action.triggered.connect(lambda: self._register_browser_connections(reveal=True))
-        self.iface.addPluginToMenu("gemapi-qgis", self.browser_action)
+        self.iface.addPluginToMenu(self.menu_name, self.browser_action)
         from .report_logo import choose_logo
         self.logo_action = QAction(icon, "Choisir le logo des rapports…", self.iface.mainWindow())
         self.logo_action.setObjectName("gemapi_qgis_logo_action")
         self.logo_action.triggered.connect(lambda: choose_logo(self.iface.mainWindow()))
-        self.iface.addPluginToMenu("gemapi-qgis", self.logo_action)
+        self.iface.addPluginToMenu(self.menu_name, self.logo_action)
+        from .terrain.desktop import TerrainCommands
+        self.terrain = TerrainCommands(self)
+        for label, callback in (
+                ("Préparer un projet terrain…", self.terrain.export_project),
+                ("Réintégrer une collecte…", self.terrain.import_project)):
+            action = QAction(label, self.iface.mainWindow())
+            action.setObjectName(f"{__package__}_{callback.__name__}")
+            action.triggered.connect(callback)
+            self.iface.addPluginToMenu(self.menu_name, action)
+            self.terrain_actions.append(action)
         window = self.iface.mainWindow()
         self.toolbar = window.findChild(QToolBar, TOOLBAR_NAME)
         if self.toolbar is None:
-            self.toolbar = QToolBar("gemapi-qgis", window)
+            self.toolbar = QToolBar(self.menu_name, window)
             self.toolbar.setObjectName(TOOLBAR_NAME)
             window.addToolBar(self.toolbar)
         self.toolbar.setToolButtonStyle(Qt.ToolButtonIconOnly)
@@ -265,6 +279,8 @@ class SigMilieuxUX(QObject):
             except (OSError, SqlError, ValueError):
                 pass
         self.author_action.setEnabled(active)
+        for action in self.terrain_actions:
+            action.setEnabled(active)
         self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
         self.browser_action.setEnabled(active and not self._temporary_database())
         if self.home is not None:
@@ -398,16 +414,21 @@ class SigMilieuxUX(QObject):
             self.help_dock.close()
             self.help_dock.deleteLater()
             self.help_dock = None
+        for action in self.terrain_actions:
+            self.iface.removePluginMenu(self.menu_name, action)
+            action.deleteLater()
+        self.terrain_actions.clear()
+        self.terrain = None
         if self.logo_action:
-            self.iface.removePluginMenu("gemapi-qgis", self.logo_action)
+            self.iface.removePluginMenu(self.menu_name, self.logo_action)
             self.logo_action.deleteLater()
             self.logo_action = None
         if self.browser_action:
-            self.iface.removePluginMenu("gemapi-qgis", self.browser_action)
+            self.iface.removePluginMenu(self.menu_name, self.browser_action)
             self.browser_action.deleteLater()
             self.browser_action = None
         if self.author_action:
-            self.iface.removePluginMenu("gemapi-qgis", self.author_action)
+            self.iface.removePluginMenu(self.menu_name, self.author_action)
             self.author_action.deleteLater()
             self.author_action = None
         if self.action:

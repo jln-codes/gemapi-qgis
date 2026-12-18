@@ -1,7 +1,7 @@
 """Les liens ne sont sources d’emprise que sur sélection explicite."""
 from osgeo import ogr
 
-from gemapi_qgis.record import LINKED_OBJECTS, TARGETS
+from ..record import LINKED_OBJECTS, TARGETS
 from .heritage_store import add_guards
 
 FAMILY = 'liens_prestation'

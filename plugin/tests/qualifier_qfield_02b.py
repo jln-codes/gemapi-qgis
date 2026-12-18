@@ -15,9 +15,9 @@ from qgis.core import QgsApplication, QgsProject
 from gemapi_qgis.database_builder import build_database
 from gemapi_qgis.spatialite import connect, create_technician, transaction
 from gemapi_qgis.surveillance_media import pending
-from gemapi_qfield.data import EDITION, FIELDS, STORE, exchange_db
-from gemapi_qfield.package import locate_receipt, open_return, prepare, prepare_mission
-from gemapi_qfield.transfer import integrate, preview
+from gemapi_qgis.terrain.data import EDITION, FIELDS, STORE, exchange_db
+from gemapi_qgis.terrain.package import locate_receipt, open_return, prepare, prepare_mission
+from gemapi_qgis.terrain.transfer import integrate, preview
 
 FULL = EDITION == 'gemapi'
 FAMILY, FK = ('sites_terrestres', 'site_terrestre_id') if FULL else ('ah_stockage', 'ah_stockage_id')
@@ -191,7 +191,7 @@ def qualify(fixture, out):
     (folder / name).write_bytes(b'Fichier invalide')
     assert preview(source, office, folder, receipt).errors
     (folder / name).write_bytes(photo_bytes)
-    from gemapi_qfield import transfer
+    from gemapi_qgis.terrain import transfer
     write = transfer.apply_steps
     def forced_rollback(*args):
         write(*args)

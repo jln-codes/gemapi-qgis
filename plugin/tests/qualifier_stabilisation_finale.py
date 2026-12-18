@@ -26,46 +26,26 @@ from qgis.core import Qgis, QgsApplication, QgsSettings
 from gemapi_qgis.spatialite import connect
 
 
-def restart(remaining):
-    desktop, terrain = "gemapi_qgis", "gemapi_qfield"
-    assert utils.isPluginLoaded(desktop) and utils.isPluginLoaded(terrain)
-    first, second = (terrain, desktop) if remaining == desktop else (desktop, terrain)
-    assert utils.unloadPlugin(first)
+def restart():
+    key = "gemapi_qgis"
+    assert utils.isPluginLoaded(key)
+    assert utils.unloadPlugin(key)
     settle()
-    assert utils.isPluginLoaded(second)
-    toolbar, = iface.mainWindow().findChildren(QToolBar, "gemapi_qgis_toolbar")
-    assert len(toolbar.actions()) == 1
-    assert utils.loadPlugin(first) and utils.startPlugin(first)
+    assert not iface.mainWindow().findChildren(QToolBar, "gemapi_qgis_toolbar")
+    assert utils.loadPlugin(key) and utils.startPlugin(key)
     settle()
     toolbar, = iface.mainWindow().findChildren(QToolBar, "gemapi_qgis_toolbar")
-    assert len(toolbar.actions()) == 2
+    assert toolbar.actions() == [utils.plugins[key].action]
+    assert len(utils.plugins[key].terrain_actions) == 2
 
 
 def run():
     try:
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue("qgis/enablePythonEmbedded", Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
-        assert utils.pluginMetadata("gemapi_qgis", "version") == "0.9.25"
-        assert utils.pluginMetadata("gemapi_qfield", "version") == "0.4.1"
-
-        if os.environ.get("GEMAPI_TEST_REPLACEMENT") == "1":
-            step("Remplacement de GEMAPI Terrain sans duplication des commandes")
-            assert utils.isPluginLoaded("gemapi_terrain")
-            assert not utils.plugins["gemapi_qfield"].actions
-            toolbar, = iface.mainWindow().findChildren(QToolBar, "gemapi_qgis_toolbar")
-            assert len(toolbar.actions()) == 2
-            assert utils.unloadPlugin("gemapi_terrain")
-            QgsSettings().setValue("PythonPlugins/gemapi_terrain", False)
-            shutil.rmtree(out / "profiles/profiles/default/python/plugins/gemapi_terrain")
-            assert utils.unloadPlugin("gemapi_qfield")
-            assert utils.loadPlugin("gemapi_qfield") and utils.startPlugin("gemapi_qfield")
-            settle()
-            assert len(utils.plugins["gemapi_qfield"].actions) == 2
-            assert len(toolbar.actions()) == 2
-
-        step("Activation, désactivation et rechargement dans les deux ordres")
-        restart("gemapi_qgis")
-        restart("gemapi_qfield")
+        assert utils.pluginMetadata("gemapi_qgis", "version") == "0.9.47"
+        step("Désactivation et rechargement de l’extension")
+        restart()
         desktop = utils.plugins["gemapi_qgis"]
         desktop.show_dialog()
         settle()

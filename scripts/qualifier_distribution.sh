@@ -18,17 +18,14 @@ export GEMAPI_RECETTE_DIST="$output/montagny"
 
 edition=$(/usr/bin/python3 -c 'from gemapi_qgis.spatialite import EDITION; print(EDITION)')
 desktop=gemapi-qgis
-terrain=gemapi-qfield
-if [[ $edition == seah-suivi ]]; then desktop=seah-suivi-qgis; terrain=seah-suivi-qfield; fi
+if [[ $edition == seah-suivi ]]; then desktop=seah-suivi-qgis; fi
 shopt -s nullglob
 desktop_archives=("$distribution"/$desktop-*.zip)
-terrain_archives=("$distribution"/$terrain-*.zip)
-if (( ${#desktop_archives[@]} != 1 || ${#terrain_archives[@]} != 1 )); then
-    printf '%s\n' 'Le lot doit contenir exactement les deux extensions.' >&2
+if (( ${#desktop_archives[@]} != 1 )); then
+    printf '%s\n' 'Le lot doit contenir exactement une extension de cette édition.' >&2
     exit 1
 fi
 desktop_zip=${desktop_archives[0]}
-terrain_zip=${terrain_archives[0]}
 
 qualifier_qgis() {
     local sortie=$1
@@ -94,7 +91,7 @@ case "$phase" in
         qualifier_qgis "$output/galeries" --script plugin/tests/qualifier_galeries_01.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
         qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
-        qualifier_qgis "$output/rapports-interface" --terrain "$terrain_zip" --script plugin/tests/qualifier_rapports_01b.py
+        qualifier_qgis "$output/rapports-interface" --script plugin/tests/qualifier_rapports_01b.py
         ;;
     terrain)
         /usr/bin/python3 -m unittest -v tests.terrain_913.test_editions tests.terrain_913.test_format tests.terrain_913.test_retour
@@ -107,12 +104,10 @@ case "$phase" in
         ;;
     reinstallation)
         desktop_release=${desktop_zip##*/$desktop-}
-        terrain_release=${terrain_zip##*/$terrain-}
         export GEMAPI_UPDATE_BEFORE="${desktop_release%.zip}" GEMAPI_UPDATE_AFTER="${desktop_release%.zip}"
-        export GEMAPI_UPDATE_TERRAIN_BEFORE="${terrain_release%.zip}"
         export GEMAPI_UPDATE_SCENARIO=projet-ouvert
-        export GEMAPI_UPDATE_ZIP="$desktop_zip" GEMAPI_UPDATE_TERRAIN="$terrain_zip"
-        qualifier_qgis "$output/rechargement" --terrain "$terrain_zip" --script plugin/tests/qualifier_rechargement_915.py
+        export GEMAPI_UPDATE_ZIP="$desktop_zip"
+        qualifier_qgis "$output/rechargement" --script plugin/tests/qualifier_rechargement_915.py
         ;;
     *)
         printf 'Phase inconnue · %s\n' "$phase" >&2

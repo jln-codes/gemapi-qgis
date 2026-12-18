@@ -42,6 +42,13 @@ REQUIRED_FILES.update(('surveillance.py', 'surveillance_data.py', 'surveillance_
 REQUIRED_FILES.update(('feature_details.py', 'photo_gallery.py'))
 REQUIRED_FILES.update(('photo_records.py', 'associations.py', 'association_picker.py'))
 REQUIRED_FILES.update(('reparent_dialog.py', 'reclassification.py', 'reorganization.py'))
+TERRAIN_MODULES = (
+    "__init__", "association_store", "association_transfer", "data", "desktop", "disorder_names",
+    "heritage", "heritage_store", "heritage_transfer", "package", "permanent", "preparation",
+    "project", "scope", "transfer",
+)
+REQUIRED_FILES.update(f"terrain/{name}.py" for name in TERRAIN_MODULES)
+REQUIRED_FILES.update(("terrain/prestations_terrain.qml", "terrain/README.md"))
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", }
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
@@ -63,6 +70,8 @@ ALLOWED_IMPORTS.update(('reparent_dialog', 'reclassification', 'reorganization',
 REPORT_SURVEILLANCE = ("report_disorders", "surveillance_report_data")
 REQUIRED_FILES.update(f"{name}.py" for name in REPORT_SURVEILLANCE)
 ALLOWED_IMPORTS.update(REPORT_SURVEILLANCE)
+ALLOWED_IMPORTS.update(TERRAIN_MODULES)
+ALLOWED_IMPORTS.add("terrain")
 
 
 
@@ -167,8 +176,8 @@ def validate_plugin() -> str:
     if metadata.get("general", "icon", fallback="") != "icons/icon.png":
         raise SystemExit("Icône QGIS absente des métadonnées")
 
-    for source in sorted(PLUGIN_DIR.glob("*.py")):
-        if source.name not in REQUIRED_FILES:
+    for source in sorted(PLUGIN_DIR.rglob("*.py")):
+        if source.relative_to(PLUGIN_DIR).as_posix() not in REQUIRED_FILES:
             raise SystemExit(f"Module de l’extension absent du manifeste du ZIP : {source.name}")
         validate_python(source)
 
@@ -220,10 +229,64 @@ def validate_archive(output: Path) -> None:
 ROOT = PROJECT_DIR.parent
 if not __package__:
     sys.path.insert(0, str(ROOT))
-from plugin.tools.build_qfield import (MODEL, demo_zips, installer_name, mobile_names,
-                                       plugin_zip, require_desktop_version)
+from plugin.gemapi_qgis.spatialite import VERSION as MODEL
 
-NOTICES = {"LISEZ-MOI.md": ROOT / "plugin/gemapi_qfield/README.md", "LICENSE": ROOT / "LICENSE",
+
+def mobile_names():
+    return (f'montagny-terrain-{MODEL}.zip', f'montagny-terrain-{MODEL}-selectif.zip')
+
+
+def demo_selection(db):
+    """Emporter les désordres liés, une fiche mixte complète et une partielle."""
+    from gemapi_qgis.terrain.scope import Selection
+
+    ouvrage, = db.execute("""
+        SELECT d.ah_ouvrage_id FROM prestations_objets a
+        JOIN desordres d ON d.id=a.desordre_id WHERE d.ah_ouvrage_id IS NOT NULL
+        ORDER BY a.id LIMIT 1
+    """).fetchone()
+    objects = [('ah_ouvrage', ouvrage)]
+    for index, (uid, family, principal) in enumerate(db.execute("""
+            SELECT prestation_id, patrimoine_famille, patrimoine_id FROM v_prestations_objets WHERE famille<>'desordres'
+            GROUP BY prestation_id, patrimoine_famille, patrimoine_id
+            HAVING count(*) > 1 ORDER BY count(*) DESC, prestation_id LIMIT 2
+    """)):
+        objects.append((family, principal))
+        children = db.execute("""SELECT famille, objet_id FROM v_prestations_objets
+                                 WHERE prestation_id=? AND famille<>'desordres' ORDER BY famille, objet_id""", (uid,)).fetchall()
+        objects.extend(children if index == 0 else children[:1])
+    return Selection(objects=tuple(objects), descendants=False)
+
+
+def demo_zips(destination, desktop, work):
+    sys.path.insert(0, str(ROOT / 'plugin'))
+    from qgis.core import QgsApplication
+    from gemapi_qgis.terrain.package import archive, prepare
+    from gemapi_qgis.spatialite import connect
+
+    app = QgsApplication([], False)
+    app.initQgis()
+    with TemporaryDirectory(dir=work) as temporary:
+        temp = Path(temporary)
+        demo = temp / 'bureau'
+        extract_demo(desktop, demo)
+        source = demo / 'montagny.sqlite'
+        with closing(connect(source, readonly=True)) as db:
+            actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY nom, prenom, id').fetchone()
+            selective = demo_selection(db)
+        paths = []
+        selections = (('', None), ('-selectif', selective))
+        for (suffix, selection), name in zip(selections, mobile_names()):
+            terrain, _ = prepare(source, demo, temp / f'terrain{suffix}', actor, selection=selection)
+            for resource in (ROOT / 'LICENSE', ROOT / 'NOTICE', ROOT / 'demo/data/SOURCES.md'):
+                (terrain / resource.name).write_bytes(resource.read_bytes())
+            target = destination / name
+            archive(terrain, target)
+            paths.append(target)
+    return paths
+
+
+NOTICES = {"LISEZ-MOI.md": PLUGIN_DIR / "terrain/README.md", "LICENSE": ROOT / "LICENSE",
            "NOTICE": ROOT / "NOTICE", "SOURCES.md": ROOT / "demo/data/SOURCES.md"}
 
 
@@ -242,7 +305,7 @@ REVISION = re.compile(r"[0-9a-f]{40}")
 
 
 def distribution_payload(version):
-    return {*NOTICES, f"{ARCHIVE_NAME}-{version}.zip", installer_name(), *mobile_names()}
+    return {*NOTICES, f"{ARCHIVE_NAME}-{version}.zip", *mobile_names()}
 
 
 def manifest(version):
@@ -252,7 +315,7 @@ def manifest(version):
 def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
-    lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 13", f"# Source {revision or '-'}"]
+    lines = [f"# GEMAPI | SQLite {MODEL} | Extension {version} | format 13", f"# Source {revision or '-'}"]
     payload = sorted(distribution_payload(version))
     # Le rapport est ajouté en dernier, après les contrôles du lot initial.
     if (directory / REPORT).is_file():
@@ -319,7 +382,8 @@ def build_demo(stage):
 
 
 def build_distribution(destination, version, *, reference=None, revision=None):
-    require_desktop_version(version)
+    if MODEL != 919:
+        raise ValueError("Le format terrain 13 exige le modèle 919.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
         demo = reference
@@ -333,7 +397,6 @@ def build_distribution(destination, version, *, reference=None, revision=None):
             shutil.copyfile(source, stage / name)
         plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip", demo=demo)
         validate_archive(plugin)
-        plugin_zip(stage)
         demo_zips(stage, plugin, Path(temp))
         (stage / CHECKSUMS).write_bytes(checksum_manifest(stage, version, revision))
         expected = manifest(version)
@@ -391,7 +454,7 @@ def bundle(directory, output, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--distribution", type=Path, help="Construire les quatre ZIP et leur manifeste dans le dossier indiqué")
+    mode.add_argument("--distribution", type=Path, help="Construire les trois ZIP et leur manifeste dans le dossier indiqué")
     mode.add_argument("--archiver", type=Path, help="Archiver une distribution déjà construite")
     mode.add_argument("--demo", type=Path, help="Construire la démonstration autonome dans un dossier neuf")
     mode.add_argument("--extraire", type=Path, help="Extraire la démonstration embarquée dans un ZIP")

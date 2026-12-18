@@ -11,9 +11,9 @@ from zipfile import BadZipFile, ZipFile
 
 from qgis.core import QgsDataSourceUri
 
-from gemapi_qgis.demo_storage import DEMO_FILES, ordinary_entries, recognized, root_path
-from gemapi_qgis.project_service import _publish_folder, inspect_source
-from gemapi_qgis.spatialite import connect
+from ..demo_storage import DEMO_FILES, ordinary_entries, recognized, root_path
+from ..project_service import _publish_folder, inspect_source
+from ..spatialite import connect
 
 
 MARKER = '.gemapi-montagny.json'
@@ -175,7 +175,7 @@ def copy_demo(source, original, destination, *, replace=None):
 
 def require_saved_demo(main, project):
     """Ne pas fermer des fenêtres de saisie avec des modifications en attente."""
-    from gemapi_qgis import secteurs, surveillance
+    from .. import secteurs, surveillance
     creation = main.creation
     prestation = (creation is not None and not creation._save_completed
                   and creation.mode in ('create', 'edit') and creation._snapshot() != creation._saved_snapshot)

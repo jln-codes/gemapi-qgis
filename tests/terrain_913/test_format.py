@@ -6,17 +6,17 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
-from gemapi_qfield.heritage_store import add_guards
-from gemapi_qfield.heritage_transfer import desired_object
-from gemapi_qfield import disorder_names
-from gemapi_qfield.heritage import Contract, Field
-from gemapi_qfield.package import mobile_header
-from gemapi_qfield.data import STORE
+from gemapi_qgis.terrain.heritage_store import add_guards
+from gemapi_qgis.terrain.heritage_transfer import desired_object
+from gemapi_qgis.terrain import disorder_names
+from gemapi_qgis.terrain.heritage import Contract, Field
+from gemapi_qgis.terrain.package import mobile_header
+from gemapi_qgis.terrain.data import STORE
 
 
 class Format(unittest.TestCase):
     def test_only_affected_families(self):
-        from gemapi_qfield.transfer import check_classifications, Plan, ASSOCIATIONS
+        from gemapi_qgis.terrain.transfer import check_classifications, Plan, ASSOCIATIONS
         db = self.enterContext(closing(sqlite3.connect(':memory:')))
         db.execute("CREATE TABLE _identites_classement(famille,id)")
         db.execute("INSERT INTO _identites_classement VALUES('vegetation','d')")

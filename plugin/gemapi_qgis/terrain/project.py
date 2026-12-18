@@ -21,11 +21,11 @@ from .data import DATABASE, DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TA
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
 from .scope import TRONCONS
-from gemapi_qgis.cartography import charter_archive
-from gemapi_qgis.date_display import DATE_FORMAT, timestamp_expression
-from gemapi_qgis.photo_paths import MEDIA_ROOTS
-from gemapi_qgis.record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
-from gemapi_qgis.suivi import FIELDS as FOLLOW_UP_FIELDS, LABELS as FOLLOW_UP_LABELS, UNDEFINED_DISORDER_TYPE
+from ..cartography import charter_archive
+from ..date_display import DATE_FORMAT, timestamp_expression
+from ..photo_paths import MEDIA_ROOTS
+from ..record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
+from ..suivi import FIELDS as FOLLOW_UP_FIELDS, LABELS as FOLLOW_UP_LABELS, UNDEFINED_DISORDER_TYPE
 
 UUID_EXPR = "lower(uuid('WithoutBraces'))"
 UTC_EXPR = ("format_date(to_datetime('1970-01-01T00:00:00Z') + "

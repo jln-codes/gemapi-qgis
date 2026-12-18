@@ -1,4 +1,4 @@
-"""Installer et éprouver les deux couples ZIP dans un même QGIS Desktop."""
+"""Installer et éprouver les deux extensions dans un même QGIS Desktop."""
 from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
@@ -16,14 +16,12 @@ from zipfile import ZipFile
 
 EDITIONS = ("gemapi", "seah-suivi")
 DESKTOP = {"gemapi": "gemapi_qgis", "seah-suivi": "seah_suivi_qgis"}
-FIELD = {"gemapi": "gemapi_qfield", "seah-suivi": "seah_suivi_qfield"}
 LOGOS = {"gemapi": (143, 67, 0xFF22478A), "seah-suivi": (79, 113, 0xFF1F743F)}
 
 
-def archives(lots, edition):
+def installer(lots, edition):
     desktop, = (lots / edition).glob(f"{edition}-qgis-*.zip")
-    terrain, = (lots / edition).glob(f"{edition}-qfield-*.zip")
-    return desktop, terrain
+    return desktop
 
 
 def launch(lots, output, existing=None):
@@ -97,25 +95,29 @@ def qualify():
     def module(edition, suffix):
         return import_module(DESKTOP[edition] + "." + suffix)
 
-    def field_module(edition, suffix):
-        return import_module(FIELD[edition] + "." + suffix)
-
     def check_installation(edition):
-        desktop, field = DESKTOP[edition], FIELD[edition]
-        for key, version, kind in ((desktop, "0.9.46", "qgis"), (field, "0.9.12", "qfield")):
-            assert utils.isPluginLoaded(key), key
-            assert utils.pluginMetadata(key, "version") == version
-            assert utils.pluginMetadata(key, "name") == f"{edition}-{kind}"
-            assert Path(sys.modules[key].__file__).resolve().is_relative_to(plug_dir), key
-        assert utils.pluginMetadata(field, "plugin_dependencies") == f"{edition}-qgis==0.9.46"
-        tool = utils.plugins[desktop]
-        assert iface.mainWindow().findChild(QToolBar, desktop + "_toolbar") is tool.toolbar
-        assert utils.plugins[field].toolbar is tool.toolbar
+        key = DESKTOP[edition]
+        assert utils.isPluginLoaded(key), key
+        assert utils.pluginMetadata(key, "version") == "0.9.47"
+        assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
+        tool = utils.plugins[key]
+        for name in (key, key + ".terrain.desktop"):
+            assert Path(sys.modules[name].__file__).resolve().is_relative_to(plug_dir / key), name
+        assert iface.mainWindow().findChildren(QToolBar, key + "_toolbar") == [tool.toolbar]
+        assert tool.toolbar.actions() == [tool.action] and not tool.action.icon().isNull()
+        assert [a.text() for a in tool.terrain_actions] == [
+            "Préparer un projet terrain…", "Réintégrer une collecte…"]
+        menu, = [a.menu() for a in iface.pluginMenu().actions()
+                 if a.menu() and tool.author_action in a.menu().actions()]
+        assert menu.title().replace("&", "") == f"{edition}-qgis"
+        assert set(menu.actions()) == {tool.author_action, tool.browser_action,
+                                       tool.logo_action, *tool.terrain_actions}
+        assert all(a.icon().isNull() and a.objectName().startswith(key + "_") for a in tool.terrain_actions)
         return tool
 
     def install(edition):
-        for path in archives(lots, edition):
-            assert instance().installFromZipFile(str(path)), path
+        path = installer(lots, edition)
+        assert instance().installFromZipFile(str(path)), path
         return check_installation(edition)
 
     def read(qgz):
@@ -131,7 +133,6 @@ def qualify():
     def check_context(expected):
         for edition in EDITIONS:
             desktop = utils.plugins.get(DESKTOP[edition])
-            terrain = utils.plugins.get(FIELD[edition])
             if not desktop:
                 continue
             active = edition == expected
@@ -139,7 +140,7 @@ def qualify():
             assert desktop.browser_action.isEnabled() == active, (edition, expected, desktop.context)
             assert bool(desktop.native_editing._callbacks) == active
             assert bool(desktop._forms_presentation._operational) == active
-            assert all(action.isEnabled() == active for action in terrain.actions)
+            assert all(action.isEnabled() == active for action in desktop.terrain_actions)
             desktop.show_dialog()
             assert desktop.home.newBaseButton.isVisible() == (not active)
             assert desktop.home.openBaseButton.isVisible() == (not active)
@@ -269,12 +270,20 @@ def qualify():
         settle()
 
     def mission(edition, actor, other_paths):
-        plugin = utils.plugins[FIELD[edition]]
-        source, root, anchor = plugin.context()
-        package = field_module(edition, "package")
-        transfer = field_module(edition, "transfer")
-        data = field_module(edition, "data")
-        selection = field_module(edition, "scope").Selection
+        desktop = utils.plugins[DESKTOP[edition]]
+        source, root, anchor = desktop.terrain.context()
+        prepare, collect = desktop.terrain_actions
+        dialog = module(edition, "terrain.preparation").DepartureDialog
+        with patch.object(dialog, "exec", return_value=0) as cancel:
+            prepare.trigger()
+            cancel.assert_called_once()
+        with patch.object(QMessageBox, "exec", return_value=QMessageBox.Cancel) as cancel:
+            collect.trigger()
+            cancel.assert_called_once()
+        package = module(edition, "terrain.package")
+        transfer = module(edition, "terrain.transfer")
+        data = module(edition, "terrain.data")
+        selection = module(edition, "terrain.scope").Selection
         db = module(edition, "spatialite")
         native = module(edition, "native_edit")
         paths = []
@@ -359,9 +368,8 @@ def qualify():
                 evidence["archives"] = {}
                 for edition in order:
                     install(edition)
-                    note("ZIP installés " + edition)
-                    evidence["archives"][edition] = [sha256(path.read_bytes()).hexdigest()
-                                                    for path in archives(lots, edition)]
+                    note("ZIP installé " + edition)
+                    evidence["archives"][edition] = sha256(installer(lots, edition).read_bytes()).hexdigest()
                     paths[edition].parent.mkdir()
                     module(edition, "demo_storage").extract_reference(paths[edition].parent)
                 ordinary()
@@ -379,7 +387,7 @@ def qualify():
                     pdf(edition)
                     note("Missions complète, sélective et rejeu " + edition)
                     returns[edition] = mission(edition, actor, [p for lot in returns.values() for p in lot])
-                package = field_module(first, "package")
+                package = module(first, "terrain.package")
                 for path in returns[order[-1]]:
                     with package.open_return(path) as returned:
                         try:
@@ -393,7 +401,7 @@ def qualify():
                     for edition in order:
                         folder = output / ("existant-" + edition)
                         folder.mkdir()
-                        prior_zip, _ = archives(Path(existing), edition)
+                        prior_zip = installer(Path(existing), edition)
                         with ZipFile(prior_zip) as archive:
                             member, = [name for name in archive.namelist() if name.endswith("/montagny.tar.xz")]
                             with tarfile.open(fileobj=BytesIO(archive.read(member)), mode="r:xz") as tar:
@@ -413,15 +421,17 @@ def qualify():
                     assert check_installation(other) is other_tool
                     check_context(other)
                     note("Réinstallation indépendante " + edition)
-                    for key in (FIELD[edition], DESKTOP[edition]):
-                        instance().uninstallPlugin(key, quiet=True)
-                        assert not utils.isPluginLoaded(key) and not (plug_dir / key).exists(), key
+                    key = DESKTOP[edition]
+                    instance().uninstallPlugin(key, quiet=True)
+                    settle()
+                    assert not utils.isPluginLoaded(key) and not (plug_dir / key).exists(), key
+                    assert not any(a.menu() and a.menu().title().replace("&", "") == f"{edition}-qgis"
+                                   for a in iface.pluginMenu().actions())
                     assert iface.mainWindow().findChild(QToolBar, DESKTOP[edition] + "_toolbar") is None
                     assert check_installation(other) is other_tool
                     check_context(other)
                     note("Désinstallation indépendante " + edition)
-                    for key in (DESKTOP[edition], FIELD[edition]):
-                        QgsSettings().remove("/PythonPlugins/" + key)
+                    QgsSettings().remove("/PythonPlugins/" + key)
                     install(edition)
                     assert logo(edition, verify_only=True) == evidence["logos"][edition]
                 ordinary()

@@ -100,10 +100,8 @@ def run():
         plugin = utils.plugins["gemapi_qgis"]
         plugin.show_dialog()
         settle()
-        assert utils.pluginMetadata("gemapi_qgis", "version") == os.getenv("GEMAPI_TEST_DESKTOP", "0.9.46")
-        terrain_version = utils.pluginMetadata("gemapi_qfield", "version")
-        assert terrain_version == os.getenv("GEMAPI_TEST_TERRAIN", "0.9.12")
-        assert Path(utils.plugins["gemapi_qfield"].context()[0]) == path
+        assert utils.pluginMetadata("gemapi_qgis", "version") == os.getenv("GEMAPI_TEST_DESKTOP", "0.9.47")
+        assert Path(utils.plugins["gemapi_qgis"].terrain.context()[0]) == path
         assert plugin.home.reportButton.isVisible()
         assert plugin.home.reportButton.parent() == plugin.home
         assert not plugin.home.findChildren(QPushButton, "surveillanceReportButton")
@@ -196,7 +194,7 @@ def run():
         settle()
         assert not errors, errors
         assert not report["demandes_python"], report["demandes_python"]
-        report.update(pool=4, terrain=terrain_version, lecture_pdf=True, annulation=True, echec=True)
+        report.update(pool=4, terrain=True, lecture_pdf=True, annulation=True, echec=True)
         (out / "resultat.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
     except Exception:
         (out / "echec.txt").write_text(traceback.format_exc() + repr(errors))

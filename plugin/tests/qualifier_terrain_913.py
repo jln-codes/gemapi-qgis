@@ -15,11 +15,11 @@ from qgis.core import Qgis, QgsApplication, QgsMapLayer, QgsProject
 
 from gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from gemapi_qgis.spatialite import connect, transaction
-from gemapi_qfield import transfer
-from gemapi_qfield.association_store import COMMAND, FAMILY, OWNER, TABLE
-from gemapi_qfield.data import PROJECT, STORE
-from gemapi_qfield.package import archive, open_return, prepare
-from gemapi_qfield.scope import Selection
+from gemapi_qgis.terrain import transfer
+from gemapi_qgis.terrain.association_store import COMMAND, FAMILY, OWNER, TABLE
+from gemapi_qgis.terrain.data import PROJECT, STORE
+from gemapi_qgis.terrain.package import archive, open_return, prepare
+from gemapi_qgis.terrain.scope import Selection
 from qualifier_qfield_02b import INSTANT, add_photo, create_prestation, delete, draw, feature, with_store
 from qualifier_qfield_03a import SHAPES, create
 

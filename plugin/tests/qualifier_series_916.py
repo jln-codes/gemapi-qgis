@@ -7,11 +7,11 @@ from uuid import uuid4
 
 from qgis.core import QgsApplication
 
-from gemapi_qfield.data import STORE, exchange_db
-from gemapi_qfield.heritage import contracts
-from gemapi_qfield.package import prepare
-from gemapi_qfield.scope import Selection
-from gemapi_qfield.transfer import integrate, preview
+from gemapi_qgis.terrain.data import STORE, exchange_db
+from gemapi_qgis.terrain.heritage import contracts
+from gemapi_qgis.terrain.package import prepare
+from gemapi_qgis.terrain.scope import Selection
+from gemapi_qgis.terrain.transfer import integrate, preview
 from gemapi_qgis.spatialite import connect, transaction
 from qualifier_qfield_02b import feature, with_store
 from qualifier_qfield_03a import create

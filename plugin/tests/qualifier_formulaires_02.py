@@ -24,8 +24,6 @@ def launch():
     cli.add_argument('--qgis', default='qgis')
     cli.add_argument('--delai', type=int, default=600, help='Délai maximal du scénario QGIS en secondes')
     cli.add_argument('--connexions', type=int, help='Taille explicite du pool dans le seul profil jetable')
-    cli.add_argument('--terrain', type=Path, help='ZIP de GEMAPI QField à installer également')
-    cli.add_argument('--ancien-terrain', type=Path, help='ZIP historique pour éprouver le remplacement')
     cli.add_argument('--script', type=Path, default=Path(__file__), help='Parcours Desktop utilisant ce lanceur')
     args = cli.parse_args()
     if args.delai <= 0:
@@ -47,27 +45,17 @@ def launch():
                 store['extract_payload'](payload, demo)
             else:
                 tar.extractall(demo, filter='data')
-    if args.terrain:
-        with ZipFile(args.terrain) as z:
-            z.extractall(extensions)
-    if args.ancien_terrain:
-        with ZipFile(args.ancien_terrain) as z:
-            z.extractall(extensions)
     (profile / 'QGIS').mkdir()
     # La référence 0.9.5 peut interrompre QGIS pendant son démarrage sous Linux.
     enabled = 'false' if args.avant else 'true'
     pool = f'[core]\nconnection-pool-maximum-concurrent-connections={args.connexions}\n' if args.connexions else ''
-    terrain = 'gemapi_qfield=true\n' if args.terrain else ''
-    if args.ancien_terrain:
-        terrain += 'gemapi_terrain=true\n'
     (profile / 'QGIS/QGIS3.ini').write_text(
-        f'[PythonPlugins]\ngemapi_qgis={enabled}\n{terrain}[locale]\noverrideFlag=true\nuserLocale=fr_FR\n'
+        f'[PythonPlugins]\ngemapi_qgis={enabled}\n[locale]\noverrideFlag=true\nuserLocale=fr_FR\n'
         '[proxy]\nproxyEnabled=true\nproxyType=HttpProxy\nproxyHost=127.0.0.1\nproxyPort=9\n'+pool)
     temp = output / 'tmp'
     temp.mkdir()
     env = dict(os.environ, TMPDIR=str(temp), GEMAPI_FORM02=str(output), GEMAPI_FORM02_AVANT=str(int(args.avant)),
                GEMAPI_TEST_SCRIPT=str(args.script.resolve()),
-               GEMAPI_TEST_REPLACEMENT=str(int(bool(args.ancien_terrain))),
                GEMAPI_FORM02_NAV=str(int(args.navigation)), GEMAPI_FORM02_ZIP=sha256(args.archive.read_bytes()).hexdigest())
     subprocess.run([args.qgis, '--nologo', '--noversioncheck', '--profiles-path', str(profiles),
                     '--code', str(args.script.resolve())], env=env, cwd=output, check=True, timeout=args.delai)
@@ -496,7 +484,7 @@ def run():
             assert utils.loadPlugin('gemapi_qgis') and utils.startPlugin('gemapi_qgis')
         assert 'gemapi_qgis' in utils.plugins
         report['extension'] = utils.pluginMetadata('gemapi_qgis','version')
-        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7', '0.9.46'))
+        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7', '0.9.47'))
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out/'Montagny de recette/prestations_demo.qgz'))
         step('Projet chargé')
@@ -507,7 +495,7 @@ def run():
             benchmark()
         navigation(fold)
         if not avant and not fold:
-            if report['extension'] in ('0.9.6', '0.9.46'):
+            if report['extension'] in ('0.9.6', '0.9.47'):
                 storage_area()
             exercise_route()
             summary_transaction()

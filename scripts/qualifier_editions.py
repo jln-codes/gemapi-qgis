@@ -34,10 +34,10 @@ def verify_coexistence(work, revision):
         evidence = json.loads((root / (first + "-en-premier") / "resultat.json").read_text())
         if evidence["ordre"][0] != first:
             raise ValueError("Ordre d’installation incorrect dans la preuve de coexistence")
-        for edition, hashes in evidence["installation"]["archives"].items():
+        for edition, digest in evidence["installation"]["archives"].items():
             lot = work / "dist" / edition
-            installed = [next(lot.glob(f"{edition}-{kind}-*.zip")) for kind in ("qgis", "qfield")]
-            if hashes != [sha256(path.read_bytes()).hexdigest() for path in installed]:
+            installed, = lot.glob(f"{edition}-qgis-*.zip")
+            if digest != sha256(installed.read_bytes()).hexdigest():
                 raise ValueError("La coexistence a été éprouvée avec d’autres ZIP")
 
 
@@ -59,8 +59,7 @@ def report(edition, evidence, lot, revision):
         raise ValueError("Retours terrain incomplets")
     if not all(marker in terrain for marker in ('Concurrence · deux digues', 'Reclassement · reprise confirmée')):
         raise ValueError("Contrôles des retours concurrents incomplets")
-    plugin, = [p for p in lot.glob("*.zip")
-               if "qfield" not in p.name and not p.name.startswith("montagny")]
+    plugin, = lot.glob(f"{edition}-qgis-*.zip")
     if reload["sha256_apres"] != sha256(plugin.read_bytes()).hexdigest():
         raise ValueError("La réinstallation porte sur une autre extension")
     if not reload.get("logo_profil_sha256"):
@@ -75,7 +74,7 @@ def report(edition, evidence, lot, revision):
              if "Open Sans a échoué" in str(reload) else "")
     text = f"""# {identity} · candidat 919
 
-Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. Les versions des extensions et les empreintes des fichiers figurent dans `manifeste-919.sha256`.
+Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. La version de l’extension et les empreintes des fichiers figurent dans `manifeste-919.sha256`.
 
 ## Tests automatisés réussis
 
@@ -91,11 +90,11 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 
 ## Parcours graphiques automatisés réussis
 
-QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
+QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation de l’extension en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
 
 Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 
-Coexistence des quatre ZIP testée dans un même profil vierge pour chaque ordre d’installation. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
+Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône par édition et deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
 ## Recette humaine en attente
 

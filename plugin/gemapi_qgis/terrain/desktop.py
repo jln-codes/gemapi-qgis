@@ -1,106 +1,24 @@
-"""Commandes Desktop de l'extension complémentaire."""
+"""Commandes terrain du menu Extensions de l’édition active."""
 from pathlib import Path
 import sqlite3
 
-from qgis import utils
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject
-from qgis.PyQt.QtCore import Qt, QTimer
-from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import (QAction, QFileDialog, QInputDialog, QMenu, QMessageBox,
-                                QProgressDialog, QToolBar, QToolButton)
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QProgressDialog
 
 
-class QFieldPlugin:
-    menu_name = 'gemapi-qfield'
-    toolbar_name = 'gemapi_qgis_toolbar'
-
-    def __init__(self, iface):
-        self.iface = iface
-        self.window = iface.mainWindow()
-        self.actions = []
-
-    def initGui(self):
-        menu_icon = QIcon()
-        self.menu = QMenu(self.menu_name, self.window)
-        for label, callback in (
-                ('Préparer un projet terrain…', self.export_project),
-                ('Réintégrer une collecte…', self.import_project)):
-            action = QAction(menu_icon, label, self.window)
-            action.setObjectName(f"gemapi_qfield_{callback.__name__}")
-            action.triggered.connect(callback)
-            self.iface.addPluginToMenu(self.menu_name, action)
-            self.menu.addAction(action)
-            self.actions.append(action)
-        self.toolbar = self.window.findChild(QToolBar, self.toolbar_name)
-        if self.toolbar is None:
-            self.toolbar = QToolBar('gemapi-qgis', self.window)
-            self.toolbar.setObjectName(self.toolbar_name)
-            self.window.addToolBar(self.toolbar)
-        self.button = QToolButton(self.toolbar)
-        self.button.setText('QField')
-        self.button.setToolTip(self.menu_name)
-        self.button.setObjectName("gemapi_qfield_menu")
-        self.button.setIcon(menu_icon if not menu_icon.isNull()
-                            else QgsApplication.getThemeIcon('/mActionMapTips.svg'))
-        self.button.setMenu(self.menu)
-        self.button.setPopupMode(QToolButton.InstantPopup)
-        self.toolbar_action = self.toolbar.addWidget(self.button)
-        self.toolbar.show()
-
-        project = QgsProject.instance()
-        self.availability = QTimer(self.window)
-        self.availability.setSingleShot(True)
-        self.availability.timeout.connect(self.update_availability)
-        self.project_signals = (project.cleared, project.readProject, project.layersAdded, project.layersRemoved)
-        for signal in self.project_signals:
-            signal.connect(self.schedule_availability)
-        self.update_availability()
-
-    def schedule_availability(self, *_):
-        self.availability.start(0)
-
-    def desktop_available(self):
-        return (utils.isPluginLoaded('gemapi_qgis')
-                and utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.46')
-
-    def update_availability(self):
-        enabled = False
-        if self.desktop_available():
-            from gemapi_qgis.project_context import current
-            enabled = current(QgsProject.instance()).path is not None
-        self.button.setEnabled(enabled)
-        for action in self.actions:
-            action.setEnabled(enabled)
-
-    def unload(self):
-        if not self.actions:
-            return
-        for signal in self.project_signals:
-            signal.disconnect(self.schedule_availability)
-        self.availability.stop()
-        self.availability.deleteLater()
-        for action in self.actions:
-            self.iface.removePluginMenu(self.menu_name, action)
-            action.deleteLater()
-        self.actions.clear()
-        self.toolbar.removeAction(self.toolbar_action)
-        self.toolbar_action.deleteLater()
-        self.button.deleteLater()
-        self.menu.deleteLater()
-        if not self.toolbar.actions():
-            self.window.removeToolBar(self.toolbar)
-            self.toolbar.setParent(None)
-            self.toolbar.deleteLater()
+class TerrainCommands:
+    def __init__(self, plugin):
+        self.plugin = plugin
+        self.iface = plugin.iface
+        self.window = self.iface.mainWindow()
 
     def context(self):
-        if not self.desktop_available():
-            raise ValueError('Activez gemapi-qgis 0.9.46 pour le modèle 919. '
-                             'Terminez les anciennes missions avec leurs extensions de départ.')
         from .package import require_exchange_model
         require_exchange_model()
-        from gemapi_qgis.project_context import current, layer_path
-        from gemapi_qgis.photo_paths import project_root
-        from gemapi_qgis.native_edit import ensure_saved
+        from ..project_context import current, layer_path
+        from ..photo_paths import project_root
+        from ..native_edit import ensure_saved
         project = QgsProject.instance()
         context = current(project)
         if not context.path:
@@ -114,19 +32,18 @@ class QFieldPlugin:
         return context.path, root, anchor
 
     def make_permanent(self, source):
-        from gemapi_qgis.photo_paths import project_file
-        from gemapi_qgis.project_open import open_in_qgis
-        from gemapi_qgis.session_data import local_author, set_local_author
-        from gemapi_qgis.spatialite import connect
+        from ..photo_paths import project_file
+        from ..project_open import open_in_qgis
+        from ..session_data import local_author, set_local_author
+        from ..spatialite import connect
         from contextlib import closing
         from .permanent import copy_demo, existing_demo, require_saved_demo
-        main = utils.plugins['gemapi_qgis']
         project = QgsProject.instance()
         if QMessageBox.question(self.window, 'Conserver Montagny',
                                 'Créer une copie permanente du projet ouvert pour cette mission ?',
                                 QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Yes) != QMessageBox.Yes:
             return False
-        require_saved_demo(main, project)
+        require_saved_demo(self.plugin, project)
         parent = QFileDialog.getExistingDirectory(self.window, 'Dossier parent de la copie de Montagny')
         if not parent:
             return False
@@ -176,8 +93,8 @@ class QFieldPlugin:
 
     def export_project(self):
         try:
-            from gemapi_qgis.demo_storage import recognized
-            from gemapi_qgis.session_data import local_author
+            from ..demo_storage import recognized
+            from ..session_data import local_author
             from .package import prepare_mission
             from .preparation import DepartureDialog, PreparationCancelled
             source, root, _ = self.context()
@@ -189,7 +106,7 @@ class QFieldPlugin:
             if not dialog.exec():
                 return
             progress = QProgressDialog('Lecture du projet', 'Annuler', 0, 0, self.window)
-            progress.setWindowTitle(self.menu_name)
+            progress.setWindowTitle(self.plugin.menu_name)
             progress.setWindowModality(Qt.WindowModal)
             progress.setMinimumDuration(0)
             progress.show()
@@ -208,12 +125,12 @@ class QFieldPlugin:
                 return
             finally:
                 progress.close()
-            QMessageBox.information(self.window, self.menu_name, f'Transférez ce ZIP vers QField.\n{path}')
+            QMessageBox.information(self.window, self.plugin.menu_name, f'Transférez ce ZIP vers QField.\n{path}')
         except (ValueError, RuntimeError, OSError, sqlite3.Error) as exc:
-            QMessageBox.critical(self.window, self.menu_name, str(exc))
+            QMessageBox.critical(self.window, self.plugin.menu_name, str(exc))
 
     def choose_return(self):
-        choice = QMessageBox(QMessageBox.Question, self.menu_name,
+        choice = QMessageBox(QMessageBox.Question, self.plugin.menu_name,
                              'Choisissez le format de la collecte retournée.', parent=self.window)
         zip_button = choice.addButton('ZIP QField…', QMessageBox.AcceptRole)
         folder_button = choice.addButton('Dossier QField…', QMessageBox.AcceptRole)
@@ -244,12 +161,12 @@ class QFieldPlugin:
                     receipt = Path(name)
                 self.return_collection(source, root, anchor, folder, receipt)
         except (ValueError, TypeError, KeyError, RuntimeError, OSError, sqlite3.Error) as exc:
-            QMessageBox.critical(self.window, self.menu_name, str(exc))
+            QMessageBox.critical(self.window, self.plugin.menu_name, str(exc))
 
     def return_collection(self, source, root, anchor, folder, receipt):
-        from gemapi_qgis.native_edit import ensure_saved
-        from gemapi_qgis.project_context import layer_path
-        from gemapi_qgis.session_data import business_table, local_author
+        from ..native_edit import ensure_saved
+        from ..project_context import layer_path
+        from ..session_data import business_table, local_author
         from .heritage import FAMILIES
         from .transfer import integrate, preview
         anchor_source = anchor.source()
@@ -280,12 +197,11 @@ class QFieldPlugin:
                 layer.reload()
                 layer.updateExtents(True)
                 layer.triggerRepaint()
-        main = utils.plugins.get('gemapi_qgis')
-        if main and main.session:
-            main.session.invalidate_native()
-            main._refresh_saved_forms(source)
+        if self.plugin.session:
+            self.plugin.session.invalidate_native()
+            self.plugin._refresh_saved_forms(source)
         if changed.intersection((*FAMILIES, 'photos')):
-            from gemapi_qgis.surveillance import events
+            from ..surveillance import events
             events.changed.emit(str(source))
         self.iface.mapCanvas().refresh()
         QMessageBox.information(self.window, 'Collecte réintégrée', 'Les écritures du bilan ont été enregistrées.')

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from math import isfinite
 
-from gemapi_qgis.record import TARGETS
+from ..record import TARGETS
 from . import association_store
 from .heritage import HERITAGE, id_filter
 

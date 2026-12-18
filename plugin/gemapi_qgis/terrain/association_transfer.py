@@ -1,7 +1,7 @@
 """Comparer les ensembles typés. La seule géométrie associative publiée vient du modèle."""
 from collections import defaultdict
 
-from gemapi_qgis.record import TARGETS
+from ..record import TARGETS
 from .association_store import FAMILY, EDITABLE, PRINCIPALS, office_rows
 from .data import ORIGINS, digest, payload
 
