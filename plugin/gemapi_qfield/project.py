@@ -140,7 +140,9 @@ def spatial(folder, table, title, geometry='', subset='', key='', family=None):
 
 
 def gpkg(folder, table, title):
-    return QgsVectorLayer(f'{folder / STORE}|layername={table}', title, 'ogr')
+    # QField peut activer WAL à la première saisie. Les lecteurs ouverts avant
+    # cette transition doivent eux aussi conserver les verrous SQLite.
+    return QgsVectorLayer(f'{folder / STORE}|layername={table}|option:NOLOCK=NO', title, 'ogr')
 
 
 def relation(project, parent, child, child_field, name, *, family=False, parent_family='famille'):

@@ -102,7 +102,7 @@ def qualify():
 
     def check_installation(edition):
         desktop, field = DESKTOP[edition], FIELD[edition]
-        for key, version, kind in ((desktop, "0.9.46", "qgis"), (field, "0.9.11", "qfield")):
+        for key, version, kind in ((desktop, "0.9.46", "qgis"), (field, "0.9.12", "qfield")):
             assert utils.isPluginLoaded(key), key
             assert utils.pluginMetadata(key, "version") == version
             assert utils.pluginMetadata(key, "name") == f"{edition}-{kind}"

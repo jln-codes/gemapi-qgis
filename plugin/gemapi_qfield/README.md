@@ -1,4 +1,4 @@
-# Recette coordonnée 919 • gemapi-qgis 0.9.46 et gemapi-qfield 0.9.11
+# Recette coordonnée 919 • gemapi-qgis 0.9.46 et gemapi-qfield 0.9.12
 
 Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -35,6 +35,8 @@ Pour conserver l’échelle après identification, désactiver **Zoom automatiqu
 ## Réintégrer
 
 Fermer la mission et exporter son dossier complet depuis QField. Dans le projet permanent d’origine, choisir **Réintégrer une collecte…** puis le dossier ou le ZIP du retour. Vérifier le bilan avant confirmation. En cas de déplacement du bordereau, fournir exclusivement celui de cette mission. Un conflit bloque le lot entier. Si un objet a changé de famille au bureau, contrôler les saisies concernées, notamment observations, photos et associations. Une fiche inchangée sans incidence sur les saisies peut rester dans la mission. Conserver le retour original et les journaux.
+
+Après un reclassement, la photo d’une observation conservée peut suivre son observation. Pour une nouvelle observation compatible, vérifiez dans le bilan le patrimoine proposé et sa nouvelle famille avant de choisir **Confirmer la reprise et réintégrer le lot**. L’annulation conserve la collecte. Une urgence autre qu’Indéfini sur un composant, une cible incertaine ou un nouveau lien vers l’ancienne famille bloquent le lot. Gardez les fichiers terrain et faites examiner la saisie concernée avant toute nouvelle tentative.
 
 Le technicien de terrain doit encore être actif. Une nouvelle reprise du patrimoine doit correspondre à sa géométrie lors du retour. Toute modification concurrente incompatible des sources d’une nouvelle emprise associative doit être résolue avant intégration. Si deux missions ont attribué le même numéro sur un même patrimoine, le retour en conflit est refusé. Personnaliser la désignation de la nouvelle fiche dans QField, conserver son UUID et réessayer.
 

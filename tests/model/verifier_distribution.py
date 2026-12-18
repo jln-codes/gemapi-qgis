@@ -54,7 +54,7 @@ def check_invasive(layer):
 def check_mobile_choices(layers, owner, db):
     """Contrôler les widgets réellement livrés dans les deux projets mobiles."""
     for kind in (4, 5, 6):
-        source = f'|layername=p_vegetation_{kind}'
+        source = f'|layername=p_vegetation_{kind}|option:NOLOCK=NO'
         check_invasive(next(layer for layer in layers if layer.findtext('datasource', '').endswith(source)))
     for layer in layers:
         for field in layer.findall('./fieldConfiguration/field'):
@@ -113,7 +113,7 @@ def verify_qfield(distribution, version):
         metadata = configparser.ConfigParser()
         metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
         assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'seah-suivi-qfield')
-        assert metadata['general']['version'] == '0.9.11'
+        assert metadata['general']['version'] == '0.9.12'
         assert metadata['general']['plugin_dependencies'] == ARCHIVE_NAME + f'=={version}'
 
     assert (VERSION, FORMAT) == (919, 13)
@@ -132,6 +132,8 @@ def verify_qfield(distribution, version):
             layers = root.findall('./projectlayers/maplayer')
             assert layers and all(not (layer.findtext('datasource') or '').startswith('/') for layer in layers)
             for layer in layers:
+                if layer.findtext('provider') == 'ogr':
+                    assert layer.findtext('datasource').endswith('|option:NOLOCK=NO')
                 context = layer.findtext('layername') in ('Contour administratif', 'Communes', 'Bassin versant')
                 background = layer.get('type') == 'raster'
                 assert layer.findtext('flags/Identifiable') == ('0' if context or background else '1'), layer.findtext('layername')
@@ -143,12 +145,12 @@ def verify_qfield(distribution, version):
             osm = tree.find("layer-tree-group[@name='Fonds de carte']/layer-tree-layer[@name='OpenStreetMap']")
             assert osm.get('checked') == 'Qt::Unchecked'
             assert any('tile.openstreetmap.org/' in layer.findtext('datasource', '') for layer in layers)
-            owner, = [layer for layer in layers if layer.findtext('datasource', '').endswith('|layername=' + OWNER)]
+            owner, = [layer for layer in layers if layer.findtext('datasource', '').endswith(f'|layername={OWNER}|option:NOLOCK=NO')]
             related = {r.get('referencingLayer') for r in root.findall('relations/relation')
                        if r.get('referencedLayer') == owner.findtext('id')}
             for table in ('collecte_photos', *(f'{prefix}_{suffix}' for prefix in ('dessin', 'carte')
                                               for suffix in DIMENSIONS)):
-                child, = [layer for layer in layers if layer.findtext('datasource', '').endswith('|layername=' + table)]
+                child, = [layer for layer in layers if layer.findtext('datasource', '').endswith(f'|layername={table}|option:NOLOCK=NO')]
                 assert child.findtext('id') in related
                 if table.startswith('carte_'):
                     assert child.get('readOnly') == '1'

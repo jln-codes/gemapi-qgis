@@ -145,6 +145,8 @@ Conserver la désignation sauf correction explicite. Les valeurs spécifiques no
 
 Un retour terrain contrôle les changements de famille sur les objets modifiés, créés ou supprimés et sur leurs rattachements initiaux et proposés, y compris via observation, photographie et lien. Refaire le bilan sous transaction avant écriture. Refuser entièrement le retour en conflit. Une fiche inchangée sans incidence sur les modifications ne bloque pas la mission.
 
+Une photographie ajoutée à une observation conservée reste liée à cette observation si son identité et sa filiation sont vérifiées. Pour une nouvelle observation sur un objet reclassé, contrôler la cible unique, l’auteur de création et la géométrie de départ, l’admissibilité du rattachement et l’urgence Indéfini. Présenter le changement de famille et exiger la confirmation du lot. Ne jamais corriger automatiquement l’urgence. Une nouvelle prestation ou association visant une ancienne famille exige un nouvel examen métier. Ne déduire aucun changement de cible ou de rôle du seul UUID.
+
 ## Mesures, quantités et restitution
 
 - Les mesures historiques d’une prestation sont calculées sur son cliché, par dimension. Compter les points, mesurer les longueurs en mètres et les surfaces en mètres carrés, avec conversion des surfaces en hectares. Une dimension absente donne une valeur absente. Une capture mixte peut porter les trois mesures. Nombre de formes, nombre de liens, nombre de sources et quantité déclarée restent distincts.

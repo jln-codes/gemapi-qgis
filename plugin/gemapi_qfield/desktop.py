@@ -258,14 +258,18 @@ class QFieldPlugin:
             QMessageBox.information(self.window, 'Bilan de réintégration', plan.summary())
             return
         box = QMessageBox(QMessageBox.Question, 'Bilan de réintégration', plan.summary(), parent=self.window)
-        apply = box.addButton('Réintégrer le lot', QMessageBox.AcceptRole)
-        box.addButton('Annuler', QMessageBox.RejectRole)
+        label = 'Confirmer la reprise et réintégrer le lot' if plan.recoveries else 'Réintégrer le lot'
+        apply = box.addButton(label, QMessageBox.AcceptRole)
+        cancel = box.addButton('Annuler', QMessageBox.RejectRole)
+        if plan.recoveries:
+            box.setTextFormat(Qt.PlainText)
+            box.setDefaultButton(cancel)
         box.exec()
         if box.clickedButton() != apply:
             return
         actor = local_author(source)
-        integrate(source, root, folder, receipt, actor, plan,
-                            ensure_saved=lambda: ensure_saved(anchor, anchor_source))
+        integrate(source, root, folder, receipt, actor, plan, accept_recoveries=bool(plan.recoveries),
+                  ensure_saved=lambda: ensure_saved(anchor, anchor_source))
         changed = {step['table'] for step in plan.steps}
         if 'prestations' in changed:
             changed.update(('prestations_fiches', 'prestations_carte'))

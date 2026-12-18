@@ -26,12 +26,17 @@ class Format(unittest.TestCase):
         for family, key, expected in [('desordres', 'd', True), ('photos', 'p', True),
                                       ('observations', 'o', True), ('desordres', 'autre', False)]:
             plan = Plan('retour')
-            check_classifications(db, plan, initial, mobile, {(family, key)})
+            check_classifications(db, plan, initial, mobile, {(family, key)}, set())
+            self.assertEqual(bool(plan.conflicts), expected)
+        for touched, expected in [({('photos', 'p')}, False),
+                                  ({('photos', 'p'), ('desordres', 'd')}, True)]:
+            plan = Plan('reprise')
+            check_classifications(db, plan, initial, mobile, touched, {'o'})
             self.assertEqual(bool(plan.conflicts), expected)
         mobile[ASSOCIATIONS] = {'l': dict(famille='desordres', objet_id='d', prestation_id='a')}
         for start, end in ((initial, mobile), (mobile, initial)):
             plan = Plan('retour')
-            check_classifications(db, plan, start, end, set())
+            check_classifications(db, plan, start, end, set(), set())
             self.assertEqual(len(plan.conflicts), 1)
 
     def test_numerotation_selective(self):

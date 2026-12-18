@@ -95,7 +95,7 @@ def check_project(folder, srid, count):
     project = QgsProject()
     assert project.read(str(folder / (PROJECT + '.qgz')))
     assert project.crs().authid() == f'EPSG:{srid}'
-    layers = {layer.source().split('|layername=')[-1]: layer for layer in project.mapLayers().values()}
+    layers = {layer.source().partition('|layername=')[2].partition('|')[0]: layer for layer in project.mapLayers().values()}
     assert layers[OWNER].featureCount() == count and not layers[OWNER].isSpatial() and not layers[OWNER].readOnly()
     for prefix in ('dessin', 'carte'):
         for dim in ('points', 'lignes', 'polygones'):
@@ -484,7 +484,7 @@ def classification_cycle(fixture, out):
     visit = with_store(first, lambda s: observation(s, actor, 'desordres', uid, 'Visite'))
     apply()
     second, receipt = prepare(source, root, root / 'seconde', actor)
-    with_store(second, lambda s: photo(second, s, image, visit, actor, 1, family='digues'))
+    first_photo = with_store(second, lambda s: photo(second, s, image, visit, actor, 1, family='digues'))
     before = transfer.preview(source, root, second, receipt)
     assert len(before.steps) == 1 and not (before.errors or before.conflicts), before.summary()
     with closing(connect(source, actor)) as db:
@@ -492,10 +492,54 @@ def classification_cycle(fixture, out):
         reclassify(db, plan, 'Borne', dict(nature_id='BOR', implantation_id='IND', service_id='IND'),
                    append_note=True)
     refused(lambda: transfer.integrate(source, root, second, receipt, actor, before), 'depuis le bilan')
-    for folder, proof in ((first, token), (second, receipt)):
-        result = transfer.preview(source, root, folder, proof)
-        assert any('changement de famille' in msg and uid in msg for msg in result.conflicts), result.summary()
-    with_store(second, lambda s: observation(s, actor, 'desordres', uid, 'Complément'))
+    result = transfer.preview(source, root, first, token)
+    assert any('changement de famille' in msg and uid in msg for msg in result.conflicts), result.summary()
+    refused(lambda: transfer.integrate(source, root, first, token, actor, result), 'changement de famille')
+
+    def check_return():
+        return transfer.preview(source, root, second, receipt)
+
+    def verify_photo(item, owner):
+        from gemapi_qgis.surveillance_media import fingerprint
+        key, path = item
+        with closing(connect(source, readonly=True)) as db:
+            assert db.execute('SELECT observation_id,storage_key,date_photo,cree_par FROM photos WHERE id=?',
+                              (key,)).fetchone() == (owner, path, '2026-03-01', actor)
+            assert fingerprint(root / path) == fingerprint(second / path) == fingerprint(image)
+            integrity(db)
+
+    photos = check_return()
+    assert len(photos.steps) == 1 and not (photos.errors or photos.conflicts or photos.recoveries), photos.summary()
+    transfer.integrate(source, root, second, receipt, actor, photos)
+    verify_photo(first_photo, visit)
+    new = with_store(second, lambda s: observation(s, actor, 'desordres', uid, 'Complément'))
+    second_photo = with_store(second, lambda s: photo(second, s, image, new, actor, 2, family='digues'))
+    compatible = check_return()
+    assert len(compatible.steps) == 2 and len(compatible.recoveries) == 1, compatible.summary()
+    assert not (compatible.conflicts or compatible.errors) and uid in compatible.summary(), compatible.summary()
+    refused(lambda: transfer.integrate(source, root, second, receipt, actor, compatible), 'Confirmez')
+    assert not (root / second_photo[1]).exists()
+    with_store(second, lambda s: feature(s, 'p_observations_100', new, urgence_id='RefUrgence:4'))
+    urgent = check_return()
+    assert any('urgence incompatible' in line for line in urgent.conflicts), urgent.summary()
+    refused(lambda: transfer.integrate(source, root, second, receipt, actor, urgent,
+                                        accept_recoveries=True), 'urgence incompatible')
+    refused(lambda: transfer.integrate(source, root, second, receipt, actor, compatible,
+                                        accept_recoveries=True), 'depuis le bilan')
+    assert not (root / second_photo[1]).exists() and (second / second_photo[1]).is_file()
+    with closing(connect(source, readonly=True)) as db:
+        assert not db.execute('SELECT 1 FROM observations WHERE id=?', (new,)).fetchone()
+        integrity(db)
+    with_store(second, lambda s: feature(s, 'p_observations_100', new, urgence_id='RefUrgence:99'))
+    accepted = check_return()
+    transfer.integrate(source, root, second, receipt, actor, accepted, accept_recoveries=True)
+    verify_photo(second_photo, new)
+    again = check_return()
+    assert again.replayed == 3 and not (again.errors or again.conflicts or again.steps or again.recoveries), again.summary()
+    with closing(connect(source, readonly=True)) as db:
+        assert db.execute("""SELECT reseau_equipement_id,urgence_id,designation,date_observation,cree_par
+                             FROM observations WHERE id=?""", (new,)).fetchone() == (
+                                 uid, 'RefUrgence:99', 'Complément', '2026-03-01', actor)
     with_store(second, lambda s: create_prestation(s, None, famille='digues', parent_id=digue,
                selection_initiale=selection_json(['desordres/' + uid])))
     after = transfer.preview(source, root, second, receipt)
@@ -504,9 +548,86 @@ def classification_cycle(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         assert not db.execute('SELECT id FROM desordres WHERE id=?', (uid,)).fetchone()
         assert db.execute('SELECT reseau_equipement_id FROM observations WHERE id=?', (visit,)).fetchone() == (uid,)
-        assert not db.execute('SELECT id FROM photos WHERE observation_id=?', (visit,)).fetchone()
+        assert db.execute('SELECT id FROM photos WHERE observation_id=?', (visit,)).fetchall() == [(first_photo[0],)]
         integrity(db)
-    print('Reclassement · deux missions, retour complémentaire, rejeu, photo et liens contrôlés', flush=True)
+    print('Reclassement · reprise confirmée, urgence incompatible, photo, rejeu et liens contrôlés', flush=True)
+
+
+def concurrency_cycle(fixture, out):
+    """Deux départs concurrents sur les mêmes digues et des objets distincts."""
+    from gemapi_qgis.linked_objects import change_parent
+    from gemapi_qgis.reclassification import preview, reclassify
+    from gemapi_qgis.spatialite_operations import insert
+
+    root = out / 'concurrence'
+    shutil.copytree(fixture, root)
+    source = root / 'montagny.sqlite'
+    family = 'ouvrages_particuliers'
+    layer = 'p_ouvrages_particuliers_4'
+    terrain, other, same, removed, moved, changed, desk = keys = [str(uuid4()) for _ in range(7)]
+    with closing(connect(source)) as db:
+        actor, importer = [r[0] for r in db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 2')]
+        x, y = [r[0] for r in db.execute('SELECT id FROM digues ORDER BY id LIMIT 2')]
+        db.actor = importer
+        with transaction(db):
+            for i, key in enumerate(keys):
+                geom, = db.execute('SELECT GeomFromText(?,2154)', (POINT,)).fetchone()
+                insert(db, family, dict(id=key, digue_id=y if key == other else x, geom_points=geom,
+                                        designation=f'Témoin {i}', type_id='BOR'))
+    complete = prepare(source, root, root / 'complete', actor)
+    selected = prepare(source, root, root / 'multi', actor,
+                       selection=Selection(objects=(('digues', x), ('digues', y))))
+    for folder, receipt in (complete, selected):
+        assert set(keys) <= json.loads(receipt.read_bytes())['terrain'][family].keys()
+
+    def edit(mission, key, text):
+        with_store(mission[0], lambda s: feature(s, layer, key, commentaire=text))
+
+    def review(mission):
+        return transfer.preview(source, root, *mission)
+
+    def accept(mission):
+        plan = review(mission)
+        assert not (plan.errors or plan.conflicts) and len(plan.steps) == 1, plan.summary()
+        transfer.integrate(source, root, *mission, importer, plan)
+        again = review(mission)
+        assert again.replayed and not (again.errors or again.conflicts or again.steps), again.summary()
+
+    edit(complete, terrain, 'Terrain X')
+    edit(selected, other, 'Terrain Y')
+    with closing(connect(source, importer)) as db:
+        with transaction(db):
+            db.execute("UPDATE digues SET commentaire='Bureau Y' WHERE id=?", (y,))
+            db.execute("UPDATE ouvrages_particuliers SET commentaire='Bureau X' WHERE id=?", (desk,))
+            db.execute("UPDATE ouvrages_particuliers SET commentaire='Correction' WHERE id=?", (same,))
+            db.execute('DELETE FROM ouvrages_particuliers WHERE id=?', (removed,))
+        version, = db.execute('SELECT version FROM ouvrages_particuliers WHERE id=?', (moved,)).fetchone()
+        change_parent(db, family, moved, version, ('digues', x), ('digues', y))
+        target = preview(db, family, changed, 'reseaux_equipements', ('digues', x))
+        reclassify(db, target, 'Équipement', dict(nature_id='BOR', implantation_id='IND', service_id='IND'),
+                   append_note=True)
+        integrity(db)
+    accept(complete)
+    accept(selected)
+    for mission in (complete, selected):
+        for key in (same, removed, moved, changed):
+            edit(mission, key, 'Saisie concurrente')
+        plan = review(mission)
+        for key in (same, removed, moved, changed):
+            assert any(key in line for line in plan.conflicts), plan.summary()
+        refused(lambda: transfer.integrate(source, root, *mission, importer, plan), 'conflit')
+        with closing(sqlite3.connect(mission[0] / STORE)) as db:
+            assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+            assert not db.execute('PRAGMA foreign_key_check').fetchall()
+    with closing(connect(source, readonly=True)) as db:
+        values = dict(db.execute('SELECT id,commentaire FROM ouvrages_particuliers'))
+        assert [values[k] for k in (terrain, other, desk, same)] == ['Terrain X', 'Terrain Y', 'Bureau X', 'Correction']
+        assert db.execute('SELECT commentaire FROM digues WHERE id=?', (y,)).fetchone() == ('Bureau Y',)
+        assert db.execute('SELECT digue_id FROM ouvrages_particuliers WHERE id=?', (moved,)).fetchone() == (y,)
+        assert changed not in values and removed not in values
+        assert db.execute('SELECT id FROM reseaux_equipements WHERE id=?', (changed,)).fetchone() == (changed,)
+        integrity(db)
+    print('Concurrence · deux digues, missions complète et sélective, rejeux et quatre conflits ciblés', flush=True)
 
 
 def storage_crs(out):
@@ -554,6 +675,7 @@ if __name__ == '__main__':
     app = QgsApplication([], False)
     app.initQgis()
     classification_cycle(args.montagny.resolve(), args.sortie.resolve())
+    concurrency_cycle(args.montagny.resolve(), args.sortie.resolve())
     qualify(args.montagny.resolve(), args.sortie.resolve())
     if args.scr:
         storage_crs(args.sortie.resolve())

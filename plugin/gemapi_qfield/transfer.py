@@ -18,7 +18,7 @@ from .data import (ORIGINS, REFERENCES, STORE, canonical_uuid, exchange_db,
                    digest, geometry, mobile_state, office_state, parent_key, parent_state, payload)
 from .heritage import FAMILIES, LABELS, contracts
 from . import association_transfer, disorder_names, heritage_transfer
-from .association_store import FAMILY as ASSOCIATIONS
+from .association_store import FAMILY as ASSOCIATIONS, SOURCES
 from .package import read_reference, write_exclusive
 
 PHOTO_DATA = ('prestation_id', 'observation_id', *METADATA)
@@ -33,6 +33,7 @@ class Plan:
     replayed: int = 0
     conflicts: list = field(default_factory=list)
     errors: list = field(default_factory=list)
+    recoveries: list = field(default_factory=list)
 
     def summary(self):
         lines = []
@@ -49,6 +50,9 @@ class Plan:
         lines.append(f'{self.unchanged} fiche(s) sans changement terrain · {self.replayed} état(s) déjà présent(s)')
         lines.append(f'{sum("source" in step for step in self.steps)} fichier(s) à intégrer')
         lines.append(f'{len(self.conflicts)} conflit(s) · {len(self.errors)} anomalie(s)')
+        if self.recoveries:
+            lines.append('Reprise à confirmer · nouvelles observations sur des objets reclassés au bureau')
+            lines.extend(self.recoveries)
         return '\n'.join([*lines, *self.conflicts, *self.errors])
 
 
@@ -203,6 +207,9 @@ def decide(plan, table, uid, row, before, actual, desired, changed, creations, s
     if not changed:
         plan.unchanged += 1
         return
+    if before is None and actual is None and (table, uid) in creations:
+        plan.conflicts.append(f'{table} {uid} · création déjà intégrée puis supprimée ou reclassée au bureau.')
+        return
     duplicate_id = before is None and actual is not None and (table, uid) not in creations
     # Les liens simples peuvent changer sans différence sur la fiche et sans recapture.
     if not link_change and not duplicate_id and equivalent(table, actual, desired, exact_path=exact_path):
@@ -220,7 +227,43 @@ def decide(plan, table, uid, row, before, actual, desired, changed, creations, s
     plan.steps.append(step)
 
 
-def check_classifications(db, plan, initial, mobile, touched):
+def reclassified_parent(db, frame, specs, family, uid):
+    """Limiter la reprise aux objets connus au départ, identifiables sans ambiguïté."""
+    before = frame['bureau'].get(family, {}).get(uid)
+    if family not in SOURCES or not before:
+        return None
+    rows = db.execute("""SELECT famille, cree_par, lower(hex(AsBinary(geometry)))
+                         FROM _identites_classement WHERE id=?""", (uid,)).fetchall()
+    if len(rows) != 1:
+        return None
+    target, author, shape = rows[0]
+    if (target == family or target == 'desordres' or target not in specs['observations'].parents
+            or author != before['cree_par'] or shape != before['wkb']):
+        return None
+    return target
+
+
+def check_photo_observation(db, frame, specs, current, plan, uid, visit, touched, resolved):
+    """La photo conserve sa FK. Vérifier la continuité de la visite déjà présente au départ."""
+    previous = frame['bureau']['observations'].get(visit)
+    now = current['observations'].get(visit)
+    if not previous or not now:
+        return None  # Création ou disparition contrôlée par check_links.
+    start, end = previous['values'], now['values']
+    parent = start['parent_id']
+    if parent != end['parent_id'] or previous['cree_par'] != now['cree_par']:
+        plan.conflicts.append(f'Photo {uid} · observation déplacée ou remplacée au bureau.')
+    elif start['famille'] != end['famille']:
+        target = reclassified_parent(db, frame, specs, start['famille'], parent)
+        if target != end['famille'] or ('observations', visit) in touched:
+            plan.conflicts.append(f'Photo {uid} · filiation de l’observation à vérifier.')
+        else:
+            resolved.add(visit)
+            return target, parent, now['version']
+    return None
+
+
+def check_classifications(db, plan, initial, mobile, touched, resolved):
     """Contrôler le delta et sa filiation, y compris les créations déjà revenues."""
     for link in initial[ASSOCIATIONS].keys() | mobile[ASSOCIATIONS].keys():
         old, new = initial[ASSOCIATIONS].get(link), mobile[ASSOCIATIONS].get(link)
@@ -234,6 +277,9 @@ def check_classifications(db, plan, initial, mobile, touched):
     pending = list(touched)
     while pending:
         family, uid = pending.pop()
+        if family == 'observations' and uid in resolved:
+            # La filiation de cette observation seule a été vérifiée sur le bureau.
+            continue
         for state in (initial, mobile):
             row = state.get(family, {}).get(uid)
             if not row:
@@ -248,7 +294,6 @@ def check_classifications(db, plan, initial, mobile, touched):
                 touched.add(parent)
                 pending.append(parent)
 
-    from .association_store import SOURCES
     keys = sorted((family, uid) for family, uid in touched if family in SOURCES)
     if not keys:
         return
@@ -284,6 +329,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
     terrain_parents = heritage_transfer.mobile_parents(mobile, frame, specs)
     changes = association_transfer.Changes(db, plan, frame, mobile, exclusions, time_value)
     touched = set()
+    resolved = set()
     replay = set()
     refs = heritage_transfer.references(db, specs)
     for table in (*specs, 'prestations', 'photos'):
@@ -318,6 +364,8 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
             actual = current[table].get(uid)
             old, seed = before.get(uid), initial.get(uid)
             source = None
+            recovery = None
+            photo_parent = None
             try:
                 if table == 'prestations':
                     if (row['parent_capture'] is None) != (row['type_capture'] is None):
@@ -341,6 +389,9 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                                              'Le modèle GEMAPI exige une emprise identique au moment de la première intégration.')
                 elif table == 'photos':
                     desired, changed, source = desired_photo(folder, row, seed, old)
+                    if changed and not old and row.get('observation_id') and 'observations' in specs:
+                        photo_parent = check_photo_observation(db, frame, specs, current, plan, uid,
+                                                               row['observation_id'], touched, resolved)
                     if 'observations' not in specs and old is None and db.execute(
                             'SELECT 1 FROM photos WHERE id=? AND observation_id IS NOT NULL',
                                                   (uid,)).fetchone():
@@ -351,11 +402,32 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                     if changed and specs[table].parents and parent_key(
                             row['famille'], row['parent_id']) not in terrain_parents:
                         raise ValueError('Parent absent du patrimoine de la collecte.')
+                    if (table == 'observations' and not old
+                            and parent_key(row['famille'], row['parent_id']) not in parents):
+                        family, parent = row['famille'], row['parent_id']
+                        target = reclassified_parent(db, frame, specs, family, parent)
+                        if target and desired['values']['urgence_id'] != 'RefUrgence:99':
+                            plan.conflicts.append(f'Observation {uid} · urgence incompatible avec le patrimoine reclassé.')
+                        elif target:
+                            # Le nouveau parent peut ne pas figurer dans la sélection de départ.
+                            parents[parent_key(target, parent)] = digest(bytes.fromhex(frame['bureau'][family][parent]['wkb']))
+                            desired['values']['famille'] = target
+                            resolved.add(uid)
+                            name, = db.execute(f'SELECT designation FROM {target} WHERE id=?', (parent,)).fetchone()
+                            recovery = (f"{date.fromisoformat(row['date_observation']):%d/%m/%Y} · "
+                                        f"{row.get('designation') or uid} · {LABELS[family]} → "
+                                        f"{LABELS[target]} · {name} ({parent})")
                 if changed:
                     touched.add((table, uid))
+                count = len(plan.steps)
                 decide(plan, table, uid, trace(frame, row), old, actual, desired, changed, creations, source,
                        exact_path=True,
                        link_change=table == 'prestations' and link_change)
+                if len(plan.steps) > count:
+                    if recovery:
+                        plan.recoveries.append(recovery)
+                    if photo_parent:
+                        plan.steps[-1]['observation_parent'] = photo_parent
             except (ValueError, TypeError, OSError) as exc:
                 message = f'{table} {uid} · {exc}'
                 if str(exc).startswith(('Parent disparu', 'Parent absent', 'Emprise du parent modifiée', 'UUID déjà utilisé')):
@@ -378,7 +450,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
             plan.errors.append(f'Plusieurs photographies réservent le même chemin : {reference}.')
         if reference:
             outgoing_paths.add(reference)
-    check_classifications(db, plan, frame["terrain"], mobile, touched)
+    check_classifications(db, plan, frame["terrain"], mobile, touched, resolved)
     heritage_transfer.check_links(db, plan, parents, exclusions)
     disorder_names.check_collisions(db, plan, mobile)
     changes.analyse(current, parents, trace, replay)
@@ -500,10 +572,12 @@ def preview(source, root, folder, receipt):
                        integrated_creations(receipt, frame['identifiant']), specs)
 
 
-def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=None):
+def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=None, accept_recoveries=False):
     """Le plan est contrôlé à nouveau sous le verrou d'écriture du modèle canonique."""
     if confirmed.errors or confirmed.conflicts:
         raise ValueError(confirmed.summary())
+    if confirmed.recoveries and not accept_recoveries:
+        raise ValueError('Confirmez la reprise des observations après reclassement dans le bilan.')
     if not confirmed.steps:
         return None
     source, folder, receipt, frame = inputs(source, folder, receipt)

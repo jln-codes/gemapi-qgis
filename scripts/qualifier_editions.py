@@ -57,6 +57,8 @@ def report(edition, evidence, lot, revision):
     terrain = (evidence / "terrain.log").read_text()
     if any(f"EPSG:{code} · retour validé" not in terrain for code in codes):
         raise ValueError("Retours terrain incomplets")
+    if not all(marker in terrain for marker in ('Concurrence · deux digues', 'Reclassement · reprise confirmée')):
+        raise ValueError("Contrôles des retours concurrents incomplets")
     plugin, = [p for p in lot.glob("*.zip")
                if "qfield" not in p.name and not p.name.startswith("montagny")]
     if reload["sha256_apres"] != sha256(plugin.read_bytes()).hexdigest():
@@ -80,6 +82,8 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 - Modèle 919 à {51 if full else 49} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
 - Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
 - Format 13 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
+- Deux missions sur deux digues, conservation des saisies indépendantes, conflits sur modification, suppression, transfert et reclassement. Photo sur observation conservée, confirmation de la reprise d’une observation compatible et de sa photo, refus d’une urgence incompatible et d’un lien vers l’ancienne famille. Bilan revérifié sous transaction et rejeu sans doublon.
+- Contrôle dans les projets livrés de l’option OGR qui maintient les verrous SQLite en lecture. Les essais dans l’application QField réelle sont distincts de cette CI.
 - Logo générique et logo personnalisé. Réinstallation et relecture dans un nouveau processus QGIS. Rendus des cinq modèles avec cinq formats de logo, contrôle des fiches de désordres et des listes de 0, 1, 20 et 300 associations, avec comparaison du texte extrait. {sum(pdf['pages'].values())} pages de la matrice des logos ont été rendues sous Linux.
 - La charte a été contrôlée sur {len(maps['desktop'])} couches classées dans la démonstration Desktop, {len(maps['terrain-complet'])} dans la mission complète et {len(maps['terrain-selectif'])} dans la mission sélective. Ordre de légende et de rendu, géométries, couleurs, contours et visibilité de l’OSM vérifiés sous Linux. Les preuves graphiques sont conservées sous `audits/`.
 - {scope}
@@ -88,8 +92,6 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 ## Parcours graphiques automatisés réussis
 
 QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
-
-Le bilan du retour puis sa vérification sous transaction contrôlent la famille des objets concernés. Cela évite de recréer un objet déjà intégré puis reclassé, sans verrou global ni suivi des missions. Tests sur deux départs, retours successifs, observation, photo et association.
 
 Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 

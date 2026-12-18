@@ -1,6 +1,6 @@
 # gemapi-qgis 0.9.46 pour QGIS Desktop
 
-Le candidat 919 associe les extensions Desktop 0.9.46 et QField 0.9.11. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Installer Desktop avant QField pour chaque édition. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
+Le candidat 919 associe les extensions Desktop 0.9.46 et QField 0.9.12. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Installer Desktop avant QField pour chaque édition. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
 
 Les QGZ SEAH-Suivi issus de Desktop 0.9.40 s’ouvrent avec le nouveau couple. Cinq actions Python y restent associées à des noms de modules GEMAPI. Les trois actions « Modifier cette prestation » ciblent `gemapi_qgis.plugin` et les deux actions « Éditer le tracé et les tronçons virtuels… » ciblent `gemapi_qgis.secteurs`. Ces actions enregistrées n’ouvrent pas la fiche SEAH-Suivi. Les QGZ produits à partir de Desktop 0.9.41 pointent vers les modules de leur édition.
 
