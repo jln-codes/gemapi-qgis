@@ -307,7 +307,7 @@ class Details(QgsAttributeFormInterface):
                            'Objets liés' if family == 'prestations' else 'Prestations associées')
         bar = QHBoxLayout()
         consultation=family in ('prestations','desordres','observations','photos')
-        if family not in STRUCTURES and not consultation:
+        if family not in STRUCTURES and not consultation and family not in SUPPORTS:
             bar.addWidget(self.browser, 1)
         else:
             bar.addStretch()
@@ -319,7 +319,8 @@ class Details(QgsAttributeFormInterface):
             bar.addWidget(action, alignment=Qt.AlignTop)
         self.transfer = None
         if family in SUPPORTS:
-            self.transfer = QPushButton('Transférer vers un autre patrimoine…', form)
+            self.transfer = QPushButton('Transférer…', form)
+            self.transfer.setToolTip('Transférer vers un autre patrimoine')
             self.transfer.setObjectName('gemapi_transfer')
             self.transfer.hide()
             self.transfer.clicked.connect(self.open_transfer)
@@ -329,6 +330,8 @@ class Details(QgsAttributeFormInterface):
         bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
         if not consultation and (self.shortcuts or family not in STRUCTURES):
             form.layout().insertLayout(0, bar)
+            if family in SUPPORTS:
+                form.layout().insertWidget(0, self.browser)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         self.surveillance_buttons = []
         if consultation:
@@ -343,12 +346,16 @@ class Details(QgsAttributeFormInterface):
             self.banner=InfoBanner(form)
             form.layout().insertWidget(0,self.banner)
             if family in ('prestations', 'desordres'):
-                action = QPushButton("Créer une prestation associée…" if family == 'desordres'
+                action = QPushButton("Créer une prestation…" if family == 'desordres'
                                      else "Ouvrir dans Prestations…")
                 action.clicked.connect(self.open_prestation)
-                self.banner.layout().addWidget(action)
                 if family == 'desordres':
-                    self.banner.layout().addWidget(self.reclass_button(form))
+                    self.shortcuts.append(action)
+                    bar.addWidget(action)
+                    bar.addWidget(self.reclass_button(form))
+                    form.layout().insertLayout(1, bar)
+                else:
+                    self.banner.layout().addWidget(action)
             for group in form.findChildren(QGroupBox):
                 if family=='prestations' and group.title() == 'Rattachement':
                     group.hide()

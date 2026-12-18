@@ -960,14 +960,14 @@ Item {
                 width: Math.min(380, parent.width - 18)
                 modal: true
                 title: "Date de début des objets"
-                function iso(texte) {
+                function dateIso(texte) {
                     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texte)) return ""
                     const iso = texte.split("/").reverse().join("-")
                     const date = new Date(iso + "T12:00:00")
                     return !isNaN(date.getTime()) && Qt.formatDate(date, "yyyy-MM-dd") === iso ? iso : ""
                 }
-                readonly property string debutIso: iso(du.text)
-                readonly property string finIso: iso(au.text)
+                readonly property string debutIso: dateIso(du.text)
+                readonly property string finIso: dateIso(au.text)
                 readonly property bool correcte: !!debutIso && !!finIso && debutIso <= finIso
                 contentItem: ColumnLayout {
                     CheckBox { id: periodeActive; text: "Filtrer par période" }

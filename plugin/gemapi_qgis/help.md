@@ -228,7 +228,7 @@ Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagemen
 
 À la création d’un objet secondaire en édition native, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Chaque objet secondaire exige exactement un parent. Pour modifier ensuite les caractéristiques, ouvrir la fiche et activer le crayon QGIS.
 
-Dans **Relations**, **Créer depuis cette fiche…** reste disponible pour un enfant patrimonial direct et préremplit le parent. Les prestations sont consultées en lecture seule depuis Relations ; leur création et modification se font dans le module. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer vers un autre patrimoine…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
+Dans **Relations**, **Créer depuis cette fiche…** reste disponible pour un enfant patrimonial direct et préremplit le parent. Les prestations sont consultées en lecture seule depuis Relations ; leur création et modification se font dans le module. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
 
 Les listes utilisent les objets du projet, y compris les parents déjà créés dans sa transaction non encore enregistrée. Les composantes AH indiquent leur AH ; les homonymes reçoivent une référence complémentaire. Les UUID et révisions sont en lecture seule dans Traçabilité. Les astérisques signalent les champs obligatoires ; les contraintes de la base restent applicables.
 
