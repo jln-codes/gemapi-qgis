@@ -38,8 +38,8 @@ def mobile_names():
 
 
 def plugin_zip(destination):
-    if MODEL != 918:
-        raise ValueError('Le format terrain 12 exige le modèle 918.')
+    if MODEL != 919:
+        raise ValueError('Le format terrain 13 exige le modèle 919.')
     target = destination / installer_name()
     missing = {path.name for path in PLUGIN.glob('*.py')} - set(FILES)
     if missing:
@@ -63,19 +63,19 @@ def demo_selection(db):
     from gemapi_qfield.scope import Selection
 
     ouvrage, = db.execute("""
-        SELECT d.ah_ouvrage_id FROM desordres_prestations a
+        SELECT d.ah_ouvrage_id FROM prestations_objets a
         JOIN desordres d ON d.id=a.desordre_id WHERE d.ah_ouvrage_id IS NOT NULL
         ORDER BY a.id LIMIT 1
     """).fetchone()
     objects = [('ah_ouvrage', ouvrage)]
     for index, (uid, family, principal) in enumerate(db.execute("""
-            SELECT prestation_id, patrimoine_famille, patrimoine_id FROM v_prestations_objets
+            SELECT prestation_id, patrimoine_famille, patrimoine_id FROM v_prestations_objets WHERE famille<>'desordres'
             GROUP BY prestation_id, patrimoine_famille, patrimoine_id
             HAVING count(*) > 1 ORDER BY count(*) DESC, prestation_id LIMIT 2
     """)):
         objects.append((family, principal))
         children = db.execute("""SELECT famille, objet_id FROM v_prestations_objets
-                                 WHERE prestation_id=? ORDER BY famille, objet_id""", (uid,)).fetchall()
+                                 WHERE prestation_id=? AND famille<>'desordres' ORDER BY famille, objet_id""", (uid,)).fetchall()
         objects.extend(children if index == 0 else children[:1])
     return Selection(objects=tuple(objects), descendants=False)
 

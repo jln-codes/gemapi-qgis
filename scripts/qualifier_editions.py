@@ -71,25 +71,27 @@ def report(edition, evidence, lot, revision):
              "La démonstration emploie cinq stockages fictifs supplémentaires.")
     fonts = (" Le téléchargement de la police Open Sans a échoué pendant la réinstallation."
              if "Open Sans a échoué" in str(reload) else "")
-    text = f"""# {identity} · candidat 918
+    text = f"""# {identity} · candidat 919
 
-Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. Les versions des extensions et les empreintes des fichiers figurent dans `manifeste-918.sha256`.
+Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. Les versions des extensions et les empreintes des fichiers figurent dans `manifeste-919.sha256`.
 
 ## Tests automatisés réussis
 
-- Modèle 918 à {52 if full else 50} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
+- Modèle 919 à {51 if full else 49} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
 - Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
-- Format 12 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
+- Format 13 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
 - Logo générique et logo personnalisé. Réinstallation et relecture dans un nouveau processus QGIS. Rendus des cinq modèles avec cinq formats de logo, contrôle des fiches de désordres et des listes de 0, 1, 20 et 300 associations, avec comparaison du texte extrait. {sum(pdf['pages'].values())} pages de la matrice des logos ont été rendues sous Linux.
 - La charte a été contrôlée sur {len(maps['desktop'])} couches classées dans la démonstration Desktop, {len(maps['terrain-complet'])} dans la mission complète et {len(maps['terrain-selectif'])} dans la mission sélective. Ordre de légende et de rendu, géométries, couleurs, contours et visibilité de l’OSM vérifiés sous Linux. Les preuves graphiques sont conservées sous `audits/`.
 - {scope}
-- Refus des formats 6 à 11, du ZIP de format 12 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
+- Refus des formats 6 à 12, du ZIP de format 13 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
 
 ## Parcours graphiques automatisés réussis
 
 QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
 
-Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
+Le bilan du retour puis sa vérification sous transaction contrôlent la famille des objets concernés. Cela évite de recréer un objet déjà intégré puis reclassé, sans verrou global ni suivi des missions. Tests sur deux départs, retours successifs, observation, photo et association.
+
+Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 
 Coexistence des quatre ZIP testée dans un même profil vierge pour chaque ordre d’installation. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
@@ -99,7 +101,7 @@ Valider sur poste et appareil QField, notamment les gestes de collecte et la pri
 """
     path = lot / "QUALIFICATION.md"
     path.write_text(text)
-    with (lot / "manifeste-918.sha256").open("a", encoding="ascii") as output:
+    with (lot / "manifeste-919.sha256").open("a", encoding="ascii") as output:
         print(sha256(path.read_bytes()).hexdigest(), path.name, sep="  ", file=output)
 
 

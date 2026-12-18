@@ -21,6 +21,12 @@ def domain(table, field, typ, geo, generated):
             unit = {'surface_m2': 'm²', 'surface_ha': 'ha', 'surface_km2': 'km²'}[field]
             return f"Aire plane virtuelle en {unit}, dans le SCR métrique de stockage"
         return "Colonne calculée par la base"
+    if (table, field) == ("cours_eau", "source"):
+        return "Origine de la donnée, texte libre facultatif"
+    if (table, field) == ("_ecriture", "reclassement"):
+        return "Mandat JSON transitoire, identité et empreinte géométrique de la source"
+    if (table, field) == ("_ecriture", "sources_initiales"):
+        return "Contributeurs et instant de capture avant modification, limités à la transaction"
     if field == "debut_m":
         return "Début métrique sur la digue orientée. Fin calculée dans v_bornes_troncons"
     if field == "urgence_id":
@@ -32,11 +38,11 @@ def domain(table, field, typ, geo, generated):
     if (table, field) == ("_ecriture", "captures_associations"):
         return "Liste JSON des UUID de prestations dont la capture doit être vérifiée à la fermeture"
     if (table, field) == ("prestations", "origine_mesures"):
-        return "Prestation, Patrimoine de rattachement, Composants associés ou Désordres associés"
+        return "Prestation, Patrimoine de rattachement, ou Objets associés"
     if (table, field) == ("prestations", "capture_le"):
         return "Instant effectif de la capture figée"
     if field == "contribue_emprise":
-        return "0 lien informatif, 1 source de la capture. Une seule catégorie de sources par prestation"
+        return "0 lien informatif, 1 source de la capture. Composants et désordres peuvent contribuer ensemble"
     if field=="version":
         return "Révision entière de 1 à 9 007 199 254 740 991"
     if field=="cree_le" or field in ("date_modification","date_validation"):

@@ -9,7 +9,7 @@ from .crs import qualified_business_crs
 
 EDITION = "gemapi"
 APPLICATION_ID = 1195724097
-VERSION = 918
+VERSION = 919
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
             "type_geometrie_postgis")
 
@@ -93,21 +93,21 @@ def require_actor(db, actor):
     return row[0]
 
 
-def begin_context(db, *, verified_dike=None):
+def begin_context(db, *, verified_dike=None, reclassification=None):
     require_actor(db, db.actor)
-    db.execute("INSERT INTO _ecriture(id,auteur,instant,digue_revalidee) VALUES(1,?,?,?)",
-               (db.actor, db.clock(), verified_dike))
+    db.execute("INSERT INTO _ecriture(id,auteur,instant,digue_revalidee,reclassement) VALUES(1,?,?,?,?)",
+               (db.actor, db.clock(), verified_dike, reclassification))
 
 
 @contextmanager
-def transaction(db, *, installation=False, bootstrap=False, verified_dike=None):
+def transaction(db, *, installation=False, bootstrap=False, verified_dike=None, reclassification=None):
     """Réserver l'écriture avant lecture des révisions, annuler aussi un commit refusé."""
     db.execute("BEGIN IMMEDIATE")
     try:
         if bootstrap:
             db.execute("INSERT INTO _ecriture(id,auteur,instant) VALUES(1,NULL,?)", (db.clock(),))
         elif not installation:
-            begin_context(db, verified_dike=verified_dike)
+            begin_context(db, verified_dike=verified_dike, reclassification=reclassification)
         yield db
         db.execute("DELETE FROM _ecriture")
         db.commit()

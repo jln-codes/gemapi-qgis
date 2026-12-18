@@ -96,8 +96,8 @@ def archive(folder, destination, progress=None):
 def require_exchange_model():
     if EDITION != DESKTOP_EDITION:
         raise ValueError("Éditions Desktop et QField incompatibles.")
-    if VERSION != 918:
-        raise ValueError('Le format terrain 12 est réservé au modèle 918. '
+    if VERSION != 919:
+        raise ValueError('Le format terrain 13 est réservé au modèle 919. '
                          'Terminez la mission avec le couple Desktop et QField de départ.')
 
 
@@ -307,7 +307,7 @@ def read_reference(folder, receipt, desktop):
         raise ValueError('Le bordereau et le GeoPackage couvrent des périmètres différents.')
     if token.get('modele') != VERSION:
         raise ValueError('Mission préparée avec un autre modèle ou format : terminez-la avec les extensions et la base de départ. '
-                         'Cette extension accepte les missions 918 au format 12.')
+                         'Cette extension accepte les missions 919 au format 13.')
     if (token['format'], token['modele'], token['identifiant'], token['srid'], token['auteur_id']) != (
             format, VERSION, uid, srid, author):
         raise ValueError('Le bordereau ne correspond pas à cette collecte terrain.')

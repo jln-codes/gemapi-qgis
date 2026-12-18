@@ -1,4 +1,4 @@
-"""Contrôles du refus des formats 6 à 10 sur des supports jetables."""
+"""Contrôles du refus des formats 6 à 12 sur des supports jetables."""
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -15,6 +15,25 @@ from gemapi_qfield.data import STORE
 
 
 class Format(unittest.TestCase):
+    def test_only_affected_families(self):
+        from gemapi_qfield.transfer import check_classifications, Plan, ASSOCIATIONS
+        db = self.enterContext(closing(sqlite3.connect(':memory:')))
+        db.execute("CREATE TABLE _identites_classement(famille,id)")
+        db.execute("INSERT INTO _identites_classement VALUES('vegetation','d')")
+        initial = {'desordres': {'d': {}}, ASSOCIATIONS: {},
+                   'observations': {'o': dict(famille='desordres', parent_id='d')}}
+        mobile = {**initial, 'photos': {'p': dict(observation_id='o')}}
+        for family, key, expected in [('desordres', 'd', True), ('photos', 'p', True),
+                                      ('observations', 'o', True), ('desordres', 'autre', False)]:
+            plan = Plan('retour')
+            check_classifications(db, plan, initial, mobile, {(family, key)})
+            self.assertEqual(bool(plan.conflicts), expected)
+        mobile[ASSOCIATIONS] = {'l': dict(famille='desordres', objet_id='d', prestation_id='a')}
+        for start, end in ((initial, mobile), (mobile, initial)):
+            plan = Plan('retour')
+            check_classifications(db, plan, start, end, set())
+            self.assertEqual(len(plan.conflicts), 1)
+
     def test_numerotation_selective(self):
         source = self.enterContext(closing(sqlite3.connect(':memory:')))
         source.execute('CREATE TABLE v_numerotation_objets(famille,famille_principale,principal_id,designation)')
@@ -63,8 +82,8 @@ class Format(unittest.TestCase):
             self.assertTrue(changed)
             self.assertEqual(actual['values'], dict(initial, commentaire='Description'))
 
-    def test_lecteur_12_refuse_6_a_11(self):
-        for version in (6, 7, 8, 9, 10, 11):
+    def test_lecteur_13_refuse_6_a_12(self):
+        for version in (6, 7, 8, 9, 10, 11, 12):
             with TemporaryDirectory() as root:
                 with closing(sqlite3.connect(Path(root) / STORE)) as db, db:
                     db.execute('CREATE TABLE collecte_info(format,identifiant,srid,auteur_id)')
@@ -86,10 +105,10 @@ class Format(unittest.TestCase):
         # C, même sans les gardes des fichiers et des pivots.
         with self.assertRaisesRegex(sqlite3.IntegrityError, 'déjà supprimé'), db:
             db.execute('DELETE FROM dessin WHERE id=?', (key,))
-            db.execute("INSERT INTO associee VALUES(?,?,'Composants associés')", (key, actor))
+            db.execute("INSERT INTO associee VALUES(?,?,'Objets associés')", (key, actor))
         self.assertEqual(db.execute('SELECT id FROM dessin').fetchall(), [(key,)])
         # B, même ligne métier, seuls les attributs de mode changent.
         with db:
-            db.execute("UPDATE dessin SET origine='Composants associés' WHERE id=?", (key,))
-        self.assertEqual(db.execute('SELECT id,origine FROM dessin').fetchall(), [(key, 'Composants associés')])
+            db.execute("UPDATE dessin SET origine='Objets associés' WHERE id=?", (key,))
+        self.assertEqual(db.execute('SELECT id,origine FROM dessin').fetchall(), [(key, 'Objets associés')])
         self.assertEqual(db.execute('SELECT * FROM collecte_suppressions').fetchall(), [])

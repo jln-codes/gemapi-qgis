@@ -102,12 +102,12 @@ def qualify():
 
     def check_installation(edition):
         desktop, field = DESKTOP[edition], FIELD[edition]
-        for key, version, kind in ((desktop, "0.9.45", "qgis"), (field, "0.9.10", "qfield")):
+        for key, version, kind in ((desktop, "0.9.46", "qgis"), (field, "0.9.11", "qfield")):
             assert utils.isPluginLoaded(key), key
             assert utils.pluginMetadata(key, "version") == version
             assert utils.pluginMetadata(key, "name") == f"{edition}-{kind}"
             assert Path(sys.modules[key].__file__).resolve().is_relative_to(plug_dir), key
-        assert utils.pluginMetadata(field, "plugin_dependencies") == f"{edition}-qgis==0.9.45"
+        assert utils.pluginMetadata(field, "plugin_dependencies") == f"{edition}-qgis==0.9.46"
         tool = utils.plugins[desktop]
         assert iface.mainWindow().findChild(QToolBar, desktop + "_toolbar") is tool.toolbar
         assert utils.plugins[field].toolbar is tool.toolbar

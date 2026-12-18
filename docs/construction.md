@@ -1,20 +1,20 @@
-# Construire et qualifier le modèle 918
+# Construire et qualifier le modèle 919
 
 Utiliser Linux et le Python de QGIS. La référence de qualification est QGIS 3.44.15 avec SQLite 3.45.1 et SpatiaLite 5.1.0. La [CI](../.github/workflows/qualification.yml) épingle la suite de paquets QGIS LTR et contrôle les versions installées.
 
-Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 918, les versions Desktop 0.9.45 et QField 0.9.10 et le format terrain 12. Le constructeur GEMAPI-QGIS conserve les 52 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 50 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
+Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 919, les versions Desktop 0.9.46 et QField 0.9.11 et le format terrain 13. Le constructeur GEMAPI-QGIS conserve les 51 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 49 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
 
 Les ZIP GEMAPI installent les modules `gemapi_qgis` et `gemapi_qfield`. La composition SEAH-Suivi produit `seah_suivi_qgis` et `seah_suivi_qfield`, résout leurs imports et leurs dépendances et applique la palette verte aux icônes PNG et SVG. Les deux couples partagent le registre QGIS des types de widgets patrimoniaux. Chaque widget est fourni par l’édition de la base chargée. Les logos personnalisés sont conservés dans les dossiers `gemapi` et `seah-suivi` du profil QGIS, transmis également aux processus PDF.
 
 
-## Charte cartographique 918
+## Charte cartographique 919
 
 La [charte commune](../plugin/gemapi_qgis/cartography.py) organise les familles dans les deux éditions et leurs missions. Les couches ponctuelles précèdent les lignes et les polygones d’une même famille. L’ordre de rendu suit la légende. Les polygones métier sont transparents avec un contour dans la couleur familiale. Les styles distinguent les tracés propres et les tronçons virtuels, ainsi que les dessins et les emprises enregistrées des prestations. Les couches de territoire et le fond conservent leurs symboles et leur fournisseur.
 
-Pour appliquer la charte à un QGZ Desktop 918 déjà créé, créer une copie dans le même dossier avec le constructeur. Le chemin relatif de la base et des photographies reste valide. La copie reprend les actions, formulaires, mises en page et pièces embarquées. Les couches métier de la copie suivent la charte et la légende devient l’ordre de rendu. Le QGZ source et la base SQLite sont conservés.
+Pour appliquer la charte à un QGZ Desktop 919 déjà créé, créer une copie dans le même dossier avec le constructeur. Le chemin relatif de la base et des photographies reste valide. La copie reprend les actions, formulaires, mises en page et pièces embarquées. Les couches métier de la copie suivent la charte et la légende devient l’ordre de rendu. Le QGZ source et la base SQLite sont conservés.
 
 ```bash
-/usr/bin/python3 plugin/tools/projet_qgis.py --charte --source "Mon projet.qgz" "Mon projet – charte 918.qgz"
+/usr/bin/python3 plugin/tools/projet_qgis.py --charte --source "Mon projet.qgz" "Mon projet – charte 919.qgz"
 ```
 
 ## Qualification coordonnée
@@ -28,7 +28,7 @@ Depuis la racine, exécuter les mêmes commandes que la CI.
 /usr/bin/python3 scripts/qualifier_editions.py
 ```
 
-Le répertoire imprimé sous `audits/` conserve les journaux, les copies de travail et les preuves. Les phases `reference`, `desktop`, `graphique`, `terrain` et `reinstallation` s’exécutent depuis l’arbre correspondant. Le banc de coexistence installe ensuite les quatre ZIP ensemble dans un profil vierge pour chacun des deux ordres d’installation et vérifie le passage d’un projet à l’autre, les échanges, les PDF, le redémarrage et la désinstallation indépendante. Une fois les deux lots qualifiés, le script déplace le précédent sous ce répertoire de travail puis installe les candidats dans `dist/gemapi/` et `dist/seah-suivi/`. Chaque dossier contient les deux extensions, les missions complète et sélective, les notices, les licences, `QUALIFICATION.md` et le manifeste SHA-256 portant la révision Git. Contrôler chaque manifeste depuis son dossier avec `sha256sum -c manifeste-918.sha256`. Les deux arborescences de travail et de livraison sont ignorées intégralement.
+Le répertoire imprimé sous `audits/` conserve les journaux, les copies de travail et les preuves. Les phases `reference`, `desktop`, `graphique`, `terrain` et `reinstallation` s’exécutent depuis l’arbre correspondant. Le banc de coexistence installe ensuite les quatre ZIP ensemble dans un profil vierge pour chacun des deux ordres d’installation et vérifie le passage d’un projet à l’autre, les échanges, les PDF, le redémarrage et la désinstallation indépendante. Une fois les deux lots qualifiés, le script déplace le précédent sous ce répertoire de travail puis installe les candidats dans `dist/gemapi/` et `dist/seah-suivi/`. Chaque dossier contient les deux extensions, les missions complète et sélective, les notices, les licences, `QUALIFICATION.md` et le manifeste SHA-256 portant la révision Git. Contrôler chaque manifeste depuis son dossier avec `sha256sum -c manifeste-919.sha256`. Les deux arborescences de travail et de livraison sont ignorées intégralement.
 
 ## Construction isolée
 

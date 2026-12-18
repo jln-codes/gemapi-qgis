@@ -28,7 +28,7 @@ class Contributions(unittest.TestCase):
         self.assertEqual(f.row(q)[6:8], ('Patrimoine de rattachement', CAPTURE))
         self.assertFalse(db.execute('SELECT 1 FROM v_emprises_associations').fetchall())
         component = 'UPDATE prestations_objets SET contribue_emprise=? WHERE id=?'
-        disorder = 'UPDATE desordres_prestations SET contribue_emprise=? WHERE id=?'
+        disorder = 'UPDATE prestations_objets SET contribue_emprise=? WHERE id=?'
         for invalid in [None, -1, 2, 0.5, 'oui', 1]:
             # Même un rôle valide sans la capture correspondante doit échouer.
             with self.subTest(invalid=invalid), self.assertRaises(sqlite3.IntegrityError), transaction(db):
@@ -37,7 +37,7 @@ class Contributions(unittest.TestCase):
             db.execute(component, (1, x))
             f.capture(p)
         original = f.row(p)
-        self.assertEqual(original[6], 'Composants associés')
+        self.assertEqual(original[6], 'Objets associés')
         with self.assertRaises(sqlite3.IntegrityError), transaction(db):
             db.execute(disorder, (1, y))
         with transaction(db):
@@ -49,13 +49,13 @@ class Contributions(unittest.TestCase):
             db.execute(disorder, (1, y))
             db.execute(component, (0, x))
             f.capture(p, '2026-02-01T11:00:00+00:00')
-        self.assertEqual(f.row(p)[6], 'Désordres associés')
+        self.assertEqual(f.row(p)[6], 'Objets associés')
         self.assertEqual(db.execute('SELECT nombre_objets,AsText(geom) FROM v_emprises_associations').fetchall(),
                          [(1, 'POINT(2 2)')])
-        self.assertEqual(db.execute('SELECT id,contribue_emprise FROM prestations_objets').fetchall(), [(x,0)])
+        self.assertEqual(db.execute('SELECT id,contribue_emprise FROM prestations_objets WHERE desordre_id IS NULL').fetchall(), [(x,0)])
         frozen = f.row(p)
         with transaction(db):
-            db.execute('DELETE FROM desordres_prestations WHERE id=?', (z,))
+            db.execute('DELETE FROM prestations_objets WHERE id=?', (z,))
         self.assertEqual(f.row(p), frozen)
         with transaction(db):
             db.execute(disorder, (0, y))

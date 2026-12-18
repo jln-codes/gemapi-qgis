@@ -142,7 +142,7 @@ def delete_record(db, table, uid, revision):
         if record['version']!=revision:
             raise Conflit('Cette fiche a changé. Actualisez la liste avant de la supprimer.')
         if table == 'desordres' and db.execute(
-                'SELECT 1 FROM desordres_prestations WHERE desordre_id=? LIMIT 1', (uid,)).fetchone():
+                'SELECT 1 FROM prestations_objets WHERE desordre_id=? LIMIT 1', (uid,)).fetchone():
             raise ValueError('Retirez d’abord les associations à ce désordre dans le module Prestations.')
         child={'desordres':('observations','desordre_id','observation(s)'),
                'observations':('photos','observation_id','référence(s) photographique(s)')}.get(table)

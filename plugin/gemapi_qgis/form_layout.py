@@ -560,7 +560,7 @@ def configure_watercourse_form(layer):
     configs=layer.find('fieldConfiguration');editable=layer.find('editable');aliases=layer.find('aliases')
     if editable is None:editable=node(layer,'editable')
     if aliases is None:aliases=node(layer,'aliases')
-    names=['id','designation','type_ecoulement','direction','date_debut','date_fin',*(field for field in TRACE if field not in ('id', 'version')),*HYDRO_FIELDS]
+    names=['id','designation','type_ecoulement','direction','source',*(field for field in TRACE if field not in ('id', 'version')),*HYDRO_FIELDS]
     for field in names:
         cfg=configs.find(f"field[@name='{field}']")
         if cfg is None:cfg=node(configs,'field',name=field)
@@ -573,11 +573,11 @@ def configure_watercourse_form(layer):
                 for key,val,typ in [('CheckedState','1','int'),('UncheckedState','0','int'),('AllowNull','true' if field=='direction' else 'false','bool')]:
                     node(options,'Option',name=key,value=val,type=typ)
         if field=='id':widget.set('type',PRESENTATION_WIDGET)
-        dest=qualification if field in (*HYDRO_FIELDS,'direction') else trace if field in TRACE else identity
+        dest=qualification if field in (*HYDRO_FIELDS,'direction') else trace if field in TRACE or field=='source' else identity
         node(dest,'attributeEditorField',name=field,index=names.index(field),showLabel=1)
         label='Orientation confirmée (sens de numérisation)' if field=='direction' else HYDRO_FIELDS[field][1] if field in HYDRO_FIELDS else field_label(field, 'cours_eau')
-        if field in ('date_debut','date_fin'):
-            date_widget(widget)
+        if field=='source':
+            label='Origine de la donnée'
         alias=aliases.find(f"alias[@field='{field}']")
         if alias is None:alias=node(aliases,'alias',field=field)
         alias.set('name',label)

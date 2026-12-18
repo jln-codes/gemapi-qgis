@@ -23,8 +23,8 @@ INSERT INTO prestations_objets(id,prestation_id,partie_physique_id,cree_le,contr
 UPDATE prestations SET (geom,origine_mesures)=(
     SELECT geom,origine_mesures FROM v_emprises_associations WHERE prestation_id=prestations.id
 ),capture_le='2026-01-01T00:00:00.000000+00:00'
-WHERE id IN (SELECT prestation_id FROM prestations_objets);
+WHERE id IN (SELECT prestation_id FROM prestations_objets WHERE desordre_id IS NULL);
 UPDATE prestations SET (nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis)=(
     SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis
     FROM _mesures WHERE id=prestations.id
-) WHERE id IN (SELECT prestation_id FROM prestations_objets);
+) WHERE id IN (SELECT prestation_id FROM prestations_objets WHERE desordre_id IS NULL);

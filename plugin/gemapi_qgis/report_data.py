@@ -398,7 +398,7 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
     if count_only:
         return (relations + "SELECT count(DISTINCT p.id) FROM prestations p "
                 "JOIN statuts_prestations s ON s.id=p.statut_id WHERE " + where)
-    # Les mêmes libellés, y compris les homonymes, alimentent les deux pivots,
+    # Les mêmes libellés, y compris les homonymes, alimentent les liens,
     # les ascendants et la fiche elle-même dans un seul instantané.
     relations += ", titres AS MATERIALIZED (SELECT * FROM v_objets_patrimoine) "
     own_wkt = "AsWKT(p.geom,17)" if include_geometry else "NULL"
@@ -420,7 +420,7 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
             'contribue_emprise',a.contribue_emprise,
             'statut', CASE WHEN d.date_fin IS NULL THEN 'Actif' ELSE 'Archivé' END)
             ORDER BY d.date_debut DESC,d.id)
-        FROM desordres_prestations a JOIN desordres d ON d.id=a.desordre_id
+        FROM prestations_objets a JOIN desordres d ON d.id=a.desordre_id
         JOIN titres v ON v.famille='desordres' AND v.objet_id=d.id
         WHERE a.prestation_id=p.id), (SELECT json_group_array(json_object(
             'famille',a.famille,'objet_id',a.objet_id,'designation',o.designation,
@@ -430,7 +430,7 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
                 WHERE l.famille=a.famille AND l.objet_id=a.objet_id LIMIT 1))
             ORDER BY a.famille,o.designation,a.objet_id)
         FROM v_prestations_objets a JOIN titres o USING(famille,objet_id)
-        WHERE a.prestation_id=p.id)""" if include_associations else "")
+        WHERE a.famille<>'desordres' AND a.prestation_id=p.id)""" if include_associations else "")
     return (
         relations + "SELECT p.id,titre.designation,p.date_debut,p.date_fin,"
         "COALESCE(tp.libelle,'Non renseigné'),"
@@ -449,16 +449,10 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
         "p.nombre_points, "
         f"{STORAGE_SRID_SQL},p.origine_mesures,p.capture_le,ST_NumGeometries(p.geom),"
         + (sectors_json_sql(filters["troncons_virtuels"]) if "troncons_virtuels" in filters["groups"] else "'[]'")
-        # Compter séparément les deux pivots, sans multiplier les prestations
-        # ni recalculer la capture historique à partir des objets actuels.
-        + """, (SELECT count(*) FROM desordres_prestations WHERE prestation_id=p.id),
-            (SELECT count(*) FROM prestations_objets WHERE prestation_id=p.id),
-            CASE p.origine_mesures
-              WHEN 'Désordres associés' THEN (SELECT count(*) FROM desordres_prestations
-                  WHERE prestation_id=p.id AND contribue_emprise=1)
-              WHEN 'Composants associés' THEN (SELECT count(*) FROM prestations_objets
-                  WHERE prestation_id=p.id AND contribue_emprise=1)
-              ELSE 0 END""" + associations + " "
+        # Une seule ligne par prestation, y compris pour les contributions mixtes.
+        + """, (SELECT count(desordre_id) FROM prestations_objets WHERE prestation_id=p.id),
+            (SELECT count(*) FROM prestations_objets WHERE prestation_id=p.id AND desordre_id IS NULL),
+            (SELECT count(*) FROM prestations_objets WHERE prestation_id=p.id AND contribue_emprise=1)""" + associations + " "
         "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
         "JOIN titres titre ON titre.famille='prestations' AND titre.objet_id=p.id "
         "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
@@ -560,10 +554,10 @@ def _footprint(record):
     sources = record.get("nb_sources_associees")
     if not sources:
         return origin
-    category = "désordre" if origin == "Désordres associés" else "composant"
+    category = "objet"
     if sources == 1:
         return f"Géométrie d’un {category} sélectionné"
-    return f"Géométrie de {sources} {category}s sélectionnés"
+    return f"Géométrie de {sources} objets sélectionnés"
 
 
 def measure_lines(record, include_quantity=True):

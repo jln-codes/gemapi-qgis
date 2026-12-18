@@ -107,7 +107,7 @@ class ControlledWrites(unittest.TestCase):
     def test_closure_and_recovery(self):
         for forged in (False, True):
             with self.subTest(forged=forged):
-                with (self.assertRaisesRegex(sqlite3.IntegrityError, "emprise associée incohérente"),
+                with (self.assertRaisesRegex(sqlite3.IntegrityError, "emprise associée incohérente" if forged else "nouvelle date de capture"),
                       transaction(self.db)):
                     self.add_link()
                     if forged:
@@ -123,7 +123,7 @@ class ControlledWrites(unittest.TestCase):
         saved = self.snapshot()
         self.assertEqual(len(saved["prestations_objets"]), 1)
         self.assertEqual(len(saved["equipements_mesure"]), 1)
-        self.assertEqual(self.f.row(self.p)[6], "Composants associés")
+        self.assertEqual(self.f.row(self.p)[6], "Objets associés")
 
     def test_rollback_after_rejected_final_commit(self):
         # La fermeture est possible, mais la FK différée du principal reste en défaut.

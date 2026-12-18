@@ -58,7 +58,7 @@ class Associations(unittest.TestCase):
         test_prestations_mixtes_913.Mixed.test_native_sql_cannot_skip_closure_or_forge_capture)
     test_direct_and_parent_capture = test_prestations_mixtes_913.Mixed.test_direct_and_parent_capture
     test_union_dimension_and_measure = test_prestations_mixtes_913.Mixed.test_union_dimension_and_measure
-    test_exclusivity_and_atomic_rollback = test_prestations_mixtes_913.Mixed.test_exclusivity_and_atomic_rollback
+    test_admission_recapture_and_atomic_rollback = test_prestations_mixtes_913.Mixed.test_admission_recapture_and_atomic_rollback
     test_transfer_removal_and_deletions = test_prestations_mixtes_913.Mixed.test_transfer_removal_and_deletions
     test_three_dimensions_and_sources = test_prestations_mixtes_913.Mixed.test_three_dimensions_and_sources
     test_historical_capture_and_explicit_reassociation = (

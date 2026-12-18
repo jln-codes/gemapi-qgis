@@ -5,6 +5,8 @@ erDiagram
         TEXT creation_table
         TEXT creation_id
         TEXT digue_revalidee
+        TEXT reclassement
+        TEXT sources_initiales
         TEXT instant
         TEXT captures_associations
         INTEGER fermeture FK
@@ -166,8 +168,7 @@ erDiagram
     cours_eau {
         TEXT id PK
         TEXT designation
-        TEXT date_debut
-        TEXT date_fin
+        TEXT source
         TEXT type_ecoulement
         INTEGER direction
         INTEGER section
@@ -234,17 +235,6 @@ erDiagram
     structures_constitutives |o--o{ desordres : "structure_id"
     types_desordre |o--o{ desordres : "type_desordre_id"
     vegetation |o--o{ desordres : "vegetation_id"
-    desordres_prestations {
-        TEXT id PK
-        TEXT desordre_id FK
-        TEXT prestation_id FK
-        TEXT cree_le
-        TEXT cree_par FK
-        INTEGER contribue_emprise
-    }
-    techniciens |o--o{ desordres_prestations : "cree_par"
-    desordres ||--o{ desordres_prestations : "desordre_id"
-    prestations ||--o{ desordres_prestations : "prestation_id"
     digues {
         TEXT id PK
         TEXT systeme_endiguement_id FK
@@ -572,6 +562,7 @@ erDiagram
         INTEGER ordre
     }
     prestations_objets {
+        TEXT desordre_id FK
         TEXT id PK
         TEXT prestation_id FK
         TEXT partie_physique_id FK
@@ -588,6 +579,7 @@ erDiagram
     }
     cheminements |o--o{ prestations_objets : "cheminement_id"
     techniciens |o--o{ prestations_objets : "cree_par"
+    desordres |o--o{ prestations_objets : "desordre_id"
     equipements_mesure |o--o{ prestations_objets : "equipement_mesure_id"
     ouvrages_hydrauliques |o--o{ prestations_objets : "ouvrage_hydraulique_id"
     ouvrages_particuliers |o--o{ prestations_objets : "ouvrage_particulier_id"

@@ -235,7 +235,7 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
         previous_origin = _check_revision(connection, identifier, revision, old_links)
         if draft is not None:
             draft.check(connection, identifier, new_links[0], old_links[0])
-        was_associated = previous_origin in ("Composants associés", "Désordres associés")
+        was_associated = previous_origin == "Objets associés"
         replacing = was_associated and draft is not None and not associated
         if was_associated and not replacing and (drawing_changed or recapture or
                                                 (old_links != new_links and not associated)):
@@ -276,7 +276,7 @@ def delete_prestation(connection, prestation_id, revision):
     identifier = str(UUID(str(prestation_id)))
     with transaction(connection):
         _check_revision(connection, identifier, revision)
-        if connection.execute("SELECT 1 FROM desordres_prestations WHERE prestation_id=? LIMIT 1", (identifier,)).fetchone():
+        if connection.execute("SELECT 1 FROM prestations_objets WHERE desordre_id IS NOT NULL AND prestation_id=? LIMIT 1", (identifier,)).fetchone():
             raise ValueError("Retirez d’abord les associations aux désordres de cette prestation.")
         if connection.execute("SELECT 1 FROM prestations_objets WHERE prestation_id=? LIMIT 1", (identifier,)).fetchone():
             raise ValueError("Retirez d’abord les associations aux composants de cette prestation.")

@@ -100,7 +100,7 @@ class Retour(unittest.TestCase):
         with transaction(db):
             appliquer(db, mission, choix, retraits)
             self.assertEqual(linked_sources(lecteur, key), mission.visibles)
-        self.assertEqual(f.row(key)[2:7], (1, None, 100, '1.25', 'Désordres associés'))
+        self.assertEqual(f.row(key)[2:7], (1, None, 100, '1.25', 'Objets associés'))
         self.assertEqual(linked_sources(lecteur, key), choix)
         with self.assertRaisesRegex(ValueError, 'Conflit'), transaction(db):
             appliquer(db, mission, {d: uid()}, retraits)

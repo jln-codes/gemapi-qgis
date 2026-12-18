@@ -14,6 +14,8 @@ CREATE TABLE _ecriture (
     creation_table TEXT,
     creation_id TEXT,
     digue_revalidee TEXT,
+    reclassement TEXT CHECK(reclassement IS NULL OR json_valid(reclassement)),
+    sources_initiales TEXT NOT NULL DEFAULT '{}' CHECK(json_type(sources_initiales)='object'),
     instant TEXT NOT NULL CHECK(length(instant)=32 AND substr(instant,20,1)='.'
         AND substr(instant,21,6) NOT GLOB '*[^0-9]*' AND substr(instant,27)='+00:00'
         AND strftime('%Y-%m-%dT%H:%M:%S',substr(instant,1,19),'+0 seconds') IS substr(instant,1,19)),
@@ -274,8 +276,7 @@ CREATE TABLE sites_terrestres (
 CREATE TABLE cours_eau (
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     designation TEXT NOT NULL CONSTRAINT cours_eau_nom_non_vide CHECK (trim(designation, char(9,10,11,12,13,32)) <> ''),
-    date_debut TEXT CHECK(date_debut IS NULL OR (length(date_debut)=10 AND date(date_debut,'+0 days') IS date_debut)),
-    date_fin TEXT CHECK(date_fin IS NULL OR (length(date_fin)=10 AND date(date_fin,'+0 days') IS date_fin)),
+    source TEXT,
     type_ecoulement TEXT,
     direction INTEGER  CHECK(direction IN (0,1)),
     section INTEGER GENERATED ALWAYS AS (ST_NumGeometries(geom)) STORED CHECK(section BETWEEN -2147483648 AND 2147483647),
@@ -285,8 +286,7 @@ CREATE TABLE cours_eau (
     cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     modifie_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
-    CHECK(ST_IsValid(geom) AND NOT ST_IsEmpty(geom) AND CoordDimension(geom)='XY'),
-    CHECK (date_fin >= date_debut)
+    CHECK(ST_IsValid(geom) AND NOT ST_IsEmpty(geom) AND CoordDimension(geom)='XY')
 ) STRICT;
 
 CREATE TABLE systemes (
@@ -718,7 +718,7 @@ CREATE TABLE prestations (
     surface_ha REAL GENERATED ALWAYS AS(surface_m2/10000.0) STORED,
     type_geometrie TEXT,
     type_geometrie_postgis TEXT,
-    origine_mesures TEXT NOT NULL CHECK (origine_mesures IN ('Prestation','Patrimoine de rattachement','Composants associés','Désordres associés')),
+    origine_mesures TEXT NOT NULL CHECK (origine_mesures IN ('Prestation','Patrimoine de rattachement','Objets associés')),
     ah_section_id TEXT REFERENCES ah_sections(id) ON DELETE RESTRICT CHECK(length(ah_section_id)=36 AND ah_section_id=lower(ah_section_id) AND length(replace(ah_section_id,'-',''))=32 AND replace(ah_section_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_section_id,9,1)||substr(ah_section_id,14,1)||substr(ah_section_id,19,1)||substr(ah_section_id,24,1)='----'),
     structure_id TEXT REFERENCES structures_constitutives(id) ON DELETE RESTRICT,
     ouvrage_particulier_id TEXT REFERENCES ouvrages_particuliers(id) ON DELETE RESTRICT,
@@ -733,20 +733,11 @@ CREATE TABLE prestations (
         AND ST_SRID(geom) IS /*storage_srid*/2154 AND CoordDimension(geom) IS 'XY'
         AND (GeometryType(geom) IN ('POINT','MULTIPOINT','LINESTRING','MULTILINESTRING','POLYGON','MULTIPOLYGON')
              OR (GeometryType(geom)='GEOMETRYCOLLECTION'
-                 AND origine_mesures IN ('Composants associés','Désordres associés'))))
-) STRICT;
-
-CREATE TABLE desordres_prestations (
-    id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
-    desordre_id TEXT NOT NULL REFERENCES desordres(id) ON DELETE RESTRICT,
-    prestation_id TEXT NOT NULL REFERENCES prestations(id) ON DELETE RESTRICT,
-    cree_le TEXT NOT NULL CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
-    cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
-    contribue_emprise INTEGER NOT NULL CHECK(contribue_emprise IN (0,1)),
-    UNIQUE (desordre_id, prestation_id)
+                 AND origine_mesures = 'Objets associés')))
 ) STRICT;
 
 CREATE TABLE prestations_objets (
+    desordre_id TEXT REFERENCES desordres(id) ON DELETE RESTRICT,
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     prestation_id TEXT NOT NULL REFERENCES prestations(id) ON DELETE RESTRICT,
     partie_physique_id TEXT REFERENCES parties_physiques(id) ON DELETE RESTRICT,
@@ -760,7 +751,7 @@ CREATE TABLE prestations_objets (
     cree_le TEXT NOT NULL CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     contribue_emprise INTEGER NOT NULL CHECK(contribue_emprise IN (0,1)),
-    CHECK (((partie_physique_id IS NOT NULL) +
+    CHECK (((desordre_id IS NOT NULL) + (partie_physique_id IS NOT NULL) +
             (structure_id IS NOT NULL) +
             (ouvrage_hydraulique_id IS NOT NULL) +
             (ouvrage_particulier_id IS NOT NULL) +
@@ -1003,7 +994,7 @@ CREATE INDEX parties_physiques_ah_section_id_idx ON parties_physiques (ah_sectio
 CREATE INDEX parties_physiques_cote_id_idx ON parties_physiques (cote_id) WHERE cote_id IS NOT NULL;
 CREATE INDEX parties_physiques_digue_id_idx ON parties_physiques (digue_id);
 CREATE INDEX parties_physiques_type_partie_id_idx ON parties_physiques (type_partie_id);
-CREATE INDEX desordres_prestations_prestation_idx ON desordres_prestations (prestation_id, desordre_id);
+CREATE UNIQUE INDEX prestations_objets_desordre_idx ON prestations_objets(desordre_id,prestation_id) WHERE desordre_id IS NOT NULL;
 CREATE INDEX prestations_objets_prestation_idx ON prestations_objets (prestation_id);
 CREATE UNIQUE INDEX prestations_objets_partie_physique_id_idx
 ON prestations_objets (partie_physique_id, prestation_id) WHERE partie_physique_id IS NOT NULL;
@@ -1281,8 +1272,28 @@ UNION ALL
 SELECT 'digues', digue_id, 'prestations', id FROM prestations WHERE digue_id IS NOT NULL;
 
 -- Les liens secondaires restent hors du graphe des filiations principales.
+CREATE VIEW _identites_classement(famille,id,geometry,cree_le,cree_par,valid) AS
+SELECT 'parties_physiques',id,geometry,cree_le,cree_par,valid FROM parties_physiques
+UNION ALL
+SELECT 'structures_constitutives',id,geometry,cree_le,cree_par,valid FROM structures_constitutives
+UNION ALL
+SELECT 'ouvrages_hydrauliques',id,geometry,cree_le,cree_par,valid FROM ouvrages_hydrauliques
+UNION ALL
+SELECT 'ouvrages_particuliers',id,geometry,cree_le,cree_par,valid FROM ouvrages_particuliers
+UNION ALL
+SELECT 'reseaux_equipements',id,geometry,cree_le,cree_par,valid FROM reseaux_equipements
+UNION ALL
+SELECT 'equipements_mesure',id,geometry,cree_le,cree_par,valid FROM equipements_mesure
+UNION ALL
+SELECT 'cheminements',id,geometry,cree_le,cree_par,valid FROM cheminements
+UNION ALL
+SELECT 'vegetation',id,geometry,cree_le,cree_par,valid FROM vegetation
+UNION ALL
+SELECT 'desordres',id,geometry,cree_le,cree_par,valid FROM desordres;
+
 CREATE VIEW _objets_association_prestation AS
 SELECT a.id, a.prestation_id, CASE
+        WHEN a.desordre_id IS NOT NULL THEN 'desordres'
         WHEN a.partie_physique_id IS NOT NULL THEN 'parties_physiques'
         WHEN a.structure_id IS NOT NULL THEN 'structures_constitutives'
         WHEN a.ouvrage_hydraulique_id IS NOT NULL THEN 'ouvrages_hydrauliques'
@@ -1291,9 +1302,10 @@ SELECT a.id, a.prestation_id, CASE
         WHEN a.equipement_mesure_id IS NOT NULL THEN 'equipements_mesure'
         WHEN a.cheminement_id IS NOT NULL THEN 'cheminements'
         WHEN a.vegetation_id IS NOT NULL THEN 'vegetation' END AS famille,
-       coalesce(a.partie_physique_id, a.structure_id, a.ouvrage_hydraulique_id, a.ouvrage_particulier_id,a.reseau_equipement_id, a.equipement_mesure_id, a.cheminement_id, a.vegetation_id) AS objet_id,
-       coalesce(c0.geometry, c1.geometry, c2.geometry, c3.geometry, c7.geometry, c4.geometry, c5.geometry, c6.geometry) AS geom, a.contribue_emprise
+       coalesce(a.desordre_id,a.partie_physique_id, a.structure_id, a.ouvrage_hydraulique_id, a.ouvrage_particulier_id,a.reseau_equipement_id, a.equipement_mesure_id, a.cheminement_id, a.vegetation_id) AS objet_id,
+       coalesce(d.geometry,c0.geometry, c1.geometry, c2.geometry, c3.geometry, c7.geometry, c4.geometry, c5.geometry, c6.geometry) AS geom, a.contribue_emprise
 FROM prestations_objets a
+LEFT JOIN desordres d ON d.id=a.desordre_id
 LEFT JOIN parties_physiques c0 ON c0.id=a.partie_physique_id
 LEFT JOIN structures_constitutives c1 ON c1.id=a.structure_id
 LEFT JOIN ouvrages_hydrauliques c2 ON c2.id=a.ouvrage_hydraulique_id
@@ -1310,27 +1322,18 @@ FROM _objets_association_prestation a
 JOIN v_liens_patrimoine p ON p.famille='prestations' AND p.objet_id=a.prestation_id
 JOIN prestations f ON f.id=a.prestation_id;
 
--- Les autres liens sont informatifs. Un mélange des deux catégories de sources
--- produit une emprise NULL et interdit la fermeture du contexte d’écriture.
-CREATE VIEW _sources_capture_associations AS
-SELECT id, prestation_id, 'Composants associés' AS origine, famille, geom
-FROM _objets_association_prestation WHERE contribue_emprise=1
-UNION ALL
-SELECT a.id, a.prestation_id, 'Désordres associés', 'desordres', d.geometry
-FROM desordres_prestations a JOIN desordres d ON d.id=a.desordre_id WHERE a.contribue_emprise=1;
-
 -- L’ordre des liens stabilise le résultat produit par le même moteur spatial.
 -- Une source seule garde sa géométrie exacte, y compris son type multiple.
 CREATE VIEW v_emprises_associations AS
 WITH dimensions AS (
-    SELECT prestation_id, origine, ST_Dimension(geom) AS dimension,
+    SELECT prestation_id, ST_Dimension(geom) AS dimension,
            count(*) AS nombre, count(geom) AS geometries,
            CASE WHEN count(*)=1 THEN geom ELSE ST_Union(geom) END AS geom
-    FROM (SELECT * FROM _sources_capture_associations ORDER BY prestation_id, id)
-    GROUP BY prestation_id, origine, ST_Dimension(geom)
+    FROM (SELECT * FROM _objets_association_prestation WHERE contribue_emprise=1 ORDER BY prestation_id, id)
+    GROUP BY prestation_id, ST_Dimension(geom)
 )
-SELECT prestation_id, min(origine) AS origine_mesures, sum(nombre) AS nombre_objets,
-       CASE WHEN count(DISTINCT origine)=1 AND sum(geometries)=sum(nombre)
+SELECT prestation_id, 'Objets associés' AS origine_mesures, sum(nombre) AS nombre_objets,
+       CASE WHEN sum(geometries)=sum(nombre)
             THEN CASE WHEN count(*)=1 THEN geom ELSE ST_Collect(geom) END
        END AS geom
 FROM (SELECT * FROM dimensions ORDER BY prestation_id, dimension)
@@ -2084,9 +2087,34 @@ CREATE TRIGGER identite_ecriture BEFORE INSERT ON _ecriture BEGIN
        OR (NEW.auteur IS NOT NULL AND NOT EXISTS (SELECT 1 FROM techniciens WHERE id=NEW.auteur AND actif=1));
     SELECT RAISE(ABORT,'Contexte de création invalide')
     WHERE NEW.creation_table IS NOT NULL OR NEW.creation_id IS NOT NULL
-       OR NEW.captures_associations <> '[]' OR EXISTS(SELECT 1 FROM _ecriture);
+       OR NEW.sources_initiales <> '{}' OR NEW.captures_associations <> '[]' OR EXISTS(SELECT 1 FROM _ecriture);
 END;
-CREATE TRIGGER identite_ecriture_immuable BEFORE UPDATE OF id,auteur,instant,digue_revalidee ON _ecriture BEGIN
+CREATE TRIGGER ouvrir_reclassement BEFORE INSERT ON _ecriture
+WHEN NEW.reclassement IS NOT NULL BEGIN
+    SELECT RAISE(ABORT,'Identité de reclassement invalide')
+    WHERE NEW.auteur IS NULL OR NEW.digue_revalidee IS NOT NULL OR NOT EXISTS (
+        SELECT 1 FROM _identites_classement s
+        WHERE s.famille=json_extract(NEW.reclassement,'$.source') AND s.id=json_extract(NEW.reclassement,'$.id')
+          AND s.cree_le=json_extract(NEW.reclassement,'$.date')
+          AND s.cree_par IS json_extract(NEW.reclassement,'$.auteur')
+          AND hex(s.geometry)=json_extract(NEW.reclassement,'$.forme')
+          AND json_extract(NEW.reclassement,'$.cible') IN ('parties_physiques','structures_constitutives','ouvrages_hydrauliques','ouvrages_particuliers','reseaux_equipements','equipements_mesure','cheminements','vegetation')
+          AND NOT EXISTS (SELECT 1 FROM _identites_classement t
+              WHERE t.famille=json_extract(NEW.reclassement,'$.cible') AND t.id=s.id));
+END;
+CREATE TRIGGER fermer_reclassement BEFORE DELETE ON _ecriture
+WHEN OLD.reclassement IS NOT NULL BEGIN
+    SELECT RAISE(ABORT,'Reclassement incomplet ou altération de la fiche')
+    WHERE OLD.captures_associations <> '[]' OR NOT EXISTS (
+        SELECT 1 FROM _identites_classement t
+        WHERE t.famille=json_extract(OLD.reclassement,'$.cible') AND t.id=json_extract(OLD.reclassement,'$.id')
+          AND t.valid=0 AND t.cree_le=json_extract(OLD.reclassement,'$.date')
+          AND t.cree_par IS json_extract(OLD.reclassement,'$.auteur')
+          AND hex(t.geometry)=json_extract(OLD.reclassement,'$.forme')
+          AND NOT EXISTS (SELECT 1 FROM _identites_classement s
+              WHERE s.famille=json_extract(OLD.reclassement,'$.source') AND s.id=t.id));
+END;
+CREATE TRIGGER identite_ecriture_immuable BEFORE UPDATE OF id,auteur,instant,digue_revalidee,reclassement ON _ecriture BEGIN
     SELECT RAISE(ABORT,'Identité de la transaction immuable');
 END;
 -- La liste des captures à contrôler ne peut que croître dans une transaction.
@@ -2098,12 +2126,28 @@ CREATE TRIGGER captures_associations_non_effacables BEFORE UPDATE OF captures_as
     );
 END;
 
+CREATE VIEW _sources_prestation AS
+SELECT prestation_id, json_group_array(json_array(id,famille,objet_id) ORDER BY id) AS sources
+FROM _objets_association_prestation WHERE contribue_emprise=1 GROUP BY prestation_id;
+
+CREATE TRIGGER sources_initiales_immuables BEFORE UPDATE OF sources_initiales ON _ecriture BEGIN
+    SELECT RAISE(ABORT,'État initial des sources immuable')
+    WHERE EXISTS (SELECT key,value FROM json_each(OLD.sources_initiales)
+                  EXCEPT SELECT key,value FROM json_each(NEW.sources_initiales));
+END;
+
 CREATE TRIGGER verifier_captures_associees BEFORE DELETE ON _ecriture BEGIN
     SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise')
     WHERE (SELECT foreign_keys FROM pragma_foreign_keys)<>1
        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
        OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
+    SELECT RAISE(ABORT,'Une nouvelle date de capture est obligatoire après changement des sources.')
+    WHERE EXISTS (
+        SELECT 1 FROM json_each(OLD.sources_initiales) i JOIN prestations p ON p.id=i.key
+        LEFT JOIN _sources_prestation s ON s.prestation_id=p.id
+        WHERE p.capture_le=json_extract(i.value,'$.date')
+          AND coalesce(s.sources,'[]')<>json_extract(i.value,'$.sources'));
     SELECT RAISE(ABORT,'Origine ou emprise associée incohérente. Reconstituez la capture avant de terminer.')
     WHERE EXISTS (
         WITH emprises AS MATERIALIZED (
@@ -3028,7 +3072,7 @@ UPDATE cours_eau SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE _ecriture SET creation_table=NULL,creation_id=NULL WHERE id=1;
 END;
-CREATE TRIGGER auteur_cours_eau_UPDATE AFTER UPDATE OF id,designation,type_ecoulement,direction,geom,cree_le,date_debut,date_fin ON cours_eau BEGIN
+CREATE TRIGGER auteur_cours_eau_UPDATE AFTER UPDATE OF id,designation,type_ecoulement,direction,geom,cree_le,source ON cours_eau BEGIN
 UPDATE cours_eau SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -3231,7 +3275,9 @@ CREATE TRIGGER auteur_creation_immuable_parties_physiques BEFORE UPDATE OF cree_
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='parties_physiques' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='parties_physiques'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_parties_physiques BEFORE UPDATE OF modifie_par,date_modification ON parties_physiques BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3247,7 +3293,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_parties_physiques_INSERT AFTER INSERT ON parties_physiques BEGIN
 UPDATE _ecriture SET creation_table='parties_physiques',creation_id=NEW.id WHERE id=1;
-UPDATE parties_physiques SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE parties_physiques SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='parties_physiques'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE parties_physiques SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='parties_physiques' AND id=NEW.id
@@ -3295,7 +3343,9 @@ CREATE TRIGGER auteur_creation_immuable_cheminements BEFORE UPDATE OF cree_par O
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='cheminements' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='cheminements'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_cheminements BEFORE UPDATE OF modifie_par,date_modification ON cheminements BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3311,7 +3361,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_cheminements_INSERT AFTER INSERT ON cheminements BEGIN
 UPDATE _ecriture SET creation_table='cheminements',creation_id=NEW.id WHERE id=1;
-UPDATE cheminements SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE cheminements SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='cheminements'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE cheminements SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='cheminements' AND id=NEW.id
@@ -3359,7 +3411,9 @@ CREATE TRIGGER auteur_creation_immuable_vegetation BEFORE UPDATE OF cree_par ON 
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='vegetation' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='vegetation'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_vegetation BEFORE UPDATE OF modifie_par,date_modification ON vegetation BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3375,7 +3429,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_vegetation_INSERT AFTER INSERT ON vegetation BEGIN
 UPDATE _ecriture SET creation_table='vegetation',creation_id=NEW.id WHERE id=1;
-UPDATE vegetation SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE vegetation SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='vegetation'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE vegetation SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='vegetation' AND id=NEW.id
@@ -3429,7 +3485,9 @@ CREATE TRIGGER auteur_creation_immuable_ouvrages_particuliers BEFORE UPDATE OF c
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='ouvrages_particuliers' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='ouvrages_particuliers'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_ouvrages_particuliers BEFORE UPDATE OF modifie_par,date_modification ON ouvrages_particuliers BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3445,7 +3503,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_ouvrages_particuliers_INSERT AFTER INSERT ON ouvrages_particuliers BEGIN
 UPDATE _ecriture SET creation_table='ouvrages_particuliers',creation_id=NEW.id WHERE id=1;
-UPDATE ouvrages_particuliers SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE ouvrages_particuliers SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='ouvrages_particuliers'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE ouvrages_particuliers SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='ouvrages_particuliers' AND id=NEW.id
@@ -3499,7 +3559,9 @@ CREATE TRIGGER auteur_creation_immuable_reseaux_equipements BEFORE UPDATE OF cre
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='reseaux_equipements' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='reseaux_equipements'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_reseaux_equipements BEFORE UPDATE OF modifie_par,date_modification ON reseaux_equipements BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3515,7 +3577,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_reseaux_equipements_INSERT AFTER INSERT ON reseaux_equipements BEGIN
 UPDATE _ecriture SET creation_table='reseaux_equipements',creation_id=NEW.id WHERE id=1;
-UPDATE reseaux_equipements SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE reseaux_equipements SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='reseaux_equipements'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE reseaux_equipements SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='reseaux_equipements' AND id=NEW.id
@@ -3569,7 +3633,9 @@ CREATE TRIGGER auteur_creation_immuable_equipements_mesure BEFORE UPDATE OF cree
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='equipements_mesure' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='equipements_mesure'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_equipements_mesure BEFORE UPDATE OF modifie_par,date_modification ON equipements_mesure BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3585,7 +3651,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_equipements_mesure_INSERT AFTER INSERT ON equipements_mesure BEGIN
 UPDATE _ecriture SET creation_table='equipements_mesure',creation_id=NEW.id WHERE id=1;
-UPDATE equipements_mesure SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE equipements_mesure SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='equipements_mesure'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE equipements_mesure SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='equipements_mesure' AND id=NEW.id
@@ -3639,7 +3707,9 @@ CREATE TRIGGER auteur_creation_immuable_ouvrages_hydrauliques BEFORE UPDATE OF c
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='ouvrages_hydrauliques' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='ouvrages_hydrauliques'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_ouvrages_hydrauliques BEFORE UPDATE OF modifie_par,date_modification ON ouvrages_hydrauliques BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -3649,7 +3719,9 @@ SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NO
 END;
 CREATE TRIGGER auteur_ouvrages_hydrauliques_INSERT AFTER INSERT ON ouvrages_hydrauliques BEGIN
 UPDATE _ecriture SET creation_table='ouvrages_hydrauliques',creation_id=NEW.id WHERE id=1;
-UPDATE ouvrages_hydrauliques SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE ouvrages_hydrauliques SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='ouvrages_hydrauliques'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE ouvrages_hydrauliques SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='ouvrages_hydrauliques' AND id=NEW.id
@@ -3790,40 +3862,9 @@ UPDATE observations SET modifie_par=(SELECT auteur FROM _ecriture),date_modifica
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
         ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END,version=OLD.version+1 WHERE id=NEW.id;
 END;
-CREATE TRIGGER garde_desordres_prestations_INSERT BEFORE INSERT ON desordres_prestations BEGIN
-SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
-        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
-        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
-        OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
-SELECT RAISE(ABORT,'Attribution de l’association invalide')
-    WHERE NEW.cree_par IS NOT (SELECT auteur FROM _ecriture WHERE id=1)
-       OR NEW.cree_le IS NOT (SELECT instant FROM _ecriture WHERE id=1);
-SELECT RAISE(ABORT,'Association désordre–prestation déjà présente')
-    WHERE EXISTS(SELECT 1 FROM desordres_prestations
-                 WHERE id=NEW.id OR rowid=NEW.rowid
-                    OR (desordre_id=NEW.desordre_id AND prestation_id=NEW.prestation_id));
-END;
-CREATE TRIGGER garde_desordres_prestations_UPDATE BEFORE UPDATE ON desordres_prestations BEGIN
-SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
-        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
-        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
-        OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
-SELECT RAISE(ABORT,'Identité, extrémités et attribution du lien immuables')
-    WHERE NEW.rowid IS NOT OLD.rowid
-       OR NEW.id IS NOT OLD.id
-       OR NEW.prestation_id IS NOT OLD.prestation_id
-       OR NEW.cree_le IS NOT OLD.cree_le
-       OR NEW.cree_par IS NOT OLD.cree_par
-       OR NEW.desordre_id IS NOT OLD.desordre_id;
-END;
-CREATE TRIGGER garde_desordres_prestations_DELETE BEFORE DELETE ON desordres_prestations BEGIN
-SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
-        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
-        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
-        OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
-END;
-
 CREATE TRIGGER garde_prestations_objets_INSERT BEFORE INSERT ON prestations_objets BEGIN
+SELECT RAISE(ABORT,'Collection figée pendant le reclassement')
+ WHERE EXISTS(SELECT 1 FROM _ecriture WHERE reclassement IS NOT NULL);
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
@@ -3832,7 +3873,7 @@ SELECT RAISE(ABORT,'Attribution de l’association invalide')
     WHERE NEW.cree_par IS NOT (SELECT auteur FROM _ecriture WHERE id=1)
        OR NEW.cree_le IS NOT (SELECT instant FROM _ecriture WHERE id=1);
 SELECT RAISE(ABORT,'Le composant doit appartenir directement au patrimoine principal')
-    WHERE NOT EXISTS (
+    WHERE NEW.desordre_id IS NULL AND NOT EXISTS (
         SELECT 1 FROM v_liens_patrimoine p JOIN v_liens_patrimoine l USING(parent_famille,parent_id)
         WHERE p.famille='prestations' AND p.objet_id=NEW.prestation_id
           AND p.parent_famille IN ('digues','ah_sections','ah_ouvrage','ah_stockage','sites_terrestres')
@@ -3845,8 +3886,8 @@ SELECT RAISE(ABORT,'Le composant doit appartenir directement au patrimoine princ
               (l.famille='cheminements' AND l.objet_id=NEW.cheminement_id) OR
               (l.famille='vegetation' AND l.objet_id=NEW.vegetation_id))
     );
-SELECT RAISE(ABORT,'Association prestation–composant déjà présente')
-    WHERE EXISTS(SELECT 1 FROM prestations_objets WHERE id=NEW.id OR rowid=NEW.rowid
+SELECT RAISE(ABORT,'Association ou UUID déjà présent')
+    WHERE EXISTS(SELECT 1 FROM prestations_objets WHERE id=NEW.id OR rowid=NEW.rowid OR (desordre_id=NEW.desordre_id AND prestation_id=NEW.prestation_id)
                     OR (partie_physique_id=NEW.partie_physique_id AND prestation_id=NEW.prestation_id)
                     OR (structure_id=NEW.structure_id AND prestation_id=NEW.prestation_id)
                     OR (ouvrage_hydraulique_id=NEW.ouvrage_hydraulique_id AND prestation_id=NEW.prestation_id)
@@ -3857,6 +3898,8 @@ SELECT RAISE(ABORT,'Association prestation–composant déjà présente')
                     OR (vegetation_id=NEW.vegetation_id AND prestation_id=NEW.prestation_id));
 END;
 CREATE TRIGGER garde_prestations_objets_UPDATE BEFORE UPDATE ON prestations_objets BEGIN
+SELECT RAISE(ABORT,'Collection figée pendant le reclassement')
+ WHERE EXISTS(SELECT 1 FROM _ecriture WHERE reclassement IS NOT NULL) AND NEW.contribue_emprise IS NOT OLD.contribue_emprise;
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
@@ -3866,7 +3909,9 @@ SELECT RAISE(ABORT,'Identité, extrémités et attribution du lien immuables')
        OR NEW.id IS NOT OLD.id
        OR NEW.prestation_id IS NOT OLD.prestation_id
        OR NEW.cree_le IS NOT OLD.cree_le
-       OR NEW.cree_par IS NOT OLD.cree_par
+       OR NEW.cree_par IS NOT OLD.cree_par;
+SELECT RAISE(ABORT,'Extrémité du lien immuable')
+WHERE (NEW.desordre_id IS NOT OLD.desordre_id
        OR NEW.partie_physique_id IS NOT OLD.partie_physique_id
        OR NEW.structure_id IS NOT OLD.structure_id
        OR NEW.ouvrage_hydraulique_id IS NOT OLD.ouvrage_hydraulique_id
@@ -3874,42 +3919,64 @@ SELECT RAISE(ABORT,'Identité, extrémités et attribution du lien immuables')
        OR NEW.reseau_equipement_id IS NOT OLD.reseau_equipement_id
        OR NEW.equipement_mesure_id IS NOT OLD.equipement_mesure_id
        OR NEW.cheminement_id IS NOT OLD.cheminement_id
-       OR NEW.vegetation_id IS NOT OLD.vegetation_id;
+       OR NEW.vegetation_id IS NOT OLD.vegetation_id)
+ AND NOT EXISTS (SELECT 1 FROM _ecriture WHERE reclassement IS NOT NULL
+       AND ((json_extract(reclassement,'$.source')='parties_physiques' AND OLD.partie_physique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='structures_constitutives' AND OLD.structure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='ouvrages_hydrauliques' AND OLD.ouvrage_hydraulique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='ouvrages_particuliers' AND OLD.ouvrage_particulier_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='reseaux_equipements' AND OLD.reseau_equipement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='equipements_mesure' AND OLD.equipement_mesure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='cheminements' AND OLD.cheminement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='vegetation' AND OLD.vegetation_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='desordres' AND OLD.desordre_id=json_extract(reclassement,'$.id')))
+       AND ((json_extract(reclassement,'$.cible')='parties_physiques' AND NEW.partie_physique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='structures_constitutives' AND NEW.structure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='ouvrages_hydrauliques' AND NEW.ouvrage_hydraulique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='ouvrages_particuliers' AND NEW.ouvrage_particulier_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='reseaux_equipements' AND NEW.reseau_equipement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='equipements_mesure' AND NEW.equipement_mesure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='cheminements' AND NEW.cheminement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='vegetation' AND NEW.vegetation_id=json_extract(reclassement,'$.id'))));
+SELECT RAISE(ABORT,'Promotion impossible hors du patrimoine principal')
+WHERE OLD.contribue_emprise=0 AND NEW.contribue_emprise=1 AND NEW.desordre_id IS NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM v_prestations_objets a JOIN v_liens_patrimoine t USING(famille,objet_id)
+      WHERE a.association_id=OLD.id AND t.parent_famille=a.patrimoine_famille AND t.parent_id=a.patrimoine_id);
 END;
 CREATE TRIGGER garde_prestations_objets_DELETE BEFORE DELETE ON prestations_objets BEGIN
+SELECT RAISE(ABORT,'Collection figée pendant le reclassement')
+ WHERE EXISTS(SELECT 1 FROM _ecriture WHERE reclassement IS NOT NULL);
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
         OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
 END;
 
-CREATE TRIGGER marquer_capture_desordres_prestations_INSERT AFTER INSERT ON desordres_prestations
+CREATE TRIGGER marquer_capture_prestations_objets_INSERT BEFORE INSERT ON prestations_objets
 WHEN NEW.contribue_emprise=1 BEGIN
+    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||NEW.prestation_id,
+        json_object('date',(SELECT capture_le FROM prestations WHERE id=NEW.prestation_id),
+                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=NEW.prestation_id),'[]')))
+    WHERE json_type(sources_initiales,'$.'||NEW.prestation_id) IS NULL;
     UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.prestation_id)
     WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.prestation_id);
 END;
-CREATE TRIGGER marquer_capture_desordres_prestations_UPDATE AFTER UPDATE OF contribue_emprise ON desordres_prestations
+CREATE TRIGGER marquer_capture_prestations_objets_UPDATE BEFORE UPDATE OF contribue_emprise ON prestations_objets
 WHEN NEW.contribue_emprise IS NOT OLD.contribue_emprise BEGIN
+    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||NEW.prestation_id,
+        json_object('date',(SELECT capture_le FROM prestations WHERE id=NEW.prestation_id),
+                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=NEW.prestation_id),'[]')))
+    WHERE json_type(sources_initiales,'$.'||NEW.prestation_id) IS NULL;
     UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.prestation_id)
     WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.prestation_id);
 END;
-CREATE TRIGGER marquer_capture_desordres_prestations_DELETE AFTER DELETE ON desordres_prestations
+CREATE TRIGGER marquer_capture_prestations_objets_DELETE BEFORE DELETE ON prestations_objets
 WHEN OLD.contribue_emprise=1 BEGIN
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',OLD.prestation_id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=OLD.prestation_id);
-END;
-CREATE TRIGGER marquer_capture_prestations_objets_INSERT AFTER INSERT ON prestations_objets
-WHEN NEW.contribue_emprise=1 BEGIN
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.prestation_id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.prestation_id);
-END;
-CREATE TRIGGER marquer_capture_prestations_objets_UPDATE AFTER UPDATE OF contribue_emprise ON prestations_objets
-WHEN NEW.contribue_emprise IS NOT OLD.contribue_emprise BEGIN
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.prestation_id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.prestation_id);
-END;
-CREATE TRIGGER marquer_capture_prestations_objets_DELETE AFTER DELETE ON prestations_objets
-WHEN OLD.contribue_emprise=1 BEGIN
+    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||OLD.prestation_id,
+        json_object('date',(SELECT capture_le FROM prestations WHERE id=OLD.prestation_id),
+                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=OLD.prestation_id),'[]')))
+    WHERE json_type(sources_initiales,'$.'||OLD.prestation_id) IS NULL;
     UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',OLD.prestation_id)
     WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=OLD.prestation_id);
 END;
@@ -3929,25 +3996,46 @@ WHEN (NEW.digue_id IS NOT OLD.digue_id
       OR NEW.cheminement_id IS NOT OLD.cheminement_id
       OR NEW.vegetation_id IS NOT OLD.vegetation_id
       OR NEW.cours_eau_id IS NOT OLD.cours_eau_id)
- AND EXISTS(SELECT 1 FROM prestations_objets WHERE prestation_id=OLD.id)
+ AND EXISTS(SELECT 1 FROM prestations_objets WHERE prestation_id=OLD.id AND desordre_id IS NULL)
+ AND NOT EXISTS (SELECT 1 FROM _ecriture WHERE reclassement IS NOT NULL
+       AND ((json_extract(reclassement,'$.source')='parties_physiques' AND OLD.partie_physique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='structures_constitutives' AND OLD.structure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='ouvrages_hydrauliques' AND OLD.ouvrage_hydraulique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='ouvrages_particuliers' AND OLD.ouvrage_particulier_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='reseaux_equipements' AND OLD.reseau_equipement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='equipements_mesure' AND OLD.equipement_mesure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='cheminements' AND OLD.cheminement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.source')='vegetation' AND OLD.vegetation_id=json_extract(reclassement,'$.id')))
+       AND ((json_extract(reclassement,'$.cible')='parties_physiques' AND NEW.partie_physique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='structures_constitutives' AND NEW.structure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='ouvrages_hydrauliques' AND NEW.ouvrage_hydraulique_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='ouvrages_particuliers' AND NEW.ouvrage_particulier_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='reseaux_equipements' AND NEW.reseau_equipement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='equipements_mesure' AND NEW.equipement_mesure_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='cheminements' AND NEW.cheminement_id=json_extract(reclassement,'$.id'))
+            OR (json_extract(reclassement,'$.cible')='vegetation' AND NEW.vegetation_id=json_extract(reclassement,'$.id'))))
 BEGIN
     SELECT RAISE(ABORT,'Retirez les composants associés avant de modifier le patrimoine principal');
 END;
 CREATE TRIGGER marquer_capture_prestation_INSERT AFTER INSERT ON prestations
-WHEN NEW.origine_mesures IN ('Composants associés','Désordres associés')
 BEGIN
+    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||NEW.id,json_object('date',NULL,'sources','[]'));
     UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.id);
+    WHERE NEW.origine_mesures='Objets associés' AND NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.id);
 END;
-CREATE TRIGGER marquer_capture_prestation_UPDATE AFTER UPDATE ON prestations
+CREATE TRIGGER marquer_capture_prestation_UPDATE BEFORE UPDATE ON prestations
 WHEN (NEW.geom IS NOT OLD.geom OR NEW.origine_mesures IS NOT OLD.origine_mesures
       OR NEW.capture_le IS NOT OLD.capture_le OR NEW.id IS NOT OLD.id)
- AND (NEW.origine_mesures IN ('Composants associés','Désordres associés')
-      OR OLD.origine_mesures IN ('Composants associés','Désordres associés'))
+ AND (NEW.origine_mesures = 'Objets associés'
+      OR OLD.origine_mesures = 'Objets associés')
 BEGIN
+    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||OLD.id,
+        json_object('date',OLD.capture_le,
+                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=OLD.id),'[]')))
+    WHERE json_type(sources_initiales,'$.'||OLD.id) IS NULL;
     SELECT RAISE(ABORT,'Indiquez la date effective de la nouvelle capture')
-    WHERE OLD.origine_mesures IN ('Composants associés','Désordres associés')
-      AND NEW.origine_mesures NOT IN ('Composants associés','Désordres associés')
+    WHERE OLD.origine_mesures = 'Objets associés'
+      AND NEW.origine_mesures <> 'Objets associés'
       AND NEW.capture_le IS OLD.capture_le
       AND NEW.capture_le IS NOT (SELECT instant FROM _ecriture WHERE id=1);
     UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.id)
@@ -4207,7 +4295,9 @@ CREATE TRIGGER auteur_creation_immuable_structures_constitutives BEFORE UPDATE O
 WHEN NEW.cree_par IS NOT OLD.cree_par BEGIN
 SELECT RAISE(ABORT,'Auteur de création immuable') WHERE NOT EXISTS (
     SELECT 1 FROM _ecriture WHERE creation_table='structures_constitutives' AND creation_id=OLD.id
-      AND auteur IS NEW.cree_par AND OLD.cree_par IS NULL);
+      AND (CASE WHEN json_extract(reclassement,'$.cible')='structures_constitutives'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END) IS NEW.cree_par AND OLD.cree_par IS NULL);
 END;
 CREATE TRIGGER attribution_structures_constitutives BEFORE UPDATE OF modifie_par,date_modification ON structures_constitutives BEGIN
 SELECT RAISE(ABORT,'Horodatage ou auteur incorrect') WHERE NEW.modifie_par IS NOT (SELECT auteur FROM _ecriture) OR (NEW.date_modification IS NOT (SELECT instant FROM _ecriture) AND NEW.date_modification IS NOT (CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
@@ -4223,7 +4313,9 @@ SELECT RAISE(ABORT,'Révision incohérente') WHERE NEW.version<>OLD.version+1 OR
 END;
 CREATE TRIGGER auteur_structures_constitutives_INSERT AFTER INSERT ON structures_constitutives BEGIN
 UPDATE _ecriture SET creation_table='structures_constitutives',creation_id=NEW.id WHERE id=1;
-UPDATE structures_constitutives SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
+UPDATE structures_constitutives SET cree_par=(SELECT CASE WHEN json_extract(reclassement,'$.cible')='structures_constitutives'
+                 AND json_extract(reclassement,'$.id')=creation_id
+            THEN json_extract(reclassement,'$.auteur') ELSE auteur END FROM _ecriture),modifie_par=(SELECT auteur FROM _ecriture),
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE structures_constitutives SET designation=(
     SELECT proposition FROM _designations_proposees WHERE famille='structures_constitutives' AND id=NEW.id
@@ -4452,5 +4544,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=918;
+PRAGMA user_version=919;
 COMMIT;

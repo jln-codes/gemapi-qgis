@@ -14,7 +14,7 @@ SHAPES = {**{family: target.geometry for family, target in TARGETS.items()},
           'troncons_virtuels': 'geom', 'communes': 'geom'}
 CONTEXT = ('digues', 'cours_eau', 'troncons_virtuels', 'communes',
            'contour_administratif', 'bassin_hydrographique')
-CONTEXT_FIELDS = ('id', 'nom', 'designation', 'commentaire', 'categorie',
+CONTEXT_FIELDS = ('id', 'source', 'nom', 'designation', 'commentaire', 'categorie',
                   'date_debut', 'date_fin', 'debut_m', 'fin_m', 'type_ecoulement', 'insee')
 TRONCONS = 'qgis_troncons_virtuels_carte'
 

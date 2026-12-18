@@ -1,22 +1,24 @@
-# Contrat métier canonique GEMAPI — modèle 918
+# Contrat métier canonique GEMAPI — modèle 919
 
-Ce document consolide les règles métier validées au modèle 918 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 918](../model/README.md#ressources-officielles-du-modèle-918)
+Ce document consolide les règles métier validées au modèle 919 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 919](../model/README.md#ressources-officielles-du-modèle-919)
 
 Les éditions et bancs s’appuient sur les règles du modèle courant.
 
 ## Périmètre du catalogue
 
-Le catalogue canonique compte **52 tables**, réparties entre **50 tables métier et référentiels applicatifs** et **2 tables techniques**. Les extensions spatiales du moteur peuvent installer leurs propres métadonnées hors de ce périmètre. Les vues, projections cartographiques et index ne comptent pas comme tables métier.
+Le catalogue canonique compte **51 tables**, réparties entre **49 tables métier et référentiels applicatifs** et **2 tables techniques**. Les extensions spatiales du moteur peuvent installer leurs propres métadonnées hors de ce périmètre. Les vues, projections cartographiques et index ne comptent pas comme tables métier.
 
 | Ensemble | Nombre | Contenu |
 | --- | ---: | --- |
 | Inventaire d’objets | 21 | Dix-sept familles patrimoniales, prestations, désordres, observations et photographies |
-| Associations secondaires | 2 | `desordres_prestations`, `prestations_objets` |
+| Associations secondaires | 1 | `prestations_objets` |
 | Périmètres territoriaux | 2 | `contour_administratif`, `bassin_hydrographique` |
 | Référentiels applicatifs | 25 | Communes, techniciens, prestataires et vingt-deux nomenclatures |
 | Tables techniques SQLite/QGIS | 2 | `_ecriture` pour encadrer les écritures, `_qgis_types` pour déclarer les types des projections cartographiques |
 
 ## Patrimoine et filiations
+
+Les cours d’eau possèdent un texte libre facultatif **source** pour l’origine de la donnée dans Traçabilité. Les dates de suivi ne leur sont pas applicables.
 
 Les quatre racines sont les systèmes d’endiguement, les aménagements hydrauliques (AH), les cours d’eau et les sites terrestres. Les systèmes et AH sont des unités sans géométrie propre. La catégorie d’AH, facultative, est portée par l’AH. Les sections, ouvrages et stockages sont des composants structurants de l’AH. Dans le tableau, « principaux structurants » désigne les **cinq** familles suivantes : digues, sections AH, ouvrages AH, stockages AH et sites terrestres. Les **huit** familles secondaires sont détaillées dans les lignes allant des parties physiques à la végétation.
 
@@ -95,9 +97,9 @@ La partie physique porte le côté. Les sept autres familles secondaires, les d�
 
 La nature d’une partie physique relève de son type, distinct du vocabulaire de position. Les anciennes catégories supprimées et les valeurs composites ou ambiguës se traitent sur preuve lors d’une reprise.
 
-## Référentiels 918
+## Référentiels 919
 
-Le [catalogue initial](../model/referentiels_918.csv) décrit les 324 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
+Le [catalogue initial](../model/referentiels_919.csv) décrit les 324 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
 
 Pied de talus, Sommet de talus et Corps de digue sont des positions. Les parties physiques conservent leurs sept types. La couverture végétale se décrit dans le patrimoine végétal. L’attribut obligatoire `vegetation.invasive` signifie « signalée comme invasive » quand il vaut 1. La valeur initiale 0 signifie « non signalée ». Le désordre VEI et cet attribut peuvent exister indépendamment. Aucun des deux ne crée ni ne renseigne automatiquement l’autre. La suite « Archivé » d’une observation ne clôt pas le désordre.
 
@@ -121,20 +123,27 @@ Un chemin renseigné est unique et non vide. Des originaux identiques peuvent do
 
 Une prestation peut être liée explicitement à zéro à plusieurs désordres et, simultanément, à zéro à plusieurs composants secondaires, éventuellement de familles différentes. Un désordre ou un composant peut être lié à plusieurs prestations. Le lien en lui-même ne modifie ni l’état ni la validation des fiches ni leur filiation. Un désordre lié peut se trouver dans une autre branche. Un **nouveau lien de composant** exige que le composant appartienne directement au principal de la prestation, lequel doit être un des cinq principaux structurants. Le parcours privilégie le rattachement direct lorsqu’un composant unique est concerné. Le transfert ultérieur de ce composant préserve son lien historique. Pour changer le principal de la prestation elle-même, retirer explicitement les liens de composants avant le transfert, puis constituer les liens admissibles.
 
-Chaque pivot porte son propre UUID, une prestation, exactement un objet lié et la trace de création. Le couple est unique dans son pivot, y compris par famille de composant. Les extrémités, l’identité et la création du lien sont immuables. Corriger une extrémité exige un retrait et une création. Un lien maintenu garde son UUID et peut changer de rôle. Les pivots ne portent ni révision individuelle ni journal des liens retirés. L’écriture vérifie l’état initial de la collection, avec ses rôles.
+Le pivot unique **prestations_objets** conserve pour chaque lien son UUID, sa prestation et son attribution initiale. Exactement une des neuf clés étrangères est renseignée. Un couple prestation–cible est unique dans chaque famille. Contrôler les identités et les rôles initiaux de la collection avant écriture. Une promotion de lien informatif suit les mêmes règles qu’un ajout. Un transfert ou reclassement conserve les liens historiques même hors parent, sans autoriser de nouvelle association incompatible. Seul un reclassement peut substituer une clé cible à une autre sur le même lien avec le même UUID d’objet.
 
-Le champ obligatoire `contribue_emprise` distingue le **lien informatif** (faux) de la **source géométrique** (vrai). Chaque contributeur est associé à la prestation. Une seule catégorie parmi composants et désordres peut contribuer dans l’état final.
+Le champ obligatoire `contribue_emprise` distingue le **lien informatif** (faux) de la **source géométrique** (vrai). Chaque contributeur est associé à la prestation. Composants et désordres peuvent contribuer ensemble. Tout mode accepte des liens informatifs.
 
 | Mode choisi | Origine conservée | Sources contributrices |
 | --- | --- | --- |
 | Ensemble du patrimoine principal | `Patrimoine de rattachement` | Aucune. Copier la géométrie du principal lors de la capture. |
 | Localisation saisie | `Prestation` | Aucune. Enregistrer la forme propre. |
-| Géométrie des objets liés sélectionnés | `Composants associés` | Un ou plusieurs composants cochés. |
-| Géométrie des objets liés sélectionnés | `Désordres associés` | Un ou plusieurs désordres cochés. |
+| Géométrie des objets liés sélectionnés | Objets associés | Un ou plusieurs désordres ou composants cochés, combinables. |
 
 Une capture porte une forme XY valide, non vide et son instant `capture_le`. Les modes propre et principal acceptent les formes simples et multiples usuelles dans une seule dimension. Une collection géométrique est réservée à l’origine associative. Une source unique conserve sa géométrie et son type, y compris un multiple à une partie. Pour plusieurs sources, unir les formes par dimension, dédupliquer les points et dissoudre les recouvrements linéaires ou surfaciques. Réunir ensuite les résultats des différentes dimensions sans union globale, afin de conserver les points ou lignes couverts par des surfaces. L’implémentation SQLite expose la forme des sources actuelles dans `v_emprises_associations`.
 
-Le cliché enregistré et ses mesures font foi pour l’historique. Une correction descriptive ou photographique, le déplacement ou transfert d’une source et l’ajout ou retrait d’un lien informatif ne recapturent pas. Un changement effectif de l’ensemble contributif exige une nouvelle capture conforme dans la même transaction. Le retrait de la dernière source impose un mode non associatif explicite. Le filtre de sélection agit uniquement sur les résultats proposés et garde les fiches déjà liées visibles, même hors période. Il utilise la date de début métier, propose du début de prestation moins sept jours à la fin plus sept jours, accepte des bornes libres et une désactivation, et permet d’inclure les non datés. L’application du filtre aux composants est désactivée initialement.
+Le cliché enregistré et ses mesures font foi pour l’historique. Une correction descriptive ou photographique, le déplacement ou transfert d’une source et l’ajout ou retrait d’un lien informatif ne recapturent pas. Un changement effectif de l’ensemble contributif exige une nouvelle capture conforme avec un nouvel instant dans la même transaction, même si le résultat géométrique est identique. Le retrait de la dernière source impose un mode non associatif explicite. Le filtre de sélection agit uniquement sur les résultats proposés et garde les fiches déjà liées visibles, même hors période. Il utilise la date de début métier, propose du début de prestation moins sept jours à la fin plus sept jours, accepte des bornes libres et une désactivation, et permet d’inclure les non datés. L’application du filtre aux composants est désactivée initialement.
+
+## Reclassement individuel
+
+Desktop peut corriger un désordre en composant secondaire ou changer la famille d’un composant. Le support doit être admissible et la dimension autorisée sans aucune conversion. Le mandat de transaction lie la source, la cible, l’UUID, la création et la géométrie exacte. Contrôler le plan et ses dépendances sous réservation d’écriture. Créer la cible à valider avec la création initiale et l’opérateur comme modificateur. Réaffecter les clés des observations, des désordres enfants, des prestations principales admissibles et des liens avant suppression de la source. Vérifier les dépendances, les chemins photographiques, les captures et l’intégrité avant validation. Toute divergence annule l’opération.
+
+Conserver la désignation sauf correction explicite. Les valeurs spécifiques non transposables exigent un accord explicite de conservation dans le commentaire. Bloquer les collisions, urgences significatives d’observations de désordre, captures parentales divergentes et changements concurrents. Une correction de famille conserve le BLOB, les mesures et la date de capture associative, même si les sources ont évolué. Les rapports décrivent les familles présentes. Aucun historique de catégories n’est enregistré.
+
+Un retour terrain contrôle les changements de famille sur les objets modifiés, créés ou supprimés et sur leurs rattachements initiaux et proposés, y compris via observation, photographie et lien. Refaire le bilan sous transaction avant écriture. Refuser entièrement le retour en conflit. Une fiche inchangée sans incidence sur les modifications ne bloque pas la mission.
 
 ## Mesures, quantités et restitution
 

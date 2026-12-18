@@ -238,6 +238,29 @@ def run():
         grab(table, 'table-formulaire')
         table.close()
         settle()
+        step('Reclassement et conservation de la galerie')
+        from qgis.PyQt.QtWidgets import QMessageBox
+        uid, visit, photo = parents['reseaux_equipements']
+        modal = tool.reorganize('reseaux_equipements', uid)
+        settle()
+        assert modal is not None
+        modal.target.setCurrentIndex(modal.target.findData('ouvrages_particuliers'))
+        modal.append.setChecked(True)
+        settle()
+        grab(modal, 'reclassement')
+        assert modal.ok.isEnabled(), modal.message.text()
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            modal.submit()
+        assert tool.reparent_dialog is None, modal.message.text()
+        settle()
+        layer, feature = feature_for('ouvrages_particuliers', uid)
+        dialog = iface.getFeatureForm(layer, feature)
+        dialog.show()
+        settle()
+        _, page = gallery(dialog.attributeForm(), 1)
+        assert page.rows[0][0] == photo and page.rows[0][5] == visit
+        grab(dialog, 'galerie-reclassee')
+        close(dialog)
         assert not errors, errors
         report.update(references=545, familles=list(parents), table_formulaire=True)
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')

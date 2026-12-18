@@ -81,6 +81,11 @@
         </widget>
       </item>
       <item>
+        <widget class="QPushButton" name="reorganizeButton">
+          <property name="text"><string>Réorganiser le patrimoine</string></property>
+        </widget>
+      </item>
+      <item>
         <widget class="QPushButton" name="reportButton">
           <property name="text"><string>Rapports</string></property>
         </widget>

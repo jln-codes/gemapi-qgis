@@ -5,7 +5,6 @@ from contextlib import closing
 import json
 import sqlite3
 
-from .associations import rows_by_owner
 from .perf import measure
 from .record import TARGETS
 from .report_scope import STRUCTURAL, compatible_groups, ancestry_sql
@@ -124,10 +123,7 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
           trim(coalesce(a.prenom || ' ','') || a.nom) AS author,
           trim(coalesce(m.prenom || ' ','') || m.nom) AS editor,
           coalesce(o.urgence_id,'{NEVER_OBSERVED}') AS urgency_id,
-          u.libelle AS urgency,o.date_observation AS latest_date,
-          (SELECT count(*) FROM desordres_prestations WHERE desordre_id=d.id) AS nb_prestations,
-          (SELECT count(*) FROM desordres_prestations WHERE desordre_id=d.id AND contribue_emprise=1)
-              AS nb_emprises {geometry}
+          u.libelle AS urgency,o.date_observation AS latest_date {geometry}
         FROM selected r JOIN desordres d ON d.id=r.id
         JOIN v_objets_patrimoine v ON v.famille='desordres' AND v.objet_id=d.id
         LEFT JOIN categories_desordre cat ON cat.id=d.categorie_desordre_id
@@ -189,8 +185,7 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
             for key, wkt in db.execute(f"""SELECT id,AsText({shape}) FROM {table}
                 WHERE id IN (SELECT value FROM json_each(?))""", (json.dumps(sorted(uids)),)):
                 parent_shapes[table, key] = wkt
-    associated = rows_by_owner(db, "desordres", (row["id"] for row in rows)) if detailed else {}
-    return rows, parents, communes, observations, photos, parent_shapes, associated
+    return rows, parents, communes, observations, photos, parent_shapes
 
 
 def prepare(path, filters, *, detailed, albums=False, photo_mode=None, photo_count=2):
@@ -208,7 +203,7 @@ def prepare(path, filters, *, detailed, albums=False, photo_mode=None, photo_cou
         return _assemble(*snapshot)
 
 
-def _assemble(rows, parents, communes, observations, photos, parent_shapes, associated):
+def _assemble(rows, parents, communes, observations, photos, parent_shapes):
     records = {row["id"]: dict(row, parents=[], communes=[], observations=[]) for row in rows}
     for parent in parents:
         records[parent["id"]]["parents"].append(
@@ -222,8 +217,6 @@ def _assemble(rows, parents, communes, observations, photos, parent_shapes, asso
         records[observation["desordre_id"]]["observations"].append(
             dict(observation, photos=photo_index.get(observation["id"], [])))
     for record in records.values():
-        if record["id"] in associated:
-            record["prestations_associees"] = associated[record["id"]]
         record["state_id"] = "archive" if record["date_fin"] else "actif"
         record["state"] = STATES[record["state_id"]]
         record["urgency"] = ("Jamais observé" if record["urgency_id"] == NEVER_OBSERVED

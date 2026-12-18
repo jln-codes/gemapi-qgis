@@ -275,6 +275,8 @@ class SigMilieuxUX(QObject):
                 button.setVisible(not active)
             for button in (self.home.manageButton, self.home.reportButton, self.home.assistantButton, self.home.surveillanceButton):
                 button.setVisible(active)
+            self.home.reorganizeButton.setVisible(active)
+            self.home.reorganizeButton.setEnabled(writable)
             self.home.createButton.setVisible(active)
             self.home.createButton.setEnabled(writable)
             identity = ("Technicien actif : " + author_name if author_name
@@ -471,11 +473,28 @@ class SigMilieuxUX(QObject):
         if self.reparent_dialog is not None:
             self.reparent_dialog.reject()
 
+    def reorganize(self, family=None, uid=None, layer=None):
+        from .reorganization import Reorganization
+        try:
+            if layer is not None and (self.session.project.mapLayer(layer.id()) is not layer
+                    or source_path(QgsDataSourceUri(layer.source())) != self.session.connection().path):
+                raise ValueError("La fiche ne correspond pas au projet actif.")
+            if self.reparent_dialog is not None:
+                raise ValueError("Terminez le rattachement ouvert.")
+            dialog = Reorganization(self, family, uid)
+            self.reparent_dialog = dialog
+            dialog.finished.connect(self._reparent_closed)
+            dialog.finished.connect(dialog.deleteLater)
+            dialog.open()
+            return dialog
+        except (ValueError, OSError, SqlError) as error:
+            self.iface.messageBar().pushWarning("Réorganiser le patrimoine", str(error))
+
     def open_reparent(self, layer, table, uid):
         from .reparent_dialog import ReparentDialog
         try:
             db = self.session.connection()
-            if self.session.project.mapLayer(layer.id()) is not layer or source_path(QgsDataSourceUri(layer.source())) != db.path:
+            if layer is not None and (self.session.project.mapLayer(layer.id()) is not layer or source_path(QgsDataSourceUri(layer.source())) != db.path):
                 raise ValueError("La couche ne correspond pas à la base active.")
             if self.reparent_dialog is not None:
                 raise ValueError("Terminez ou fermez le rattachement déjà ouvert.")
@@ -504,18 +523,22 @@ class SigMilieuxUX(QObject):
             return
         QTimer.singleShot(0, lambda: self._refresh_saved_forms(path))
 
-    def _patrimony_saved(self, table, db):
+    def _patrimony_saved(self, table, db, *, previous=None):
         self.session.invalidate_native()
         try:
             for layer in self.session.project.mapLayers().values():
                 if layer.providerType() != "spatialite" or not layer.isValid():
                     continue
                 uri = QgsDataSourceUri(layer.source())
-                if (business_table(uri) in ANCHORS or business_table(uri) == table) and source_path(uri) == db.path:
+                if (previous or business_table(uri) in ANCHORS or business_table(uri) == table) and source_path(uri) == db.path:
+                    if previous and business_table(uri) in (previous, table):
+                        layer.removeSelection()
                     layer.reload()
                     layer.updateExtents(True)
                     layer.triggerRepaint()
             if self.creation is not None:
+                if previous:
+                    self.creation.refresh_linked_objects(previous)
                 self.creation.refresh_linked_objects(table)
             if self.manage is not None:
                 self.manage.refresh(force=True)
@@ -546,11 +569,12 @@ class SigMilieuxUX(QObject):
         if self.home is None:
             self.home = uic.loadUi(str(Path(__file__).with_name("home.ui")))
             for button in (self.home.createButton, self.home.manageButton,
-                           self.home.reportButton, self.home.helpButton):
+                           self.home.reorganizeButton, self.home.reportButton, self.home.helpButton):
                 button.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
             self._home_positioner = CompactHomePositioner(self.home, self.iface.mapCanvas(), self.iface.mainWindow())
             self.home.createButton.clicked.connect(self.show_creation)
             self.home.manageButton.clicked.connect(self.show_management)
+            self.home.reorganizeButton.clicked.connect(lambda: self.reorganize())
             self.home.reportButton.clicked.connect(self.show_report)
             self.home.surveillanceButton.clicked.connect(self.show_surveillance)
             self.home.signalButton.clicked.connect(lambda:self.start_surveillance('desordres'))

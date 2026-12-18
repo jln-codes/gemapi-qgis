@@ -1208,7 +1208,7 @@ class CreationDialog(QDialog):
         with measure("form.qt.fields"):
             self._reset()
             self.current_prestation_id = str(row[0])
-            self._associated_capture = row[19] in ('Composants associés', 'Désordres associés')
+            self._associated_capture = row[19] == 'Objets associés'
             self._loaded_version = str(row[14])
             self.geometryStatusLabel.setToolTip(f"Emprise enregistrée le {row[20]} · {row[19]}")
             self._edit_connection = connection

@@ -1,6 +1,6 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 918
+# Dictionnaire SpatiaLite GEMAPI · modèle 919
 
-Catalogue des 52 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
+Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
 Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule les surfaces des stockages et des périmètres dans leur SCR métrique de stockage.
 
@@ -15,6 +15,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `creation_table` | TEXT | non | — | TEXT |
 | `creation_id` | TEXT | non | — | TEXT |
 | `digue_revalidee` | TEXT | non | — | TEXT |
+| `reclassement` | TEXT | non | — | Mandat JSON transitoire, identité et empreinte géométrique de la source |
+| `sources_initiales` | TEXT | oui | '{}' | Contributeurs et instant de capture avant modification, limités à la transaction |
 | `instant` | TEXT | oui | — | TEXT |
 | `captures_associations` | TEXT | oui | '[]' | Liste JSON des UUID de prestations dont la capture doit être vérifiée à la fermeture |
 | `fermeture` | INTEGER | non | — | Colonne calculée par la base → _ecriture.id (NO ACTION) |
@@ -204,8 +206,7 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `source` | TEXT | non | — | Origine de la donnée, texte libre facultatif |
 | `type_ecoulement` | TEXT | non | — | TEXT |
 | `direction` | INTEGER | non | — | INTEGER |
 | `section` | INTEGER | non | — | Colonne calculée par la base |
@@ -253,19 +254,6 @@ Valeurs distribuées
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
-
-### `desordres_prestations`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `desordre_id` | TEXT | oui | — | TEXT → desordres.id (RESTRICT) |
-| `prestation_id` | TEXT | oui | — | TEXT → prestations.id (RESTRICT) |
-| `cree_le` | TEXT | oui | — | Horodatage avec décalage UTC |
-| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
-| `contribue_emprise` | INTEGER | oui | — | 0 lien informatif, 1 source de la capture. Une seule catégorie de sources par prestation |
-
-Unicité supplémentaire sur (`desordre_id, prestation_id`).
 
 ### `digues`
 
@@ -601,7 +589,13 @@ Valeurs distribuées
 
 Valeurs distribuées
 
+- `105ef01b-f14d-558e-b1a9-f6e485b82821` — Écologie Terrain
+- `1298d81f-9032-56c4-9190-e18451901145` — Paysages et Milieux
+- `4af6bff4-6d57-5dd4-bc7e-e056c3b4424d` — Atelier des Eaux
 - `aebba0c1-bc1e-54f1-96e6-04fdb65983e0` — Indéfini
+- `b864047f-285e-579d-b11e-1b1d6f83ce9a` — Entreprise Rivage Nord
+- `ead882ea-af61-56c7-8f07-2c1ad85a98c2` — Régie technique des milieux
+- `fc0f12f2-ff8c-54ac-a505-ce3617b8098d` — Travaux hydrauliques du bassin
 
 ### `prestations`
 
@@ -641,7 +635,7 @@ Valeurs distribuées
 | `surface_ha` | REAL | non | — | Colonne calculée par la base |
 | `type_geometrie` | TEXT | non | — | TEXT |
 | `type_geometrie_postgis` | TEXT | non | — | TEXT |
-| `origine_mesures` | TEXT | oui | — | Prestation, Patrimoine de rattachement, Composants associés ou Désordres associés |
+| `origine_mesures` | TEXT | oui | — | Prestation, Patrimoine de rattachement, ou Objets associés |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 | `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
@@ -674,6 +668,7 @@ Valeurs distribuées
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
+| `desordre_id` | TEXT | non | — | TEXT → desordres.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `prestation_id` | TEXT | oui | — | TEXT → prestations.id (RESTRICT) |
 | `partie_physique_id` | TEXT | non | — | TEXT → parties_physiques.id (RESTRICT) |
@@ -686,9 +681,9 @@ Valeurs distribuées
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `cree_le` | TEXT | oui | — | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
-| `contribue_emprise` | INTEGER | oui | — | 0 lien informatif, 1 source de la capture. Une seule catégorie de sources par prestation |
+| `contribue_emprise` | INTEGER | oui | — | 0 lien informatif, 1 source de la capture. Composants et désordres peuvent contribuer ensemble |
 
-Unicité supplémentaire sur (`cheminement_id, prestation_id`) et (`equipement_mesure_id, prestation_id`) et (`ouvrage_hydraulique_id, prestation_id`) et (`ouvrage_particulier_id, prestation_id`) et (`partie_physique_id, prestation_id`) et (`reseau_equipement_id, prestation_id`) et (`structure_id, prestation_id`) et (`vegetation_id, prestation_id`).
+Unicité supplémentaire sur (`cheminement_id, prestation_id`) et (`desordre_id, prestation_id`) et (`equipement_mesure_id, prestation_id`) et (`ouvrage_hydraulique_id, prestation_id`) et (`ouvrage_particulier_id, prestation_id`) et (`partie_physique_id, prestation_id`) et (`reseau_equipement_id, prestation_id`) et (`structure_id, prestation_id`) et (`vegetation_id, prestation_id`).
 
 ### `reseaux_equipements`
 
@@ -1336,7 +1331,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `desordres_ouvrage_particulier_id_idx` | index | `desordres` |
 | `desordres_partie_physique_id_idx` | index | `desordres` |
 | `desordres_position_id_idx` | index | `desordres` |
-| `desordres_prestations_prestation_idx` | index | `desordres_prestations` |
 | `desordres_reseau_equipement_id_idx` | index | `desordres` |
 | `desordres_site_terrestre_id_idx` | index | `desordres` |
 | `desordres_structure_id_idx` | index | `desordres` |
@@ -1393,6 +1387,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `prestations_digue_id_idx` | index | `prestations` |
 | `prestations_equipement_mesure_id_idx` | index | `prestations` |
 | `prestations_objets_cheminement_id_idx` | index | `prestations_objets` |
+| `prestations_objets_desordre_idx` | index | `prestations_objets` |
 | `prestations_objets_equipement_mesure_id_idx` | index | `prestations_objets` |
 | `prestations_objets_ouvrage_hydraulique_id_idx` | index | `prestations_objets` |
 | `prestations_objets_ouvrage_particulier_id_idx` | index | `prestations_objets` |
@@ -1579,6 +1574,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_types_prestations` | trigger | `types_prestations` |
 | `creation_vegetation` | trigger | `vegetation` |
 | `dernier_technicien_actif` | trigger | `techniciens` |
+| `fermer_reclassement` | trigger | `_ecriture` |
 | `garde_ah_DELETE` | trigger | `ah` |
 | `garde_ah_INSERT` | trigger | `ah` |
 | `garde_ah_UPDATE` | trigger | `ah` |
@@ -1615,9 +1611,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_desordres_DELETE` | trigger | `desordres` |
 | `garde_desordres_INSERT` | trigger | `desordres` |
 | `garde_desordres_UPDATE` | trigger | `desordres` |
-| `garde_desordres_prestations_DELETE` | trigger | `desordres_prestations` |
-| `garde_desordres_prestations_INSERT` | trigger | `desordres_prestations` |
-| `garde_desordres_prestations_UPDATE` | trigger | `desordres_prestations` |
 | `garde_digues_DELETE` | trigger | `digues` |
 | `garde_digues_INSERT` | trigger | `digues` |
 | `garde_digues_UPDATE` | trigger | `digues` |
@@ -1731,9 +1724,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_vegetation_UPDATE` | trigger | `vegetation` |
 | `identite_ecriture` | trigger | `_ecriture` |
 | `identite_ecriture_immuable` | trigger | `_ecriture` |
-| `marquer_capture_desordres_prestations_DELETE` | trigger | `desordres_prestations` |
-| `marquer_capture_desordres_prestations_INSERT` | trigger | `desordres_prestations` |
-| `marquer_capture_desordres_prestations_UPDATE` | trigger | `desordres_prestations` |
 | `marquer_capture_prestation_INSERT` | trigger | `prestations` |
 | `marquer_capture_prestation_UPDATE` | trigger | `prestations` |
 | `marquer_capture_prestations_objets_DELETE` | trigger | `prestations_objets` |
@@ -1744,6 +1734,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `mesures_update` | trigger | `prestations` |
 | `ordre_troncons` | trigger | `troncons_virtuels` |
 | `orientation` | trigger | `cours_eau` |
+| `ouvrir_reclassement` | trigger | `_ecriture` |
 | `patrimoine_principal_associe` | trigger | `prestations` |
 | `repartir_troncon` | trigger | `troncons_virtuels` |
 | `revalider_secteurs` | trigger | `digues` |
@@ -1762,6 +1753,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `revision_systemes` | trigger | `systemes` |
 | `revision_troncons_virtuels` | trigger | `troncons_virtuels` |
 | `revision_vegetation` | trigger | `vegetation` |
+| `sources_initiales_immuables` | trigger | `_ecriture` |
 | `verifier_captures_associees` | trigger | `_ecriture` |
 | `verifier_emprise_insert` | trigger | `prestations` |
 | `verifier_emprise_update` | trigger | `prestations` |
@@ -1769,9 +1761,10 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `_axes` | view | `_axes` |
 | `_designations_proposees` | view | `_designations_proposees` |
 | `_emprises_rattachement` | view | `_emprises_rattachement` |
+| `_identites_classement` | view | `_identites_classement` |
 | `_mesures` | view | `_mesures` |
 | `_objets_association_prestation` | view | `_objets_association_prestation` |
-| `_sources_capture_associations` | view | `_sources_capture_associations` |
+| `_sources_prestation` | view | `_sources_prestation` |
 | `qgis_prestations__ah` | view | `qgis_prestations__ah` |
 | `qgis_prestations__sites_terrestres` | view | `qgis_prestations__sites_terrestres` |
 | `qgis_prestations_carte_lignes` | view | `qgis_prestations_carte_lignes` |

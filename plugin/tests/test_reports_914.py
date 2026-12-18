@@ -100,7 +100,7 @@ class Reports914(unittest.TestCase):
         export_synthetic_portrait_report(register, {}, summary, map_background="sans")
         text, totals = pdf_text(detail), pdf_text(summary)
         for label in ("Localisation saisie", "Ensemble du patrimoine principal",
-                      "Géométrie de 2 composants sélectionnés", "Géométrie d’un désordre sélectionné"):
+                      "Géométrie de 2 objets sélectionnés", "Géométrie d’un objet sélectionné"):
             self.assertIn(label, text)
             self.assertIn(label, totals)
         self.assertEqual(text.count("objets définissant l’emprise"), 3)
@@ -111,7 +111,7 @@ class Reports914(unittest.TestCase):
         for detailed, name in ((True, "desordres.pdf"), (False, "registre.pdf")):
             items = prepare(path, {}, detailed=detailed)
             self.assertEqual(len(items), 2)
-            self.assertEqual(sorted(row["nb_emprises"] for row in items), [0, 1])
+            self.assertTrue(all(not {"nb_prestations", "nb_emprises", "prestations_associees"}.intersection(row) for row in items))
             export_disorders(items, {}, "Digue fictive", output / name, detailed=detailed,
                              albums=False, map_background="sans")
             content = pdf_text(output / name)

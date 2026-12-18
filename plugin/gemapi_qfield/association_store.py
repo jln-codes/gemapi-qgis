@@ -23,15 +23,12 @@ def office_rows(db, ids=None):
     # Pas de lecture des géométries ni de jointure spatiale pour inventorier les liens.
     projection = ','.join(TARGETS[f].fk for f in LINKED_OBJECTS)
     rows = {}
-    for table, fields, families in (('prestations_objets', projection, LINKED_OBJECTS),
-                                    ('desordres_prestations', 'desordre_id', ('desordres',))):
-        for uid, owner, instant, author, contributes, *targets in db.execute(
-                f'SELECT id,prestation_id,cree_le,cree_par,contribue_emprise,{fields} FROM {table} WHERE {condition} ORDER BY id', args):
-            if uid in rows:
-                raise ValueError(f'Identité commune aux deux pivots, départ impossible · {uid}')
-            (family, key), = [(f, obj) for f, obj in zip(families, targets) if obj]
-            rows[uid] = dict(famille=family, objet_id=key, prestation_id=owner, cree_le=instant,
-                             cree_par=author, contribue_emprise=contributes)
+    for uid, owner, instant, author, contributes, *targets in db.execute(
+            f'SELECT id,prestation_id,cree_le,cree_par,contribue_emprise,{projection},desordre_id '
+            f'FROM prestations_objets WHERE {condition} ORDER BY id', args):
+        (family, key), = [(f, obj) for f, obj in zip(SOURCES, targets) if obj]
+        rows[uid] = dict(famille=family, objet_id=key, prestation_id=owner, cree_le=instant,
+                         cree_par=author, contribue_emprise=contributes)
     return rows
 
 
@@ -104,10 +101,12 @@ def install(db, specs, *, selective):
             SELECT RAISE(ABORT,'Rôle invalide ou association verrouillée')
               WHERE NEW.contribue_emprise NOT IN (0,1)
               OR EXISTS(SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND verrou IS NOT NULL);
-            SELECT RAISE(ABORT,'Une seule catégorie de sources géométriques')
-              WHERE NEW.contribue_emprise=1 AND EXISTS(SELECT 1 FROM {TABLE}
-              WHERE prestation_id=NEW.prestation_id AND contribue_emprise=1
-              AND (famille='desordres')<>(NEW.famille='desordres'));
+            SELECT RAISE(ABORT,'Source hors du patrimoine principal')
+              WHERE NEW.contribue_emprise=1 AND NEW.famille<>'desordres'
+              AND NOT EXISTS(SELECT 1 FROM {TABLE} WHERE id=NEW.id AND contribue_emprise=1)
+              AND NOT EXISTS(SELECT 1 FROM {OWNER} p JOIN catalogue c ON c.famille=NEW.famille AND c.id=NEW.objet_id
+                  WHERE p.id=NEW.prestation_id AND p.famille IN {PRINCIPALS}
+                    AND p.famille=c.parent_famille AND p.parent_id=c.parent_id);
             END""")
     db.execute(f"""CREATE TRIGGER lien_retenu BEFORE DELETE ON {TABLE}
         WHEN EXISTS(SELECT 1 FROM {OWNER} WHERE id=OLD.prestation_id AND verrou IS NOT NULL)
@@ -191,8 +190,7 @@ def install_command(db, clear_geometry):
         UPDATE {OWNER} SET origine=CASE
              WHEN {mode}='patrimoine' THEN 'Patrimoine de rattachement'
              WHEN {mode}='dessin' THEN CASE WHEN origine='Prestation' THEN origine ELSE 'À dessiner' END
-             WHEN EXISTS(SELECT 1 FROM ({sources}) WHERE value LIKE 'desordres/%')
-               THEN 'Désordres associés' ELSE 'Composants associés' END,
+             ELSE 'Objets associés' END,
              capture_terrain=NEW.instant,emprise=NEW.emprise,type_capture=NEW.type_capture,
              parent_capture=NEW.parent_capture WHERE id=NEW.prestation_id AND ({changed});
         UPDATE {OWNER} SET selection_initiale=NULL,instant=NEW.instant WHERE id=NEW.prestation_id;

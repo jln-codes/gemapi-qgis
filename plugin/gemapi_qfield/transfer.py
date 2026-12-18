@@ -220,6 +220,46 @@ def decide(plan, table, uid, row, before, actual, desired, changed, creations, s
     plan.steps.append(step)
 
 
+def check_classifications(db, plan, initial, mobile, touched):
+    """Contrôler le delta et sa filiation, y compris les créations déjà revenues."""
+    for link in initial[ASSOCIATIONS].keys() | mobile[ASSOCIATIONS].keys():
+        old, new = initial[ASSOCIATIONS].get(link), mobile[ASSOCIATIONS].get(link)
+        if old != new:
+            for row in (old, new):
+                if row:
+                    touched.add((row['famille'], row['objet_id']))
+                    touched.add(('prestations', row['prestation_id']))
+
+    # Les parents du départ et du retour sont tous deux concernés par un transfert.
+    pending = list(touched)
+    while pending:
+        family, uid = pending.pop()
+        for state in (initial, mobile):
+            row = state.get(family, {}).get(uid)
+            if not row:
+                continue
+            if family == 'photos':
+                parent = heritage_transfer.photo_parent(row)
+            elif row.get('parent_id'):
+                parent = row['famille'], row['parent_id']
+            else:
+                continue
+            if parent and parent not in touched:
+                touched.add(parent)
+                pending.append(parent)
+
+    from .association_store import SOURCES
+    keys = sorted((family, uid) for family, uid in touched if family in SOURCES)
+    if not keys:
+        return
+    for old, uid, new in db.execute("""
+            SELECT json_extract(k.value,'$[0]'), o.id, o.famille
+            FROM json_each(?) k JOIN _identites_classement o ON o.id=json_extract(k.value,'$[1]')
+            WHERE o.famille<>json_extract(k.value,'$[0]') ORDER BY 1,2,3""", (json.dumps(keys),)):
+        plan.conflicts.append(f'{old} {uid} · changement de famille ou collision au bureau ({new}). '
+                              'Conservez la collecte et vérifiez les rattachements avant toute reprise.')
+
+
 def analyse(db, root, frame, mobile, folder, creations, specs=None):
     if installed_srid(db) != frame['srid']:
         raise ValueError('Le SCR de la base Desktop a changé.')
@@ -243,6 +283,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
         parents.update((parent_key(family, uid), None) for uid in current.get(family, ()))
     terrain_parents = heritage_transfer.mobile_parents(mobile, frame, specs)
     changes = association_transfer.Changes(db, plan, frame, mobile, exclusions, time_value)
+    touched = set()
     replay = set()
     refs = heritage_transfer.references(db, specs)
     for table in (*specs, 'prestations', 'photos'):
@@ -257,6 +298,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
         for uid in sorted(initial.keys() - mobile[table].keys() - removed.keys()):
             plan.errors.append(f'{table} {uid} · fiche de départ absente du retour.')
         for uid, row in removed.items():
+            touched.add((table, uid))
             try:
                 time_value(row['instant'])
                 if uid in initial:
@@ -309,6 +351,8 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                     if changed and specs[table].parents and parent_key(
                             row['famille'], row['parent_id']) not in terrain_parents:
                         raise ValueError('Parent absent du patrimoine de la collecte.')
+                if changed:
+                    touched.add((table, uid))
                 decide(plan, table, uid, trace(frame, row), old, actual, desired, changed, creations, source,
                        exact_path=True,
                        link_change=table == 'prestations' and link_change)
@@ -334,6 +378,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
             plan.errors.append(f'Plusieurs photographies réservent le même chemin : {reference}.')
         if reference:
             outgoing_paths.add(reference)
+    check_classifications(db, plan, frame["terrain"], mobile, touched)
     heritage_transfer.check_links(db, plan, parents, exclusions)
     disorder_names.check_collisions(db, plan, mobile)
     changes.analyse(current, parents, trace, replay)

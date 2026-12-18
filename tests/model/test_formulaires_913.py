@@ -99,7 +99,7 @@ class Desktop913(unittest.TestCase):
         form[2].contributors = form[2].selected.copy()
         self.edit(form)
         self.verify(uid)
-        self.assertEqual(self.f.row(uid)[6], 'Désordres associés')
+        self.assertEqual(self.f.row(uid)[6], 'Objets associés')
         form = self.form(uid)
         form[2].selected.clear()
         form[2].contributors = form[2].selected.copy()
@@ -153,11 +153,11 @@ class Desktop913(unittest.TestCase):
         self.assertEqual(self.f.row(uid), saved)
         self.assertEqual(load_photos(self.other, 'prestations', uid)[0]['commentaire'], 'OK')
 
-    def test_exclusivity_and_concurrent_sources(self):
+    def test_mixed_and_concurrent_sources(self):
         with self.assertRaisesRegex(ValueError, 'directement'):
             self.create(self.foreign)
-        with self.assertRaisesRegex(ValueError, 'jamais'):
-            self.create(self.a, self.d)
+        mixed = self.create(self.a, self.d)
+        self.assertEqual(linked_contributors(self.other, mixed), {self.a, self.d})
         uid = self.create(self.a)
         form = self.form(uid)
         form[2].selected.add(self.b)
@@ -172,8 +172,11 @@ class Desktop913(unittest.TestCase):
             self.other.execute("DELETE FROM prestations_objets WHERE prestation_id=?", (uid,))
             self.other.execute("""INSERT INTO prestations_objets(prestation_id,equipement_mesure_id,cree_par,cree_le,contribue_emprise)
                                 SELECT ?,?,auteur,instant,1 FROM _ecriture""", (uid, self.a[1]))
-        with self.assertRaisesRegex(Conflit, 'associations'):
+            self.other.execute("UPDATE prestations SET capture_le=(SELECT instant FROM _ecriture) WHERE id=?", (uid,))
+        with self.assertRaisesRegex(Conflit, 'prestation'):
             self.edit(form, values=dict(self.values, description='Refus'))
+        with self.assertRaisesRegex(Conflit, 'associations'):
+            self.edit((uid, self.form(uid)[1], form[2]), values=dict(self.values, description='Refus'))
         form = self.form(uid)
         with transaction(self.other):
             self.other.execute("UPDATE prestations SET description='Autre' WHERE id=?", (uid,))
@@ -226,7 +229,7 @@ class Desktop913(unittest.TestCase):
         self.verify(uid)
         self.assertEqual(linked_sources(self.other, uid), ids)
         self.assertEqual(linked_contributors(self.other, uid), {self.d, self.e})
-        self.assertEqual(self.f.row(uid)[6], "Désordres associés")
+        self.assertEqual(self.f.row(uid)[6], "Objets associés")
         form = self.form(uid)
         form[2].contributors.clear()
         form[2].replacement = "parent"
@@ -258,7 +261,7 @@ class Desktop913(unittest.TestCase):
         uid = self.create(self.a)
         form = self.form(uid)
         with transaction(self.other):
-            self.other.execute("""INSERT INTO desordres_prestations(prestation_id,desordre_id,cree_par,
+            self.other.execute("""INSERT INTO prestations_objets(prestation_id,desordre_id,cree_par,
                 cree_le,contribue_emprise) SELECT ?,?,auteur,instant,0 FROM _ecriture""", (uid, self.d[1]))
         with self.assertRaisesRegex(Conflit, "associations"):
             self.edit(form, values=dict(self.values, description='Refus'))

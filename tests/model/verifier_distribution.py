@@ -113,10 +113,10 @@ def verify_qfield(distribution, version):
         metadata = configparser.ConfigParser()
         metadata.read_string(package.read('gemapi_qfield/metadata.txt').decode())
         assert metadata['general']['name'] == ('gemapi-qfield' if FULL else 'seah-suivi-qfield')
-        assert metadata['general']['version'] == '0.9.10'
+        assert metadata['general']['version'] == '0.9.11'
         assert metadata['general']['plugin_dependencies'] == ARCHIVE_NAME + f'=={version}'
 
-    assert (VERSION, FORMAT) == (918, 12)
+    assert (VERSION, FORMAT) == (919, 13)
     baseline = None
     full_shapes = {}
     for selective, name in enumerate(mobile_names()):
@@ -328,7 +328,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
         payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
                           for row in catalogue).encode("utf-8")
-        with (ROOT / "model/catalogues_918.csv").open(encoding="ascii") as stream:
+        with (ROOT / "model/catalogues_919.csv").open(encoding="ascii") as stream:
             expected, = [r["sha256"] for r in csv.DictReader(stream) if r["profil"] == EDITION and r["srid"] == "2154"]
         assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
         for table in TERRITORIES:
@@ -339,10 +339,10 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
             assert fields["surface_km2"][6] == 2
             assert db.execute(f"SELECT surface_km2=ST_Area(geom)/1000000.0 FROM {table}").fetchall() == [(1,)]
         assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
-        links = db.execute("SELECT desordre_id,prestation_id FROM desordres_prestations").fetchall()
+        links = db.execute("SELECT desordre_id,prestation_id FROM prestations_objets WHERE desordre_id IS NOT NULL").fetchall()
         assert len(links) == len(set(links)) == 3
         assert len({pair[0] for pair in links}) == len({pair[1] for pair in links}) == 2
-        assert all("desordres_prestations" not in layer.findtext("datasource", default="")
+        assert all("prestations_objets" not in layer.findtext("datasource", default="")
                    for layer in vectors)
 
         sections = {row[1]: row for row in db.execute('PRAGMA table_xinfo(ah_sections)')}

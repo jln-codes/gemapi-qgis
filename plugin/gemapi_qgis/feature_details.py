@@ -21,6 +21,7 @@ from .associations import rows_by_owner
 from .admin_dashboard import number, indicator_card, INVENTORY, FOLLOW
 from .form_catalog import FORM_TARGETS, PRESTATION_VIEWS, TITLES, RELATIONS
 from .linked_objects import SUPPORTS
+from .record import TARGETS
 from .spatialite import connect
 from .suivi import OBSERVATION_ORDER
 
@@ -201,7 +202,7 @@ def associated_html(db, family, uid):
         for source, key, label, contributes in db.execute("""
                 SELECT a.famille,a.objet_id,o.designation,a.contribue_emprise FROM v_prestations_objets a
                 JOIN v_objets_patrimoine o USING(famille,objet_id)
-                WHERE a.prestation_id=? ORDER BY a.famille,o.designation,a.objet_id""", (uid,)):
+                WHERE a.prestation_id=? AND a.famille<>'desordres' ORDER BY a.famille,o.designation,a.objet_id""", (uid,)):
             if source != last:
                 parts.append(f"<h4>{text(TITLES[source])}</h4>")
             last = source
@@ -310,6 +311,12 @@ class Details(QgsAttributeFormInterface):
             bar.addWidget(self.browser, 1)
         else:
             bar.addStretch()
+        self.shortcuts = []
+        if family in TARGETS:
+            action = QPushButton("Créer une prestation…", form)
+            action.clicked.connect(self.open_prestation)
+            self.shortcuts.append(action)
+            bar.addWidget(action, alignment=Qt.AlignTop)
         self.transfer = None
         if family in SUPPORTS:
             self.transfer = QPushButton('Transférer vers un autre patrimoine…', form)
@@ -317,8 +324,10 @@ class Details(QgsAttributeFormInterface):
             self.transfer.hide()
             self.transfer.clicked.connect(self.open_transfer)
             bar.addWidget(self.transfer, alignment=Qt.AlignTop)
+        if family in SUPPORTS:
+            bar.addWidget(self.reclass_button(form), alignment=Qt.AlignTop)
         bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
-        if not consultation and (self.transfer is not None or family not in STRUCTURES):
+        if not consultation and (self.shortcuts or family not in STRUCTURES):
             form.layout().insertLayout(0, bar)
         # Actions de l’extension : aucun script de projet et aucun formulaire imbriqué.
         self.surveillance_buttons = []
@@ -338,6 +347,8 @@ class Details(QgsAttributeFormInterface):
                                      else "Ouvrir dans Prestations…")
                 action.clicked.connect(self.open_prestation)
                 self.banner.layout().addWidget(action)
+                if family == 'desordres':
+                    self.banner.layout().addWidget(self.reclass_button(form))
             for group in form.findChildren(QGroupBox):
                 if family=='prestations' and group.title() == 'Rattachement':
                     group.hide()
@@ -361,6 +372,18 @@ class Details(QgsAttributeFormInterface):
         if not self.closed:
             self.timer.start(0)
 
+    def reclass_button(self, form):
+        action = QPushButton('Reclasser…', form)
+        action.setObjectName('gemapi_reclassify')
+        action.clicked.connect(self.open_reclassification)
+        self.shortcuts.append(action)
+        return action
+
+    def open_reclassification(self):
+        from .plugin import _active_plugin
+        if _active_plugin is not None:
+            _active_plugin.reorganize(self.family, str(self.form.feature()['id']), self.form.layer())
+
     def open_prestation(self):
         from .plugin import _active_plugin
         from .native_edit import ensure_saved
@@ -372,6 +395,8 @@ class Details(QgsAttributeFormInterface):
             uid = str(self.form.feature()['id'])
             if self.family == 'prestations':
                 _active_plugin.open_prestation(uid)
+            elif self.family in TARGETS:
+                _active_plugin.open_creation_from_parent((self.family, uid))
             else:
                 db = _active_plugin.session.connection()
                 _active_plugin.open_creation_from_disorder(uid, patrimoine.parent(db, ('desordres', uid)))
@@ -407,6 +432,8 @@ class Details(QgsAttributeFormInterface):
         from .photo_gallery import Gallery
         from .session_data import source_path
         feature = self.form.feature()
+        for button in self.shortcuts:
+            button.hide()
         if self.form.mode() == QgsAttributeEditorContext.AddFeatureMode or not feature.isValid():
             if self.transfer is not None:
                 self.transfer.hide()
@@ -440,6 +467,10 @@ class Details(QgsAttributeFormInterface):
                                 module = {'prestations': 'Prestations', 'observations': 'Suivi du patrimoine'}.get(parent[0])
                         self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),
                                                    module=module)
+                if self.shortcuts and db.execute(f"SELECT 1 FROM {self.family} WHERE id=?", (objet[1],)).fetchone():
+                    for button in self.shortcuts:
+                        button.show()
+                        button.setEnabled(not self.form.layer().isEditable())
                 if self.transfer is not None:
                     self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())

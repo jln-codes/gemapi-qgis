@@ -45,6 +45,7 @@ ALIASES = {
     'storage_key': 'Photographie', 'date_photo': 'Date de prise de vue',
     'valid': 'Validée',
     'cours_eau_id': 'Cours d’eau principal',
+    'source': 'Origine de la donnée',
     'type_id': 'Type', 'type_partie_id': 'Type de partie physique', 'type_structure_id': 'Type de structure',
     'type_cheminement_id': 'Type de cheminement', 'famille_vegetation': 'Famille de végétation',
     'fonction_id': 'Fonction', 'materiau_id': 'Matériau',
@@ -225,14 +226,16 @@ def classified_type(layer, reference, family, undefined=None):
     layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(default, True))
 
 
-def trace_tab(layer, config):
+def trace_tab(layer, config, *, watercourse=False):
     fields = {'cree_le': 'Création', 'date_modification': 'Dernière modification',
               'date_validation': 'Validation', 'instant': 'Dernière saisie terrain',
               'capture_terrain': 'Capture de l’emprise'}
     fields = {name: label for name, label in fields.items() if layer.fields().indexFromName(name) >= 0}
-    if not fields:
+    if not fields and not watercourse:
         return
     page = tab(config.invisibleRootContainer(), 'Traçabilité')
+    if watercourse:
+        add_fields(layer, page, ('source',))
     for name, label in fields.items():
         virtual = name + '_affichage'
         index = layer.addExpressionField(timestamp_expression(name), QgsField(virtual, QVariant.String))
@@ -346,8 +349,7 @@ def capture_form(layer, catalog, references, status_id, author_id, photographs, 
         ('Emprise du patrimoine', 'Patrimoine de rattachement'),
         ('Dessin à réaliser', 'À dessiner'),
         ('Emprise dessinée', 'Prestation'),
-        ('Géométrie des composants associés', 'Composants associés'),
-        ('Géométrie des désordres associés', 'Désordres associés'),
+        ('Géométrie des objets associés', 'Objets associés'),
     ])
     add_fields(layer, pages['Prestation'], ('famille', 'parent_id'))
     command = QgsAttributeEditorQmlElement('', pages['Prestation'])
@@ -368,7 +370,7 @@ Button {
         if field in ('famille', 'parent_id'):
             editable += """ AND "parent_capture" IS NULL
                             AND ("selection_initiale" IS NULL OR coalesce("origine",'')='')
-                            AND coalesce("origine",'') NOT IN ('Composants associés','Patrimoine de rattachement')
+                            AND coalesce("origine",'') <> 'Patrimoine de rattachement'
                             AND coalesce(aggregate('Associations des prestations','count',"id",
                               "prestation_id"=attribute(@parent,'id') AND "famille"<>'desordres'),0)=0"""
         props = config.dataDefinedFieldProperties(field)
@@ -387,7 +389,7 @@ Button {
                'Choisissez un patrimoine de rattachement valide.')
     constraint(layer, 'origine',
                """coalesce("origine" IN ('À dessiner','Prestation','Patrimoine de rattachement',
-                                         'Composants associés','Désordres associés'), FALSE)
+                                         'Objets associés'), FALSE)
                   AND ("parent_capture" IS NULL OR "parent_capture" = ("famille" || '/' || "parent_id"))""",
                'Ouvrez Emprise et associations pour choisir une emprise valide.')
     choices(layer, 'categorie_prestation_id', categories)
@@ -674,7 +676,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         add_fields(layer, summary, ('nom', 'designation', 'commentaire', 'categorie',
                                     'date_debut', 'date_fin', 'type_ecoulement', 'insee'))
         tracking_dates(layer)
-        trace_tab(layer, config)
+        trace_tab(layer, config, watercourse=table == 'cours_eau')
         if table == 'troncons_virtuels':
             layer.setDisplayExpression("""coalesce(nullif(trim("designation"), ''), concat(
                 'Tronçon ', "debut_m", ' – ', "fin_m", ' m'))""")

@@ -76,7 +76,7 @@ class Fixture:
         return key
 
     def link(self, p, obj, fk='equipement_mesure_id', *, key=None, replace=False, contribute=1):
-        table = 'desordres_prestations' if fk == 'desordre_id' else 'prestations_objets'
+        table = 'prestations_objets'
         key = key or uid()
         verb = 'INSERT OR REPLACE' if replace else 'INSERT'
         self.db.execute(f"""{verb} INTO {table}(id,prestation_id,{fk},cree_par,cree_le,contribue_emprise)
@@ -112,7 +112,7 @@ class Contract(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             f.prestation('POINT(0 0)', origine='Patrimoine de rattachement')
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
-            f.prestation(origine='Composants associés')
+            f.prestation(origine='Objets associés')
 
     def test_union_dimension_and_measure(self):
         cases = (
@@ -139,9 +139,9 @@ class Contract(unittest.TestCase):
             self.assertFalse(db.execute('PRAGMA foreign_key_check').fetchall())
             self.assertEqual(db.execute('SELECT DISTINCT nombre_objets FROM v_emprises_associations').fetchall(), [(2,)])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM v_liens_patrimoine WHERE famille='prestations'").fetchone(), (4,))
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM v_prestations_objets').fetchone(), (6,))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM v_prestations_objets').fetchone(), (8,))
 
-    def test_exclusivity_and_atomic_rollback(self):
+    def test_admission_recapture_and_atomic_rollback(self):
         f = self.f
         with transaction(self.db):
             p = f.prestation()
@@ -235,7 +235,7 @@ class Contract(unittest.TestCase):
             native.rollback()
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             f.link(p,a)
-            self.db.execute("UPDATE prestations SET origine_mesures='Composants associés',capture_le=? WHERE id=?",
+            self.db.execute("UPDATE prestations SET origine_mesures='Objets associés',capture_le=? WHERE id=?",
                             (NEW_CAPTURE,p))
         self.assertEqual(f.row(p)[6], 'Prestation')
 

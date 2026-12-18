@@ -1,4 +1,4 @@
-"""Cycle 918/12 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 919/13 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -23,8 +23,7 @@ from gemapi_qfield.scope import Selection
 from qualifier_qfield_02b import INSTANT, add_photo, create_prestation, delete, draw, feature, with_store
 from qualifier_qfield_03a import SHAPES, create
 
-COMPONENTS = 'Composants associés'
-DISORDERS = 'Désordres associés'
+ASSOCIATED = 'Objets associés'
 DRAWING = 'Prestation'
 PARENT = 'Patrimoine de rattachement'
 POINT = 'MULTIPOINT ((833450 6508500))'
@@ -36,10 +35,8 @@ def links(db, uid, *, mobile=False):
         query = f'SELECT famille,objet_id,id FROM {TABLE} WHERE prestation_id=?'
         args = (uid,)
     else:
-        query = """SELECT famille,objet_id,association_id FROM v_prestations_objets WHERE prestation_id=?
-                   UNION ALL
-                   SELECT 'desordres',desordre_id,id FROM desordres_prestations WHERE prestation_id=?"""
-        args = (uid, uid)
+        query = """SELECT famille,objet_id,association_id FROM v_prestations_objets WHERE prestation_id=?"""
+        args = (uid,)
     rows = db.execute(query, args).fetchall()
     result = {family + '/' + target: key for family, target, key in rows}
     assert len(rows) == len(result) == len(set(result.values()))
@@ -193,7 +190,7 @@ def qualify(fixture, out):
         count, = db.execute('SELECT count(*) FROM prestations').fetchone()
         troncon = db.execute('SELECT id FROM qgis_troncons_virtuels_carte ORDER BY id').fetchall()
         old_id, = db.execute("SELECT id FROM prestations WHERE origine_mesures=? ORDER BY id LIMIT 1",
-                             (COMPONENTS,)).fetchone()
+                             (ASSOCIATED,)).fetchone()
         old = snapshot(db, old_id)
 
     def depart(name, selection=None):
@@ -201,7 +198,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (12, 918)
+        assert (reference['format'], reference['modele']) == (13, 919)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt
@@ -242,7 +239,7 @@ def qualify(fixture, out):
                                                      descendants=False, photos='none'))
     check_troncons(selected_troncon, 1)
     components, faults, mixture, disorder, direct, inherited = with_store(full, lambda store: collect(store, author, digue))
-    # Les quatre origines restent possibles avec des liens dès la première insertion.
+    # Les trois origines restent possibles avec des liens dès la première insertion.
     def initial(store, mode, wkt=None, contributors=()):
         extra = dict(parent_capture=components[0], type_capture=1) if mode == 'patrimoine' else {}
         component = mode == 'patrimoine'
@@ -276,7 +273,7 @@ def qualify(fixture, out):
         assert original.keys() == set(components) and other_links.keys() == set(faults)
         assert db.execute(f'SELECT selection_initiale FROM {OWNER} WHERE id=?', (mixture,)).fetchone() == (None,)
         assert db.execute('SELECT prestation_id FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchone()
-    for bad, reason in ((components + faults, 'Une seule catégorie'), (faults * 2, 'Sélection invalide'),
+    for bad, reason in ((faults * 2, 'Sélection invalide'),
                         (['desordres/' + str(uuid4())], 'absent')):
         refused(lambda: with_store(full, lambda store: choose(store, author, mixture, original.values(), bad)), reason)
     refused(lambda: with_store(full, lambda store: choose(store, author, mixture, [], faults)), 'liens ont changé')
@@ -286,10 +283,10 @@ def qualify(fixture, out):
     with open_return(returned) as folder:
         commit(folder, receipt, inject=True)
     with closing(connect(source, readonly=True)) as db:
-        check_capture(db, mixture, original, COMPONENTS, (1, 5, 12.5))
-        check_capture(db, disorder, other_links, DISORDERS, (1, None, 12.5))
+        check_capture(db, mixture, original, ASSOCIATED, (1, 5, 12.5))
+        check_capture(db, disorder, other_links, ASSOCIATED, (1, None, 12.5))
         assert snapshot(db, old_id) == old
-        for key, origin, number in ((secondary, DISORDERS, 5), (dated, DRAWING, 5), (monument, PARENT, 2)):
+        for key, origin, number in ((secondary, ASSOCIATED, 5), (dated, DRAWING, 5), (monument, PARENT, 2)):
             assert snapshot(db, key)[0][2] == origin
             assert len(links(db, key)) == number
         assert db.execute('SELECT nombre_objets FROM v_emprises_associations WHERE prestation_id=?',
@@ -373,7 +370,7 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         for uid, shape in snapshots.items():
             assert snapshot(db, uid) == (shape, expected[uid])
-        assert db.execute('SELECT DISTINCT contribue_emprise FROM desordres_prestations WHERE prestation_id=?',
+        assert db.execute('SELECT DISTINCT contribue_emprise FROM prestations_objets WHERE desordre_id IS NOT NULL AND prestation_id=?',
                           (mixture,)).fetchall() == [(0,)]
         integrity(db)
     # Un simple lien hors mission suffit à verrouiller, même avec toutes les sources géométriques.
@@ -396,9 +393,10 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         assert links(db, mixture) == mixed
         assert db.execute('SELECT origine_mesures,nombre_points,longueur_m,surface_m2 FROM prestations WHERE id=?',
-                          (mixture,)).fetchone() == (DISORDERS, 1, None, 12.5)
-        assert db.execute('SELECT DISTINCT contribue_emprise FROM v_prestations_objets WHERE prestation_id=?',
-                          (mixture,)).fetchall() == [(0,)]
+                          (mixture,)).fetchone() == (ASSOCIATED, 1, None, 12.5)
+        assert db.execute('SELECT desordre_id IS NOT NULL, contribue_emprise, count(*) FROM prestations_objets '
+                          'WHERE prestation_id=? GROUP BY 1,2 ORDER BY 1,2',
+                          (mixture,)).fetchall() == [(0, 0, 3), (1, 1, 2)]
         integrity(db)
     restore, proof = depart('retour-roles')
     with_store(restore, lambda s: choose(s, author, mixture, mixed.values(), components, inactive=original.values()))
@@ -407,7 +405,7 @@ def qualify(fixture, out):
         with_store(restore, lambda s: choose(s, author, uid, ids, [], inactive=ids, mode=mode))
     commit(restore, proof)
     with closing(connect(source, readonly=True)) as db:
-        check_capture(db, mixture, original, COMPONENTS, (1, 5, 12.5))
+        check_capture(db, mixture, original, ASSOCIATED, (1, 5, 12.5))
         for uid in (direct, inherited):
             assert snapshot(db, uid) == (snapshots[uid], {})
         integrity(db)
@@ -429,8 +427,8 @@ def qualify(fixture, out):
         assert not db.execute('SELECT 1 FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchall()
     commit(new, new_token)
     with closing(connect(source, readonly=True)) as db:
-        check_capture(db, mixture, new_links, DISORDERS, (1, None, 12.5))
-        check_capture(db, direct, direct_links, DISORDERS, (1, None, 12.5))
+        check_capture(db, mixture, new_links, ASSOCIATED, (1, None, 12.5))
+        check_capture(db, direct, direct_links, ASSOCIATED, (1, None, 12.5))
         assert not links(db, disorder)
         assert db.execute('SELECT origine_mesures,longueur_m FROM prestations WHERE id=?',
                           (disorder,)).fetchone() == (DRAWING, 5)
@@ -454,10 +452,61 @@ def qualify(fixture, out):
     assert conflict.conflicts, conflict.summary()
     refused(lambda: transfer.integrate(source, office, updated, ref, importer, plan), 'depuis le bilan')
     with closing(connect(source, readonly=True)) as db:
-        check_capture(db, mixture, new_links, DISORDERS, (1, None, 12.5))
+        check_capture(db, mixture, new_links, ASSOCIATED, (1, None, 12.5))
         integrity(db)
-    print('Format 12 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
+    print('Format 13 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
           flush=True)
+
+
+def classification_cycle(fixture, out):
+    """Deux missions. Un retour complémentaire, un reclassement puis des conflits ciblés."""
+    from gemapi_qgis.reclassification import preview, reclassify
+    from qualifier_qfield_03b import observation, photo
+
+    root = out / 'reclassement'
+    shutil.copytree(fixture, root)
+    source = root / 'montagny.sqlite'
+    image = next((root / 'photos').glob('*.jpg'))
+    with closing(connect(source, readonly=True)) as db:
+        actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 LIMIT 1").fetchone()
+        digue, = db.execute("SELECT id FROM digues ORDER BY id LIMIT 1").fetchone()
+    first, token = prepare(source, root, root / 'premiere', actor,
+                           selection=Selection(objects=(('digues', digue),)))
+    uid = with_store(first, lambda s: create(s, 'p_desordres_4', 4, actor,
+                                            dict(famille='digues', parent_id=digue), wkt=POINT))
+
+    def apply():
+        plan = transfer.preview(source, root, first, token)
+        assert not (plan.errors or plan.conflicts) and plan.steps, plan.summary()
+        transfer.integrate(source, root, first, token, actor, plan)
+
+    apply()
+    visit = with_store(first, lambda s: observation(s, actor, 'desordres', uid, 'Visite'))
+    apply()
+    second, receipt = prepare(source, root, root / 'seconde', actor)
+    with_store(second, lambda s: photo(second, s, image, visit, actor, 1, family='digues'))
+    before = transfer.preview(source, root, second, receipt)
+    assert len(before.steps) == 1 and not (before.errors or before.conflicts), before.summary()
+    with closing(connect(source, actor)) as db:
+        plan = preview(db, 'desordres', uid, 'reseaux_equipements', ('digues', digue))
+        reclassify(db, plan, 'Borne', dict(nature_id='BOR', implantation_id='IND', service_id='IND'),
+                   append_note=True)
+    refused(lambda: transfer.integrate(source, root, second, receipt, actor, before), 'depuis le bilan')
+    for folder, proof in ((first, token), (second, receipt)):
+        result = transfer.preview(source, root, folder, proof)
+        assert any('changement de famille' in msg and uid in msg for msg in result.conflicts), result.summary()
+    with_store(second, lambda s: observation(s, actor, 'desordres', uid, 'Complément'))
+    with_store(second, lambda s: create_prestation(s, None, famille='digues', parent_id=digue,
+               selection_initiale=selection_json(['desordres/' + uid])))
+    after = transfer.preview(source, root, second, receipt)
+    assert after.conflicts and not after.errors, after.summary()
+    refused(lambda: transfer.integrate(source, root, second, receipt, actor, after), 'changement de famille')
+    with closing(connect(source, readonly=True)) as db:
+        assert not db.execute('SELECT id FROM desordres WHERE id=?', (uid,)).fetchone()
+        assert db.execute('SELECT reseau_equipement_id FROM observations WHERE id=?', (visit,)).fetchone() == (uid,)
+        assert not db.execute('SELECT id FROM photos WHERE observation_id=?', (visit,)).fetchone()
+        integrity(db)
+    print('Reclassement · deux missions, retour complémentaire, rejeu, photo et liens contrôlés', flush=True)
 
 
 def storage_crs(out):
@@ -478,7 +527,7 @@ def storage_crs(out):
         with closing(sqlite3.connect(folder / STORE)) as db:
             initial = links(db, mixture, mobile=True)
         with_store(folder, lambda store: choose(store, f.actor, mixture, initial.values(),
-                                                components + faults, sources=components))
+                                                components + faults, sources=components + faults))
         with closing(sqlite3.connect(folder / STORE)) as db:
             expected = links(db, mixture, mobile=True)
         plan = transfer.preview(f.path, office, folder, token)
@@ -486,9 +535,9 @@ def storage_crs(out):
         transfer.integrate(f.path, office, folder, token, f.actor, plan)
         with closing(connect(f.path, readonly=True)) as db:
             assert len(expected) == 5 and all(expected[key] == link for key, link in initial.items())
-            check_capture(db, mixture, expected, COMPONENTS, (1, 5, 12.5), srid, informational=2)
-            assert db.execute('SELECT contribue_emprise FROM desordres_prestations WHERE prestation_id=?',
-                              (mixture,)).fetchall() == [(0,), (0,)]
+            check_capture(db, mixture, expected, ASSOCIATED, (1, 5, 12.5), srid, informational=0)
+            assert db.execute('SELECT contribue_emprise FROM prestations_objets WHERE desordre_id IS NOT NULL AND prestation_id=?',
+                              (mixture,)).fetchall() == [(1,), (1,)]
             assert db.execute('SELECT DISTINCT ST_SRID(geom) FROM prestations WHERE id IN (?,?,?)',
                               (disorder, direct, inherited)).fetchall() == [(srid,)]
             integrity(db)
@@ -504,6 +553,7 @@ if __name__ == '__main__':
     args.sortie.mkdir()
     app = QgsApplication([], False)
     app.initQgis()
+    classification_cycle(args.montagny.resolve(), args.sortie.resolve())
     qualify(args.montagny.resolve(), args.sortie.resolve())
     if args.scr:
         storage_crs(args.sortie.resolve())

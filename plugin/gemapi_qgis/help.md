@@ -10,6 +10,14 @@ QGIS demande quoi faire des modifications du projet courant avant son remplaceme
 
 Les copies temporaires sont nettoyées après libération des accès. « Enregistrer sous » peut encore faire pointer un QGZ vers la base temporaire. Pour un travail durable, créer sa propre base ou travailler dans une extraction personnelle de la livraison Montagny.
 
+## Réorganiser le patrimoine
+
+Sélectionner la fiche et vérifier son rattachement. **Transférer** change le parent d’un composant. **Reclasser** corrige un désordre en composant ou change la famille d’un composant. Ces commandes sont aussi accessibles depuis les fiches admissibles. Renseigner les caractéristiques de destination, vérifier le bilan et confirmer la reprise des informations spécifiques dans le commentaire. La fiche corrigée doit être validée à nouveau.
+
+Une observation avec urgence significative impose de conserver le désordre et de créer un composant distinct. Une correction de famille conserve les photos et les captures des prestations. Vérifier les collectes en cours avant confirmation. Toute intervention terrain sur un objet reclassé ou ses liens peut provoquer un conflit au retour.
+
+Pour un cours d’eau, indiquer si nécessaire la provenance dans **Traçabilité → Origine de la donnée**.
+
 ## Technicien actif
 
 Avant toute saisie, choisir **Extensions → gemapi-qgis → Technicien actif…**. Le panneau affiche le nom et le prénom du technicien choisi. Le choix reste mémorisé dans le profil QGIS pour ce fichier SQLite. La même commande permet de le changer entre deux sessions d’édition.
@@ -137,7 +145,7 @@ Dans **Emprise et objets liés**, choisissez un mode.
 
 - **Ensemble du patrimoine principal** reprend la géométrie du patrimoine choisi.
 - **Localisation saisie** utilise le dessin de la prestation.
-- **Géométrie des objets liés sélectionnés** utilise uniquement les lignes cochées dans **Utiliser pour l’emprise**. Sélectionnez des désordres ou des composants, éventuellement de plusieurs familles. Une seule catégorie peut fournir la géométrie.
+- **Géométrie des objets liés sélectionnés** utilise uniquement les lignes cochées dans **Utiliser pour l’emprise**. Vous pouvez combiner des désordres et des composants de plusieurs familles.
 
 Dans les trois modes, **Objets liés…** permet d’associer simultanément des désordres et des composants directs du patrimoine principal. Cocher une source crée aussi le lien. Décocher la source laisse le lien en place. Retirer le lien conserve l’objet lui-même.
 

@@ -52,7 +52,7 @@ def measurements(label):
         dialog.resize(900, 680); settle()
         form = dialog.attributeForm()
         results[table] = {'construction_s': construction, 'affichage_s': rendering}
-        if report['extension']=='0.9.10':
+        if report['extension']=='0.9.11':
             from gemapi_qgis import feature_details as detail
             from gemapi_qgis.spatialite import connect
             family='prestations' if table=='qgis_prestations_fiches' else table
@@ -253,7 +253,7 @@ def run03():
         assert project.read(str(out/'Montagny de recette/prestations_demo.qgz'))
         prepare()
         measurements('montagny')
-        if report['extension']=='0.9.10':
+        if report['extension']=='0.9.11':
             open_from_context()
             history_and_refresh()
             base.navigation()
@@ -263,7 +263,7 @@ def run03():
             native_edits()
         charge()
         measurements('charge_2000')
-        if report['extension']=='0.9.10':
+        if report['extension']=='0.9.11':
             prestation_parent()
             lifecycle()
         import sqlite3, platform

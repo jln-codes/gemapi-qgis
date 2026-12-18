@@ -68,8 +68,7 @@ class Changes:
         sources = contributors(selected)
         recapture = sources != contributors(self.seed[uid])
         if sources:
-            modes = {ORIGINS[3] if f == 'desordres' else ORIGINS[2] for f, _ in sources}
-            if modes != {row['origine']} or row['wkb'] or row['parent_capture']:
+            if row['origine'] != ORIGINS[2] or row['wkb'] or row['parent_capture']:
                 raise ValueError('Origine ou emprise incompatible avec les associations.')
         elif row['origine'] not in ORIGINS[:2]:
             raise ValueError('Complétez la prestation par un dessin, une reprise ou des associations.')
@@ -144,15 +143,16 @@ class Changes:
                     continue
                 link, flag = desired[family, obj]
                 item = self.mobile[FAMILY][link]
-                if (family, obj) in initial:
+                known = (family, obj) in initial
+                if family != 'desordres' and (not known or (flag and not initial[family, obj][1])):
+                    values = target['values']
+                    if not parent or parent[0] not in PRINCIPALS or (values['famille'], values['parent_id']) != parent:
+                        plan.conflicts.append(f'{family} {obj} · parent direct incompatible avec la prestation.')
+                if known:
                     if initial[family, obj][1] != flag:
                         plan.steps.append(dict(table=FAMILY, id=link, action='update', desired=item,
                                                provenance=trace(self.frame, item)))
                     continue
-                values = target['values']
-                if family != 'desordres' and (parent[0] not in PRINCIPALS or
-                        (values['famille'], values['parent_id']) != parent):
-                    plan.conflicts.append(f'{family} {obj} · parent direct incompatible avec la prestation.')
                 if link in self.current:
                     plan.conflicts.append(f'Association {link} · collision d’UUID au bureau.')
                 plan.steps.append(dict(table=FAMILY, id=link, action='create', desired=item,
@@ -170,8 +170,7 @@ class Changes:
 def remove(db, steps):
     for step in steps:
         if step['table'] == FAMILY and step['action'] == 'delete':
-            table = 'desordres_prestations' if step['cible'][0] == 'desordres' else 'prestations_objets'
-            db.execute(f'DELETE FROM {table} WHERE id=?', (step['id'],))
+            db.execute('DELETE FROM prestations_objets WHERE id=?', (step['id'],))
 
 
 def create(db, steps):
@@ -180,13 +179,12 @@ def create(db, steps):
             continue
         row = step['desired']
         family = row['famille']
-        table, field = (('desordres_prestations', 'desordre_id') if family == 'desordres'
-                        else ('prestations_objets', TARGETS[family].fk))
+        field = 'desordre_id' if family == 'desordres' else TARGETS[family].fk
         if step['action'] == 'update':
-            db.execute(f'UPDATE {table} SET contribue_emprise=? WHERE id=?',
+            db.execute('UPDATE prestations_objets SET contribue_emprise=? WHERE id=?',
                        (row['contribue_emprise'], step['id']))
         else:
-            db.execute(f'INSERT INTO {table}(id,{field},prestation_id,cree_par,cree_le,contribue_emprise) '
+            db.execute(f'INSERT INTO prestations_objets(id,{field},prestation_id,cree_par,cree_le,contribue_emprise) '
                        'SELECT ?,?,?,auteur,instant,? FROM _ecriture WHERE id=1',
                        (step['id'], row['objet_id'], row['prestation_id'], row['contribue_emprise']))
     for step in steps:

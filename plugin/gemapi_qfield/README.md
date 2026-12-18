@@ -1,10 +1,10 @@
-# Recette coordonnée 918 • gemapi-qgis 0.9.45 et gemapi-qfield 0.9.10
+# Recette coordonnée 919 • gemapi-qgis 0.9.46 et gemapi-qfield 0.9.11
 
-Préparer et réintégrer les missions au format 12 avec une base SQLite 918. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 
-1. Dans un profil QGIS 3.44 distinct, installer les ZIP des deux extensions dans cet ordre. Ouvrir la démonstration ou une base 918, enregistrer les modifications en cours et choisir le technicien actif.
+1. Dans un profil QGIS 3.44 distinct, installer les ZIP des deux extensions dans cet ordre. Ouvrir la démonstration ou une base 919, enregistrer les modifications en cours et choisir le technicien actif.
 2. Choisir **QField → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Les ZIP Montagny fournis séparément sont des exercices autonomes de saisie. Pour essayer le retour, préparer sa propre mission depuis la démo permanente.
 
@@ -14,7 +14,7 @@ Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de 
 
 - Depuis une digue, un autre patrimoine admissible ou un composant, choisir **Depuis cet objet → Créer une prestation**. Le rattachement est déjà rempli. Pour une intervention sur un seul composant, partir directement de sa fiche. Depuis un désordre, la même commande reprend son patrimoine direct et présélectionne le désordre comme objet associé.
 - Pour commencer depuis les commandes natives, sélectionner la couche **Prestations** dans le sélecteur de numérisation et ajouter une fiche. Renseigner la famille et le patrimoine de rattachement. Depuis chaque point d’entrée, utiliser **Emprise et associations** dans l’onglet **Prestation**.
-- Choisir **Reprendre l’emprise du patrimoine**, **Dessiner l’emprise sur la carte** ou **Utiliser la géométrie des objets associés**. Cocher les objets à associer. Dans le dernier mode, cocher aussi **Emprise** sur les objets dont la géométrie doit être utilisée. Une seule catégorie de contributeurs est autorisée. Un désordre présélectionné ne contribue que si vous le choisissez explicitement.
+- Choisir **Reprendre l’emprise du patrimoine**, **Dessiner l’emprise sur la carte** ou **Utiliser la géométrie des objets associés**. Cocher les objets à associer. Dans le dernier mode, cocher aussi **Emprise** sur les objets dont la géométrie doit être utilisée. Les composants et désordres cochés peuvent contribuer ensemble. Un désordre présélectionné ne contribue que si vous le choisissez explicitement.
 - **Période** utilise les dates de début des désordres. La période initiale s’étend du début de prestation moins sept jours à la fin plus sept jours. Modifier les bornes ou désactiver le filtre. Les objets non datés sont inclus par défaut, le filtrage des composants est facultatif. Les objets déjà liés restent disponibles hors période.
 - Pour sélectionner directement un composant, le cocher puis choisir **Rattacher directement à ce composant**. La fiche de prestation se réaffiche avec le composant comme patrimoine principal. Son emprise est présélectionnée si elle est disponible. Les autres champs saisis sont conservés. Une prestation créée depuis la fiche d’un composant reprend la même présélection.
 - Choisir **Appliquer à la fiche**, remplir les champs métier et valider. En mode dessin, la prestation se rouvre automatiquement sur **Emprise et associations**. Choisir **Dessiner…**, puis Point, Ligne ou Surface. En cas d’interruption, reprendre le dessin ou utiliser **Abandonner la création**. Les photographies d’une nouvelle prestation à dessiner sont accessibles après le dessin.
@@ -34,7 +34,7 @@ Pour conserver l’échelle après identification, désactiver **Zoom automatiqu
 
 ## Réintégrer
 
-Fermer la mission et exporter son dossier complet depuis QField. Dans le projet permanent d’origine, choisir **Réintégrer une collecte…** puis le dossier ou le ZIP du retour. Vérifier le bilan avant confirmation. En cas de déplacement du bordereau, fournir exclusivement celui de cette mission. Un conflit bloque le lot entier. Conserver le retour original et les journaux.
+Fermer la mission et exporter son dossier complet depuis QField. Dans le projet permanent d’origine, choisir **Réintégrer une collecte…** puis le dossier ou le ZIP du retour. Vérifier le bilan avant confirmation. En cas de déplacement du bordereau, fournir exclusivement celui de cette mission. Un conflit bloque le lot entier. Si un objet a changé de famille au bureau, contrôler les saisies concernées, notamment observations, photos et associations. Une fiche inchangée sans incidence sur les saisies peut rester dans la mission. Conserver le retour original et les journaux.
 
 Le technicien de terrain doit encore être actif. Une nouvelle reprise du patrimoine doit correspondre à sa géométrie lors du retour. Toute modification concurrente incompatible des sources d’une nouvelle emprise associative doit être résolue avant intégration. Si deux missions ont attribué le même numéro sur un même patrimoine, le retour en conflit est refusé. Personnaliser la désignation de la nouvelle fiche dans QField, conserver son UUID et réessayer.
 

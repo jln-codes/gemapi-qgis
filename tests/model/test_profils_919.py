@@ -12,15 +12,15 @@ from model.profils import GEMAPI, SEAH, identify, profile_sql, read_catalogue, s
 from plugin.gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from plugin.gemapi_qgis.database_builder import SCHEMA, statements
 from plugin.gemapi_qgis.spatialite import connect
-from tests.model.test_referentiels_918 import COUNTS
+from tests.model.test_referentiels_919 import COUNTS
 
 
 RESOURCES = {
-    "schema.sql": "4d12b7e91fc3bb18e2360f3ab970e0157699dd275dfb78b60eb268cf49e496b2",
-    "referentiels_918.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
-    "correspondances_916_918.csv": "b386aa5abdae47f7462485d1e555d08ff85665293a3ab597c3dc44325e306cb1",
-    "correspondances_sirs_v2_918.csv": "7a7d805a6446be6c203d8249852f0d267ac8b5e5279a7150d6d9e1589ce12bd0",
-    "catalogue.sha256": "69f21501c184c07ba716e099434a4ef6c94524f93c8d07313d413c8aadb0209d",
+    "schema.sql": "ee37c3a2b05891c251dec2cba2f00c93e34f50d0710a989bee4a35dc95abf576",
+    "referentiels_919.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
+    "correspondances_916_919.csv": "bb42ba64ac38233942d08509862aa102e9e1f132f8860a8a892e35e14ada0e18",
+    "correspondances_sirs_v2_919.csv": "de43b52601ded36fef41685a55340a006b07f23f9905a3dc4b7791a5decc01fd",
+    "catalogue.sha256": "e4d48e4035f93f1c74fa28cef9c6c4f939a95e1a4e9368d9b6b313b818a534e9",
 }
 FORBIDDEN = re.compile("terrestre|bassin_hydrographique", re.I)
 CHILDREN = {"cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements", "prestations", "observations", "desordres"}
@@ -95,7 +95,7 @@ class Profiles(unittest.TestCase):
         self.assertEqual({n for n in new if old[n] != new[n]},
                          {n for n in new if FORBIDDEN.search(str(old[n]))})
         tables = {n for n, (kind, _, sql) in new.items() if kind == "table" and sql.endswith("STRICT")}
-        self.assertEqual(len(tables), 50)
+        self.assertEqual(len(tables), 49)
         self.assertIn("contour_administratif", tables)
         self.assertEqual(len(old)-len(new), 46)
         self.assertEqual(sum(new[k] != old[k] for k in new), 26)

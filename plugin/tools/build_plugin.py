@@ -41,7 +41,7 @@ REQUIRED_FILES.add('report_scope.py')
 REQUIRED_FILES.update(('surveillance.py', 'surveillance_data.py', 'surveillance_widgets.py', 'surveillance_media.py'))
 REQUIRED_FILES.update(('feature_details.py', 'photo_gallery.py'))
 REQUIRED_FILES.update(('photo_records.py', 'associations.py', 'association_picker.py'))
-REQUIRED_FILES.add('reparent_dialog.py')
+REQUIRED_FILES.update(('reparent_dialog.py', 'reclassification.py', 'reorganization.py'))
 ARCHIVE_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ALLOWED_IMPORTS = {"pathlib", "plugin", "creation", "management", "filter_picker", "type_picker", "digitize", "record", "hydro_groups", "watercourse_labels", "patrimony_spatial", "report_data", "report_dialog", "report_worker", "report_pdf", "pdf_runtime", "gemapi_qgis", "qgis", "osgeo", "datetime", "decimal", "uuid", "math", "textwrap", "os", "photo_paths", "report_maps", "window_geometry", "json", "urllib", "shutil", "sys", "tempfile", "collections", "dataclasses", "unicodedata", "traceback", "perf", "hashlib", "contextlib", "contextvars", "functools", "time", "session_data", }
 REPORT_EXPORTS = {"filter_option_queries", "build_management_query", "build_report_query", "prepare_rows", "grouped_entries", "measure_lines", "report_warnings"}
@@ -59,7 +59,7 @@ ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widge
 ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
 ALLOWED_IMPORTS.update(('photo_records', 'associations', 'association_picker'))
 REQUIRED_FILES.update(('report_logo.py', 'date_display.py'))
-ALLOWED_IMPORTS.update(('reparent_dialog', 'report_logo', 'date_display'))
+ALLOWED_IMPORTS.update(('reparent_dialog', 'reclassification', 'reorganization', 'report_logo', 'date_display'))
 REPORT_SURVEILLANCE = ("report_disorders", "surveillance_report_data")
 REQUIRED_FILES.update(f"{name}.py" for name in REPORT_SURVEILLANCE)
 ALLOWED_IMPORTS.update(REPORT_SURVEILLANCE)
@@ -252,7 +252,7 @@ def manifest(version):
 def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
-    lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 12", f"# Source {revision or '-'}"]
+    lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 13", f"# Source {revision or '-'}"]
     payload = sorted(distribution_payload(version))
     # Le rapport est ajouté en dernier, après les contrôles du lot initial.
     if (directory / REPORT).is_file():

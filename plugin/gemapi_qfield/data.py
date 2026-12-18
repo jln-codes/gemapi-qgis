@@ -17,7 +17,7 @@ from gemapi_qgis.surveillance_media import fingerprint
 from . import association_store, heritage, heritage_store
 
 EDITION = "gemapi"
-FORMAT = 12
+FORMAT = 13
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
 RECEIPT = 'reception.json'
@@ -27,7 +27,7 @@ DIMENSIONS = {
     'lignes': (ogr.wkbMultiLineString, 'Ligne'),
     'polygones': (ogr.wkbMultiPolygon, 'Surface'),
 }
-ORIGINS = ('Prestation', 'Patrimoine de rattachement', 'Composants associés', 'Désordres associés')
+ORIGINS = ('Prestation', 'Patrimoine de rattachement', 'Objets associés')
 REFERENCES = {
     'types_prestations': 'type_prestation_id', 'statuts_prestations': 'statut_id',
     'prestataires': 'prestataire_id', 'techniciens': 'technicien_id',
@@ -327,7 +327,7 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
                            "date(NEW.date_fin,'+0 days') IS NOT NEW.date_fin OR NEW.date_fin < NEW.date_debut;"]
                 checks += ["SELECT RAISE(ABORT,'Choisissez l’emprise de la prestation') WHERE "
                            "coalesce(NEW.origine,'') NOT IN ('À dessiner','Prestation','Patrimoine de rattachement',"
-                           "'Composants associés','Désordres associés');"]
+                           "'Objets associés');"]
                 db.execute(f'CREATE TRIGGER {table}_{event} BEFORE {event} ON {table} BEGIN ' + '\n'.join(checks) + ' END')
                 if event == 'UPDATE':
                     event += ' OF famille,rive_id'

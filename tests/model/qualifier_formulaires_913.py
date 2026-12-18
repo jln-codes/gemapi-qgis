@@ -181,7 +181,7 @@ def probe(folder, output, app):
             picker.all_dates.setChecked(True)
             choices = [item for key, item in picker.items.items() if key[0] == 'desordres']
             choices[0].setCheckState(2, Qt.Checked)
-            assert choices[0].checkState(2) == Qt.Unchecked  # pas de mélange des sources
+            assert choices[0].checkState(2) == Qt.Checked and len(picker.contributors) == 5
             for key, item in picker.items.items():
                 if key[0] != 'desordres':
                     item.setCheckState(2, Qt.Unchecked)

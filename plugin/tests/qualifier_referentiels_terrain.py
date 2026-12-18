@@ -1,4 +1,4 @@
-"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 918."""
+"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 919."""
 import argparse
 from contextlib import closing
 from pathlib import Path
@@ -148,7 +148,7 @@ def qualify(fixture, out):
 
     with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
-        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 12
+        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 13
     plan = preview(source, office, folder, receipt)
     assert not (plan.errors or plan.conflicts) and len(plan.steps) == 5, plan.summary()
     integrate(source, office, folder, receipt, importer, plan)

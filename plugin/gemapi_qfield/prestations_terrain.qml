@@ -210,7 +210,7 @@ Item {
             origine: parent ? "Patrimoine de rattachement"
                 : liste.mode === "dessin" ? "À dessiner"
                 : liste.mode === "sources" && liste.sources.length
-                    ? (liste.sources[0].startsWith("desordres/") ? "Désordres associés" : "Composants associés")
+                    ? "Objets associés"
                     : ""
         }
     }
@@ -629,7 +629,6 @@ Item {
         readonly property bool nouvelleEmprise: origine !== origineInitiale
             || sources.some(k => !initiaux[k] || !initiaux[k].endsWith("/1"))
             || Object.keys(initiaux).some(k => initiaux[k].endsWith("/1") && selection[k] !== 1)
-        readonly property bool autreCategorie: sources.length > 0 && sources[0].startsWith("desordres/") === composants
         readonly property bool dessin: editable && !source.nouvelle && source.origine === "À dessiner" && !modifies
         readonly property bool abandon: dessin && source.fid > Number(expressions.evaluate("@gemapi_derniere_prestation_exportee"))
 
@@ -675,7 +674,7 @@ Item {
             for (const k of Object.keys(associes)) roles[k] = associes[k].endsWith("/1") ? 1 : 0
             const modeEnregistre = source.origine === "Patrimoine de rattachement" ? "patrimoine"
                 : ["Prestation","À dessiner"].includes(source.origine) ? "dessin"
-                : ["Désordres associés","Composants associés"].includes(source.origine) ? "sources" : ""
+                : source.origine === "Objets associés" ? "sources" : ""
             origineInitiale = modeEnregistre
             origine = modeEnregistre
             if (source.nouvelle && typeof source.desir === "string" && source.desir) {
@@ -691,7 +690,7 @@ Item {
             daterComposants = false
             debut = decalage(source.debut, -7)
             fin = decalage(source.fin || source.debut, 7)
-            composants = prestation && !source.ajout && (source.origine === "Composants associés"
+            composants = prestation && !source.ajout && (sources.some(key => !key.startsWith("desordres/"))
                 || (source.nouvelle && principal && Object.keys(roles).some(key => !key.startsWith("desordres/")))
                 || (principal && !retenus && !Object.keys(roles).length))
             tous.checked = false
@@ -713,7 +712,7 @@ Item {
                     const famille = configuration.composants[row.famille]
                     if (famille) {
                         if (row.parent === support || associes[row.id])
-                            items.push({id: row.id, nom: row.nom, date: row.date, sousArbre: true, composant: true,
+                            items.push({id: row.id, nom: row.nom, date: row.date, sousArbre: true, composant: true, direct: row.parent === support,
                                 contexte: famille + (row.parent === support ? "" : " · historique hors parent")})
                     } else if (row.famille === "desordres") {
                         const vus = new Set()
@@ -1030,8 +1029,7 @@ Item {
                     const n = liens.prestation ? liens.choix.length : liens.candidats.length
                     if (!liens.prestation) return n === 1 ? "1 prestation associée" : n + " prestations associées"
                     const objets = n === 1 ? "1 objet associé" : n + " objets associés"
-                    return objets + (liens.autreCategorie && !seulementLiens.checked && !liens.confirmation
-                        ? " · L’emprise utilise des objets de l’autre catégorie." : "")
+                    return objets + " · " + liens.sources.length + " source(s) d’emprise"
                 }
             }
             ListView {
@@ -1075,7 +1073,7 @@ Item {
                         text: "Emprise"
                         Accessible.name: "Utiliser " + modelData.nom + " pour l’emprise"
                         checked: liens.selection[modelData.id] === 1
-                        enabled: !liens.sources.length || liens.sources[0].startsWith("desordres/") !== modelData.composant
+                        enabled: !modelData.composant || modelData.direct || checked || (liens.initiaux[modelData.id] || "").endsWith("/1")
                         onToggled: liens.basculer(modelData.id, checked ? 1 : 0)
                     }
                     ToolButton {

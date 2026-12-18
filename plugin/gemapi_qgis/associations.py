@@ -1,6 +1,5 @@
 """Associations des prestations aux composants directs et aux désordres."""
 import json
-from uuid import UUID
 
 from . import patrimoine
 from .spatialite_operations import Conflit
@@ -10,50 +9,18 @@ class ConflitAssociations(Conflit):
     """La collection a changé depuis l’ouverture de la fiche."""
 
 
-def snapshot(db, prestation_id):
-    return dict(db.execute(
-        'SELECT desordre_id, id FROM desordres_prestations WHERE prestation_id=?',
-        (prestation_id,)))
-
-
-def save_associations(db, prestation_id, initial, chosen):
-    """Appliquer le delta dans la transaction métier déjà ouverte."""
-    chosen = [str(UUID(str(uid))) for uid in chosen]
-    desired = set(chosen)
-    if len(desired) != len(chosen):
-        raise ValueError('Un même désordre ne peut être associé qu’une fois.')
-    if snapshot(db, prestation_id) != initial:
-        raise ConflitAssociations('Les désordres associés ont changé. Rechargez la prestation.')
-    added = sorted(desired - initial.keys())
-    if added:
-        existing = {uid for uid, in db.execute(
-            'SELECT id FROM desordres WHERE id IN (SELECT value FROM json_each(?))',
-            (json.dumps(added),))}
-        if existing != set(added):
-            raise ValueError('Un désordre sélectionné n’existe plus.')
-    if any(family == 'desordres' and uid not in desired
-           for family, uid in linked_contributors(db, prestation_id)):
-        raise ValueError("Le retrait d’une source nécessite le formulaire complet.")
-    db.executemany('DELETE FROM desordres_prestations WHERE id=?',
-                   ((initial[uid],) for uid in sorted(initial.keys() - desired)))
-    db.executemany(
-        'INSERT INTO desordres_prestations (desordre_id,prestation_id,cree_par,cree_le,contribue_emprise) '
-        'SELECT ?,?,auteur,instant,0 FROM _ecriture WHERE id=1',
-        ((uid, prestation_id) for uid in added))
-
-
 def rows_by_owner(db, family, owners):
     """Lire les liens en lot en conservant une entrée par objet, pour fiches et rapports."""
     if family == 'prestations':
         sql = """SELECT a.prestation_id,d.id,v.designation,d.date_debut,
                         CASE WHEN d.date_fin IS NULL THEN 'Actif' ELSE 'Archivé' END,a.contribue_emprise
-                 FROM desordres_prestations a JOIN desordres d ON d.id=a.desordre_id
+                 FROM prestations_objets a JOIN desordres d ON d.id=a.desordre_id
                  JOIN v_objets_patrimoine v ON v.famille='desordres' AND v.objet_id=d.id
                  WHERE a.prestation_id"""
         default_name = 'Désordre'
     elif family == 'desordres':
         sql = """SELECT a.desordre_id,p.id,v.designation,p.date_debut,s.libelle,a.contribue_emprise
-                 FROM desordres_prestations a JOIN prestations p ON p.id=a.prestation_id
+                 FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
                  JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id
                  LEFT JOIN statuts_prestations s ON s.id=p.statut_id
                  WHERE a.desordre_id"""
@@ -96,20 +63,16 @@ def candidates(db, parent=None, *, include_archived=False, ids=None):
 
 
 def linked_sources(db, prestation_id):
-    """Clés typées des deux pivots et UUID des liens, y compris après transfert."""
+    """Clés typées du pivot et UUID des liens, y compris après transfert."""
     return {(family, key): link for family, key, link in db.executeSql("""
         SELECT famille,objet_id,association_id FROM v_prestations_objets WHERE prestation_id=?
-        UNION ALL
-        SELECT 'desordres',desordre_id,id FROM desordres_prestations WHERE prestation_id=?
-        """, (prestation_id, prestation_id))}
+        """, (prestation_id,))}
 
 
 def linked_contributors(db, prestation_id):
     return {tuple(key) for key in db.executeSql("""
         SELECT famille,objet_id FROM v_prestations_objets WHERE prestation_id=? AND contribue_emprise=1
-        UNION ALL
-        SELECT 'desordres',desordre_id FROM desordres_prestations WHERE prestation_id=? AND contribue_emprise=1
-        """, (prestation_id, prestation_id))}
+        """, (prestation_id,))}
 
 
 def component_choices(db, parent, existing=()):
@@ -163,8 +126,6 @@ class LinkDraft:
             raise ValueError("Source d’association inconnue.")
         if not self.contributors <= self.selected:
             raise ValueError("Chaque source d’emprise doit être associée à la prestation.")
-        if self.contributors & components and self.contributors - components:
-            raise ValueError("Pour l’emprise, choisissez des composants ou des désordres, jamais les deux.")
         if previous_parent and previous_parent != parent and components.intersection(self.initial):
             raise ValueError("Retirez les composants associés avant de changer de patrimoine principal.")
         sources = self.selected.union(self.initial, [parent])
@@ -176,30 +137,27 @@ class LinkDraft:
             row = db.execute(f"SELECT date_modification FROM {family} WHERE id=?", (uid,)).fetchone()
             if row is None or self.versions.get((family, uid), object()) != row[0]:
                 raise ConflitAssociations("Une source ou sa filiation a changé. Rouvrez la fiche.")
-        for key in components.difference(self.initial):
+        for key in components.difference(self.initial) | (components & (self.contributors - self.initial_contributors)):
             if patrimoine.parent(db, key) != parent:
                 raise ValueError("Chaque nouveau composant doit dépendre directement du patrimoine principal.")
 
     def remove_links(self, db):
         for key in self.initial.keys() - self.selected:
-            table = 'desordres_prestations' if key[0] == 'desordres' else 'prestations_objets'
-            db.execute(f"DELETE FROM {table} WHERE id=?", (self.initial[key],))
+            db.execute("DELETE FROM prestations_objets WHERE id=?", (self.initial[key],))
 
     def capture(self, db, prestation_id):
         from uuid import uuid4
         from .record import TARGETS
         # Une bascule de contribution conserve l’identité et les métadonnées du lien.
         for key in (self.contributors ^ self.initial_contributors) & self.selected & self.initial.keys():
-            table = 'desordres_prestations' if key[0] == 'desordres' else 'prestations_objets'
-            db.execute(f"UPDATE {table} SET contribue_emprise=? WHERE id=?",
+            db.execute("UPDATE prestations_objets SET contribue_emprise=? WHERE id=?",
                        (int(key in self.contributors), self.initial[key]))
         for key in sorted(self.selected - self.initial.keys()):
             family, uid = key
-            table, field = (('desordres_prestations', 'desordre_id') if family == 'desordres'
-                            else ('prestations_objets', TARGETS[family].fk))
+            field = 'desordre_id' if family == 'desordres' else TARGETS[family].fk
             # Conserver le même ordre de calcul entre aperçu et enregistrement.
             link = self.ids.setdefault(key, str(uuid4()))
-            db.execute(f"""INSERT INTO {table}(id,prestation_id,{field},cree_par,cree_le,contribue_emprise)
+            db.execute(f"""INSERT INTO prestations_objets(id,prestation_id,{field},cree_par,cree_le,contribue_emprise)
                         SELECT ?,?,?,auteur,instant,? FROM _ecriture WHERE id=1""",
                        (link, prestation_id, uid, int(key in self.contributors)))
         if not self.sources_changed or not self.contributors:

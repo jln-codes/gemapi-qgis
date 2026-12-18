@@ -46,6 +46,8 @@ class ObjectPicker(QDialog):
         self.selected = owner.selected.copy()
         self.contributors = owner.contributors.copy()
         self.choices = component_choices(db, parent, existing)
+        self.outside = (set(self.choices) - set(patrimoine.enfants(db, parent)) if parent else set(self.choices))
+        self.outside.difference_update(owner.form.draft.initial_contributors)
         self.choices.update({('desordres', uid): name for uid, name in
                              candidates(db, include_archived=True)})
         self.choices.update(self.selected)
@@ -108,7 +110,10 @@ class ObjectPicker(QDialog):
                 self.items[key] = item
                 day = self.dates.get(key)
                 item.setText(1, QDate.fromString(day, Qt.ISODate).toString('dd/MM/yyyy') if day else "—")
-                item.setCheckState(2, Qt.Checked if key in self.contributors else Qt.Unchecked)
+                if key in self.outside:
+                    item.setText(2, "Lien historique hors parent")
+                else:
+                    item.setCheckState(2, Qt.Checked if key in self.contributors else Qt.Unchecked)
         self.summary = QLabel()
         self.summary.setWordWrap(True)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -132,18 +137,13 @@ class ObjectPicker(QDialog):
             return
         with QSignalBlocker(self.tree):
             if column == 2 and item.checkState(2) == Qt.Checked:
-                if any((family == 'desordres') != (key[0] == 'desordres')
-                       for family, _ in self.contributors):
-                    item.setCheckState(2, Qt.Unchecked)
-                    self.summary.setText("Décochez d’abord les sources de l’autre catégorie. "
-                                         "Les deux catégories peuvent rester liées.")
-                    return
                 item.setCheckState(0, Qt.Checked)
             if item.checkState(0) == Qt.Checked:
                 self.selected[key] = self.choices[key]
             else:
                 self.selected.pop(key, None)
-                item.setCheckState(2, Qt.Unchecked)
+                if key not in self.outside:
+                    item.setCheckState(2, Qt.Unchecked)
             if item.checkState(2) == Qt.Checked:
                 self.contributors.add(key)
             else:
@@ -252,8 +252,7 @@ class AssociationPanel(QGroupBox):
         if not self.editable:
             hint = "Double-cliquez sur un objet lié pour ouvrir sa fiche."
         elif self.mode == self.LINKED:
-            hint = ("Dans « Objets liés… », utilisez pour l’emprise soit des composants, soit des "
-                    "désordres. Les autres liens sont informatifs.")
+            hint = "Cochez les composants et désordres qui définissent l’emprise. Les autres liens sont informatifs."
         else:
             hint = ("Numérisez la localisation. " if self.mode == self.DRAWING else "") + (
                 "Les liens avec des composants et des désordres ne changent pas cette emprise.")
@@ -334,7 +333,7 @@ class AssociationPanel(QGroupBox):
             except ValueError as error:
                 self.form.statusLabel.setText(str(error))
                 return
-            self.remove_components(self.PARENT if key in self.contributors else self.mode)
+            self.remove_components(self.PARENT if self.contributors == {key} else self.mode)
 
     def show_geometry(self, row):
         wkb, kind, points, length, area = row
