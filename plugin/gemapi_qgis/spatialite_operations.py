@@ -14,6 +14,7 @@ GEOMETRY_COLUMNS = {
     "structures_constitutives": DIMENSION_COLUMNS[1:],
     "ouvrages_hydrauliques": DIMENSION_COLUMNS,
     "ouvrages_particuliers": DIMENSION_COLUMNS,
+    "reseaux_equipements": DIMENSION_COLUMNS,
     "vegetation": DIMENSION_COLUMNS,
     "desordres": DIMENSION_COLUMNS,
 }

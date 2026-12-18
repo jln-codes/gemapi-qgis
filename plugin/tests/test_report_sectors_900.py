@@ -37,21 +37,21 @@ class Bilans(unittest.TestCase):
                 def cut(bounds):
                     with transaction(db):
                         db.execute("DELETE FROM troncons_virtuels")
-                        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,fin_m) VALUES(?,?,?,?)",
-                                       [(str(uuid4()),digue,a,b) for a,b in bounds])
+                        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m) VALUES(?,?,?)",
+                                       [(str(uuid4()),digue,a) for a in bounds])
                     summary, = sector_balances(reader)
                     sectors = summary.pop("secteurs")
                     return summary, [(s["count"],s["points"],s["longueur"]) for s in sectors]
-                summary, sectors = cut([(0,400),(400,700),(700,1000)])
+                summary, sectors = cut([0,400,700])
                 self.assertEqual((summary["count"],summary["longueur"],summary["points"],summary["quantites"]),
                                  (2,300,2,{"m":"320","u":"2"}))
                 self.assertEqual(sectors,[(1,0,50),(2,1,250),(1,1,0)])
-                other, sectors = cut([(0,500),(500,1000)])
+                other, sectors = cut([0,500])
                 self.assertEqual(summary,other)
                 self.assertEqual(sectors,[(2,1,150),(2,1,150)])
-                other, sectors = cut([(0,100),(900,1000)])
+                other, sectors = cut([0,900])
                 self.assertEqual(summary,other)
-                self.assertEqual(sectors,[(0,0,0),(1,1,0)])
+                self.assertEqual(sectors,[(2,1,300),(1,1,0)])
 
                 precision = "2.500000000000000000000000000001"
                 with transaction(db):

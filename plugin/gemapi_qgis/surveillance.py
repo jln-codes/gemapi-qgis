@@ -354,6 +354,8 @@ class SurveillanceDialog(QDialog):
     def refresh(self,*_):
         if self.retired: return
         parent = self.parent_selector.value()
+        if self.table == 'observations':
+            self.attributes.set_disorder_parent(self.parent_selector.family.currentData() == 'desordres')
         disorder = self.uid if self.table=='desordres' else (parent[1] if parent and parent[0]=='desordres' else None)
         from .feature_details import observation_rows, date_label
         latest=observation_rows(self.db,disorder,limit=1) if disorder else []

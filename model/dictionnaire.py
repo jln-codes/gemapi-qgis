@@ -21,6 +21,10 @@ def domain(table, field, typ, geo, generated):
             unit = {'surface_m2': 'm²', 'surface_ha': 'ha', 'surface_km2': 'km²'}[field]
             return f"Aire plane virtuelle en {unit}, dans le SCR métrique de stockage"
         return "Colonne calculée par la base"
+    if field == "debut_m":
+        return "Début métrique sur la digue orientée. Fin calculée dans v_bornes_troncons"
+    if field == "urgence_id":
+        return "RefUrgence:99 obligatoire hors désordre"
     if field=="storage_key" or field in ("photo_1","photo_2"):
         return "Clé ou chemin photographique relatif, texte"
     if field=="revision_validation":
@@ -97,7 +101,7 @@ def document(db):
         if keys:
             out.append("Unicité supplémentaire sur "+" et ".join(f"(`{k}`)" for k in sorted(keys))+".")
         if table in refs:
-            label="libelle" if any(r[1]=="libelle" for r in fields) else "designation"
+            label="nom" if table=="prestataires" else "libelle" if any(r[1]=="libelle" for r in fields) else "designation"
             out.append("Valeurs distribuées\n\n"+ "\n".join(f"- `{key}` — {cell(value).rstrip()}" for key,value in
                        db.execute(f"SELECT id,{label} FROM {table} ORDER BY id")))
     out.append("## Vues métier")

@@ -1,24 +1,24 @@
-# Contrat métier canonique GEMAPI — modèle 917
+# Contrat métier canonique GEMAPI — modèle 918
 
-Ce document consolide les règles métier validées au modèle 917 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 917](../model/README.md#ressources-officielles-du-modèle-917)
+Ce document consolide les règles métier validées au modèle 918 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 918](../model/README.md#ressources-officielles-du-modèle-918)
 
 Les éditions et bancs s’appuient sur les règles du modèle courant.
 
 ## Périmètre du catalogue
 
-Le catalogue canonique compte **48 tables**, réparties entre **46 tables métier et référentiels applicatifs** et **2 tables techniques**. Les extensions spatiales du moteur peuvent installer leurs propres métadonnées hors de ce périmètre. Les vues, projections cartographiques et index ne comptent pas comme tables métier.
+Le catalogue canonique compte **52 tables**, réparties entre **50 tables métier et référentiels applicatifs** et **2 tables techniques**. Les extensions spatiales du moteur peuvent installer leurs propres métadonnées hors de ce périmètre. Les vues, projections cartographiques et index ne comptent pas comme tables métier.
 
 | Ensemble | Nombre | Contenu |
 | --- | ---: | --- |
-| Inventaire d’objets | 20 | Seize familles patrimoniales, prestations, désordres, observations et photographies |
+| Inventaire d’objets | 21 | Dix-sept familles patrimoniales, prestations, désordres, observations et photographies |
 | Associations secondaires | 2 | `desordres_prestations`, `prestations_objets` |
 | Périmètres territoriaux | 2 | `contour_administratif`, `bassin_hydrographique` |
-| Référentiels applicatifs | 22 | Communes, techniciens, prestataires et dix-neuf nomenclatures |
+| Référentiels applicatifs | 25 | Communes, techniciens, prestataires et vingt-deux nomenclatures |
 | Tables techniques SQLite/QGIS | 2 | `_ecriture` pour encadrer les écritures, `_qgis_types` pour déclarer les types des projections cartographiques |
 
 ## Patrimoine et filiations
 
-Les quatre racines sont les systèmes d’endiguement, les aménagements hydrauliques (AH), les cours d’eau et les sites terrestres. Les systèmes et AH sont des unités sans géométrie propre. La catégorie d’AH, facultative, est portée par l’AH. Les sections, ouvrages et stockages sont des composants structurants de l’AH. Dans le tableau, « principaux structurants » désigne les **cinq** familles suivantes : digues, sections AH, ouvrages AH, stockages AH et sites terrestres. Les **sept** familles secondaires sont détaillées dans les lignes allant des parties physiques à la végétation.
+Les quatre racines sont les systèmes d’endiguement, les aménagements hydrauliques (AH), les cours d’eau et les sites terrestres. Les systèmes et AH sont des unités sans géométrie propre. La catégorie d’AH, facultative, est portée par l’AH. Les sections, ouvrages et stockages sont des composants structurants de l’AH. Dans le tableau, « principaux structurants » désigne les **cinq** familles suivantes : digues, sections AH, ouvrages AH, stockages AH et sites terrestres. Les **huit** familles secondaires sont détaillées dans les lignes allant des parties physiques à la végétation.
 
 Chaque objet hors racine a exactement un parent dans l’ensemble admissible. Tout parent peut exister sans enfant. Un cours d’eau renseigné sur un AH ou une digue est une référence descriptive. Les périmètres et communes fournissent un contexte territorial. Les relations spatiales et les associations secondaires ne créent aucune filiation.
 
@@ -37,30 +37,35 @@ Chaque objet hors racine a exactement un parent dans l’ensemble admissible. To
 | Structure constitutive (`structures_constitutives`) | Digue, section, ouvrage ou stockage AH | Ligne ou surface |
 | Ouvrage hydraulique (`ouvrages_hydrauliques`) | Digue, section, ouvrage ou stockage AH | Point, ligne ou surface |
 | Ouvrage particulier (`ouvrages_particuliers`) | Un des cinq principaux structurants | Point, ligne ou surface |
+| Réseaux et équipements (`reseaux_equipements`) | Un des cinq principaux structurants | Point, ligne ou surface |
 | Équipement de mesure (`equipements_mesure`) | Digue, section, ouvrage ou stockage AH | Point |
 | Cheminement (`cheminements`) | Un des cinq principaux structurants | Ligne |
 | Végétation (`vegetation`) | Un des cinq principaux structurants | Point, ligne ou surface |
 | Désordre (`desordres`) | Un des cinq principaux structurants ou un secondaire | Point, ligne ou surface |
-| Observation (`observations`) | Un désordre ou un des douze parents possibles d’un désordre | Sans géométrie propre |
-| Prestation (`prestations`) | Un cours d’eau ou un des douze parents possibles d’un désordre | Capture obligatoire |
+| Observation (`observations`) | Un désordre ou un des treize parents possibles d’un désordre | Sans géométrie propre |
+| Prestation (`prestations`) | Un cours d’eau ou un des treize parents possibles d’un désordre | Capture obligatoire |
 | Photographie (`photos`) | Une prestation ou une observation | Sans géométrie propre |
 
-Les sept familles secondaires et les désordres admettent le simple et le multiple dans **une seule dimension** par objet. Le caractère multiple peut être conservé avec une seule partie. Les formes sont valides, non vides et en XY dans le SCR métrique de stockage. Cette édition qualifie Lambert-93 et les neuf projections coniques conformes (EPSG:2154 et 3942 à 3950). Le cours d’eau porte l’indication facultative de son sens. Sa validation calculée exige un sens confirmé et un seul tronçon géométrique. Le contour administratif et le bassin hydrographique sont des multipolygones, chacun limité à une fiche par base. Une commune est identifiée dans son référentiel par son code INSEE unique.
+Les huit familles secondaires et les désordres admettent le simple et le multiple dans **une seule dimension** par objet. Le caractère multiple peut être conservé avec une seule partie. Les formes sont valides, non vides et en XY dans le SCR métrique de stockage. Cette édition qualifie Lambert-93 et les neuf projections coniques conformes (EPSG:2154 et 3942 à 3950). Le cours d’eau porte l’indication facultative de son sens. Sa validation calculée exige un sens confirmé et un seul tronçon géométrique. Le contour administratif et le bassin hydrographique sont des multipolygones, chacun limité à une fiche par base. Une commune est identifiée dans son référentiel par son code INSEE unique.
 
-Pour les tronçons, les bornes respectent `0 ≤ début < fin ≤ longueur du tracé`. Des bornes adjacentes et des lacunes sont possibles. Les intérieurs ne se recouvrent pas sur une même digue. Une correction du tracé exige la revalidation explicite de ses bornes dans la même opération. Les tronçons servent à l’analyse et ne sont pas des parents de prestations.
+Une digue peut rester sans subdivision. Sinon, seule la borne de début en mètres est stockée. Les bornes uniques commencent à zéro, dans l’ordre du tracé orienté. Chaque fin est le début suivant ou la longueur de la digue. L’ensemble couvre la digue sans vide, recouvrement ni longueur nulle. Ajouter une séparation scinde le tronçon. La déplacer ajuste ses deux voisins sans les permuter. Supprimer un tronçon intérieur déplace la borne suivante au milieu de l’intervalle supprimé. À une extrémité le voisin reçoit toute la longueur. La suppression du dernier tronçon retire le découpage. Conserver les identités et attributs des survivants. Tout changement du tracé exige une vérification explicite des bornes sans recalage proportionnel. Ces subdivisions analytiques ne sont jamais des parents métier.
+
+### Réseaux et équipements
+
+Les deux éditions autorisent la digue, la section, l’ouvrage et le stockage AH. Seule l’édition complète ajoute le site terrestre. Nature, service et implantation sont trois références indépendantes, obligatoires et initialisées à `IND`. Les réseaux de distribution, d’assainissement, électriques et de télécommunications relèvent de cette famille, sans topologie. Les organes hydrauliques restent classés selon leur fonction dans l’ouvrage. Les instruments relèvent de la mesure. Panneaux, clôtures, socles indépendants et mobilier restent des ouvrages particuliers. Les règles de reprise figurent dans le [contrat de chargement](../model/README.md#chargement-externe).
 
 ## Identités, référentiels et écriture
 
 - L’identité d’un objet est son UUID dans sa famille. Identités, codes stables de référentiel et désignations sont distincts. Un identifiant de couche ou de ligne cartographique n’est pas une identité métier. Une désignation explicite non vide est obligatoire pour un système, une digue, un AH, ses ouvrages, sections et stockages, un cours d’eau et un site terrestre. Un tronçon sans désignation s’identifie par ses bornes métriques. Les prestations, observations et photographies conservent leurs présentations propres.
-- Les seize familles patrimoniales portent deux dates facultatives, « Début du suivi » et « Fin du suivi ». Si toutes deux existent, la fin ne précède pas le début. Ces dates ne datent ni l’intervention ni la saisie. Les tronçons et les deux périmètres territoriaux disposent de la trace de création et de modification et d’une révision. La conversion ne fabrique pas d’auteur ni d’instant historique.
-- Les prestataires représentent les structures intervenantes. Les techniciens constituent le référentiel des personnes de suivi dans cette édition. Le technicien responsable d’une prestation se distingue de l’auteur de création ou de modification. En mobilité, l’auteur de la collecte et l’auteur de la réintégration restent distincts. Les champs historiques d’observateur et de photographe ont été retirés. Une attribution inconnue reste inconnue et sa provenance éventuelle se consigne dans un relevé privé.
+- Les dix-sept familles patrimoniales portent deux dates facultatives, « Début du suivi » et « Fin du suivi ». Si toutes deux existent, la fin ne précède pas le début. Ces dates ne datent ni l’intervention ni la saisie. Les tronçons et les deux périmètres territoriaux disposent de la trace de création et de modification et d’une révision. La conversion ne fabrique pas d’auteur ni d’instant historique.
+- La référence de prestataire demeure obligatoire. « Indéfini » signale un prestataire inconnu. Faucardage et Entretien général relèvent de la catégorie Entretien. Les prestataires représentent les structures intervenantes. Les techniciens constituent le référentiel des personnes de suivi dans cette édition. Le technicien responsable d’une prestation se distingue de l’auteur de création ou de modification. En mobilité, l’auteur de la collecte et l’auteur de la réintégration restent distincts. Les champs historiques d’observateur et de photographe ont été retirés. Une attribution inconnue reste inconnue et sa provenance éventuelle se consigne dans un relevé privé.
 - Les attributs de création des fiches tracées sont conservés lors d’une modification. Les attributs de modification et les révisions applicables servent à contrôler la provenance et les conflits. Dates métier, capture géométrique et dates de saisie ou d’intégration ont des significations distinctes. Les périodes respectent la chronologie lorsque les deux bornes sont renseignées. Les validations portent sur les fiches concernées. Les sections AH commencent non validées et peuvent être validées après création.
 - Lors d’un transfert, contrôler la révision, le parent de départ et l’admissibilité du nouveau parent. Le transfert conserve l’UUID et s’applique atomiquement avec les éventuelles modifications dépendantes. Une opération en conflit ou invalide laisse l’état antérieur intact.
-- Les dix-neuf nomenclatures couvrent catégories, types et statuts de prestation, catégories et types de désordre, côté, position, rive, fonctions, matériaux et types de structure, suites à apporter, urgences, types d’équipement de mesure, d’ouvrage hydraulique, d’ouvrage particulier, de partie physique et de cheminement, et familles de végétation. Le dictionnaire donne les codes et valeurs installés. Conserver les références et leurs clés. Quand le référentiel permet la désactivation, elle préserve l’interprétation des fiches existantes. Les nouvelles écritures utilisent un auteur actif selon le mécanisme d’habilitation de l’implémentation.
+- Les vingt-deux nomenclatures couvrent catégories, types et statuts de prestation, catégories et types de désordre, côté, position, rive, fonctions, matériaux et types de structure, suites à apporter, urgences, types d’équipement de mesure, d’ouvrage hydraulique, d’ouvrage particulier, de partie physique et de cheminement, familles de végétation, natures, services et implantations de réseau. Le dictionnaire donne les codes et valeurs installés. Conserver les références et leurs clés. Quand le référentiel permet la désactivation, elle préserve l’interprétation des fiches existantes. Les nouvelles écritures utilisent un auteur actif selon le mécanisme d’habilitation de l’implémentation.
 
 ### Désignation à la création
 
-Une désignation fournie est conservée. À défaut, enregistrer une désignation **préfixe-numéro** pour les sept familles secondaires et les désordres. Elle est modifiable. La série est propre à la famille, au préfixe et au patrimoine de rattachement remonté par filiation principale. Une digue forme une série indépendante des autres digues du même système. Les sections, ouvrages et stockages d’un même AH partagent le périmètre de cet AH. Un site terrestre a son propre périmètre. Un désordre indirect suit la même règle à travers son composant.
+Une désignation fournie est conservée. À défaut, enregistrer une désignation **préfixe-numéro** pour les huit familles secondaires et les désordres. Elle est modifiable. La série est propre à la famille, au préfixe et au patrimoine de rattachement remonté par filiation principale. Une digue forme une série indépendante des autres digues du même système. Les sections, ouvrages et stockages d’un même AH partagent le périmètre de cet AH. Un site terrestre a son propre périmètre. Un désordre indirect suit la même règle à travers son composant.
 
 | Famille | Origine du préfixe | Exemple ou repli |
 | --- | --- | --- |
@@ -68,18 +73,19 @@ Une désignation fournie est conservée. À défaut, enregistrer une désignatio
 | Structure constitutive | Type de structure | Palplanches-1 |
 | Ouvrage hydraulique | Type d’ouvrage hydraulique | Vanne-1 |
 | Ouvrage particulier | Type d’ouvrage particulier | Barrière-1 |
+| Réseaux et équipements | Code de nature | PYL-1, ARM-1, CAN-1, IND-1 |
 | Équipement de mesure | Type d’équipement | Piézomètre-1 |
 | Cheminement | Type de cheminement | Voie d’accès-1 |
 | Végétation | Famille de végétation | Arbres-1, Herbacées-1, Buissons et arbustes-1 |
 | Désordre | Code du type, unique et formé de trois lettres majuscules | EMB-1, TER-1, IFU-1, IND-1 |
 
-Pour le type BAR « Barrière / chaîne », le préfixe est « Barrière ». Les autres composants utilisent le libellé du type ou le nom générique de leur famille en l’absence de type qualifié. Aucun code de nommage supplémentaire ne leur est attribué. Pour les désordres, l’absence de type et le type explicite « Indéfini » ont la même signification. Ils partagent le préfixe **IND** et une seule série par patrimoine principal. Sur une même digue, deux désordres non qualifiés reçoivent par exemple IND-1 puis IND-2, même si l’un est directement rattaché à un équipement. La catégorie ne subdivise pas cette série. **EMB** identifie Embâcle dans la catégorie « Autres désordres ». Aucune reclassification historique n’en découle.
+Pour le type BAR « Barrière / chaîne », le préfixe est « Barrière ». Hors réseaux et équipements, les autres composants utilisent le libellé du type ou le nom générique de leur famille en l’absence de type qualifié. Aucun code de nommage supplémentaire ne leur est attribué. Pour les désordres, l’absence de type et le type explicite « Indéfini » ont la même signification. Ils partagent le préfixe **IND** et une seule série par patrimoine principal. Sur une même digue, deux désordres non qualifiés reçoivent par exemple IND-1 puis IND-2, même si l’un est directement rattaché à un équipement. La catégorie ne subdivise pas cette série. **EMB** identifie Embâcle dans la catégorie « Autres désordres ». Aucune reclassification historique n’en découle.
 
 Prendre le plus grand suffixe décimal déjà occupé pour ce préfixe, y compris par un nom personnalisé, puis ajouter un. Commencer à 1. La suppression du maximum permet de réutiliser son numéro. Une suppression, un changement de type ou un transfert ne renumérote jamais les fiches. Les homonymes peuvent être départagés à l’affichage par un extrait de l’UUID. Seul l’UUID identifie la fiche. Au retour de deux missions concurrentes, refuser une nouvelle désignation automatique en conflit et demander une personnalisation explicite dans la mission. Conserver l’UUID.
 
 ### Localisation descriptive
 
-La partie physique porte le côté. Les six autres familles secondaires, les désordres et les prestations portent le côté et la position. La rive est propre à la prestation et reste « Indéfini » sauf rattachement principal direct à un cours d’eau. Les autres familles n’héritent pas de ces valeurs par filiation. Les champs applicables sont obligatoires avec la valeur initiale `99` de leur référentiel.
+La partie physique porte le côté. Les sept autres familles secondaires, les désordres et les prestations portent le côté et la position. La rive est propre à la prestation et reste « Indéfini » sauf rattachement principal direct à un cours d’eau. Les autres familles n’héritent pas de ces valeurs par filiation. Les champs applicables sont obligatoires avec la valeur initiale `99` de leur référentiel.
 
 | Référentiel | Codes et libellés |
 | --- | --- |
@@ -89,9 +95,9 @@ La partie physique porte le côté. Les six autres familles secondaires, les dé
 
 La nature d’une partie physique relève de son type, distinct du vocabulaire de position. Les anciennes catégories supprimées et les valeurs composites ou ambiguës se traitent sur preuve lors d’une reprise.
 
-## Référentiels 917
+## Référentiels 918
 
-Le [catalogue initial](../model/referentiels_917.csv) décrit les 293 entrées des 19 référentiels. Les types de prestations sont personnalisables. Les 60 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
+Le [catalogue initial](../model/referentiels_918.csv) décrit les 324 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
 
 Pied de talus, Sommet de talus et Corps de digue sont des positions. Les parties physiques conservent leurs sept types. La couverture végétale se décrit dans le patrimoine végétal. L’attribut obligatoire `vegetation.invasive` signifie « signalée comme invasive » quand il vaut 1. La valeur initiale 0 signifie « non signalée ». Le désordre VEI et cet attribut peuvent exister indépendamment. Aucun des deux ne crée ni ne renseigne automatiquement l’autre. La suite « Archivé » d’une observation ne clôt pas le désordre.
 
@@ -101,7 +107,7 @@ Une prestation décrit une intervention avec un type rattaché à une catégorie
 
 Un désordre décrit un phénomène localisé. Il porte sa propre géométrie, sa désignation, sa catégorie, son type, sa localisation descriptive et ses dates de début et de fin selon les renseignements disponibles. Catégorie et type sont facultatifs. Le parcours de saisie filtre les types selon la catégorie et refuse une catégorie incompatible avec le type renseigné. Le choix unique « Indéfini » reste disponible quelle que soit la catégorie. Les filtres et regroupements des rapports réunissent les deux représentations sous ce même libellé. Le stockage vérifie séparément l’existence de ces références. Le suivi distingue les désordres actifs, sans date de fin, et archivés, avec date de fin. Une observation exige une date métier et décrit soit le suivi d’un désordre, soit une visite directe du patrimoine. Une visite directe ne crée aucun désordre intermédiaire. Elle regroupe une désignation facultative, la date d’observation, l’urgence, le choix « Suite à apporter », un commentaire libre et les photographies associées.
 
-L’urgence appartient à chaque observation. L’urgence est obligatoire. Le référentiel `RefUrgence:` propose 1 Faible, 3 Intermédiaire, 4 Élevée et 99 Indéfini, valeur initiale. Pour le désordre, les consommateurs de cette édition lisent l’urgence de sa dernière observation directe, par date d’observation décroissante puis UUID croissant à date égale. Cet ordre départage les fiches de façon stable. Une date identique reste insuffisante pour déduire une chronologie métier plus fine. Un désordre sans observation se distingue d’un désordre dont la dernière observation a une urgence indéfinie. [Ordre partagé du suivi](../plugin/gemapi_qgis/suivi.py)
+L’urgence est obligatoire. Hors désordre, elle vaut exclusivement `RefUrgence:99` et le champ est masqué. Une observation de désordre admet toutes les urgences. Le référentiel `RefUrgence:` propose 1 Faible, 3 Intermédiaire, 4 Élevée et 99 Indéfini, valeur initiale. Pour le désordre, les consommateurs de cette édition lisent l’urgence de sa dernière observation directe, par date d’observation décroissante puis UUID croissant à date égale. Cet ordre départage les fiches de façon stable. Une date identique reste insuffisante pour déduire une chronologie métier plus fine. Un désordre sans observation se distingue d’un désordre dont la dernière observation a une urgence indéfinie. [Ordre partagé du suivi](../plugin/gemapi_qgis/suivi.py)
 
 ### Photographies
 

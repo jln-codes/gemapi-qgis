@@ -6,7 +6,7 @@ La valeur de saisie **Visite de surveillance programmée (VSP)** désigne la vis
 
 | Contrôle | Couverture |
 | --- | --- |
-| Catalogue neuf et végétation | Codes, libellés, identifiants, FK, catégories, empreinte et booléen `invasive` sous connexion protégée. [Tests du modèle](../tests/model/test_referentiels_917.py) |
+| Catalogue neuf et végétation | Codes, libellés, identifiants, FK, catégories, empreinte et booléen `invasive` sous connexion protégée. [Tests du modèle](https://github.com/jln-codes/gemapi-qgis/blob/58cf867/tests/model/test_referentiels_917.py) |
 | QGIS Desktop Linux | Formulaires, créations et réouvertures dans les dix SCR, réinstallation des ZIP dans une même session, rapports PDF et médias. [Qualification du dépôt actif](https://github.com/jln-codes/gemapi-qgis/actions/runs/50038362695) |
 | Échanges sur banc PyQGIS | Catégorie et type, Haie invasive, Pied de talus, VEI et Hydrocurage. Missions complètes et sélectives, refus transactionnels et rejeu. [Banc des référentiels terrain](../plugin/tests/qualifier_referentiels_terrain.py) |
 | QField graphique Linux | Le pilote local sous QField 4.4.0 a vérifié la remise à vide du type au changement de catégorie, une prestation associative et la réintégration de Haie-1 invasive et SUI-1. Les relectures SQLite indépendantes ont confirmé le retour sans doublon. |

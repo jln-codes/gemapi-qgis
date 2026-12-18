@@ -166,7 +166,6 @@ tests/fixtures/real/
 !/docs/images/qfield-ergonomie-02/depuis-un-desordre.png
 !/docs/images/qfield-ergonomie-02/dessin-apres-validation.png
 !/docs/images/qfield-ergonomie-02/fiche-prestation.png
-!/model/schema.pdf
 !/model/schema.svg
 !/plugin/gemapi_qgis/assets/votre_logo.webp
 !/plugin/gemapi_qgis/icons/icon.png

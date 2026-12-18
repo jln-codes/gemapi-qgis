@@ -346,7 +346,7 @@ def qualify_distribution(iface, demo):
                 # Une digue sans repère est licite en 08B. Un secteur sur une digue
                 # sans tracé doit, lui, être refusé à la clôture du groupe natif.
                 ok, error = digues.dataProvider().transaction().executeSql(
-                    f"INSERT INTO troncons_virtuels(digue_id,debut_m,fin_m) VALUES('{invalid['id']}',0,1)")
+                    f"INSERT INTO troncons_virtuels(digue_id,debut_m) VALUES('{invalid['id']}',0)")
                 assert ok, error
                 alerts.clear()
                 iface.actionSaveActiveLayerEdits().trigger()

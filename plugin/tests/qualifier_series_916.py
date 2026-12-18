@@ -22,6 +22,8 @@ CASES = (
     ('parties_physiques', 'type_partie_id', 'TALUS', 'Talus-1'),
     ('structures_constitutives', 'type_structure_id', 'RefNature:3', 'Palplanches-1'),
     ('ouvrages_hydrauliques', 'type_id', 'VAN', 'Vanne-1'),
+    ('reseaux_equipements', 'nature_id', 'PYL', 'PYL-1'),
+    ('reseaux_equipements', 'nature_id', 'IND', 'IND-1'),
     ('ouvrages_particuliers', 'type_id', 'BAR', 'Barrière-1'),
     ('equipements_mesure', 'type_id', 'PIE', 'Piézomètre-13'),
     ('cheminements', 'type_cheminement_id', 'VAC', "Voie d'accès-1"),
@@ -105,7 +107,7 @@ def qualify(fixture, out):
                 assert row == (prefix + label, author), (family, uid, row)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
         assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
-    print('Séries 917 · 30 fiches, 15 conflits résolus, 8 familles et 2 missions sans historique')
+    print('Séries 918 · 34 fiches, 17 conflits résolus, 9 familles et 2 missions sans historique')
 
 
 if __name__ == '__main__':

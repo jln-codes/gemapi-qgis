@@ -47,12 +47,12 @@ class Selecteurs(unittest.TestCase):
         report = ReportTypePicker('Types', None)
         report.fill(self.db.execute(filter_option_queries()['types']))
         self.assertEqual(report.browser.count(), 8)
-        self.assertEqual(report.list.count(), 61)
+        self.assertEqual(report.list.count(), 63)
         visible = lambda picker: [picker.list.item(i) for i in range(picker.list.count())
                                   if not picker.list.item(i).isHidden()]
         self.assertEqual([item.text() for item in visible(report)], ['Indéfini'])
         report.browser.setCurrentIndex(report.browser.findText('Entretien'))
-        self.assertEqual(len(visible(report)), 14)
+        self.assertEqual(len(visible(report)), 16)
         report.search.setText('fauche')
         item, = visible(report)
         item.setCheckState(Qt.Checked)
@@ -76,7 +76,7 @@ class Selecteurs(unittest.TestCase):
     def test_catalogue_assistant_sans_appel_externe(self):
         catalog = load_catalog(self.db, 'vegetation')
         rows = reference_context(catalog)['types_prestations']
-        self.assertEqual(len(rows), 61)
+        self.assertEqual(len(rows), 63)
         self.assertIn({'libelle': 'Création de mares', 'categorie': 'Génie écologique'}, rows)
         self.assertEqual(sum(r['libelle'] == 'Indéfini' for r in rows), 1)
     # END GEMAPI

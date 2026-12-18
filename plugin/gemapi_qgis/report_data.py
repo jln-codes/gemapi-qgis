@@ -280,7 +280,7 @@ def filter_option_queries(include_statuses=False, include_providers=False):
             queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans désignation') "
                             f"FROM {table} ORDER BY 2,1")
     queries['systemes']="SELECT id,designation FROM systemes ORDER BY designation,id"
-    queries['troncons_virtuels']="SELECT t.id,coalesce(nullif(trim(t.designation),''),d.designation || ' — ' || t.debut_m || ' à ' || t.fin_m || ' m') FROM troncons_virtuels t JOIN digues d ON d.id=t.digue_id ORDER BY d.designation,t.debut_m,t.id"
+    queries['troncons_virtuels']="SELECT t.id,coalesce(nullif(trim(t.designation),''),d.designation || ' — ' || t.debut_m || ' à ' || t.fin_m || ' m') FROM v_bornes_troncons t JOIN digues d ON d.id=t.digue_id ORDER BY d.designation,t.debut_m,t.id"
     return queries
 
 

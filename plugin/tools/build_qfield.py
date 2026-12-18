@@ -38,8 +38,8 @@ def mobile_names():
 
 
 def plugin_zip(destination):
-    if MODEL != 917:
-        raise ValueError('Le format terrain 11 exige le modèle 917.')
+    if MODEL != 918:
+        raise ValueError('Le format terrain 12 exige le modèle 918.')
     target = destination / installer_name()
     missing = {path.name for path in PLUGIN.glob('*.py')} - set(FILES)
     if missing:

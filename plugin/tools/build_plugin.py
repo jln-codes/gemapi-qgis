@@ -252,7 +252,7 @@ def manifest(version):
 def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
-    lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 11", f"# Source {revision or '-'}"]
+    lines = [f"# GEMAPI | SQLite {MODEL} | Desktop {version} | {installer_name()} | format 12", f"# Source {revision or '-'}"]
     payload = sorted(distribution_payload(version))
     # Le rapport est ajouté en dernier, après les contrôles du lot initial.
     if (directory / REPORT).is_file():

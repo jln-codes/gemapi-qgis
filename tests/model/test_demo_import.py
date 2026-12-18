@@ -14,7 +14,7 @@ PARENTS = ("site_terrestre", "ah_stockage", "ah_ouvrage", "ah_section", "digue")
 FULL = EDITION == "gemapi"
 if not FULL:
     PARENTS = PARENTS[1:]
-PATRIMOINE = (*PARENTS, "partie_physique", "structure", "ouvrage_particulier", "ouvrage_hydraulique",
+PATRIMOINE = (*PARENTS, "partie_physique", "structure", "ouvrage_particulier", "reseau_equipement", "ouvrage_hydraulique",
               "equipement_mesure", "vegetation", "cheminement")
 TARGETS = (*PATRIMOINE, "cours_eau")
 OBSERVATIONS = (*PATRIMOINE, "desordre")
@@ -30,13 +30,13 @@ def check_database(cursor):
         data = rows(f"SELECT {keys}, AsBinary(geom) FROM {table} WHERE ST_SRID(geom)=2154")
         assert {tuple(row[:-1]): bytes(row[-1]) for row in data} == expected, table
 
-    for table, count in {"systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
+    for table, count in {"reseaux_equipements":3, "systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
                          "ah":5 if FULL else 10, "ah_stockage":5 if FULL else 10, "ah_ouvrage":6, "ah_sections":5,
                          **({"sites_terrestres":5} if FULL else {}),
                          "prestations":100, "desordres":100, "observations":161, "photos":110}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
-    for table, targets in (("vegetation", PARENTS), ("ouvrages_particuliers", PARENTS), ("cheminements", PARENTS),
+    for table, targets in (("reseaux_equipements", PARENTS), ("vegetation", PARENTS), ("ouvrages_particuliers", PARENTS), ("cheminements", PARENTS),
                            ("observations", OBSERVATIONS), ("prestations", TARGETS)):
         columns = [name + "_id" for name in targets]
         checks = ",".join(f"count({col})" for col in columns)
@@ -131,7 +131,7 @@ def check_database(cursor):
         river.fromWkb(river_wkb)
         sides = {river.closestSegmentWithContext(QgsPointXY(p))[3] for p in work.vertices()}
         assert sides == ({-1} if name.endswith("rive gauche") else {1}), (name, sides)
-    assert not rows("""SELECT v.id FROM troncons_virtuels v JOIN digues d ON d.id=v.digue_id
+    assert not rows("""SELECT v.id FROM v_bornes_troncons v JOIN digues d ON d.id=v.digue_id
                        WHERE v.debut_m<0 OR v.fin_m<=v.debut_m OR v.fin_m>ST_Length(d.geom)""")
     assert rows("SELECT count(cours_eau_id), (SELECT count(*) FROM photos WHERE prestation_id IS NOT NULL) FROM prestations") == [(38,105)]
     assert rows("SELECT count(geometry) FROM desordres") == [(100,)]

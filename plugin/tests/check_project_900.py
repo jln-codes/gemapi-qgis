@@ -8,11 +8,13 @@ from gemapi_qgis.project_resources import resource_path
 
 def check_project(project):
     template = ElementTree.parse(resource_path("project.qgs.in"))
+    from plugin.gemapi_qgis.project_template import complete_template
+    complete_template(template.getroot())
     layers = project.mapLayers()
     assert set(layers) == {layer.findtext("id") for layer in template.findall("projectlayers/maplayer")}
     assert all(layer.isValid() for layer in layers.values()), [layer.name() for layer in layers.values() if not layer.isValid()]
     components = {"parties_physiques", "structures_constitutives", "ouvrages_hydrauliques",
-                  "ouvrages_particuliers", "equipements_mesure", "cheminements", "vegetation"}
+                  "ouvrages_particuliers", "reseaux_equipements", "equipements_mesure", "cheminements", "vegetation"}
     sources = {QgsDataSourceUri(layer.source()).table() for layer in layers.values()
                if layer.providerType() == "spatialite"}
     required = components | {"contour_administratif", "bassin_hydrographique", "digues", "systemes",

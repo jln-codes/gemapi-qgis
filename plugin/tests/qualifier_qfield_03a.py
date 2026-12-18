@@ -54,6 +54,7 @@ def qualify(fixture, out):
             'parties_physiques': ('type_partie_id', 'TALUS', 'Talus'),
             'structures_constitutives': ('type_structure_id', 'RefNature:3', 'Palplanches'),
             'ouvrages_hydrauliques': ('type_id', 'VAN', 'Vanne'),
+            'reseaux_equipements': ('nature_id', 'ARM', 'ARM'),
             'ouvrages_particuliers': ('type_id', 'BAR', 'Barrière'),
             'equipements_mesure': ('type_id', 'PIE', 'Piézomètre'),
             'cheminements': ('type_cheminement_id', 'VAC', "Voie d'accès"),

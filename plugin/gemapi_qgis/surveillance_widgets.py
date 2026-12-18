@@ -90,10 +90,20 @@ class Attributes(QWidget):
             self.fields[key] = widget
             label = {**LABELS, 'date_observation':'Date d’observation *', 'urgence_id':'Urgence *',
                      'cote_id':'Côté'}.get(key, key.removesuffix('_id').replace('_', ' ').capitalize())
-            forms[int(i >= (len(names)+1)//2)].addRow(label, widget)
+            form = forms[int(i >= (len(names)+1)//2)]
+            form.addRow(label, widget)
+            if key == 'urgence_id':
+                self.urgency_label = form.labelForField(widget)
         if table == 'desordres':
             self.fields['categorie_desordre_id'].currentIndexChanged.connect(self.filter_types)
             self.filter_types(saved=values.get('type_desordre_id'))
+
+    def set_disorder_parent(self, enabled):
+        urgency = self.fields['urgence_id']
+        if not enabled:
+            urgency.setCurrentIndex(urgency.findData('RefUrgence:99'))
+        self.urgency_label.setVisible(enabled)
+        urgency.setVisible(enabled)
 
     def filter_types(self, *_, saved=None):
         category = self.fields['categorie_desordre_id'].currentData()

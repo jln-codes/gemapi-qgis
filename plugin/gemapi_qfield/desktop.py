@@ -61,7 +61,7 @@ class QFieldPlugin:
 
     def desktop_available(self):
         return (utils.isPluginLoaded('gemapi_qgis')
-                and utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.43')
+                and utils.pluginMetadata('gemapi_qgis', 'version') == '0.9.44')
 
     def update_availability(self):
         enabled = False
@@ -94,7 +94,7 @@ class QFieldPlugin:
 
     def context(self):
         if not self.desktop_available():
-            raise ValueError('Activez gemapi-qgis 0.9.43 pour le modèle 917. '
+            raise ValueError('Activez gemapi-qgis 0.9.44 pour le modèle 918. '
                              'Terminez les anciennes missions avec leurs extensions de départ.')
         from .package import require_exchange_model
         require_exchange_model()
@@ -104,7 +104,7 @@ class QFieldPlugin:
         project = QgsProject.instance()
         context = current(project)
         if not context.path:
-            raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 917.')
+            raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 918.')
         anchor = next(layer for layer in project.mapLayers().values()
                       if layer.providerType() == 'spatialite' and layer_path(layer, project) == context.path)
         ensure_saved(anchor)

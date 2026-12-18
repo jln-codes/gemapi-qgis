@@ -33,6 +33,7 @@ TARGETS = {
     "structures_constitutives": Target("Structure constitutive", "structure_id", "designation", "geometry"),
     "ouvrages_hydrauliques": Target("Ouvrage hydraulique", "ouvrage_hydraulique_id", "designation", "geometry"),
     "ouvrages_particuliers": Target("Ouvrage particulier", "ouvrage_particulier_id", "designation", "geometry"),
+    "reseaux_equipements": Target("Réseaux et équipements", "reseau_equipement_id", "designation", "geometry"),
     "equipements_mesure": Target("Équipement de mesure", "equipement_mesure_id", "designation", "geometry"),
     "cheminements": Target("Cheminement", "cheminement_id", "designation", "geometry"),
     "vegetation": Target("Végétation", "vegetation_id", "designation", "geometry"),

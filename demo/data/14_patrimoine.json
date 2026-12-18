@@ -1514,7 +1514,6 @@
    "id": "87bf16af-8d21-57b1-a006-edf96ddd4f30",
    "digue_id": "0b603afc-4782-5b91-a191-1e679fcce037",
    "debut_m": 0.0,
-   "fin_m": 550.0,
    "cree_le": null
   }
  ],
@@ -1524,7 +1523,6 @@
    "id": "aa06c30c-5ae3-5a08-bd06-8dc3fec6e115",
    "digue_id": "0b603afc-4782-5b91-a191-1e679fcce037",
    "debut_m": 550.0,
-   "fin_m": 900.0,
    "cree_le": null
   }
  ],
@@ -1534,7 +1532,6 @@
    "id": "a317db9b-23d4-5d22-8dc0-6d7594f062a4",
    "digue_id": "0b603afc-4782-5b91-a191-1e679fcce037",
    "debut_m": 1200.0,
-   "fin_m": 2817.535274677215,
    "cree_le": null
   }
  ],
@@ -1544,7 +1541,6 @@
    "id": "77df27ce-19c6-5b18-b0ac-4acf1461dae2",
    "digue_id": "e61af9d5-db63-5c5c-8f43-8f712d63b2a1",
    "debut_m": 0.0,
-   "fin_m": 400.0,
    "cree_le": null
   }
  ],
@@ -1554,8 +1550,46 @@
    "id": "9016ddde-d8ec-57ab-8a8c-d1fc7bdbfb1f",
    "digue_id": "e61af9d5-db63-5c5c-8f43-8f712d63b2a1",
    "debut_m": 400.0,
-   "fin_m": 643.0359665187387,
    "cree_le": null
+  }
+ ],
+ [
+  "reseaux_equipements",
+  {
+   "id": "489c5e41-6a54-53a9-9669-f9f0830c58dd",
+   "designation": "CDL-1",
+   "digue_id": "ba6083cb-d831-5c29-9bdb-3db5c97b4433",
+   "nature_id": "CDL",
+   "service_id": "EPU",
+   "implantation_id": "AER",
+   "geometry": "POINT(853463.68 6502562.75)",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "reseaux_equipements",
+  {
+   "id": "64550850-7c6f-5bff-ba17-15e4c6e5a036",
+   "designation": "CAB-1",
+   "digue_id": "ba6083cb-d831-5c29-9bdb-3db5c97b4433",
+   "nature_id": "CAB",
+   "service_id": "ELE",
+   "implantation_id": "ENT",
+   "geometry": "LINESTRING(853422 6502582,853463.68 6502562.75,853518 6502512)",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00"
+  }
+ ],
+ [
+  "reseaux_equipements",
+  {
+   "id": "232c5ce8-e5cd-53b5-8a07-cb16d2651492",
+   "designation": "REG-1",
+   "digue_id": "ba6083cb-d831-5c29-9bdb-3db5c97b4433",
+   "nature_id": "REG",
+   "service_id": "IND",
+   "implantation_id": "SUP",
+   "geometry": "POLYGON((853419 6502579,853425 6502579,853425 6502585,853419 6502585,853419 6502579))",
+   "cree_le": "2026-01-01T00:00:00.000000+00:00"
   }
  ]
 ]

@@ -270,8 +270,8 @@ def compose(target):
             if name == "plugin/gemapi_qfield/desktop.py":
                 text = text.replace("menu_icon = QIcon()", 'menu_icon = QIcon(str(Path(__file__).parent.parent / "seah_suivi_qgis/icons/icon.png"))')
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5785600", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "8d704409050a60db4b2d0304a3746fc8d1aad976f90327245fdc733da00fe453"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5969920", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "303b647d71e6239874e15b86850fd0b3754473ea4d1d08a0b81d20efc9c58e54"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

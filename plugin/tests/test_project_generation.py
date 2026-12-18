@@ -24,6 +24,8 @@ class ProjetDemo(unittest.TestCase):
         self.assertEqual(len(children),7)
         from xml.etree import ElementTree as ET
         template=ET.parse(Path(__file__).resolve().parents[2]/'demo/projet/montagny.qgs.in')
+        from plugin.gemapi_qgis.project_template import complete_template
+        complete_template(template.getroot())
         expected={l.findtext('id'):l for l in template.findall('projectlayers/maplayer')}
         for layer in project.findall('projectlayers/maplayer'):
             self.assertEqual(canonical(layer.find('renderer-v2')),canonical(expected[layer.findtext('id')].find('renderer-v2')))

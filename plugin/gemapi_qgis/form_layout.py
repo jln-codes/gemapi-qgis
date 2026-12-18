@@ -212,7 +212,7 @@ def configure(root, db):
             if table == 'ah_stockage' and field in AREA_DIVISORS:
                 continue
             if field not in by_name:
-                if field not in (*TRACE, 'designation','cote_id','position_id', 'prestation_id', 'commentaire', 'date_debut', 'date_fin') and (
+                if field not in (*TRACE, *parents, 'nature_id', 'service_id', 'implantation_id', 'designation','cote_id','position_id', 'prestation_id', 'commentaire', 'date_debut', 'date_fin') and (
                         table, field) not in (('ah', 'categorie'), ('ah_sections', 'valid'), ('vegetation', 'invasive')):
                     continue
                 cfg = node(configs,'field',name=field)
@@ -226,6 +226,7 @@ def configure(root, db):
             if (table, field) in (('ah_sections', 'valid'), ('vegetation', 'invasive')):
                 integer_checkbox(widget)
             defaults_qualification = {
+                'nature_id': 'IND', 'service_id': 'IND', 'implantation_id': 'IND',
                 'urgence_id': 'RefUrgence:99', 'cote_id': 'RefCote:99', 'position_id': 'RefPosition:99',
                 'type_structure_id': 'RefNature:99', 'type_cheminement_id': 'IND',
                 'type_partie_id': 'INDETERMINE', 'famille_vegetation': 'INDEFINI', 'invasive': 0,
@@ -280,7 +281,7 @@ def configure(root, db):
                 lock = editable.find(f"field[@name='{field}']")
                 if lock is None: lock = node(editable, 'field', name=field)
                 lock.set('editable', '0')
-            elif field in ('nom', 'designation', 'libelle', 'type_id', 'type_partie_id',
+            elif field in ('nom', 'designation', 'libelle', 'nature_id', 'type_id', 'type_partie_id',
                            'type_structure_id', 'type_cheminement_id', 'famille_vegetation', 'invasive'):
                 dest = identification
             elif field in ('ah_id', 'systeme_endiguement_id', 'cours_eau_id','observation_id','prestation_id'):
@@ -289,6 +290,10 @@ def configure(root, db):
                 dest = notes
             else:
                 dest = details
+            if field == 'urgence_id':
+                dest = container(details, 'Suivi du désordre')
+                dest.set('visibilityExpressionEnabled', '1')
+                dest.set('visibilityExpression', '"desordre_id" IS NOT NULL')
             node(dest, 'attributeEditorField', name=field, index=columns.index(field), showLabel=1)
             if field == 'commentaire':
                 widget.clear(); widget.set('type', 'TextEdit')
@@ -509,7 +514,7 @@ def configure_table(layer, table, db, ids):
     ordered = ['libelle','nom','designation','gemapi_parent',
                'ah_id','systeme_endiguement_id','cours_eau_id','type_prestation','prestataire','statut','technicien',
                'type_prestation_id','prestataire_id','statut_id','technicien_id','type_desordre_id','urgence_id','type_partie_id','type_structure_id','type_id',
-               'type_cheminement_id','famille_vegetation','invasive','categorie','code','classement','population_protegee',
+               'nature_id','service_id','implantation_id','type_cheminement_id','famille_vegetation','invasive','categorie','code','classement','population_protegee',
                'niveau_protection','date_debut','date_fin','date_observation','date_photo',
                'longueur_m','longueur_m_numerique','surface_ha_numerique','surface_m2_numerique','surface_km2_numerique',
                'debut_m','fin_m','insee','quantite','unite','storage_key']

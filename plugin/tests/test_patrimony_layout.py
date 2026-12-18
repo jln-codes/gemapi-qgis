@@ -32,6 +32,8 @@ class PatrimonyLayout(unittest.TestCase):
 
     def setUp(self):
         self.before=ET.parse(ROOT/'demo/projet/montagny.qgs.in').getroot()
+        from plugin.gemapi_qgis.project_template import complete_template
+        complete_template(self.before)
         self.after=deepcopy(self.before)
         with closing(connect(DIST/'montagny.sqlite','Contrats formulaires',readonly=True)) as db:
             configure(self.after,db)
@@ -73,7 +75,7 @@ class PatrimonyLayout(unittest.TestCase):
             for column in after.findall("attributetableconfig/columns/column[@hidden='0']"):
                 self.assertNotEqual(column.get('name'),'id')
         self.assertEqual(ET.tostring(self.before.find('relations')),ET.tostring(self.after.find('relations')))
-        self.assertEqual(len(self.after.findall('relations/relation')), 178 if EDITION == 'gemapi' else 161)
+        self.assertEqual(len(self.after.findall('relations/relation')), 198 if EDITION == 'gemapi' else 177)
 
     def test_alternative_keys_never_visible(self):
         for layer in self.after.findall('projectlayers/maplayer'):
@@ -98,7 +100,7 @@ class PatrimonyLayout(unittest.TestCase):
 
     def test_canonical_data_and_repeatable_project(self):
         with closing(sqlite3.connect(DIST/'montagny.sqlite')) as db:
-            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],917)
+            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],918)
             self.assertFalse(db.execute('SELECT id FROM observations WHERE urgence_id IS NULL').fetchall())
         expected=project_bytes(DIST/'prestations_demo.qgz')
         self.assertEqual(expected,project_bytes(DIST/'prestations_demo.qgz'))

@@ -100,9 +100,9 @@ def run():
         plugin = utils.plugins["gemapi_qgis"]
         plugin.show_dialog()
         settle()
-        assert utils.pluginMetadata("gemapi_qgis", "version") == os.getenv("GEMAPI_TEST_DESKTOP", "0.9.43")
+        assert utils.pluginMetadata("gemapi_qgis", "version") == os.getenv("GEMAPI_TEST_DESKTOP", "0.9.44")
         terrain_version = utils.pluginMetadata("gemapi_qfield", "version")
-        assert terrain_version == os.getenv("GEMAPI_TEST_TERRAIN", "0.9.9")
+        assert terrain_version == os.getenv("GEMAPI_TEST_TERRAIN", "0.9.10")
         assert Path(utils.plugins["gemapi_qfield"].context()[0]) == path
         assert plugin.home.reportButton.isVisible()
         assert plugin.home.reportButton.parent() == plugin.home

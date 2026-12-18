@@ -17,7 +17,7 @@ from gemapi_qgis.surveillance_media import fingerprint
 from . import association_store, heritage, heritage_store
 
 EDITION = "gemapi"
-FORMAT = 11
+FORMAT = 12
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
 RECEIPT = 'reception.json'

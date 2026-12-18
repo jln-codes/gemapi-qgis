@@ -88,6 +88,8 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
                 (bytes(geometry.asWkb()), installed_srid(db))).fetchone()[0]
         if initial is not None and revision is not None:
             raise ValueError('Ajoutez une observation distincte à ce désordre existant.')
+    elif parent[0] != 'desordres' and values['urgence_id'] != 'RefUrgence:99':
+        raise ValueError('Une visite du patrimoine exige une urgence indéfinie.')
     elif initial is not None:
         raise ValueError('Une observation ne contient pas d’observation initiale.')
     observation_id = uid if table == 'observations' else (str(uuid4()) if initial is not None else None)

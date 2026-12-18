@@ -1,76 +1,4 @@
 table,id,code,libelle,categorie_id,ordre,actif
-prestations_categorie,201d4529-4053-5002-b96f-3c2ed1c846e9,,Maintenance et exploitation,,4,
-prestations_categorie,324d1f9d-f9de-537e-9ff9-65dd09e65efd,,Indéfini,,7,
-prestations_categorie,324e9306-b81b-54fa-be90-d05495939b28,,Travaux,,3,
-prestations_categorie,577b2e19-8506-5d9d-833e-d1d69dcb292a,,Entretien,,1,
-prestations_categorie,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,Études et investigations,,6,
-prestations_categorie,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,2,
-prestations_categorie,9c35773b-275f-5d24-a335-de716c53c1c9,,Surveillance,,5,
-types_prestations,004f75ef-9b13-597d-9d7e-4753dff851d4,POSE_DE_PALPLANCHES,Pose de palplanches,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,0a6c16c9-4db1-5b62-a786-aa6030ccef78,VTA,Visite technique approfondie (VTA),9c35773b-275f-5d24-a335-de716c53c1c9,,1
-types_prestations,0d3f7178-78c8-5493-8a36-e6f7cc3226c1,ENLEVEMENT_DE_DECHETS,Enlèvement de déchets,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,0dc2e6ce-b59c-5c0c-963c-81938b86d3f8,REMEANDRAGE,Reméandrage,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,0f501872-8b80-56b5-88d7-c882aa036af9,SONDAGE_GEOTECHNIQUE,Sondage géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,1845570f-bae1-5a8f-a1d6-bbad1a8bc439,CONFORTEMENT,Confortement,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,19427623-b485-5944-a75d-b1f90ad4f69a,POSE_DE_GEOMEMBRANE,Pose de géomembrane,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,197bc281-8908-55fd-be82-e8302d24a37b,REMPLACEMENT_DE_PIECES,Remplacement de pièces,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,19f8de16-cdc8-5c99-8f92-a16545c9323b,REPARATION,Réparation,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,272003ca-7006-5f4b-b5ac-f6d84281a3e2,CURAGE,Curage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,27da313c-421f-5a9d-9fdf-d9578940f7dd,ABATTAGE,Abattage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,2a6729e7-3708-59f0-a2bc-932e269d8b95,CONTROLE_DE_FONCTIONNEMENT,Contrôle de fonctionnement,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,2d26484c-fdb6-54c2-965e-54630c5d23ab,CONFORTEMENT_DE_BERGE,Confortement de berge,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,3835a3e8-269b-5012-a12b-03fb2d79c1a1,POSE_D_EQUIPEMENT,Pose d'équipement,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,3a9c9b0c-d587-5a4d-b171-6dfab0f7e115,GRAISSAGE,Graissage,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,3ff0f619-bea7-59e6-a048-1703d221dab6,TERRASSEMENT,Terrassement,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,45c5637e-5ecd-5674-9abd-8d06fa794e76,NETTOYAGE,Nettoyage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,494e8240-5d20-542b-81bd-f374bb39017e,VISITE_PONCTUELLE,Visite ponctuelle,9c35773b-275f-5d24-a335-de716c53c1c9,,1
-types_prestations,4bddcb9b-2264-51e1-867d-1dfef7f2aa8b,DESSOUCHAGE,Dessouchage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,59d7b7c7-c586-533f-86bf-87db151a7077,REPRISE_DE_MACONNERIE,Reprise de maçonnerie,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,5bbd2a2c-08fc-5335-bb2a-9d189e6f7df3,LEVE_TOPOGRAPHIQUE,Levé topographique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,5f4f448e-f026-5cc7-aeb1-cc4d182c6e25,REPROFILAGE,Reprofilage,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,6157cd32-cf91-5234-afe0-60c9ce726343,VSP,Visite de surveillance programmée (VSP),9c35773b-275f-5d24-a335-de716c53c1c9,,1
-types_prestations,632ef3d4-8490-57af-8c71-eda2876ec939,POSE_DE_CAISSONS_VEGETALISES,Pose de caissons végétalisés,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,638860d2-078a-58be-8391-4bc9730954fc,MANOEUVRE_D_OUVRAGE,Manœuvre d'ouvrage,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d,ELAGAGE,Élagage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,6dba5dfa-cc69-5a45-b2d6-a1fbca757cb0,MONTAGE_DEMONTAGE_DE_BATARDEAUX,Montage / démontage de batardeaux,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,6f76e2fb-973c-52a2-9a6f-ee988dc2e8c6,LEVE_BATHYMETRIQUE,Levé bathymétrique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,72550422-0db6-50da-b7ee-bbfd0f67f068,CARTOGRAPHIE_TERRAIN,Cartographie de terrain,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,748aec19-8e07-5755-9150-3ec7f6a958b0,REMPLACEMENT_DE_JOINTS,Remplacement de joints,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,888d8da5-535d-50c7-9e6f-f814974d9d4a,TRESSAGE_VEGETAL,Tressage végétal,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,8ad6e33c-d4fc-557c-9033-559add88f4c2,REMBLAIEMENT,Remblaiement,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,8cf87bf6-77b8-51d2-b99e-936ec884b887,SURVEILLANCE_EN_CRUE,Surveillance en crue,9c35773b-275f-5d24-a335-de716c53c1c9,,1
-types_prestations,90857881-90ea-5fa9-9029-7ce69c205d62,SURVEILLANCE_POST_CRUE,Surveillance post-crue,9c35773b-275f-5d24-a335-de716c53c1c9,,1
-types_prestations,95206086-7912-5f94-a482-e4f2571b541b,CREATION_DE_MERLON,Création de merlon,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,9590dbb2-f473-57cc-835e-d409996d3873,VIDANGE,Vidange,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,987f040d-2208-5ac8-85c0-77f1864e9e1c,RECHARGE_GRANULOMETRIQUE,Recharge granulométrique,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,9f06d3ce-0520-59e6-a848-265a84adeee4,POSE_D_ENROCHEMENTS,Pose d'enrochements,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,a80b9525-e60d-509a-9714-d8964a5e6111,POSE_DE_GEOTEXTILE,Pose de géotextile,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,aae7d72e-377e-5cd8-a0fb-326d7bd03c5a,SUIVI,Suivi de milieu,9c35773b-275f-5d24-a335-de716c53c1c9,,1
-types_prestations,b2484f23-2b44-52e2-9176-fb10d9093761,CREATION_DE_MARES,Création de mares,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e,FAUCHE,Fauche,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,bb8988db-0812-5761-9442-f424951d7c67,HYDROCURAGE,Hydrocurage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,bfc724ed-3941-516f-ab00-989892e6c660,CREATION_DE_BANQUETTES_VEGETALISEES,Création de banquettes végétalisées,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,c6be3a45-9075-5863-9c29-db14ac7f32cf,INVESTIGATION_GEOPHYSIQUE,Investigation géophysique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,c7341c96-2cd3-54f7-8350-6409dd58a702,ETUDE_DE_VULNERABILITE,Étude de vulnérabilité,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,cf98e704-4949-54b9-aa02-b65b55e8b83d,EMBACLES,Retrait d'embâcles,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,d0b92ee6-1cc9-5371-9b7a-e6a7b0f82600,ETUDE_ENVIRONNEMENTALE,Étude environnementale,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,d78bfb5e-6fff-5710-b44f-165bb2b884b0,TRAITEMENT_DE_TERRIERS,Traitement de terriers,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,d8737de6-7a5e-5892-afc4-b51f5e882e26,DEBROUSSAILLAGE,Débroussaillage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,dbd87969-e4ec-5a62-8635-f9e81e3f14db,TRAITEMENT_DE_VEGETATION_INVASIVE,Traitement de végétation invasive,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,e2659d31-52c3-5f87-884e-56eedd7e1ee9,PLANTATION,Plantation,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,e42e7eee-96cc-5c10-a558-7f1dc71f7fce,INDEFINI,Indéfini,324d1f9d-f9de-537e-9ff9-65dd09e65efd,,1
-types_prestations,edb60310-cbc0-5c92-96c6-4b6ad2addf11,ETUDE_HYDRAULIQUE_ET_HYDROLOGIQUE,Étude hydraulique et hydrologique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,f08106be-e059-59e4-947f-fa3969f79bcf,TAILLE_DE_HAIE,Taille de haie,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
-types_prestations,f2ac51bb-f905-5db8-b30b-c94818c060a3,POSE_DE_FASCINES,Pose de fascines,60410105-fbdd-5890-9d20-a331b4e61e88,,1
-types_prestations,f3400376-014b-5845-9df8-ff5eff96b388,POSE_DE_GABIONS,Pose de gabions,324e9306-b81b-54fa-be90-d05495939b28,,1
-types_prestations,f45dfd13-e4b6-5e40-a4d6-01db5d7c6a72,ETUDE_DE_DANGERS,Étude de dangers,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,f726417a-3385-51b2-a78c-f8804ff83428,ETUDE_GEOTECHNIQUE,Étude géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
-types_prestations,f8f5f7b2-f6e7-5740-88b7-813682f5c5d5,EXERCICE_DE_MANOEUVRE,Exercice de manœuvre,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
-types_prestations,fc7ffb2e-e042-5f7c-a689-c40a2d514a0e,POSE_DE_CANALISATION,Pose de canalisation,324e9306-b81b-54fa-be90-d05495939b28,,1
-statuts_prestations,421801d8-30be-4a5a-8e18-cb2b9ac0ea37,TERMINE,Terminé,,,
-statuts_prestations,58554fd0-fcc2-45b6-aa19-cc4a897af3fb,PLANIFIE,Planifié,,,
-statuts_prestations,9ee713ca-13a1-4358-b5d8-fa79627fc256,EN_COURS,En cours,,,
-statuts_prestations,fdd48590-aace-4693-946e-80c1f4d8693f,ANNULE,Annulé,,,
 categories_desordre,RefCategorieDesordre:1,,Érosion externe,,,
 categories_desordre,RefCategorieDesordre:10,,Faune,,,
 categories_desordre,RefCategorieDesordre:11,,Dégradations et occupations anthropiques,,,
@@ -85,6 +13,13 @@ cotes,RefCote:1,,Côté eau,,,
 cotes,RefCote:2,,Côté terre,,,
 cotes,RefCote:5,,Les deux côtés,,,
 cotes,RefCote:99,,Indéfini,,,
+familles_vegetation,ARBRES,ARBRES,Arbres,,,
+familles_vegetation,BUISSONS_ARBUSTES,BUISSONS_ARBUSTES,Buissons et arbustes,,,
+familles_vegetation,HAIE,HAIE,Haie,,,
+familles_vegetation,HERBACEES,HERBACEES,Herbacées,,,
+familles_vegetation,INDEFINI,INDEFINI,Indéfini,,,
+familles_vegetation,VEGETATION_AQUATIQUE,VEGETATION_AQUATIQUE,Végétation aquatique,,,
+familles_vegetation,VEGETATION_MIXTE,VEGETATION_MIXTE,Végétation mixte,,,
 fonctions_structure,RefFonction:1,,Drainage,,,
 fonctions_structure,RefFonction:10,,Filtration,,,
 fonctions_structure,RefFonction:11,,Accès / gestion,,,
@@ -97,6 +32,10 @@ fonctions_structure,RefFonction:7,,Dispositif de revanche,,,
 fonctions_structure,RefFonction:8,,Fondation,,,
 fonctions_structure,RefFonction:9,,Parafouille,,,
 fonctions_structure,RefFonction:99,,Indéfini,,,
+implantations_reseau,AER,AER,Aérienne,,,
+implantations_reseau,ENT,ENT,Enterrée,,,
+implantations_reseau,IND,IND,Indéfinie,,,
+implantations_reseau,SUP,SUP,Superficielle,,,
 materiaux_structure,ROC,ROC,Roche,,,
 materiaux_structure,RefMateriau:1,TEV,Terre végétale,,,
 materiaux_structure,RefMateriau:10,REM,Remblai,,,
@@ -121,17 +60,18 @@ materiaux_structure,RefMateriau:6,BOI,Bois,,,
 materiaux_structure,RefMateriau:8,ACI,Acier,,,
 materiaux_structure,RefMateriau:9,ENB,Enrobé,,,
 materiaux_structure,RefMateriau:99,IND,Indéfini,,,
-types_structure,RefNature:10,OUP,Ouvrage parafouille,,,
-types_structure,RefNature:16,PER,Perré,,,
-types_structure,RefNature:18,PAR,Paroi étanche,,,
-types_structure,RefNature:19,FON,Fondation,,,
-types_structure,RefNature:2,RVT,Revêtement,,,
-types_structure,RefNature:3,PAL,Palplanches,,,
-types_structure,RefNature:4,PIX,Pieux,,,
-types_structure,RefNature:6,MUR,Mur de soutènement,,,
-types_structure,RefNature:8,GAB,Gabions,,,
-types_structure,RefNature:9,ENR,Enrochement,,,
-types_structure,RefNature:99,IND,Indéfini,,,
+natures_reseau,ARM,ARM,Armoire ou coffret,,,
+natures_reseau,BOR,BOR,Borne,,,
+natures_reseau,CAB,CAB,Ligne ou câble,,,
+natures_reseau,CAN,CAN,Canalisation,,,
+natures_reseau,CDL,CDL,Candélabre,,,
+natures_reseau,FOU,FOU,Fourreau,,,
+natures_reseau,IND,IND,Indéfini,,,
+natures_reseau,POT,POT,Poteau,,,
+natures_reseau,PYL,PYL,Pylône,,,
+natures_reseau,REG,REG,Chambre ou regard,,,
+natures_reseau,TRF,TRF,Transformateur,,,
+natures_reseau,VAN,VAN,Vanne ou robinet,,,
 positions,RefPosition:10,,Franc-bord,,,
 positions,RefPosition:11,,Berge,,,
 positions,RefPosition:16,,Risberme,,,
@@ -143,10 +83,35 @@ positions,RefPosition:6,,Talus,,,
 positions,RefPosition:7,,Plusieurs parties,,,
 positions,RefPosition:8,,Crête,,,
 positions,RefPosition:99,,Indéfini,,,
+prestations_categorie,201d4529-4053-5002-b96f-3c2ed1c846e9,,Maintenance et exploitation,,4,
+prestations_categorie,324d1f9d-f9de-537e-9ff9-65dd09e65efd,,Indéfini,,7,
+prestations_categorie,324e9306-b81b-54fa-be90-d05495939b28,,Travaux,,3,
+prestations_categorie,577b2e19-8506-5d9d-833e-d1d69dcb292a,,Entretien,,1,
+prestations_categorie,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,Études et investigations,,6,
+prestations_categorie,60410105-fbdd-5890-9d20-a331b4e61e88,,Génie écologique,,2,
+prestations_categorie,9c35773b-275f-5d24-a335-de716c53c1c9,,Surveillance,,5,
 rives,RefRive:1,,Gauche,,,
 rives,RefRive:2,,Droite,,,
 rives,RefRive:3,,Les deux,,,
 rives,RefRive:99,,Indéfini,,,
+services_reseau,AEP,AEP,Eau potable,,,
+services_reseau,CHA,CHA,Chauffage urbain,,,
+services_reseau,DRA,DRA,Drainage,,,
+services_reseau,EBR,EBR,Eau brute,,,
+services_reseau,ELE,ELE,Électricité,,,
+services_reseau,EPL,EPL,Eaux pluviales,,,
+services_reseau,EPU,EPU,Éclairage public,,,
+services_reseau,EUN,EUN,Eaux usées,,,
+services_reseau,GAZ,GAZ,Gaz,,,
+services_reseau,HYD,HYD,Hydrocarbures,,,
+services_reseau,IND,IND,Indéfini,,,
+services_reseau,IRR,IRR,Irrigation,,,
+services_reseau,TEL,TEL,Télécommunications,,,
+services_reseau,UNI,UNI,Assainissement unitaire,,,
+statuts_prestations,421801d8-30be-4a5a-8e18-cb2b9ac0ea37,TERMINE,Terminé,,,
+statuts_prestations,58554fd0-fcc2-45b6-aa19-cc4a897af3fb,PLANIFIE,Planifié,,,
+statuts_prestations,9ee713ca-13a1-4358-b5d8-fa79627fc256,EN_COURS,En cours,,,
+statuts_prestations,fdd48590-aace-4693-946e-80c1f4d8693f,ANNULE,Annulé,,,
 suites_apporter,RefSuiteApporter:1,,Aucune,,,
 suites_apporter,RefSuiteApporter:2,,Surveillance,,,
 suites_apporter,RefSuiteApporter:3,,Entretien,,,
@@ -154,6 +119,14 @@ suites_apporter,RefSuiteApporter:4,,Études,,,
 suites_apporter,RefSuiteApporter:5,,Travaux,,,
 suites_apporter,RefSuiteApporter:6,,Archivé,,,
 suites_apporter,RefSuiteApporter:8,,Constat,,,
+types_cheminement,ESC,escalier_acces,Escaliers,,,
+types_cheminement,IND,indefini,Indéfini,,,
+types_cheminement,PAS,passage_gue,Passage à gué,,,
+types_cheminement,PED,cheminement_pedestre,Cheminement pédestre,,,
+types_cheminement,PNT,pont,Pont / passerelle,,,
+types_cheminement,RAM,rampe,Rampe,,,
+types_cheminement,TUN,tunnel,Tunnel,,,
+types_cheminement,VAC,voie_acces,Voie d'accès,,,
 types_desordre,RefTypeDesordre:1,ERD,Érosion de surface,RefCategorieDesordre:1,,
 types_desordre,RefTypeDesordre:10,IFU,Indice de fuite,RefCategorieDesordre:2,,
 types_desordre,RefTypeDesordre:11,ERF,Érosion fluviale,RefCategorieDesordre:1,,
@@ -259,7 +232,6 @@ types_ouvrage_particulier,CAL,cale,Cale,,,
 types_ouvrage_particulier,POR,POR,Portail,,,
 types_ouvrage_particulier,RefOuvrageParticulier:12,BOK,Borne PK,,,
 types_ouvrage_particulier,RefOuvrageParticulier:14,SOB,Socle en béton,,,
-types_ouvrage_particulier,RefOuvrageParticulier:15,BRE,Borne réseau d'eau,,,
 types_ouvrage_particulier,RefOuvrageParticulier:2,BAT,Bâtiment ou construction,,,
 types_ouvrage_particulier,RefOuvrageParticulier:20,MRE,Mobilier extérieur,,,
 types_ouvrage_particulier,RefOuvrageParticulier:6,CLO,Clôture,,,
@@ -273,22 +245,81 @@ types_partie_physique,INDETERMINE,INDETERMINE,Indéfini,,,
 types_partie_physique,LIT,LIT,Lit,,,
 types_partie_physique,RISBERME,RISBERME,Risberme,,,
 types_partie_physique,TALUS,TALUS,Talus,,,
+types_prestations,004f75ef-9b13-597d-9d7e-4753dff851d4,POSE_DE_PALPLANCHES,Pose de palplanches,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,0a6c16c9-4db1-5b62-a786-aa6030ccef78,VTA,Visite technique approfondie (VTA),9c35773b-275f-5d24-a335-de716c53c1c9,,1
+types_prestations,0d3f7178-78c8-5493-8a36-e6f7cc3226c1,ENLEVEMENT_DE_DECHETS,Enlèvement de déchets,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,0dc2e6ce-b59c-5c0c-963c-81938b86d3f8,REMEANDRAGE,Reméandrage,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,0f501872-8b80-56b5-88d7-c882aa036af9,SONDAGE_GEOTECHNIQUE,Sondage géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,1813f26d-9240-52b1-aac7-bc3fd52a1afa,ENTRETIEN_GENERAL,Entretien général,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,1845570f-bae1-5a8f-a1d6-bbad1a8bc439,CONFORTEMENT,Confortement,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,19427623-b485-5944-a75d-b1f90ad4f69a,POSE_DE_GEOMEMBRANE,Pose de géomembrane,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,197bc281-8908-55fd-be82-e8302d24a37b,REMPLACEMENT_DE_PIECES,Remplacement de pièces,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,19f8de16-cdc8-5c99-8f92-a16545c9323b,REPARATION,Réparation,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,2010dd3d-a35e-59b9-b66b-f381ccb26384,FAUCARDAGE,Faucardage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,272003ca-7006-5f4b-b5ac-f6d84281a3e2,CURAGE,Curage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,27da313c-421f-5a9d-9fdf-d9578940f7dd,ABATTAGE,Abattage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,2a6729e7-3708-59f0-a2bc-932e269d8b95,CONTROLE_DE_FONCTIONNEMENT,Contrôle de fonctionnement,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,2d26484c-fdb6-54c2-965e-54630c5d23ab,CONFORTEMENT_DE_BERGE,Confortement de berge,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,3835a3e8-269b-5012-a12b-03fb2d79c1a1,POSE_D_EQUIPEMENT,Pose d'équipement,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,3a9c9b0c-d587-5a4d-b171-6dfab0f7e115,GRAISSAGE,Graissage,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,3ff0f619-bea7-59e6-a048-1703d221dab6,TERRASSEMENT,Terrassement,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,45c5637e-5ecd-5674-9abd-8d06fa794e76,NETTOYAGE,Nettoyage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,494e8240-5d20-542b-81bd-f374bb39017e,VISITE_PONCTUELLE,Visite ponctuelle,9c35773b-275f-5d24-a335-de716c53c1c9,,1
+types_prestations,4bddcb9b-2264-51e1-867d-1dfef7f2aa8b,DESSOUCHAGE,Dessouchage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,59d7b7c7-c586-533f-86bf-87db151a7077,REPRISE_DE_MACONNERIE,Reprise de maçonnerie,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,5bbd2a2c-08fc-5335-bb2a-9d189e6f7df3,LEVE_TOPOGRAPHIQUE,Levé topographique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,5f4f448e-f026-5cc7-aeb1-cc4d182c6e25,REPROFILAGE,Reprofilage,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,6157cd32-cf91-5234-afe0-60c9ce726343,VSP,Visite de surveillance programmée (VSP),9c35773b-275f-5d24-a335-de716c53c1c9,,1
+types_prestations,632ef3d4-8490-57af-8c71-eda2876ec939,POSE_DE_CAISSONS_VEGETALISES,Pose de caissons végétalisés,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,638860d2-078a-58be-8391-4bc9730954fc,MANOEUVRE_D_OUVRAGE,Manœuvre d'ouvrage,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,6d6fa494-e36e-5ba5-bc50-dbf256d4fc7d,ELAGAGE,Élagage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,6dba5dfa-cc69-5a45-b2d6-a1fbca757cb0,MONTAGE_DEMONTAGE_DE_BATARDEAUX,Montage / démontage de batardeaux,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,6f76e2fb-973c-52a2-9a6f-ee988dc2e8c6,LEVE_BATHYMETRIQUE,Levé bathymétrique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,72550422-0db6-50da-b7ee-bbfd0f67f068,CARTOGRAPHIE_TERRAIN,Cartographie de terrain,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,748aec19-8e07-5755-9150-3ec7f6a958b0,REMPLACEMENT_DE_JOINTS,Remplacement de joints,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,888d8da5-535d-50c7-9e6f-f814974d9d4a,TRESSAGE_VEGETAL,Tressage végétal,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,8ad6e33c-d4fc-557c-9033-559add88f4c2,REMBLAIEMENT,Remblaiement,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,8cf87bf6-77b8-51d2-b99e-936ec884b887,SURVEILLANCE_EN_CRUE,Surveillance en crue,9c35773b-275f-5d24-a335-de716c53c1c9,,1
+types_prestations,90857881-90ea-5fa9-9029-7ce69c205d62,SURVEILLANCE_POST_CRUE,Surveillance post-crue,9c35773b-275f-5d24-a335-de716c53c1c9,,1
+types_prestations,95206086-7912-5f94-a482-e4f2571b541b,CREATION_DE_MERLON,Création de merlon,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,9590dbb2-f473-57cc-835e-d409996d3873,VIDANGE,Vidange,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,987f040d-2208-5ac8-85c0-77f1864e9e1c,RECHARGE_GRANULOMETRIQUE,Recharge granulométrique,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,9f06d3ce-0520-59e6-a848-265a84adeee4,POSE_D_ENROCHEMENTS,Pose d'enrochements,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,a80b9525-e60d-509a-9714-d8964a5e6111,POSE_DE_GEOTEXTILE,Pose de géotextile,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,aae7d72e-377e-5cd8-a0fb-326d7bd03c5a,SUIVI,Suivi de milieu,9c35773b-275f-5d24-a335-de716c53c1c9,,1
+types_prestations,b2484f23-2b44-52e2-9176-fb10d9093761,CREATION_DE_MARES,Création de mares,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,b6ea0cbd-54ef-5bb8-9cc4-42af05fe876e,FAUCHE,Fauche,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,bb8988db-0812-5761-9442-f424951d7c67,HYDROCURAGE,Hydrocurage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,bfc724ed-3941-516f-ab00-989892e6c660,CREATION_DE_BANQUETTES_VEGETALISEES,Création de banquettes végétalisées,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,c6be3a45-9075-5863-9c29-db14ac7f32cf,INVESTIGATION_GEOPHYSIQUE,Investigation géophysique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,c7341c96-2cd3-54f7-8350-6409dd58a702,ETUDE_DE_VULNERABILITE,Étude de vulnérabilité,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,cf98e704-4949-54b9-aa02-b65b55e8b83d,EMBACLES,Retrait d'embâcles,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,d0b92ee6-1cc9-5371-9b7a-e6a7b0f82600,ETUDE_ENVIRONNEMENTALE,Étude environnementale,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,d78bfb5e-6fff-5710-b44f-165bb2b884b0,TRAITEMENT_DE_TERRIERS,Traitement de terriers,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,d8737de6-7a5e-5892-afc4-b51f5e882e26,DEBROUSSAILLAGE,Débroussaillage,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,dbd87969-e4ec-5a62-8635-f9e81e3f14db,TRAITEMENT_DE_VEGETATION_INVASIVE,Traitement de végétation invasive,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,e2659d31-52c3-5f87-884e-56eedd7e1ee9,PLANTATION,Plantation,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,e42e7eee-96cc-5c10-a558-7f1dc71f7fce,INDEFINI,Indéfini,324d1f9d-f9de-537e-9ff9-65dd09e65efd,,1
+types_prestations,edb60310-cbc0-5c92-96c6-4b6ad2addf11,ETUDE_HYDRAULIQUE_ET_HYDROLOGIQUE,Étude hydraulique et hydrologique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,f08106be-e059-59e4-947f-fa3969f79bcf,TAILLE_DE_HAIE,Taille de haie,577b2e19-8506-5d9d-833e-d1d69dcb292a,,1
+types_prestations,f2ac51bb-f905-5db8-b30b-c94818c060a3,POSE_DE_FASCINES,Pose de fascines,60410105-fbdd-5890-9d20-a331b4e61e88,,1
+types_prestations,f3400376-014b-5845-9df8-ff5eff96b388,POSE_DE_GABIONS,Pose de gabions,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_prestations,f45dfd13-e4b6-5e40-a4d6-01db5d7c6a72,ETUDE_DE_DANGERS,Étude de dangers,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,f726417a-3385-51b2-a78c-f8804ff83428,ETUDE_GEOTECHNIQUE,Étude géotechnique,5f7e9a66-2b36-5a7f-856a-d731555af2cc,,1
+types_prestations,f8f5f7b2-f6e7-5740-88b7-813682f5c5d5,EXERCICE_DE_MANOEUVRE,Exercice de manœuvre,201d4529-4053-5002-b96f-3c2ed1c846e9,,1
+types_prestations,fc7ffb2e-e042-5f7c-a689-c40a2d514a0e,POSE_DE_CANALISATION,Pose de canalisation,324e9306-b81b-54fa-be90-d05495939b28,,1
+types_structure,RefNature:10,OUP,Ouvrage parafouille,,,
+types_structure,RefNature:16,PER,Perré,,,
+types_structure,RefNature:18,PAR,Paroi étanche,,,
+types_structure,RefNature:19,FON,Fondation,,,
+types_structure,RefNature:2,RVT,Revêtement,,,
+types_structure,RefNature:3,PAL,Palplanches,,,
+types_structure,RefNature:4,PIX,Pieux,,,
+types_structure,RefNature:6,MUR,Mur de soutènement,,,
+types_structure,RefNature:8,GAB,Gabions,,,
+types_structure,RefNature:9,ENR,Enrochement,,,
+types_structure,RefNature:99,IND,Indéfini,,,
 urgences,RefUrgence:1,,Faible,,,
 urgences,RefUrgence:3,,Intermédiaire,,,
 urgences,RefUrgence:4,,Élevée,,,
 urgences,RefUrgence:99,,Indéfini,,,
-types_cheminement,ESC,escalier_acces,Escaliers,,,
-types_cheminement,IND,indefini,Indéfini,,,
-types_cheminement,PAS,passage_gue,Passage à gué,,,
-types_cheminement,PED,cheminement_pedestre,Cheminement pédestre,,,
-types_cheminement,PNT,pont,Pont / passerelle,,,
-types_cheminement,RAM,rampe,Rampe,,,
-types_cheminement,TUN,tunnel,Tunnel,,,
-types_cheminement,VAC,voie_acces,Voie d'accès,,,
-familles_vegetation,ARBRES,ARBRES,Arbres,,,
-familles_vegetation,BUISSONS_ARBUSTES,BUISSONS_ARBUSTES,Buissons et arbustes,,,
-familles_vegetation,HAIE,HAIE,Haie,,,
-familles_vegetation,HERBACEES,HERBACEES,Herbacées,,,
-familles_vegetation,INDEFINI,INDEFINI,Indéfini,,,
-familles_vegetation,VEGETATION_AQUATIQUE,VEGETATION_AQUATIQUE,Végétation aquatique,,,
-familles_vegetation,VEGETATION_MIXTE,VEGETATION_MIXTE,Végétation mixte,,,

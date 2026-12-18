@@ -1,4 +1,4 @@
-"""Mesures et PDF fictifs des deux rapports de prestations 0.9.9."""
+"""Mesures et PDF fictifs des deux rapports de prestations 0.9.10."""
 from contextlib import closing
 from pathlib import Path
 import json,sys,time,subprocess,shutil,statistics

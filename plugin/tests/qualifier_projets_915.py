@@ -29,7 +29,7 @@ def check_layers(srid, path, ids=None):
     assert project.crs().authid() == f"EPSG:{srid}"
     layers = project.mapLayers()
     from gemapi_qgis.spatialite import EDITION
-    expected = 64 if EDITION == "gemapi" else 61
+    expected = 71 if EDITION == "gemapi" else 68
     assert len(layers) == expected + 1
     assert not bad_layers, bad_layers
     invalid = [(layer.name(), layer.error().summary()) for layer in layers.values()

@@ -1,15 +1,18 @@
 """Édition atomique du tracé d'une digue et de ses intervalles métriques."""
 from datetime import date
-from math import isfinite
+from math import isfinite, isclose
 from sqlite3 import Error as SqlError
 from uuid import UUID, uuid4
 
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtCore import Qt, QSignalBlocker
+from qgis.PyQt.QtGui import QColor
+from qgis.gui import QgsRubberBand
 from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout,
                                 QLabel, QPushButton, QTableWidget, QTableWidgetItem,
                                 QVBoxLayout)
-from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometry, QgsProject
+from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometry, QgsProject, QgsWkbTypes
 
+from .cartography import FAMILIES
 from .digitize import GeometryCapture
 from .native_edit import ensure_saved
 from .linked_objects import checked_geometry
@@ -26,40 +29,42 @@ def read_sectors(db, digue):
                         (digue,)).fetchone()
     if record is None:
         raise ValueError("La digue a été supprimée.")
-    sectors = tuple(db.execute("SELECT id,debut_m,fin_m,designation,date_debut,date_fin,version FROM troncons_virtuels "
+    sectors = tuple(db.execute("SELECT id,debut_m,fin_m,designation,date_debut,date_fin,version FROM v_bornes_troncons "
                                "WHERE digue_id=? ORDER BY debut_m", (digue,)))
     return record, sectors
 
 
-def save_sectors(db, digue, original, sectors, wkb):
+def save_sectors(db, digue, original, sectors, wkb, *, verified=False):
     new_trace = wkb != original[0][2]
-    sectors = sorted(sectors, key=lambda row: row[1])
-    if len({uid for uid, *_ in sectors}) != len(sectors):
-        raise ValueError("Les identifiants de tronçon virtuel doivent être distincts.")
-    with transaction(db):
+    if new_trace and original[1] and not verified:
+        raise ValueError("Confirmez la revalidation du découpage.")
+    length, = db.execute("SELECT ST_Length(GeomFromWKB(?,?))", (wkb, installed_srid(db))).fetchone()
+    current = {}
+    for i, (uid, start, end, *values) in enumerate(sectors):
+        expected = sectors[i+1][1] if i+1 < len(sectors) else length
+        if uid in current or not length or not 0 <= start < end or (i == 0 and start != 0) or not isclose(
+                end, expected, rel_tol=1e-12):
+            raise ValueError("Les tronçons doivent se suivre de 0 m à la fin de la digue, sans lacune.")
+        current[uid] = (start, *values)
+    with transaction(db, verified_dike=digue if new_trace and verified else None):
         if read_sectors(db, digue) != original:
             raise Conflit("La digue ou le découpage a changé. Rouvrez l’éditeur.")
-        previous = {row[0]: row[1:-1] for row in original[1]}
-        current = {row[0]: row[1:] for row in sectors}
         if new_trace:
-            # La revalidation d’un nouveau tracé exige le retrait préalable du découpage.
-            db.execute("DELETE FROM troncons_virtuels WHERE digue_id=?", (digue,))
             geom = checked_geometry(db, wkb, installed_srid(db), table="digues")
             db.execute("UPDATE digues SET geom=? WHERE id=?", (geom, digue))
-            previous.clear()
-        else:
-            db.executemany("DELETE FROM troncons_virtuels WHERE id=?",
-                           [(uid,) for uid in previous.keys() - current.keys()])
-        # Conserver la création et la révision des intervalles maintenus. Les
-        # déplacements vers la droite passent d'abord, en partant de la fin.
-        changed = [uid for uid in previous.keys() & current.keys() if previous[uid] != current[uid]]
+        db.executemany("DELETE FROM troncons_virtuels WHERE id=?",
+                       [(row[0],) for row in original[1] if row[0] not in current])
+        # La suppression SQL peut avoir déjà déplacé le voisin de droite.
+        previous = {uid: (start, label, first, last) for uid, start, _, label, first, last, _
+                    in read_sectors(db, digue)[1]}
+        changed = [uid for uid in previous if previous[uid] != current[uid]]
         for uid in sorted(changed, key=lambda uid: -previous[uid][0] if current[uid][0] > previous[uid][0]
                           else previous[uid][0]):
-            db.execute("UPDATE troncons_virtuels SET debut_m=?,fin_m=?,designation=?,date_debut=?,date_fin=? "
+            db.execute("UPDATE troncons_virtuels SET debut_m=?,designation=?,date_debut=?,date_fin=? "
                        "WHERE id=?", (*current[uid], uid))
-        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,fin_m,designation,date_debut,date_fin) "
-                       "VALUES(?,?,?,?,?,?,?)", [(uid, digue, *values) for uid, values in current.items()
-                                                  if uid not in previous])
+        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,designation,date_debut,date_fin) "
+                       "VALUES(?,?,?,?,?,?)", [(uid, digue, *values) for uid, values in current.items()
+                                                if uid not in previous])
 
 
 class SectorDialog(QDialog):
@@ -97,8 +102,8 @@ class SectorDialog(QDialog):
         if not self.db.readonly:
             controls = QHBoxLayout()
             for label, slot in (("Dessiner le tracé", self.draw),
-                                ("Ajouter un tronçon virtuel", lambda: self.add_row(str(uuid4()))),
-                                ("Retirer le tronçon virtuel", lambda: self.table.removeRow(self.table.currentRow()))):
+                                ("Ajouter une séparation", self.split),
+                                ("Retirer le tronçon virtuel", self.remove_sector)):
                 button = QPushButton(label)
                 button.clicked.connect(slot)
                 controls.addWidget(button)
@@ -109,27 +114,99 @@ class SectorDialog(QDialog):
             self.table.setEditTriggers(self.table.NoEditTriggers)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+        self.preview = QgsRubberBand(iface.mapCanvas(), QgsWkbTypes.LineGeometry)
+        color = QColor(FAMILIES["troncons_virtuels"][2])
+        color.setAlpha(190)
+        self.preview.setColor(color)
+        self.preview.setWidth(6)
+        self.table.currentCellChanged.connect(self.refresh_bounds)
+        self.table.itemChanged.connect(self.refresh_bounds)
         self.update_trace()
+        self.table.resizeColumnsToContents()
+        self.resize(max(740, self.table.horizontalHeader().length() + 80), 385)
         self.finished.connect(self.closed)
         _dialogs.add(self)
 
-    def add_row(self, uid, a=None, b=None, label=None, start=None, end=None):
-        row = self.table.rowCount()
+    def add_row(self, uid, a=None, b=None, label=None, start=None, end=None, row=None):
+        blocker = QSignalBlocker(self.table)
+        if row is None:
+            row = self.table.rowCount()
         self.table.insertRow(row)
         for i, value in enumerate((a, b, label, start, end)):
             cell = QTableWidgetItem("" if value is None else str(value))
+            if i == 1 or (i == 0 and row == 0):
+                cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
             if i >= 3:
                 cell.setToolTip("Date facultative au format AAAA-MM-JJ")
             cell.setData(Qt.UserRole, uid)
             self.table.setItem(row, i, cell)
 
+    def start_at(self, row):
+        if row == self.table.rowCount():
+            return self.shape.length()
+        return float(self.table.item(row, 0).text().strip().replace(",", "."))
+
+    def refresh_bounds(self, *_):
+        blocker = QSignalBlocker(self.table)
+        self.preview.reset(QgsWkbTypes.LineGeometry)
+        self.status.clear()
+        for row in range(self.table.rowCount()):
+            try:
+                a, b = self.start_at(row), self.start_at(row + 1)
+            except ValueError:
+                self.table.item(row, 1).setText("")
+                self.status.setText("Saisissez des distances en mètres.")
+                continue
+            self.table.item(row, 1).setText(str(b))
+            if not 0 <= a < b <= self.shape.length():
+                self.status.setText("Les débuts doivent être croissants et rester sur le tracé.")
+            elif row == self.table.currentRow():
+                segment = QgsGeometry(self.shape.constGet().curveSubstring(a, b))
+                crs = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db))
+                self.preview.setToGeometry(segment, crs)
+
+    def split(self):
+        row = max(0, self.table.currentRow())
+        if self.table.rowCount():
+            try:
+                a, b = self.start_at(row), self.start_at(row + 1)
+            except ValueError:
+                return
+            if not 0 <= a < b <= self.shape.length():
+                return
+            row += 1
+            start = a + (b - a) / 2
+        else:
+            start = 0
+        self.add_row(str(uuid4()), start, row=row)
+        self.table.setCurrentCell(row, 0)
+        self.refresh_bounds()
+
+    def remove_sector(self):
+        row = self.table.currentRow()
+        if row < 0:
+            return
+        with QSignalBlocker(self.table):
+            if row + 1 < self.table.rowCount():
+                try:
+                    start = (self.start_at(row) + self.start_at(row + 1)) / 2 if row else 0
+                except ValueError:
+                    return
+                cell = self.table.item(row + 1, 0)
+                cell.setText(str(start))
+                if not row:
+                    cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
+            self.table.removeRow(row)
+        self.refresh_bounds()
+
     def update_trace(self):
+        self.shape = QgsGeometry()
         if self.wkb:
-            shape = QgsGeometry()
-            shape.fromWkb(self.wkb)
-            self.length.setText(f"Longueur du tracé orienté : {shape.length():.3f} m")
+            self.shape.fromWkb(self.wkb)
+            self.length.setText(f"Longueur du tracé orienté : {self.shape.length():.3f} m")
         else:
             self.length.setText("Digue sans tracé propre")
+        self.refresh_bounds()
         self.confirm.setVisible(self.wkb != self.original[0][2] and bool(self.original[1]))
 
     def change_trace(self, wkb):
@@ -176,7 +253,7 @@ class SectorDialog(QDialog):
                 if start and end and end < start:
                     raise ValueError("La fin du suivi précède son début.")
                 sectors.append((self.table.item(row, 0).data(Qt.UserRole), a, b, label, start, end))
-            save_sectors(self.db, self.digue, self.original, sectors, self.wkb)
+            save_sectors(self.db, self.digue, self.original, sectors, self.wkb, verified=self.confirm.isChecked())
         except (ValueError, SqlError, RuntimeError) as error:
             self.status.setText(str(error))
             return
@@ -194,6 +271,7 @@ class SectorDialog(QDialog):
         self.accept()
 
     def closed(self, *_):
+        self.iface.mapCanvas().scene().removeItem(self.preview)
         if self.capture:
             self.capture.cancel(notify=False)
         self.db.close()

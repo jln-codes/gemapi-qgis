@@ -63,6 +63,30 @@ def exercise(path):
 
 
 class LinkedContract(unittest.TestCase):
+    def test_trace_revalide_explicitement(self):
+        from gemapi_qgis.secteurs import read_sectors, save_sectors
+        with TemporaryDirectory(dir=Path(__file__).resolve().parents[2] / "audits") as work:
+            path = build(Path(work) / "montagny.sqlite", demo=True)
+            with closing(connect(path, readonly=True)) as reader:
+                actor, = reader.execute("SELECT id FROM techniciens WHERE actif=1 LIMIT 1").fetchone()
+                key, inverse = reader.execute("SELECT id,AsBinary(ST_Reverse(geom)) FROM digues "
+                                              "WHERE designation='Digue des Prés'").fetchone()
+                original = read_sectors(reader, key)
+                rows = [row[:-1] for row in original[1]]
+                self.assertEqual(len(rows), 3)
+                with closing(connect(path, actor)) as writer:
+                    with self.assertRaisesRegex(ValueError, "revalidation"):
+                        save_sectors(writer, key, original, rows, inverse)
+                    self.assertEqual(read_sectors(reader, key), original)
+                    save_sectors(writer, key, original, rows, inverse, verified=True)
+                    record, sectors = read_sectors(reader, key)
+                    self.assertEqual(record[2], inverse)
+                    for old, new in zip(original[1], sectors, strict=True):
+                        self.assertEqual(old[:2] + old[3:], new[:2] + new[3:])
+                        self.assertAlmostEqual(old[2], new[2])
+                    with self.assertRaises(Conflit):
+                        save_sectors(writer, key, original, rows, original[0][2])
+
     def test_all_fields_and_supports(self):
         with TemporaryDirectory(dir=Path(__file__).resolve().parents[2] / "audits") as work:
             exercise(build(Path(work)/"montagny.sqlite", demo=True))

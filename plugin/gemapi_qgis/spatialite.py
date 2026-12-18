@@ -9,7 +9,7 @@ from .crs import qualified_business_crs
 
 EDITION = "gemapi"
 APPLICATION_ID = 1195724097
-VERSION = 917
+VERSION = 918
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
             "type_geometrie_postgis")
 
@@ -93,20 +93,21 @@ def require_actor(db, actor):
     return row[0]
 
 
-def begin_context(db):
+def begin_context(db, *, verified_dike=None):
     require_actor(db, db.actor)
-    db.execute("INSERT INTO _ecriture(id,auteur,instant) VALUES(1,?,?)", (db.actor, db.clock()))
+    db.execute("INSERT INTO _ecriture(id,auteur,instant,digue_revalidee) VALUES(1,?,?,?)",
+               (db.actor, db.clock(), verified_dike))
 
 
 @contextmanager
-def transaction(db, *, installation=False, bootstrap=False):
+def transaction(db, *, installation=False, bootstrap=False, verified_dike=None):
     """Réserver l'écriture avant lecture des révisions, annuler aussi un commit refusé."""
     db.execute("BEGIN IMMEDIATE")
     try:
         if bootstrap:
             db.execute("INSERT INTO _ecriture(id,auteur,instant) VALUES(1,NULL,?)", (db.clock(),))
         elif not installation:
-            begin_context(db)
+            begin_context(db, verified_dike=verified_dike)
         yield db
         db.execute("DELETE FROM _ecriture")
         db.commit()

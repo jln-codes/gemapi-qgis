@@ -10,6 +10,7 @@ from .watercourse_labels import section_label_sql
 
 
 CLASSIFICATION = {
+    "reseaux_equipements": ("nature_id", "natures_reseau"),
     "parties_physiques": ("type_partie_id", "types_partie_physique"),
     "structures_constitutives": ("type_structure_id", "types_structure"),
     "ouvrages_hydrauliques": ("type_id", "types_ouvrage_hydraulique"),
@@ -20,6 +21,7 @@ CLASSIFICATION = {
 }
 PARENTS = ("digues", "ah_ouvrage", "ah_stockage", "ah_sections", "sites_terrestres")
 SUPPORTS = {
+    "reseaux_equipements": PARENTS,
     "parties_physiques": ("digues", "ah_ouvrage", "ah_sections"),
     "structures_constitutives": PARENTS[:4],
     "ouvrages_hydrauliques": PARENTS[:4],
@@ -37,6 +39,7 @@ ALLOWED_KINDS = {
 }
 OPTIONAL_TYPE = {"ouvrages_particuliers", "ouvrages_hydrauliques"}
 EXTRA_FIELDS = {
+    "reseaux_equipements": ("service_id", "implantation_id", "cote_id", "position_id"),
     "parties_physiques": ("cote_id",),
     "structures_constitutives": ("fonction_id", "materiau_id", "cote_id", "position_id"),
     "equipements_mesure": ("cote_id", "position_id"),
@@ -46,6 +49,8 @@ EXTRA_FIELDS = {
     "cheminements": ("cote_id", "position_id"),
 }
 REFERENCE_FIELDS = {
+    "service_id": ("Service", "services_reseau"),
+    "implantation_id": ("Implantation", "implantations_reseau"),
     "cote_id": ("Côté", "cotes"),
     "position_id": ("Position", "positions"),
     "fonction_id": ("Fonction", "fonctions_structure"),

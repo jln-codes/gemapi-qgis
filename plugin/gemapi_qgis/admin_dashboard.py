@@ -16,6 +16,7 @@ COMPONENTS = {'digues': 'Digues', 'ah_sections': 'Sections AH', 'ah_ouvrage': 'O
               'ah_stockage': 'Stockages AH'}
 INVENTORY = {'parties_physiques': 'Parties physiques', 'structures_constitutives': 'Structures constitutives',
              'ouvrages_hydrauliques': 'Ouvrages hydrauliques', 'ouvrages_particuliers': 'Ouvrages particuliers',
+             'reseaux_equipements': 'Réseaux et équipements',
              'equipements_mesure': 'Équipements de mesure', 'cheminements': 'Cheminements', 'vegetation': 'Végétation'}
 FOLLOW = {'desordres': 'Désordres', 'observations': 'Observations', 'prestations': 'Prestations'}
 

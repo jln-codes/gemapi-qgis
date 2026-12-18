@@ -100,7 +100,7 @@ def mobile_label(spec):
         if not field.reference:
             continue
         label = f"(SELECT libelle FROM {field.reference} WHERE id=NEW.{field.name} AND libelle<>'Indéfini')"
-        if field.name.startswith('type_') or field.name == 'famille_vegetation':
+        if field.name.startswith('type_') or field.name in ('famille_vegetation', 'nature_id'):
             terms[0] = f'coalesce({label},{fallback})'
         elif field.name in ('cote_id', 'position_id'):
             terms.append(label)
@@ -168,6 +168,9 @@ def install(db, source, specs, prest_tables, *, selective=False):
             db.execute(f"""CREATE TRIGGER {table}_enfants BEFORE DELETE ON {table} WHEN {' OR '.join(used)}
                 BEGIN SELECT RAISE(ABORT,'Ce patrimoine possède des objets liés.'); END""")
             checks = []
+            if name == 'observations':
+                checks.append("SELECT RAISE(ABORT,'Urgence réservée aux désordres') "
+                              "WHERE NEW.famille<>'desordres' AND NEW.urgence_id IS NOT 'RefUrgence:99';")
             if name == 'vegetation':
                 checks.append("SELECT RAISE(ABORT,'Végétation invasive attendue à 0 ou 1') "
                               "WHERE NEW.invasive NOT IN (0,1);")

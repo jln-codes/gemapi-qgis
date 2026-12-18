@@ -114,8 +114,8 @@ def main():
     app.initQgis()
     records = {"qgis": Qgis.QGIS_VERSION, "desktop": check(demo / "prestations_demo.qgz", output, "desktop")}
     for label, zip_name in (
-        ("terrain-complet", "montagny-terrain-917.zip"),
-        ("terrain-selectif", "montagny-terrain-917-selectif.zip"),
+        ("terrain-complet", "montagny-terrain-918.zip"),
+        ("terrain-selectif", "montagny-terrain-918-selectif.zip"),
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)

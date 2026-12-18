@@ -13,9 +13,9 @@ GEMAPI = "gemapi"
 SEAH = "seah-suivi"
 TITLES = {GEMAPI: "GEMAPI", SEAH: "SEAH-Suivi"}
 APPLICATIONS = {GEMAPI: APPLICATION_ID, SEAH: int.from_bytes(b"SEAH", "big")}
-CATALOGUES = Path(__file__).with_name("catalogues_917.csv")
+CATALOGUES = Path(__file__).with_name("catalogues_918.csv")
 
-CHILDREN = ("cheminements", "vegetation", "ouvrages_particuliers",
+CHILDREN = ("cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements",
             "desordres", "observations", "prestations")
 EXCLUDED = {"sites_terrestres", "bassin_hydrographique"}
 REMOVED = {

@@ -63,8 +63,8 @@ class Format(unittest.TestCase):
             self.assertTrue(changed)
             self.assertEqual(actual['values'], dict(initial, commentaire='Description'))
 
-    def test_lecteur_11_refuse_6_a_10(self):
-        for version in (6, 7, 8, 9, 10):
+    def test_lecteur_12_refuse_6_a_11(self):
+        for version in (6, 7, 8, 9, 10, 11):
             with TemporaryDirectory() as root:
                 with closing(sqlite3.connect(Path(root) / STORE)) as db, db:
                     db.execute('CREATE TABLE collecte_info(format,identifiant,srid,auteur_id)')

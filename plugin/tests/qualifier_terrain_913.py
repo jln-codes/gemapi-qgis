@@ -1,4 +1,4 @@
-"""Cycle 917/11 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 918/12 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -201,7 +201,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (11, 917)
+        assert (reference['format'], reference['modele']) == (12, 918)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt
@@ -456,7 +456,7 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         check_capture(db, mixture, new_links, DISORDERS, (1, None, 12.5))
         integrity(db)
-    print('Format 11 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
+    print('Format 12 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
           flush=True)
 
 

@@ -86,7 +86,7 @@ class Scope904(unittest.TestCase):
                     other,=db.execute("INSERT INTO digues(systeme_endiguement_id,designation,geom) VALUES (?,'Autre digue',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
                     db.execute("INSERT INTO techniciens(nom) VALUES('Agent fictif')")
                     db.execute("INSERT INTO prestataires(nom) VALUES('Equipe fictive')")
-                    sectors=[db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m,fin_m) VALUES(?,?,?) RETURNING id',(digue,a,b)).fetchone()[0] for a,b in [(0,400),(400,700),(700,1000)]]
+                    sectors=[db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m) VALUES(?,?) RETURNING id',(digue,a)).fetchone()[0] for a in (0,400,700)]
                     sql="""INSERT INTO prestations(digue_id,geom,quantite,unite,date_debut,date_fin,origine_mesures,capture_le,technicien_id,prestataire_id,type_prestation_id,statut_id)
                         SELECT ?,GeomFromText(?,3946),'320','m','2026-03-15','2026-03-15','Prestation','2026-03-15T12:00:00Z',
                         (SELECT id FROM techniciens LIMIT 1),(SELECT id FROM prestataires LIMIT 1),(SELECT id FROM types_prestations LIMIT 1),(SELECT id FROM statuts_prestations LIMIT 1) RETURNING id"""
@@ -117,10 +117,10 @@ class Scope904(unittest.TestCase):
                     shutil.copyfile(path,destination)
                 with transaction(db):
                     db.execute('DELETE FROM troncons_virtuels')
-                    for a,b in [(0,100),(900,1000)]:db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m,fin_m) VALUES(?,?,?)',(digue,a,b))
+                    for a in (0,900):db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m) VALUES(?,?)',(digue,a))
                 hits=prepare_rows(db.execute(build_report_query({'digues':[digue],'groups':['troncons_virtuels']},True)).fetchall())
                 self.assertEqual(len(hits),7)
-                self.assertEqual(sum(bool(r['sectors']) for r in hits),1)
+                self.assertEqual(sum(bool(r['sectors']) for r in hits),6)
 
     def test_group_contract(self):
         for groups in [('systemes','digues','troncons_virtuels'),('ah','ah_sections','type'),('provider','status','type')]:normalized_filters({'groups':groups})

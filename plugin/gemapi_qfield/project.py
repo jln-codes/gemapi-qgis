@@ -50,7 +50,7 @@ ALIASES = {
     'fonction_id': 'Fonction', 'materiau_id': 'Matériau',
     'classement': 'Classement', 'population_protegee': 'Population protégée',
     'niveau_protection': 'Niveau de protection',
-    'urgence_id': 'Urgence',
+    'urgence_id': 'Urgence', 'nature_id': 'Nature', 'service_id': 'Service', 'implantation_id': 'Implantation',
     **{field: label for field, label in FOLLOW_UP_LABELS.items() if field not in ('storage_key', 'valid')},
 }
 GROUPS = {
@@ -270,7 +270,16 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
         names = FOLLOW_UP_FIELDS[spec.table]
         if spec.table == 'desordres':
             names = ('designation', 'categorie_desordre_id', 'type_desordre_id', *names[3:])
-        add_fields(layer, page, (name for name in names if name != 'valid'))
+        for name in names:
+            if name == 'valid':
+                continue
+            group = page
+            if name == 'urgence_id':
+                group = tab(page, 'Suivi du désordre')
+                group.setIsGroupBox(True)
+                group.setVisibilityExpression(
+                    QgsOptionalExpression(QgsExpression("current_value('famille') = 'desordres'"), True))
+            add_fields(layer, group, (name,))
     else:
         add_fields(layer, page, (field.name for field in sorted(spec.fields, key=lambda field: (
             field.name != 'designation', field.name.startswith('date_') or field.name == 'commentaire'))))
@@ -291,6 +300,12 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
             layer.setFieldConstraint(index, QgsFieldConstraints.ConstraintNotNull, QgsFieldConstraints.ConstraintStrengthHard)
         if field.default:
             layer.setDefaultValueDefinition(index, QgsDefaultValue(field.default))
+        if field.name == 'urgence_id':
+            expression = '''CASE WHEN "famille"='desordres' THEN coalesce("urgence_id",'RefUrgence:99')
+                             ELSE 'RefUrgence:99' END'''
+            layer.setDefaultValueDefinition(index, QgsDefaultValue(expression, True))
+            constraint(layer, field.name, '''"famille"='desordres' OR "urgence_id"='RefUrgence:99' ''',
+                       'Une visite du patrimoine exige une urgence indéfinie.')
         if (spec.table, field.name) in (('desordres', 'date_debut'), ('observations', 'date_observation')):
             layer.setDefaultValueDefinition(index, QgsDefaultValue("format_date(now(), 'yyyy-MM-dd')"))
     if spec.table not in FOLLOW_UP:

@@ -1,4 +1,4 @@
-"""Qualifier un retour mixte au format 11 sur la démonstration fictive."""
+"""Qualifier un retour mixte au format 12 sur la démonstration fictive."""
 import argparse
 from contextlib import closing
 from io import BytesIO
@@ -122,7 +122,7 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         author, importer = [uid for uid, in db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 2')]
         specs = contracts(db, surveillance=True)
-        assert len(specs['desordres'].parents) == (12 if FULL else 11)
+        assert len(specs['desordres'].parents) == (13 if FULL else 12)
         assert set(specs['observations'].parents) == specs['desordres'].parents.keys() | {'desordres'}
         ah, = db.execute('SELECT id FROM ah ORDER BY id LIMIT 1').fetchone()
         historical, = db.execute('SELECT id FROM desordres ORDER BY id LIMIT 1').fetchone()

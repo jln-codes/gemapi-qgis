@@ -1,10 +1,10 @@
-# Recette coordonnée 917 • gemapi-qgis 0.9.43 et gemapi-qfield 0.9.9
+# Recette coordonnée 918 • gemapi-qgis 0.9.44 et gemapi-qfield 0.9.10
 
-Préparer et réintégrer les missions au format 11 avec une base SQLite 917. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 12 avec une base SQLite 918. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 
-1. Dans un profil QGIS 3.44 distinct, installer les ZIP des deux extensions dans cet ordre. Ouvrir la démonstration ou une base 917, enregistrer les modifications en cours et choisir le technicien actif.
+1. Dans un profil QGIS 3.44 distinct, installer les ZIP des deux extensions dans cet ordre. Ouvrir la démonstration ou une base 918, enregistrer les modifications en cours et choisir le technicien actif.
 2. Choisir **QField → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Les ZIP Montagny fournis séparément sont des exercices autonomes de saisie. Pour essayer le retour, préparer sa propre mission depuis la démo permanente.
 

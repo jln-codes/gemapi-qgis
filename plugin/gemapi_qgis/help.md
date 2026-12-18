@@ -131,7 +131,7 @@ de localisation du plugin fonctionnent séparément de cet accrochage.
 
 Chaque prestation doit être rattachée à **un seul objet patrimonial**.
 
-Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, un stockage AH, une section AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, équipements de mesure, cheminements et végétation. Un tronçon virtuel sert à l’analyse des prestations sur la digue.
+Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, un stockage AH, une section AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, réseaux et équipements, équipements de mesure, cheminements et végétation. Un tronçon virtuel sert à l’analyse des prestations sur la digue.
 
 Dans **Emprise et objets liés**, choisissez un mode.
 
@@ -205,6 +205,10 @@ Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le
 Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les sections AH possèdent une désignation physique et une longueur calculée distincte.
 
 **Éditer le tracé et les tronçons virtuels…** conserve la gestion combinée des abscisses et du tracé de digue dans une transaction. Une digue ne peut pas être enregistrée sans tracé valide. Le transfert patrimonial se fait depuis la fiche de l’objet concerné.
+
+Dans le tableau des tronçons, sélectionnez une ligne pour voir sa portion du tracé. **Ajouter une séparation** initialise le découpage à 0 m ou scinde la ligne choisie à mi-distance. Modifiez le début de la nouvelle ligne pour déplacer la séparation. La fin suit automatiquement. Retirer un tronçon intérieur partage sa longueur entre ses voisins. Aux extrémités, le voisin récupère toute la longueur. Revérifiez les bornes après une correction du tracé.
+
+Les **Réseaux et équipements** ont trois listes indépendantes. Renseignez la nature, le service et l’implantation si connus. Sans désignation, le code de nature sert de préfixe, par exemple CAN-1. Une visite directe du patrimoine conserve une urgence indéfinie. Le choix de l’urgence apparaît pour les observations de désordre.
 
 ## Cours d’eau
 

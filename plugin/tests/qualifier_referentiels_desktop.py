@@ -1,4 +1,4 @@
-"""Parcours réels Desktop 917 à passer à qualifier_formulaires_02.py --script."""
+"""Parcours réels Desktop 918 à passer à qualifier_formulaires_02.py --script."""
 from contextlib import closing
 import json
 import os
@@ -15,6 +15,47 @@ from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, layer_for, monitor, out,
                                       project, report, settle, step, utils)
+
+
+def networks(reader):
+    from gemapi_qgis.patrimony_forms import ParentSelector
+    layers = [layer for layer in project.mapLayers().values()
+              if QgsDataSourceUri(layer.source()).table() == 'reseaux_equipements']
+    assert len(layers) == 4
+    for layer in layers:
+        for field in ('nature_id', 'service_id', 'implantation_id'):
+            idx = layer.fields().indexOf(field)
+            assert idx >= 0 and layer.defaultValueDefinition(idx).expression() == "'IND'", field
+    layer = next(layer for layer in layers if QgsDataSourceUri(layer.source()).geometryColumn() == 'geom_points')
+    assert layer.startEditing()
+    shape = next(f.geometry() for f in layer.getFeatures() if f.hasGeometry())
+    feature = QgsVectorLayerUtils.createFeature(layer, shape)
+    dialog = iface.getFeatureForm(layer, feature)
+    selector = dialog.findChild(ParentSelector)
+    selector.form.setMode(QgsAttributeEditorContext.AddFeatureMode)
+    dialog.show()
+    settle()
+    selector.family.setCurrentIndex(selector.family.findData('digues'))
+    selector.parent_object.setCurrentIndex(1)
+    for field, initial, label in (('nature_id', 'Indéfini', 'Pylône'), ('service_id', 'Indéfini', 'Électricité'),
+                                  ('implantation_id', 'Indéfinie', 'Aérienne')):
+        box = dialog.findChild(QComboBox, field)
+        assert box and box.currentText() == initial, (field, box and box.currentText())
+        assert sum(box.itemText(i) == initial for i in range(box.count())) == 1
+        box.setCurrentIndex(box.findText(label))
+        assert box.currentText() == label
+    settle()
+    grab(dialog, 'reseau-creation')
+    accept = dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.Ok)
+    assert accept.isEnabled(), selector.message.text()
+    accept.click()
+    settle()
+    assert not dialog.isVisible(), selector.message.text()
+    dialog.deleteLater()
+    settle()
+    assert layer.commitChanges(), layer.commitErrors()
+    assert reader.execute("SELECT designation,nature_id,service_id,implantation_id FROM reseaux_equipements "
+                          "WHERE id=?", (feature['id'],)).fetchone() == ('PYL-1', 'PYL', 'ELE', 'AER')
 
 
 def vegetation(reader):
@@ -119,6 +160,17 @@ def disorders(tool, reader):
     assert edit.committed, edit.message.text()
     close(edit)
     assert reader.execute(query, (uid,)).fetchone() == (name, 'SUI')
+    observation = home.launch('observations', parent=('desordres', uid))
+    settle()
+    urgency = observation.attributes.fields['urgence_id']
+    assert urgency.isVisible()
+    urgency.setCurrentIndex(urgency.findData('RefUrgence:4'))
+    observation.parent_selector.set_parent(parent)
+    settle()
+    assert urgency.isHidden() and urgency.currentData() == 'RefUrgence:99'
+    observation.parent_selector.set_parent(('desordres', uid))
+    assert urgency.isVisible() and urgency.currentData() == 'RefUrgence:99'
+    close(observation)
     home.close()
     settle()
 
@@ -188,7 +240,7 @@ def reports():
     dlg = ReportDialog(iface)
     dlg.show()
     settle()
-    for family, count in (('prestations', 61), ('surveillance', 68)):
+    for family, count in (('prestations', 63), ('surveillance', 68)):
         dlg.familyCombo.setCurrentIndex(dlg.familyCombo.findData(family))
         settle()
         types = dlg.pickers['types']
@@ -199,7 +251,11 @@ def reports():
             types.browser.setCurrentIndex(types.browser.findText('Entretien'))
         else:
             dlg.pickers['categories'].list.item(0).setCheckState(Qt.Checked)
-        assert 1 < sum(not item.isHidden() for item in items) <= 14
+        visible = sum(not item.isHidden() for item in items)
+        if family == 'prestations':
+            assert visible == 16, visible
+        else:
+            assert 1 < visible <= 14
         selected = next(item for item in items if not item.isHidden() and item.text() != 'Indéfini')
         selected.setCheckState(Qt.Checked)
         types.search.setText('zzz')
@@ -207,6 +263,31 @@ def reports():
         types.search.clear()
         grab(dlg, 'filtres-' + family)
     close(dlg)
+
+
+def sections(reader):
+    from gemapi_qgis.secteurs import SectorDialog
+    key, = reader.execute("SELECT id FROM digues WHERE designation='Digue des Prés'").fetchone()
+    dialog = SectorDialog(iface, layer_for('digues'), key)
+    dialog.show()
+    settle()
+    table = dialog.table
+    assert table.rowCount() == 3
+    table.setCurrentCell(1, 0)
+    dialog.remove_sector()
+    assert table.rowCount() == 2 and dialog.start_at(1) == 875
+    table.setCurrentCell(0, 0)
+    dialog.split()
+    assert dialog.start_at(1) == 437.5
+    table.item(1, 0).setText("450")
+    assert float(table.item(0, 1).text()) == 450
+    assert dialog.preview.numberOfVertices() >= 2
+    grab(dialog, 'bornes')
+    dialog.save()
+    assert dialog.result() == dialog.Accepted, dialog.status.text()
+    assert reader.execute("SELECT debut_m,fin_m FROM v_bornes_troncons WHERE digue_id=? "
+                          "ORDER BY debut_m LIMIT 2", (key,)).fetchall() == [(0, 450), (450, 875)]
+    settle()
 
 
 def run():
@@ -222,6 +303,10 @@ def run():
         with closing(connect(folder / 'montagny.sqlite', readonly=True)) as reader:
             actor, = reader.execute('SELECT id FROM techniciens WHERE actif ORDER BY id LIMIT 1').fetchone()
             set_local_author(reader.path, actor)
+            step('Tronçons virtuels')
+            sections(reader)
+            step('Réseaux et équipements')
+            networks(reader)
             step('Désordres')
             disorders(tool, reader)
             step('Prestations')

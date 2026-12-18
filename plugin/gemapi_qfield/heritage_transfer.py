@@ -66,6 +66,8 @@ def desired_object(spec, row, seed, before, refs):
         elif name.startswith('date_') and date.fromisoformat(value).isoformat() != value:
             raise ValueError(f'{name} invalide.')
         values[name] = value
+    if spec.table == 'observations' and row['famille'] != 'desordres' and values['urgence_id'] != 'RefUrgence:99':
+        raise ValueError('Urgence réservée aux observations de désordre.')
     if values.get('date_debut') and values.get('date_fin') and values['date_fin'] < values['date_debut']:
         raise ValueError('La fin doit suivre ou égaler le début.')
     if spec.table == 'desordres':

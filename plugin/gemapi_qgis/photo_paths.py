@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 OBSERVATION_PHOTO_FAMILIES = frozenset({
     'digues', 'ah_ouvrage', 'ah_sections', 'ah_stockage', 'sites_terrestres',
     'parties_physiques', 'structures_constitutives', 'ouvrages_hydrauliques',
-    'ouvrages_particuliers', 'equipements_mesure', 'cheminements', 'vegetation',
+    'ouvrages_particuliers', 'reseaux_equipements', 'equipements_mesure', 'cheminements', 'vegetation',
 })
 PHOTO_FAMILIES = OBSERVATION_PHOTO_FAMILIES | {'prestations'}
 PHOTO_UUID = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'

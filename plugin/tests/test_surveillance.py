@@ -93,7 +93,7 @@ class Surveillance(unittest.TestCase):
     def test_physical_fk_contracts(self):
         for table in ('desordres','observations'):
             fks={row[2]:row[3] for row in self.db.execute(f'PRAGMA foreign_key_list({table})') if row[2] in (*PARENTS,'desordres')}
-            parents = 12 if EDITION == 'gemapi' else 11
+            parents = 13 if EDITION == 'gemapi' else 12
             self.assertEqual(len(fks), parents + (table == 'observations'))
             self.assertEqual(set(fks), set(PARENTS) | ({'desordres'} if table == 'observations' else set()))
             for family,field in fks.items():

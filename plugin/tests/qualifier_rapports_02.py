@@ -1,4 +1,4 @@
-"""Recette des rapports 917, avec annexes de 300 liens et contrôle des PDF."""
+"""Recette des rapports 918, avec annexes de 300 liens et contrôle des PDF."""
 from contextlib import closing
 from pathlib import Path
 import json
@@ -76,11 +76,34 @@ def associations(output):
     return sorted(row["nb_desordres"] for row in detailed)
 
 
+def network_reports(output):
+    fixture = Fixture(output / "reseaux.sqlite")
+    with closing(fixture.db) as db, transaction(db):
+        for i, shape in enumerate(("POINT(100 200)", "LINESTRING(0 0,350 180)",
+                                   "POLYGON((450 0,700 0,700 250,450 0))")):
+            key = fixture.objet("reseaux_equipements", shape)
+            db.execute("UPDATE reseaux_equipements SET designation=? WHERE id=?", (f"CAN-{i+1}", key))
+            fixture.prestation(shape, parent=key, fk="reseau_equipement_id", origine="Patrimoine de rattachement")
+    with closing(connect(output / "reseaux.sqlite", readonly=True)) as db:
+        records = prepare_rows(db.execute(build_report_query({}, True)))
+    assert len(records) == 3
+    for name, export in (("reseaux", lambda path: export_detailed_report(records, path, map_background="sans")),
+                         ("reseaux-synthese", lambda path: export_synthetic_portrait_report(
+                             records, {}, path, map_background="sans"))):
+        path = output / (name + ".pdf")
+        export(path)
+        assert render(path) > 0
+        if name == "reseaux":
+            content = text(path)
+            assert all(f"CAN-{i}" in content for i in range(1, 4)), content
+
+
 def main():
     demo, output = (Path(arg).resolve() for arg in sys.argv[1:])
     output.mkdir()
     app = QgsApplication([], False)
     app.initQgis()
+    network_reports(output)
     import shutil
     reference = output / "Montagny"
     shutil.copytree(demo, reference)

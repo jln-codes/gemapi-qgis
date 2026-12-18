@@ -1,4 +1,4 @@
-"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 917."""
+"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 918."""
 import argparse
 from contextlib import closing
 from pathlib import Path
@@ -94,6 +94,15 @@ def check_project(folder, source):
         check_filter(layer, 'prestation', source)
         count = 0
         for layer in project.mapLayers().values():
+            if '|layername=p_observations_' in layer.source():
+                index = layer.fields().indexFromName('urgence_id')
+                definition = layer.defaultValueDefinition(index)
+                assert definition.applyOnUpdate()
+                feature = QgsFeature(layer.fields())
+                feature['urgence_id'] = 'RefUrgence:4'
+                for family, expected in [('desordres', 'RefUrgence:4'), ('reseaux_equipements', 'RefUrgence:99')]:
+                    feature['famille'] = family
+                    assert layer.defaultValue(index, feature) == expected
             if '|layername=p_desordres_' in layer.source():
                 count += 1
                 check_filter(layer, 'desordre', source)
@@ -123,6 +132,12 @@ def qualify(fixture, out):
     def fieldwork(store):
         ids['prestation'] = create_prestation(store, categorie_prestation_id=category, type_prestation_id=kind,
                                               **parent)
+        ids['network'] = create(store, 'p_reseaux_equipements_4', 4, author, dict(
+            nature_id='PYL', service_id='ELE', implantation_id='AER', **parent))
+        ids['visit'] = create(store, 'p_observations_100', 100, author, dict(
+            famille='reseaux_equipements', parent_id=ids['network'], date_observation='2026-04-04'))
+        blocked(lambda: feature(store, 'p_observations_100', ids['visit'], urgence_id='RefUrgence:4'),
+                'Urgence réservée')
         ids['haie'] = create(store, 'p_vegetation_4', 4, author, dict(
             famille_vegetation='HAIE', position_id=position, invasive=1, **parent))
         ids['desordre'] = create(store, 'p_desordres_4', 4, author, dict(
@@ -133,15 +148,19 @@ def qualify(fixture, out):
 
     with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
-        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 11
+        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 12
     plan = preview(source, office, folder, receipt)
-    assert not (plan.errors or plan.conflicts) and len(plan.steps) == 3, plan.summary()
+    assert not (plan.errors or plan.conflicts) and len(plan.steps) == 5, plan.summary()
     integrate(source, office, folder, receipt, importer, plan)
     replay = preview(source, office, folder, receipt)
-    assert replay.replayed == 3 and not (replay.steps or replay.errors or replay.conflicts), replay.summary()
+    assert replay.replayed == 5 and not (replay.steps or replay.errors or replay.conflicts), replay.summary()
     with closing(connect(source, readonly=True)) as db:
         assert db.execute('SELECT type_prestation_id FROM prestations WHERE id=?',
                           (ids['prestation'],)).fetchone() == (kind,)
+        assert db.execute("SELECT designation,service_id,implantation_id FROM reseaux_equipements WHERE id=?",
+                          (ids['network'],)).fetchone() == ('PYL-1', 'ELE', 'AER')
+        assert db.execute("SELECT reseau_equipement_id,urgence_id FROM observations WHERE id=?",
+                          (ids['visit'],)).fetchone() == (ids['network'], 'RefUrgence:99')
         assert db.execute('SELECT invasive,position_id FROM vegetation WHERE id=?',
                           (ids['haie'],)).fetchone() == (1, position)
         assert db.execute('SELECT type_desordre_id FROM desordres WHERE id=?',

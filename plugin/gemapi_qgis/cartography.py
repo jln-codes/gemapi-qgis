@@ -15,6 +15,7 @@ GROUPS = (
         ("parties_physiques", "#BC9769"),
         ("structures_constitutives", "#866F60"),
         ("ouvrages_particuliers", "#D49529"),
+        ("reseaux_equipements", "#007F70"),
         ("ouvrages_hydrauliques", "#176F82"),
         ("equipements_mesure", "#C9529E"),
         ("cheminements", "#6E7078"),

@@ -18,6 +18,8 @@ def check_presentation(project_path, database):
     """Comparer la configuration métier et chaque URI à celles du gabarit livré."""
     source = ROOT / "demo/projet"
     expected = ET.parse(source / "montagny.qgs.in").getroot()
+    from plugin.gemapi_qgis.project_template import complete_template
+    complete_template(expected)
     package = archive(project_path)
     actual = package["root"]
     for entry, content in package["members"]:

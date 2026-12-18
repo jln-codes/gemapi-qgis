@@ -79,12 +79,8 @@ class Fixture:
         table = 'desordres_prestations' if fk == 'desordre_id' else 'prestations_objets'
         key = key or uid()
         verb = 'INSERT OR REPLACE' if replace else 'INSERT'
-        historical = self.db.execute('PRAGMA user_version').fetchone()[0] < 914
-        extra = '' if historical else ',contribue_emprise'
-        flag = '' if historical else ',?'
-        args = (key, p, obj) if historical else (key, p, obj, contribute)
-        self.db.execute(f"""{verb} INTO {table}(id,prestation_id,{fk},cree_par,cree_le{extra})
-            SELECT ?,?,?,auteur,instant{flag} FROM _ecriture WHERE id=1""", args)
+        self.db.execute(f"""{verb} INTO {table}(id,prestation_id,{fk},cree_par,cree_le,contribue_emprise)
+            SELECT ?,?,?,auteur,instant,? FROM _ecriture WHERE id=1""", (key, p, obj, contribute))
         return key
 
     def capture(self, prestation, when=NEW_CAPTURE):

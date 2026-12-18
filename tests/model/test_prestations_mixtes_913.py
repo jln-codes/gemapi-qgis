@@ -97,7 +97,7 @@ class Mixed(legacy.Contract):
     def test_wkb_stability_and_sector_contacts(self):
         with transaction(self.db):
             p,objects=self.mixed()
-            self.db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m,fin_m) VALUES(?,0,10)',(self.f.digue,))
+            self.db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m) VALUES(?,0)',(self.f.digue,))
         query='SELECT AsBinary(geom) FROM v_emprises_associations WHERE prestation_id=?'
         expected=self.db.execute(query,(p,)).fetchone()
         with closing(connect(self.f.path,readonly=True)) as other:

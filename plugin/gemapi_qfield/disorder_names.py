@@ -12,7 +12,9 @@ ROOTS = ('digues', 'ah', 'sites_terrestres')
 
 def numbering_type(spec):
     field = next(field for field in spec.fields
-                 if field.name.startswith('type_') or field.name == 'famille_vegetation')
+                 if field.name.startswith('type_') or field.name in ('famille_vegetation', 'nature_id'))
+    if spec.table == 'reseaux_equipements':
+        return field, 'id', 'IND'
     if spec.table == 'desordres':
         return field, 'code', 'IND'
     # Le type reste affiché dans son intégralité dans la nomenclature.

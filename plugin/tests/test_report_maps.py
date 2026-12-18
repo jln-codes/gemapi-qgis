@@ -78,11 +78,14 @@ class ReportMapTests(unittest.TestCase):
         sources = [
             ("POLYGON((0 0,10 0,10 10,0 0))", "propre", "Prestation", "prestations"),
             ("POINT(2 2)", "reference", "Digue", "digues"),
+            ("POINT(2 2)", "reference", "Pylône", "reseaux_equipements"),
+            ("LINESTRING(1 1,3 3)", "reference", "Câble", "reseaux_equipements"),
+            ("POLYGON((0 0,10 0,10 10,0 0))", "reference", "Regard", "reseaux_equipements"),
             ("LINESTRING(1 1,3 3)", "propre", "Désordre", "desordres"),
         ]
         layers, _, _ = location_layers({}, sources=sources)
         self.assertEqual([layer.customProperty("report/family") for layer in layers],
-                         ["desordres", "prestations", "digues"])
+                         ["desordres", "prestations", *["reseaux_equipements"] * 3, "digues"])
         for layer in layers:
             family = layer.customProperty("report/family")
             symbol = layer.renderer().symbol().symbolLayer(0)
@@ -93,7 +96,7 @@ class ReportMapTests(unittest.TestCase):
             self.assertEqual(rgba, tuple(bytes.fromhex(FAMILIES[family][2][1:])))
             if key == "outline_color":
                 self.assertEqual(props["style"], "no")
-        self.assertEqual([row[0] for row in map_legend(layers)], ["Désordres", "Prestations", "Digue"])
+        self.assertEqual([row[0] for row in map_legend(layers)], ["Désordres", "Prestations", "Réseaux et équipements", "Digue"])
 
     def test_offline_basemap_falls_back(self):
         with patch("gemapi_qgis.report_maps.urlopen", side_effect=OSError("offline")):

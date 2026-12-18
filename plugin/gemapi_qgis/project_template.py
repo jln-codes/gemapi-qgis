@@ -88,6 +88,35 @@ def _personal_project(root, db, srid, relative):
                 node.set(key, update_uri(value))
 
 
+def complete_template(root):
+    """Décliner les couches du gabarit commun avant configuration depuis le catalogue."""
+    family = 'ouvrages_particuliers'
+    lookup = 'types_ouvrage_particulier'
+    references = (('nature_id', 'natures_reseau', 'Natures de réseau'),
+                  ('service_id', 'services_reseau', 'Services de réseau'),
+                  ('implantation_id', 'implantations_reseau', 'Implantations de réseau'))
+
+    def variant(element, reference):
+        field, table, title = reference
+        xml = ET.tostring(element, encoding='unicode')
+        xml = xml.replace(lookup, table).replace('Types ouvrage particulier', title)
+        xml = xml.replace(family, 'reseaux_equipements').replace('Ouvrages particuliers', 'Réseaux et équipements')
+        xml = xml.replace('ouvrage_particulier_id', 'reseau_equipement_id')
+        return ET.fromstring(xml.replace('type_id', field))
+
+    layers = root.find('projectlayers')
+    tree = root.find('layer-tree-group')
+    for parent, tag in [(layers, 'maplayer'), (root.find('relations'), 'relation'),
+                        *((group, 'layer-tree-layer') for group in tree.iter('layer-tree-group'))]:
+        for item in parent.findall(tag):
+            key = item.findtext('id') if tag == 'maplayer' else item.get('id', '')
+            if lookup in key or lookup in item.get('referencedLayer', ''):
+                for reference in references:
+                    parent.append(variant(item, reference))
+            elif family in key or 'ouvrage_particulier_id' in key:
+                parent.append(variant(item, references[0]))
+
+
 def project_bytes(destination, database=None):
     """Assembler le QGZ sur la base indiquée ; sans argument, reproduire Montagny."""
     destination = Path(destination)
@@ -95,6 +124,7 @@ def project_bytes(destination, database=None):
     database = Path(database) if database is not None else destination.parent / "montagny.sqlite"
     xml = resource_path("project.qgs.in").read_bytes()
     root = ET.fromstring(xml)
+    complete_template(root)
     apply_charter(root)
     properties = ET.SubElement(root.find("properties"), "Patrimoine")
     ET.SubElement(properties, "edition", type="QString").text = EDITION

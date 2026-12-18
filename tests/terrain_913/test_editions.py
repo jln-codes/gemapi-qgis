@@ -40,7 +40,7 @@ class Missions(unittest.TestCase):
 
     def test_base(self):
         db = sqlite3.connect(self.path)
-        db.execute("PRAGMA user_version=917")
+        db.execute("PRAGMA user_version=918")
         db.execute("PRAGMA application_id=" + ("1195724097" if self.other == "gemapi" else "1397047624"))
         db.close()
         with self.assertRaisesRegex(ValueError, "édition incompatible"):
@@ -53,13 +53,13 @@ class Missions(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Édition de mission"):
                 package.mobile_header(self.folder)
 
-    def test_ancien_zip_11_sans_colonne_edition(self):
+    def test_zip_12_sans_colonne_edition(self):
         with self.db:
             self.db.execute("ALTER TABLE collecte_info DROP COLUMN edition")
         project = self.folder / (PROJECT + ".qgz")
         with ZipFile(project, "w") as archive:
             archive.writestr(PROJECT + ".qgs", "<qgis/>")
-        legacy = self.folder / "ancien-format-11.zip"
+        legacy = self.folder / "format-12-sans-edition.zip"
         with ZipFile(legacy, "w") as archive:
             archive.write(self.folder / STORE, STORE)
             archive.write(project, project.name)

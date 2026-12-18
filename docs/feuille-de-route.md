@@ -1,9 +1,9 @@
 # Feuille de route
 
-Le socle SQLite 917 et ses sources consolidées sont la référence de développement. Les distributions courantes sont construites et qualifiées depuis ce dépôt.
+Le socle SQLite 918 et ses sources consolidées sont la référence de développement. Les distributions courantes sont construites et qualifiées depuis ce dépôt.
 
-1. Qualifier la recette utilisateur du socle complet.
-2. Construire les deux éditions depuis les profils SQL 917 avec la chaîne commune (SEAH-01B).
-3. Qualifier les deux éditions et attendre SEAH-01C avant publication.
+1. Qualifier les deux éditions 918 avec le format terrain 12 et la chaîne commune.
+2. Transmettre les ressources figées aux constructeurs SQLite et PostgreSQL pour examen des données historiques.
+3. Attendre la recette humaine avant publication. Réserver les galeries natives à GEMAPI-GALERIES-01.
 
-Le constructeur professionnel et ses données sont gérés dans l’espace de migration. Les [ressources officielles du modèle](../model/README.md#ressources-officielles-du-modèle-917) restent dans GEMAPI-QGIS. Les anomalies et demandes d’amélioration se suivent dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues).
+Le constructeur professionnel et ses données sont gérés dans l’espace de migration. Les [ressources officielles du modèle](../model/README.md#ressources-officielles-du-modèle-918) restent dans GEMAPI-QGIS. Les anomalies et demandes d’amélioration se suivent dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues).
