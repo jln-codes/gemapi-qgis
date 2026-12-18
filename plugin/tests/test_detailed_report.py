@@ -133,7 +133,7 @@ class DetailedReportTests(unittest.TestCase):
                     self.assertGreater(attachment.pos().y(),
                                        by_text["Description"].pos().y())
                     self.assertIn(label, " ".join(by_text))
-                    self.assertIn("2026-03-15T12:05:00Z", " ".join(by_text))
+                    self.assertIn("15/03/2026 à", " ".join(by_text))
 
     def test_zero_one_two_photos_and_long_text(self):
         if not shutil.which("pdfinfo") or not shutil.which("pdftotext"):
@@ -173,7 +173,7 @@ class DetailedReportTests(unittest.TestCase):
                     text = subprocess.check_output(
                         ["pdftotext", "-layout", str(path), "-"], text=True)
                     text = text.replace("ﬀ", "ff").replace("ﬁ", "fi")
-                    for value in ("Rapport de prestations — gemapi-qgis", "Alice Dupont",
+                    for value in ("Fiche de prestation", "Alice Dupont",
                                   "Responsable différent", "Description métier complète",
                                   "Cible A", "Quantité déclarée", "3 arbres", "LOCALISATION"):
                         self.assertIn(value, text)
@@ -328,7 +328,7 @@ class DetailedReportTests(unittest.TestCase):
                 ["pdftotext", "-layout", str(path), "-"], text=True,
                 stderr=subprocess.DEVNULL)
             text = text.replace("ﬁ", "fi")
-            self.assertEqual(text.count("Rapport de prestations — gemapi-qgis"), 12)
+            self.assertEqual(text.count("IDENTIFICATION"), 12)
             for number in range(1, pages + 1):
                 self.assertIn(f"Page {number} / {pages}", text)
             for number in range(1, 13):

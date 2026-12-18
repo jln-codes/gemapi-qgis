@@ -26,7 +26,7 @@ def record(number, *, year=2026, kind="Curage", status="En cours",
             "communes": communes, "objects": "", "quantite": number,
             "unite": "interventions", "own_length": None, "own_area": None,
             "own_wkt": geometry,
-            "reference_geometries": [{"wkt": "POINT(0 0)", "direct": True}]}
+            "reference_geometries": [{"wkt": "POINT(0 0)", "direct": True, "famille": "digues", "objet_id": "digue"}]}
 
 
 class SyntheticPortraitTests(unittest.TestCase):

@@ -468,9 +468,6 @@ class FormsPresentation(QObject):
                 panel = getattr(form, '_gemapi_relations', None)
                 if panel is not None:
                     panel.setEnabled(False)
-                report_action = getattr(form, '_gemapi_surveillance_report', None)
-                if report_action is not None:
-                    report_action.button.hide()
                 details = getattr(form, '_gemapi_details', None)
                 if details is not None:
                     details.close()
@@ -607,8 +604,6 @@ class FormsPresentation(QObject):
         else:
             from . import feature_details
             feature_details.install(form, table)
-        from .surveillance_report_action import install as install_report_action
-        install_report_action(form, table)
         details = getattr(form, '_gemapi_details', None)
         if details is not None:
             details.schedule()

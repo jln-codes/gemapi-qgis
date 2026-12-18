@@ -5,9 +5,10 @@ fixed by this module; user text is escaped through ``literal``.
 """
 
 import json
+import re
 from uuid import UUID
 
-from .date_display import display_timestamp
+from .date_display import display_date, display_timestamp
 from .report_scope import STRUCTURAL, compatible_groups, selection_sql, parents_sql, sectors_json_sql
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
 from .linked_objects import SUPPORTS, parent_columns
@@ -43,6 +44,13 @@ ROW_FIELDS = (
     "own_wkt", "reference_geometries", "cote", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts", "sectors",
     "nb_desordres", "nb_composants", "nb_sources_associees",
 )
+
+
+def business_label(value):
+    """Retirer les suffixes techniques produits par v_objets_patrimoine."""
+    label = re.sub(r" \[[0-9a-f]{8}\]", "", str(value), flags=re.IGNORECASE)
+    return re.sub(r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])",
+                  lambda match: display_date(match.group()), label)
 
 
 def normalized_filters(filters):
@@ -399,10 +407,16 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
         "'objet_id',r.objet_id,'nom',r.nom,'direct',json(CASE WHEN r.direct THEN 'true' ELSE 'false' END),"
         "'wkt',AsWKT(r.geom,17)) ORDER BY r.famille,r.objet_id),'[]') "
         "FROM (SELECT DISTINCT famille,objet_id,nom,geom,direct "
-        "FROM relations WHERE prestation_id=p.id AND direct AND famille='sites_terrestres' ORDER BY famille,objet_id) r)"
+        "FROM relations WHERE prestation_id=p.id AND direct ORDER BY famille,objet_id) r)"
         if include_geometry else "'[]'")
-    associations = (""", (SELECT json_group_array(json_object(
-            'designation', v.designation,
+    component_date = "CASE a.famille " + " ".join(
+        f"WHEN '{family}' THEN (SELECT date_debut FROM {family} WHERE id=a.objet_id)"
+        for family in LINKED_OBJECTS) + " END"
+    associations = (f""", (SELECT json_group_array(json_object(
+            'objet_id',d.id,'designation', v.designation,
+            'date',d.date_debut,'parent',(SELECT t.designation FROM v_liens_patrimoine l
+                JOIN titres t ON t.famille=l.parent_famille AND t.objet_id=l.parent_id
+                WHERE l.famille='desordres' AND l.objet_id=d.id LIMIT 1),
             'contribue_emprise',a.contribue_emprise,
             'statut', CASE WHEN d.date_fin IS NULL THEN 'Actif' ELSE 'Archivé' END)
             ORDER BY d.date_debut DESC,d.id)
@@ -410,7 +424,10 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
         JOIN titres v ON v.famille='desordres' AND v.objet_id=d.id
         WHERE a.prestation_id=p.id), (SELECT json_group_array(json_object(
             'famille',a.famille,'objet_id',a.objet_id,'designation',o.designation,
-            'contribue_emprise',a.contribue_emprise)
+            'contribue_emprise',a.contribue_emprise,'date',{component_date},
+            'parent',(SELECT t.designation FROM v_liens_patrimoine l
+                JOIN titres t ON t.famille=l.parent_famille AND t.objet_id=l.parent_id
+                WHERE l.famille=a.famille AND l.objet_id=a.objet_id LIMIT 1))
             ORDER BY a.famille,o.designation,a.objet_id)
         FROM v_prestations_objets a JOIN titres o USING(famille,objet_id)
         WHERE a.prestation_id=p.id)""" if include_associations else "")
@@ -499,7 +516,7 @@ def distinct_records(records):
 def group_label(criterion, value):
     """Display a business name while leaving the UUID grouping key untouched."""
     if criterion in PATRIMONY_GROUPS and value.endswith("]"):
-        return value.rsplit(" [", 1)[0]
+        return business_label(value.rsplit(" [", 1)[0])
     return value
 
 
@@ -534,10 +551,6 @@ def _count_label(count, label):
     return f"{count} {label}" + ("s" if count > 1 else "")
 
 
-def association_role(item):
-    return "Source de l’emprise" if item["contribue_emprise"] else "Lien simple"
-
-
 def _footprint(record):
     origin = record["origine_mesures"]
     if origin == "Prestation":
@@ -569,7 +582,7 @@ def measure_lines(record, include_quantity=True):
         lines.append("Emprise : " + _footprint(record))
     links = [_count_label(record[key], label)
              for key, label in (("nb_desordres", "désordre"), ("nb_composants", "composant"))
-             if record.get(key)]
+             if key in record and record[key] is not None]
     if links:
         lines.append("Objets associés : " + ", ".join(links))
     if record.get("capture_le"):
@@ -625,9 +638,15 @@ def group_values(record, criterion):
                       str(record.get("communes") or "").split(";") if n.strip()))
         return names or ("Commune non déterminée",)
     if criterion in PATRIMONY_GROUPS:
-        names = tuple(dict.fromkeys(
-            f"{p['nom'] or 'Sans désignation'} [{p['id']}]" for p in (record.get("sectors", []) if criterion=="troncons_virtuels" else record.get("parents", []))
-            if p["kind"] == criterion and p.get("in_scope", True)))
+        names = []
+        for parent in (record.get("sectors", []) if criterion == "troncons_virtuels" else record.get("parents", [])):
+            if parent["kind"] != criterion or not parent.get("in_scope", True):
+                continue
+            label = parent["nom"] or "Sans désignation"
+            if business_label(label) != label and parent.get("parent_nom"):
+                label = business_label(label) + " · " + business_label(parent["parent_nom"])
+            names.append(f"{label} [{parent['id']}]")
+        names = tuple(dict.fromkeys(names))
         return names or (("Aucun tronçon rencontré" if criterion=='troncons_virtuels' else "Sans unité structurante de ce type"),)
     field = {"type":"type","technician":"technician","provider":"provider",
              "status":"statut"}[criterion]

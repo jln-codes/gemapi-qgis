@@ -248,17 +248,16 @@ class ReportDialog(QDialog):
             self.completionCombo.setCurrentIndex(self.completionCombo.findData("all"))
         self.completionCombo.blockSignals(False)
         self.completionLabel.setText("État du désordre" if self.surveillance else "État d’achèvement")
-        self.titleLabel.setText("Rapports de suivi du patrimoine" if self.surveillance else "Registre de prestations")
+        self.titleLabel.setText("Rapports")
         self.hintLabel.setText(
             "Plusieurs valeurs d’un même critère se cumulent. Les critères distincts se croisent. "
             + ("L’urgence provient de la dernière observation." if self.surveillance else
                "Seul le statut « Terminé » désigne une prestation complétée."))
         self.reportKindCombo.blockSignals(True)
         self.reportKindCombo.clear()
-        self.reportKindCombo.addItem("Fiches et catalogue de désordres" if self.surveillance
+        self.reportKindCombo.addItem("Fiches de désordres" if self.surveillance
                                      else "Fiches de prestations", "detailed")
-        self.reportKindCombo.addItem("Registre synthétique des désordres" if self.surveillance
-                                     else "Rapport synthétique", "synthetic")
+        self.reportKindCombo.addItem("Rapport synthétique", "synthetic")
         self.reportKindCombo.blockSignals(False)
         self.photoLabel.setText("Par désordre" if self.surveillance else "Par prestation")
         self.photoModeCombo.clear()
@@ -325,6 +324,7 @@ class ReportDialog(QDialog):
 
     def _photo_mode_changed(self, *_):
         detailed = self.reportKindCombo.currentData() == "detailed"
+        self.associationListCheck.setVisible(detailed and not self.surveillance)
         self.photoLabel.setVisible(detailed)
         self.photoModeCombo.setVisible(detailed)
         self.photoCountSpin.setVisible(detailed and self.photoModeCombo.currentData() == "recent")
@@ -526,8 +526,8 @@ class ReportDialog(QDialog):
         report_kind = self.reportKindCombo.currentData()
         proposed_name = {"detailed": "fiches_prestations.pdf", "synthetic": "rapport_synthetique.pdf"}[report_kind]
         if self.surveillance:
-            proposed_name = ("registre_desordres.pdf" if report_kind == "synthetic" else
-                             "fiche_desordre.pdf" if self.match_count == 1 else "catalogue_desordres.pdf")
+            proposed_name = ("rapport_synthetique_desordres.pdf" if report_kind == "synthetic" else
+                             "fiche_desordre.pdf" if self.match_count == 1 else "fiches_desordres.pdf")
         destination, _ = QFileDialog.getSaveFileName(
             self, "Générer le rapport de suivi du patrimoine" if self.surveillance
             else "Générer le rapport des prestations", proposed_name,
@@ -562,7 +562,7 @@ class ReportDialog(QDialog):
     def _set_controls_enabled(self, enabled):
         for widget in (self.filterScroll, self.completionCombo, self.reportKindCombo,
                        self.mapBackgroundCombo, self.familyCombo, self.photoModeCombo,
-                       self.photoCountSpin, self.clearScopeButton,
+                       self.photoCountSpin, self.clearScopeButton, self.associationListCheck,
                        self.exportButton, self.backButton):
             widget.setEnabled(enabled)
         if enabled and self.surveillance:
@@ -596,7 +596,7 @@ class ReportDialog(QDialog):
                 photo_count = self.photoModeCombo.currentData() if self._report_kind == "detailed" else 0
                 query = build_report_query(
                     self._filters, include_geometry=self._include_maps, photo_count=photo_count,
-                    include_associations=self._report_kind == "detailed")
+                    include_associations=self._report_kind == "detailed" and self.associationListCheck.isChecked())
                 raw_rows = self.connection.executeSql(query)
             with measure("report.python.prepare_rows"):
                 records = prepare_rows(raw_rows)

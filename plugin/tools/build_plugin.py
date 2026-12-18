@@ -60,7 +60,7 @@ ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
 ALLOWED_IMPORTS.update(('photo_records', 'associations', 'association_picker'))
 REQUIRED_FILES.update(('report_logo.py', 'date_display.py'))
 ALLOWED_IMPORTS.update(('reparent_dialog', 'report_logo', 'date_display'))
-REPORT_SURVEILLANCE = ("report_disorders", "surveillance_report_data", "surveillance_report_action")
+REPORT_SURVEILLANCE = ("report_disorders", "surveillance_report_data")
 REQUIRED_FILES.update(f"{name}.py" for name in REPORT_SURVEILLANCE)
 ALLOWED_IMPORTS.update(REPORT_SURVEILLANCE)
 

@@ -85,6 +85,7 @@ case "$phase" in
         for module in test_reports_916 test_reports_914 test_report_data test_report_maps test_synthetic_report test_synthetic_portrait_report test_report_logo; do
             /usr/bin/python3 -m unittest -v "plugin.tests.$module"
         done
+        /usr/bin/python3 plugin/tests/qualifier_rapports_02.py "$GEMAPI_RECETTE_DIST" "$output/rapports-02"
         ;;
     graphique)
         # Le formulaire des statuts est qualifié dans une session dédiée.
@@ -92,6 +93,7 @@ case "$phase" in
         GEMAPI_RECETTE_TABLES=statuts qualifier_qgis "$output/statuts" --script plugin/tests/qualifier_tables_913.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
         qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
+        qualifier_qgis "$output/rapports-interface" --terrain "$terrain_zip" --script plugin/tests/qualifier_rapports_01b.py
         ;;
     terrain)
         /usr/bin/python3 -m unittest -v tests.terrain_913.test_editions tests.terrain_913.test_format tests.terrain_913.test_retour

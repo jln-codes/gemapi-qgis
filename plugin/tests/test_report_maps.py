@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsLayoutSize,
-                       QgsPrintLayout, QgsProject, QgsRectangle)
+                       QgsPrintLayout, QgsProject, QgsRectangle, QgsWkbTypes)
 from gemapi_qgis.report_maps import (MAP_WIDTH_MM, MAP_HEIGHT_MM,
                                         MIN_REPORT_MAP_SCALE_DENOMINATOR,
                                         apply_minimum_report_scale, background,
@@ -71,6 +71,29 @@ class ReportMapTests(unittest.TestCase):
         # Own geometry takes precedence even if the child geometry is unavailable.
         self.assertEqual(location({"own_wkt":"POINT(0 0)","reference_geometries":[{
             "famille":"vegetation","objet_id":"zone","wkt":None}]})[0][:2], ("POINT(0 0)", "propre"))
+
+    def test_canonical_family_colors_and_superposition(self):
+        from gemapi_qgis.cartography import FAMILIES
+        from gemapi_qgis.report_maps import map_legend
+        sources = [
+            ("POLYGON((0 0,10 0,10 10,0 0))", "propre", "Prestation", "prestations"),
+            ("POINT(2 2)", "reference", "Digue", "digues"),
+            ("LINESTRING(1 1,3 3)", "propre", "Désordre", "desordres"),
+        ]
+        layers, _, _ = location_layers({}, sources=sources)
+        self.assertEqual([layer.customProperty("report/family") for layer in layers],
+                         ["desordres", "prestations", "digues"])
+        for layer in layers:
+            family = layer.customProperty("report/family")
+            symbol = layer.renderer().symbol().symbolLayer(0)
+            props = symbol.properties()
+            key = {"Point": "color", "Line": "line_color", "Polygon": "outline_color"}[
+                QgsWkbTypes.geometryDisplayString(layer.geometryType())]
+            rgba = tuple(map(int, props[key].split(",")[:3]))
+            self.assertEqual(rgba, tuple(bytes.fromhex(FAMILIES[family][2][1:])))
+            if key == "outline_color":
+                self.assertEqual(props["style"], "no")
+        self.assertEqual([row[0] for row in map_legend(layers)], ["Désordres", "Prestations", "Digue"])
 
     def test_offline_basemap_falls_back(self):
         with patch("gemapi_qgis.report_maps.urlopen", side_effect=OSError("offline")):

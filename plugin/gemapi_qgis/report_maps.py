@@ -7,6 +7,8 @@ from urllib.request import urlopen
 from .perf import measure
 from .crs import EPSG_2154, qualified_business_crs
 from .record import TARGETS
+from .cartography import FAMILIES, GROUPS, GEOMETRY_ORDER
+from .report_data import business_label
 
 from qgis.PyQt.QtGui import QColor
 from qgis.core import (
@@ -124,50 +126,108 @@ def background(kind):
 
 
 def location(record):
-    """Keep the complete work geometry and show its site as map context."""
+    """Conserver l’emprise enregistrée et les rattachements visibles dans son cadrage."""
     references = record.get("reference_geometries") or []
     own = record.get("own_wkt")
-    if own:
-        references = [reference for reference in references
-                      if reference.get("famille") == "sites_terrestres"]
+    own_extent = QgsGeometry.fromWkt(own).boundingBox() if own else None
+    if own_extent is not None:
+        own_extent.grow(MARGIN_METERS)
     seen = set()
-    result = [(own, "propre", "Emprise enregistrée")] if own else []
+    result = [(own, "propre", "Emprise enregistrée", "prestations")] if own else []
     for reference in references:
-        if not reference.get("direct", True) or reference.get("famille") not in TARGETS:
+        family = reference["famille"]
+        if not reference.get("direct", True) or family not in TARGETS:
             continue
-        key = (reference.get("famille"), reference.get("objet_id"))
-        if key in seen or not reference.get("wkt"):
+        key = (family, reference.get("objet_id"))
+        wkt = reference.get("wkt")
+        if key in seen or not wkt:
             continue
         seen.add(key)
-        family = "Site terrestre" if key[0] == "sites_terrestres" else key[0]
-        result.append((reference["wkt"], "reference",
-                       f"{family} : {reference.get('nom') or key[1]} (directe)"))
+        if own_extent is not None and not QgsGeometry.fromWkt(wkt).boundingBox().intersects(own_extent):
+            continue
+        result.append((wkt, "reference", business_label(reference.get("nom") or TARGETS[family].label), family))
     return result
 
 
 def dimensional_sources(sources):
-    """Split collections for QGIS rendering, without union or loss of covered parts."""
+    """Décomposer les collections sans union ni perte de géométrie."""
     def parts(geometry):
         if QgsWkbTypes.flatType(geometry.wkbType()) == QgsWkbTypes.GeometryCollection:
             for child in geometry.asGeometryCollection():
                 yield from parts(child)
         else:
             yield geometry
-    for wkt, kind, label in sources:
+    for wkt, kind, label, family in sources:
         for geometry in parts(QgsGeometry.fromWkt(wkt)):
-            yield geometry.asWkt(), kind, label
+            yield geometry.asWkt(), kind, label, family
+
+
+def overlay_layer(shapes, family, own, srid, label):
+    wkb = shapes[0].wkbType()
+    layer = QgsVectorLayer(QgsWkbTypes.displayString(wkb) + f"?crs=EPSG:{srid}", label, "memory")
+    if not layer.isValid():
+        raise ValueError("Couche cartographique temporaire invalide.")
+    features = []
+    for shape in shapes:
+        feature = QgsFeature()
+        feature.setGeometry(shape)
+        features.append(feature)
+    if not layer.dataProvider().addFeatures(features)[0]:
+        raise RuntimeError("Géométrie non ajoutée à la carte.")
+    color = FAMILIES[family][2]
+    kind = QgsWkbTypes.geometryType(wkb)
+    if kind == QgsWkbTypes.PointGeometry:
+        symbol = QgsMarkerSymbol.createSimple({
+            "name": "circle", "color": color, "outline_color": "white",
+            "outline_width": "0.5", "size": "4.5" if own else "3"})
+    elif kind == QgsWkbTypes.LineGeometry:
+        symbol = QgsLineSymbol.createSimple({
+            "line_color": color, "line_width": "1.1" if own else "0.65",
+            "line_style": "dash" if family == "troncons_virtuels" else "solid"})
+    else:
+        symbol = QgsFillSymbol.createSimple({
+            "style": "no", "outline_color": color,
+            "outline_width": "0.9" if own else "0.55",
+            "outline_style": "dash" if family == "troncons_virtuels" else "solid"})
+    layer.setRenderer(QgsSingleSymbolRenderer(symbol))
+    layer.setCustomProperty("report/family", family)
+    return layer
+
+
+def layer_order(layer):
+    group, rank, _color = FAMILIES[layer.customProperty("report/family")]
+    return (next(i for i, (name, _) in enumerate(GROUPS) if name == group),
+            rank, GEOMETRY_ORDER[QgsWkbTypes.geometryDisplayString(layer.geometryType())])
+
+
+def map_legend(layers):
+    """Symboles et libellés des familles réellement présentes sur la carte."""
+    rows = {}
+    glyphs = {"Point": "●", "Line": "━", "Polygon": "□"}
+    for layer in layers:
+        family = layer.customProperty("report/family")
+        name = {"prestations": "Prestations", "desordres": "Désordres"}.get(family)
+        if name is None:
+            name = TARGETS[family].label
+        color = FAMILIES[family][2]
+        glyph = glyphs[QgsWkbTypes.geometryDisplayString(layer.geometryType())]
+        entry = rows.setdefault(family, (name, color, []))
+        if glyph not in entry[2]:
+            entry[2].append(glyph)
+    return list(rows.values())
 
 
 def location_layers(record, map_ratio=MAP_WIDTH_MM / MAP_HEIGHT_MM, *, sources=None,
                     frame_own_geometry=False):
-    """Return overlay layers, a fitted extent, and readable provenance."""
+    """Construire les couches temporaires dans l’ordre canonique."""
     if sources is None:
         sources = location(record)
+        frame_own_geometry = bool(record.get("own_wkt"))
     if not sources:
         return [], None, "Aucune géométrie localisable."
     layers = []
     extent_data = None
-    for wkt, kind, label in dimensional_sources(sources):
+    for wkt, kind, label, family in dimensional_sources(sources):
         geometry = QgsGeometry.fromWkt(wkt)
         if geometry.isNull() or geometry.isEmpty():
             continue
@@ -176,34 +236,10 @@ def location_layers(record, map_ratio=MAP_WIDTH_MM / MAP_HEIGHT_MM, *, sources=N
             extent_data = QgsRectangle(bounds)
         elif not frame_own_geometry or kind == "propre":
             extent_data.combineExtentWith(bounds)
-        wkb = geometry.wkbType()
-        layer = QgsVectorLayer(QgsWkbTypes.displayString(wkb) + f"?crs=EPSG:{record_srid(record)}",
-                               label, "memory")
-        if not layer.isValid():
-            continue
-        feature = QgsFeature()
-        feature.setGeometry(geometry)
-        if not layer.dataProvider().addFeatures([feature])[0]:
-            continue
-        own = kind == "propre"
-        color = "#b90055" if own else "#f3ac00"
-        geometry_type = QgsWkbTypes.geometryType(wkb)
-        if geometry_type == QgsWkbTypes.PointGeometry:
-            symbol = QgsMarkerSymbol.createSimple({"name": "circle", "color": color,
-                                                     "outline_color": "white", "outline_width": "0.7",
-                                                     "size": "5"})
-        elif geometry_type == QgsWkbTypes.LineGeometry:
-            symbol = QgsLineSymbol.createSimple({"line_color": color, "line_width": "1.1",
-                                                   "line_style": "solid" if own else "dash"})
-        else:
-            symbol = QgsFillSymbol.createSimple({"color": "185,0,85,55" if own else "243,172,0,55",
-                                                   "outline_color": color,
-                                                   "outline_width": "0.9",
-                                                   "outline_style": "solid" if own else "dash"})
-        layer.setRenderer(QgsSingleSymbolRenderer(symbol))
-        layers.append(layer)
+        layers.append(overlay_layer([geometry], family, kind == "propre",
+                                    record_srid(record), label))
     if not layers or extent_data is None:
         return [], None, "Aucune géométrie localisable."
     extent_data.grow(MARGIN_METERS)
-    layers.sort(key=lambda layer: layer.geometryType())
-    return layers, fit_extent(extent_data, map_ratio), "; ".join(label for _, _, label in sources)
+    layers.sort(key=layer_order)
+    return layers, fit_extent(extent_data, map_ratio), "; ".join(label for _, _, label, _ in sources)

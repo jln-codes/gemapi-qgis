@@ -19,7 +19,7 @@ from qgis.core import (
     QgsProject,
 )
 
-from .report_data import (GROUPS, ah_recognition_lines, association_role, direct_attachment_label,
+from .report_data import (GROUPS, ah_recognition_lines, business_label, direct_attachment_label,
                           distinct_records, format_measure,
                           group_label,
                           grouped_entries, measure_lines,
@@ -29,7 +29,7 @@ from .report_logo import add_logo
 from .date_display import display_date
 from .report_maps import (MAP_HEIGHT_MM, MAP_WIDTH_MM,
                           apply_minimum_report_scale, IgnNetworkProbe,
-                          background, location_layers)
+                          background, location_layers, map_legend)
 from .perf import ENABLED, _log, measure, profiled
 
 
@@ -172,17 +172,18 @@ COLUMNS = (
 
 
 def _lines(value, width):
-    value = " ".join(str(value or "").split()) or "—"
+    value = " ".join(business_label(value or "").split()) or "—"
     return wrap(value, width=width, break_long_words=True, break_on_hyphens=False) or ["—"]
 
 
-def _attachment_lines(text, width=182, size=7, first_width=None):
+def _attachment_lines(text, width=182, size=7, first_width=None, *, bold=False):
     """Wrap names at their printed width; never elide or expose internal keys."""
     font = QFont(_REPORT_FONT_FAMILY, size)
+    font.setBold(bold)
     lines, current = [], ""
-    for word in str(text).split():
+    for word in business_label(text).split():
         candidate = (current + " " + word).strip()
-        limit = first_width if not lines and first_width is not None else width
+        limit = (first_width if not lines and first_width is not None else width) - 2
         if QgsLayoutUtils.textWidthMM(font, candidate) <= limit:
             current = candidate
             continue
@@ -190,7 +191,7 @@ def _attachment_lines(text, width=182, size=7, first_width=None):
             lines.append(current)
         current = ""
         for character in word:
-            limit = first_width if not lines and first_width is not None else width
+            limit = (first_width if not lines and first_width is not None else width) - 2
             if current and QgsLayoutUtils.textWidthMM(font, current + character) > limit:
                 lines.append(current)
                 current = ""
@@ -203,7 +204,7 @@ def _attachment_lines(text, width=182, size=7, first_width=None):
 def _label(layout, value, x, y, width, height, size=8, color=None, bold=False,
            background=None):
     label = QgsLayoutItemLabel(layout)
-    label.setText(str(value))
+    label.setText(business_label(value))
     font = QFont(_REPORT_FONT_FAMILY, size)
     font.setBold(bold)
     label.setFont(font)
@@ -218,6 +219,30 @@ def _label(layout, value, x, y, width, height, size=8, color=None, bold=False,
     return label
 
 
+def draw_map_legend(layout, layers, x, y, width):
+    """Légende compacte, dans l’ordre exact des couches du rapport."""
+    offset = 0
+    font = QFont(_REPORT_FONT_FAMILY, 7)
+    for name, color, markers in map_legend(layers):
+        symbols = "".join(markers)
+        symbol_width = max(6, QgsLayoutUtils.textWidthMM(font, symbols) + 2)
+        name_width = QgsLayoutUtils.textWidthMM(font, name) + 5
+        entry_width = symbol_width + name_width
+        if offset and offset + entry_width > width:
+            y += 5
+            offset = 0
+        _label(layout, symbols, x + offset, y, symbol_width, 5, 7, QColor(color), True)
+        _label(layout, name, x + offset + symbol_width, y, name_width, 5, 7, GRAY)
+        offset += entry_width
+    return y + 5
+
+
+def portrait_header(layout, base, title, subtitle, *, left=10):
+    _label(layout, title, left, base + 8, 143, 10, 14, BLUE, True)
+    _label(layout, subtitle, left, base + 21, 143, 6, 8, GRAY)
+    add_logo(layout, 155, base + 5, 45, 24)
+
+
 def _page(layout, number, generated_on):
     if number:
         page = QgsLayoutItemPage(layout)
@@ -228,7 +253,7 @@ def _page(layout, number, generated_on):
         page.setPageSize(QgsLayoutSize(PAGE_WIDTH, PAGE_HEIGHT))
     # QGIS inserts a 10 mm gap between pages in the layout scene.
     base = number * (PAGE_HEIGHT + 10)
-    _label(layout, "Registre de prestations", LEFT, base + 8,
+    _label(layout, "Rapport synthétique des prestations", LEFT, base + 8,
            202, 10, 17, BLUE, True)
     _label(layout, "Édité le " + generated_on.strftime("%d/%m/%Y"), LEFT,
            base + 20, 202, 6, 9, GRAY)
@@ -415,9 +440,8 @@ def _map(layout, record, y, base, page_number, page_bases, basemap, kind, retain
         source = "© IGN - Géoplateforme " + ("(Plan Épuré)" if kind == "epure" else "(Orthophotographies)")
     else:
         source = "Fond IGN indisponible"
-    _label(layout, source + " | Emprise enregistrée en magenta, contexte actuel en orange.",
-           LEFT, y, 277, 5, 8, GRAY)
-    y += 5
+    _label(layout, source, LEFT, y, 277, 5, 8, GRAY)
+    y = draw_map_legend(layout, overlays, LEFT, y + 5, 277)
     for line in _lines("Cadrage : " + provenance, 150):
         if y + 5 > base + BOTTOM:
             page_number += 1
@@ -451,7 +475,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
         entries = grouped_entries(records, groups)
     layout = QgsPrintLayout(QgsProject.instance())
     layout.initializeDefaults()
-    layout.setName("Registre de prestations")
+    layout.setName("Rapport synthétique des prestations")
     if progress:
         progress("Préparation du fond cartographique" if include_maps else
                  "Préparation de la mise en page", 0, len(records))
@@ -591,7 +615,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
                 table_active = False
     total_pages = page_number + 1
     for number, base in enumerate(page_bases):
-        _label(layout, "gemapi-qgis — rapport en lecture seule", LEFT, base + 201,
+        _label(layout, "Rapport synthétique des prestations", LEFT, base + 201,
                190, 5, 7, GRAY)
         _label(layout, f"Page {number + 1} / {total_pages}", 247, base + 201,
                40, 5, 7, GRAY)
@@ -681,17 +705,15 @@ def export_detailed_report(records, destination, include_photos=False,
             progress("Mise en page des prestations", index + 1, len(records))
         base = new_page()  # QGIS adds a 10 mm scene gap between pages.
         continuation = []
-        line("Rapport de prestations — GEMAPI-QGIS", 10, base + 9, 110, 14, True, BLUE)
-        line(f"Édité par {editor} le {generated_on}", 10, base + 20, 145, 8, False, GRAY)
-        add_logo(layout, 138.8, base + 10, 61.2, 29)
+        portrait_header(layout, base, "Fiche de prestation", f"Édité par {editor} le {generated_on}")
 
         card = _label(layout, "", 10, base + 33, 190, 75, background=QColor("#f5f8fb"))
-        line("FICHE DE PRESTATION", 14, base + 35, 175, 9, True, BLUE)
-        title = _lines(record.get("designation"), 75)
+        line("IDENTIFICATION", 14, base + 35, 175, 9, True, BLUE)
+        title = _attachment_lines(record.get("designation") or "—", 177, 10, bold=True)
         if len(title) > 1:
-            raise ValueError("Désignation trop longue pour la fiche détaillée.")
-        for n, part in enumerate(title):
-            line(part, 14, base + 42 + n * 5, 182, 10, True, DARK_BLUE)
+            continuation.append(("Désignation complète", title, 1))
+            title = [title[0] + " …"]
+        line(title[0], 14, base + 42, 182, 10, True, DARK_BLUE)
         line("Type", 14, base + 51, 20, 7, True, GRAY)
         prestation_type = str(record.get("type") or "")
         if record.get("cote") and record["cote"] != "Indéfini":
@@ -728,7 +750,7 @@ def export_detailed_report(records, destination, include_photos=False,
             record.get("description") or "—", width=182, size=8, first_width=142)
         description_limit = 3 if record.get("objects") else 4
         if len(description) > description_limit:
-            continuation.append(("Description", description[description_limit:]))
+            continuation.append(("Description", description[description_limit:], 1))
             description = description[:description_limit]
         for n, part in enumerate(description):
             line(part, 54 if n == 0 else 14, base + description_y + n * 5,
@@ -737,27 +759,28 @@ def export_detailed_report(records, destination, include_photos=False,
                        if record.get("objects") else [])
         attachments.extend(ah_recognition_lines(record, explain=True))
         attachment_lines = [part for text in attachments for part in _attachment_lines(text)]
-        associated = record.get("desordres_associes", ())
-        components = record.get("composants_associes", ())
-        if components:
-            from .record import TARGETS
-            families = {}
-            for item in components:
-                families.setdefault(item['famille'], []).append(
-                    f"{item['designation']} · {association_role(item)}")
-            for family, labels in sorted(families.items()):
-                continuation.append(("Composants associés · " + TARGETS[family].label, [
-                    part for label in labels for part in _attachment_lines("• " + label)]))
-        if associated:
-            labels = [f"{item['designation']} ({item['statut'].lower()}) · {association_role(item)}"
-                      for item in associated]
-            lines = _attachment_lines("Désordres associés · " + " ; ".join(labels))
-            if len(lines) == 1 and len(attachment_lines) < 3:
-                attachment_lines.extend(lines)
-            else:
-                continuation.append(("Désordres associés", [
-                    part for label in labels for part in _attachment_lines("• " + label)]))
+        from .record import TARGETS
+        families = {}
+        for family, items in (("desordres", record.get("desordres_associes", ())),
+                              (None, record.get("composants_associes", ()))):
+            for item in items:
+                key = family or item["famille"]
+                label = item["designation"]
+                if business_label(label) != label:
+                    label = " · ".join(filter(None, (business_label(label),
+                        item.get("parent"), display_date(item.get("date")))))
+                if item.get("statut"):
+                    label += " (" + item["statut"].lower() + ")"
+                families.setdefault((key, bool(item["contribue_emprise"])), []).append(label)
+        for (family, contributes), labels in sorted(families.items()):
+            heading = ("Désordres" if family == "desordres" else TARGETS[family].label)
+            heading += " — objets définissant l’emprise" if contributes else " — autres objets associés"
+            continuation.append((heading, ["• " + label for label in labels], 2))
         attachment_y = description_y + 7 + 5 * (len(description) - 1)
+        available = max(0, (138 - attachment_y) // 4)
+        if len(attachment_lines) > available:
+            continuation.append(("Rattachement", attachment_lines, 1))
+            attachment_lines = ["Rattachement complet en annexe"]
         body_offset = max(0, attachment_y + 4 * len(attachment_lines) - 108)
         # Keep map dimensions, scale and extent. Only its vertical position may
         # move; photos retain their aspect ratio within the remaining space.
@@ -796,8 +819,10 @@ def export_detailed_report(records, destination, include_photos=False,
         copyright_text = ("© IGN - Géoplateforme (Plan Épuré)" if map_background == "epure"
                           else "© IGN - Géoplateforme (Orthophotographies)")
         line("Sans fond cartographique" if map_background == "sans" else
-             copyright_text if basemap else "Fond IGN indisponible",
+             (copyright_text if basemap else "Fond IGN indisponible"),
              10, base + 192 + body_offset, 190, 7, False, GRAY)
+
+        draw_map_legend(layout, overlays, 10, base + 196 + body_offset, 190)
 
         line("PHOTOGRAPHIES", 10, base + 201 + body_offset,
              190, 9, True, BLUE)
@@ -853,7 +878,7 @@ def export_detailed_report(records, destination, include_photos=False,
                 caption_lines = _lines(caption, 48)
                 if len(caption_lines) > 2:
                     continuation.append((f"Légende photographie {n + 1}",
-                                         _lines(caption, 100)))
+                                         _lines(caption, 100), 1))
                     caption_lines = ["Légende complète en page suivante"]
                 caption_label = _label(layout, "\n".join(caption_lines), x,
                                        image_bottom + 1, 93, 8, 7, GRAY)
@@ -863,24 +888,41 @@ def export_detailed_report(records, destination, include_photos=False,
             message = "Photographies non demandées" if record.get("photos_omitted") else "Aucune photographie associée"
             line(message, 10, base + 210 + body_offset,
                  190, 8, False, GRAY)
-        line("Rapport détaillé de prestations", 10, base + 288, 150, 7, False, GRAY)
+        line("Fiche de prestation", 10, base + 288, 150, 7, False, GRAY)
         if continuation:
-            y = 37
-            base = new_page()
-            line("Suite de la prestation : " + str(record.get("designation") or "—"),
-                 10, base + 10, 190, 12, True, BLUE)
-            for heading, lines in continuation:
-                if y + 12 > 282:
-                    base = new_page()
-                    y = 20
+            def annex_page():
+                new_base = new_page()
+                portrait_header(layout, new_base, "Fiche de prestation", f"Édité le {generated_on}")
+                subject = _attachment_lines(record.get("designation") or "—", 165, 9, bold=True)
+                _label(layout, "Annexe · " + subject[0], 10, new_base + 34,
+                       190, 6, 9, DARK_BLUE, True)
+                line("Fiche de prestation · Annexe", 10, new_base + 288, 150, 7, False, GRAY)
+                return new_base
+            base, y = annex_page(), 44
+            for heading, entries, columns in continuation:
+                if y + 13 > 282:
+                    base, y = annex_page(), 44
                 line(heading, 10, base + y, 190, 9, True, DARK_BLUE)
                 y += 8
-                for part in lines:
-                    if y + 6 > 282:
-                        base = new_page()
-                        y = 20
-                    line(part, 10, base + y, 190, 8)
-                    y += 6
+                column_width = 190 if columns == 1 else 92
+                for offset in range(0, len(entries), columns):
+                    cells = [_attachment_lines(entry, column_width, 8)
+                             for entry in entries[offset:offset + columns]]
+                    height = 5 * max(map(len, cells))
+                    if y + height > 282 and height <= 230:
+                        base, y = annex_page(), 44
+                        line(heading + " (suite)", 10, base + y, 190, 9, True, DARK_BLUE)
+                        y += 8
+                    for row_index in range(max(map(len, cells))):
+                        if y + 5 > 282:
+                            base, y = annex_page(), 44
+                            line(heading + " (suite)", 10, base + y, 190, 9, True, DARK_BLUE)
+                            y += 8
+                        for column, cell in enumerate(cells):
+                            if row_index < len(cell):
+                                line(cell[row_index], 10 + column * 98,
+                                     base + y, column_width, 8)
+                        y += 5
                 y += 4
 
     page_labels = []

@@ -4,7 +4,8 @@ from html import escape
 
 from .linked_objects import SUPPORTS
 from .record import TARGETS
-from .report_data import format_measure
+from .report_data import format_measure, business_label
+from .date_display import display_date
 from .report_scope import sector_intersection_sql
 
 
@@ -115,7 +116,7 @@ def analytics_pdf(kind, records, destination):
     font_family = configure_report_font()["selected"]
 
     def cell(value):
-        return "<td>" + escape(str(value if value is not None else "—")) + "</td>"
+        return "<td>" + escape(business_label(value if value is not None else "—")) + "</td>"
 
     def table(headers, rows):
         return ("<table cellspacing='0' cellpadding='5'><thead><tr>"
@@ -125,16 +126,16 @@ def analytics_pdf(kind, records, destination):
 
     if kind == "visits":
         content = table(("Date de l’observation", "Patrimoine concerné", "Observation", "Photos"),
-                        ((r["date"],
-                          f"{TARGETS[r['famille']].label} · {r['nom'] or r['objet_id']}",
-                          (f"Désordre · {r['desordre'] or r['desordre_id']}"
+                        ((display_date(r["date"]),
+                          f"{TARGETS[r['famille']].label} · {r['nom'] or 'Sans désignation'}",
+                          (f"Désordre · {r['desordre'] or 'Sans désignation'}"
                            if r["desordre_id"] else "Observation directe") + " · " + (r["designation"] or "—"),
                           r["photos"]) for r in records))
     else:
         content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque tronçon virtuel compte les interventions dont l’emprise rencontre sa ligne.</p>"
         for r in records:
             quantities = ", ".join(value + " " + unit for unit, value in r["quantites"].items()) or "—"
-            content += ("<h2>" + escape(r["nom"] or r["id"]) + "</h2><p>"
+            content += ("<h2>" + escape(business_label(r["nom"] or "Sans désignation")) + "</h2><p>"
                         + f"{r['count']} fiche(s) · {r['parties']} partie(s) géométrique(s) · {r['points']} point(s) · "
                         + format_measure(r["longueur"]) + " m · " + format_measure(r["surface"])
                         + " m²<br/>Quantités déclarées · " + escape(quantities) + "</p>")

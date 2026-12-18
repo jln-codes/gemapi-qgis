@@ -103,8 +103,8 @@ class Reports914(unittest.TestCase):
                       "Géométrie de 2 composants sélectionnés", "Géométrie d’un désordre sélectionné"):
             self.assertIn(label, text)
             self.assertIn(label, totals)
-        self.assertEqual(text.count("Source de l’emprise"), 3)
-        self.assertEqual(text.count("Lien simple"), 13)
+        self.assertEqual(text.count("objets définissant l’emprise"), 3)
+        self.assertNotIn("Lien simple", text)
         self.assertNotIn("Affaissement", totals)
         self.assertEqual(totals.count("2 désordres, 2 composants"), 4)
 
@@ -115,9 +115,7 @@ class Reports914(unittest.TestCase):
             export_disorders(items, {}, "Digue fictive", output / name, detailed=detailed,
                              albums=False, map_background="sans")
             content = pdf_text(output / name)
-            if detailed:
-                self.assertEqual(content.count("Source de l’emprise"), 1)
-                self.assertEqual(content.count("Lien simple"), 7)
-            else:
-                self.assertEqual(content.count("4 prestations liées"), 2)
-                self.assertNotIn("Reprise locale", content)
+            self.assertNotIn("Source de l’emprise", content)
+            self.assertNotIn("Lien simple", content)
+            self.assertNotIn("prestations liées", content)
+            self.assertNotIn("Reprise locale", content)

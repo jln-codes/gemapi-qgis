@@ -546,14 +546,12 @@ class SigMilieuxUX(QObject):
         if self.home is None:
             self.home = uic.loadUi(str(Path(__file__).with_name("home.ui")))
             for button in (self.home.createButton, self.home.manageButton,
-                           self.home.reportButton, self.home.surveillanceReportButton, self.home.helpButton):
+                           self.home.reportButton, self.home.helpButton):
                 button.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
             self._home_positioner = CompactHomePositioner(self.home, self.iface.mapCanvas(), self.iface.mainWindow())
             self.home.createButton.clicked.connect(self.show_creation)
             self.home.manageButton.clicked.connect(self.show_management)
-            self.home.reportButton.clicked.connect(lambda: self.show_report(family="prestations"))
-            self.home.surveillanceReportButton.clicked.connect(
-                lambda: self.show_report(family="surveillance"))
+            self.home.reportButton.clicked.connect(self.show_report)
             self.home.surveillanceButton.clicked.connect(self.show_surveillance)
             self.home.signalButton.clicked.connect(lambda:self.start_surveillance('desordres'))
             self.home.visitButton.clicked.connect(lambda:self.start_surveillance('observations'))

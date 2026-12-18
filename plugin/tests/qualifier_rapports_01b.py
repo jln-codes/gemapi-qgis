@@ -18,7 +18,7 @@ os.environ["GEMAPI_FORM03"] = "1"
 sys.path.insert(0, str(Path(os.environ["GEMAPI_TEST_SCRIPT"]).parent))
 
 from qualifier_formulaires_02 import (QApplication, QMessageBox, QgsDataSourceUri, QgsFeatureRequest,
-    QTimer, Qt, errors, grab, iface, layer_for, monitor, out, project, report, settle, step, utils)
+    QTimer, Qt, close, errors, grab, iface, layer_for, monitor, out, project, report, settle, step, utils)
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QPushButton
 from qgis.core import QgsApplication
@@ -43,10 +43,11 @@ def open_native(table, uid):
     dialog.resize(1040, 715)
     dialog.show()
     form = dialog.attributeForm()
-    wait(lambda: form.findChild(QPushButton, "gemapi_surveillance_report") is not None, 5)
-    button = form.findChild(QPushButton, "gemapi_surveillance_report")
-    assert button.isVisible() and button.isEnabled(), (table, layer.name(), button)
-    return dialog, button
+    settle()
+    assert form.findChild(QPushButton, "gemapi_surveillance_report") is None
+    if table in ("ouvrages_hydrauliques", "parties_physiques"):
+        wait(lambda: form.findChild(QPushButton, "gemapi_transfer") is not None, 5)
+    return dialog
 
 
 def export(dialog, path, *, open_pdf=False, force_failure=False):
@@ -99,15 +100,18 @@ def run():
         plugin = utils.plugins["gemapi_qgis"]
         plugin.show_dialog()
         settle()
-        assert utils.pluginMetadata("gemapi_qgis", "version") == os.getenv("GEMAPI_TEST_DESKTOP", "0.9.42")
+        assert utils.pluginMetadata("gemapi_qgis", "version") == os.getenv("GEMAPI_TEST_DESKTOP", "0.9.43")
         terrain_version = utils.pluginMetadata("gemapi_qfield", "version")
-        assert terrain_version == os.getenv("GEMAPI_TEST_TERRAIN", "0.9.8")
+        assert terrain_version == os.getenv("GEMAPI_TEST_TERRAIN", "0.9.9")
         assert Path(utils.plugins["gemapi_qfield"].context()[0]) == path
-        assert plugin.home.surveillanceReportButton.isVisible()
+        assert plugin.home.reportButton.isVisible()
+        assert plugin.home.reportButton.parent() == plugin.home
+        assert not plugin.home.findChildren(QPushButton, "surveillanceReportButton")
         grab(plugin.home, "accueil-rapports")
         step("Accès Surveillance depuis l’accueil")
-        plugin.home.surveillanceReportButton.click()
+        plugin.home.reportButton.click()
         dialog = plugin.report
+        dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("surveillance"))
         wait(lambda: dialog.match_count is not None)
         assert dialog.match_count == count(path, {}) and dialog.photoModeCombo.isVisible()
         assert dialog.photoModeCombo.currentData() == "all"
@@ -125,39 +129,36 @@ def run():
         dialog.reject()
         settle()
 
-        step("Fiche d’un désordre archivé")
-        native, action = open_native("desordres", identity("multiline"))
-        grab(native, "action-fiche-desordre")
-        action.click()
+        step("Vérifier l’absence des accès redondants")
+        component = "ouvrages_hydrauliques" if fixture["secondary"][0] == "ouvrage_hydraulique_id" else "parties_physiques"
+        for table, uid in (("desordres", identity("multiline")), ("digues", fixture["secondary_digue"]),
+                           (component, fixture["secondary"][1])):
+            native = open_native(table, uid)
+            grab(native, "formulaire-" + table)
+            close(native)
+        plugin.show_dialog()
+        plugin.home.reportButton.click()
         dialog = plugin.report
+        dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("surveillance"))
         wait(lambda: dialog.match_count is not None)
-        assert dialog.completionCombo.currentData() == "all" and dialog.match_count == 1
-        assert identity("multiline") in dialog._selection
         dialog.mapBackgroundCombo.setCurrentIndex(dialog.mapBackgroundCombo.findData("sans"))
+        picker = dialog.pickers["disorders"]
+        item = next(picker.list.item(i) for i in range(picker.list.count())
+                    if picker.list.item(i).data(Qt.UserRole) == identity("polygon"))
+        item.setCheckState(Qt.Checked)
         wait(lambda: dialog.match_count == 1)
-        grab(dialog, "fiche-desordre-preselection")
-        export(dialog, out / "fiche-interface.pdf")
-        text = subprocess.check_output(["pdftotext", str(out / "fiche-interface.pdf"), "-"], text=True)
-        assert "Fissures discontinues" in text
-        dialog.reject()
-        native.reject()
-        settle()
-
-        step("Présélection patrimoniale et annulation")
-        native, action = open_native("digues", fixture["secondary_digue"])
-        action.click()
-        dialog = plugin.report
-        wait(lambda: dialog.match_count is not None)
-        assert dialog.match_count == count(path, {"states": (), "digues": (fixture["secondary_digue"],)})
-        assert dialog.match_count > 1
-        dialog.mapBackgroundCombo.setCurrentIndex(dialog.mapBackgroundCombo.findData("sans"))
-        wait(lambda: dialog.match_count is not None)
+        assert dialog.exportButton.isEnabled(), dialog.statusLabel.text()
+        step("Génération détaillée depuis l’accès commun")
+        export(dialog, out / "fiche-desordre-interface.pdf")
+        step("Annulation d’une génération")
         target = out / "annule.pdf"
         target.write_bytes(b"destination preexistante")
         with patch("gemapi_qgis.report_dialog.QFileDialog.getSaveFileName", return_value=(str(target), "")), \
                 patch("gemapi_qgis.report_dialog.QMessageBox.question", return_value=QMessageBox.Yes):
             dialog.exportButton.click()
-        wait(lambda: dialog._process is not None)
+        assert dialog._busy, dialog.statusLabel.text()
+        wait(lambda: dialog._process is not None or not dialog._busy)
+        assert dialog._process is not None, dialog.statusLabel.text()
         assert any(b.text() == "Annuler la génération" for b in dialog._progress.findChildren(QPushButton))
         next(b for b in dialog._progress.findChildren(QPushButton)
              if b.text() == "Annuler la génération").click()
@@ -166,7 +167,6 @@ def run():
         assert not list(out.glob("*.part-*.pdf"))
         assert "annulée" in dialog.statusLabel.text()
         export(dialog, out / "echec-interface.pdf", force_failure=True)
-        dialog.clearScopeButton.click()
         assert not dialog.scopeLabel.isVisible()
 
         step("Basculer vers Prestations et générer un PDF")
@@ -174,6 +174,7 @@ def run():
         wait(lambda: dialog.match_count is not None)
         assert dialog.match_count == 100
         assert dialog.photoModeCombo.isVisible() and dialog.photoModeCombo.currentData() == 2
+        assert dialog.associationListCheck.isVisible() and not dialog.associationListCheck.isChecked()
         grab(dialog, "choix-photos-prestations")
         dialog.mapBackgroundCombo.setCurrentIndex(dialog.mapBackgroundCombo.findData("sans"))
         with closing(connect(path, readonly=True)) as db:
@@ -183,12 +184,15 @@ def run():
         item = next(picker.list.item(i) for i in range(picker.list.count())
                     if picker.list.item(i).data(Qt.UserRole) == kind)
         item.setCheckState(Qt.Checked)
+        dialog.associationListCheck.setChecked(True)
+        wait(lambda: dialog.match_count is not None)
+        export(dialog, out / "fiche-prestation-interface.pdf")
         dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData("synthetic"))
+        assert not dialog.associationListCheck.isVisible()
         wait(lambda: dialog.match_count is not None)
         assert 0 < dialog.match_count < 100
         export(dialog, out / "prestations-interface.pdf")
         dialog.reject()
-        native.reject()
         settle()
         assert not errors, errors
         assert not report["demandes_python"], report["demandes_python"]
@@ -198,6 +202,8 @@ def run():
         (out / "echec.txt").write_text(traceback.format_exc() + repr(errors))
     finally:
         project.setDirty(False)
+        project.clear()
+        settle()
         QTimer.singleShot(100, iface.actionExit().trigger)
 
 

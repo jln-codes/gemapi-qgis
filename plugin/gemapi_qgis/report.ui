@@ -4,7 +4,7 @@
  <widget class="QDialog" name="ReportDialog">
   <property name="windowTitle"><string>gemapi-qgis — Créer un rapport</string></property>
   <layout class="QVBoxLayout" name="verticalLayout">
-   <item><widget class="QLabel" name="titleLabel"><property name="text"><string>Registre de prestations</string></property></widget></item>
+   <item><widget class="QLabel" name="titleLabel"><property name="text"><string>Rapports</string></property></widget></item>
    <item><widget class="QLabel" name="hintLabel"><property name="wordWrap"><bool>true</bool></property><property name="text"><string>Plusieurs valeurs d'un critère se cumulent par OU ; les critères distincts par ET. Seul le statut « Terminé » désigne une prestation complétée.</string></property></widget></item>
    <item><layout class="QHBoxLayout" name="scopeLayout">
     <item><widget class="QLabel" name="familyLabel"><property name="text"><string>Famille de rapports</string></property></widget></item>
@@ -36,6 +36,7 @@
     </widget></item>
     <item><spacer name="optionsSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item>
    </layout></item>
+   <item><widget class="QCheckBox" name="associationListCheck"><property name="text"><string>Inclure la liste des objets associés</string></property></widget></item>
    <item><layout class="QHBoxLayout" name="mapOptions">
     <item><widget class="QLabel" name="mapBackgroundLabel"><property name="text"><string>Fond cartographique</string></property></widget></item>
     <item><widget class="QComboBox" name="mapBackgroundCombo"/></item>

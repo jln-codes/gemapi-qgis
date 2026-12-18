@@ -82,7 +82,11 @@ def selection_sql(filters):
 def parents_sql():
     base=ancestry_sql()+"""SELECT coalesce(json_group_array(json_object(
         'kind',CASE a.famille WHEN 'sites_terrestres' THEN 'site_terrestre' ELSE a.famille END,
-        'id',a.objet_id,'nom',o.designation,'direct',json(CASE WHEN EXISTS(
+        'id',a.objet_id,'nom',o.designation,
+        'parent_nom',(SELECT t.designation FROM v_liens_patrimoine l JOIN titres t
+            ON t.famille=l.parent_famille AND t.objet_id=l.parent_id
+            WHERE l.famille=a.famille AND l.objet_id=a.objet_id LIMIT 1),
+        'direct',json(CASE WHEN EXISTS(
         SELECT 1 FROM v_liens_patrimoine l WHERE l.famille='prestations' AND l.objet_id=p.id
         AND l.parent_famille=a.famille AND l.parent_id=a.objet_id) THEN 'true' ELSE 'false' END),
         'in_scope',json('true'),'section_ids',json('[]'))),'[]')

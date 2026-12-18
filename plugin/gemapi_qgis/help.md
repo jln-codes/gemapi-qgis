@@ -99,7 +99,7 @@ en dehors du panneau.
 L’icône principale est cochable : un clic affiche le panneau, un second masque
 les interfaces en conservant la saisie. Un nouveau clic restaure l’interface
 précédente ; l’état enfoncé suit les fenêtres réellement visibles.
-Il propose deux ensembles : Prestations (Créer une prestation, Gérer les prestations, Rapports) et Suivi du patrimoine (Signaler un désordre, Consigner une observation, Gérer les fiches, Rapports), ainsi que Assistant IA et Aide.
+Il propose deux ensembles : Prestations (Créer une prestation, Gérer les prestations) et Suivi du patrimoine (Signaler un désordre, Consigner une observation, Gérer les fiches), avec un bouton Rapports commun, ainsi que Assistant IA et Aide.
 Une seule fenêtre fonctionnelle est visible à la fois. Fermer une fiche non
 sauvegardée revient à son écran d’origine après confirmation si nécessaire.
 Après une sauvegarde réussie, le formulaire est masqué : la carte se centre sur
@@ -245,12 +245,16 @@ Chaque utilisateur travaille sur sa propre base SQLite. Conservez une sauvegarde
 
 ## Rapports de suivi du patrimoine
 
-Dans **Suivi du patrimoine → Rapports**, choisissez **Fiches et catalogue de désordres**
-ou **Registre synthétique des désordres**. Depuis la fiche d’un désordre ou d’un
-patrimoine, **Rapports de suivi du patrimoine…** ouvre le même dialogue avec son
-périmètre. La génération prend en compte les données enregistrées. Les
-désordres actifs sont proposés par défaut dans le panneau général. Depuis une
-fiche, le dialogue inclut aussi les désordres archivés.
+Dans le panneau principal, ouvrez **Rapports**, puis sélectionnez **Suivi du patrimoine**.
+Choisissez **Fiches de désordres** ou **Rapport synthétique**. La génération prend
+en compte les données enregistrées. Les désordres actifs sont proposés par défaut.
+Le filtre d’état permet également de sélectionner les désordres archivés.
+
+Pour les prestations, choisissez **Fiches de prestations** ou **Rapport synthétique**.
+Les fiches présentent les effectifs associés et l’origine de l’emprise.
+Activez **Inclure la liste des objets associés** pour ajouter les désignations
+par famille dans les annexes de chaque fiche.
+
 
 Vous pouvez combiner plusieurs valeurs dans chaque filtre. Les critères
 distincts se croisent. L’urgence correspond à la dernière observation liée au

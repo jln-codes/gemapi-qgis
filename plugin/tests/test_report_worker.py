@@ -76,7 +76,7 @@ def main():
         if shutil.which("pdftotext"):
             visible = subprocess.check_output(["pdftotext", "-layout", str(output), "-"]).decode()
             visible = visible.replace("ﬁ", "fi")
-            for value in ("Registre cartographique des prestations",
+            for value in ("Rapport synthétique des prestations",
                           "Montagné", "© IGN - Géoplateforme (Plan Épuré)",
                           "Planifié", "7 arbres"):
                 assert value in visible, value
@@ -150,7 +150,7 @@ def main():
             assert len(pages) == 12, len(pages)
             assert readable.count("LOCALISATION") == 12
             for number, page in enumerate(pages, 1):
-                assert "Rapport de prestations — gemapi-qgis" in page, number
+                assert "Fiche de prestation" in page, number
                 assert f"Page {number} / 12" in page, number
         else:
             print("pdftotext absent : extraction à vérifier lors de la recette Windows")

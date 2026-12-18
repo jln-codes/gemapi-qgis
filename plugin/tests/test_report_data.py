@@ -49,10 +49,8 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("p.date_debut<='2024-12-31'", query)
         geo_query = build_report_query({}, include_geometry=True)
         self.assertIn("AsWKT(p.geom,17)", geo_query)
-        if EDITION == "gemapi":
-            self.assertIn("AsWKT(r.geom,17)", geo_query)
-        else:
-            self.assertIn("AsWKT(p.geom,17),'[]'", geo_query)
+        self.assertIn("AsWKT(r.geom,17)", geo_query)
+        if EDITION != "gemapi":
             self.assertNotIn("sites_terrestres", geo_query)
         self.assertIn("FROM relations WHERE prestation_id=p.id", geo_query)
         self.assertIn("r.id=d.cours_eau_id", query)

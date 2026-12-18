@@ -177,9 +177,6 @@ CLAUSES = {
                                (', "sites_terrestres"', "")],
     "photo_paths.py": [("|sites_terrestres", "")],
     "report_scope.py": [("CASE a.famille WHEN 'sites_terrestres' THEN 'site_terrestre' ELSE a.famille END", "a.famille")],
-    "report_maps.py": [("and show its site as map context", "in the map extent"),
-                       ('references = [reference for reference in references\n'
-                         '                      if reference.get("famille") == "sites_terrestres"]', "references = []")],
     "report_data.py": [(",'site_terrestre','digues'", ",'digues'")],
 }
 
@@ -190,10 +187,6 @@ def application(name, text):
         if text.count(fragment) != 1:
             raise ValueError(f"{name} · expression à vérifier {fragment!r}")
         text = text.replace(fragment, replacement)
-    if name == "report_data.py":
-        start = text.index("    reference_wkt = (")
-        end = text.index("    associations = (", start)
-        text = text[:start] + """    reference_wkt = "'[]'"\n""" + text[end:]
     if name.endswith(".py") and forbidden(text.encode()):
         text = catalogues(text)
     text = text.replace('EDITION = "gemapi"', 'EDITION = "seah-suivi"')

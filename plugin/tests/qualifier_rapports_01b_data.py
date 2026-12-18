@@ -222,21 +222,21 @@ def main():
         text = normalize("NFKC", subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"], text=True))
         assert "Visite directe hors" not in text
         if name == "fiche":
-            assert text.count("Dernière observation") == 1
+            assert text.count("OBSERVATIONS") == 1
             assert text.count("Relevé de contrôle") == 1
             assert "Point de contrôle 10" in text
             for phrase in ("Photographie indisponible", "Fichier image illisible",
                            "Référence photographique vide", "Vue générale du talus"):
                 assert phrase in text, phrase
         if name == "catalogue":
-            assert text.count("Dernière observation") == 6
+            assert text.count("OBSERVATIONS") == 6
             assert "Vue générale du talus" not in text
-            assert "Multiligne" in text and "Multipolygone" in text
+            assert "LOCALISATION" in text
         if name == "registre":
             assert "6 désordres distincts" in text
             assert "Jamais observé" in text and "Indéfini" in text
         if name == "cc48":
-            assert "EPSG:3948" in text and total == 6 and "Multiligne" in text
+            assert total == 6 and "LOCALISATION" in text
     (args.output / "mesures.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
 
 

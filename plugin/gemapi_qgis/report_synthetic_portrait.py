@@ -22,12 +22,13 @@ from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
                           grouped_entries, normalized_filters,
                           own_totals, report_context, report_warnings)
 from .report_maps import (record_srid, apply_minimum_report_scale,
-                          background, fit_extent, IgnNetworkProbe, location, dimensional_sources)
+                          background, fit_extent, IgnNetworkProbe, location, dimensional_sources,
+                          overlay_layer, layer_order)
 from .perf import ENABLED, _log, measure
 from .report_pdf import (BLUE, DARK_BLUE, GRAY, GROUP_BAND_GAP_MM,
                          GROUP_LEVEL_2, GROUP_LEVEL_3,
                          PALE, TABLE_HEADER_TEXT, _ReportLayoutIterator, _label, _lines,
-                         configure_report_font)
+                         configure_report_font, portrait_header, draw_map_legend)
 
 
 PAGE_WIDTH_MM = 210
@@ -70,10 +71,10 @@ def group_layers_and_extent(records):
     for record in records:
         sources = location(record)
         if not sources:
-            raise ValueError(f"Localisation patrimoniale absente : {record['id']}")
-        for wkt, source_kind, label in dimensional_sources(sources):
+            raise ValueError(f"Localisation patrimoniale absente : {record.get('designation') or 'Sans désignation'}")
+        for wkt, source_kind, label, family in dimensional_sources(sources):
             if source_kind == "reference":
-                key = (wkt, label)
+                key = (wkt, family, label)
                 if key in references:
                     continue
                 references.add(key)
@@ -81,49 +82,20 @@ def group_layers_and_extent(records):
             if geometry.isNull() or geometry.isEmpty():
                 continue
             bounds = geometry.boundingBox()
-            if extent is None:
-                extent = QgsRectangle(bounds)
-            else:
-                extent.combineExtentWith(bounds)
-            geometries.setdefault((geometry.wkbType(), source_kind == "propre"), []).append(geometry)
+            if source_kind == "propre" or not record.get("own_wkt"):
+                if extent is None:
+                    extent = QgsRectangle(bounds)
+                else:
+                    extent.combineExtentWith(bounds)
+            geometries.setdefault((geometry.wkbType(), family, source_kind == "propre"), []).append(geometry)
     if extent is None:
         raise ValueError("Groupe sans géométrie localisable.")
-    layers = []
-    for (wkb, own), shapes in geometries.items():
-        kind = QgsWkbTypes.geometryType(wkb)
-        layer = QgsVectorLayer(QgsWkbTypes.displayString(wkb) + f"?crs=EPSG:{srid}",
-                               "Prestations du groupe" if own else "Patrimoine de référence", "memory")
-        if not layer.isValid():
-            raise RuntimeError("Couche cartographique temporaire invalide.")
-        features = []
-        for shape in shapes:
-            feature = QgsFeature()
-            feature.setGeometry(shape)
-            features.append(feature)
-        if not layer.dataProvider().addFeatures(features)[0]:
-            raise RuntimeError("Géométrie de prestation non ajoutée à la carte.")
-        if kind == QgsWkbTypes.PointGeometry:
-            symbol = QgsMarkerSymbol.createSimple({
-                "name": "circle", "color": "#b90055" if own else "#f3ac00", "size": "3.5",
-                "outline_color": "white", "outline_width": "0.5"})
-        elif kind == QgsWkbTypes.LineGeometry:
-            symbol = QgsLineSymbol.createSimple({
-                "line_color": "#b90055" if own else "#f3ac00", "line_width": "0.8"})
-        else:
-            symbol = QgsFillSymbol.createSimple({
-                "color": "185,0,85,55" if own else "243,172,0,55",
-                "outline_color": "#b90055" if own else "#f3ac00",
-                "outline_width": "0.7"})
-        layer.setRenderer(QgsSingleSymbolRenderer(symbol))
-        layers.append((kind, own, layer))
-    # The first layers are drawn over the following ones by QgsLayoutItemMap.
-    order = {QgsWkbTypes.PointGeometry: 0, QgsWkbTypes.LineGeometry: 1,
-             QgsWkbTypes.PolygonGeometry: 2}
-    layers.sort(key=lambda entry: (order[entry[0]], not entry[1]))
-    # A fixed 75 m buffer is too narrow for point symbols on territory-wide maps.
+    layers = [overlay_layer(shapes, family, own, srid,
+                            "Prestations du groupe" if own else "Patrimoine de référence")
+              for (_, family, own), shapes in geometries.items()]
+    layers.sort(key=layer_order)
     extent.grow(max(MAP_MARGIN_METERS, 0.02 * max(extent.width(), extent.height())))
-    return [layer for _, _, layer in layers], fit_extent(
-        extent, MAP_WIDTH_MM / MAP_HEIGHT_MM)
+    return layers, fit_extent(extent, MAP_WIDTH_MM / MAP_HEIGHT_MM)
 
 
 def _page(layout, number):
@@ -135,11 +107,8 @@ def _page(layout, number):
         page = layout.pageCollection().pages()[0]
         page.setPageSize(QgsLayoutSize(PAGE_WIDTH_MM, PAGE_HEIGHT_MM))
     base = number * (PAGE_HEIGHT_MM + 10)
-    _label(layout, "Registre cartographique des prestations", LEFT_MM,
-           base + 8, 143, 10, 14, BLUE, True)
-    _label(layout, "Édité le " + date.today().strftime("%d/%m/%Y"), LEFT_MM,
-           base + 21, 143, 6, 8, GRAY)
-    add_logo(layout, 155, base + 5, 45, 24)
+    portrait_header(layout, base, "Rapport synthétique des prestations",
+                    "Édité le " + date.today().strftime("%d/%m/%Y"))
     return base
 
 
@@ -255,7 +224,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
                if _shared_basemap is _UNSET_BASEMAP else _shared_basemap)
     layout = QgsPrintLayout(QgsProject.instance())
     layout.initializeDefaults()
-    layout.setName("Registre synthétique cartographique A4 portrait")
+    layout.setName("Rapport synthétique des prestations")
     page_number = 0
     base = _page(layout, page_number)
     pages = [base]
@@ -357,7 +326,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
             copyright_text = f"© IGN - Géoplateforme ({name})"
         _label(layout, copyright_text, LEFT_MM,
                y, CONTENT_WIDTH_MM, 5, 7, GRAY)
-        y += 8
+        y = draw_map_legend(layout, overlays, LEFT_MM, y + 5, CONTENT_WIDTH_MM) + 2
         if y + 20 > base + CONTENT_BOTTOM_MM:
             next_page(path)
         else:
@@ -394,7 +363,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
 
     page_labels = []
     for index, page_base in enumerate(pages, 1):
-        _label(layout, "gemapi-qgis — registre synthétique", LEFT_MM,
+        _label(layout, "Rapport synthétique des prestations", LEFT_MM,
                page_base + 287, 150, 5, 7, GRAY)
         page_labels.append(_label(layout, f"Page {index} / {len(pages)}", 165,
                                   page_base + 287, 35, 5, 7, GRAY))
