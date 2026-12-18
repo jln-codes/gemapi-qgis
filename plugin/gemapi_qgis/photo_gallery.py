@@ -1,19 +1,20 @@
 """Galerie locale paginée : miniatures à la demande, références non dupliquées."""
 from html import escape
 
+from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QSize, QTimer, QUrl
 from qgis.PyQt.QtGui import QImageIOHandler, QImageReader, QPixmap, QTextDocument
 from qgis.PyQt.QtWidgets import (QTextBrowser, QVBoxLayout, QWidget, QDialog, QLabel,
                                  QScrollArea, QPushButton, QHBoxLayout, QSizePolicy)
-from .photo_paths import resolve_photo
+from .photo_paths import photo_root, project_root, resolve_photo, resolve_reference
 
 PAGE_SIZE = 12
 
 
-def thumbnail(reference, size=QSize(250, 150)):
+def thumbnail(reference, size=QSize(250, 150), *, resolve=resolve_photo):
     if not reference or not str(reference).strip():
         return None, 'Référence photographique vide'
-    path = resolve_photo(reference)
+    path = resolve(reference)
     if path is None:
         return None, 'Photographie indisponible'
     reader = QImageReader(str(path))
@@ -29,11 +30,19 @@ def thumbnail(reference, size=QSize(250, 150)):
 
 
 def records(db, family, uid, offset):
+    """Page de consultation. Les clés d'écriture des photos restent inchangées."""
+    from .form_catalog import FORM_SUPPORTS, FORM_TARGETS
     from .photo_records import PARENT_FIELDS, PHOTO_ORDER
-    field = PARENT_FIELDS[family]
-    total, = db.execute(f'SELECT count(*) FROM photos WHERE {field}=?', (uid,)).fetchone()
-    rows = db.execute(f"""SELECT id,designation,date_photo,commentaire,storage_key
-                          FROM photos WHERE {field}=? ORDER BY {PHOTO_ORDER} LIMIT ? OFFSET ?""",
+    if family in PARENT_FIELDS:
+        scope = f"{PARENT_FIELDS[family]}=?"
+    elif family in FORM_SUPPORTS['observations']:
+        field = FORM_TARGETS[family].fk
+        scope = f"observation_id IN (SELECT id FROM observations WHERE {field}=?)"
+    else:
+        raise ValueError("Famille sans galerie photographique.")
+    total, = db.execute(f'SELECT count(*) FROM photos WHERE {scope}', (uid,)).fetchone()
+    rows = db.execute(f"""SELECT id,designation,date_photo,commentaire,storage_key,observation_id
+                          FROM photos WHERE {scope} ORDER BY {PHOTO_ORDER} LIMIT ? OFFSET ?""",
                       (uid, PAGE_SIZE, offset)).fetchall()
     return total, rows
 
@@ -101,6 +110,7 @@ class Gallery(QWidget):
     def __init__(self, form, family):
         super().__init__(form)
         self.form, self.family = form, family
+        self.root = self.legacy_root = None
         self.offset = 0
         self.rows = []
         self.total = 0
@@ -118,42 +128,58 @@ class Gallery(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if self.family == 'prestations' and self.rows:
+        if self.isVisible() and self.rows:
             self.resize_timer.start(100)
 
     def reset(self):
         self.offset = 0
         self.clear()
 
+    def clear_document(self):
+        # QTextDocument conserve ses ressources image lors des changements de HTML.
+        previous = self.browser.document()
+        self.browser.setDocument(QTextDocument(self.browser))
+        if not sip.isdeleted(previous):
+            previous.deleteLater()
+
     def clear(self):
+        self.resize_timer.stop()
         self.rows = []
         self.total = 0
-        self.browser.clear()
+        self.clear_document()
 
-    def load(self, db, uid):
+    def resolve(self, reference):
+        return resolve_reference(self.root, reference, legacy_root=self.legacy_root)
+
+    def read_page(self, db, uid):
+        self.root, self.legacy_root = project_root(), photo_root()
         self.total, self.rows = records(db, self.family, uid, self.offset)
         if self.offset >= self.total and self.offset:
             self.offset = 0
             self.total, self.rows = records(db, self.family, uid, 0)
+
+    def load(self, db, uid):
+        self.read_page(db, uid)
         self.render()
 
     def render(self):
         from .feature_details import date_label
         total = self.total
-        self.browser.clear()
+        self.resize_timer.stop()
+        self.clear_document()
         parts = [f'<h3>Photographies ({total})</h3>']
         if not total:
             self.browser.setHtml('<p>Aucune photographie associée.</p>')
             return
         parts.append('<table width="98%" cellpadding="6" cellspacing="4">')
-        columns = 2 if self.family != 'prestations' or self.browser.viewport().width() >= 520 else 1
+        columns = 2 if self.browser.viewport().width() >= 520 else 1
         width = min(390, max(120, self.browser.viewport().width() // columns - 42))
-        size = QSize(width, 265) if self.family == 'prestations' else QSize(250, 150)
+        size = QSize(width, 265)
         thumbnails = {}
-        for index, (key, name, date, comment, path) in enumerate(self.rows):
+        for index, (key, name, date, comment, path, observation) in enumerate(self.rows):
             if index % columns == 0: parts.append('<tr>')
             if path not in thumbnails:
-                thumbnails[path] = thumbnail(path, size)
+                thumbnails[path] = thumbnail(path, size, resolve=self.resolve)
             image, message = thumbnails[path]
             if image is not None:
                 url = QUrl(f'gemapi-thumbnail:{index}')
@@ -167,6 +193,8 @@ class Gallery(QWidget):
                          f'<p>{escape(comment or "")}</p>')
             if key:
                 parts.append(f'<a href="photos/{key}">Ouvrir la fiche photographique</a>')
+            if observation and self.family not in ('observations', 'prestations'):
+                parts.append(f'<br><small><a href="observations/{observation}">Observation d’origine</a></small>')
             parts.append('</td>')
             if index % columns == columns - 1: parts.append('</tr>')
         if len(self.rows) % columns: parts.append('<td></td></tr>')
@@ -177,20 +205,25 @@ class Gallery(QWidget):
 
     def navigate(self, url):
         from .feature_details import open_object
-        family, key = url.path().split('/', 1)
+        parts = url.path().split('/', 1)
+        if len(parts) != 2:
+            return
+        family, key = parts
         if family == 'page' and key.isdigit():
             self.offset = int(key)
             self.form._gemapi_details.refresh()
-        elif family == 'photos':
+        elif family in ('photos', 'observations'):
             open_object(self.form, family, key, self.dialogs)
         elif family == 'image' and key.isdigit() and int(key) < len(self.rows):
             self.view_image(self.rows[int(key)])
 
     def view_image(self, record):
-        key, name, _, _, reference = record
-        image, message = thumbnail(reference, QSize(2000, 1600))
+        _, name, _, _, reference, _ = record
+        image, message = thumbnail(reference, QSize(2000, 1600), resolve=self.resolve)
         if image is None:
-            self.browser.setPlainText(message)
+            from qgis.PyQt.QtWidgets import QMessageBox
+            QMessageBox.information(self, "Photographie", message)
+            self.render()
             return
         dialog = open_image(self, name, image)
         self.dialogs.add(dialog)

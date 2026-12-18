@@ -26,14 +26,14 @@ Conserver les lots courants et leurs rapports dans `dist/gemapi/` et `dist/seah-
 
 ## Préparer la page de téléchargement
 
-- Après autorisation, créer un tag nommé pour l’édition et la livraison, en y associant le SHA qualifié. Utiliser un tag distinct pour chaque candidat publié. Vérifier côté GitHub que le tag pointe bien sur ce SHA. Par exemple, `gemapi-918-0.9.44-qfield-0.9.10-rc.1` identifie une première préversion.
+- Après autorisation, créer un tag nommé pour l’édition et la livraison, en y associant le SHA qualifié. Utiliser un tag distinct pour chaque candidat publié. Vérifier côté GitHub que le tag pointe bien sur ce SHA. Par exemple, `gemapi-918-0.9.45-qfield-0.9.10-rc.1` identifie une première préversion.
 - Créer manuellement un brouillon GitHub Release sur ce tag. Joindre chaque ZIP comme actif individuel, puis joindre le manifeste et les quatre fichiers d’accompagnement et le rapport. Les notes donnent l’édition, les versions Desktop et QField, le modèle, le format terrain, le SHA, l’exécution CI et le statut de la recette.
 - Utiliser le statut de préversion tant que la recette requise reste ouverte. Après sa validation, conserver les octets qualifiés pour la publication stable. Tout changement aux actifs requiert une nouvelle qualification du lot avec une identification distincte.
 - Contrôler chaque téléchargement depuis la page de la Release dans les conditions d’accès des destinataires. Le chemin durable d’un actif est `/releases/download/<tag>/<nom-du-fichier>`. [Documentation GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 
 Actifs du lot GEMAPI 918 actuel
 
-- `gemapi-qgis-0.9.44.zip`
+- `gemapi-qgis-0.9.45.zip`
 - `gemapi-qfield-0.9.10.zip`
 - `montagny-terrain-918.zip`
 - `montagny-terrain-918-selectif.zip`
@@ -41,4 +41,4 @@ Actifs du lot GEMAPI 918 actuel
 
 Après mise en page de la Release, contrôler ses actifs, puis vérifier les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié.
 
-Pour SEAH-Suivi, les extensions sont `seah-suivi-qgis-0.9.44.zip` et `seah-suivi-qfield-0.9.10.zip`. Les noms des missions sont identiques dans les deux lots. Garder les dossiers, les tags et les actifs séparés.
+Pour SEAH-Suivi, les extensions sont `seah-suivi-qgis-0.9.45.zip` et `seah-suivi-qfield-0.9.10.zip`. Les noms des missions sont identiques dans les deux lots. Garder les dossiers, les tags et les actifs séparés.

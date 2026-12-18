@@ -3,9 +3,9 @@ name=gemapi-qfield
 version=0.9.10
 qgisMinimumVersion=3.44
 description=Préparation et réintégration de missions pour les prestations et le suivi du patrimoine GEMAPI.
-about=Échanges locaux QField et QGIS Desktop au format 12. Utilise gemapi-qgis 0.9.44 et le modèle SQLite 918.
+about=Échanges locaux QField et QGIS Desktop au format 12. Utilise gemapi-qgis 0.9.45 et le modèle SQLite 918.
 author=SIG Milieux
 email=
 category=Vector
 experimental=True
-plugin_dependencies=gemapi-qgis==0.9.44
+plugin_dependencies=gemapi-qgis==0.9.45

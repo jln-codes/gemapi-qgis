@@ -271,6 +271,7 @@ class Details(QgsAttributeFormInterface):
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.refresh)
         self.page = None
+        self.history_page = None
         self.associated = None
         self.banner = None
         if family in STRUCTURES:
@@ -282,20 +283,20 @@ class Details(QgsAttributeFormInterface):
             self.browser.document().documentLayout().documentSizeChanged.connect(
                 lambda size: self.browser.setFixedHeight(max(32, min(80, int(size.height()) + 4))))
         if family == 'desordres':
-            self.page = QTextBrowser(tabs)
-            self.page.setObjectName('gemapi_history')
-            self.page.setOpenLinks(False)
-            self.page.anchorClicked.connect(self.navigate)
-            tabs.insertTab(1, self.page, 'Historique')
-        elif family in ('observations','prestations','photos'):
-            from .photo_gallery import Gallery, SinglePhoto
-            self.page = SinglePhoto(form) if family == 'photos' else Gallery(form, family)
-            index = next((i for i in range(tabs.count()) if tabs.tabText(i) == 'Photographies'), 1)
-            if tabs.tabText(index) == 'Photographies':
-                fallback = tabs.widget(index)
-                tabs.removeTab(index)
-                fallback.hide()
-            tabs.insertTab(index, self.page, 'Photographie' if family == 'photos' else 'Photographies')
+            self.history_page = QTextBrowser(tabs)
+            self.history_page.setObjectName('gemapi_history')
+            self.history_page.setOpenLinks(False)
+            self.history_page.anchorClicked.connect(self.navigate)
+            tabs.insertTab(1, self.history_page, 'Historique')
+        from .photo_gallery import Gallery, SinglePhoto
+        self.page = SinglePhoto(form) if family == 'photos' else Gallery(form, family)
+        default_index = 2 if self.history_page is not None else tabs.count() if family in (*STRUCTURES, *SUPPORTS) else 1
+        index = next((i for i in range(tabs.count()) if tabs.tabText(i) == 'Photographies'), default_index)
+        if index < tabs.count() and tabs.tabText(index) == 'Photographies':
+            fallback = tabs.widget(index)
+            tabs.removeTab(index)
+            fallback.hide()
+        tabs.insertTab(index, self.page, 'Photographie' if family == 'photos' else 'Photographies')
         if family in ('prestations', 'desordres') or family in SUPPORTS:
             self.associated = QTextBrowser(tabs)
             self.associated.setObjectName('gemapi_associations')
@@ -337,17 +338,24 @@ class Details(QgsAttributeFormInterface):
                                      else "Ouvrir dans Prestations…")
                 action.clicked.connect(self.open_prestation)
                 self.banner.layout().addWidget(action)
-            expand_native_tabs(tabs)
             for group in form.findChildren(QGroupBox):
                 if family=='prestations' and group.title() == 'Rattachement':
                     group.hide()
-        tabs.currentChanged.connect(self.schedule)
+        expand_native_tabs(tabs)
+        tabs.currentChanged.connect(self.tab_changed)
         form.modeChanged.connect(self.schedule)
         if self.transfer is not None:
             for signal in (form.layer().editingStarted, form.layer().editingStopped):
                 signal.connect(self.schedule)
                 self.connections.append(signal)
         self.featureChanged()
+
+    def tab_changed(self, *_):
+        if self.closed:
+            return
+        if self.tabs.currentWidget() != self.page:
+            self.page.clear()
+        self.schedule()
 
     def schedule(self, *_):
         if not self.closed:
@@ -387,6 +395,8 @@ class Details(QgsAttributeFormInterface):
 
     def featureChanged(self):
         self.offset = 0
+        if self.history_page is not None:
+            self.history_page.clear()
         if self.page is not None and hasattr(self.page, 'reset'):
             self.page.reset()
         self.schedule()
@@ -394,6 +404,8 @@ class Details(QgsAttributeFormInterface):
     def refresh(self, *_):
         if self.closed or sip.isdeleted(self.form):
             return
+        from .photo_gallery import Gallery
+        from .session_data import source_path
         feature = self.form.feature()
         if self.form.mode() == QgsAttributeEditorContext.AddFeatureMode or not feature.isValid():
             if self.transfer is not None:
@@ -402,14 +414,16 @@ class Details(QgsAttributeFormInterface):
             if self.family in STRUCTURES and self.tabs.currentWidget() == self.browser:
                 self.tabs.setCurrentIndex(1)
             if self.page is not None:
-                if hasattr(self.page, 'clear'): self.page.clear()
+                self.page.clear()
+            if self.history_page is not None:
+                self.history_page.clear()
             return
         objet = self.family, str(feature['id'])
         module = {'prestations': 'Prestations', 'desordres': 'Suivi du patrimoine',
                   'observations': 'Suivi du patrimoine'}.get(self.family)
         uri = QgsDataSourceUri(self.form.layer().source())
         try:
-            with closing(connect(uri.database(), 'Fiche patrimoniale', readonly=True, timeout=0.2)) as db:
+            with closing(connect(source_path(uri), 'Fiche patrimoniale', readonly=True, timeout=0.2)) as db:
                 db.execute('BEGIN')
                 if self.family in STRUCTURES:
                     if self.tabs.currentWidget() == self.browser:
@@ -431,11 +445,16 @@ class Details(QgsAttributeFormInterface):
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
                 if self.associated is not None and self.tabs.currentWidget() == self.associated:
                     self.associated.setHtml(associated_html(db, *objet))
-                if self.page is not None and self.tabs.currentWidget() == self.page:
-                    if self.family == 'desordres':
-                        self.page.setHtml(history(db, objet[1], self.offset))
+                if self.history_page is not None and self.tabs.currentWidget() == self.history_page:
+                    self.history_page.setHtml(history(db, objet[1], self.offset))
+                if self.tabs.currentWidget() == self.page and self.page.isVisible():
+                    if isinstance(self.page, Gallery):
+                        self.page.read_page(db, objet[1])
                     else:
                         self.page.load(db, objet[1])
+            # Fermer la lecture SQLite avant le décodage des images.
+            if isinstance(self.page, Gallery) and self.tabs.currentWidget() == self.page and self.page.isVisible():
+                self.page.render()
         except (sqlite3.Error, ValueError):
             unavailable = 'Informations indisponibles. Changez d’onglet ou rouvrez la fiche.'
             self.browser.setText(unavailable)
@@ -443,7 +462,10 @@ class Details(QgsAttributeFormInterface):
                 self.banner.update_context(unavailable, readonly=self.form.layer().readOnly(), module=module)
             if self.associated is not None:
                 self.associated.setText(unavailable)
-            if self.page is not None and hasattr(self.page, 'clear'): self.page.clear()
+            if self.history_page is not None:
+                self.history_page.setText(unavailable)
+            if self.page is not None:
+                self.page.clear()
 
     def navigate(self, url):
         if self.closed:
@@ -467,7 +489,9 @@ class Details(QgsAttributeFormInterface):
         if self.connections and not sip.isdeleted(self.form.layer()):
             for signal in self.connections:
                 signal.disconnect(self.schedule)
-        for widget in (self.browser, self.page, self.associated):
+        if self.page is not None:
+            self.page.clear()
+        for widget in (self.browser, self.page, self.history_page, self.associated):
             if widget is not None:
                 widget.setEnabled(False)
         if self.banner is not None:self.banner.setEnabled(False)

@@ -1,4 +1,4 @@
-# Recette coordonnée 918 • gemapi-qgis 0.9.44 et gemapi-qfield 0.9.10
+# Recette coordonnée 918 • gemapi-qgis 0.9.45 et gemapi-qfield 0.9.10
 
 Préparer et réintégrer les missions au format 12 avec une base SQLite 918. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Terminer chaque mission avec les extensions et la base de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 

@@ -91,6 +91,7 @@ case "$phase" in
         # Le formulaire des statuts est qualifié dans une session dédiée.
         GEMAPI_RECETTE_TABLES=hors-statuts qualifier_qgis "$output/tables" --script plugin/tests/qualifier_tables_913.py
         GEMAPI_RECETTE_TABLES=statuts qualifier_qgis "$output/statuts" --script plugin/tests/qualifier_tables_913.py
+        qualifier_qgis "$output/galeries" --script plugin/tests/qualifier_galeries_01.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
         qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
         qualifier_qgis "$output/rapports-interface" --terrain "$terrain_zip" --script plugin/tests/qualifier_rapports_01b.py

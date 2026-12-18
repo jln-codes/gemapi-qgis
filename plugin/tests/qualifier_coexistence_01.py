@@ -102,12 +102,12 @@ def qualify():
 
     def check_installation(edition):
         desktop, field = DESKTOP[edition], FIELD[edition]
-        for key, version, kind in ((desktop, "0.9.44", "qgis"), (field, "0.9.10", "qfield")):
+        for key, version, kind in ((desktop, "0.9.45", "qgis"), (field, "0.9.10", "qfield")):
             assert utils.isPluginLoaded(key), key
             assert utils.pluginMetadata(key, "version") == version
             assert utils.pluginMetadata(key, "name") == f"{edition}-{kind}"
             assert Path(sys.modules[key].__file__).resolve().is_relative_to(plug_dir), key
-        assert utils.pluginMetadata(field, "plugin_dependencies") == f"{edition}-qgis==0.9.44"
+        assert utils.pluginMetadata(field, "plugin_dependencies") == f"{edition}-qgis==0.9.45"
         tool = utils.plugins[desktop]
         assert iface.mainWindow().findChild(QToolBar, desktop + "_toolbar") is tool.toolbar
         assert utils.plugins[field].toolbar is tool.toolbar
@@ -200,6 +200,31 @@ def qualify():
             assert any((path.parent / photo).is_file() for photo, in photos)
             assert sum(1 for path in path.parent.rglob("*.jpg")) == 90
         return actor
+
+    def check_gallery(edition, path):
+        db_api = module(edition, "spatialite")
+        with closing(db_api.connect(path, readonly=True)) as db:
+            visit, reference = next((uid, ref) for uid, ref in db.execute(
+                "SELECT observation_id,storage_key FROM photos WHERE observation_id IS NOT NULL "
+                "AND storage_key IS NOT NULL") if (path.parent / ref).is_file())
+        layer = layer_for("observations")
+        request = module(edition, "form_relations").request_equal("id", visit)
+        dialog = iface.getFeatureForm(layer, next(layer.getFeatures(request)))
+        dialog.show()
+        from qgis.PyQt import sip
+        forms = utils.plugins[DESKTOP[edition]]._forms_presentation.forms
+        key = sip.unwrapinstance(dialog.attributeForm())
+        settle(lambda: key in forms and hasattr(forms[key], '_gemapi_details'))
+        details = forms[key]._gemapi_details
+        assert type(details.page).__module__ == DESKTOP[edition] + ".photo_gallery"
+        assert not details.page.rows
+        details.tabs.setCurrentWidget(details.page)
+        settle(lambda: details.page.total > 0)
+        assert details.page.resolve(reference) == (path.parent / reference).resolve()
+        assert any(row[4] and details.page.resolve(row[4]) is not None for row in details.page.rows)
+        dialog.close()
+        dialog.deleteLater()
+        settle()
 
     def logo(edition, *, verify_only=False):
         logo_api = module(edition, "report_logo")
@@ -348,6 +373,8 @@ def qualify():
                     layer = open_demo(edition, paths[edition])
                     note("Formulaire et traçabilité " + edition)
                     actor = form_and_trace(edition, paths[edition].with_name("montagny.sqlite"), layer)
+                    note("Galerie et chemins photographiques " + edition)
+                    check_gallery(edition, paths[edition].with_name("montagny.sqlite"))
                     note("Processus PDF " + edition)
                     pdf(edition)
                     note("Missions complète, sélective et rejeu " + edition)

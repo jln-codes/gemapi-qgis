@@ -165,6 +165,57 @@ class Medias(unittest.TestCase):
         self.assertEqual(existing.read_bytes(), b'Fichier preexistant')
         self.assertEqual(list(existing.parent.iterdir()), [existing])
 
+    def test_direct_observations_and_gallery_pagination(self):
+        from gemapi_qgis.form_catalog import FORM_SUPPORTS, FORM_TARGETS
+        from gemapi_qgis.photo_records import PARENT_FIELDS, PHOTO_ORDER
+        self.assertEqual(PARENT_FIELDS, {'prestations': 'prestation_id', 'observations': 'observation_id'})
+        with transaction(self.db):
+            self.db.execute('DELETE FROM photos')
+            parents = {}
+            for family in FORM_SUPPORTS['observations']:
+                field = FORM_TARGETS[family].fk
+                uid, = self.db.execute(f'SELECT id FROM {family} ORDER BY id LIMIT 1').fetchone()
+                observation, = self.db.execute(f"INSERT INTO observations({field},date_observation) "
+                                               "VALUES(?,'2026-03-15') RETURNING id", (uid,)).fetchone()
+                photo, = self.db.execute("INSERT INTO photos(observation_id,designation) "
+                                         "VALUES(?,?) RETURNING id", (observation, family)).fetchone()
+                parents[family] = (uid, observation, photo)
+            parent, observation, photo = parents['digues']
+            component, = self.db.execute("SELECT id FROM reseaux_equipements WHERE digue_id IS NOT NULL LIMIT 1").fetchone()
+            dike, = self.db.execute("SELECT digue_id FROM reseaux_equipements WHERE id=?", (component,)).fetchone()
+            if dike != parent:
+                # Vérifier aussi un lien réel enfant-parent, quelle que soit la digue de démonstration choisie.
+                visit, = self.db.execute("INSERT INTO observations(digue_id,date_observation) "
+                                         "VALUES(?,'2026-03-15') RETURNING id", (dike,)).fetchone()
+                self.db.execute("INSERT INTO photos(observation_id) VALUES(?)", (visit,))
+            self.db.executemany("INSERT INTO photos(observation_id,date_photo) VALUES(?,?)",
+                                ((observation, '2026-03-16' if index % 2 else None) for index in range(540)))
+            prestation, = self.db.execute("SELECT id FROM prestations LIMIT 1").fetchone()
+            self.db.execute("INSERT INTO photos(prestation_id) VALUES(?)", (prestation,))
+        for family, (uid, visit, key) in parents.items():
+            total, page = records(self.reader, family, uid, 0)
+            if family == 'digues':
+                self.assertEqual(total, 541)
+                received = []
+                for offset in range(0, total, PAGE_SIZE):
+                    count, rows = records(self.reader, family, uid, offset)
+                    self.assertEqual(count, total)
+                    self.assertLessEqual(len(rows), PAGE_SIZE)
+                    received.extend(row[0] for row in rows)
+                    self.assertTrue(all(row[5] == visit for row in rows))
+                expected = self.reader.execute(f"SELECT id FROM photos WHERE observation_id=? ORDER BY {PHOTO_ORDER}",
+                                               (visit,)).fetchall()
+                self.assertEqual(received, [row[0] for row in expected])
+                self.assertEqual(len(set(received)), total)
+                self.assertTrue(any(row[2] is None for row in records(self.reader, family, uid, 528)[1]))
+            else:
+                self.assertEqual(total, 1)
+                self.assertEqual([row[0] for row in page], [key])
+            count, rows = records(self.reader, 'observations', visit, 0)
+            self.assertEqual((count, rows), (total, page))
+        self.assertEqual(records(self.reader, 'prestations', prestation, 0)[0], 1)
+        self.assertEqual(records(self.reader, 'digues', str(uuid4()), 0), (0, []))
+
     def test_gallery_paginates_without_reading_files(self):
         parent = self.create(0)
         with transaction(self.db):

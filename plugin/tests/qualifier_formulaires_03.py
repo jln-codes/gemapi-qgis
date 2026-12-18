@@ -122,7 +122,7 @@ def history_and_refresh():
     feature=next(layer.getFeatures(request_equal('id',uid)))
     dialog=iface.getFeatureForm(layer,feature);dialog.show();settle()
     assert select(tabs_of(dialog.attributeForm()),'Historique')
-    page=controller_of(dialog.attributeForm()).page
+    page=controller_of(dialog.attributeForm()).history_page
     assert 'Dernière observation' in page.toPlainText()
     grab(dialog,'desordre-historique')
     close(dialog)

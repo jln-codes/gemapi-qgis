@@ -71,6 +71,7 @@ jobs:
             audits/qualification-*/*/*/resultat.json
             audits/qualification-*/*/*/echec.txt
             audits/qualification-*/*/*/etapes.txt
+            audits/qualification-*/*/galeries/*.png
             audits/qualification-*/*/referentiels/*.png
             audits/qualification-*/*/cartographie/*.png
             audits/qualification-*/*/rapports-02/**/*.png

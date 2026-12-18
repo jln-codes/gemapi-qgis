@@ -96,7 +96,7 @@ def galleries(plugin, db, uid, stored):
         assert select(tabs_of(form), 'Photographies')
         settle()
         assert [row[0] for row in gallery.rows] == [photo['id'] for photo in photos]
-        gallery.view_image(next(row for row in gallery.rows if row[-1] and 'absente-test-pdf-' not in row[-1]))
+        gallery.view_image(next(row for row in gallery.rows if row[4] and 'absente-test-pdf-' not in row[4]))
         settle()
         assert gallery.dialogs
         for viewer in tuple(gallery.dialogs):
@@ -137,7 +137,7 @@ def observation(plugin, db, images):
     assert select(tabs_of(form), 'Photographies')
     settle()
     gallery = form._gemapi_details.page
-    assert [row[-1] for row in gallery.rows] == [path.relative_to(out / 'Montagny de recette').as_posix()
+    assert [row[4] for row in gallery.rows] == [path.relative_to(out / 'Montagny de recette').as_posix()
                                                   for path in files]
     gallery.view_image(gallery.rows[0])
     settle()
@@ -272,7 +272,7 @@ def run():
         assert project.read(str(root / 'prestations_demo.qgz'))
         plugin = utils.plugins['gemapi_qgis']
         version = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert version == '0.9.44'
+        assert version == '0.9.45'
         actor = identities(plugin, root)
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask

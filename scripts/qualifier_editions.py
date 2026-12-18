@@ -44,6 +44,7 @@ def verify_coexistence(work, revision):
 def report(edition, evidence, lot, revision):
     projects = json.loads((evidence / "projets/resultat.json").read_text())
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
+    galleries = json.loads((evidence / "galeries/resultat.json").read_text())
     maps = json.loads((evidence / "cartographie/resultat.json").read_text())
     pdf = json.loads((evidence / "rapports-02/resultat.json").read_text())
     if pdf["associations"] != [0, 1, 20, 300]:
@@ -87,6 +88,8 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 ## Parcours graphiques automatisés réussis
 
 QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation des deux ZIP en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
+
+Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 
 Coexistence des quatre ZIP testée dans un même profil vierge pour chaque ordre d’installation. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
