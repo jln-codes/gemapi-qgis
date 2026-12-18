@@ -79,22 +79,22 @@
       <customproperties>
         <Option />
       </customproperties>
-      <layer-tree-layer name="ah_sections_carte" providerKey="spatialite" checked="Qt::Checked" expanded="0" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah_sections&quot; (geom_reference)">
+      <layer-tree-layer name="Cours d’eau AH" providerKey="spatialite" checked="Qt::Checked" expanded="0" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah_sections&quot; (geom_reference)">
         <customproperties>
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-layer name="ah_ouvrage" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah_ouvrage&quot; (geom)">
+      <layer-tree-layer name="Ouvrages AH" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah_ouvrage&quot; (geom)">
         <customproperties>
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-layer name="ah_stockage" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah_stockage&quot; (geom)">
+      <layer-tree-layer name="Zones de stockage AH" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah_stockage&quot; (geom)">
         <customproperties>
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-layer name="ah" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="ah_fbc320ed_6dbc_4574_8022_e098f433846c" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah&quot;">
+      <layer-tree-layer name="Aménagements hydrauliques" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="ah_fbc320ed_6dbc_4574_8022_e098f433846c" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;ah&quot;">
         <customproperties>
           <Option />
         </customproperties>
@@ -104,7 +104,7 @@
       <customproperties>
         <Option />
       </customproperties>
-      <layer-tree-layer name="Tracés propres des digues" providerKey="spatialite" checked="Qt::Checked" expanded="0" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;digues&quot; (geom)">
+      <layer-tree-layer name="Digues" providerKey="spatialite" checked="Qt::Checked" expanded="0" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;digues&quot; (geom)">
         <customproperties>
           <Option />
         </customproperties>
@@ -114,7 +114,7 @@
           <Option />
         </customproperties>
       </layer-tree-layer>
-    <layer-tree-layer name="Tronçons virtuels" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;qgis_troncons_virtuels_carte&quot; (geom)" id="qgis_troncons_virtuels_carte_gemapi" checked="Qt::Checked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer></layer-tree-group>
+    <layer-tree-layer name="Tronçons" providerKey="spatialite" source="dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;qgis_troncons_virtuels_carte&quot; (geom)" id="qgis_troncons_virtuels_carte_gemapi" checked="Qt::Checked" expanded="0"><customproperties><Option /></customproperties></layer-tree-layer></layer-tree-group>
     <layer-tree-group name="Composants du patrimoine" groupLayer="" checked="Qt::Checked" expanded="1">
       <customproperties>
         <Option />
@@ -245,22 +245,22 @@
     </individual-layer-settings>
   </snapping-settings>
   <relations>
-    <relation name="[QGIS] Sections AH (carte) → Aménagements hydrauliques" strength="Association" referencingLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="ah05_carte_ah" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
+    <relation name="[QGIS] Cours d’eau AH (carte) → Aménagements hydrauliques" strength="Association" referencingLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="ah05_carte_ah" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="ah_id" referencedField="id" />
     </relation>
-    <relation name="Ouvrages hydrauliques → Aménagements hydrauliques" strength="Association" referencingLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_ah_id_ah_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
+    <relation name="Ouvrages AH → Aménagements hydrauliques" strength="Association" referencingLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_ah_id_ah_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="ah_id" referencedField="id" />
     </relation>
-    <relation name="Stockages hydrauliques → Aménagements hydrauliques" strength="Association" referencingLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_ah_id_ah_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
+    <relation name="Zones de stockage AH → Aménagements hydrauliques" strength="Association" referencingLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_ah_id_ah_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="ah_id" referencedField="id" />
     </relation>
     <relation name="[QGIS] Vue prestations–AH → Aménagements hydrauliques" strength="Association" referencingLayer="prestations__ah_1de507e0_743a_4f6d_88f6_94717e5d4261" id="prestation_ah_id_ah_fbc320e_id" referencedLayer="ah_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="ah_id" referencedField="id" />
     </relation>
-    <relation name="[QGIS] Prestations (fiches) → Ouvrages hydrauliques" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_ah_ouvrage_id_ah_ouvrage_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
+    <relation name="[QGIS] Prestations (fiches) → Ouvrages AH" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_ah_ouvrage_id_ah_ouvrage_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
-    <relation name="[QGIS] Prestations (fiches) → Stockages hydrauliques" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_ah_stockage_id_ah_stockag_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+    <relation name="[QGIS] Prestations (fiches) → Zones de stockage AH" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_ah_stockage_id_ah_stockag_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
     <relation name="[QGIS] Prestations (fiches) → Cours d’eau" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_cours_eau_id_cours_eau__id" referencedLayer="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
@@ -281,10 +281,10 @@
     <relation name="[QGIS] Prestations (fiches) → Sites terrestres" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_site_terrestre_id_sites_terr_id_1" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
       <fieldRef referencingField="site_terrestre_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (lignes) → Ouvrages hydrauliques" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
+    <relation name="Prestations (lignes) → Ouvrages AH" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (lignes) → Stockages hydrauliques" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+    <relation name="Prestations (lignes) → Zones de stockage AH" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
     <relation name="Prestations (lignes) → Cours d’eau" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_cours_eau_id_cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
@@ -308,10 +308,10 @@
     <relation name="Prestations (lignes) → Types de prestation" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_type_prestation_id_types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab_id" referencedLayer="types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab">
       <fieldRef referencingField="type_prestation_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (polygones) → Ouvrages hydrauliques" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
+    <relation name="Prestations (polygones) → Ouvrages AH" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (polygones) → Stockages hydrauliques" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+    <relation name="Prestations (polygones) → Zones de stockage AH" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
     <relation name="Prestations (polygones) → Cours d’eau" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_cours_eau_id_cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
@@ -335,10 +335,10 @@
     <relation name="Prestations (polygones) → Types de prestation" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_type_prestation_id_types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab_id" referencedLayer="types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab">
       <fieldRef referencingField="type_prestation_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (points) → Ouvrages hydrauliques" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
+    <relation name="Prestations (points) → Ouvrages AH" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (points) → Stockages hydrauliques" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+    <relation name="Prestations (points) → Zones de stockage AH" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
     <relation name="Prestations (points) → Cours d’eau" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_cours_eau_id_cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
@@ -362,16 +362,16 @@
     <relation name="Prestations (points) → Types de prestation" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_type_prestation_id_types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab_id" referencedLayer="types_prestations_519b7e09_cf57_4f92_ba85_02ae7d33daab">
       <fieldRef referencingField="type_prestation_id" referencedField="id" />
     </relation>
-    <relation id="hydro_assoc_section_prestations_lignes" name="Prestations → Section AH (prestations-lignes)" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
+    <relation id="hydro_assoc_section_prestations_lignes" name="Prestations → Cours d’eau AH (prestations-lignes)" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation id="hydro_assoc_section_prestations_polygones" name="Prestations → Section AH (prestations-polygones)" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
+    <relation id="hydro_assoc_section_prestations_polygones" name="Prestations → Cours d’eau AH (prestations-polygones)" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation id="hydro_assoc_section_prestations_points" name="Prestations → Section AH (prestations-points)" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
+    <relation id="hydro_assoc_section_prestations_points" name="Prestations → Cours d’eau AH (prestations-points)" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation id="hydro_assoc_section_prestations_fiches" name="Prestations → Section AH (prestations_fiches)" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
+    <relation id="hydro_assoc_section_prestations_fiches" name="Prestations → Cours d’eau AH (prestations_fiches)" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
     <relation id="ouvrages_particuliers_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (lignes) → sites_terrestres" strength="Association" referencingLayer="ouvrages_particuliers_lignes_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
@@ -443,7 +443,7 @@
     <relation name="Parties physiques (catalogue) → ah_sections" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="parties_physiques__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Parties physiques (catalogue) → ah_ouvrage" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="parties_physiques__ah_ouvrage_id">
+    <relation name="Parties physiques (catalogue) → Ouvrages AH" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="parties_physiques__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Parties physiques (catalogue) → Cotes" strength="Association" referencingLayer="parties_physiques_gemapi" referencedLayer="cotes_gemapi" id="parties_physiques__cote_id">
@@ -458,10 +458,10 @@
     <relation name="Structures constitutives (catalogue) → ah_sections" strength="Association" referencingLayer="structures_constitutives_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="structures_constitutives__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Structures constitutives (catalogue) → ah_stockage" strength="Association" referencingLayer="structures_constitutives_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="structures_constitutives__ah_stockage_id">
+    <relation name="Structures constitutives (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="structures_constitutives_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="structures_constitutives__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Structures constitutives (catalogue) → ah_ouvrage" strength="Association" referencingLayer="structures_constitutives_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="structures_constitutives__ah_ouvrage_id">
+    <relation name="Structures constitutives (catalogue) → Ouvrages AH" strength="Association" referencingLayer="structures_constitutives_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="structures_constitutives__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Structures constitutives (catalogue) → digues" strength="Association" referencingLayer="structures_constitutives_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="structures_constitutives__digue_id">
@@ -485,10 +485,10 @@
     <relation name="Ouvrages particuliers (catalogue) → ah_sections" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="ouvrages_particuliers__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Ouvrages particuliers (catalogue) → ah_stockage" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="ouvrages_particuliers__ah_stockage_id">
+    <relation name="Ouvrages particuliers (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="ouvrages_particuliers__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Ouvrages particuliers (catalogue) → ah_ouvrage" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="ouvrages_particuliers__ah_ouvrage_id">
+    <relation name="Ouvrages particuliers (catalogue) → Ouvrages AH" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="ouvrages_particuliers__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Ouvrages particuliers (catalogue) → digues" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="ouvrages_particuliers__digue_id">
@@ -503,10 +503,10 @@
     <relation name="Ouvrages hydrauliques (catalogue) → digues" strength="Association" referencingLayer="ouvrages_hydrauliques_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="ouvrages_hydrauliques__digue_id">
       <fieldRef referencingField="digue_id" referencedField="id" />
     </relation>
-    <relation name="Ouvrages hydrauliques (catalogue) → ah_stockage" strength="Association" referencingLayer="ouvrages_hydrauliques_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="ouvrages_hydrauliques__ah_stockage_id">
+    <relation name="Ouvrages hydrauliques (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="ouvrages_hydrauliques_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="ouvrages_hydrauliques__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Ouvrages hydrauliques (catalogue) → ah_ouvrage" strength="Association" referencingLayer="ouvrages_hydrauliques_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="ouvrages_hydrauliques__ah_ouvrage_id">
+    <relation name="Ouvrages hydrauliques (catalogue) → Ouvrages AH" strength="Association" referencingLayer="ouvrages_hydrauliques_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="ouvrages_hydrauliques__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Ouvrages hydrauliques (catalogue) → Types ouvrage hydraulique" strength="Association" referencingLayer="ouvrages_hydrauliques_gemapi" referencedLayer="types_ouvrage_hydraulique_gemapi" id="ouvrages_hydrauliques__type_id">
@@ -515,10 +515,10 @@
     <relation name="Équipements de mesure (catalogue) → ah_sections" strength="Association" referencingLayer="qgis_equipements_mesure_points_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="equipements_mesure__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Équipements de mesure (catalogue) → ah_stockage" strength="Association" referencingLayer="qgis_equipements_mesure_points_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="equipements_mesure__ah_stockage_id">
+    <relation name="Équipements de mesure (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="qgis_equipements_mesure_points_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="equipements_mesure__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Équipements de mesure (catalogue) → ah_ouvrage" strength="Association" referencingLayer="qgis_equipements_mesure_points_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="equipements_mesure__ah_ouvrage_id">
+    <relation name="Équipements de mesure (catalogue) → Ouvrages AH" strength="Association" referencingLayer="qgis_equipements_mesure_points_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="equipements_mesure__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Équipements de mesure (catalogue) → digues" strength="Association" referencingLayer="qgis_equipements_mesure_points_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="equipements_mesure__digue_id">
@@ -539,10 +539,10 @@
     <relation name="Cheminements (catalogue) → ah_sections" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="cheminements__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Cheminements (catalogue) → ah_stockage" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="cheminements__ah_stockage_id">
+    <relation name="Cheminements (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="cheminements__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Cheminements (catalogue) → ah_ouvrage" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="cheminements__ah_ouvrage_id">
+    <relation name="Cheminements (catalogue) → Ouvrages AH" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="cheminements__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Cheminements (catalogue) → Types cheminement" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="types_cheminement_gemapi" id="cheminements__type_cheminement_id">
@@ -554,10 +554,10 @@
     <relation name="Végétation (catalogue) → ah_sections" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="vegetation__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Végétation (catalogue) → ah_stockage" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="vegetation__ah_stockage_id">
+    <relation name="Végétation (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="vegetation__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Végétation (catalogue) → ah_ouvrage" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="vegetation__ah_ouvrage_id">
+    <relation name="Végétation (catalogue) → Ouvrages AH" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="vegetation__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Végétation (catalogue) → Familles vegetation" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="familles_vegetation_gemapi" id="vegetation__famille_vegetation">
@@ -587,13 +587,13 @@
     <relation name="Désordres (catalogue) → sites_terrestres" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="desordres__site_terrestre_id">
       <fieldRef referencingField="site_terrestre_id" referencedField="id" />
     </relation>
-    <relation name="Désordres (catalogue) → ah_stockage" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="desordres__ah_stockage_id">
+    <relation name="Désordres (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="desordres__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
     <relation name="Désordres (catalogue) → ah_sections" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="desordres__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Désordres (catalogue) → ah_ouvrage" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="desordres__ah_ouvrage_id">
+    <relation name="Désordres (catalogue) → Ouvrages AH" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="desordres__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Désordres (catalogue) → digues" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="desordres__digue_id">
@@ -623,10 +623,10 @@
     <relation name="Observations → ah_sections" strength="Association" referencingLayer="observations_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="observations__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation name="Observations → ah_stockage" strength="Association" referencingLayer="observations_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="observations__ah_stockage_id">
+    <relation name="Observations → Zones de stockage AH" strength="Association" referencingLayer="observations_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="observations__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
     </relation>
-    <relation name="Observations → ah_ouvrage" strength="Association" referencingLayer="observations_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="observations__ah_ouvrage_id">
+    <relation name="Observations → Ouvrages AH" strength="Association" referencingLayer="observations_gemapi" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" id="observations__ah_ouvrage_id">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
     </relation>
     <relation name="Observations → Suites apporter" strength="Association" referencingLayer="observations_gemapi" referencedLayer="suites_apporter_gemapi" id="observations__suite_apporter_id">
@@ -662,7 +662,7 @@
     <relation name="Photos des observations → Observations" strength="Association" referencingLayer="photos_gemapi" referencedLayer="observations_gemapi" id="photos__observation_id">
       <fieldRef referencingField="observation_id" referencedField="id" />
     </relation>
-    <relation name="Tronçons virtuels (catalogue) → digues" strength="Association" referencingLayer="qgis_troncons_virtuels_carte_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="troncons_virtuels__digue_id">
+    <relation name="Tronçons (catalogue) → digues" strength="Association" referencingLayer="qgis_troncons_virtuels_carte_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="troncons_virtuels__digue_id">
       <fieldRef referencingField="digue_id" referencedField="id" />
     </relation>
     <relation name="prestations_fiches → Équipements de mesure (catalogue)" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" referencedLayer="qgis_equipements_mesure_points_gemapi" id="qgis_prestations_fiches__equipement_mesure_id">
@@ -837,29 +837,29 @@
       </legendlayer>
     </legendgroup>
     <legendgroup checked="Qt::Checked" name="Aménagements hydrauliques" open="false">
-      <legendlayer checked="Qt::Checked" drawingOrder="31" showFeatureCount="0" name="ah_sections_carte" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="31" showFeatureCount="0" name="Cours d’eau AH" open="false">
         <filegroup hidden="false" open="false">
           <legendlayerfile isInOverview="0" layerid="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Checked" drawingOrder="18" showFeatureCount="0" name="ah_ouvrage" open="true">
+      <legendlayer checked="Qt::Checked" drawingOrder="18" showFeatureCount="0" name="Ouvrages AH" open="true">
         <filegroup hidden="false" open="true">
           <legendlayerfile isInOverview="0" layerid="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Checked" drawingOrder="19" showFeatureCount="0" name="ah_stockage" open="true">
+      <legendlayer checked="Qt::Checked" drawingOrder="19" showFeatureCount="0" name="Zones de stockage AH" open="true">
         <filegroup hidden="false" open="true">
           <legendlayerfile isInOverview="0" layerid="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="ah" open="true">
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="Aménagements hydrauliques" open="true">
         <filegroup hidden="false" open="true">
           <legendlayerfile isInOverview="0" layerid="ah_fbc320ed_6dbc_4574_8022_e098f433846c" visible="1"/>
         </filegroup>
       </legendlayer>
     </legendgroup>
     <legendgroup checked="Qt::Checked" name="Digues" open="false">
-      <legendlayer checked="Qt::Checked" drawingOrder="17" showFeatureCount="0" name="Tracés propres des digues" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="17" showFeatureCount="0" name="Digues" open="false">
         <filegroup hidden="false" open="false">
           <legendlayerfile isInOverview="0" layerid="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" visible="1"/>
         </filegroup>
@@ -869,7 +869,7 @@
           <legendlayerfile isInOverview="0" layerid="systemes_60b84020_75ee_4121_a71a_3230ccb911dd" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Checked" drawingOrder="5" showFeatureCount="0" name="Tronçons virtuels" open="false">
+      <legendlayer checked="Qt::Checked" drawingOrder="5" showFeatureCount="0" name="Tronçons" open="false">
         <filegroup hidden="false" open="false">
           <legendlayerfile isInOverview="0" layerid="qgis_troncons_virtuels_carte_gemapi" visible="1"/>
         </filegroup>
@@ -1459,7 +1459,7 @@
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="LineString" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Line" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
       <id>Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="ah_sections" (geom_reference)</datasource>
- <layername>ah_sections_carte</layername>
+ <layername>Cours d’eau AH</layername>
       <srs>
   <spatialrefsys nativeFormat="Wkt">
   <wkt>PROJCRS["RGF93 v1 / Lambert-93",BASEGEOGCRS["RGF93 v1",DATUM["Reseau Geodesique Francais 1993 v1",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4171]],CONVERSION["Lambert-93",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",46.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",49,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",44,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",700000,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing at false origin",6600000,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["France - onshore and offshore, mainland and Corsica (France métropolitaine including Corsica)."],BBOX[41.15,-9.86,51.56,10.38]],ID["EPSG",2154]]</wkt>
@@ -2178,7 +2178,7 @@ def my_form_open(dialog, layer, feature):
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="0" minScale="1e+08" geometry="No geometry">
       <id>ah_fbc320ed_6dbc_4574_8022_e098f433846c</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="ah"</datasource>
-      <layername>ah</layername>
+      <layername>Aménagements hydrauliques</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
           <wkt />
@@ -2659,7 +2659,7 @@ def my_form_open(dialog, layer, feature):
       </wgs84extent>
       <id>ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="ah_ouvrage" (geom)</datasource>
-      <layername>ah_ouvrage</layername>
+      <layername>Ouvrages AH</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
   <wkt>PROJCRS["RGF93 v1 / Lambert-93",BASEGEOGCRS["RGF93 v1",DATUM["Reseau Geodesique Francais 1993 v1",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4171]],CONVERSION["Lambert-93",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",46.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",49,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",44,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",700000,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing at false origin",6600000,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["France - onshore and offshore, mainland and Corsica (France métropolitaine including Corsica)."],BBOX[41.15,-9.86,51.56,10.38]],ID["EPSG",2154]]</wkt>
@@ -3225,7 +3225,7 @@ def my_form_open(dialog, layer, feature):
       </wgs84extent>
       <id>ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="ah_stockage" (geom)</datasource>
-      <layername>ah_stockage</layername>
+      <layername>Zones de stockage AH</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
   <wkt>PROJCRS["RGF93 v1 / Lambert-93",BASEGEOGCRS["RGF93 v1",DATUM["Reseau Geodesique Francais 1993 v1",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4171]],CONVERSION["Lambert-93",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",46.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",49,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",44,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",700000,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing at false origin",6600000,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["France - onshore and offshore, mainland and Corsica (France métropolitaine including Corsica)."],BBOX[41.15,-9.86,51.56,10.38]],ID["EPSG",2154]]</wkt>
@@ -5248,7 +5248,7 @@ def my_form_open(dialog, layer, feature):
       </wgs84extent>
       <id>digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="digues" (geom)</datasource>
-      <layername>Tracés propres des digues</layername>
+      <layername>Digues</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
   <wkt>PROJCRS["RGF93 v1 / Lambert-93",BASEGEOGCRS["RGF93 v1",DATUM["Reseau Geodesique Francais 1993 v1",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4171]],CONVERSION["Lambert-93",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",46.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",49,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",44,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",700000,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing at false origin",6600000,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["France - onshore and offshore, mainland and Corsica (France métropolitaine including Corsica)."],BBOX[41.15,-9.86,51.56,10.38]],ID["EPSG",2154]]</wkt>
@@ -5733,7 +5733,7 @@ def my_form_open(dialog, layer, feature):
       <expressionfields />
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
-      <actionsetting name="Éditer le tracé et les tronçons virtuels…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons virtuels…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
+      <actionsetting name="Éditer le tracé et les tronçons…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{a0f9dc9e-ead8-59a9-bc11-2ae1ef496c2b}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions>
       <attributetableconfig sortExpression="" sortOrder="0" actionWidgetStyle="dropDown">
         <columns>
           <column name="id" hidden="1" width="100" type="field" />
@@ -10787,8 +10787,8 @@ def my_form_open(dialog, layer, feature):
       <dataDependencies />
       <expressionfields>
         <field name="quantite_numerique" expression="try(to_real(replace(trim(&quot;quantite&quot;), ',', '.')), NULL)" type="6" typeName="double" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Section AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation')) WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN concat('Site terrestre', ' · ',coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent_family" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN 'Section AH' WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN 'Stockage AH' WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN 'Ouvrage AH' WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN 'Cours d''eau' WHEN &quot;digue_id&quot; IS NOT NULL THEN 'Digue' WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN 'Site terrestre' WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN 'Partie physique' WHEN &quot;structure_id&quot; IS NOT NULL THEN 'Structure constitutive' WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN 'Ouvrage hydraulique' WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN 'Ouvrage particulier' WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN 'Équipement de mesure' WHEN &quot;cheminement_id&quot; IS NOT NULL THEN 'Cheminement' WHEN &quot;vegetation_id&quot; IS NOT NULL THEN 'Végétation' END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Cours d’eau AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Zone de stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation')) WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN concat('Site terrestre', ' · ',coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent_family" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN 'Cours d’eau AH' WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN 'Zone de stockage AH' WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN 'Ouvrage AH' WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN 'Cours d''eau' WHEN &quot;digue_id&quot; IS NOT NULL THEN 'Digue' WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN 'Site terrestre' WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN 'Partie physique' WHEN &quot;structure_id&quot; IS NOT NULL THEN 'Structure constitutive' WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN 'Ouvrage hydraulique' WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN 'Ouvrage particulier' WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN 'Équipement de mesure' WHEN &quot;cheminement_id&quot; IS NOT NULL THEN 'Cheminement' WHEN &quot;vegetation_id&quot; IS NOT NULL THEN 'Végétation' END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
         <field name="gemapi_parent_name" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation') WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation') WHEN &quot;digue_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation') WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation') WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation') WHEN &quot;structure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation') WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation') WHEN &quot;cheminement_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation') WHEN &quot;vegetation_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation') END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
       </expressionfields>
       <map-layer-style-manager current="défaut">
@@ -13979,8 +13979,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_modification" name="Dernière modification" index="15" />
         <alias field="digue_id" name="Digue" index="16" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="18" />
-        <alias field="ah_section_id" name="Section AH" index="19" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
         <alias field="site_terrestre_id" name="Site terrestre" index="20" />
       </aliases>
       <defaults>
@@ -14584,8 +14584,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="9" />
         <alias field="site_terrestre_id" name="Site terrestre" index="10" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="11" />
-        <alias field="ah_section_id" name="Section AH" index="12" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="11" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="12" />
         <alias field="valid" name="Validé" index="13" />
         <alias field="version" name="Révision" index="14" />
         <alias field="cree_le" name="Création" index="15" />
@@ -15202,8 +15202,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
         <alias field="site_terrestre_id" name="Site terrestre" index="12" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="13" />
-        <alias field="ah_section_id" name="Section AH" index="14" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
         <alias field="version" name="Révision" index="16" />
         <alias field="cree_le" name="Création" index="17" />
@@ -15817,8 +15817,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_modification" name="Dernière modification" index="15" />
         <alias field="digue_id" name="Digue" index="16" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="18" />
-        <alias field="ah_section_id" name="Section AH" index="19" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
         <alias field="site_terrestre_id" name="Site terrestre" index="20" />
       </aliases>
       <defaults>
@@ -16422,8 +16422,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
         <alias field="site_terrestre_id" name="Site terrestre" index="12" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="13" />
-        <alias field="ah_section_id" name="Section AH" index="14" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
         <alias field="version" name="Révision" index="16" />
         <alias field="cree_le" name="Création" index="17" />
@@ -16893,8 +16893,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_modification" name="Dernière modification" index="15" />
         <alias field="digue_id" name="Digue" index="16" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="18" />
-        <alias field="ah_section_id" name="Section AH" index="19" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
         <alias field="site_terrestre_id" name="Site terrestre" index="20" />
       </aliases>
       <defaults>
@@ -17354,8 +17354,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
         <alias field="site_terrestre_id" name="Site terrestre" index="12" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="13" />
-        <alias field="ah_section_id" name="Section AH" index="14" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
         <alias field="version" name="Révision" index="16" />
         <alias field="cree_le" name="Création" index="17" />
@@ -17959,8 +17959,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_modification" name="Dernière modification" index="15" />
         <alias field="digue_id" name="Digue" index="16" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="18" />
-        <alias field="ah_section_id" name="Section AH" index="19" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
         <alias field="site_terrestre_id" name="Site terrestre" index="20" />
       </aliases>
       <defaults>
@@ -18554,8 +18554,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
         <alias field="site_terrestre_id" name="Site terrestre" index="12" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="13" />
-        <alias field="ah_section_id" name="Section AH" index="14" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
         <alias field="version" name="Révision" index="16" />
         <alias field="cree_le" name="Création" index="17" />
@@ -19919,7 +19919,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -20234,7 +20234,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -20494,7 +20494,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -20888,8 +20888,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="type_structure_id" name="Type structure" index="15" />
         <alias field="digue_id" name="Digue" index="20" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="21" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="22" />
-        <alias field="ah_section_id" name="Section AH" index="23" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="23" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -21271,8 +21271,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="type_structure_id" name="Type structure" index="15" />
         <alias field="digue_id" name="Digue" index="20" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="21" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="22" />
-        <alias field="ah_section_id" name="Section AH" index="23" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="23" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -21591,8 +21591,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="type_structure_id" name="Type structure" index="15" />
         <alias field="digue_id" name="Digue" index="20" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="21" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="22" />
-        <alias field="ah_section_id" name="Section AH" index="23" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="23" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -21902,13 +21902,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="12" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="12" />
         <alias field="valid" name="Validé" index="13" />
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="digue_id" name="Digue" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -22222,13 +22222,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="12" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="12" />
         <alias field="valid" name="Validé" index="13" />
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="digue_id" name="Digue" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -22526,13 +22526,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="12" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="12" />
         <alias field="valid" name="Validé" index="13" />
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="digue_id" name="Digue" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -22775,13 +22775,13 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="12" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="12" />
         <alias field="valid" name="Validé" index="13" />
         <alias field="cree_le" name="Création" index="18" />
         <alias field="modifie_par" name="Dernier auteur" index="19" />
         <alias field="date_modification" name="Dernière modification" index="20" />
         <alias field="digue_id" name="Digue" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -23121,8 +23121,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_modification" name="Dernière modification" index="18" />
         <alias field="digue_id" name="Digue" index="19" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="20" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="21" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -23603,8 +23603,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="partie_physique_id" name="Partie physique" index="3" />
         <alias field="digue_id" name="Digue" index="4" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
-        <alias field="ah_section_id" name="Section AH" index="6" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="7" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
         <alias field="site_terrestre_id" name="Site terrestre" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
@@ -24122,8 +24122,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="partie_physique_id" name="Partie physique" index="3" />
         <alias field="digue_id" name="Digue" index="4" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
-        <alias field="ah_section_id" name="Section AH" index="6" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="7" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
         <alias field="site_terrestre_id" name="Site terrestre" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
@@ -24625,8 +24625,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="partie_physique_id" name="Partie physique" index="3" />
         <alias field="digue_id" name="Digue" index="4" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
-        <alias field="ah_section_id" name="Section AH" index="6" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="7" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
         <alias field="site_terrestre_id" name="Site terrestre" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
@@ -25051,8 +25051,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="partie_physique_id" name="Partie physique" index="3" />
         <alias field="digue_id" name="Digue" index="4" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
-        <alias field="ah_section_id" name="Section AH" index="6" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="7" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
         <alias field="site_terrestre_id" name="Site terrestre" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
@@ -25118,7 +25118,7 @@ def my_form_open(dialog, layer, feature):
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="1" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="LineString" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Line" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
       <id>qgis_troncons_virtuels_carte_gemapi</id>
       <datasource>dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="qgis_troncons_virtuels_carte" (geom)</datasource>
-      <layername>Tronçons virtuels</layername>
+      <layername>Tronçons</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
   <wkt>PROJCRS["RGF93 v1 / Lambert-93",BASEGEOGCRS["RGF93 v1",DATUM["Reseau Geodesique Francais 1993 v1",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4171]],CONVERSION["Lambert-93",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",46.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",49,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",44,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",700000,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing at false origin",6600000,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["France - onshore and offshore, mainland and Corsica (France métropolitaine including Corsica)."],BBOX[41.15,-9.86,51.56,10.38]],ID["EPSG",2154]]</wkt>
@@ -25202,7 +25202,7 @@ def my_form_open(dialog, layer, feature):
       <layerOpacity>1</layerOpacity>
       <editorlayout>generatedlayout</editorlayout>
       <previewExpression>concat("debut_m",' – ',"fin_m",' m')</previewExpression>
-      <attributeactions><actionsetting name="Éditer le tracé et les tronçons virtuels…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;digue_id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons virtuels…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{785dcb02-cd05-5261-adf7-a5c491a4b88f}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><fieldConfiguration><field name="digue_id" configurationFlags="NoFlag"><editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="troncons_virtuels__digue_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field></fieldConfiguration></maplayer>
+      <attributeactions><actionsetting name="Éditer le tracé et les tronçons…" action="from gemapi_qgis.secteurs import ouvrir&#10;from qgis.utils import iface&#10;ouvrir(iface, &quot;[% @layer_id %]&quot;, &quot;[% &quot;digue_id&quot; %]&quot;)" shortTitle="Éditer le tracé et les tronçons…" type="1" capture="0" notificationMessage="" icon="" isEnabledOnlyWhenEditable="0" id="{785dcb02-cd05-5261-adf7-a5c491a4b88f}"><actionScope id="Feature" /><actionScope id="AttributeTableRow" /><actionScope id="AttributeForm" /></actionsetting></attributeactions><fieldConfiguration><field name="digue_id" configurationFlags="NoFlag"><editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="troncons_virtuels__digue_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field></fieldConfiguration></maplayer>
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="0" minScale="1e+08" geometry="No geometry">
       <id>observations_gemapi</id>
       <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="observations"</datasource>
@@ -25541,8 +25541,8 @@ def my_form_open(dialog, layer, feature):
         <alias field="modifie_par" name="Dernier auteur" index="18" />
         <alias field="date_modification" name="Dernière modification" index="19" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="20" />
-        <alias field="ah_stockage_id" name="Stockage AH" index="21" />
-        <alias field="ah_section_id" name="Section AH" index="22" />
+        <alias field="ah_stockage_id" name="Zone de stockage AH" index="21" />
+        <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
         <alias field="site_terrestre_id" name="Site terrestre" index="23" />
         <alias field="digue_id" name="Digue" index="25" />
         <alias field="structure_id" name="Structure constitutive" index="26" />

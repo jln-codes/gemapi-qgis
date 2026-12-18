@@ -8,7 +8,7 @@ import traceback
 
 os.environ['GEMAPI_FORM03'] = '1'
 sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
-from qgis.core import QgsApplication, QgsDataSourceUri, QgsSettings
+from qgis.core import QgsApplication, QgsDataSourceUri, QgsSettings, QgsVectorLayerUtils
 from qgis.PyQt.QtCore import QMetaObject, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import (QApplication, QMessageBox, QAction, QWidget, QDialogButtonBox, QToolBar,
@@ -48,6 +48,9 @@ def exercise(action, layer, fields, accepted):
                 category = form.findChild(QComboBox, 'categorie_id')
                 labels = [category.itemText(i) for i in range(category.count())]
                 assert labels.count('Indéfini') == 1 and not {'NULL', '(NULL)'}.intersection(labels), labels
+            if layer.fields().indexOf('valid') >= 0:
+                value = form.currentFormFeature()['valid']
+                assert value in (1, '1'), (repr(value), layer.name())
             for field, value in fields.items():
                 form.changeAttribute(field, value)
             if fields:
@@ -146,6 +149,8 @@ def test_table(db, selection):
             exercise(iface.actionAddFeature(), layer, fields, False)
             exercise(iface.actionAddFeature(), layer, fields, True)
             assert feature_count(layer) == before + 3
+        if name == 'systemes':
+            exercise(add, layer, {'designation': 'Système à vérifier', 'valid': 0}, True)
         assert db.execute(f'SELECT count(*) FROM {name}').fetchone()[0] == before
         expected = feature_count(layer)
         assert not layer.dataProvider().errors(), layer.dataProvider().errors()
@@ -157,7 +162,10 @@ def test_table(db, selection):
         assert db.execute(f'SELECT count(*) FROM {name}').fetchone()[0] == expected
         if fields:
             conditions = ' AND '.join(f'{key}=?' for key in fields)
-            assert db.execute(f'SELECT count(*) FROM {name} WHERE {conditions}', tuple(fields.values())).fetchone()[0] == expected - before
+            assert db.execute(f'SELECT count(*) FROM {name} WHERE {conditions}', tuple(fields.values())).fetchone()[0] == expected - before - int(name == 'systemes')
+            if name == 'systemes':
+                assert db.execute('SELECT valid FROM systemes WHERE designation=?', (fields['designation'],)).fetchall() == [(1,)]
+                assert db.execute('SELECT valid FROM systemes WHERE designation=?', ('Système à vérifier',)).fetchall() == [(0,)]
         assert not db.execute("SELECT * FROM _ecriture").fetchall()
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         table.close()
@@ -270,8 +278,50 @@ def run():
         assert Path(plugin.__file__).resolve().is_relative_to((out/'profiles').resolve())
         step('Projet')
         folder = out/'Montagny de recette'
-        assert project.read(str(folder/'prestations_demo.qgz'))
+        # Simuler un QGZ 919 enregistré avant la nouvelle politique.
+        from zipfile import ZipFile
+        from xml.etree import ElementTree as ET
+        qgz = folder / 'prestations_demo.qgz'
+
+        def validation_rows():
+            with closing(connect(folder / 'montagny.sqlite', readonly=True)) as reader:
+                names = [name for name, in reader.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+                return {name: reader.execute(f'SELECT id,valid,version FROM "{name}" ORDER BY id').fetchall()
+                        for name in names if {'id', 'valid', 'version'}.issubset(
+                            row[1] for row in reader.execute(f'PRAGMA table_info("{name}")'))}
+
+        original = validation_rows()
+        with ZipFile(qgz) as archive:
+            members = {name: archive.read(name) for name in archive.namelist()}
+        xml = ET.fromstring(members['prestations_demo.qgs'])
+        for default in xml.findall(".//defaults/default[@field='valid']"):
+            default.set('expression', '0')
+        xml_text = ET.tostring(xml, encoding='unicode')
+        # Seuls les libellés de présentation du même modèle sont concernés.
+        xml_text = (xml_text.replace('Digues et tronçons"', 'Digues et tronçons virtuels"')
+                    .replace('name="Tronçons"', 'name="Tronçons virtuels"')
+                    .replace('>Tronçons</layername>', '>Tronçons virtuels</layername>')
+                    .replace('Éditer le tracé et les tronçons…', 'Éditer le tracé et les tronçons virtuels…'))
+        members['prestations_demo.qgs'] = xml_text.encode('utf-8')
+        with ZipFile(qgz, 'w') as archive:
+            for name, content in members.items():
+                archive.writestr(name, content)
+        assert project.read(str(qgz))
         settle()
+        assert validation_rows() == original
+        assert project.mapLayersByName('Tronçons')
+        assert not project.mapLayersByName('Tronçons virtuels')
+        assert not any('tronçons virtuels' in group.name() for group in project.layerTreeRoot().findGroups())
+        assert not any('tronçons virtuels' in action.name().lower()
+                       for layer in project.mapLayers().values() if hasattr(layer, 'actions')
+                       for action in layer.actions().actions())
+        for layer in project.mapLayers().values():
+            if hasattr(layer, 'fields') and layer.fields().indexOf('valid') >= 0:
+                index = layer.fields().indexOf('valid')
+                default = layer.defaultValueDefinition(index)
+                assert default.expression() == '1' and not default.applyOnUpdate(), layer.name()
+                if not layer.readOnly():
+                    assert QgsVectorLayerUtils.createFeature(layer)['valid'] == 1, layer.name()
         assert 'gemapi_qgis' in utils.plugins
         baseline = 'version=0.9.30' in Path(plugin.__file__).with_name('metadata.txt').read_text(encoding="utf-8")
         selection = os.environ.get("GEMAPI_RECETTE_TABLES", "toutes")
@@ -289,6 +339,18 @@ def run():
                 if selection != "statuts":
                     test_spatial()
                 test_table(db, selection)
+                if selection != 'statuts':
+                    for table, expected in (('systemes', 0), ('vegetation', 1), ('equipements_mesure', None)):
+                        uid, = db.execute(f'SELECT id FROM {table} WHERE valid IS ? LIMIT 1', (expected,)).fetchone()
+                        layer, feature = next((layer, feature) for layer in project.mapLayers().values()
+                                              if hasattr(layer, 'fields') and not layer.readOnly()
+                                              and QgsDataSourceUri(layer.source()).table() == table
+                                              and (layer.isSpatial() or table == 'systemes')
+                                              for feature in layer.getFeatures() if feature['id'] == uid)
+                        assert layer.startEditing()
+                        assert layer.changeAttributeValue(feature.id(), layer.fields().indexOf('commentaire'), 'Précision de recette')
+                        assert layer.commitChanges(), layer.commitErrors()
+                        assert db.execute(f'SELECT valid FROM {table} WHERE id=?', (uid,)).fetchone() == (expected,)
         assert not errors, errors
         assert not report['demandes_python']
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')

@@ -150,7 +150,7 @@ def render(db, objet):
     total = snapshot(db, objet)
     inventory = {key: title for key, title in INVENTORY.items() if key in RELATIONS[family]}
     if family == 'digues':
-        inventory = {'troncons_virtuels':'Tronçons virtuels', **inventory}
+        inventory = {'troncons_virtuels':'Tronçons', **inventory}
     parts.extend(('<table width="98%" cellspacing="3"><tr>',
                   indicator_card('Inventaire associé', 'mIconLayerTree', '#d4e6f4',
                                  [(title, total[key]) for key, title in inventory.items()], width=50),

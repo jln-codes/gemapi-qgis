@@ -21,17 +21,17 @@ class Target:
 
 
 TARGETS = {
-    "ah_sections": Target("Section AH", "ah_section_id", geometry="geom_reference"),
-    "ah_stockage": Target("Stockage AH", "ah_stockage_id"),
-    "ah_ouvrage": Target("Ouvrage AH", "ah_ouvrage_id"),
+    "ah_sections": Target("Cours d’eau AH", "ah_section_id", geometry="geom_reference"),
+    "ah_stockage": Target("Zones de stockage AH", "ah_stockage_id"),
+    "ah_ouvrage": Target("Ouvrages AH", "ah_ouvrage_id"),
     "cours_eau": Target("Cours d'eau", "cours_eau_id"),
-    "digues": Target("Digue", "digue_id"),
+    "digues": Target("Digues", "digue_id"),
     # BEGIN GEMAPI
     "sites_terrestres": Target("Site terrestre", "site_terrestre_id"),
     # END GEMAPI
     "parties_physiques": Target("Partie physique", "partie_physique_id", "designation", "geometry"),
     "structures_constitutives": Target("Structure constitutive", "structure_id", "designation", "geometry"),
-    "ouvrages_hydrauliques": Target("Ouvrage hydraulique", "ouvrage_hydraulique_id", "designation", "geometry"),
+    "ouvrages_hydrauliques": Target("Ouvrages hydrauliques", "ouvrage_hydraulique_id", "designation", "geometry"),
     "ouvrages_particuliers": Target("Ouvrage particulier", "ouvrage_particulier_id", "designation", "geometry"),
     "reseaux_equipements": Target("Réseaux et équipements", "reseau_equipement_id", "designation", "geometry"),
     "equipements_mesure": Target("Équipement de mesure", "equipement_mesure_id", "designation", "geometry"),

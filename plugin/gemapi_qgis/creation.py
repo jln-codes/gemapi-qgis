@@ -781,7 +781,7 @@ class CreationDialog(QDialog):
                 "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id")
             self._section_labels = {str(uid): str(label) for uid, label in rows}
         except Exception:
-            QgsMessageLog.logMessage("Libellés des sections AH indisponibles.", "gemapi-qgis", Qgis.Warning)
+            QgsMessageLog.logMessage("Libellés des cours d’eau AH indisponibles.", "gemapi-qgis", Qgis.Warning)
         self._location_details = {}
         self._linked_parents = {}
         failed = []
@@ -812,7 +812,7 @@ class CreationDialog(QDialog):
                         object_id = str(feature["id"])
                         label = self._section_labels[object_id]
                         self._location_details[table, object_id] = (
-                            '\nSection AH conforme. Sa ligne validée peut servir d’emprise.'
+                            '\nCours d’eau AH conforme. Son tracé peut servir d’emprise.'
                             + '\nUUID section : ' + object_id
                             + '\nUUID AH parent : ' + str(feature['ah_id']))
                     else:
@@ -823,7 +823,7 @@ class CreationDialog(QDialog):
                             parent = str(feature['ah_id'])
                             self._location_details[table, object_id] = '\nObjet AH : ' + label
                             name = ah_names.get(parent, 'AH')
-                            kind = 'Stockage AH' if table == 'ah_stockage' else 'Ouvrage AH'
+                            kind = 'Zone de stockage AH' if table == 'ah_stockage' else 'Ouvrage AH'
                             label = f"{name} — {kind} : {label}"
                     family_objects.append((table, (object_id,), label,
                                            (feature.id(),), search_key(label), layer))

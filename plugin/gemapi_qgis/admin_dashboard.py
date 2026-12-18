@@ -12,8 +12,8 @@ from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 from .spatialite import connect
 from .patrimoine import descendants
 
-COMPONENTS = {'digues': 'Digues', 'ah_sections': 'Sections AH', 'ah_ouvrage': 'Ouvrages AH',
-              'ah_stockage': 'Stockages AH'}
+COMPONENTS = {'digues': 'Digues', 'ah_sections': 'Cours d’eau AH', 'ah_ouvrage': 'Ouvrages AH',
+              'ah_stockage': 'Zones de stockage AH'}
 INVENTORY = {'parties_physiques': 'Parties physiques', 'structures_constitutives': 'Structures constitutives',
              'ouvrages_hydrauliques': 'Ouvrages hydrauliques', 'ouvrages_particuliers': 'Ouvrages particuliers',
              'reseaux_equipements': 'Réseaux et équipements',
@@ -91,7 +91,7 @@ def render(db, table, feature):
     structure = [(COMPONENTS[key], total[key]) for key in families]
     if se:
         length = sum(row[3] for row in rows)
-        structure.extend((('Tronçons virtuels', total['troncons_virtuels']),
+        structure.extend((('Tronçons', total['troncons_virtuels']),
                           ('Linéaire des digues', number(length / 1000) + ' km')))
         details = [(label, feature[field]) for label, field in (
             ('Classement', 'classement'), ('Population protégée', 'population_protegee'),

@@ -45,8 +45,8 @@ def check_layers(srid, path, ids=None):
 
 
 def check_open_refusal(path, open_in_qgis):
-    names = {"Tracés propres des digues", "prestations-lignes", "prestations-polygones",
-             "prestations-points", "Contour administratif", "Tronçons virtuels"}
+    names = {"Digues", "prestations-lignes", "prestations-polygones",
+             "prestations-points", "Contour administratif", "Tronçons"}
     bad_project = path.with_name("Six sources manquantes.qgz")
     with ZipFile(path) as old, ZipFile(bad_project, "w") as new:
         for entry in old.infolist():
@@ -96,7 +96,7 @@ def exercise():
         assert open_in_qgis(iface, path)
         ids = check_layers(srid, path)
         digue = next(layer for layer in project.mapLayers().values()
-                     if layer.name() == "Tracés propres des digues")
+                     if layer.name() == "Digues")
         config = digue.editFormConfig()
         sheet = next(tab for tab in config.tabs() if tab.name() == "Fiche")
         # Ce groupe auparavant vide porte désormais les deux dates du suivi 916.

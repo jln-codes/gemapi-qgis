@@ -20,7 +20,7 @@ GROUPS = (
         ("equipements_mesure", "#C9529E"),
         ("cheminements", "#6E7078"),
     )),
-    ("Digues et tronçons virtuels", (("digues", "#AF621F"), ("troncons_virtuels", "#AF621F"))),
+    ("Digues et tronçons", (("digues", "#AF621F"), ("troncons_virtuels", "#AF621F"))),
     ("Aménagements hydrauliques", (
         ("ah_sections", "#718BB6"), ("ah_ouvrage", "#344D85"), ("ah_stockage", "#169DA5"),
     )),
@@ -39,7 +39,7 @@ GROUPS = (
 FAMILIES = {family: (group, index, color) for group, members in GROUPS
             for index, (family, color) in enumerate(members)}
 GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
-GROUP_NAMES = {"Digues et tronçons virtuels": "Digues", "Prestations": "Prestations terrain"}
+GROUP_NAMES = {"Digues et tronçons": "Digues", "Prestations": "Prestations terrain"}
 STATUS_PATTERNS = ("solid", "dash", "dot", "dash dot")
 STATUS_MARKERS = ("circle", "square", "diamond", "triangle")
 TERRAIN_PRESTATIONS = re.compile(r"(dessin|carte)_(points|lignes|polygones)$")

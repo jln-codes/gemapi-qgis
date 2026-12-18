@@ -145,7 +145,7 @@ def check_project(folder, srid, count):
 def check_troncons(folder, count):
     project = QgsProject()
     assert project.read(str(folder / (PROJECT + '.qgz')))
-    layer, = project.mapLayersByName('Tronçon virtuel')
+    layer, = project.mapLayersByName('Tronçons')
     assert layer.isValid() and layer.readOnly() and layer.flags() & QgsMapLayer.Identifiable
     assert layer.featureCount() == count and all(f.hasGeometry() for f in layer.getFeatures())
     project.clear()

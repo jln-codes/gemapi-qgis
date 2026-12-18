@@ -96,7 +96,7 @@ class ReportMapTests(unittest.TestCase):
             self.assertEqual(rgba, tuple(bytes.fromhex(FAMILIES[family][2][1:])))
             if key == "outline_color":
                 self.assertEqual(props["style"], "no")
-        self.assertEqual([row[0] for row in map_legend(layers)], ["Désordres", "Prestations", "Réseaux et équipements", "Digue"])
+        self.assertEqual([row[0] for row in map_legend(layers)], ["Désordres", "Prestations", "Réseaux et équipements", "Digues"])
 
     def test_offline_basemap_falls_back(self):
         with patch("gemapi_qgis.report_maps.urlopen", side_effect=OSError("offline")):

@@ -99,9 +99,9 @@ def report_context(records, filters):
             # BEGIN GEMAPI
             ("site_terrestre", "site terrestre sélectionné", "sites terrestres sélectionnés"),
             # END GEMAPI
-            ("ah_stockage", "stockage AH sélectionné", "stockages AH sélectionnés"),
+            ("ah_stockage", "zone de stockage AH sélectionnée", "zones de stockage AH sélectionnées"),
             ("ah_ouvrage", "ouvrage AH sélectionné", "ouvrages AH sélectionnés"),
-            ("ah_sections", "section AH sélectionnée", "sections AH sélectionnées"),
+            ("ah_sections", "cours d’eau AH sélectionné", "cours d’eau AH sélectionnés"),
             ("cours_eau", "cours d'eau sélectionné", "cours d'eau sélectionnés"),
             ("digues", "digue sélectionnée", "digues sélectionnées"),
             ("systemes", "système sélectionné", "systèmes sélectionnés"),
@@ -518,7 +518,7 @@ def direct_attachment_label(record):
     value = str(record.get("objects") or "")
     family, separator, name = value.partition(" : ")
     labels = {"cours_eau": "cours d’eau", "digues": "digue",
-              "ah_stockage": "stockage AH", "ah_ouvrage": "ouvrage AH", "ah_sections": "section AH",
+              "ah_stockage": "zone de stockage AH", "ah_ouvrage": "ouvrage AH", "ah_sections": "cours d’eau AH",
               "sites_terrestres": "site terrestre", **{key: TARGETS[key].label.lower() for key in LINKED_OBJECTS}}
     return f"{name} ({labels[family]})" if separator and family in labels else value
 

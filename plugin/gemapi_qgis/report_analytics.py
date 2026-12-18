@@ -9,7 +9,7 @@ from .date_display import display_date
 from .report_scope import sector_intersection_sql
 
 
-TITLES = {"visits": "Observations du patrimoine", "sectors": "Bilan des tronçons virtuels"}
+TITLES = {"visits": "Observations du patrimoine", "sectors": "Bilan des tronçons"}
 NOUNS = {"visits": "observation(s)", "sectors": "digue(s)"}
 
 
@@ -132,7 +132,7 @@ def analytics_pdf(kind, records, destination):
                            if r["desordre_id"] else "Observation directe") + " · " + (r["designation"] or "—"),
                           r["photos"]) for r in records))
     else:
-        content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque tronçon virtuel compte les interventions dont l’emprise rencontre sa ligne.</p>"
+        content = "<p>Les quantités déclarées sont regroupées par unité sur la digue entière. Chaque tronçon compte les interventions dont l’emprise rencontre sa ligne.</p>"
         for r in records:
             quantities = ", ".join(value + " " + unit for unit, value in r["quantites"].items()) or "—"
             content += ("<h2>" + escape(business_label(r["nom"] or "Sans désignation")) + "</h2><p>"
@@ -146,7 +146,7 @@ def analytics_pdf(kind, records, destination):
                                  ((format_measure(s["debut"]), format_measure(s["fin"]), s["count"],
                                    s["points"], format_measure(s["longueur"])) for s in r["secteurs"]))
             else:
-                content += "<p>Aucun tronçon virtuel défini.</p>"
+                content += "<p>Aucun tronçon défini.</p>"
     writer = QPdfWriter(str(destination))
     writer.setResolution(96)
     writer.setTitle(TITLES[kind])

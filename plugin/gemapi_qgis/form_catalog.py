@@ -12,14 +12,18 @@ PATRIMONY = tuple(key for key in TARGETS if key != 'cours_eau')
 FORM_SUPPORTS = {**SUPPORTS, 'desordres': PATRIMONY, 'observations': (*PATRIMONY, 'desordres')}
 TITLES = {
     'systemes': 'Systèmes d’endiguement', 'ah': 'Aménagements hydrauliques',
-    'ah_sections': 'Sections AH', 'ah_ouvrage': 'Ouvrages AH', 'ah_stockage': 'Stockages AH',
-    'digues': 'Digues', 'sites_terrestres': 'Sites terrestres', 'troncons_virtuels': 'Tronçons virtuels',
+    'ah_sections': 'Cours d’eau AH', 'ah_ouvrage': 'Ouvrages AH', 'ah_stockage': 'Zones de stockage AH',
+    'digues': 'Digues', 'cours_eau': "Cours d'eau", 'sites_terrestres': 'Sites terrestres', 'troncons_virtuels': 'Tronçons',
     'parties_physiques': 'Parties physiques', 'structures_constitutives': 'Structures constitutives',
     'ouvrages_hydrauliques': 'Ouvrages hydrauliques', 'ouvrages_particuliers': 'Ouvrages particuliers',
     'reseaux_equipements': 'Réseaux et équipements',
     'equipements_mesure': 'Équipements de mesure', 'cheminements': 'Cheminements', 'vegetation': 'Végétation',
     'prestations': 'Prestations', 'desordres': 'Désordres', 'observations': 'Observations', 'photos': 'Photographies',
 }
+CANONICAL_LAYER_TITLES = {key: TITLES[key] for key in
+                          ('digues', 'ah', 'ah_ouvrage', 'ah_stockage', 'ah_sections', 'cours_eau')}
+CANONICAL_LAYER_TITLES['qgis_troncons_virtuels_carte'] = TITLES['troncons_virtuels']
+CANONICAL_LAYER_TITLES['ah_sections_carte'] = TITLES['ah_sections']
 LAYER_TABLE = {'prestations': 'qgis_prestations_fiches', 'troncons_virtuels': 'qgis_troncons_virtuels_carte'}
 RELATIONS = {'systemes': ('digues',), 'ah': ('ah_sections','ah_ouvrage','ah_stockage'),
              'desordres': ('observations',), 'observations': ('photos',)}

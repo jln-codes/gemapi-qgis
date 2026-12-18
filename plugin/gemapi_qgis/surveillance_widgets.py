@@ -66,7 +66,7 @@ class Attributes(QWidget):
                      'cote_id', 'position_id', 'date_debut', 'date_fin', 'valid', 'commentaire']
         for i, key in enumerate(names):
             if key == 'storage_key': continue
-            value = values.get(key)
+            value = values.get(key, 1 if key == 'valid' else None)
             if key.startswith('date_'):
                 widget = DateField(value, required=key == 'date_observation')
             elif key == 'type_desordre_id':
@@ -342,7 +342,7 @@ class PendingPhotos(QWidget):
         for filename in files:
             source, _ = image_source(filename)
             additions.append({'source': str(source), 'values': {
-                'designation': source.stem, 'date_photo': acquisition_date(source), 'valid': 0}})
+                'designation': source.stem, 'date_photo': acquisition_date(source), 'valid': 1}})
         if additions:
             self.flush()
             self.items.extend(additions)
@@ -362,7 +362,9 @@ class PendingPhotos(QWidget):
         self.flush()
         item = self.items[self.current]
         item['source'] = str(source)
-        item['values'].update(date_photo=acquisition_date(source), valid=0)
+        item['values']['date_photo'] = acquisition_date(source)
+        if 'id' in item:
+            item['values']['valid'] = 0
         self.relist(self.current)
 
     def flush(self):

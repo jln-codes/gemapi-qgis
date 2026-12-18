@@ -41,7 +41,7 @@ class Classification(unittest.TestCase):
     def test_continuity(self):
         before = self.f.row(self.p)
         with transaction(self.db):
-            self.db.execute("UPDATE desordres SET geom_points=GeomFromText('MULTIPOINT(8 8)',2154) WHERE id=?",
+            self.db.execute("UPDATE desordres SET geom_points=GeomFromText('MULTIPOINT(8 8)',2154),valid=1 WHERE id=?",
                             (self.obj,))
         plan = self.plan()
         self.save(plan)

@@ -12,7 +12,7 @@ class DistributionManifestTests(unittest.TestCase):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.version = "0.9.47"
+        self.version = "0.9.48"
         self.revision = "a" * 40
         self.payload = distribution_payload(self.version)
         for name in self.payload:

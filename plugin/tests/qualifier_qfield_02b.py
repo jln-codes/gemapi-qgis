@@ -300,7 +300,7 @@ def qualify(fixture, out):
         assert project.crs().authid() == f'EPSG:{srid}'
         assert all(layer.isValid() for layer in project.mapLayers().values())
         if srid == 3948:
-            parent, = project.mapLayersByName('Site terrestre' if FULL else 'Stockage AH')
+            parent, = project.mapLayersByName('Site terrestre' if FULL else 'Zones de stockage AH')
             assert parent.featureCount() == 1 and parent.crs().authid() == 'EPSG:3948'
         assert not preview(dbpath, blank, terrain, receipt_blank).steps
         project.clear()

@@ -101,9 +101,9 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
             QTimer.singleShot(0, lambda: qualify_forms(iface, finish, form_layers))
             return
         systems = project.mapLayersByName("Systèmes d’endiguement")[0]
-        works = project.mapLayersByName("ah_ouvrage")[0]
-        ah = project.mapLayersByName("ah")[0]
-        for name in ("ah_sections_carte", "ah_ouvrage", "prestations-points", "prestations_fiches"):
+        works = project.mapLayersByName("Ouvrages AH")[0]
+        ah = project.mapLayersByName("Aménagements hydrauliques")[0]
+        for name in ("Cours d’eau AH", "Ouvrages AH", "prestations-points", "prestations_fiches"):
             layer = project.mapLayersByName(name)[0]
             print("Formulaire natif", name, flush=True)
             dialog = iface.getFeatureForm(layer, first_feature(layer))
@@ -198,7 +198,7 @@ def qualify_montagny_references(iface, project, reader):
                                       f"FROM {table} ORDER BY id").fetchall() for table,signature in queries}
 
     initial = snapshots()
-    anchor, = project.mapLayersByName("digues")
+    anchor, = project.mapLayersByName("Digues")
     rejected, = reader.execute("SELECT id FROM cours_eau WHERE ST_NumGeometries(geom)>1 LIMIT 1").fetchone()
     for ref, digue, course, bank in reader.execute("SELECT id,digue_id,riviere_id,rive FROM digues_reperes").fetchall():
         dialog = DigueDialog(iface, anchor, digue)
@@ -214,7 +214,7 @@ def qualify_montagny_references(iface, project, reader):
         assert dialog.result() == QDialog.Accepted, dialog.status.text()
         assert reader.execute("SELECT revision_validation FROM digues_reperes WHERE id=?", (ref,)).fetchone() == (2,)
 
-    anchor, = project.mapLayersByName("ah")
+    anchor, = project.mapLayersByName("Aménagements hydrauliques")
     sections = reader.execute("SELECT id,ah_id,cours_eau_id,debut_fraction,fin_fraction,revision_validation "
                               "FROM ah_sections").fetchall()
     for ref, parent, course, start, end, revision in sections:
@@ -279,7 +279,7 @@ def qualify_distribution(iface, demo):
     from gemapi_qgis.spatialite import connect
 
     project = QgsProject.instance()
-    digues, = project.mapLayersByName("digues")
+    digues, = project.mapLayersByName("Digues")
     systems, = project.mapLayersByName("Systèmes d’endiguement")
     parent = first_feature(systems)
     path = demo / "montagny.sqlite"

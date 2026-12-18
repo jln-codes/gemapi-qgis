@@ -221,7 +221,7 @@ class NativeProjectTests(unittest.TestCase):
         self.assertFalse(self.messages)
 
     def test_native_fk_immediate_and_digue_without_hydro_reference(self):
-        digues = self.layer("Tracés propres des digues")
+        digues = self.layer("Digues")
         systems = self.layer("Systèmes d’endiguement")
         self.assertTrue(digues.startEditing())
         name = digues.fields().indexOf("designation")

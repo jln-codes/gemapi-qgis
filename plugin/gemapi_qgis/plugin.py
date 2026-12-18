@@ -270,6 +270,8 @@ class SigMilieuxUX(QObject):
             if context.path is not None and not self._temporary_database():
                 self._register_browser_connections()
         active = context.path is not None
+        if active and self._forms_presentation is not None:
+            self._forms_presentation.configure_group_titles()
         writable = active and writable_database(context.path)
         author_name = None
         if active:

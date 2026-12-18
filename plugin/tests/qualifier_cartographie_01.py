@@ -26,6 +26,23 @@ def check(path, output, label, terrain=False):
     tree = project.layerTreeRoot()
     assert not tree.hasCustomLayerOrder()
     assert all(layer.isValid() for layer in project.mapLayers().values())
+    ah_group = tree.findGroup('Aménagements hydrauliques')
+    expected = ('Cours d’eau AH', 'Ouvrages AH', 'Zones de stockage AH', 'Aménagements hydrauliques')
+    if ah_group is not None:
+        names = tuple(node.name() for node in ah_group.findLayers())
+        assert names == tuple(name for name in expected if name in names), names
+        if not terrain:
+            assert names == expected, names
+        elif label == 'terrain-complet':
+            assert names == expected[:-1], names
+            assert project.mapLayersByName('Aménagements hydrauliques')
+    digues = tree.findGroup('Digues et tronçons')
+    if digues is not None:
+        names = tuple(node.name() for node in digues.findLayers())
+        expected = ('Digues', 'Tronçons', 'Systèmes d’endiguement')
+        assert names == tuple(name for name in expected if name in names), names
+        if not terrain:
+            assert names == expected, names
     layers = {node.findtext("id"): node for node in root.findall("./projectlayers/maplayer")}
     group_order = {name: index for index, (name, _) in enumerate(GROUPS)}
     display = []

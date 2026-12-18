@@ -29,7 +29,7 @@ def apply_photos(db, family, uid, imported, edits=None):
         for record in imported:
             allowed = (*METADATA, 'storage_key')
             values = {key: record['values'][key] for key in allowed if key in record['values']}
-            insert(db, 'photos', {'id': record['id'], field: uid, **values})
+            insert(db, 'photos', {'valid': 1, 'id': record['id'], field: uid, **values})
         return
     original, items = edits
     if {row['id']: row for row in stored} != {row['id']: row for row in original}:
@@ -58,4 +58,4 @@ def apply_photos(db, family, uid, imported, edits=None):
                 columns = ','.join(f'{key}=?' for key in changed)
                 db.execute(f'UPDATE photos SET {columns} WHERE id=?', (*changed.values(), item['id']))
         else:
-            insert(db, 'photos', {**values, 'id': record['id'], field: uid})
+            insert(db, 'photos', {'valid': 1, **values, 'id': record['id'], field: uid})

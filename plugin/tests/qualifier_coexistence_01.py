@@ -98,7 +98,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.47"
+        assert utils.pluginMetadata(key, "version") == "0.9.48"
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):

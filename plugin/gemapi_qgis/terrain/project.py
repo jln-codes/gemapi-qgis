@@ -644,7 +644,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                                               # BEGIN GEMAPI
                                               'bassin_hydrographique': 'Bassin versant',
                                               # END GEMAPI
-                                              'troncons_virtuels': 'Tronçon virtuel'}[table]
+                                              'troncons_virtuels': 'Tronçons'}[table]
         if subset:
             title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]
         layer = gpkg(folder, 'carte_' + table, title) if scope else spatial(

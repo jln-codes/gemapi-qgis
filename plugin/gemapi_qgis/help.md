@@ -139,7 +139,7 @@ de localisation du plugin fonctionnent séparément de cet accrochage.
 
 Chaque prestation doit être rattachée à **un seul objet patrimonial**.
 
-Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, un stockage AH, une section AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, réseaux et équipements, équipements de mesure, cheminements et végétation. Un tronçon virtuel sert à l’analyse des prestations sur la digue.
+Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, une zone de stockage AH, un cours d’eau AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, réseaux et équipements, équipements de mesure, cheminements et végétation. Un tronçon sert à l’analyse des prestations sur la digue.
 
 Dans **Emprise et objets liés**, choisissez un mode.
 
@@ -191,11 +191,11 @@ de recommencer. Retirez d’abord les références photographiques de la prestat
 
 ## Produire un rapport
 
-Choisissez aucune photo, la dernière ou les deux dernières (par défaut) pour chaque prestation. Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre des observations inclut les observations directes et celles rattachées à un désordre. Le bilan par tronçon virtuel utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux tronçons virtuels compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
+Choisissez aucune photo, la dernière ou les deux dernières (par défaut) pour chaque prestation. Les fiches détaillées présentent la carte de l’emprise enregistrée à sa date de capture et les photographies disponibles. Le rapport synthétique regroupe les prestations selon les filtres choisis. Le registre des observations inclut les observations directes et celles rattachées à un désordre. Le bilan par tronçon utilise les intersections avec le découpage métrique des digues. Une prestation traversant deux tronçons compte une seule fois dans le total général. Les quantités déclarées conservent leurs unités.
 
 Les regroupements AH suivent les rattachements explicites aux ouvrages, stockages, sections et objets liés. Les regroupements par cours d’eau suivent les associations descriptives renseignées dans les digues et les AH. Une intersection spatiale ne crée aucun rattachement patrimonial.
 
-Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces et quantités déclarées par unité. Une quantité est comptée une seule fois par prestation dans le total global et n’est pas ventilée entre tronçons virtuels. Les intersections sont réunies au sein d’une même fiche ; les interventions distinctes restent distinctes.
+Le bilan distingue fiches, parties géométriques, points, longueurs, surfaces et quantités déclarées par unité. Une quantité est comptée une seule fois par prestation dans le total global et n’est pas ventilée entre tronçons. Les intersections sont réunies au sein d’une même fiche ; les interventions distinctes restent distinctes.
 
 ## Utilisation dans QGIS
 
@@ -208,11 +208,11 @@ Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de po
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Technicien actif…** permet de choisir l’auteur des modifications.
 
 
-## Digues et sections AH
+## Digues et cours d’eau AH
 
-Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les sections AH possèdent une désignation physique et une longueur calculée distincte.
+Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les cours d’eau AH possèdent une désignation physique et une longueur calculée distincte.
 
-**Éditer le tracé et les tronçons virtuels…** conserve la gestion combinée des abscisses et du tracé de digue dans une transaction. Une digue ne peut pas être enregistrée sans tracé valide. Le transfert patrimonial se fait depuis la fiche de l’objet concerné.
+**Éditer le tracé et les tronçons…** conserve la gestion combinée des abscisses et du tracé de digue dans une transaction. Une digue ne peut pas être enregistrée sans tracé valide. Le transfert patrimonial se fait depuis la fiche de l’objet concerné.
 
 Dans le tableau des tronçons, sélectionnez une ligne pour voir sa portion du tracé. **Ajouter une séparation** initialise le découpage à 0 m ou scinde la ligne choisie à mi-distance. Modifiez le début de la nouvelle ligne pour déplacer la séparation. La fin suit automatiquement. Retirer un tronçon intérieur partage sa longueur entre ses voisins. Aux extrémités, le voisin récupère toute la longueur. Revérifiez les bornes après une correction du tracé.
 
@@ -234,7 +234,7 @@ Les listes utilisent les objets du projet, y compris les parents déjà créés 
 
 Le composant est fourni par l’extension active : aucune autorisation de macros ou de fonctions Python de projet n’est nécessaire à ces formulaires. Conserver la politique de sécurité habituelle de QGIS. L’extension ne change jamais la politique Python du profil. Si les deux listes ne sont pas visibles, la notice de rattachement explique de fermer la fiche et d’activer l’extension. Après désactivation ou rechargement, rouvrir les fiches ; ne pas poursuivre dans une ancienne fiche. Le changement de rattachement en modification multiple n’est pas proposé : traiter les fiches une par une.
 
-Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Dans les fiches patrimoniales, **Photographies** présente les images des observations directement rattachées à l'objet consulté, par pages de douze. Les photos des objets enfants, des désordres et des prestations restent accessibles depuis leurs propres fiches. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et sections AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
+Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table native filtrée s’ouvre en mode formulaire, positionnée sur l’enfant sélectionné. Utiliser sa liste d’entités pour consulter les autres enfants. Les filtres de couche et sélections préexistants sont conservés ; un filtre utilisateur peut donc masquer certains enfants. Chaque ouverture crée une table native indépendante, sans remplacer une table déjà ouverte. Le fil d’Ariane reste informatif. Dans les fiches patrimoniales, **Photographies** présente les images des observations directement rattachées à l'objet consulté, par pages de douze. Les photos des objets enfants, des désordres et des prestations restent accessibles depuis leurs propres fiches. Les prestations conservent leur fenêtre de saisie dédiée. Les outils de tracé des digues et cours d’eau AH restent disponibles. La création des patrimoines structurants demeure une opération Desktop.
 # Suivi du patrimoine
 
 À la création d’un composant ou d’un désordre, laissez la désignation vide pour enregistrer un nom numéroté sur la digue, l’AH ou le site. Par exemple, Piézomètre-1 ou EMB-1. Vous pouvez ensuite le modifier. Un transfert conserve ce nom.

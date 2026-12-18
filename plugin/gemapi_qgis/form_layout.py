@@ -22,7 +22,8 @@ LABELS = {'nom': 'Nom', 'prenom': 'Prénom', 'actif': 'Actif',
           'cree_le': 'Création', 'cree_par': 'Auteur de création', 'modifie_par': 'Dernier auteur',
           'date_modification': 'Dernière modification', 'valid': 'Validé',
           'date_debut': 'Début', 'date_fin': 'Fin', 'ah_id': 'Aménagement hydraulique',
-          'systeme_endiguement_id': 'Système d’endiguement', 'cours_eau_id': 'Cours d’eau',
+          'systeme_endiguement_id': 'Système d’endiguement', 'cours_eau_id': "Cours d'eau",
+          'ah_section_id': 'Cours d’eau AH', 'ah_ouvrage_id': 'Ouvrage AH', 'ah_stockage_id': 'Zone de stockage AH',
           'type_partie_id': 'Type de partie', 'type_structure_id': 'Type de structure',
           'type_id': 'Type', 'type_cheminement_id': 'Type de cheminement',
           'famille_vegetation': 'Famille de végétation', 'invasive': 'Végétation invasive', 'rive_id': 'Rive',
@@ -93,7 +94,35 @@ def configure(root, db):
             for option in layer.findall("fieldConfiguration/field/editWidget[@type='RelationReference']"
                                         "/config/Option/Option[@name='AllowNULL']"):
                 option.set('value', 'false')
-        fields = [row[1] for row in db.execute(f'PRAGMA table_xinfo("{table}")')]
+        columns_info = list(db.execute(f'PRAGMA table_xinfo("{table}")'))
+        fields = [row[1] for row in columns_info]
+        for name in ('ah_id', 'ah_ouvrage_id', 'ah_section_id', 'ah_stockage_id'):
+            alias = layer.find(f"aliases/alias[@field='{name}']")
+            if alias is not None:
+                alias.set('name', field_label(name, table))
+        if 'valid' in fields:
+            defaults = layer.find('defaults')
+            if defaults is None:
+                defaults = node(layer, 'defaults')
+            default = defaults.find("default[@field='valid']")
+            if default is None:
+                default = node(defaults, 'default', field='valid')
+            default.set('expression', '1')
+            default.set('applyOnUpdate', '0')
+            configs = layer.find('fieldConfiguration')
+            if configs is None:
+                configs = node(layer, 'fieldConfiguration')
+            cfg = configs.find("field[@name='valid']")
+            if cfg is None:
+                cfg = node(configs, 'field', name='valid')
+            cfg.clear()
+            cfg.set('name', 'valid')
+            widget = node(cfg, 'editWidget', type='CheckBox')
+            options = node(node(widget, 'config'), 'Option', type='Map')
+            nullable = not next(row[3] for row in columns_info if row[1] == 'valid')
+            for key, value in (('CheckedState', '1'), ('UncheckedState', '0')):
+                node(options, 'Option', name=key, type='QString', value=value)
+            node(options, 'Option', name='AllowNullState', type='bool', value=str(nullable).lower())
         if table == 'cours_eau':
             configure_watercourse_form(layer)
             configure_authors(layer, layers_by_table, fields)
@@ -223,7 +252,7 @@ def configure(root, db):
                 widget = cfg.find('editWidget')
             if field == 'id' or (field == 'designation' and table in CLASSIFICATION):
                 widget.set('type', PRESENTATION_WIDGET)
-            if (table, field) in (('ah_sections', 'valid'), ('vegetation', 'invasive')):
+            if (table, field) == ('vegetation', 'invasive'):
                 integer_checkbox(widget)
             defaults_qualification = {
                 'nature_id': 'IND', 'service_id': 'IND', 'implantation_id': 'IND',

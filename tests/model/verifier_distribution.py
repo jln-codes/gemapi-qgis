@@ -120,10 +120,16 @@ def verify_qfield(distribution):
             for layer in layers:
                 if layer.findtext('provider') == 'ogr':
                     assert layer.findtext('datasource').endswith('|option:NOLOCK=NO')
+                if layer.find("fieldConfiguration/field[@name='valid']") is not None:
+                    assert layer.find("fieldConfiguration/field[@name='valid']/editWidget").get('type') == 'Hidden'
+                    default = layer.find("defaults/default[@field='valid']")
+                    assert default.get('expression') == '0' and default.get('applyOnUpdate') == '0'
+                assert 'tronçon virtuel' not in layer.findtext('layername', '').lower()
+                assert 'tronçons virtuels' not in layer.findtext('layername', '').lower()
                 context = layer.findtext('layername') in ('Contour administratif', 'Communes', 'Bassin versant')
                 background = layer.get('type') == 'raster'
                 assert layer.findtext('flags/Identifiable') == ('0' if context or background else '1'), layer.findtext('layername')
-                if context or layer.findtext('layername') in ('Digue', 'Tronçon virtuel'):
+                if context or layer.findtext('layername') in ('Digues', 'Tronçons'):
                     assert layer.get('readOnly') == '1', layer.findtext('layername')
             tree = root.find('layer-tree-group')
             groups = [group.get('name') for group in tree.findall('layer-tree-group')]
@@ -257,6 +263,12 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         xml = ElementTree.fromstring(project.read("prestations_demo.qgs"))
     assert xml.findtext("properties/Patrimoine/edition") == EDITION
     layers = xml.findall("./projectlayers/maplayer")
+    assert any(layer.findtext('layername') == 'Tronçons' for layer in layers)
+    for layer in layers:
+        default = layer.find("defaults/default[@field='valid']")
+        if default is not None:
+            assert default.get('expression') == '1' and default.get('applyOnUpdate') == '0'
+        assert 'tronçons virtuels' not in layer.findtext('layername', '').lower()
     vectors = [layer for layer in layers if layer.findtext("provider") == "spatialite"]
     template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
     from plugin.gemapi_qgis.project_template import complete_template

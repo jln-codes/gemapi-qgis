@@ -7,14 +7,14 @@ from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QTimer, QObject, QEvent, QSignalBlocker
 from qgis.PyQt.QtWidgets import (QApplication, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
                                 QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QWidget, QSplitter)
-from qgis.core import (NULL, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
+from qgis.core import (NULL, QgsAction, QgsFieldConstraints, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
                        Qgis, QgsFeatureRequest, QgsEditorWidgetSetup, QgsAttributeEditorContainer,
                        QgsAttributeEditorField, QgsAttributeEditorTextElement)
 from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsAttributeFormInterface, QgsAttributeEditorContext,
                       QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
 
 from .linked_objects import SUPPORTS as LINKED_SUPPORTS
-from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
+from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES, CANONICAL_LAYER_TITLES
 from .project_context import owns_layer
 from .spatialite import EDITION
 from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
@@ -544,13 +544,74 @@ class FormsPresentation(QObject):
     def configure_loaded_forms(self, layers):
         layers = tuple(layer for layer in layers if self.owns(layer))
         self.protect_operations(layers)
-        desktop = self.project.readEntry('gemapi', 'interface', '')[0] == 'desktop'
+        role = self.project.readEntry('gemapi', 'interface', '')[0]
+        if role and role != 'desktop':
+            return
+        desktop = role == 'desktop'
         for layer in layers:
             if not isinstance(layer, QgsVectorLayer) or layer.providerType() != 'spatialite': continue
             table = QgsDataSourceUri(layer.source()).table()
+            # Adapter les couches métier du projet chargé, y compris les QGZ 919
+            # déjà enregistrés. Cette définition ne s'applique qu'à l'insertion.
+            valid = layer.fields().indexOf('valid')
+            if valid >= 0:
+                default = layer.defaultValueDefinition(valid)
+                if default.expression() != '1' or default.applyOnUpdate():
+                    layer.setDefaultValueDefinition(valid, QgsDefaultValue('1', False))
+                nullable = not bool(layer.fields().at(valid).constraints().constraints()
+                                    & QgsFieldConstraints.ConstraintNotNull)
+                checkbox = {'CheckedState': '1', 'UncheckedState': '0', 'AllowNullState': nullable}
+                setup = layer.editorWidgetSetup(valid)
+                if setup.type() != 'CheckBox' or setup.config() != checkbox:
+                    layer.setEditorWidgetSetup(valid, QgsEditorWidgetSetup('CheckBox', checkbox))
+            title = CANONICAL_LAYER_TITLES.get(table)
+            if title and layer.name() != title:
+                layer.setName(title)
+            for name in ('ah_id', 'ah_ouvrage_id', 'ah_section_id', 'ah_stockage_id'):
+                index = layer.fields().indexOf(name)
+                if index >= 0 and layer.attributeAlias(index) != field_label(name, table):
+                    layer.setFieldAlias(index, field_label(name, table))
+            if table in ('digues', 'qgis_troncons_virtuels_carte'):
+                self.rename_sector_actions(layer)
             config = layer.editFormConfig()
             if desktop and table in ACTIVE_REFERENCES and not layer.isEditable():
                 self.upgrade_active_reference(layer, table, config)
+    @staticmethod
+    def rename_sector_actions(layer):
+        manager = layer.actions()
+        for action in manager.actions():
+            name = action.name().replace('tronçons virtuels', 'tronçons')
+            short = action.shortTitle().replace('tronçons virtuels', 'tronçons')
+            if name == action.name() and short == action.shortTitle():
+                continue
+            defaults = [scope for scope in action.actionScopes()
+                        if manager.defaultAction(scope).id() == action.id()]
+            updated = QgsAction(action.id(), action.type(), name, action.command(),
+                                action.iconPath(), action.capture(), short,
+                                action.actionScopes(), action.notificationMessage())
+            updated.setEnabledOnlyWhenEditable(action.isEnabledOnlyWhenEditable())
+            updated.setExpressionContextScope(action.expressionContextScope())
+            manager.removeAction(action.id())
+            manager.addAction(updated)
+            for scope in defaults:
+                manager.setDefaultAction(scope, action.id())
+
+    def configure_group_titles(self):
+        tree = self.project.layerTreeRoot()
+        group = tree.findGroup('Digues et tronçons virtuels')
+        if group is not None:
+            group.setName('Digues et tronçons')
+        manager = self.project.relationManager()
+        for relation in manager.relations().values():
+            name = relation.name()
+            for old, new in (('Tronçons virtuels', 'Tronçons'), ('Sections AH', 'Cours d’eau AH'),
+                             ('Section AH', 'Cours d’eau AH'), ('Stockages hydrauliques', 'Zones de stockage AH'),
+                             ('Stockage AH', 'Zone de stockage AH')):
+                name = name.replace(old, new)
+            if name != relation.name():
+                relation.setName(name)
+                manager.addRelation(relation)
+
     def upgrade_active_reference(self, layer, table, config):
         names = layer.fields().names()
         if not {'id', *ACTIVE_REFERENCES[table]}.issubset(names):

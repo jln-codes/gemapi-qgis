@@ -78,6 +78,53 @@ class Surveillance(unittest.TestCase):
                 save(self.db, 'desordres', correction.values(), self.parent, uid=uid, revision=row['version'])
                 self.assertEqual(read_record(check, 'desordres', uid)['designation'], row['designation'])
 
+    def test_validation_des_creations_bureau(self):
+        for table in ('desordres', 'observations', 'photos'):
+            form = Attributes(self.db, table)
+            self.assertEqual(form.fields['valid'].currentData(), 1)
+            form.deleteLater()
+
+        for expected in (1, 0, None):
+            form = Attributes(self.db, 'desordres')
+            field = form.fields['valid']
+            if expected != 1:
+                field.setCurrentIndex(field.findData(expected))
+            disorder, visit = save(self.db, 'desordres', form.values(), self.parent,
+                                    geometry=POINT, initial={'date_observation': OBS['date_observation'],
+                                                            'urgence_id': OBS['urgence_id']})
+            row = read_record(self.db, 'desordres', disorder)
+            self.assertEqual(row['valid'], expected)
+            self.assertEqual(read_record(self.db, 'observations', visit)['valid'], 1)
+            correction = Attributes(self.db, 'desordres', row)
+            correction.fields['commentaire'].setPlainText('Précision')
+            save(self.db, 'desordres', correction.values(), self.parent,
+                 uid=disorder, revision=row['version'])
+            self.assertEqual(read_record(self.db, 'desordres', disorder)['valid'], expected)
+            form.deleteLater()
+            correction.deleteLater()
+
+        attributes = Attributes(self.db, 'observations')
+        attributes.fields['valid'].setCurrentIndex(attributes.fields['valid'].findData(0))
+        photos = PendingPhotos(self.db)
+        photos.add_files(self.images)
+        self.assertEqual([item['values']['valid'] for item in photos.values()], [1, 1])
+        visit, _ = save(self.db, 'observations', attributes.values(), self.parent, photos=photos.values())
+        self.assertEqual(read_record(self.db, 'observations', visit)['valid'], 0)
+        self.assertEqual(self.db.execute('SELECT DISTINCT valid FROM photos WHERE observation_id=?',
+                                         (visit,)).fetchall(), [(1,)])
+        photos.load(self.db, 'observations', visit)
+        photos.select(0)
+        original = photos.original[0]
+        photos.replace_file(self.images[1])
+        self.assertEqual(photos.items[0]['values']['valid'], 0)
+        save(self.db, 'observations', {'commentaire': 'Visite corrigée', **attributes.values()},
+             self.parent, uid=visit, revision=read_record(self.db, 'observations', visit)['version'],
+             photo_edits=photos.edits())
+        self.assertEqual(read_record(self.db, 'photos', original['id'])['valid'], 0)
+        self.assertEqual(read_record(self.db, 'observations', visit)['valid'], 0)
+        photos.deleteLater()
+        attributes.deleteLater()
+
     def test_observation_comment_preserves_follow_up(self):
         form = Attributes(self.db, 'observations', OBS)
         form.fields['commentaire'].setPlainText("Évolution constatée\nAction à suivre")

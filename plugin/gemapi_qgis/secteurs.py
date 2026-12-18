@@ -81,7 +81,7 @@ class SectorDialog(QDialog):
             self.db.close()
             raise
         record, sectors = self.original
-        self.setWindowTitle("Tracé et tronçons virtuels · " + record[0])
+        self.setWindowTitle("Tracé et tronçons · " + record[0])
         self.wkb = record[2]
         layout = QVBoxLayout(self)
         self.length = QLabel()
@@ -103,7 +103,7 @@ class SectorDialog(QDialog):
             controls = QHBoxLayout()
             for label, slot in (("Dessiner le tracé", self.draw),
                                 ("Ajouter une séparation", self.split),
-                                ("Retirer le tronçon virtuel", self.remove_sector)):
+                                ("Retirer le tronçon", self.remove_sector)):
                 button = QPushButton(label)
                 button.clicked.connect(slot)
                 controls.addWidget(button)
@@ -292,7 +292,7 @@ def ouvrir(iface, layer_id, digue_id):
         dlg.show()
         return dlg
     except (ValueError, SqlError, RuntimeError) as error:
-        iface.messageBar().pushWarning("Tronçons virtuels", str(error))
+        iface.messageBar().pushWarning("Tronçons", str(error))
 
 
 def close_dialogs():

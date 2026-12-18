@@ -303,7 +303,7 @@ def run():
         with closing(connect(folder / 'montagny.sqlite', readonly=True)) as reader:
             actor, = reader.execute('SELECT id FROM techniciens WHERE actif ORDER BY id LIMIT 1').fetchone()
             set_local_author(reader.path, actor)
-            step('Tronçons virtuels')
+            step('Tronçons')
             sections(reader)
             step('Réseaux et équipements')
             networks(reader)

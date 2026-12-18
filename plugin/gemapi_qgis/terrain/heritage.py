@@ -13,7 +13,7 @@ HERITAGE = ('ah', 'sites_terrestres', 'ah_stockage', 'ah_ouvrage', 'ah_sections'
             *(family for family in GEOMETRY_COLUMNS if family != 'desordres'))
 FOLLOW_UP = ('desordres', 'observations')
 FAMILIES = (*HERITAGE, *FOLLOW_UP)
-LABELS = {'ah': 'Aménagement hydraulique', **{family: target.label for family, target in TARGETS.items()}, **TITLES}
+LABELS = {'ah': 'Aménagements hydrauliques', **{family: target.label for family, target in TARGETS.items()}, **TITLES}
 CATALOG_FAMILIES = {*TARGETS, 'ah', 'desordres'}
 TECHNICAL = {'id', 'cree_le', 'cree_par', 'modifie_par', 'date_modification', 'version',
              'multi_explicite', 'valide_par', 'date_validation', 'valid'}

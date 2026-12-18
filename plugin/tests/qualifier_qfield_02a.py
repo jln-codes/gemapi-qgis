@@ -93,7 +93,7 @@ def qualify(fixture, out):
     with open_return(spatial_zip) as mobile:
         project = QgsProject()
         assert project.read(str(mobile/'prestations_terrain.qgz'))
-        layer, = project.mapLayersByName('Digue')
+        layer, = project.mapLayersByName('Digues')
         contour, = project.mapLayersByName('Contour administratif')
         assert contour.featureCount() == 1 and not contour.flags() & QgsMapLayer.Identifiable
         assert layer.flags() & QgsMapLayer.Identifiable

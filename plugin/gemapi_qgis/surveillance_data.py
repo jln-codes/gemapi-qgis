@@ -54,7 +54,7 @@ def read_record(db, table, uid):
 
 def write_record(db, table, uid, revision, values):
     if revision is None:
-        insert(db, table, {**values, 'id': uid})
+        insert(db, table, {'valid': 1, **values, 'id': uid})
     else:
         values = physical_values(db, table, values)
         cursor = db.execute(f'UPDATE {table} SET ' + ','.join(f'{key}=?' for key in values) +
@@ -112,7 +112,7 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
                 raise ValueError('Le type de désordre ne correspond pas à sa catégorie.')
         write_record(db, table, uid, revision, values)
         if observation is not None:
-            insert(db, 'observations', {**observation, 'id': observation_id, 'desordre_id': uid})
+            write_record(db, 'observations', observation_id, None, {**observation, 'desordre_id': uid})
         if imported or photo_edits is not None:
             apply_photos(db, 'observations', observation_id, imported, photo_edits)
     return uid, observation_id

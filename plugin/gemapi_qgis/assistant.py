@@ -136,7 +136,7 @@ nom laisse l'entrée correspondances de ce champ à null, pour la conserver.
 Distingue l’ouvrage d’un aménagement hydraulique (ah_ouvrage) et le composant
 ouvrages_hydrauliques. Utilise la famille du catalogue pour chaque nom précis.
 Les parties physiques et structures constitutives sont distinctes. Les anciens
-mobiliers appartiennent aux ouvrages particuliers. Les canalisations de distribution et les câbles relèvent de reseaux_equipements. Un tronçon virtuel de digue
+mobiliers appartiennent aux ouvrages particuliers. Les canalisations de distribution et les câbles relèvent de reseaux_equipements. Un tronçon de digue
 ne constitue jamais une cible. Si la famille est ambiguë, indique inconnue.
 Un seul objet est autorisé : plusieurs_objets=true si plusieurs
 sont demandés, false uniquement après correction explicite. geometrie_demandee=true

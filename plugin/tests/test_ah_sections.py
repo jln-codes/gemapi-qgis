@@ -1,4 +1,4 @@
-"""Contrat de validation et de traçabilité d'une section AH du modèle 910."""
+"""Contrat de validation et de traçabilité d'un cours d’eau AH du modèle 910."""
 from contextlib import closing
 from pathlib import Path
 import sqlite3

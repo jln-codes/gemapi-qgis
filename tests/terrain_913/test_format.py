@@ -87,6 +87,30 @@ class Format(unittest.TestCase):
             self.assertTrue(changed)
             self.assertEqual(actual['values'], dict(initial, commentaire='Description'))
 
+    def test_validation_retour(self):
+        spec = Contract('observations', {}, (
+            Field('date_observation', 'TEXT', True, None, None),
+            Field('urgence_id', 'TEXT', True, None, None),
+            Field('designation', 'TEXT', False, None, None),
+            Field('commentaire', 'TEXT', False, None, None),
+            Field('suite_apporter_id', 'TEXT', False, None, None),
+        ), None, (), True, True)
+        row = dict(date_observation='2026-12-10', urgence_id='RefUrgence:99',
+                   famille='digues', designation='Visite', commentaire=None,
+                   suite_apporter_id=None, valid=1)
+        desired, changed = desired_object(spec, row, None, None, {})
+        self.assertTrue(changed)
+        self.assertEqual(desired['values']['valid'], 0)
+        for previous in (None, 0, 1):
+            values = {field.name: row[field.name] for field in spec.fields}
+            before = {'values': dict(values, valid=previous), 'wkb': None}
+            self.assertEqual(desired_object(spec, row, row, before, {}), (before, False))
+            for changes, expected in (({'designation': 'Précision'}, previous),
+                                      ({'commentaire': 'Nouvel état constaté'}, 0)):
+                desired, changed = desired_object(spec, dict(row, **changes), row, before, {})
+                self.assertTrue(changed)
+                self.assertEqual(desired['values']['valid'], expected)
+
     def test_lecteur_13_refuse_6_a_12(self):
         for version in (6, 7, 8, 9, 10, 11, 12):
             with TemporaryDirectory() as root:

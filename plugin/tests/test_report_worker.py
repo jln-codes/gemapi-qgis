@@ -24,7 +24,7 @@ def main():
         "date_debut": "2027-01-01", "date_fin": "2027-01-15",
         "type": "Test", "statut": "Planifié",
         "technician": "Technicien", "provider": "Prestataire", "communes": "Montagné",
-        "objects": "Stockage AH : Bois A",
+        "objects": "Zone de stockage AH : Bois A",
         "own_length": None, "own_area": None,
         "has_geometry": True, "reference_measures": None, "quantite": "7",
         "unite": "arbres", "description": "Description interne cachée",

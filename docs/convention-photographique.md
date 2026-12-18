@@ -6,7 +6,7 @@ Les nouvelles acquisitions Desktop et QField sont enregistrées sous `medias/`, 
 | --- | --- |
 | Digue | `medias/digues/<digue>/` |
 | Aménagement hydraulique | `medias/ah/<ah>/` |
-| Section, ouvrage ou stockage AH | `medias/ah/<ah>/<famille>/<composant-AH>/` |
+| Section, ouvrage ou zone de stockage AH | `medias/ah/<ah>/<famille>/<composant-AH>/` |
 | Cours d’eau | `medias/cours_eau/<cours-eau>/` |
 | Site terrestre | `medias/sites_terrestres/<site>/` |
 | Composant secondaire | Dossier de son parent direct, suivi de `<famille>/<composant>/` |

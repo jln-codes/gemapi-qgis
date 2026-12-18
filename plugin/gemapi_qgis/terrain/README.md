@@ -1,4 +1,4 @@
-# Recette coordonnée 919 • gemapi-qgis 0.9.47
+# Recette coordonnée 919 • gemapi-qgis 0.9.48
 
 Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 919/13 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -28,7 +28,7 @@ Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de 
 
 ## Identifier sur la carte
 
-Un appui identifie les entités des couches métier visibles. Le contour administratif, les communes, le bassin versant et le fond de carte s’affichent selon les choix de légende sans apparaître dans les résultats. Les digues et les tronçons virtuels sont consultables depuis la carte lorsque leur couche est visible.
+Un appui identifie les entités des couches métier visibles. Le contour administratif, les communes, le bassin versant et le fond de carte s’affichent selon les choix de légende sans apparaître dans les résultats. Les digues et les tronçons sont consultables depuis la carte lorsque leur couche est visible.
 
 Pour conserver l’échelle après identification, désactiver **Zoom automatique sur l’entité identifiée** dans les paramètres généraux de QField. Depuis une fiche identifiée, la même préférence est accessible dans **⋮ → Zoom automatique sur l’entité**.
 

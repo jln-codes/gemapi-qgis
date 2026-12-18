@@ -2,9 +2,9 @@
 from .record import literal
 
 STRUCTURAL = {'cours_eau':"Cours d’eau", 'systemes':"Systèmes d’endiguement", 'digues':'Digues',
-              'troncons_virtuels':'Tronçons virtuels', 'ah':'Aménagements hydrauliques',
-              'ah_ouvrage':'Ouvrages constitutifs AH', 'ah_sections':'Sections AH',
-              'ah_stockage':'Stockages AH', 'site_terrestre':'Sites terrestres'}
+              'troncons_virtuels':'Tronçons', 'ah':'Aménagements hydrauliques',
+              'ah_ouvrage':'Ouvrages AH', 'ah_sections':'Cours d’eau AH',
+              'ah_stockage':'Zones de stockage AH', 'site_terrestre':'Sites terrestres'}
 CHAINS = (('systemes','digues','troncons_virtuels'), ('ah','ah_sections'),
           ('ah','ah_ouvrage'), ('ah','ah_stockage'))
 

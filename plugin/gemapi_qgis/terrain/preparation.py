@@ -15,7 +15,7 @@ from .data import historical_file
 from .heritage import LABELS
 from .scope import PATRIMONY, Selection, calculate
 
-TITLES = {**LABELS, 'systemes': 'Système d’endiguement', 'troncons_virtuels': 'Tronçon virtuel'}
+TITLES = {**LABELS, 'systemes': 'Système d’endiguement', 'troncons_virtuels': 'Tronçons'}
 
 
 class PreparationCancelled(Exception):
