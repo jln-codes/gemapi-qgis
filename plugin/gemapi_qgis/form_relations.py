@@ -125,6 +125,8 @@ class Relations(QWidget):
             return
         family = self.family.currentData()
         uid = self.uid()
+        self.create.setText('Gestion des tronçons…' if family == 'troncons_virtuels'
+                            else 'Créer depuis cette fiche…')
         self.create.setVisible(family in CREATABLE_CHILDREN)
         self.create.setEnabled(bool(uid) and family in CREATABLE_CHILDREN)
         columns = ('Photographie', 'Date') if family == 'photos' else ('Désignation', 'Précisions')

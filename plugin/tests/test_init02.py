@@ -101,11 +101,11 @@ class Init02(unittest.TestCase):
                 dimensions = {"point": "points", "line": "lignes", "polygon": "polygones"}
                 kinds = ALLOWED_KINDS.get(table, dimensions)
                 if len(kinds) > 1:
-                    catalog, = project.mapLayersByName(f"{label} (catalogue)")
+                    catalog, = project.mapLayersByName(f"{label} (fiches)")
                     self.assertEqual({f['id'] for f in catalog.getFeatures()}, ids)
                 shown = []
                 for kind in kinds:
-                    layer, = project.mapLayersByName(f"{label} ({dimensions[kind]})")
+                    layer, = project.mapLayersByName(f"{label} ({dimensions[kind]})" if len(kinds)>1 else label)
                     extent = layer.extent().buffered(0.001)
                     for feature in layer.getFeatures():
                         self.assertTrue(extent.contains(feature.geometry().boundingBox()), layer.name())

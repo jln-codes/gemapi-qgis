@@ -317,6 +317,11 @@ class Details(QgsAttributeFormInterface):
             action.clicked.connect(self.open_prestation)
             self.shortcuts.append(action)
             bar.addWidget(action, alignment=Qt.AlignTop)
+        if family == 'digues':
+            trace = QPushButton("Modifier le tracé…", form)
+            trace.clicked.connect(self.edit_trace)
+            self.shortcuts.append(trace)
+            bar.addWidget(trace, alignment=Qt.AlignTop)
         self.transfer = None
         if family in SUPPORTS:
             self.transfer = QPushButton('Transférer…', form)
@@ -346,16 +351,17 @@ class Details(QgsAttributeFormInterface):
             self.banner=InfoBanner(form)
             form.layout().insertWidget(0,self.banner)
             if family in ('prestations', 'desordres'):
-                action = QPushButton("Créer une prestation…" if family == 'desordres'
-                                     else "Ouvrir dans Prestations…")
-                action.clicked.connect(self.open_prestation)
+                action = QPushButton("Ouvrir dans l’extension…", form)
+                action.clicked.connect(self.open_in_extension)
+                self.shortcuts.append(action)
+                bar.addWidget(action)
                 if family == 'desordres':
-                    self.shortcuts.append(action)
-                    bar.addWidget(action)
+                    creation = QPushButton("Créer une prestation…", form)
+                    creation.clicked.connect(self.open_prestation)
+                    self.shortcuts.append(creation)
+                    bar.addWidget(creation)
                     bar.addWidget(self.reclass_button(form))
-                    form.layout().insertLayout(1, bar)
-                else:
-                    self.banner.layout().addWidget(action)
+                form.layout().insertLayout(1, bar)
             for group in form.findChildren(QGroupBox):
                 if family=='prestations' and group.title() == 'Rattachement':
                     group.hide()
@@ -390,6 +396,24 @@ class Details(QgsAttributeFormInterface):
         from .plugin import _active_plugin
         if _active_plugin is not None:
             _active_plugin.reorganize(self.family, str(self.form.feature()['id']), self.form.layer())
+
+    def edit_trace(self):
+        from qgis.utils import iface
+        from . import secteurs
+        secteurs.ouvrir(iface, self.form.layer().id(), str(self.form.feature()['id']), edit_trace=True)
+
+    def open_in_extension(self):
+        if self.family == 'prestations':
+            return self.open_prestation()
+        from qgis.utils import iface
+        from .plugin import _active_plugin
+        from .surveillance import dispatch
+        try:
+            if _active_plugin is None or not _active_plugin.context or not _active_plugin.context.path:
+                raise ValueError("Ouvrez le projet de cette édition.")
+            return dispatch(iface, self.form.layer().id(), str(self.form.feature()['id']), 'éditer')
+        except (ValueError, sqlite3.Error, RuntimeError) as error:
+            iface.messageBar().pushWarning("Suivi du patrimoine", str(error))
 
     def open_prestation(self):
         from .plugin import _active_plugin

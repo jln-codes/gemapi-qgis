@@ -22,9 +22,11 @@ class ProjetDemo(unittest.TestCase):
         self.assertIn("Composants du patrimoine", groups)
         self.assertNotIn("Milieux terrestres", groups)
         children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-layer")
-        self.assertEqual(len(children), 18)
+        self.assertEqual([n.get("name") for n in children], ["Équipements de mesure", "Cheminements"])
+        children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-group/layer-tree-layer")
+        self.assertEqual(len(children), 22)
         self.assertEqual([n.get("name") for n in children if n.get("name").startswith("Réseaux et équipements")],
-                         [f"Réseaux et équipements ({kind})" for kind in ("points", "lignes", "polygones")])
+                         [f"Réseaux et équipements ({kind})" for kind in ("points", "lignes", "polygones", "fiches")])
         self.assertEqual("Sites terrestres" in groups, EDITION == "gemapi")
         from xml.etree import ElementTree as ET
         template=ET.parse(Path(__file__).resolve().parents[2]/'demo/projet/montagny.qgs.in')

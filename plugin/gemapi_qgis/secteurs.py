@@ -1,19 +1,19 @@
-"""Édition atomique du tracé d'une digue et de ses intervalles métriques."""
+"""Segmentation métrique et correction explicite du tracé d’une digue."""
 from datetime import date
 from math import isfinite, isclose
 from sqlite3 import Error as SqlError
 from uuid import UUID, uuid4
 
 from qgis.PyQt.QtCore import Qt, QSignalBlocker
-from qgis.PyQt.QtGui import QColor
-from qgis.gui import QgsRubberBand
+from qgis.PyQt.QtGui import QColor, QCursor
+from qgis.gui import QgsMapTool, QgsRubberBand, QgsVertexMarker
 from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout,
                                 QLabel, QPushButton, QTableWidget, QTableWidgetItem,
                                 QVBoxLayout)
-from qgis.core import QgsCoordinateReferenceSystem, QgsDataSourceUri, QgsGeometry, QgsProject, QgsWkbTypes
+from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsDataSourceUri, QgsGeometry, QgsProject, QgsWkbTypes
 
 from .cartography import FAMILIES
-from .digitize import GeometryCapture
+from .digitize import GeometryCapture, map_reference, restore_map_tool
 from .native_edit import ensure_saved
 from .linked_objects import checked_geometry
 from .session_data import business_table, connection_for_layer, installed_srid, source_path
@@ -67,8 +67,72 @@ def save_sectors(db, digue, original, sectors, wkb, *, verified=False):
                                                 if uid not in previous])
 
 
+class BoundaryTool(QgsMapTool):
+    """Projeter exclusivement sur la digue de la fiche, dans son SCR métrique."""
+    def __init__(self, dialog, row):
+        canvas = dialog.iface.mapCanvas()
+        super().__init__(canvas)
+        self.dialog, self.row = dialog, row
+        self.previous = canvas.mapTool()
+        self.marker = QgsVertexMarker(canvas)
+        self.marker.setIconType(QgsVertexMarker.ICON_CROSS)
+        self.marker.setIconSize(14)
+        self.marker.setPenWidth(3)
+        self.marker.hide()
+        self.setCursor(QCursor(Qt.CrossCursor))
+
+    def locate(self, point):
+        canvas = self.canvas()
+        crs = self.dialog.crs
+        shape = self.dialog.shape
+        click = map_reference(canvas, point, crs.postgisSrid())
+        distance = shape.lineLocatePoint(click)
+        if distance >= 0:
+            snapped = shape.interpolate(distance).asPoint()
+            projected = QgsCoordinateTransform(crs, canvas.mapSettings().destinationCrs(),
+                                               QgsProject.instance()).transform(snapped)
+            if projected.distance(point) <= 12 * canvas.mapUnitsPerPixel():
+                self.marker.setCenter(projected)
+                self.marker.show()
+                return distance
+        self.marker.hide()
+        return None
+
+    def canvasMoveEvent(self, event):
+        self.locate(event.mapPoint())
+
+    def canvasReleaseEvent(self, event):
+        if event.button() == Qt.RightButton:
+            self.cancel()
+        elif event.button() == Qt.LeftButton:
+            distance = self.locate(event.mapPoint())
+            if distance is not None:
+                self.cancel()
+                self.dialog.place_boundary(distance, self.row)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self.cancel()
+        else:
+            super().keyPressEvent(event)
+
+    def cancel(self, notify=True):
+        if not notify:
+            self.dialog.capture = None
+        restore_map_tool(self.canvas(), self, self.previous)
+
+    def deactivate(self):
+        self.canvas().scene().removeItem(self.marker)
+        if self.dialog.capture is self:
+            self.dialog.capture = None
+            self.dialog.refresh_bounds()
+            self.dialog.show()
+            self.dialog.raise_()
+        super().deactivate()
+
+
 class SectorDialog(QDialog):
-    def __init__(self, iface, anchor, digue):
+    def __init__(self, iface, anchor, digue, *, edit_trace=False):
         super().__init__(iface.mainWindow())
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.iface, self.anchor, self.source, self.digue = iface, anchor, anchor.source(), digue
@@ -81,7 +145,10 @@ class SectorDialog(QDialog):
             self.db.close()
             raise
         record, sectors = self.original
-        self.setWindowTitle("Tracé et tronçons · " + record[0])
+        self.edit_trace = edit_trace
+        self.crs = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db))
+        title = "Modifier le tracé" if edit_trace else "Gestion des tronçons"
+        self.setWindowTitle(title + " · " + record[0])
         self.wkb = record[2]
         layout = QVBoxLayout(self)
         self.length = QLabel()
@@ -101,9 +168,11 @@ class SectorDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
         if not self.db.readonly:
             controls = QHBoxLayout()
-            for label, slot in (("Dessiner le tracé", self.draw),
-                                ("Ajouter une séparation", self.split),
-                                ("Retirer le tronçon", self.remove_sector)):
+            actions = (("Redessiner le tracé…", self.draw),) if edit_trace else (
+                ("Ajouter une séparation", self.split),
+                ("Déplacer la séparation", self.move_boundary),
+                ("Retirer le tronçon", self.remove_sector))
+            for label, slot in actions:
                 button = QPushButton(label)
                 button.clicked.connect(slot)
                 controls.addWidget(button)
@@ -119,6 +188,11 @@ class SectorDialog(QDialog):
         color.setAlpha(190)
         self.preview.setColor(color)
         self.preview.setWidth(6)
+        self.limits = QgsRubberBand(iface.mapCanvas(), QgsWkbTypes.PointGeometry)
+        self.limits.setIcon(QgsRubberBand.ICON_CROSS)
+        self.limits.setIconSize(12)
+        self.limits.setWidth(2)
+        self.limits.setColor(color)
         self.table.currentCellChanged.connect(self.refresh_bounds)
         self.table.itemChanged.connect(self.refresh_bounds)
         self.update_trace()
@@ -134,6 +208,8 @@ class SectorDialog(QDialog):
         self.table.insertRow(row)
         for i, value in enumerate((a, b, label, start, end)):
             cell = QTableWidgetItem("" if value is None else str(value))
+            if i <= 1 and value is not None:
+                self.set_distance(cell, value)
             if i == 1 or (i == 0 and row == 0):
                 cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
             if i >= 3:
@@ -141,15 +217,27 @@ class SectorDialog(QDialog):
             cell.setData(Qt.UserRole, uid)
             self.table.setItem(row, i, cell)
 
+    @staticmethod
+    def set_distance(cell, value):
+        # La valeur binaire ne doit jamais être relue depuis son arrondi.
+        cell.setData(Qt.UserRole + 1, value)
+        cell.setText(f"{value:.2f}")
+
     def start_at(self, row):
         if row == self.table.rowCount():
             return self.shape.length()
-        return float(self.table.item(row, 0).text().strip().replace(",", "."))
+        cell = self.table.item(row, 0)
+        value = cell.data(Qt.UserRole + 1)
+        if value is not None and cell.text() == f"{value:.2f}":
+            return value
+        return float(cell.text().strip().replace(",", "."))
 
     def refresh_bounds(self, *_):
         blocker = QSignalBlocker(self.table)
         self.preview.reset(QgsWkbTypes.LineGeometry)
+        self.limits.reset(QgsWkbTypes.PointGeometry)
         self.status.clear()
+        points = []
         for row in range(self.table.rowCount()):
             try:
                 a, b = self.start_at(row), self.start_at(row + 1)
@@ -157,28 +245,55 @@ class SectorDialog(QDialog):
                 self.table.item(row, 1).setText("")
                 self.status.setText("Saisissez des distances en mètres.")
                 continue
-            self.table.item(row, 1).setText(str(b))
+            self.set_distance(self.table.item(row, 0), a)
+            self.set_distance(self.table.item(row, 1), b)
             if not 0 <= a < b <= self.shape.length():
                 self.status.setText("Les débuts doivent être croissants et rester sur le tracé.")
-            elif row == self.table.currentRow():
-                segment = QgsGeometry(self.shape.constGet().curveSubstring(a, b))
-                crs = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db))
-                self.preview.setToGeometry(segment, crs)
+            else:
+                points.append(self.shape.interpolate(a).asPoint())
+                if row == self.table.currentRow():
+                    segment = QgsGeometry(self.shape.constGet().curveSubstring(a, b))
+                    self.preview.setToGeometry(segment, self.crs)
+        if points:
+            points.append(self.shape.interpolate(self.shape.length()).asPoint())
+            self.limits.setToGeometry(QgsGeometry.fromMultiPointXY(points), self.crs)
+        if self.edit_trace:
+            self.preview.setToGeometry(self.shape, self.crs)
 
     def split(self):
-        row = max(0, self.table.currentRow())
-        if self.table.rowCount():
-            try:
-                a, b = self.start_at(row), self.start_at(row + 1)
-            except ValueError:
-                return
-            if not 0 <= a < b <= self.shape.length():
-                return
-            row += 1
-            start = a + (b - a) / 2
+        self.pick_boundary(None)
+
+    def move_boundary(self):
+        row = self.table.currentRow()
+        if row <= 0:
+            self.status.setText("Sélectionnez le tronçon dont le début doit être déplacé, après le premier.")
+            return
+        self.pick_boundary(row)
+
+    def pick_boundary(self, row):
+        self.refresh_bounds()
+        if self.status.text() or self.capture or not self.shape.length() or self.edit_trace:
+            return
+        self.preview.setToGeometry(self.shape, self.crs)
+        self.capture = BoundaryTool(self, row)
+        self.hide()
+        self.iface.mapCanvas().setMapTool(self.capture)
+
+    def place_boundary(self, distance, row=None):
+        starts = [self.start_at(i) for i in range(self.table.rowCount() + 1)]
+        if (not 0 < distance < self.shape.length()
+                or any(isclose(distance, d, abs_tol=1e-8, rel_tol=0) for d in [0, *starts])
+                or (row is not None and not starts[row-1] < distance < starts[row+1])):
+            self.status.setText("Séparation hors intervalle ou confondue avec une limite existante.")
+            return
+        if row is None:
+            if not self.table.rowCount():
+                self.add_row(str(uuid4()), 0.)
+            row = next(i for i in range(1, self.table.rowCount()+1) if self.start_at(i) > distance)
+            self.add_row(str(uuid4()), distance, row=row)
         else:
-            start = 0
-        self.add_row(str(uuid4()), start, row=row)
+            with QSignalBlocker(self.table):
+                self.set_distance(self.table.item(row, 0), distance)
         self.table.setCurrentCell(row, 0)
         self.refresh_bounds()
 
@@ -193,7 +308,7 @@ class SectorDialog(QDialog):
                 except ValueError:
                     return
                 cell = self.table.item(row + 1, 0)
-                cell.setText(str(start))
+                self.set_distance(cell, start)
                 if not row:
                     cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
             self.table.removeRow(row)
@@ -203,7 +318,7 @@ class SectorDialog(QDialog):
         self.shape = QgsGeometry()
         if self.wkb:
             self.shape.fromWkb(self.wkb)
-            self.length.setText(f"Longueur du tracé orienté : {self.shape.length():.3f} m")
+            self.length.setText(f"Longueur du tracé orienté : {self.shape.length():.2f} m")
         else:
             self.length.setText("Digue sans tracé propre")
         self.refresh_bounds()
@@ -215,6 +330,9 @@ class SectorDialog(QDialog):
         self.update_trace()
 
     def draw(self):
+        if not self.edit_trace or self.capture:
+            return
+
         def finished(geom, message):
             self.capture = None
             if geom is not None:
@@ -225,22 +343,25 @@ class SectorDialog(QDialog):
             ensure_saved(self.anchor, self.source)
             crs = QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db))
             self.capture = GeometryCapture(self.iface.mapCanvas(), "line", finished, crs)
-            self.capture.start()
             self.hide()
+            self.capture.start()
         except (ValueError, SqlError, RuntimeError) as error:
             if self.capture:
                 self.capture.cancel(notify=False)
                 self.capture = None
+            self.show()
             self.status.setText(str(error))
 
     def save(self):
         try:
             ensure_saved(self.anchor, self.source)
+            if self.edit_trace and self.wkb == self.original[0][2]:
+                raise ValueError("Dessinez d’abord le nouveau tracé.")
             if self.confirm.isVisible() and not self.confirm.isChecked():
                 raise ValueError("Confirmez la revalidation du découpage.")
             sectors = []
             for row in range(self.table.rowCount()):
-                a, b = [float(self.table.item(row, i).text().strip().replace(",", ".")) for i in (0, 1)]
+                a, b = self.start_at(row), self.start_at(row + 1)
                 if not isfinite(a) or not isfinite(b):
                     raise ValueError("Bornes métriques finies attendues.")
                 label, start, end = [self.table.item(row, i).text().strip() or None for i in (2, 3, 4)]
@@ -253,7 +374,9 @@ class SectorDialog(QDialog):
                 if start and end and end < start:
                     raise ValueError("La fin du suivi précède son début.")
                 sectors.append((self.table.item(row, 0).data(Qt.UserRole), a, b, label, start, end))
-            save_sectors(self.db, self.digue, self.original, sectors, self.wkb, verified=self.confirm.isChecked())
+            trace = self.wkb if self.edit_trace else self.original[0][2]
+            save_sectors(self.db, self.digue, self.original, sectors, trace,
+                         verified=self.edit_trace and self.confirm.isChecked())
         except (ValueError, SqlError, RuntimeError) as error:
             self.status.setText(str(error))
             return
@@ -272,13 +395,14 @@ class SectorDialog(QDialog):
 
     def closed(self, *_):
         self.iface.mapCanvas().scene().removeItem(self.preview)
+        self.iface.mapCanvas().scene().removeItem(self.limits)
         if self.capture:
             self.capture.cancel(notify=False)
         self.db.close()
         _dialogs.discard(self)
 
 
-def ouvrir(iface, layer_id, digue_id):
+def ouvrir(iface, layer_id, digue_id, *, edit_trace=False):
     try:
         from .project_context import current
         project = QgsProject.instance()
@@ -288,7 +412,7 @@ def ouvrir(iface, layer_id, digue_id):
         if layer is None:
             raise ValueError("La couche a été retirée.")
         ensure_saved(layer, layer.source())
-        dlg = SectorDialog(iface, layer, str(UUID(digue_id)))
+        dlg = SectorDialog(iface, layer, str(UUID(digue_id)), edit_trace=edit_trace)
         dlg.show()
         return dlg
     except (ValueError, SqlError, RuntimeError) as error:

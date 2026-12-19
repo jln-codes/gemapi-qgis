@@ -6,6 +6,8 @@ from zipfile import ZipFile
 
 from qgis.core import QgsDataSourceUri
 
+from .form_catalog import TITLES
+
 
 GROUPS = (
     ("Suivi du patrimoine", (("desordres", "#D13531"),)),
@@ -38,6 +40,8 @@ GROUPS = (
 )
 FAMILIES = {family: (group, index, color) for group, members in GROUPS
             for index, (family, color) in enumerate(members)}
+COMPONENTS = dict(GROUPS[2][1])
+SINGLE_LAYERS = {"equipements_mesure", "cheminements"}
 GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
 GROUP_NAMES = {"Digues et tronçons": "Digues", "Prestations": "Prestations terrain"}
 STATUS_PATTERNS = ("solid", "dash", "dot", "dash dot")
@@ -78,10 +82,50 @@ def _properties(layer, values):
         node.set("value", value)
 
 
+def component_title(family, dimension):
+    if family in SINGLE_LAYERS:
+        return TITLES[family]
+    return f"{TITLES[family]} ({('points', 'lignes', 'polygones', 'fiches')[dimension]})"
+
+
+def _sector_style(layer, renderer, rgba):
+    # Ne pas découper le symbole au cadre de la carte : une limite de vue
+    # n’est pas une borne du tronçon.
+    renderer.clear()
+    renderer.set("type", "singleSymbol")
+    symbol = ET.SubElement(ET.SubElement(renderer, "symbols"), "symbol",
+                           type="line", name="0", alpha="1", clip_to_extent="0")
+    for index, end in enumerate(("FirstVertex", "LastVertex")):
+        line = ET.SubElement(symbol, "layer", {"class": "MarkerLine", "enabled": "1"})
+        ET.SubElement(line, "Option", type="Map")
+        _properties(line, {"placements": end, "rotate": "1"})
+        marker = ET.SubElement(line, "symbol", type="marker", name=f"@0@{index}", alpha="1")
+        part = ET.SubElement(marker, "layer", {"class": "SimpleMarker", "enabled": "1"})
+        ET.SubElement(part, "Option", type="Map")
+        _properties(part, {"name": "line", "size": "4", "size_unit": "MM",
+                           "color": rgba, "outline_color": rgba, "outline_width": "0.55",
+                           "outline_width_unit": "MM", "angle": "0"})
+    layer.set("labelsEnabled", "1")
+    for old in layer.findall("labeling"):
+        layer.remove(old)
+    settings = ET.SubElement(ET.SubElement(layer, "labeling", type="simple"), "settings")
+    label = """coalesce(nullif(trim("designation"), ''), concat(
+        format_number("debut_m", 2), ' – ', format_number("fin_m", 2), ' m'))"""
+    style = ET.SubElement(settings, "text-style", fieldName=label, isExpression="1",
+                          fontSize="9", fontSizeUnit="Point", fontWeight="63", textColor=rgba)
+    ET.SubElement(style, "text-buffer", bufferDraw="1", bufferSize="0.8",
+                  bufferSizeUnits="MM", bufferColor="255,255,255,255")
+    ET.SubElement(settings, "placement", placement="2", placementFlags="12", dist="1.5", distUnits="MM")
+    ET.SubElement(settings, "rendering", scaleVisibility="1", scaleMax="25000", scaleMin="0")
+
+
 def _restyle(layer, family, color, terrain):
     rgba = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5)) + ",255"
     renderer = layer.find("renderer-v2")
     if renderer is None:
+        return
+    if family == "troncons_virtuels":
+        _sector_style(layer, renderer, rgba)
         return
     symbols = renderer.findall("./symbols/symbol")
     status = {category.get("symbol"): index for index, category in
@@ -110,8 +154,6 @@ def _restyle(layer, family, color, terrain):
                     values["line_width"] = "1.15" if family == "prestations" else "0.65"
                 if categorized or section:
                     values["line_style"] = STATUS_PATTERNS[(index if categorized else number) % len(STATUS_PATTERNS)]
-                if family == "troncons_virtuels":
-                    values.update(line_style="dash", use_custom_dash="0")
                 if drawing:
                     values.update(line_style="dash", use_custom_dash="1",
                                   customdash="1.2;0.9", customdash_unit="MM")
@@ -133,10 +175,26 @@ def apply_charter(root, *, terrain=False):
     """Réordonner les couches métier tout en gardant les sources et les formulaires."""
     tree = root.find("layer-tree-group")
     layers = {}
+    titles = {}
     for layer in root.findall("./projectlayers/maplayer"):
-        if (family := layer_family(layer)) is not None:
-            layers[layer.findtext("id")] = family, layer
-            if (color := FAMILIES[family][2]) is not None:
+        key = layer.findtext("id")
+        family = layer_family(layer)
+        dimension = GEOMETRY_ORDER.get(layer.get("geometry"), 3)
+        if not terrain and dimension == 3 and layer.findtext("provider") == "spatialite":
+            table = QgsDataSourceUri(layer.findtext("datasource")).table()
+            if table == "qgis_prestations_fiches":
+                titles[key] = "Prestations (fiches)"
+            elif table == "desordres":
+                titles[key] = component_title(table, dimension)
+            elif table in COMPONENTS and table not in SINGLE_LAYERS:
+                family = table
+        if family in COMPONENTS:
+            titles[key] = component_title(family, dimension)
+        if key in titles:
+            layer.find("layername").text = titles[key]
+        if family is not None:
+            layers[key] = family, layer
+            if dimension != 3 and (color := FAMILIES[family][2]) is not None:
                 _restyle(layer, family, color, terrain)
     if not layers:
         raise ValueError("Aucune couche de la charte cartographique dans le projet.")
@@ -145,6 +203,8 @@ def apply_charter(root, *, terrain=False):
     parents = {child: parent for parent in tree.iter("layer-tree-group") for child in parent}
     for parent in tuple(tree.iter("layer-tree-group")):
         for node in list(parent.findall("layer-tree-layer")):
+            if node.get("id") in titles:
+                node.set("name", titles[node.get("id")])
             if node.get("id") in layers:
                 nodes[node.get("id")] = node
                 ancestor = parent
@@ -163,6 +223,11 @@ def apply_charter(root, *, terrain=False):
             continue
         group = next((node for node in tree.findall("layer-tree-group")
                       if node.get("name") in (name, GROUP_NAMES.get(name))), None)
+        # Dans un projet Desktop dont le groupe est personnalisé, conserver
+        # le catalogue des systèmes avec la couche SQL des digues.
+        if group is None and not terrain and name == FAMILIES["digues"][0]:
+            group = next((parents[nodes[key]] for key in ids if layers[key][0] == "digues"
+                          and parents[nodes[key]] in tree.findall("layer-tree-group")), None)
         if group is None:
             group = ET.Element("layer-tree-group", expanded="1", checked="Qt::Checked", name=name)
         else:
@@ -181,11 +246,24 @@ def apply_charter(root, *, terrain=False):
         group.set("checked", "Qt::Checked")
         ids.sort(key=lambda key: (FAMILIES[layers[key][0]][1],
                                   GEOMETRY_ORDER.get(layers[key][1].get("geometry"), 3)))
-        for index, key in enumerate(ids):
+        subgroups = {}
+        position_in_group = 0
+        for key in ids:
             node = nodes[key]
             if terrain and layers[key][0] == "osm":
                 node.set("checked", "Qt::Unchecked")
-            group.insert(index, node)
+            family = layers[key][0]
+            if family in COMPONENTS and family not in SINGLE_LAYERS:
+                if family not in subgroups:
+                    child = ET.Element("layer-tree-group", name=TITLES[family],
+                                       checked="Qt::Checked", expanded="0")
+                    group.insert(position_in_group, child)
+                    position_in_group += 1
+                    subgroups[family] = child
+                subgroups[family].append(node)
+            else:
+                group.insert(position_in_group, node)
+                position_in_group += 1
 
     for parent in reversed(tuple(tree.iter("layer-tree-group"))):
         for group in parent.findall("layer-tree-group"):

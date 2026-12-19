@@ -14,7 +14,8 @@ from qgis.gui import QgsLayerTreeView
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor
 
-from gemapi_qgis.cartography import FAMILIES, GEOMETRY_ORDER, GROUPS, layer_family
+from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, SINGLE_LAYERS, layer_family
+from gemapi_qgis.form_catalog import TITLES
 
 
 def check(path, output, label, terrain=False):
@@ -43,6 +44,22 @@ def check(path, output, label, terrain=False):
         assert names == tuple(name for name in expected if name in names), names
         if not terrain:
             assert names == expected, names
+    components = tree.findGroup("Composants du patrimoine")
+    assert [n.name() for n in components.children()] == [TITLES[f] for f in COMPONENTS]
+    for family, child in zip(COMPONENTS, components.children()):
+        if family in SINGLE_LAYERS:
+            assert child.layer().isSpatial()
+            continue
+        assert not child.isExpanded()
+        suffixes = ["lignes", "polygones"]
+        if family not in ("parties_physiques", "structures_constitutives"):
+            suffixes.insert(0, "points")
+        if not terrain:
+            suffixes.append("fiches")
+        assert [n.name() for n in child.children()] == [f"{TITLES[family]} ({s})" for s in suffixes]
+    if not terrain:
+        assert project.mapLayersByName("Désordres (fiches)")
+        assert project.mapLayersByName("Prestations (fiches)")
     layers = {node.findtext("id"): node for node in root.findall("./projectlayers/maplayer")}
     group_order = {name: index for index, (name, _) in enumerate(GROUPS)}
     display = []
@@ -54,7 +71,11 @@ def check(path, output, label, terrain=False):
             continue
         group, rank, color = FAMILIES[family]
         node = tree.findLayer(layer.id())
-        assert node.parent().name() == group, (layer.name(), node.parent().name(), group)
+        parent = node.parent()
+        if family in COMPONENTS and family not in SINGLE_LAYERS:
+            assert parent.name() == TITLES[family]
+            parent = parent.parent()
+        assert parent.name() == group, (layer.name(), parent.name(), group)
         order.append((group_order[group], rank, GEOMETRY_ORDER.get(layers[layer.id()].get("geometry"), 3)))
         display.append({"couche": layer.name(), "famille": family, "couleur": color, "groupe": group})
         if family != "osm" and (color or node.isVisible()):
@@ -62,6 +83,12 @@ def check(path, output, label, terrain=False):
         if color is None:
             continue
         renderer = layers[layer.id()].find("renderer-v2")
+        if family == "troncons_virtuels":
+            assert layer.labelsEnabled() and "designation" in layer.labeling().settings().fieldName
+            assert layer.flags() & QgsMapLayer.Identifiable
+            assert [item.layerType() for item in layer.renderer().symbol().symbolLayers()] == ["MarkerLine"] * 2
+            assert {item.get("value") for item in renderer.findall(".//Option[@name='placements']")} == {
+                "FirstVertex", "LastVertex"}
         for part in renderer.findall("./symbols/symbol//layer"):
             properties = {item.get("name"): item.get("value") for item in part.findall("Option/Option")}
             kind = part.get("class")
@@ -73,8 +100,8 @@ def check(path, output, label, terrain=False):
                 assert rgba == (*wanted, 255), (layer.name(), rgba, wanted)
             if kind == "SimpleFill":
                 assert properties["style"] == "no", layer.name()
-            if family == "troncons_virtuels" and kind == "SimpleLine":
-                assert properties["line_style"] == "dash"
+            if family == "troncons_virtuels" and kind == "SimpleMarker":
+                assert properties["name"] == "line" and properties["angle"] == "0"
     assert order == sorted(order), order
     assert display[-1]["famille"] == "osm"
     if terrain:

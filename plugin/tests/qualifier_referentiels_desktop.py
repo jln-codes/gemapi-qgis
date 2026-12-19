@@ -268,26 +268,119 @@ def reports():
 def sections(reader):
     from gemapi_qgis.secteurs import SectorDialog
     key, = reader.execute("SELECT id FROM digues WHERE designation='Digue des Prés'").fetchone()
-    dialog = SectorDialog(iface, layer_for('digues'), key)
-    dialog.show()
-    settle()
+    from qgis.gui import QgsMapMouseEvent
+    from qgis.PyQt.QtCore import QEvent, QPoint
+    from qgis.PyQt.QtWidgets import QPushButton
+    layer = layer_for('digues')
+    canvas = iface.mapCanvas()
+    original_tool = canvas.mapTool()
+
+    def geometry():
+        return reader.execute('SELECT geom FROM digues WHERE id=?', (key,)).fetchone()[0]
+
+    def opened():
+        dialog = SectorDialog(iface, layer, key)
+        dialog.show()
+        settle()
+        assert dialog.windowTitle().startswith('Gestion des tronçons')
+        assert not any('tracé' in b.text() for b in dialog.findChildren(QPushButton))
+        return dialog
+
+    def bounds():
+        return reader.execute("SELECT debut_m,fin_m FROM v_bornes_troncons WHERE digue_id=? "
+                              "ORDER BY debut_m", (key,)).fetchall()
+
+    def save(dialog):
+        dialog.save()
+        assert dialog.result() == dialog.Accepted, dialog.status.text()
+        assert geometry() == initial
+        spans = bounds()
+        assert all(a < b and (a == spans[i-1][1] if i else a == 0) for i, (a, b) in enumerate(spans))
+        if spans:
+            assert spans[-1][1] == reader.execute('SELECT ST_Length(geom) FROM digues WHERE id=?',
+                                                  (key,)).fetchone()[0]
+        settle()
+
+    def click(dialog, distance, move=False):
+        if move:
+            dialog.move_boundary()
+        else:
+            dialog.split()
+        tool = canvas.mapTool()
+        assert tool is dialog.capture and not dialog.isVisible()
+        point = dialog.shape.interpolate(distance).asPoint()
+        event = QgsMapMouseEvent(canvas, QEvent.MouseButtonRelease, QPoint(), Qt.LeftButton)
+        event.setMapPoint(point)
+        tool.canvasMoveEvent(event)
+        tool.canvasReleaseEvent(event)
+        assert canvas.mapTool() is original_tool and dialog.isVisible()
+        assert geometry() == initial
+
+    initial = geometry()
+    before = bounds()
+    dialog = opened()
     table = dialog.table
     assert table.rowCount() == 3
     table.setCurrentCell(1, 0)
     dialog.remove_sector()
     assert table.rowCount() == 2 and dialog.start_at(1) == 875
-    table.setCurrentCell(0, 0)
-    dialog.split()
-    assert dialog.start_at(1) == 437.5
-    table.item(1, 0).setText("450")
-    assert float(table.item(0, 1).text()) == 450
+    click(dialog, 376.123456)
+    assert abs(dialog.start_at(1) - 376.123456) < 1e-7 and table.item(1, 0).text() == '376.12'
+    click(dialog, 875)
+    assert table.rowCount() == 3 and dialog.status.text()
+    click(dialog, 980, move=True)
+    assert dialog.status.text() and dialog.start_at(1) < 875
+    click(dialog, 450.123456, move=True)
     assert dialog.preview.numberOfVertices() >= 2
     grab(dialog, 'bornes')
-    dialog.save()
-    assert dialog.result() == dialog.Accepted, dialog.status.text()
-    assert reader.execute("SELECT debut_m,fin_m FROM v_bornes_troncons WHERE digue_id=? "
-                          "ORDER BY debut_m LIMIT 2", (key,)).fetchall() == [(0, 450), (450, 875)]
+    dialog.split()
+    dialog.capture.cancel()
+    dialog.reject()
     settle()
+    assert geometry() == initial and bounds() == before
+
+    dialog = opened()
+    dialog.table.setCurrentCell(1, 0)
+    dialog.remove_sector()
+    save(dialog)
+    assert bounds()[1][0] == 875
+    dialog = opened()
+    click(dialog, 376.123456)
+    exact = dialog.start_at(1)
+    save(dialog)
+    assert bounds()[1][0] == exact
+    dialog = opened()
+    dialog.table.setCurrentCell(1, 0)
+    click(dialog, 410.32, move=True)
+    assert abs(dialog.start_at(1) - 410.32) < 1e-7
+    dialog.table.item(1, 0).setText("450")
+    assert float(dialog.table.item(0, 1).text()) == 450
+    save(dialog)
+    assert bounds()[:2] == [(0, 450), (450, 875)]
+    dialog = SectorDialog(iface, layer, key, edit_trace=True)
+    dialog.show()
+    dialog.change_trace(reader.execute('SELECT AsBinary(ST_Reverse(geom)) FROM digues WHERE id=?',
+                                       (key,)).fetchone()[0])
+    dialog.save()
+    assert dialog.confirm.isVisible() and 'revalidation' in dialog.status.text()
+    dialog.reject()
+    assert geometry() == initial
+    key, = reader.execute("SELECT id FROM digues WHERE NOT EXISTS (SELECT 1 FROM troncons_virtuels "
+                          "WHERE digue_id=digues.id) ORDER BY id LIMIT 1").fetchone()
+    initial = geometry()
+    dialog = opened()
+    length = dialog.shape.length()
+    click(dialog, length * 0.63)
+    click(dialog, length * 0.18)
+    assert dialog.table.rowCount() == 3 and dialog.start_at(0) == 0
+    save(dialog)
+    assert len(bounds()) == 3
+    for remaining in (2, 1, 0):
+        dialog = opened()
+        dialog.table.setCurrentCell(0, 0)
+        dialog.remove_sector()
+        save(dialog)
+        assert len(bounds()) == remaining
 
 
 def run():

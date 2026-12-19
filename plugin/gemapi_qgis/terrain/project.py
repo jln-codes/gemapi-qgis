@@ -21,7 +21,7 @@ from .data import DATABASE, DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TA
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
 from .scope import TRONCONS
-from ..cartography import charter_archive
+from ..cartography import COMPONENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
 from ..photo_paths import MEDIA_ROOTS
 from ..record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
@@ -598,7 +598,9 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         variants = tuple(spec.layers())
         for table, kind in variants:
             title = LABELS[spec.table]
-            if len(variants) > 1:
+            if spec.table in COMPONENTS:
+                title = component_title(spec.table, (kind - 1) % 3)
+            elif len(variants) > 1:
                 title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]
             layer = gpkg(folder, table, title)
             if spec.table in FOLLOW_UP:
@@ -681,7 +683,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         trace_tab(layer, config, watercourse=table == 'cours_eau')
         if table == 'troncons_virtuels':
             layer.setDisplayExpression("""coalesce(nullif(trim("designation"), ''), concat(
-                'Tronçon ', "debut_m", ' – ', "fin_m", ' m'))""")
+                'Tronçon ', format_number("debut_m",2), ' – ', format_number("fin_m",2), ' m'))""")
         else:
             layer.setDisplayExpression('"designation"' if target else '"nom"')
         if target:

@@ -597,8 +597,9 @@ class FormsPresentation(QObject):
     def rename_sector_actions(layer):
         manager = layer.actions()
         for action in manager.actions():
-            name = action.name().replace('tronçons virtuels', 'tronçons')
-            short = action.shortTitle().replace('tronçons virtuels', 'tronçons')
+            if '.secteurs import ouvrir' not in action.command():
+                continue
+            name = short = 'Gestion des tronçons…'
             if name == action.name() and short == action.shortTitle():
                 continue
             defaults = [scope for scope in action.actionScopes()

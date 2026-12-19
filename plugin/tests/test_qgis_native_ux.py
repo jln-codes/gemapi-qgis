@@ -26,7 +26,7 @@ class NativeUx(unittest.TestCase):
         relations = root.findall('./relations/relation')
         checked = 0
         for layer in sources.values():
-            if layer.findtext('layername') not in ('prestations_fiches','prestations-points','prestations-lignes','prestations-polygones'):
+            if layer.findtext('layername') not in ('Prestations (fiches)','prestations-points','prestations-lignes','prestations-polygones'):
                 continue
             for family, spec in TARGETS.items():
                 fk = spec.fk

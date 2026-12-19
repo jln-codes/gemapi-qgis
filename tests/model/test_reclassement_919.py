@@ -78,7 +78,7 @@ class Classification(unittest.TestCase):
         with transaction(self.db):
             self.db.execute("UPDATE observations SET urgence_id=(SELECT id FROM urgences WHERE id<>'RefUrgence:99' "
                             "LIMIT 1) WHERE id=?", (self.o,))
-        self.assertIn('Urgence', self.plan().blockers[0])
+        self.assertIn('niveau d’urgence, réservé aux désordres', self.plan().blockers[0])
 
     def test_blockers(self):
         self.assertIn('Géométrie', self.plan(target='cheminements').blockers[0])

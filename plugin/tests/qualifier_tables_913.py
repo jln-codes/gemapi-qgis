@@ -301,7 +301,7 @@ def run():
         xml_text = (xml_text.replace('Digues et tronçons"', 'Digues et tronçons virtuels"')
                     .replace('name="Tronçons"', 'name="Tronçons virtuels"')
                     .replace('>Tronçons</layername>', '>Tronçons virtuels</layername>')
-                    .replace('Éditer le tracé et les tronçons…', 'Éditer le tracé et les tronçons virtuels…'))
+                    .replace('Gestion des tronçons…', 'Éditer le tracé et les tronçons virtuels…'))
         xml_text = xml_text.replace("'Cours d’eau AH'", "'Section AH'").replace("'Zones de stockage AH'", "'Stockage AH'")
         members['prestations_demo.qgs'] = xml_text.encode('utf-8')
         with ZipFile(qgz, 'w') as archive:

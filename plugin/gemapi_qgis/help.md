@@ -14,7 +14,7 @@ Les copies temporaires sont nettoyées après libération des accès. « Enregis
 
 Sélectionner la fiche et vérifier son rattachement. **Transférer** change le parent d’un composant. **Reclasser** corrige un désordre en composant ou change la famille d’un composant. Ces commandes sont aussi accessibles depuis les fiches admissibles. Renseigner les caractéristiques de destination, vérifier le bilan et confirmer la reprise des informations spécifiques dans le commentaire. La fiche corrigée doit être validée à nouveau.
 
-Une observation avec urgence significative impose de conserver le désordre et de créer un composant distinct. Une correction de famille conserve les photos et les captures des prestations. Vérifier les collectes en cours avant confirmation. Toute intervention terrain sur un objet reclassé ou ses liens peut provoquer un conflit au retour.
+Une observation avec une urgence définie bloque le reclassement du désordre. Si cette urgence est erronée, corrigez-la dans la fiche de l’observation avant de recommencer. Une correction de famille conserve les photos et les captures des prestations. Vérifier les collectes en cours avant confirmation. Toute intervention terrain sur un objet reclassé ou ses liens peut provoquer un conflit au retour.
 
 Pour un cours d’eau, indiquer si nécessaire la provenance dans **Traçabilité → Origine de la donnée**.
 
@@ -181,7 +181,7 @@ Un fichier ouvert en lecture seule permet de consulter la fiche. Le formulaire e
 l'action **Modifier cette prestation** des couches points, lignes et polygones
 ouvre directement le même formulaire ; fermez-le pour revenir à QGIS. La
 consultation des huit mesures stockées reste disponible dans le formulaire
-QGIS natif des couches cartographiques et dans `prestations_fiches`.
+QGIS natif des couches cartographiques et dans **Prestations (fiches)**.
 
 Pour supprimer une prestation, sélectionnez-la dans le gestionnaire et
 cliquez sur **Supprimer**. Vérifiez le libellé et l'UUID dans la confirmation :
@@ -203,7 +203,7 @@ Les couches et tables attributaires permettent de consulter les données et leur
 
 Dans la table attributaire, activez le crayon puis choisissez **Ajouter une entité par formulaire…** pour renseigner un prestataire, un technicien, un type de prestation, un système ou un aménagement hydraulique. Validez la fiche, puis enregistrez le groupe de modifications dans QGIS. Annuler la fiche laisse les autres modifications en cours. Les quatre codes de statut sont prédéfinis.
 
-Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Ses catalogues physiques permettent également de corriger les attributs sans changer la géométrie. Pour les écritures régulières, utilisez Prestations ou Suivi du patrimoine. Leurs couches Desktop sont en lecture seule. Enregistrez ou abandonnez explicitement le groupe de modifications natives avant une écriture spécialisée.
+Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de polygones, activez le crayon puis **Ajouter une entité**. Chaque sous-groupe de composants réunit les géométries et la couche **(fiches)** pour corriger les attributs. Depuis une fiche de prestation ou de désordre, **Ouvrir dans l’extension…** affiche directement son éditeur. Pour les écritures régulières, utilisez Prestations ou Suivi du patrimoine. Leurs couches Desktop sont en lecture seule. Enregistrez ou abandonnez explicitement le groupe de modifications natives avant une écriture spécialisée.
 
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Technicien actif…** permet de choisir l’auteur des modifications.
 
@@ -212,9 +212,9 @@ Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le
 
 Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les cours d’eau AH possèdent une désignation physique et une longueur calculée distincte.
 
-**Éditer le tracé et les tronçons…** conserve la gestion combinée des abscisses et du tracé de digue dans une transaction. Une digue ne peut pas être enregistrée sans tracé valide. Le transfert patrimonial se fait depuis la fiche de l’objet concerné.
+Depuis la fiche de la digue, ouvrez **Gestion des tronçons…**. **Ajouter une séparation** permet de cliquer sur le tracé, même entre deux sommets. Le premier clic crée deux tronçons couvrant toute la digue. Pour déplacer une limite, sélectionnez le tronçon qui commence à cette limite puis **Déplacer la séparation**. Vous pouvez aussi saisir directement son début en mètres. Contrôlez l’aperçu sur la carte avant d’enregistrer. Échap annule le pointage.
 
-Dans le tableau des tronçons, sélectionnez une ligne pour voir sa portion du tracé. **Ajouter une séparation** initialise le découpage à 0 m ou scinde la ligne choisie à mi-distance. Modifiez le début de la nouvelle ligne pour déplacer la séparation. La fin suit automatiquement. Retirer un tronçon intérieur partage sa longueur entre ses voisins. Aux extrémités, le voisin récupère toute la longueur. Revérifiez les bornes après une correction du tracé.
+Retirer un tronçon intérieur partage sa longueur entre ses voisins. À une extrémité, le voisin récupère toute la longueur. La segmentation ne change jamais la géométrie de la digue. Pour une correction volontaire, utilisez **Modifier le tracé…** depuis la fiche de digue et revérifiez les bornes sur le nouveau tracé orienté.
 
 Les **Réseaux et équipements** ont trois listes indépendantes. Renseignez la nature, le service et l’implantation si connus. Sans désignation, le code de nature sert de préfixe, par exemple CAN-1. Une visite directe du patrimoine conserve une urgence indéfinie. Le choix de l’urgence apparaît pour les observations de désordre.
 

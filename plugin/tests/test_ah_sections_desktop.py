@@ -103,7 +103,7 @@ def run_desktop(iface, output, distributed=False, form_layers=(), forms_only=Fal
         systems = project.mapLayersByName("Systèmes d’endiguement")[0]
         works = project.mapLayersByName("Ouvrages AH")[0]
         ah = project.mapLayersByName("Aménagements hydrauliques")[0]
-        for name in ("Cours d’eau AH", "Ouvrages AH", "prestations-points", "prestations_fiches"):
+        for name in ("Cours d’eau AH", "Ouvrages AH", "prestations-points", "Prestations (fiches)"):
             layer = project.mapLayersByName(name)[0]
             print("Formulaire natif", name, flush=True)
             dialog = iface.getFeatureForm(layer, first_feature(layer))
@@ -395,7 +395,7 @@ def qualify_forms(iface, finish, form_layers):
     from qgis.PyQt.QtCore import Qt, QTimer
 
     start = time.monotonic()
-    layers = form_layers or ("ah_ouvrage", "prestations-points", "prestations_fiches")
+    layers = form_layers or ("ah_ouvrage", "prestations-points", "Prestations (fiches)")
     names = [layers[index % len(layers)] for index in range(36)]
     forms = iter(enumerate(names, 1))
 

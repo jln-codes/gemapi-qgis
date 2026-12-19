@@ -43,7 +43,7 @@ def run():
     try:
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue("qgis/enablePythonEmbedded", Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
-        assert utils.pluginMetadata("gemapi_qgis", "version") == "0.9.48"
+        assert utils.pluginMetadata("gemapi_qgis", "version") == "0.9.49"
         step("Désactivation et rechargement de l’extension")
         restart()
         desktop = utils.plugins["gemapi_qgis"]

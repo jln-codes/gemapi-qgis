@@ -244,7 +244,16 @@ def run():
         modal = tool.reorganize('reseaux_equipements', uid)
         settle()
         assert modal is not None
+        assert modal.target.currentData() is modal.parent_object.currentData() is None
+        assert not modal.ok.isEnabled() and modal.effects.isHidden()
+        grab(modal, 'destination-neutre')
         modal.target.setCurrentIndex(modal.target.findData('ouvrages_particuliers'))
+        assert modal.support.currentData() is None and not modal.ok.isEnabled()
+        family, parent = modal.trail[0]
+        modal.support.setCurrentIndex(modal.support.findData(family))
+        assert modal.parent_object.currentData() is None and not modal.ok.isEnabled()
+        modal.parent_object.setCurrentIndex(modal.parent_object.findData(parent))
+        assert modal.plan and modal.plan.note and not modal.ok.isEnabled()
         modal.append.setChecked(True)
         settle()
         grab(modal, 'reclassement')

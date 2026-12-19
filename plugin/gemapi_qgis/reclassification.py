@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 
+from .date_display import display_date
 from .linked_objects import CLASSIFICATION, REFERENCE_FIELDS, SUPPORTS, characteristic_fields, revision_field
 from .record import TARGETS
 from .spatialite import transaction
@@ -63,8 +64,14 @@ class Plan:
 
     def summary(self):
         names = ('desordres', 'observations', 'photos', 'prestations')
-        labels = ('désordre(s) rattaché(s)', 'observation(s)', 'photo(s)', 'prestation(s)')
-        return ' · '.join(f'{len(self.dependencies[k])} {label}' for k, label in zip(names, labels))
+        labels = ('désordre rattaché', 'observation', 'photo', 'prestation')
+        parts = []
+        for key, label in zip(names, labels):
+            count = len(self.dependencies[key])
+            if count > 1:
+                label = 'désordres rattachés' if key == 'desordres' else label + 's'
+            parts.append(f'{count} {label}')
+        return ' · '.join(parts)
 
 
 def preview(db, source, uid, target, parent):
@@ -84,7 +91,9 @@ def preview(db, source, uid, target, parent):
         blockers.append('Géométrie incompatible avec cette famille.')
     deps = related(db, source, uid)
     if source == DISORDER and any(o['urgence_id'] != 'RefUrgence:99' for o in deps['observations']):
-        blockers.append('Urgence à conserver. Créez un composant distinct et conservez le désordre.')
+        blockers.append('Reclassement impossible\nUne ou plusieurs observations comportent un niveau '
+                        'd’urgence, réservé aux désordres. Si ces urgences sont erronées, ramenez-les '
+                        'à « Indéfini » avant de retenter le reclassement.')
     for service in deps['prestations']:
         if (service.get(KEYS[source]) == uid and service['origine_mesures'] == 'Patrimoine de rattachement'
                 and not db.execute('SELECT AsBinary(?) IS AsBinary(?)',
@@ -100,11 +109,13 @@ def preview(db, source, uid, target, parent):
         if ref:
             label = db.execute(f'SELECT libelle FROM {ref} WHERE id=?', (value,)).fetchone()
             value = (label and label[0]) or value
+        elif key in ('date_debut', 'date_fin'):
+            value = display_date(value)
         elif key == 'invasive':
             value = 'Oui' if value else 'Non'
-        notes.append(f'{title} · {value}')
+        notes.append(f'{title} — {value}')
     label = 'Désordre' if source == DISORDER else TARGETS[source].label
-    note = label + ' — ' + ', '.join(notes) if notes else ''
+    note = label + ' — ' + '  ·  '.join(notes) if notes else ''
     missing = {key: spec for key, spec in new.items() if old.get(key) != spec}
     return Plan(source, uid, target, parent, original, supports[0], deps, note, missing, tuple(blockers))
 

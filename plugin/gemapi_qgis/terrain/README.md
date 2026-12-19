@@ -1,4 +1,4 @@
-# Recette coordonnée 919 • gemapi-qgis 0.9.48
+# Recette coordonnée 919 • gemapi-qgis 0.9.49
 
 Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 919/13 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -9,6 +9,8 @@ Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Les ZIP Montagny fournis séparément sont des exercices autonomes de saisie. Pour essayer le retour, préparer sa propre mission depuis la démo permanente.
 
 ## Collecter hors connexion
+
+Les nouvelles missions regroupent les couches de composants par famille et montrent les limites et noms des tronçons. Les missions existantes conservent leur légende et leurs symboles.
 
 Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de projet après vérification de sa provenance. Le groupe **Fonds de carte** propose OpenStreetMap. Ouvrir ce groupe et toucher l’œil de la couche dans la légende pour l’activer ou le désactiver. Laisser ce fond décoché hors connexion. Le contour du bassin versant est visible au départ lorsqu’il existe, même en mission sélective. Le choix du dernier fichier disponible par fiche privilégie la date de prise de vue puis, si elle manque, la date d’observation ou la fin de prestation. Les égalités sont départagées par UUID croissant.
 

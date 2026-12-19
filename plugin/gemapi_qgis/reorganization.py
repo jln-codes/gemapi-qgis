@@ -1,8 +1,8 @@
 """Point d’entrée commun aux transferts et corrections de classification."""
 import sqlite3
 
-from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-                                 QLineEdit, QMessageBox, QScrollArea, QVBoxLayout, QWidget)
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
+                                 QLineEdit, QMessageBox, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 from .feature_details import designation
 from .linked_objects import SUPPORTS
@@ -30,39 +30,52 @@ class Reorganization(QDialog):
         self.db = plugin.session.connection()
         check_linked_write(plugin.session, self.db)
         self.setWindowTitle('Réorganiser le patrimoine')
-        self.resize(620, 560)
+        self.resize(800, 552)
         layout = QVBoxLayout(self)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
-        form = QFormLayout(body)
+        form = QVBoxLayout(body)
+        form.setContentsMargins(6, 4, 6, 4)
         scroll.setWidget(body)
         layout.addWidget(scroll)
+
+        def section(title):
+            box = QGroupBox(title)
+            grid = QGridLayout(box)
+            grid.setVerticalSpacing(4)
+            grid.setColumnStretch(1, 1)
+            grid.setColumnStretch(3, 1)
+            form.addWidget(box)
+            return box, grid
+
+        _, origin = section('Objet d’origine')
         self.family, self.object, self.operation = QComboBox(), QComboBox(), QComboBox()
         self.context = readonly_label('')
-        form.addRow('Famille', self.family)
-        form.addRow('Objet', self.object)
-        form.addRow('Rattachement', self.context)
-        form.addRow('Opération', self.operation)
-        self.details = QWidget()
-        details = QFormLayout(self.details)
-        details.setContentsMargins(0, 0, 0, 0)
-        form.addRow(self.details)
+        self.field(origin, 0, 0, 'Famille', self.family)
+        self.field(origin, 0, 2, 'Objet', self.object)
+        self.field(origin, 1, 0, 'Opération', self.operation)
+        self.field(origin, 1, 2, 'Rattachement', self.context)
+
+        self.details, details = section('Destination')
         self.target, self.support, self.parent_object = QComboBox(), QComboBox(), QComboBox()
         self.name = QLineEdit()
-        details.addRow('Nouvelle famille', self.target)
-        details.addRow('Parent', self.support)
-        details.addRow('Patrimoine', self.parent_object)
-        details.addRow('Désignation', self.name)
-        self.attributes = QFormLayout()
-        details.addRow(self.attributes)
+        self.field(details, 0, 0, 'Famille', self.target)
+        self.field(details, 0, 2, 'Parent', self.support)
+        self.field(details, 1, 0, 'Patrimoine', self.parent_object)
+        self.name_label = self.field(details, 1, 2, 'Désignation', self.name)
+        self.attributes = QGridLayout()
+        self.attributes.setColumnStretch(1, 1)
+        self.attributes.setColumnStretch(3, 1)
+        details.addLayout(self.attributes, 2, 0, 1, 4)
+
+        self.effects, consequences = section('Conséquences du reclassement')
         self.summary, self.note = readonly_label(''), readonly_label('')
-        details.addRow('Conséquences', self.summary)
-        details.addRow('Données spécifiques', self.note)
-        self.append = QCheckBox('Conserver ces informations dans le commentaire')
-        details.addRow(self.append)
+        self.append = QCheckBox('Ajouter les informations ci-dessus au commentaire.')
         self.message = readonly_label('')
-        form.addRow(self.message)
+        for row, widget in enumerate((self.summary, self.note, self.append, self.message)):
+            consequences.addWidget(widget, row, 0, 1, 4)
+        form.addStretch()
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.ok = buttons.button(QDialogButtonBox.Ok)
         buttons.accepted.connect(self.submit)
@@ -75,7 +88,20 @@ class Reorganization(QDialog):
         self.target.currentIndexChanged.connect(self.choose_target)
         self.support.currentIndexChanged.connect(self.choose_support)
         self.parent_object.currentIndexChanged.connect(self.review)
+        self.append.toggled.connect(self.update_confirmation)
+        self.name.textChanged.connect(self.update_confirmation)
         self.load_objects(uid)
+
+    @staticmethod
+    def field(layout, row, column, title, widget):
+        label = QLabel(title)
+        label.setBuddy(widget)
+        if isinstance(widget, QComboBox):
+            widget.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+            widget.setMinimumWidth(140)
+        layout.addWidget(label, row, column)
+        layout.addWidget(widget, row, column + 1)
+        return label
 
     def options(self, family):
         return self.db.execute('SELECT objet_id,designation FROM v_objets_patrimoine '
@@ -86,58 +112,79 @@ class Reorganization(QDialog):
         populate(self.object, self.options(family), uid)
         populate(self.operation, [('class', 'Reclasser')] +
                  ([('move', 'Transférer')] if family in SUPPORTS else []))
-        populate(self.target, [(f, text) for f, text in FAMILIES.items() if f != family])
+        populate(self.target, [(None, 'Choisir une famille…'),
+                               *((f, text) for f, text in FAMILIES.items() if f != family)])
         self.choose_object()
 
     def choose_object(self):
         family, uid = self.family.currentData(), self.object.currentData()
         self.trail = [r[:2] for r in ancetres(self.db, (family, uid))] if uid else []
         self.context.setText('  ›  '.join(designation(self.db, x) for x in reversed(self.trail)) or '—')
-        row = self.db.execute(f'SELECT designation FROM {family} WHERE id=?', (uid,)).fetchone()
-        self.name.setText(row[0] if row else '')
         self.choose_operation()
 
     def choose_operation(self):
         move = self.operation.currentData() == 'move'
         self.ok.setText('Transférer…' if move else 'Reclasser…')
-        self.ok.setEnabled(bool(self.object.currentData()))
         self.details.setVisible(not move)
-        self.message.clear()
-        if not move:
-            self.choose_target()
+        self.target.blockSignals(True)
+        self.target.setCurrentIndex(0)
+        self.target.blockSignals(False)
+        self.choose_target()
 
     def choose_target(self):
-        families = SUPPORTS[self.target.currentData()]
-        current = next((f for f, _ in self.trail if f in families), None)
-        populate(self.support, [(f, TARGETS[f].label) for f in families], current)
+        families = SUPPORTS.get(self.target.currentData(), ())
+        populate(self.support, [(None, 'Choisir une famille…'),
+                                *((f, TARGETS[f].label) for f in families)])
+        self.support.setEnabled(bool(families))
         self.choose_support()
 
     def choose_support(self):
         family = self.support.currentData()
-        populate(self.parent_object, [(None, 'Choisir un patrimoine…'), *self.options(family)],
-                 dict(self.trail).get(family))
+        options = self.options(family) if family else ()
+        populate(self.parent_object, [(None, 'Choisir un patrimoine…'), *options])
+        self.parent_object.setEnabled(bool(family))
         self.review()
 
-    def review(self):
-        self.ok.setEnabled(False)
-        self.message.clear()
-        self.summary.clear()
-        self.note.clear()
-        self.append.setChecked(False)
-        self.append.hide()
-        while self.attributes.rowCount():
-            self.attributes.removeRow(0)
-        self.inputs = {}
-        if not self.object.currentData() or not self.parent_object.currentData():
-            self.message.setText('Sélectionnez un objet et son parent.')
+    def update_confirmation(self):
+        if self.operation.currentData() == 'move':
+            self.ok.setEnabled(bool(self.object.currentData()))
             return
+        self.ok.setEnabled(bool(self.plan and not self.plan.blockers and self.name.text().strip()
+                                and (not self.plan.note or self.append.isChecked())
+                                and all(combo.currentData() is not None for combo in self.inputs.values())))
+
+    def review(self):
+        self.plan = None
+        self.effects.hide()
+        self.message.clear()
+        self.name.clear()
+        for widget in (self.name, self.name_label, self.summary, self.note, self.append):
+            widget.hide()
+        self.append.setChecked(False)
+        while self.attributes.count():
+            widget = self.attributes.takeAt(0).widget()
+            widget.hide()
+            widget.deleteLater()
+        self.inputs = {}
+        self.update_confirmation()
+        if not self.object.currentData() or not self.parent_object.currentData():
+            return
+        self.effects.show()
         try:
             self.plan = preview(self.db, self.family.currentData(), self.object.currentData(),
                                 self.target.currentData(), (self.support.currentData(), self.parent_object.currentData()))
+            if self.plan.blockers:
+                self.message.setText('\n'.join(self.plan.blockers))
+                return
+            self.name.setText(self.plan.original['designation'] or '')
+            self.name_label.show()
+            self.name.show()
             self.summary.setText(self.plan.summary() + '\nLa fiche sera à valider de nouveau.')
-            self.note.setText(self.plan.note or 'Aucune')
+            self.summary.show()
+            self.note.setText(self.plan.note)
+            self.note.setVisible(bool(self.plan.note))
             self.append.setVisible(bool(self.plan.note))
-            for key, (title, ref) in self.plan.missing.items():
+            for i, (key, (title, ref)) in enumerate(self.plan.missing.items()):
                 combo = QComboBox()
                 items = [(0, 'Non'), (1, 'Oui')]
                 if ref:
@@ -147,13 +194,17 @@ class Reorganization(QDialog):
                         items.insert(0, (None, 'Choisir…'))
                 populate(combo, items)
                 self.inputs[key] = combo
-                self.attributes.addRow(title, combo)
-            self.message.setText('\n'.join(self.plan.blockers))
-            self.ok.setEnabled(not self.plan.blockers)
+                self.field(self.attributes, i // 2, 2 * (i % 2), title, combo)
+                combo.currentIndexChanged.connect(self.update_confirmation)
+            self.update_confirmation()
         except (ValueError, sqlite3.Error, OSError) as exc:
+            self.plan = None
+            self.ok.setEnabled(False)
             self.message.setText(str(exc))
 
     def submit(self):
+        if not self.ok.isEnabled():
+            return
         try:
             check_linked_write(self.plugin.session, self.db)
             if self.operation.currentData() == 'move':

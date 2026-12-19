@@ -6,6 +6,7 @@ from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayo
                                  QLabel, QScrollArea, QVBoxLayout, QWidget)
 from qgis.core import QgsGeometry, QgsWkbTypes
 
+from .date_display import display_date, display_timestamp
 from .feature_details import designation, geometry_details
 from .form_catalog import TITLES
 from .native_edit import check_linked_write
@@ -81,7 +82,7 @@ class ReparentDialog(QDialog):
                 label, value = field_label(field), record[field]
             fields.addRow(label, readonly_label(value))
         for field in ('date_debut', 'date_fin', 'commentaire'):
-            fields.addRow(field_label(field, table), readonly_label(record[field]))
+            fields.addRow(field_label(field, table), readonly_label(display_date(record[field]) if field != "commentaire" else record[field]))
         fields.addRow('Validé', readonly_label({None:'—', 0:'Non', 1:'Oui'}[record['valid']]))
         geometry = QgsGeometry()
         geometry.fromWkb(record['wkb'])
@@ -94,12 +95,12 @@ class ReparentDialog(QDialog):
         trace_form = QFormLayout(trace)
         trace_form.addRow('UUID', readonly_label(uid))
         created, = self.db.execute(f'SELECT cree_le FROM {table} WHERE id=?', (uid,)).fetchone()
-        trace_form.addRow('Création', readonly_label(created))
+        trace_form.addRow('Création', readonly_label(display_timestamp(created)))
         from .spatialite import technician_name
         for field in ('version', 'cree_par', 'date_modification', 'modifie_par'):
             if field in record:
                 value = technician_name(self.db, record[field]) if field in ('cree_par', 'modifie_par') else record[field]
-                trace_form.addRow(field_label(field), readonly_label(value))
+                trace_form.addRow(field_label(field), readonly_label(display_timestamp(value) if field == "date_modification" else value))
         content.addWidget(trace)
         content.addStretch()
 

@@ -72,7 +72,7 @@ def business_expression(table, fields, ids):
         ref = ids['qgis_prestations_fiches']
         return f"""coalesce(attribute(get_feature('{ref}','id',"prestation_id"),'designation'),'Prestation')"""
     if table == 'qgis_troncons_virtuels_carte':
-        return '''coalesce(nullif(trim("designation"),''),concat('Tronçon ',format_number("debut_m",0),' – ',format_number("fin_m",0),' m'))'''
+        return '''coalesce(nullif(trim("designation"),''),concat('Tronçon ',format_number("debut_m",2),' – ',format_number("fin_m",2),' m'))'''
     for field in ('libelle', 'nom', 'designation', 'storage_key'):
         if field in fields:
             fallback = FORM_TARGETS[table].label if table in FORM_TARGETS else 'Sans désignation'

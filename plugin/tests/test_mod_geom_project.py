@@ -65,8 +65,8 @@ class NativeProjectTests(unittest.TestCase):
         self.assertTrue(self.layer("OSM Standard").isValid())
         self.assertTrue(all(any(relation.referencingLayer() is layer or relation.referencedLayer() is layer
                                 for relation in self.project.relationManager().relations().values())
-                            for layer in (self.layer("Parties physiques (catalogue)"),
-                                          self.layer("Structures constitutives (catalogue)"))))
+                            for layer in (self.layer("Parties physiques (fiches)"),
+                                          self.layer("Structures constitutives (fiches)"))))
         self.assertTrue(all(relation.isValid() for relation in self.project.relationManager().relations().values()))
         self.assertEqual([self.layer("prestations-" + name).featureCount()
                           for name in ("points", "lignes", "polygones")], [34, 33, 33])
