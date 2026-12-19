@@ -635,9 +635,6 @@ class FormsPresentation(QObject):
                         name = name.replace('Ouvrages hydrauliques →', 'Ouvrages AH →')
                     else:
                         name = name.replace('→ Ouvrages hydrauliques', '→ Ouvrages AH')
-                title = CANONICAL_LAYER_TITLES.get(family)
-                if title and side == 'cible' and name.endswith(' → ' + family):
-                    name = name[:-len(family)] + title
             if name != relation.name():
                 relation.setName(name)
                 manager.addRelation(relation)
