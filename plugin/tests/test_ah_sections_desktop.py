@@ -294,6 +294,11 @@ def qualify_distribution(iface, demo):
                 for dim in ("points","lignes","polygones")} <= views
         for layer in vectors:
             uri = QgsDataSourceUri(layer.source())
+            if layer.providerType() == "virtual":
+                from gemapi_qgis.cartography import sector_database
+                assert Path(sector_database(layer.source())).resolve() == path
+                assert layer.readOnly() and not layer.startEditing()
+                continue
             assert layer.providerType() == "spatialite" and Path(uri.database()).resolve() == path
             if uri.table() in views:
                 assert layer.readOnly() and not layer.startEditing(), layer.name()

@@ -11,7 +11,7 @@ from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform,
                        QgsCoordinateTransformContext, QgsDataSourceUri, QgsRectangle)
 
-from .cartography import apply_charter
+from .cartography import apply_charter, sector_map_source
 from .crs import EPSG_2154
 from .project_resources import resource_path
 from .form_layout import configure
@@ -138,12 +138,14 @@ def project_bytes(destination, database=None):
                 if uri.database() != "@BASE_RELATIVE@" or uri.table() not in tables:
                     raise ValueError(f"Source introuvable pour {layer.findtext('layername')}")
         if demo_profile and srid == EPSG_2154.srid:
+            sector_map_source(root, "./montagny.sqlite")
             xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
             xml = xml.replace(b"@BASE_RELATIVE@", b"./montagny.sqlite")
         else:
             relative = Path(os.path.relpath(database.resolve(), destination.parent.resolve())).as_posix()
             relative = relative if relative.startswith("../") else "./" + relative
             _personal_project(root, db, srid, relative)
+            sector_map_source(root)
             xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
     # Métadonnées ZIP fixes de la présentation validée. Les horodatages du clone
     # et la plateforme de construction ne doivent pas changer le projet.

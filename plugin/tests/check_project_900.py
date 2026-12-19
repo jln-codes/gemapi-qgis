@@ -17,6 +17,10 @@ def check_project(project):
                   "ouvrages_particuliers", "reseaux_equipements", "equipements_mesure", "cheminements", "vegetation"}
     sources = {QgsDataSourceUri(layer.source()).table() for layer in layers.values()
                if layer.providerType() == "spatialite"}
+    from gemapi_qgis.cartography import SECTOR_VIEW, sector_database
+    sectors, = [l for l in layers.values() if l.providerType() == "virtual"]
+    assert sector_database(sectors.source()) and sectors.readOnly()
+    sources.add(SECTOR_VIEW)
     required = components | {"contour_administratif", "bassin_hydrographique", "digues", "systemes",
                              "ah", "ah_ouvrage", "ah_stockage", "ah_sections", "desordres",
                              "observations", "photos", "qgis_prestations_fiches", "qgis_troncons_virtuels_carte"}

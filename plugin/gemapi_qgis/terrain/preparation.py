@@ -25,9 +25,11 @@ class PreparationCancelled(Exception):
 def qgis_selection(project, source):
     selected = set()
     for layer in project.mapLayers().values():
-        if layer.providerType() != 'spatialite' or not layer.selectedFeatureCount() or layer_path(layer, project) != source:
+        if (layer.providerType() not in ('spatialite', 'virtual') or not layer.selectedFeatureCount()
+                or layer_path(layer, project) != source):
             continue
-        family = business_table(QgsDataSourceUri(layer.source()))
+        family = ('troncons_virtuels' if layer.providerType() == 'virtual' else
+                  business_table(QgsDataSourceUri(layer.source())))
         if family == 'troncons_virtuels_carte':
             family = 'troncons_virtuels'
         if family in PATRIMONY and layer.fields().indexFromName('id') >= 0:

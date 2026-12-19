@@ -16,6 +16,7 @@ from zipfile import BadZipFile, ZipFile
 
 from qgis.core import QgsDataSourceUri
 
+from .cartography import SECTOR_VIEW, sector_database
 from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
@@ -108,6 +109,8 @@ def _read_qgz(path):
 def local_database_path(provider, source, project):
     if provider == "spatialite":
         value = QgsDataSourceUri(source).database()
+    elif provider == "virtual":
+        value = sector_database(source)
     elif provider == "ogr":
         value = source.split("|", 1)[0]
         if Path(value).suffix.lower() not in (".sqlite", ".sqlite3", ".db", ".gpkg"):
@@ -192,11 +195,17 @@ def _validate_pair(project, database, *, published_path=None, blank=False):
             raise ValueError("Échec du contrôle d’intégrité SQLite.")
         fields = {}
         for layer in local_layers:
-            if layer.findtext("provider") != "spatialite":
+            provider = layer.findtext("provider")
+            source = layer.findtext("datasource")
+            if provider == "spatialite":
+                uri = QgsDataSourceUri(source)
+                table, geometry = uri.table(), uri.geometryColumn()
+            elif provider == "virtual" and sector_database(source):
+                table, geometry = SECTOR_VIEW, "geom"
+            else:
                 continue
-            uri = QgsDataSourceUri(layer.findtext("datasource"))
-            columns = {r[1] for r in db.execute("SELECT * FROM pragma_table_xinfo(?)", (uri.table(),))}
-            if not columns or (uri.geometryColumn() and uri.geometryColumn() not in columns):
+            columns = {r[1] for r in db.execute("SELECT * FROM pragma_table_xinfo(?)", (table,))}
+            if not columns or (geometry and geometry not in columns):
                 raise ValueError(f"Source de couche incomplète : {layer.findtext('layername')}")
             fields[layer.findtext("id")] = columns
         for relation in relations:

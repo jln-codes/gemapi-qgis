@@ -7,6 +7,7 @@ from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDial
 from qgis.core import Qgis, QgsProject
 
 from .crs import QUALIFIED_BUSINESS_CRS
+from .cartography import sector_database
 from .project_context import qualify
 from .project_service import _read_qgz, create_associated_project, create_project, inspect_source, project_target
 
@@ -114,7 +115,8 @@ def open_in_qgis(iface, path):
     # Une lecture sans résolution peut réussir même si des couches locales sont inutilisables.
     expected = {layer.findtext("id"): layer.findtext("layername")
                 for layer in _read_qgz(path).findall("projectlayers/maplayer")
-                if layer.findtext("provider") == "spatialite"}
+                if layer.findtext("provider") == "spatialite" or (
+                    layer.findtext("provider") == "virtual" and sector_database(layer.findtext("datasource", "")))}
     check = QgsProject()
     flags = (Qgis.ProjectReadFlag.DontLoadLayouts | Qgis.ProjectReadFlag.DontLoad3DViews
              | Qgis.ProjectReadFlag.DontLoadProjectStyles)

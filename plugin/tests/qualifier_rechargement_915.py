@@ -52,11 +52,11 @@ def settle():
 def inspect(label, path):
     layers = project.mapLayers()
     invalid = {layer.name(): layer.error().summary() for layer in layers.values() if not layer.isValid()}
-    local = [layer for layer in layers.values() if layer.providerType() == "spatialite"]
+    local = [layer for layer in layers.values() if layer.providerType() in ("spatialite", "virtual")]
     wrong_crs = [layer.name() for layer in local
                  if layer.isSpatial() and layer.crs().authid() != "EPSG:3950"]
     report["etapes"].append(dict(etape=label, fichier=project.fileName(), couches=len(layers),
-                                spatialite=len(local), invalides=invalid, mauvais_scr=wrong_crs))
+                                locales=len(local), invalides=invalid, mauvais_scr=wrong_crs))
     assert Path(project.fileName()) == path, (path, project.fileName())
     assert project.crs().authid() == "EPSG:3950"
     from gemapi_qgis.spatialite import EDITION

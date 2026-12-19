@@ -10,6 +10,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLab
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes, QgsProject
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext, QgsDualView
 from .date_display import display_date
+from .project_context import layer_path
 from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, RELATION_TABS, TITLES
 from .linked_objects import SUPPORTS
 from .patrimony_forms import matching_layers, value
@@ -18,6 +19,14 @@ from .photo_paths import resolve_photo
 CREATABLE_CHILDREN = ('prestations', *SUPPORTS, 'digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'troncons_virtuels')
 
 def sources(layer, family):
+    if family == "troncons_virtuels":
+        project = QgsProject.instance()
+        relation = project.relationManager().relation("troncons_virtuels__digue_id")
+        child = relation.referencingLayer()
+        if (relation.isValid() and relation.referencedLayer() == layer
+                and layer_path(child, project) == layer_path(layer, project)):
+            return [child]
+        return []
     variants = matching_layers(layer, LAYER_TABLE.get(family, family))
     # Le catalogue représente toutes les dimensions, en conservant son éventuel
     # filtre utilisateur. Ne jamais modifier subsetString ou sélection de couche.

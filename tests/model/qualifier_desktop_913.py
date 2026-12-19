@@ -39,7 +39,7 @@ def probe(folder,output,app):
     shutil.copytree(folder,moved)
     project=QgsProject.instance()
     assert project.read(str(moved/'prestations_demo.qgz'))
-    vectors=[l for l in project.mapLayers().values() if l.providerType()=='spatialite']
+    vectors=[l for l in project.mapLayers().values() if l.providerType() in ("spatialite", "virtual")]
     assert len(vectors) == (71 if EDITION == "gemapi" else 68) and all(l.isValid() for l in vectors)
     report={'qgis':Qgis.QGIS_VERSION,'couches':len(vectors),'consultation_ms':{}}
     with closing(connect(moved/'montagny.sqlite',readonly=True)) as db:

@@ -13,10 +13,11 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QHBoxLayo
 from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsDataSourceUri, QgsGeometry, QgsProject, QgsWkbTypes
 
 from .cartography import FAMILIES
+from .project_context import layer_path
 from .digitize import GeometryCapture, map_reference, restore_map_tool
 from .native_edit import ensure_saved
 from .linked_objects import checked_geometry
-from .session_data import business_table, connection_for_layer, installed_srid, source_path
+from .session_data import business_table, connection_for_layer, installed_srid
 from .spatialite import transaction
 from .spatialite_operations import Conflit
 
@@ -380,11 +381,15 @@ class SectorDialog(QDialog):
         except (ValueError, SqlError, RuntimeError) as error:
             self.status.setText(str(error))
             return
-        for layer in QgsProject.instance().mapLayers().values():
-            if layer.providerType() != "spatialite":
+        project = QgsProject.instance()
+        for layer in project.mapLayers().values():
+            if layer.providerType() == "spatialite":
+                if business_table(QgsDataSourceUri(layer.source())) not in (
+                        "digues", "troncons_virtuels", "troncons_virtuels_carte"):
+                    continue
+            elif layer.providerType() != "virtual":
                 continue
-            uri = QgsDataSourceUri(layer.source())
-            if business_table(uri) in ("digues", "troncons_virtuels", "troncons_virtuels_carte") and source_path(uri) == self.db.path:
+            if layer_path(layer, project) == self.db.path:
                 layer.reload()
                 layer.updateExtents(True)
                 layer.triggerRepaint()
@@ -411,6 +416,12 @@ def ouvrir(iface, layer_id, digue_id, *, edit_trace=False):
         layer = project.mapLayer(layer_id)
         if layer is None:
             raise ValueError("La couche a été retirée.")
+        if layer.providerType() == "virtual":
+            relation = project.relationManager().relation("troncons_virtuels__digue_id")
+            if (not relation.isValid() or relation.referencingLayer() != layer
+                    or layer_path(layer, project) != layer_path(relation.referencedLayer(), project)):
+                raise ValueError("La relation entre les tronçons et les digues est indisponible.")
+            layer = relation.referencedLayer()
         ensure_saved(layer, layer.source())
         dlg = SectorDialog(iface, layer, str(UUID(digue_id)), edit_trace=edit_trace)
         dlg.show()

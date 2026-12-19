@@ -58,7 +58,7 @@ def probe(folder, output, app):
     assert 34400 <= Qgis.QGIS_VERSION_INT < 34500, Qgis.QGIS_VERSION
     project = QgsProject.instance()
     assert project.read(str(folder/'prestations_demo.qgz'))
-    layers = [layer for layer in project.mapLayers().values() if layer.providerType() == 'spatialite']
+    layers = [layer for layer in project.mapLayers().values() if layer.providerType() in ("spatialite", "virtual")]
     from gemapi_qgis.spatialite import EDITION
     assert len(layers) == (71 if EDITION == "gemapi" else 68) and all(layer.isValid() for layer in layers)
     iface = Interface()

@@ -16,6 +16,7 @@ from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsFeatureRequest
                        QgsGeometry, QgsProject, QgsVariantUtils,
                        QgsVectorLayer, QgsVectorLayerUtils)
 
+from gemapi_qgis.cartography import sector_database
 from gemapi_qgis.native_edit import NativeEditing
 from gemapi_qgis.plugin import resolve_map_prestation
 from gemapi_qgis.photo_paths import resolve_photo
@@ -76,8 +77,12 @@ class NativeProjectTests(unittest.TestCase):
         for layer in vector_layers:
             with self.subTest(layer=layer.name()):
                 self.assertTrue(layer.isValid())
-                self.assertEqual(Path(QgsDataSourceUri(layer.source()).database()), self.path)
-                self.assertEqual(layer.providerType(), "spatialite")
+                if layer.name() == "Tronçons":
+                    self.assertEqual(layer.providerType(), "virtual")
+                    self.assertEqual(Path(sector_database(layer.source())), self.path)
+                else:
+                    self.assertEqual(Path(QgsDataSourceUri(layer.source()).database()), self.path)
+                    self.assertEqual(layer.providerType(), "spatialite")
                 features = list(layer.getFeatures())
                 self.assertEqual(len({feature.id() for feature in features}), len(features))
                 for idx in range(layer.fields().count()):
@@ -117,7 +122,8 @@ class NativeProjectTests(unittest.TestCase):
             xml = archive.read("prestations_demo.qgs")
         definition = ElementTree.fromstring(xml)
         for source in definition.findall("projectlayers/maplayer[@type='vector']/datasource"):
-            self.assertEqual(QgsDataSourceUri(source.text).database(), "./montagny.sqlite")
+            self.assertEqual(sector_database(source.text) if source.text.startswith("?layer=") else
+                             QgsDataSourceUri(source.text).database(), "./montagny.sqlite")
         for residual in (b"postgres", b"libpq", b"service=", b"gemapi_demo", b"authcfg="):
             self.assertNotIn(residual, xml.lower())
 

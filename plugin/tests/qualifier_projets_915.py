@@ -35,7 +35,7 @@ def check_layers(srid, path, ids=None):
     invalid = [(layer.name(), layer.error().summary()) for layer in layers.values()
                if not layer.isValid()]
     assert not invalid, (srid, invalid)
-    local = [layer for layer in layers.values() if layer.providerType() == "spatialite"]
+    local = [layer for layer in layers.values() if layer.providerType() in ("spatialite", "virtual")]
     assert len(local) == expected
     for layer in local:
         if layer.isSpatial():

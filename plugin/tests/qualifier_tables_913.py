@@ -176,7 +176,8 @@ def test_table(db, selection):
 
 def test_project():
     from gemapi_qgis.project_open import NewProjectDialog
-    layer = layer_for('qgis_troncons_virtuels_carte')
+    layer, = project.mapLayersByName('Tronçons')
+    assert layer.providerType() == 'virtual' and layer.readOnly()
     dialog = iface.getFeatureForm(layer, next(layer.getFeatures()))
     dialog.show()
     settle()

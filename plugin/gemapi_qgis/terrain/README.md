@@ -1,4 +1,4 @@
-# Recette coordonnée 919 • gemapi-qgis 0.9.49
+# Recette coordonnée 919 • gemapi-qgis 0.9.50
 
 Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 919/13 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 

@@ -1,5 +1,7 @@
 """Contrôler le rendu et la légende des trois projets distribués par édition."""
+from contextlib import closing
 import json
+from shutil import copyfile
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -8,7 +10,7 @@ from zipfile import ZipFile
 
 from qgis.core import (
     Qgis, QgsApplication, QgsLayerTreeModel, QgsMapLayer, QgsMapRendererParallelJob,
-    QgsMapSettings, QgsProject,
+    QgsFeatureRequest, QgsMapSettings, QgsProject, QgsRectangle,
 )
 from qgis.gui import QgsLayerTreeView
 from qgis.PyQt.QtCore import QSize
@@ -16,6 +18,8 @@ from qgis.PyQt.QtGui import QColor
 
 from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, SINGLE_LAYERS, layer_family
 from gemapi_qgis.form_catalog import TITLES
+from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.terrain.preparation import qgis_selection
 
 
 def check(path, output, label, terrain=False):
@@ -84,7 +88,8 @@ def check(path, output, label, terrain=False):
             continue
         renderer = layers[layer.id()].find("renderer-v2")
         if family == "troncons_virtuels":
-            assert layer.labelsEnabled() and "designation" in layer.labeling().settings().fieldName
+            assert layer.labelsEnabled() and layer.labeling().settings().fieldName == "designation"
+            assert not layer.labeling().settings().isExpression
             assert layer.flags() & QgsMapLayer.Identifiable
             assert [item.layerType() for item in layer.renderer().symbol().symbolLayers()] == ["MarkerLine"] * 2
             assert {item.get("value") for item in renderer.findall(".//Option[@name='placements']")} == {
@@ -151,12 +156,102 @@ def check(path, output, label, terrain=False):
     return display
 
 
+def named_sectors(db):
+    """Tracé fictif isolé des autres digues, avec un premier tronçon à 0 m."""
+    with transaction(db):
+        road, = db.execute(
+            "INSERT INTO digues(systeme_endiguement_id,designation,geom) "
+            "SELECT id, 'Essai cartographique', GeomFromText("
+            "'LINESTRING(870000 6500000,870550 6500000,870800 6500050,"
+            "871100 6499950,871550 6500000,872000 6500000)',2154) "
+            "FROM systemes LIMIT 1 RETURNING id").fetchone()
+        db.execute("INSERT INTO troncons_virtuels(digue_id,debut_m,designation) VALUES(?,0,'Amont')", (road,))
+    return road
+
+
+def check_sector_labels(demo, output):
+    # La table attributaire seule ne détecte pas un filtrage erroné par le
+    # RTree des digues. Exercer le fournisseur du projet et le moteur PAL.
+    with TemporaryDirectory(dir=output) as temp:
+        path = Path(temp) / "prestations_demo.qgz"
+        copyfile(demo / path.name, path)
+        database = path.with_name("montagny.sqlite")
+        copyfile(demo / database.name, database)
+        project = QgsProject()
+        with closing(connect(database)) as db:
+            db.actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()
+            road = named_sectors(db)
+            trace, = db.execute("SELECT geom FROM digues WHERE id=?", (road,)).fetchone()
+            assert project.read(str(path))
+            assert all(relation.isValid() for relation in project.relationManager().relations().values())
+            results = {}
+
+            def render(name, bounds, expected=None):
+                layer, = project.mapLayersByName("Tronçons")
+                dike, = project.mapLayersByName("Digues")
+                layer.reload()
+                layer.updateExtents(True)
+                sql = "SELECT * FROM qgis_troncons_virtuels_carte ORDER BY qgis_fid"
+                before = db.execute(sql).fetchall()
+                features = [f for f in layer.getFeatures(QgsFeatureRequest(bounds)) if f["digue_id"] == road]
+                wanted = dict(db.execute("SELECT qgis_fid,designation FROM qgis_troncons_virtuels_carte "
+                                         "WHERE digue_id=? AND designation IS NOT NULL", (road,)))
+                if expected is None:
+                    assert {f.id(): f["designation"] for f in features if f["designation"]} == wanted
+                for feature in features:
+                    assert feature.id() == feature["qgis_fid"]
+                    assert layer.getFeature(feature.id())["id"] == feature["id"]
+                    assert feature.geometry().isGeosValid() and feature.geometry().length() > 0
+                settings = QgsMapSettings()
+                settings.setDestinationCrs(layer.crs())
+                settings.setLayers([dike, layer])
+                settings.setOutputSize(QSize(1600, 420))
+                settings.setExtent(bounds)
+                settings.setBackgroundColor(QColor("white"))
+                job = QgsMapRendererParallelJob(settings)
+                job.start()
+                job.waitForFinished()
+                assert not job.errors()
+                labels = job.takeLabelingResults().allLabels()
+                actual = [(item.featureId, item.labelText) for item in labels if item.layerID == layer.id()]
+                assert job.renderedImage().save(str(output / f"troncons-{name}.png"))
+                assert sorted(actual) == sorted(wanted.items() if expected is None else expected), (name, actual)
+                assert db.execute(sql).fetchall() == before
+                assert db.execute("SELECT geom FROM digues WHERE id=?", (road,)).fetchone() == (trace,)
+                results[name] = actual
+
+            frame = QgsRectangle(869950, 6499800, 872050, 6500200)
+            render("un", frame)
+            with transaction(db):
+                second, = db.execute("INSERT INTO troncons_virtuels(digue_id,debut_m,designation) "
+                                     "VALUES(?,550,'Canal de dérivation') RETURNING rowid", (road,)).fetchone()
+            render("deux", frame)
+            render("aval", QgsRectangle(870800, 6499880, 871620, 6500120), [(second, "Canal de dérivation")])
+            sectors, = project.mapLayersByName("Tronçons")
+            sectors.selectByIds([second])
+            assert qgis_selection(project, database) == {("troncons_virtuels", sectors.getFeature(second)["id"])}
+            sectors.removeSelection()
+            assert project.write()
+            project.clear()
+            assert project.read(str(path))
+            render("reouverture", frame)
+            with transaction(db):
+                db.execute("UPDATE troncons_virtuels SET debut_m=470 WHERE rowid=?", (second,))
+                db.executemany("INSERT INTO troncons_virtuels(digue_id,debut_m,designation) VALUES(?,?,?)",
+                               [(road, 900, "Rive"), (road, 1150, None), (road, 1400, "Pré"), (road, 1680, "Aval")])
+            render("six", frame)
+            render("ensemble", QgsRectangle(855000, 6495000, 885000, 6505000), [])
+            project.clear()
+            return results
+
+
 def main():
     demo, lot, output = (Path(arg).resolve() for arg in sys.argv[1:])
     output.mkdir()
     app = QgsApplication([], True)
     app.initQgis()
     records = {"qgis": Qgis.QGIS_VERSION, "desktop": check(demo / "prestations_demo.qgz", output, "desktop")}
+    records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
         ("terrain-complet", "montagny-terrain-919.zip"),
         ("terrain-selectif", "montagny-terrain-919-selectif.zip"),

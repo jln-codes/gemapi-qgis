@@ -4,7 +4,8 @@ import re
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from qgis.core import QgsDataSourceUri
+from qgis.PyQt.QtCore import QUrl
+from qgis.core import Qgis, QgsDataSourceUri, QgsVirtualLayerDefinition
 
 from .form_catalog import TITLES
 
@@ -49,9 +50,54 @@ STATUS_MARKERS = ("circle", "square", "diamond", "triangle")
 TERRAIN_PRESTATIONS = re.compile(r"(dessin|carte)_(points|lignes|polygones)$")
 
 
+SECTOR_VIEW = "qgis_troncons_virtuels_carte"
+
+
+def sector_database(source):
+    """Chemin SQLite de la couche de consultation des tronçons."""
+    if SECTOR_VIEW not in source:
+        return None
+    sources = QgsVirtualLayerDefinition.fromUrl(QUrl(source)).sourceLayers()
+    if len(sources) == 1 and sources[0].provider() == "ogr":
+        path, _, name = sources[0].source().partition("|layername=")
+        if name == SECTOR_VIEW:
+            return path
+
+
+def sector_map_source(root, database=None):
+    # Le RTree de la vue SpatiaLite indexe les digues, pas les qgis_fid des
+    # tronçons. Filtrer les géométries calculées dans la couche elle-même.
+    # Le type et le SCR explicites permettent aussi d’ouvrir une base vide.
+    for layer in root.findall("./projectlayers/maplayer"):
+        if layer.findtext("provider") != "spatialite":
+            continue
+        uri = QgsDataSourceUri(layer.findtext("datasource"))
+        if uri.table() != SECTOR_VIEW:
+            continue
+        definition = QgsVirtualLayerDefinition()
+        definition.addSource("troncons", (database or uri.database()) + "|layername=" + SECTOR_VIEW, "ogr")
+        definition.setQuery("SELECT * FROM troncons")
+        definition.setUid("qgis_fid")
+        definition.setGeometryField("geometry")
+        definition.setGeometryWkbType(Qgis.WkbType.LineString)
+        definition.setGeometrySrid(int(layer.findtext("srs/spatialrefsys/srid")))
+        source = definition.toString()
+        layer.find("datasource").text = source
+        layer.find("provider").text = "virtual"
+        layer.set("readOnly", "1")
+        for extent in layer.findall("extent") + layer.findall("wgs84extent"):
+            layer.remove(extent)
+        for node in root.iter("layer-tree-layer"):
+            if node.get("id") == layer.findtext("id"):
+                node.set("providerKey", "virtual")
+                node.set("source", source)
+
+
 def layer_family(layer):
     source = layer.findtext("datasource", "")
     provider = layer.findtext("provider")
+    if provider == "virtual" and sector_database(source):
+        return "troncons_virtuels"
     if provider == "wms" and "tile.openstreetmap.org/" in source:
         return "osm"
     if layer.get("geometry") not in GEOMETRY_ORDER:
@@ -109,9 +155,7 @@ def _sector_style(layer, renderer, rgba):
     for old in layer.findall("labeling"):
         layer.remove(old)
     settings = ET.SubElement(ET.SubElement(layer, "labeling", type="simple"), "settings")
-    label = """coalesce(nullif(trim("designation"), ''), concat(
-        format_number("debut_m", 2), ' – ', format_number("fin_m", 2), ' m'))"""
-    style = ET.SubElement(settings, "text-style", fieldName=label, isExpression="1",
+    style = ET.SubElement(settings, "text-style", fieldName="designation", isExpression="0",
                           fontSize="9", fontSizeUnit="Point", fontWeight="63", textColor=rgba)
     ET.SubElement(style, "text-buffer", bufferDraw="1", bufferSize="0.8",
                   bufferSizeUnits="MM", bufferColor="255,255,255,255")
@@ -299,6 +343,8 @@ def charter_archive(source, destination, *, terrain=False):
         xml = archive.read(document)
         root = ET.fromstring(xml)
         apply_charter(root, terrain=terrain)
+        if not terrain:
+            sector_map_source(root)
         with destination.open("xb") as stream, ZipFile(stream, "w") as output:
             output.comment = archive.comment
             for info in members:

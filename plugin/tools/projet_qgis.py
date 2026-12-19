@@ -252,6 +252,11 @@ def compare(source, destination):
         mapping[key] = value
     root = deepcopy(original)
     preserve_environment(root, target)
+    # L’arbre conserve également une copie de la source de consultation.
+    for node in root.iter('layer-tree-layer'):
+        layer = target_layers.get(node.get('id'))
+        if layer is not None and layer.findtext('provider') == 'virtual':
+            node.set('source', layer.findtext('datasource'))
     # Les URI des widgets sont des copies locales de fournisseurs. Garder celles
     # de la destination, y compris son filtre hydrographique intentionnel.
     local_widget_uris = set()
