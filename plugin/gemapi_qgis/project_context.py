@@ -34,8 +34,9 @@ def _source(path):
     return identity, _inspect(path, (identity, stat.st_ctime_ns, stat.st_mtime_ns, wal_time))
 
 
-def owns_layer(layer, project):
-    if layer.providerType() != "spatialite":
+def owns_layer(layer, project, *, include_sectors=False):
+    # La vue des tronçons ne participe jamais aux sessions d’édition native.
+    if layer.providerType() != "spatialite" and not (include_sectors and layer.providerType() == "virtual"):
         return False
     path = layer_path(layer, project)
     if path is None:

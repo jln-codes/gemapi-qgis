@@ -15,6 +15,7 @@ from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsA
 
 from .linked_objects import SUPPORTS as LINKED_SUPPORTS
 from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES, CANONICAL_LAYER_TITLES
+from .cartography import SECTOR_VIEW
 from .project_context import owns_layer
 from .spatialite import EDITION
 from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
@@ -543,15 +544,16 @@ class FormsPresentation(QObject):
                         'Terminez ou annulez explicitement la session native en cours. Cette couche opérationnelle sera ensuite consultative.')
 
     def configure_loaded_forms(self, layers):
-        layers = tuple(layer for layer in layers if self.owns(layer))
+        layers = tuple(layer for layer in layers if owns_layer(layer, self.project, include_sectors=True))
         self.protect_operations(layers)
         role = self.project.readEntry('gemapi', 'interface', '')[0]
         if role and role != 'desktop':
             return
         desktop = role == 'desktop'
         for layer in layers:
-            if not isinstance(layer, QgsVectorLayer) or layer.providerType() != 'spatialite': continue
-            table = QgsDataSourceUri(layer.source()).table()
+            if not isinstance(layer, QgsVectorLayer):
+                continue
+            table = SECTOR_VIEW if layer.providerType() == 'virtual' else QgsDataSourceUri(layer.source()).table()
             # Adapter les couches métier du projet chargé, y compris les QGZ 919
             # déjà enregistrés. Cette définition ne s'applique qu'à l'insertion.
             valid = layer.fields().indexOf('valid')
