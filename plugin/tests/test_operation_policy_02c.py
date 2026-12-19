@@ -20,7 +20,10 @@ class OperationPolicy(unittest.TestCase):
             folder=Path(name);shutil.copyfile(demo_directory()/'montagny.sqlite',folder/'montagny.sqlite')
             path=folder/'projet.qgz';path.write_bytes(project_bytes(path))
             project=QgsProject.instance();self.assertTrue(project.read(str(path)))
-            layer=next(l for l in project.mapLayers().values() if QgsDataSourceUri(l.source()).table()=='observations')
+            visits = [item for item in project.mapLayers().values()
+                      if QgsDataSourceUri(item.source()).table() == 'observations']
+            self.assertEqual(len(visits), 4)
+            layer, = (item for item in visits if not item.isSpatial())
             # Un projet antérieur peut encore avoir un tampon d'édition ouvert.
             project.removeEntry('gemapi','interface');layer.setReadOnly(False)
             with closing(connect(folder/'montagny.sqlite', readonly=True)) as db:
@@ -37,7 +40,11 @@ class OperationPolicy(unittest.TestCase):
             self.assertTrue(layer.rollBack());self.assertTrue(layer.readOnly())
             self.assertEqual(layer.getFeature(feature.id())[field],old)
             presentation.close();self.assertTrue(layer.readOnly())
-            presentation=FormsPresentation(self.app);self.assertEqual(len(presentation._operational),10)
+            presentation=FormsPresentation(self.app)
+            self.assertEqual(len(presentation._operational), 13)
+            for item in visits:
+                self.assertIn(item.id(), presentation._operational)
+                self.assertTrue(item.readOnly())
             presentation.close()
             # La restriction n'est pas appliquée à un rôle de collecte explicite.
             project.writeEntry('gemapi','interface','qfield');layer.setReadOnly(False)
