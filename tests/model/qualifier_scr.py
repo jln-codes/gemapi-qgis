@@ -100,7 +100,7 @@ def qualify(directory):
             assert state == baseline
             try:
                 with transaction(db):
-                    db.execute("INSERT INTO sites_terrestres(nom,geom) VALUES('Test',GeomFromText(?,?))",
+                    db.execute("INSERT INTO milieux_naturels(date_debut,nom,geom) VALUES('2024-01-01','Test',GeomFromText(?,?))",
                                ("MULTIPOLYGON(((0 0,1 0,0 1,0 0)))", 3950 if srid == 2154 else 2154))
             except sqlite3.IntegrityError:
                 pass

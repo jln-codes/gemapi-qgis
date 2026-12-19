@@ -75,7 +75,7 @@ class ReparentTests(unittest.TestCase):
         changes = self.writer.total_changes
         self.assertFalse(change_parent(self.writer, table, uid, record['revision'], previous, previous))
         self.assertEqual(changes, self.writer.total_changes)
-        for invalid in [('sites_terrestres', self.target('sites_terrestres')), ('digues', 'parent absent')]:
+        for invalid in [('milieux_naturels', self.target('milieux_naturels')), ('digues', 'parent absent')]:
             with self.assertRaises(ValueError):
                 change_parent(self.writer, table, uid, record['revision'], previous, invalid)
         self.assertEqual(snapshot, self.snapshot(table, uid))

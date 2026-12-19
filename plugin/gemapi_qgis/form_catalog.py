@@ -13,7 +13,7 @@ FORM_SUPPORTS = {**SUPPORTS, 'desordres': PATRIMONY, 'observations': (*PATRIMONY
 TITLES = {
     'systemes': 'Systèmes d’endiguement', 'ah': 'Aménagements hydrauliques',
     'ah_sections': 'Cours d’eau AH', 'ah_ouvrage': 'Ouvrages AH', 'ah_stockage': 'Zones de stockage AH',
-    'digues': 'Digues', 'cours_eau': "Cours d'eau", 'sites_terrestres': 'Sites terrestres', 'troncons_virtuels': 'Tronçons',
+    'digues': 'Digues', 'cours_eau': "Cours d'eau", 'milieux_naturels': 'Milieux naturels', 'troncons_virtuels': 'Tronçons',
     'parties_physiques': 'Parties physiques', 'structures_constitutives': 'Structures constitutives',
     'ouvrages_hydrauliques': 'Ouvrages hydrauliques', 'ouvrages_particuliers': 'Ouvrages particuliers',
     'reseaux_equipements': 'Réseaux et équipements',
@@ -68,7 +68,7 @@ def business_expression(table, fields, ids):
         return """coalesce(nullif(trim("designation"),''),concat('Observation du ',format_date(to_date("date_observation"),'dd/MM/yyyy')))"""
     if table == 'photos':
         return """coalesce(nullif(trim("designation"),''),file_name("storage_key"),'Photographie')"""
-    if table in ('qgis_prestations__ah', 'qgis_prestations__sites_terrestres'):
+    if table in ('qgis_prestations__ah', 'qgis_prestations__milieux_naturels'):
         ref = ids['qgis_prestations_fiches']
         return f"""coalesce(attribute(get_feature('{ref}','id',"prestation_id"),'designation'),'Prestation')"""
     if table == 'qgis_troncons_virtuels_carte':

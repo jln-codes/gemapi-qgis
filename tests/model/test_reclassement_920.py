@@ -36,7 +36,8 @@ class Classification(unittest.TestCase):
         return rc.preview(self.other, family, self.obj, target, ('digues', self.f.autre))
 
     def save(self, plan, values=VALUES):
-        rc.reclassify(self.other, plan, 'Borne', values, append_note=True)
+        rc.reclassify(self.other, plan, 'Borne', values, append_note=True,
+                      tracking_start='2026-03-01' if plan.source == 'desordres' else None)
 
     def test_continuity(self):
         before = self.f.row(self.p)
@@ -44,7 +45,11 @@ class Classification(unittest.TestCase):
             self.db.execute("UPDATE desordres SET geom_points=GeomFromText('MULTIPOINT(8 8)',2154),valid=1 WHERE id=?",
                             (self.obj,))
         plan = self.plan()
+        with self.assertRaisesRegex(ValueError, 'début du suivi'):
+            rc.reclassify(self.other, plan, 'Borne', VALUES, append_note=True)
         self.save(plan)
+        self.assertEqual(self.db.execute('SELECT date_debut,date_fin FROM reseaux_equipements WHERE id=?',
+                                         (self.obj,)).fetchone(), ('2026-03-01', None))
         row = self.db.execute('SELECT cree_par,modifie_par,valid,geometry FROM reseaux_equipements WHERE id=?',
                               (self.obj,)).fetchone()
         self.assertEqual(row, (self.f.actor, self.actor, 0, plan.original['geometry']))
@@ -83,8 +88,8 @@ class Classification(unittest.TestCase):
     def test_blockers(self):
         self.assertIn('Géométrie', self.plan(target='cheminements').blockers[0])
         with transaction(self.db):
-            self.db.execute('INSERT INTO reseaux_equipements(id,digue_id,geom_points) '
-                            'SELECT id,digue_id,geom_points FROM desordres WHERE id=?', (self.obj,))
+            self.db.execute('INSERT INTO reseaux_equipements(date_debut,id,digue_id,geom_points) '
+                            'SELECT \'2024-01-01\',id,digue_id,geom_points FROM desordres WHERE id=?', (self.obj,))
         self.assertIn('Collision', self.plan().blockers[0])
 
     def test_parent(self):

@@ -179,7 +179,7 @@ def main():
         dialog.refresh_count()
         assert dialog.reportKindCombo.currentText() == "Rapport synthétique"
         assert not hasattr(dialog, "photosCheck")
-        for family in ("cours_eau", "digues", "ah", "site_terrestre"):
+        for family in ("cours_eau", "digues", "ah", "milieu_naturel"):
             assert dialog.group1Combo.model().item(dialog.group1Combo.findData(family)).isEnabled()
         dialog.group1Combo.setCurrentIndex(dialog.group1Combo.findData("ah"))
         assert dialog.filters()["groups"] == ("ah",)

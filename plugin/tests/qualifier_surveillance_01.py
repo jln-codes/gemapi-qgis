@@ -34,7 +34,7 @@ def run_surveillance():
                 geometry=db.execute('SELECT MakePoint(850000,6500000,2154)').fetchone()[0]
                 with transaction(db):
                     for index in range(3000):
-                        disorder=str(uuid4());insert(db,'desordres',{'id':disorder,'digue_id':parent,'designation':f'ZZZ Désordre fictif {index:05}','geometry':geometry})
+                        disorder=str(uuid4());insert(db,'desordres',{'date_debut':'2025-01-01','id':disorder,'digue_id':parent,'designation':f'ZZZ Désordre fictif {index:05}','geometry':geometry})
                     for index in range(5000):
                         insert(db,'observations',{'desordre_id':disorder,'date_observation':'2026-12-10','designation':f'Passage fictif {index:05}'})
                 from gemapi_qgis.feature_details import history

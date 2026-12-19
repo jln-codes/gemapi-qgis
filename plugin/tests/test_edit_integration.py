@@ -119,7 +119,7 @@ class PrestationWrites(unittest.TestCase):
         for family in LINKS:
             with self.subTest(family=family):
                 parent = self.one(f"SELECT id FROM {family} LIMIT 1")
-                wkt = "MULTIPOINT((833450 6508500))" if family == "sites_terrestres" else "POINT(833450 6508500)"
+                wkt = "MULTIPOINT((833450 6508500))" if family == "milieux_naturels" else "POINT(833450 6508500)"
                 identifier = insert_prestation(self.db, self.values, [(family, parent)], wkt, srid=2154)
                 revision, _, links, actual_wkt = self.snapshot(identifier)
                 self.assertEqual(links, [(family, parent)])

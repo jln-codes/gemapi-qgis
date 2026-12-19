@@ -1,4 +1,4 @@
-"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 919."""
+"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 920."""
 import argparse
 from contextlib import closing
 from pathlib import Path
@@ -94,6 +94,11 @@ def check_project(folder, source):
         check_filter(layer, 'prestation', source)
         count = 0
         for layer in project.mapLayers().values():
+            if '|layername=p_' in layer.source() and layer.fields().indexFromName('date_debut') >= 0:
+                start = layer.fields().indexFromName('date_debut')
+                assert not layer.defaultValueDefinition(start).applyOnUpdate()
+                assert layer.defaultValueDefinition(start).expression() == "format_date(now(), 'yyyy-MM-dd')"
+                assert not layer.editorWidgetSetup(start).config()['allow_null']
             if '|layername=p_observations_' in layer.source():
                 index = layer.fields().indexFromName('urgence_id')
                 definition = layer.defaultValueDefinition(index)
@@ -148,7 +153,7 @@ def qualify(fixture, out):
 
     with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
-        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 13
+        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 14
     plan = preview(source, office, folder, receipt)
     assert not (plan.errors or plan.conflicts) and len(plan.steps) == 5, plan.summary()
     integrate(source, office, folder, receipt, importer, plan)

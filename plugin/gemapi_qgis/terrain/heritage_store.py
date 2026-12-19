@@ -29,8 +29,8 @@ def populate(store, source, specs, state, author, crs, add_feature, add_fields, 
     for spec in specs.values():
         layers = {}
         for table, kind in spec.layers():
-            options = ['GEOMETRY_NULLABLE=NO'] if spec.geometry else []
-            layer = store.CreateLayer(table, crs if spec.geometry else None, kind, options=options)
+            options = ['GEOMETRY_NULLABLE=NO'] if spec.variants else []
+            layer = store.CreateLayer(table, crs if spec.variants else None, kind, options=options)
             for name in ('id', *spec.names, *TRACKING):
                 business = next((field for field in spec.fields if field.name == name), None)
                 kind_ogr = {'REAL': ogr.OFTReal, 'INTEGER': ogr.OFTInteger}.get(
@@ -43,13 +43,13 @@ def populate(store, source, specs, state, author, crs, add_feature, add_fields, 
                 elif name == 'valid':
                     column.SetDefault('0')
                 layer.CreateField(column)
-            if spec.geometry:
+            if spec.variants:
                 layer.CreateField(ogr.FieldDefn('type_initial', ogr.OFTInteger))
             if spec.table == 'desordres':
                 layer.CreateField(ogr.FieldDefn('type_sans_categorie', ogr.OFTString))
             layers[kind] = layer
         for uid, row in state[spec.table].items():
-            shape = ogr.CreateGeometryFromWkb(bytes.fromhex(row['wkb'])) if spec.geometry else None
+            shape = ogr.CreateGeometryFromWkb(bytes.fromhex(row['wkb'])) if spec.variants else None
             kind = ogr.GT_Flatten(shape.GetGeometryType()) if shape else ogr.wkbNone
             values = {'type_initial': kind} if shape else {}
             if kind not in layers:
@@ -171,6 +171,21 @@ def install(db, source, specs, prest_tables, *, selective=False):
             if name == 'observations':
                 checks.append("SELECT RAISE(ABORT,'Urgence réservée aux désordres') "
                               "WHERE NEW.famille<>'desordres' AND NEW.urgence_id IS NOT 'RefUrgence:99';")
+                checks.append(f"""SELECT RAISE(ABORT,'Observation antérieure au désordre')
+                    WHERE NEW.famille='desordres' AND NEW.date_observation <
+                    (SELECT date_metier FROM catalogue WHERE famille='desordres' AND id=NEW.parent_id);""")
+                checks.append("SELECT RAISE(ABORT,'Date invalide') WHERE date(NEW.date_observation,'+0 days') IS NOT NEW.date_observation;")
+            if 'date_debut' in spec.names:
+                checks.append("SELECT RAISE(ABORT,'Début obligatoire ou invalide') WHERE NEW.date_debut IS NULL "
+                              "OR length(NEW.date_debut)<>10 OR date(NEW.date_debut,'+0 days') IS NOT NEW.date_debut;")
+                checks.append("SELECT RAISE(ABORT,'Fin invalide') WHERE NEW.date_fin IS NOT NULL AND "
+                              "(length(NEW.date_fin)<>10 OR date(NEW.date_fin,'+0 days') IS NOT NEW.date_fin);")
+            if name == 'desordres':
+                visits, _ = next(specs['observations'].layers())
+                db.execute(f"""CREATE TRIGGER {table}_debut BEFORE UPDATE OF date_debut ON {table}
+                    WHEN EXISTS(SELECT 1 FROM {visits} WHERE famille='desordres' AND parent_id=OLD.id
+                                                          AND date_observation<NEW.date_debut)
+                    BEGIN SELECT RAISE(ABORT,'Début postérieur à une observation'); END""")
             if name == 'vegetation':
                 checks.append("SELECT RAISE(ABORT,'Végétation invasive attendue à 0 ou 1') "
                               "WHERE NEW.invasive NOT IN (0,1);")
@@ -213,10 +228,10 @@ def read_mobile(db, specs, srid, author, canonical_uuid, geometry):
         for table, kind in spec.layers():
             shape = db.execute('SELECT column_name,geometry_type_name,srs_id FROM gpkg_geometry_columns WHERE table_name=?',
                                (table,)).fetchone()
-            expected = ('geom', ogr.GeometryTypeToName(kind).replace(' ', '').upper(), srid) if spec.geometry else None
+            expected = ('geom', ogr.GeometryTypeToName(kind).replace(' ', '').upper(), srid) if spec.variants else None
             if (tuple(shape) if shape else None) != expected:
                 raise ValueError(f'Géométrie ou SCR inattendu dans {table}.')
-            geom = ',AsBinary(GeomFromGPB(geom)),ST_SRID(GeomFromGPB(geom))' if spec.geometry else ''
+            geom = ',AsBinary(GeomFromGPB(geom)),ST_SRID(GeomFromGPB(geom))' if spec.variants else ''
             for raw in db.execute(f'SELECT {",".join(names)}{geom} FROM {table} ORDER BY id'):
                 row = dict(zip(names, raw))
                 uid = canonical_uuid(row.pop('id'))
@@ -225,10 +240,10 @@ def read_mobile(db, specs, srid, author, canonical_uuid, geometry):
                         row[field.name] = None
                 if uid in rows or row['auteur_id'] != author:
                     raise ValueError(f'{family} · identifiant ou auteur invalide pour {uid}.')
-                if spec.geometry and (raw[-1] != srid or raw[-2] is None
+                if spec.variants and (raw[-1] != srid or raw[-2] is None
                                       or int(geometry(raw[-2].hex(), True).wkbType()) != kind):
                     raise ValueError(f'{family} · géométrie invalide pour {uid}.')
-                row['wkb'] = raw[-2].hex() if spec.geometry else None
+                row['wkb'] = raw[-2].hex() if spec.variants else None
                 if family in disorder_names.NUMBERED:
                     row['automatique'] = (family, uid) in automatic and automatic[family, uid] == row['designation']
                 rows[uid] = row

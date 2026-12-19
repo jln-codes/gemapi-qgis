@@ -68,7 +68,7 @@ class Attributes(QWidget):
             if key == 'storage_key': continue
             value = values.get(key, 1 if key == 'valid' else None)
             if key.startswith('date_'):
-                widget = DateField(value, required=key == 'date_observation')
+                widget = DateField(value, required=key in ('date_observation', 'date_debut'))
             elif key == 'type_desordre_id':
                 widget = QComboBox()
                 widget.setToolTip('Choisissez une catégorie pour voir ses types de désordre.')
@@ -89,7 +89,7 @@ class Attributes(QWidget):
                 widget.setPlaceholderText('Vide pour une désignation automatique à l’enregistrement')
             self.fields[key] = widget
             label = {**LABELS, 'date_observation':'Date d’observation *', 'urgence_id':'Urgence *',
-                     'cote_id':'Côté'}.get(key, key.removesuffix('_id').replace('_', ' ').capitalize())
+                     'cote_id':'Côté', 'date_debut':'Date de début *'}.get(key, key.removesuffix('_id').replace('_', ' ').capitalize())
             form = forms[int(i >= (len(names)+1)//2)]
             form.addRow(label, widget)
             if key == 'urgence_id':

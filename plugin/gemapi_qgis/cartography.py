@@ -11,7 +11,7 @@ from .form_catalog import TITLES
 
 
 GROUPS = (
-    ("Suivi du patrimoine", (("desordres", "#D13531"),)),
+    ("Suivi du patrimoine", (("desordres", "#D13531"), ("observations", "#5253B8"))),
     ("Prestations", (("prestations", "#8C43B5"),)),
     ("Composants du patrimoine", (
         ("vegetation", "#3D8751"),
@@ -28,7 +28,7 @@ GROUPS = (
         ("ah_sections", "#718BB6"), ("ah_ouvrage", "#344D85"), ("ah_stockage", "#169DA5"),
     )),
     # BEGIN GEMAPI
-    ("Sites terrestres", (("sites_terrestres", "#B2DF8A"),)),
+    ("Milieux naturels", (("milieux_naturels", "#B2DF8A"),)),
     # END GEMAPI
     ("Cours d’eau", (("cours_eau", "#1F78B4"),)),
     ("Territoire", (
@@ -111,6 +111,8 @@ def layer_family(layer):
         table = source.partition("|layername=")[2].split("|", 1)[0]
     else:
         return None
+    if table.startswith("observation_geom_"):
+        return "observations"
     if table.startswith("qgis_prestations_carte") or TERRAIN_PRESTATIONS.fullmatch(table):
         return "prestations"
     if table == "qgis_troncons_virtuels_carte":
@@ -189,6 +191,8 @@ def _restyle(layer, family, color, terrain):
                 if terrain:
                     values.update(name="circle", size="2.7", outline_color="255,255,255,255",
                                   outline_width="0.25")
+                if family == "observations":
+                    values.update(name="diamond", outline_color="255,255,255,255", outline_width="0.25")
                 if categorized:
                     values["name"] = STATUS_MARKERS[index % len(STATUS_MARKERS)]
                 if drawing:

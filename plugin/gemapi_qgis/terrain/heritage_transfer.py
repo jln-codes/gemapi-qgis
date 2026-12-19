@@ -22,12 +22,12 @@ def photo_parent(row):
 
 
 def shapes(spec, row, seed, before):
-    if not spec.geometry:
+    if not spec.geometry or (spec.table == 'observations' and row['wkb'] is None):
         return None
     if seed and row['wkb'] == seed['wkb']:
         return before['wkb']
     # Le type d'une couche simple est exact. Un multi existant reste multi.
-    keep_multi = spec.table == 'sites_terrestres' or (before and geometry(before['wkb'], True).isMultipart())
+    keep_multi = spec.table == 'milieux_naturels' or (before and before['wkb'] and geometry(before['wkb'], True).isMultipart())
     shape = geometry(row['wkb'], keep_multi)
     return bytes(shape.asWkb()).hex()
 
@@ -66,6 +66,8 @@ def desired_object(spec, row, seed, before, refs):
         elif name.startswith('date_') and date.fromisoformat(value).isoformat() != value:
             raise ValueError(f'{name} invalide.')
         values[name] = value
+    if spec.table == 'observations' and row['famille'] == 'desordres' and wkb:
+        raise ValueError('Une observation de désordre ne peut pas avoir de localisation propre.')
     if spec.table == 'observations' and row['famille'] != 'desordres' and values['urgence_id'] != 'RefUrgence:99':
         raise ValueError('Urgence réservée aux observations de désordre.')
     if values.get('date_debut') and values.get('date_fin') and values['date_fin'] < values['date_debut']:
@@ -112,6 +114,32 @@ def mobile_parents(mobile, frame, specs):
     return terrain
 
 
+def check_dates(db, plan):
+    """Comparer les dates finales, y compris les observations absentes du départ."""
+    starts = {s['id']: s['desired']['values']['date_debut'] for s in plan.steps
+              if s['table'] == 'desordres' and s['desired']}
+    visits = {s['id']: s['desired'] for s in plan.steps if s['table'] == 'observations'}
+    for uid, desired in visits.items():
+        if not desired or desired['values']['famille'] != 'desordres':
+            continue
+        values = desired['values']
+        key = values['parent_id']
+        if key not in starts:
+            row = db.execute('SELECT date_debut FROM desordres WHERE id=?', (key,)).fetchone()
+            if not row:
+                continue  # Le contrôle de filiation signale le parent absent.
+            start = row[0]
+        else:
+            start = starts[key]
+        if values['date_observation'] < start:
+            plan.conflicts.append(f'Observation {uid} antérieure au début du désordre {key}.')
+    for key, start in starts.items():
+        for uid, in db.execute('SELECT id FROM observations WHERE desordre_id=? AND date_observation<?',
+                               (key, start)):
+            if uid not in visits:
+                plan.conflicts.append(f'Début du désordre {key} postérieur à l’observation {uid}.')
+
+
 def check_links(db, plan, parents, exclusions):
     """Appliquer les filiations du plan à la relation canonique lue au bureau."""
     deleted = {(step['table'], step['id']) for step in plan.steps if step['desired'] is None}
@@ -150,8 +178,12 @@ def write(db, spec, step, srid, set_fields):
     if spec.parents:
         values[spec.parents[values.pop('famille')]] = values.pop('parent_id')
     if spec.geometry and (step['action'] == 'create' or desired['wkb'] != db.execute(
-            f'SELECT lower(hex(AsBinary({spec.geometry}))) FROM {spec.table} WHERE id=?', (uid,)).fetchone()[0]):
-        shape, = db.execute('SELECT GeomFromWKB(?,?)', (bytes.fromhex(desired['wkb']), srid)).fetchone()
+            f"SELECT nullif(lower(hex(AsBinary({spec.geometry}))), '') FROM {spec.table} WHERE id=?", (uid,)).fetchone()[0]):
+        shape = None
+        if desired['wkb']:
+            shape, = db.execute('SELECT GeomFromWKB(?,?)', (bytes.fromhex(desired['wkb']), srid)).fetchone()
+            if shape is None:
+                raise ValueError('Géométrie de collecte illisible.')
         values[spec.geometry] = shape
     if step['action'] == 'create':
         insert(db, spec.table, {'id': uid, **values})

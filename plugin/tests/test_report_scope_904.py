@@ -41,7 +41,7 @@ class Scope904(unittest.TestCase):
             self.assertEqual(len(prepare_rows(db.execute(build_report_query({})).fetchall())),100)
             for family in STRUCTURAL:
                 if family=='troncons_virtuels':continue
-                table='sites_terrestres' if family=='site_terrestre' else family
+                table='milieux_naturels' if family=='milieu_naturel' else family
                 for uid, in db.execute(f'SELECT id FROM {table}'):
                     expected={key for key,chain in chains.items() if (table,uid) in chain}
                     actual={r['id'] for r in prepare_rows(db.execute(build_report_query({family:[uid]})).fetchall())}
@@ -53,7 +53,7 @@ class Scope904(unittest.TestCase):
                     expected={key for key,c in chains.items() if (table,uid) in c}
                     actual={r['id'] for r in prepare_rows(db.execute(build_report_query({table:[uid],parent:[owner]})).fetchall())}
                     self.assertEqual(actual,expected)
-            autonomous=[uid for uid,c in chains.items() if not any(f in ('systemes','digues','ah','sites_terrestres','cours_eau') for f,_ in c)]
+            autonomous=[uid for uid,c in chains.items() if not any(f in ('systemes','digues','ah','milieux_naturels','cours_eau') for f,_ in c)]
             allrows=prepare_rows(db.execute(build_report_query({'groups':['digues']})).fetchall())
             self.assertTrue(any('Sans unité structurante' in path[0][1] for path,_ in grouped_entries(allrows,['digues'])))
 
@@ -68,7 +68,7 @@ class Scope904(unittest.TestCase):
                 # ne disparaît du rapport non filtré, même après un essai refusé.
                 with self.assertRaises(sqlite3.IntegrityError):
                     with transaction(db):
-                        db.execute('UPDATE ouvrages_particuliers SET '+','.join(TARGETS[f].fk+'=NULL' for f in ('digues','ah_ouvrage','ah_sections','ah_stockage','sites_terrestres'))+' WHERE id=?',(owner,))
+                        db.execute('UPDATE ouvrages_particuliers SET '+','.join(TARGETS[f].fk+'=NULL' for f in ('digues','ah_ouvrage','ah_sections','ah_stockage','milieux_naturels'))+' WHERE id=?',(owner,))
                 rows=prepare_rows(db.execute(build_report_query({})).fetchall())
                 row=next(r for r in rows if r['id']==uid)
                 self.assertEqual({r['id'] for r in rows},before)
@@ -81,9 +81,9 @@ class Scope904(unittest.TestCase):
             path=build(Path(folder)/'controle.sqlite',srid=3946)
             with closing(connect(path,'Recette')) as db:
                 with transaction(db):
-                    se,=db.execute("INSERT INTO systemes(designation) VALUES('SE fictif') RETURNING id").fetchone()
-                    digue,=db.execute("INSERT INTO digues(systeme_endiguement_id,designation,geom) VALUES (?,'Digue fictive',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
-                    other,=db.execute("INSERT INTO digues(systeme_endiguement_id,designation,geom) VALUES (?,'Autre digue',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
+                    se,=db.execute("INSERT INTO systemes(date_debut,designation) VALUES('2024-01-01','SE fictif') RETURNING id").fetchone()
+                    digue,=db.execute("INSERT INTO digues(date_debut,systeme_endiguement_id,designation,geom) VALUES ('2024-01-01',?,'Digue fictive',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
+                    other,=db.execute("INSERT INTO digues(date_debut,systeme_endiguement_id,designation,geom) VALUES ('2024-01-01',?,'Autre digue',GeomFromText('LINESTRING(1700000 5200000,1701000 5200000)',3946)) RETURNING id",(se,)).fetchone()
                     db.execute("INSERT INTO techniciens(nom) VALUES('Agent fictif')")
                     db.execute("INSERT INTO prestataires(nom) VALUES('Equipe fictive')")
                     sectors=[db.execute('INSERT INTO troncons_virtuels(digue_id,debut_m) VALUES(?,?) RETURNING id',(digue,a)).fetchone()[0] for a in (0,400,700)]

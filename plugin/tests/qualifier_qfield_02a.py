@@ -136,7 +136,7 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
 
     def create_parent(store, **values):
         if FULL:
-            return create(store, 'p_sites_terrestres_6', 6, author, values)
+            return create(store, 'p_milieux_naturels_6', 6, author, values)
         return create(store, 'p_ah_stockage_3', 3, author, dict(famille='ah', parent_id=support, **values))
 
     def make_lot(store):
@@ -228,9 +228,9 @@ def benchmark(fixture, out):
     with closing(connect(source, author)) as db, transaction(db):
         canonical = ("GeomFromText('MULTIPOLYGON (((833450 6508500,833455 6508500,"
                      "833455 6508505,833450 6508500)))',2154)")
-        db.executemany(f'INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,?,{canonical})',
+        db.executemany(f'INSERT INTO milieux_naturels(date_debut,id,designation,geom) VALUES(\'2024-01-01\',?,?,{canonical})',
                        ((uid,f'Site fictif {i}') for i,uid in enumerate(sites)))
-        db.executemany('INSERT INTO observations(id,site_terrestre_id,date_observation) VALUES(?,?,?)',
+        db.executemany('INSERT INTO observations(id,milieu_naturel_id,date_observation) VALUES(?,?,?)',
                         ((uid,sites[i % len(sites)],'2026-03-01') for i,uid in enumerate(observations)))
         for i, uid in enumerate(photos):
             key = f'photos/{uid}.jpg'

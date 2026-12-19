@@ -90,7 +90,7 @@ class Init02(unittest.TestCase):
                 self.assertEqual(len(ids), expected)
                 if table in ("ouvrages_particuliers", "cheminements", "vegetation"):
                     self.assertEqual({row[1] for row in parents},
-                                     {"site_terrestre", "digues", "ah_ouvrage", "ah_stockage", "ah_sections"})
+                                     {"milieu_naturel", "digues", "ah_ouvrage", "ah_stockage", "ah_sections"})
                 for sql in (OBJECT_QUERIES[table], options[table]):
                     self.assertEqual({row[0] for row in db.execute(sql)}, ids)
                 for child, kind, parent, name in parents:
@@ -125,4 +125,4 @@ class Init02(unittest.TestCase):
                         self.assertIn(label, row["objects"])
                         self.assertTrue(any(x["kind"] == kind and x["id"] == parent_id for x in row["parents"]))
                         seen.add(kind)
-            self.assertEqual(seen, {"site_terrestre", "digues", "ah_ouvrage", "ah_stockage", "ah_sections"})
+            self.assertEqual(seen, {"milieu_naturel", "digues", "ah_ouvrage", "ah_stockage", "ah_sections"})

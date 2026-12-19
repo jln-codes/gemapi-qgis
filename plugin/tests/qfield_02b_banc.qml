@@ -22,7 +22,7 @@ Item {
             technicien_id: "techniciens", statut_id: "statuts_prestations"
         }
         const families = ["cours_eau", "digues", "ah_ouvrage", "ah_sections", "ah_stockage",
-                          "sites_terrestres", "ouvrages_particuliers", "cheminements", "parties_physiques",
+                          "milieux_naturels", "ouvrages_particuliers", "cheminements", "parties_physiques",
                           "structures_constitutives", "ouvrages_hydrauliques", "equipements_mesure", "vegetation"]
         for (let i = 0; i < families.length; i++) {
             const dim = i % 3

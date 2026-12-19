@@ -9,8 +9,8 @@ from ..spatialite_operations import GEOMETRY_COLUMNS
 from ..suivi import TITLES
 
 # Ordre topologique des familles éditées. Les relations admises proviennent des FK.
-HERITAGE = ('ah', 'sites_terrestres', 'ah_stockage', 'ah_ouvrage', 'ah_sections',
-            *(family for family in GEOMETRY_COLUMNS if family != 'desordres'))
+HERITAGE = ('ah', 'milieux_naturels', 'ah_stockage', 'ah_ouvrage', 'ah_sections',
+            *(family for family in GEOMETRY_COLUMNS if family not in ('desordres', 'observations')))
 FOLLOW_UP = ('desordres', 'observations')
 FAMILIES = (*HERITAGE, *FOLLOW_UP)
 LABELS = {'ah': 'Aménagements hydrauliques', **{family: target.label for family, target in TARGETS.items()}, **TITLES}
@@ -62,7 +62,8 @@ def contracts(db, *, surveillance=False):
         parents = {ref: field for field, ref in fks.items() if ref in CATALOG_FAMILIES and field != 'cours_eau_id'}
         geoms = geometry_types.get(table, {})
         main_geom = 'geometry' if table in GEOMETRY_COLUMNS else TARGETS[table].geometry if table in TARGETS else None
-        variants = tuple(sorted(geoms.values()))
+        # Une fiche ordinaire, les dessins éventuels sont des enfants sans attribut métier.
+        variants = () if table == 'observations' else tuple(sorted(geoms.values()))
         fields = []
         columns = list(db.execute(f'PRAGMA table_xinfo({table})'))
         for _, name, kind, required, default, _, hidden in columns:

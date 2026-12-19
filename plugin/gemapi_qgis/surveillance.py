@@ -95,9 +95,9 @@ class SurveillanceDialog(QDialog):
                 values = {field: QDate.currentDate().toString('yyyy-MM-dd')}
             if uid:
                 self.revision = values['version']; parent = patrimoine.parent(self.db, (table, uid))
-                if table == 'desordres':
+                if values['geometry'] is not None:
                     self.geometry = QgsGeometry()
-                    self.geometry.fromWkb(self.db.execute('SELECT AsBinary(geometry) FROM desordres WHERE id=?',(uid,)).fetchone()[0])
+                    self.geometry.fromWkb(self.db.execute('SELECT AsBinary(?)', (values['geometry'],)).fetchone()[0])
             self.build(values, parent)
         except Exception:
             self.db.close(); raise
@@ -128,26 +128,12 @@ class SurveillanceDialog(QDialog):
         self.attributes = Attributes(self.db, self.table, values); body.addWidget(self.attributes); body.addStretch()
         self.tabs.addTab(scroll_page(page), 'Patrimoine et désordre' if self.table=='desordres' else 'Observation')
         self.initial = None
+        if self.table == 'observations':
+            self.locate = QPushButton("Localiser l'observation…")
+            self.locate.clicked.connect(lambda: self.tabs.setCurrentIndex(self.location_index))
+            body.insertWidget(body.count()-1, self.locate)
+        self.build_location()
         if self.table == 'desordres':
-            page = QWidget(); geom = QVBoxLayout(page)
-            self.kind = QComboBox()
-            for key, name in KINDS.items(): self.kind.addItem(name,key)
-            note = QLabel('Localisez le désordre sur la carte. La géométrie est indépendante du rattachement.')
-            note.setWordWrap(True)
-            geom.addWidget(note)
-            geom.addWidget(self.kind)
-            bar = QHBoxLayout()
-            self.draw = QPushButton('Dessiner / redessiner'); self.append = QPushButton('Ajouter une partie')
-            self.coordinates = QPushButton('Saisir des coordonnées…')
-            for button in (self.draw,self.append,self.coordinates): bar.addWidget(button)
-            geom.addLayout(bar)
-            self.draw.clicked.connect(lambda: self.draw_geometry(False)); self.append.clicked.connect(lambda: self.draw_geometry(True))
-            self.coordinates.clicked.connect(self.enter_coordinates)
-            self.geometry_label = QLabel(); self.geometry_label.setWordWrap(True); geom.addWidget(self.geometry_label)
-            help_label = QLabel('Accrochage et tracé selon les réglages QGIS. Échap conserve la géométrie précédente.')
-            help_label.setWordWrap(True)
-            geom.addWidget(help_label)
-            geom.addStretch(); self.tabs.addTab(scroll_page(page),'Localisation'); self.geometry_status()
             if not self.uid:
                 page = QWidget(); body = QVBoxLayout(page)
                 self.initial = QCheckBox('Renseigner une première observation (facultatif)')
@@ -284,10 +270,47 @@ class SurveillanceDialog(QDialog):
             except (ValueError, OSError, SqlError, RuntimeError) as error:
                 self.message.setText(str(error))
 
+    def build_location(self):
+        page = QWidget(); geom = QVBoxLayout(page)
+        self.kind = QComboBox()
+        for key, name in KINDS.items(): self.kind.addItem(name,key)
+        note = QLabel('Localisez le désordre sur la carte. La géométrie est indépendante du rattachement.'
+                      if self.table == 'desordres' else
+                      'Sans dessin, la localisation suit le patrimoine. Un dessin enregistré reste indépendant.')
+        note.setWordWrap(True)
+        geom.addWidget(note)
+        geom.addWidget(self.kind)
+        bar = QHBoxLayout()
+        self.draw = QPushButton('Dessiner / redessiner'); self.append = QPushButton('Ajouter une partie')
+        self.coordinates = QPushButton('Saisir des coordonnées…')
+        for button in (self.draw,self.append,self.coordinates): bar.addWidget(button)
+        geom.addLayout(bar)
+        self.draw.clicked.connect(lambda: self.draw_geometry(False)); self.append.clicked.connect(lambda: self.draw_geometry(True))
+        self.coordinates.clicked.connect(self.enter_coordinates)
+        self.geometry_label = QLabel(); self.geometry_label.setWordWrap(True); geom.addWidget(self.geometry_label)
+        help_label = QLabel('Accrochage et tracé selon les réglages QGIS. Échap conserve la géométrie précédente.')
+        help_label.setWordWrap(True)
+        geom.addWidget(help_label)
+        if self.table == 'observations':
+            self.remove_location = QPushButton('Retirer la localisation propre')
+            self.remove_location.clicked.connect(self.clear_location)
+            geom.addWidget(self.remove_location)
+        geom.addStretch()
+        self.location_index = self.tabs.addTab(scroll_page(page),'Localisation')
+        self.geometry_status()
+
+    def clear_location(self):
+        self.geometry = None
+        self.geometry_changed = True
+        self.geometry_status()
+
     def geometry_status(self):
         from qgis.core import QgsWkbTypes
+        if self.table == 'observations':
+            self.remove_location.setEnabled(self.geometry is not None)
         self.geometry_label.setText(f'{QgsWkbTypes.displayString(self.geometry.wkbType())} · {geometry_part_count(self.geometry)} partie(s) · SCR de stockage EPSG:{installed_srid(self.db)}'
-                                   if self.geometry else 'Une géométrie valide et non vide est obligatoire.')
+                                   if self.geometry else ('Localisation héritée du patrimoine.' if self.table == 'observations'
+                                                          else 'Une géométrie valide et non vide est obligatoire.'))
 
     def draw_geometry(self, append):
         try:
@@ -330,6 +353,7 @@ class SurveillanceDialog(QDialog):
                 raise ValueError('Enregistrez le projet avant d’importer des photographies.')
             uid, observation = save(self.db,self.table,self.attributes.values(),self.parent_selector.value(),
                 uid=self.uid,revision=self.revision,geometry=self.geometry if self.geometry_changed or not self.uid else None,
+                remove_geometry=self.geometry_changed and self.geometry is None,
                 initial=self.observation.values() if self.initial and self.initial.isChecked() else None,
                 photo_edits=edits,media_root=root)
         except (ValueError, OSError, SqlError, RuntimeError) as error:
@@ -355,7 +379,12 @@ class SurveillanceDialog(QDialog):
         if self.retired: return
         parent = self.parent_selector.value()
         if self.table == 'observations':
-            self.attributes.set_disorder_parent(self.parent_selector.family.currentData() == 'desordres')
+            disorder_parent = self.parent_selector.family.currentData() == 'desordres'
+            self.attributes.set_disorder_parent(disorder_parent)
+            self.locate.setVisible(not disorder_parent)
+            self.tabs.setTabVisible(self.location_index, not disorder_parent)
+            if disorder_parent and self.geometry is not None:
+                self.message.setText('Retirez explicitement la localisation sur le patrimoine avant de choisir un désordre.')
         disorder = self.uid if self.table=='desordres' else (parent[1] if parent and parent[0]=='desordres' else None)
         from .feature_details import observation_rows, date_label
         latest=observation_rows(self.db,disorder,limit=1) if disorder else []

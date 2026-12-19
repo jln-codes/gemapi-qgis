@@ -38,7 +38,7 @@ class Suivi(unittest.TestCase):
             se = add('systemes',libelle='S')
             digue = objects['digues'] = add('digues',nom='D',systeme_endiguement_id=se,geom=line)
             ah = add('ah',nom='AH')
-            objects['sites_terrestres'] = add('sites_terrestres',nom='Site',geom=shape(f'MULTIPOLYGON((({points})))'))
+            objects['milieux_naturels'] = add('milieux_naturels',nom='Site',geom=shape(f'MULTIPOLYGON((({points})))'))
             ouvrage = objects['ah_ouvrage'] = add('ah_ouvrage',ah_id=ah,geom=line)
             stock = objects['ah_stockage'] = add('ah_stockage',ah_id=ah,nom='A',geom=polygon)
             add('ah_stockage',ah_id=ah,nom='B',geom=polygon)
@@ -59,7 +59,7 @@ class Suivi(unittest.TestCase):
             objects['equipements_mesure'] = add('equipements_mesure',type_id=first('types_equipement_mesure'),geometry=line)
             objects['cheminements'] = add('cheminements',designation='Voie',type_cheminement_id='ESC',ah_section_id=section,geometry=line)
             objects['vegetation'] = add('vegetation',designation='Végétation',famille_vegetation=first('familles_vegetation'),
-                                        site_terrestre_id=objects['sites_terrestres'],geometry=line)
+                                        milieu_naturel_id=objects['milieux_naturels'],geometry=line)
             for family,uid in objects.items():
                 if family != 'cours_eau':
                     fk = TARGETS[family].fk

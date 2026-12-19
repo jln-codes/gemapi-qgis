@@ -18,7 +18,7 @@ from plugin.gemapi_qgis.database_builder import SCHEMA, statements
 
 ROOT = Path(__file__).resolve().parents[2]
 EXCLUSIVE = {"assistant.py", "assistant_dialog.py", "voice.py"}
-FORBIDDEN = (b"terrestre", b"bassin_hydrographique", b"bassin hydrographique", b"bassin_versant",
+FORBIDDEN = (b"milieu_naturel", b"milieux_naturels", b"milieu naturel", b"milieux naturels", b"bassin_hydrographique", b"bassin hydrographique", b"bassin_versant",
              b"bassin versant", b"assistant", b"mistral", b"voxtral", b"qtmultimedia", b"voice.py",
              b"load_draft", b"open_creation_draft", b"brouillon ia", b"transcription_endpoint")
 
@@ -31,7 +31,7 @@ def forbidden(content):
 def project(path):
     tree = ET.parse(path)
     root = tree.getroot()
-    excluded = re.compile("terrestre|bassin_hydrographique|bassin versant", re.I)
+    excluded = re.compile("milieux[ _]naturels|milieu[ _]naturel|bassin_hydrographique|bassin versant", re.I)
     layers = root.find("projectlayers")
     removed = {layer.findtext("id") for layer in layers if excluded.search(layer.findtext("id"))}
     if len(removed) != 3:
@@ -39,7 +39,7 @@ def project(path):
     for layer in list(layers):
         if layer.findtext("id") in removed:
             layers.remove(layer)
-    term = 'if("site_terrestre_id" IS NULL,0,1)'
+    term = 'if("milieu_naturel_id" IS NULL,0,1)'
     for parent in root.iter():
         for node in list(parent):
             if node.tag == "constraint" and term in node.get("exp", ""):
@@ -57,18 +57,18 @@ def montagny(root):
     for path in sorted(data.glob("1[456]_*.json")):
         result = []
         for table, record in json.loads(path.read_text()):
-            if table == "sites_terrestres":
+            if table == "milieux_naturels":
                 shape = ogr.CreateGeometryFromWkb(bytes.fromhex(record["geom"]["wkb_hex"]))
                 if shape.GetGeometryCount() != 1:
                     raise ValueError("Dessin de stockage Montagny inattendu")
                 ref = UUID(record["id"])
                 ah = str(uuid5(ref, "aménagement fictif"))
                 result.append(("ah", dict(id=ah, designation="ZEC · " + record["designation"],
-                                          categorie="ZEC", cree_le=record["cree_le"])))
+                                          categorie="ZEC", date_debut=record["date_debut"], cree_le=record["cree_le"])))
                 record.update(id=str(uuid5(ref, "stockage fictif")), ah_id=ah,
                               geom={"wkb_hex": shape.GetGeometryRef(0).ExportToWkb(ogr.wkbNDR).hex()})
                 table = "ah_stockage"
-            if ref_id := record.pop("site_terrestre_id", None):
+            if ref_id := record.pop("milieu_naturel_id", None):
                 if record.get("ah_stockage_id"):
                     raise ValueError("Double rattachement dans le scénario Montagny")
                 record["ah_stockage_id"] = str(uuid5(UUID(ref_id), "stockage fictif"))
@@ -116,8 +116,8 @@ def shared(text):
 
 
 EXCLUDED_KEYS = {
-    "sites_terrestres", "site_terrestre", "site_terrestre_id", "prestations__sites_terrestres",
-    "qgis_prestations__sites_terrestres", "bassin_hydrographique", "Sites terrestres", "assistant",
+    "milieux_naturels", "milieu_naturel", "milieu_naturel_id", "prestations__milieux_naturels",
+    "qgis_prestations__milieux_naturels", "bassin_hydrographique", "Milieux naturels", "assistant",
 }
 
 
@@ -172,12 +172,12 @@ CLAUSES = {
     "surveillance_report_data.py": [("    # La clé de l'ancien rapport est au singulier pour les sites.\n", "")],
     "creation.py": [("A site and its children", "A parent and its children")],
     "permanent.py": [("main.assistant is not None or ", "")],
-    "heritage_transfer.py": [("spec.table == 'sites_terrestres' or ", "")],
-    "prestations_terrain.qml": [(' || parent.famille === "sites_terrestres"', ""),
-                               (', "sites_terrestres"', "")],
-    "photo_paths.py": [("|sites_terrestres", "")],
-    "report_scope.py": [("CASE a.famille WHEN 'sites_terrestres' THEN 'site_terrestre' ELSE a.famille END", "a.famille")],
-    "report_data.py": [(",'site_terrestre','digues'", ",'digues'")],
+    "heritage_transfer.py": [("spec.table == 'milieux_naturels' or ", "")],
+    "prestations_terrain.qml": [(' || parent.famille === "milieux_naturels"', ""),
+                               (', "milieux_naturels"', "")],
+    "photo_paths.py": [("|milieux_naturels", "")],
+    "report_scope.py": [("CASE a.famille WHEN 'milieux_naturels' THEN 'milieu_naturel' ELSE a.famille END", "a.famille")],
+    "report_data.py": [(",'milieu_naturel','digues'", ",'digues'")],
 }
 
 
@@ -198,8 +198,8 @@ def notice(text):
     text = re.sub(r" Le contour du bassin versant .*?sélective\.", "", text)
     text = re.sub(r"^\| bassin_versant.*\n", "", text, flags=re.M)
     return brand(text.replace(", l’assistant", "").replace("Assistant IA et ", "")
-                 .replace(" et sites terrestres", "").replace(", un site terrestre", "")
-                 .replace(" ou le site terrestre", "").replace("la digue, l’AH ou le site.", "la digue ou l’AH.").replace(", le bassin versant", "")
+                 .replace(" et milieux naturels", "").replace(", un milieu naturel", "")
+                 .replace(" ou le milieu naturel", "").replace("la digue, l’AH ou le site.", "la digue ou l’AH.").replace(", le bassin versant", "")
                  .replace(", sites,", ",").replace(" et `bassin_versant.gpkg`", "")
                  .replace("les deux contours dérivés", "le contour dérivé")
                  .replace("Les trois fichiers", "Les deux fichiers")
@@ -268,8 +268,8 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 5980160", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "838bf2c38ec99a74d36e0d96c9e9ae0c2438873fb20d46dc7fc0a449bdda98e4"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 6031360", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "36167ee2c056d1cb6599e4985c13d41350bec2c2edbffc09ddc542416d5c0275"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

@@ -15,9 +15,9 @@ from ..photo_paths import resolve_reference
 from ..photo_records import METADATA, PARENT_FIELDS
 from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS
 from ..surveillance_media import fingerprint
-from . import association_store, heritage, heritage_store
+from . import association_store, heritage, heritage_store, observation_shapes
 
-FORMAT = 13
+FORMAT = 14
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
 RECEIPT = 'reception.json'
@@ -277,6 +277,7 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
             values['fichier_retenu'] = 'Fichier historique conservé au bureau'
         add_feature(photos, values)
     heritage_store.populate(store, source, specs, state, author_id, crs, add_feature, add_fields, set(REFERENCES))
+    observation_shapes.populate(store, crs, state['observations'], DIMENSIONS, add_feature)
     association_store.populate(store, state[association_store.FAMILY], author_id, add_feature)
     store.CommitTransaction()
     owners = layer = catalogue = ref = photos = systems = None
@@ -336,6 +337,7 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
                     BEGIN UPDATE {table} SET rive_id='{LOCATION_DEFAULTS['rive_id']}' WHERE fid=NEW.fid; END""")
         prestation_exists = ' OR '.join(f'EXISTS(SELECT 1 FROM {table} WHERE id=NEW.prestation_id)' for table in prest_tables)
         observation_table, _ = next(specs['observations'].layers())
+        observation_shapes.install(db, observation_table, DIMENSIONS)
         for event in ('INSERT', 'UPDATE'):
             db.execute(f"""CREATE TRIGGER collecte_photos_{event} BEFORE {event} ON collecte_photos
                 WHEN (NEW.prestation_id IS NULL) = (NEW.observation_id IS NULL)
@@ -470,6 +472,8 @@ def mobile_state(db, collection, srid, author_id, *, specs):
     surveillance = 'observations' in (specs or {})
     active = {'prestations': prestations, 'photos': photos}
     active.update(heritage_store.read_mobile(db, specs, srid, author_id, canonical_uuid, geometry))
+    if surveillance:
+        observation_shapes.read(db, active['observations'], DIMENSIONS, srid, geometry)
     fields = SURVEILLANCE_PHOTO_FIELDS if surveillance else PHOTO_FIELDS
     for result in db.execute(f'SELECT {",".join(fields)} FROM collecte_photos ORDER BY id'):
         row = dict(result)

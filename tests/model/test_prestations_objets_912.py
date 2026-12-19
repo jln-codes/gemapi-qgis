@@ -38,12 +38,12 @@ class Fixture:
             self.prestataire, self.digue, self.autre, self.site = [uid() for _ in range(4)]
             self.db.execute("INSERT INTO prestataires(id,nom) VALUES(?,'Fictif')", (self.prestataire,))
             se = uid()
-            self.db.execute("INSERT INTO systemes(id,designation) VALUES(?,'SE fictif')", (se,))
+            self.db.execute("INSERT INTO systemes(date_debut,id,designation) VALUES('2024-01-01',?,'SE fictif')", (se,))
             for key in (self.digue, self.autre):
-                self.db.execute("""INSERT INTO digues(id,systeme_endiguement_id,designation,geom)
-                    VALUES(?,?,'Digue fictive',GeomFromText('LINESTRING(0 0,10 0)',?))""", (key, se, srid))
+                self.db.execute("""INSERT INTO digues(date_debut,id,systeme_endiguement_id,designation,geom)
+                    VALUES('2024-01-01',?,?,'Digue fictive',GeomFromText('LINESTRING(0 0,10 0)',?))""", (key, se, srid))
             if site:
-                self.db.execute("INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,'Site',CastToMultiPolygon(GeomFromText(?,?)))",
+                self.db.execute("INSERT INTO milieux_naturels(date_debut,id,designation,geom) VALUES('2024-01-01',?,'Site',CastToMultiPolygon(GeomFromText(?,?)))",
                                 (self.site, POLYGON, srid))
 
     def prestation(self, wkt=POLYGON, *, parent=None, fk='digue_id', origine='Prestation'):
@@ -67,6 +67,8 @@ class Fixture:
             column, cast = 'geom_points', 'CastToMultiPoint'
         fields = ['id',parent_fk,'designation','multi_explicite']
         args = [key,parent or self.digue,'Objet fictif',int(wkt.startswith('MULTI'))]
+        fields.append('date_debut')
+        args.append('2025-01-01')
         if table in types:
             field,value = types[table]
             fields.append(field)

@@ -451,6 +451,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
         if reference:
             outgoing_paths.add(reference)
     check_classifications(db, plan, frame["terrain"], mobile, touched, resolved)
+    heritage_transfer.check_dates(db, plan)
     heritage_transfer.check_links(db, plan, parents, exclusions)
     disorder_names.check_collisions(db, plan, mobile)
     changes.analyse(current, parents, trace, replay)
@@ -498,11 +499,18 @@ def apply_prestation(db, step, srid):
 
 
 def apply_steps(db, plan, files, srid):
+    later_starts = []
     association_transfer.remove(db, plan.steps)
     if any(step['table'] in FAMILIES for step in plan.steps):
         specs = contracts(db, surveillance=True)
         for step in plan.steps:
             if step['table'] in specs and step['desired'] is not None:
+                # Si le début avance, déplacer les observations avant leur parent.
+                if (step['table'] == 'desordres' and step['action'] == 'update'
+                        and db.execute('SELECT date_debut FROM desordres WHERE id=?', (step['id'],)).fetchone()[0]
+                        < step['desired']['values']['date_debut']):
+                    later_starts.append(step)
+                    continue
                 heritage_transfer.write(db, specs[step['table']], step, srid, set_fields)
     for step in plan.steps:
         if step['table'] == 'photos' and step['action'] == 'delete':
@@ -527,8 +535,13 @@ def apply_steps(db, plan, files, srid):
     for step in plan.steps:
         if step['table'] == 'prestations' and step['action'] == 'delete':
             db.execute('DELETE FROM prestations WHERE id=?', (step['id'],))
+    for step in plan.steps:
+        if step['table'] == 'observations' and step['action'] == 'delete':
+            db.execute('DELETE FROM observations WHERE id=?', (step['id'],))
+    for step in later_starts:
+        heritage_transfer.write(db, specs['desordres'], step, srid, set_fields)
     for step in reversed(plan.steps):
-        if step['table'] in FAMILIES and step['action'] == 'delete':
+        if step['table'] in FAMILIES and step['table'] != 'observations' and step['action'] == 'delete':
             db.execute(f"DELETE FROM {step['table']} WHERE id=?", (step['id'],))
 
 

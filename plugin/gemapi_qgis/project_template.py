@@ -110,6 +110,12 @@ def complete_template(root):
                         *((group, 'layer-tree-layer') for group in tree.iter('layer-tree-group'))]:
         for item in parent.findall(tag):
             key = item.findtext('id') if tag == 'maplayer' else item.get('id', '')
+            if key.startswith('qgis_desordres_') and tag != 'relation':
+                # Réutiliser uniquement la présentation de la dimension spatiale.
+                # La fiche et les relations restent celles du catalogue observations.
+                xml = ET.tostring(item, encoding='unicode')
+                parent.append(ET.fromstring(xml.replace('desordres', 'observations')
+                                            .replace('Désordres (', 'Observations localisées (')))
             if lookup in key or lookup in item.get('referencedLayer', ''):
                 for reference in references:
                     parent.append(variant(item, reference))

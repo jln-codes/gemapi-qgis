@@ -51,7 +51,7 @@ class SpatialCandidatesTests(unittest.TestCase):
         with closing(connect(database, actor)) as writer:
             parent = ('digues', writer.execute('SELECT id FROM digues LIMIT 1').fetchone()[0])
             for geometry in wkt:
-                save(writer, 'desordres', {'designation': geometry}, parent, geometry=QgsGeometry.fromWkt(geometry))
+                save(writer, 'desordres', {'designation': geometry, 'date_debut':'2025-01-01'}, parent, geometry=QgsGeometry.fromWkt(geometry))
         self.db = connect(database, 'Relecture indépendante', readonly=True)
         self.addCleanup(self.db.close)
         forms = dict(self.db.execute(

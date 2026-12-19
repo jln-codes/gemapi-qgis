@@ -116,13 +116,13 @@ def alternative_database(path):
         parent = identity("cc48-parent")
         polygon = "POLYGON((1800000 7200000,1800500 7200000,1800500 7200500,1800000 7200500,1800000 7200000))"
         if EDITION == "gemapi":
-            db.execute("INSERT INTO sites_terrestres(id,designation,geom) VALUES(?,?,CastToMultiPolygon(GeomFromText(?,3948)))",
+            db.execute("INSERT INTO milieux_naturels(date_debut,id,designation,geom) VALUES('2024-01-01',?,?,CastToMultiPolygon(GeomFromText(?,3948)))",
                        (parent, "Site fictif CC48", polygon))
-            link = {"site_terrestre_id": parent}
+            link = {"milieu_naturel_id": parent}
         else:
             ah = identity("cc48-ah")
-            db.execute("INSERT INTO ah(id,designation) VALUES(?,?)", (ah, "Aménagement fictif CC48"))
-            db.execute("INSERT INTO ah_stockage(id,ah_id,designation,geom) VALUES(?,?,?,GeomFromText(?,3948))",
+            db.execute("INSERT INTO ah(date_debut,id,designation) VALUES('2024-01-01',?,?)", (ah, "Aménagement fictif CC48"))
+            db.execute("INSERT INTO ah_stockage(date_debut,id,ah_id,designation,geom) VALUES('2024-01-01',?,?,?,GeomFromText(?,3948))",
                        (parent, ah, "Stockage fictif CC48", polygon))
             link = {"ah_stockage_id": parent}
         wkts = ("POINT(1800100 7200120)",
@@ -133,7 +133,7 @@ def alternative_database(path):
                 "MULTIPOLYGON(((1800110 7200110,1800120 7200200,1800200 7200200,1800110 7200110)))")
         for index, wkt in enumerate(wkts):
             geometry = db.execute("SELECT GeomFromText(?,3948)", (wkt,)).fetchone()[0]
-            insert(db, "desordres", dict(id=identity(f"cc48-{index}"), **link,
+            insert(db, "desordres", dict(id=identity(f"cc48-{index}"), date_debut="2025-01-01", **link,
                    designation=f"Désordre fictif CC48 n° {index+1}", geometry=geometry))
     return path
 

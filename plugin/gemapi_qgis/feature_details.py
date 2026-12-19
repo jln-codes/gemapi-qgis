@@ -25,7 +25,7 @@ from .record import TARGETS
 from .spatialite import connect
 from .suivi import OBSERVATION_ORDER
 
-STRUCTURES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'sites_terrestres')
+STRUCTURES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'milieux_naturels')
 FAMILIES = (*STRUCTURES, *SUPPORTS, 'desordres', 'observations', 'photos', 'prestations')
 PAGE_SIZE = 25
 
@@ -94,8 +94,8 @@ def context(db, objet):
     if ancestors:
         return ' &nbsp;›&nbsp; '.join(link(db, row[:2]) for row in reversed(ancestors))
     # BEGIN GEMAPI
-    if objet[0] == 'sites_terrestres':
-        return 'Site terrestre · racine patrimoniale'
+    if objet[0] == 'milieux_naturels':
+        return 'Milieu naturel · racine patrimoniale'
     # END GEMAPI
     return 'Aucun parent enregistré'
 
@@ -108,9 +108,19 @@ def geometry_details(db, objet):
     if family == 'ah_stockage':
         row = db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?', (uid,)).fetchone()
         return [('Surface', f'{number(row[0])} ha · {number(row[1])} m² · {number(row[2])} km²')] if row else []
-    if family not in FORM_TARGETS:
+    if family == 'observations':
+        has_shape, = db.execute('SELECT geometry IS NOT NULL FROM observations WHERE id=?', (uid,)).fetchone()
+        if not has_shape:
+            parent = patrimoine.parent(db, objet)
+            origin = 'Désordre' if parent and parent[0] == 'desordres' else 'Patrimoine'
+            return [('Localisation', origin)] + (geometry_details(db, parent) if parent else [])
+        column = 'geometry'
+        location = [('Localisation', 'Dessin de l’observation')]
+    elif family in FORM_TARGETS:
+        column = FORM_TARGETS[family].geometry
+        location = []
+    else:
         return []
-    column = FORM_TARGETS[family].geometry
     row = db.execute(f'SELECT ST_Dimension({column}),ST_Length({column}),ST_Area({column}),'
                      f'ST_NumGeometries({column}) FROM {family} WHERE id=?', (uid,)).fetchone()
     if not row:
@@ -118,12 +128,12 @@ def geometry_details(db, objet):
     dimension, length, area, parts = row
     if dimension == 1:
         measure = number(length / 1000) + ' km' if length >= 1000 else number(length) + ' m'
-        return [('Tracé propre' if family == 'digues' else 'Longueur géométrique', measure)]
+        return location + [('Tracé propre' if family == 'digues' else 'Longueur géométrique', measure)]
     if dimension == 2:
-        return [('Surface géométrique', f'{number(area / 10000)} ha · {number(area)} m²')]
+        return location + [('Surface géométrique', f'{number(area / 10000)} ha · {number(area)} m²')]
     if dimension == 0 and parts > 1:
-        return [('Points de la géométrie', str(parts))]
-    return []
+        return location + [('Points de la géométrie', str(parts))]
+    return location
 
 
 def snapshot(db, objet):
@@ -350,7 +360,7 @@ class Details(QgsAttributeFormInterface):
             self.browser.hide()
             self.banner=InfoBanner(form)
             form.layout().insertWidget(0,self.banner)
-            if family in ('prestations', 'desordres'):
+            if family in ('prestations', 'desordres', 'observations'):
                 action = QPushButton("Ouvrir dans l’extension…", form)
                 action.clicked.connect(self.open_in_extension)
                 self.shortcuts.append(action)

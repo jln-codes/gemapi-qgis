@@ -433,7 +433,7 @@ OBJECT_QUERIES = {
                    "JOIN ah a ON a.id=o.ah_id LEFT JOIN cours_eau r ON r.id=a.cours_eau_id ORDER BY 2,1",
     "digues": "SELECT d.id,d.designation,s.designation FROM digues d JOIN systemes s ON s.id=d.systeme_endiguement_id ORDER BY 2,1",
     "cours_eau": "SELECT id,designation,'' FROM cours_eau ORDER BY designation,id",
-    "sites_terrestres": "SELECT id,designation,'' FROM sites_terrestres ORDER BY designation,id",
+    "milieux_naturels": "SELECT id,designation,'' FROM milieux_naturels ORDER BY designation,id",
 }
 for family in LINKED_OBJECTS:
     _, _, parent_name, joins = parent_columns(family)

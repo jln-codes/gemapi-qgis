@@ -46,7 +46,7 @@ class FakeConnection:
             return ((STORAGE, "ZEC du Bois — Stockage principal"),)
         if "FROM ah_ouvrage o" in query:
             return ((WORKS, "ZEC du Bois — Ouvrage de régulation"),)
-        if "FROM sites_terrestres ORDER BY" in query:
+        if "FROM milieux_naturels ORDER BY" in query:
             return ((ZONE, "Marais des Saules"),)
         if "FROM cours_eau" in query:
             return ((RIVER, "La Clarence"),)
@@ -66,11 +66,11 @@ def main():
     dialog.show()
     app.processEvents()
     assert [dialog.familyCombo.itemData(i) for i in range(dialog.familyCombo.count())] == [
-        "", "cours_eau", "digues", "ah", "site_terrestre", *LINKED_OBJECTS]
+        "", "cours_eau", "digues", "ah", "milieu_naturel", *LINKED_OBJECTS]
     assert dialog.objectPicker.title == "Patrimoine"
     assert dialog.familyCombo.parent() is dialog.objectPicker
     for family, count in (("cours_eau", 1), ("digues", 1), ("ah", 3),
-                          ("site_terrestre", 1), *((key, 1) for key in LINKED_OBJECTS)):
+                          ("milieu_naturel", 1), *((key, 1) for key in LINKED_OBJECTS)):
         dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData(family))
         assert dialog.objectPicker.list.count() == count, family
         assert not any(dialog.filters().get(key) for key in
@@ -106,11 +106,11 @@ def main():
     assert all(first[i].x() < first[i + 1].x() for i in range(3))
     assert dialog.objectPicker.geometry().y() > first[0].y()
     assert dialog.objectPicker.geometry().x() > dialog.pickers["communes"].geometry().x()
-    dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("site_terrestre"))
+    dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("milieu_naturel"))
     assert "ah_stockage" not in dialog.filters() and "ah_ouvrage" not in dialog.filters()
     assert dialog.objectPicker.list.item(0).text() == "Marais des Saules"
     dialog.objectPicker.list.item(0).setCheckState(Qt.Checked)
-    assert dialog.filters()["site_terrestre"] == (ZONE,)
+    assert dialog.filters()["milieu_naturel"] == (ZONE,)
     dialog.clear_filters()
     assert dialog.familyCombo.currentData() == "" and not dialog.objectPicker.values()
     assert not dialog.filters()["years"] and not dialog.filters()["providers"]

@@ -47,6 +47,9 @@ def install_schema(db, srid, fixtures=(), *, restore=None, schema=SCHEMA):
             if restore is not None:
                 restore(db)
                 restore = None
+            if db.execute('SELECT 1 FROM observations o JOIN desordres d ON o.desordre_id=d.id '
+                          'WHERE o.date_observation<d.date_debut LIMIT 1').fetchone():
+                raise ValueError('Observation antérieure au début du désordre dans la démonstration.')
         result = db.execute(statement)
         if result.description and result.fetchone() != (1,):
             raise RuntimeError(f"Échec d’initialisation spatiale : {statement[:150]}")

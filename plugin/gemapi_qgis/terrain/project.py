@@ -247,12 +247,12 @@ def trace_tab(layer, config, *, watercourse=False):
         add_fields(layer, page, (virtual,))
 
 
-def tracking_dates(layer):
+def tracking_dates(layer, *, required=False):
     for field, label in (('date_debut', 'Début du suivi'), ('date_fin', 'Fin du suivi')):
         idx = layer.fields().indexFromName(field)
         if idx >= 0:
             layer.setFieldAlias(idx, label)
-            widget(layer, field, 'DateTime', DATE_WIDGET)
+            widget(layer, field, 'DateTime', {**DATE_WIDGET, 'allow_null': not (required and field == 'date_debut')})
 
 
 def heritage_form(layer, catalog, references, spec, author, photographs=None):
@@ -261,7 +261,7 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
     tracking(layer, author)
     layer.addExpressionField(literal(spec.table), QgsField('terrain_famille', QVariant.String))
     widget(layer, 'terrain_famille', 'Hidden')
-    if spec.geometry:
+    if spec.variants:
         widget(layer, 'type_initial', 'Hidden')
     if spec.parents:
         if len(spec.parents) > 1:
@@ -293,7 +293,7 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
         if field.reference:
             reference_widget(layer, field, references[field.reference])
         elif field.name.startswith('date_'):
-            widget(layer, field.name, 'DateTime', DATE_WIDGET)
+            widget(layer, field.name, 'DateTime', {**DATE_WIDGET, 'allow_null': not field.required})
         elif field.name == 'commentaire':
             widget(layer, field.name, 'TextEdit', {'IsMultiline': True})
         elif field.name == 'invasive':
@@ -311,10 +311,10 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
             layer.setDefaultValueDefinition(index, QgsDefaultValue(expression, True))
             constraint(layer, field.name, '''"famille"='desordres' OR "urgence_id"='RefUrgence:99' ''',
                        'Une visite du patrimoine exige une urgence indéfinie.')
-        if (spec.table, field.name) in (('desordres', 'date_debut'), ('observations', 'date_observation')):
+        if field.name in ('date_debut', 'date_observation') and field.required:
             layer.setDefaultValueDefinition(index, QgsDefaultValue("format_date(now(), 'yyyy-MM-dd')"))
     if spec.table not in FOLLOW_UP:
-        tracking_dates(layer)
+        tracking_dates(layer, required=True)
     if layer.fields().indexFromName('date_fin') >= 0:
         constraint(layer, 'date_fin', '"date_debut" IS NULL OR "date_fin" IS NULL OR "date_fin">="date_debut"',
                    'La fin doit suivre ou égaler le début.')
@@ -426,6 +426,33 @@ Button {
         attribute(get_feature('{catalog.id()}',map('famille',"famille",'id',"parent_id")),'libelle')))""")
     trace_tab(layer, config)
     layer.setEditFormConfig(config)
+
+
+def observation_layers(folder, project, group, owner):
+    """Les dessins ne portent que la référence de la fiche existante."""
+    from .observation_shapes import drawings
+
+    cfg = owner.editFormConfig()
+    page = tab(cfg.invisibleRootContainer(), 'Localisation facultative')
+    page.setVisibilityExpression(QgsOptionalExpression(QgsExpression(
+        """"famille" <> 'desordres'"""), True))
+    owner.addExpressionField(owner.displayExpression(), QgsField('libelle_fiche', QVariant.String))
+    widget(owner, 'libelle_fiche', 'Hidden')
+    for table, kind, title in drawings(DIMENSIONS):
+        layer = add_layer(project, group, gpkg(folder, table, 'Observations localisées · ' + title), editable=True)
+        config, root = form(layer)
+        add_fields(layer, tab(root, 'Observation'), ('observation_id',))
+        widget(layer, 'fid', 'Hidden')
+        widget(layer, 'observation_id', 'ValueRelation', {
+            'Layer': owner.id(), 'Key': 'id', 'Value': 'libelle_fiche',
+            'FilterExpression': """"famille" <> 'desordres'""",
+            'OrderByValue': True, 'AllowNull': False, 'AllowMulti': False})
+        rel = relation(project, owner, layer, 'observation_id', layer.name())
+        page.addChildElement(QgsAttributeEditorRelation(rel.id(), page))
+        layer.setEditFormConfig(config)
+        layer.setDisplayExpression(
+            f"""attribute(get_feature('{owner.id()}','id',"observation_id"),'libelle_fiche')""")
+    owner.setEditFormConfig(cfg)
 
 
 def prestation_layers(folder, project, group, catalog, refs, photos, status_id, author_id, categories, undefined):
@@ -623,6 +650,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     observation_layer, = [layer for layer, family in parents if family == 'observations']
     targets = {family: [layer.name() for layer, key in parents if key == family]
                for family in (*TARGETS, 'desordres')}
+    observation_layers(folder, project, follow_up, observation_layer)
     photo_form(photos, author_id, prestations, observation_layer, catalog)
     QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_associations', json.dumps({
         'prestations': [prestations.name()], **targets,

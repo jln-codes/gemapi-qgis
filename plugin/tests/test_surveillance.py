@@ -52,7 +52,7 @@ class Surveillance(unittest.TestCase):
 
     def test_undefined_type_and_initial_disorder_name(self):
         for n, type_id in enumerate((None, 'RefTypeDesordre:99'), start=1):
-            form = Attributes(self.db, 'desordres', {'type_desordre_id': type_id})
+            form = Attributes(self.db, 'desordres', {'date_debut':'2025-01-01', 'type_desordre_id': type_id})
             combo = form.fields['type_desordre_id']
             self.assertEqual(combo.currentData(), type_id)
             self.assertEqual(combo.currentText(), 'Indéfini')
@@ -78,6 +78,19 @@ class Surveillance(unittest.TestCase):
                 save(self.db, 'desordres', correction.values(), self.parent, uid=uid, revision=row['version'])
                 self.assertEqual(read_record(check, 'desordres', uid)['designation'], row['designation'])
 
+    def test_localisation_facultative(self):
+        uid, _ = save(self.db, 'observations', OBS, self.parent, geometry=POINT)
+        def record():
+            return read_record(self.db, 'observations', uid)
+        first = record()
+        self.assertIsNotNone(first['geometry'])
+        save(self.db, 'observations', dict(OBS, commentaire='Détail'), self.parent,
+             uid=uid, revision=first['version'])
+        self.assertEqual(record()['geometry'], first['geometry'])
+        save(self.db, 'observations', OBS, self.parent, uid=uid,
+             revision=record()['version'], remove_geometry=True)
+        self.assertIsNone(record()['geometry'])
+
     def test_validation_des_creations_bureau(self):
         for table in ('desordres', 'observations', 'photos'):
             form = Attributes(self.db, table)
@@ -85,7 +98,7 @@ class Surveillance(unittest.TestCase):
             form.deleteLater()
 
         for expected in (1, 0, None):
-            form = Attributes(self.db, 'desordres')
+            form = Attributes(self.db, 'desordres', {'date_debut':'2025-01-01'})
             field = form.fields['valid']
             if expected != 1:
                 field.setCurrentIndex(field.findData(expected))
@@ -145,7 +158,7 @@ class Surveillance(unittest.TestCase):
             self.assertEqual(set(fks), set(PARENTS) | ({'desordres'} if table == 'observations' else set()))
             for family,field in fks.items():
                 parent=(family,self.db.execute(f'SELECT id FROM {family} LIMIT 1').fetchone()[0])
-                uid,_=save(self.db,table,{} if table=='desordres' else OBS,parent,geometry=POINT if table=='desordres' else None)
+                uid,_=save(self.db,table,{'date_debut':'2025-01-01'} if table=='desordres' else OBS,parent,geometry=POINT if table=='desordres' else None)
                 with closing(connect(self.path,'Contrôle indépendant',readonly=True)) as check:
                     result=check.execute(f'SELECT '+','.join(fks.values())+f' FROM {table} WHERE id=?',(uid,)).fetchone()
                     self.assertEqual(sum(value is not None for value in result),1)
@@ -158,7 +171,7 @@ class Surveillance(unittest.TestCase):
               'POLYGON((850000 6500000,850010 6500000,850010 6500010,850000 6500000))',
               'MULTIPOLYGON(((850000 6500000,850010 6500000,850010 6500010,850000 6500000)))']
         for wkt in wkts:
-            uid,_=save(self.db,'desordres',{},self.parent,geometry=QgsGeometry.fromWkt(wkt))
+            uid,_=save(self.db,'desordres',{'date_debut':'2025-01-01'},self.parent,geometry=QgsGeometry.fromWkt(wkt))
             before=self.db.execute('SELECT geometry,version,GeometryType(geometry) FROM desordres WHERE id=?',(uid,)).fetchone()
             self.assertEqual(before[2],wkt.split('(')[0])
             save(self.db,'desordres',{'designation':'Corrigé'},self.parent,uid=uid,revision=before[1])
@@ -168,7 +181,7 @@ class Surveillance(unittest.TestCase):
 
     def test_combined_and_successive_observations(self):
         hashes={name:sha256(Path(name).read_bytes()).hexdigest() for name in self.images}
-        uid,obs=save(self.db,'desordres',{'designation':'Érosion fictive'},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
+        uid,obs=save(self.db,'desordres',{'date_debut':'2025-01-01','designation':'Érosion fictive'},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
         next_obs,_=save(self.db,'observations',{**OBS,'designation':'Deuxième passage'},('desordres',uid))
         version=self.db.execute('SELECT version FROM observations WHERE id=?',(obs,)).fetchone()[0]
         save(self.db,'observations',{**OBS,'designation':'Correction du premier passage'},('desordres',uid),uid=obs,revision=version)
@@ -183,7 +196,7 @@ class Surveillance(unittest.TestCase):
         self.assertFalse(pending(self.root))
 
     def test_metadata_and_explicit_deletions_keep_files(self):
-        disorder,observation=save(self.db,'desordres',{},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
+        disorder,observation=save(self.db,'desordres',{'date_debut':'2025-01-01'},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
         photo=read_record(self.db,'photos',self.db.execute('SELECT id FROM photos WHERE observation_id=?',(observation,)).fetchone()[0])
         original=(self.root/photo['storage_key']).read_bytes()
         save_photo(self.db,photo['id'],photo['version'],{'designation':'Photographie corrigée','commentaire':'Commentaire corrigé','valid':1})
@@ -207,7 +220,7 @@ class Surveillance(unittest.TestCase):
             self.assertFalse(check.execute('PRAGMA foreign_key_check').fetchall())
 
     def test_photo_metadata_failure_and_delete_failure_are_atomic(self):
-        _,observation=save(self.db,'desordres',{},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
+        _,observation=save(self.db,'desordres',{'date_debut':'2025-01-01'},self.parent,geometry=POINT,initial=OBS,photos=self.photo_items())
         uid=self.db.execute('SELECT id FROM photos WHERE observation_id=?',(observation,)).fetchone()[0]
         before=read_record(self.db,'photos',uid)
         with self.assertRaises((ValueError,sqlite3.IntegrityError)):
@@ -218,7 +231,7 @@ class Surveillance(unittest.TestCase):
         self.assertEqual(self.db.execute('SELECT count(*) FROM _ecriture').fetchone()[0],0)
 
     def test_replace_image_keeps_photo_identity_and_original(self):
-        disorder, observation = save(self.db, 'desordres', {}, self.parent, geometry=POINT,
+        disorder, observation = save(self.db, 'desordres', {'date_debut':'2025-01-01',}, self.parent, geometry=POINT,
                                      initial=OBS, photos=self.photo_items()[:1])
         photos = PendingPhotos(self.db)
         photos.load(self.db, 'observations', observation)
@@ -239,7 +252,7 @@ class Surveillance(unittest.TestCase):
         photos.deleteLater()
 
     def test_reparent_geometry_change_and_concurrency(self):
-        uid,obs=save(self.db,'desordres',{},self.parent,geometry=POINT,initial=OBS)
+        uid,obs=save(self.db,'desordres',{'date_debut':'2025-01-01'},self.parent,geometry=POINT,initial=OBS)
         other=('ah_stockage',self.db.execute('SELECT id FROM ah_stockage LIMIT 1').fetchone()[0])
         save(self.db,'desordres',{},other,uid=uid,revision=read_record(self.db,'desordres',uid)['version'],geometry=QgsGeometry.fromWkt('LINESTRING(850000 6500000,850010 6500010)'))
         with closing(connect(self.path,'Contrôle',readonly=True)) as check:
@@ -277,7 +290,7 @@ class Surveillance(unittest.TestCase):
     def test_combined_sql_failure_rolls_back_rows_and_files(self):
         counts=[self.db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in ('desordres','observations','photos')]
         with self.assertRaises(sqlite3.IntegrityError):
-            save(self.db,'desordres',{},self.parent,geometry=POINT,initial={**OBS,'urgence_id':'inconnue'},photos=self.photo_items())
+            save(self.db,'desordres',{'date_debut':'2025-01-01'},self.parent,geometry=POINT,initial={**OBS,'urgence_id':'inconnue'},photos=self.photo_items())
         self.assertEqual(counts,[self.db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in ('desordres','observations','photos')])
         self.assertFalse(list((self.root/'medias').glob('import-*')))
         with patch('gemapi_qgis.surveillance_media.shutil.copyfileobj',side_effect=OSError('Disque indisponible')):
@@ -289,7 +302,7 @@ class Surveillance(unittest.TestCase):
             with self.assertRaises((ValueError,sqlite3.IntegrityError)):save(self.db,'observations',OBS,parent)
         with self.assertRaises(ValueError):save(self.db,'desordres',{},self.parent)
         with self.assertRaises(ValueError):save(self.db,'observations',{**OBS,'urgence_id':None},self.parent)
-        with self.assertRaises(ValueError):save(self.db,'desordres',{},self.parent,geometry=QgsGeometry.fromWkt('POINT EMPTY'))
+        with self.assertRaises(ValueError):save(self.db,'desordres',{'date_debut':'2025-01-01'},self.parent,geometry=QgsGeometry.fromWkt('POINT EMPTY'))
         with closing(connect(self.path,'Lecture seule',readonly=True)) as reader:
             with self.assertRaises(ValueError):save(reader,'observations',OBS,self.parent,photos=self.photo_items())
         self.assertFalse((self.root/'medias').exists())
@@ -349,7 +362,7 @@ class Surveillance(unittest.TestCase):
         category,kind=self.db.execute('SELECT categorie_id,id FROM types_desordre WHERE categorie_id IS NOT NULL LIMIT 1').fetchone()
         other=self.db.execute('SELECT id FROM categories_desordre WHERE id<>? LIMIT 1',(category,)).fetchone()[0]
         with self.assertRaises(ValueError):
-            save(self.db,'desordres',{'categorie_desordre_id':other,'type_desordre_id':kind},self.parent,geometry=POINT)
+            save(self.db,'desordres',{'date_debut':'2025-01-01','categorie_desordre_id':other,'type_desordre_id':kind},self.parent,geometry=POINT)
         fields=Attributes(self.db,'desordres');fields.fields['categorie_desordre_id'].setCurrentIndex(fields.fields['categorie_desordre_id'].findData(category))
         self.assertGreaterEqual(fields.fields['type_desordre_id'].findData(kind),0)
         fields.fields['categorie_desordre_id'].setCurrentIndex(fields.fields['categorie_desordre_id'].findData(other))

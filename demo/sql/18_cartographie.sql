@@ -1,9 +1,9 @@
 -- Scénario fictif 913 : trois prestations existantes deviennent des inventaires.
 -- Aucun changement des identités, parents principaux et photographies.
 -- Un équipement fictif supplémentaire au début du cheminement de l’Yzeron.
-INSERT INTO equipements_mesure(id,type_id,designation,digue_id,geom_points,cree_le)
+INSERT INTO equipements_mesure(id,type_id,designation,digue_id,geom_points,cree_le,date_debut)
 SELECT 'ed151f04-e4dd-53ac-b208-a4359437710c','ECH','Repère fictif de cartographie 913',digue_id,
-       CastToMultiPoint(ST_StartPoint(geometry)),'2026-01-01T00:00:00.000000+00:00'
+       CastToMultiPoint(ST_StartPoint(geometry)),'2026-01-01T00:00:00.000000+00:00','2024-01-01'
 FROM cheminements WHERE id='fd79609d-1be2-526f-bf9d-2659acdc38dd';
 
 UPDATE prestations SET description='Inventaire fictif et localisation des composants patrimoniaux associés.',designation='Cartographie de terrain — digue de l’Yzeron',type_prestation_id=(SELECT id FROM types_prestations WHERE code='CARTOGRAPHIE_TERRAIN') WHERE id='a93e4edf-3011-5879-9fa4-0da1189e2c62';

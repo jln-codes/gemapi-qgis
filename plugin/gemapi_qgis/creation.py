@@ -647,7 +647,7 @@ class CreationDialog(QDialog):
                 "ah_ouvrage": QgsWkbTypes.LineString,
                 "cours_eau": QgsWkbTypes.MultiLineString,
                 # BEGIN GEMAPI
-                "sites_terrestres": QgsWkbTypes.MultiPolygon,
+                "milieux_naturels": QgsWkbTypes.MultiPolygon,
                 # END GEMAPI
                 "digues": QgsWkbTypes.LineString,
                 "ah_sections": QgsWkbTypes.LineString}.get(table)
@@ -785,7 +785,7 @@ class CreationDialog(QDialog):
         self._location_details = {}
         self._linked_parents = {}
         failed = []
-        for table in ("digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "sites_terrestres", *LINKED_OBJECTS):
+        for table in ("digues", "ah_sections", "cours_eau", "ah_stockage", "ah_ouvrage", "milieux_naturels", *LINKED_OBJECTS):
             try:
                 family_objects = []
                 if table == "cours_eau":
@@ -992,7 +992,7 @@ class CreationDialog(QDialog):
                             kind, parent_id, _ = self._linked_parents[family, oid]
                             carriers.add((kind, parent_id) if kind else (family, oid))
                         else:
-                            carriers.add(("site_terrestre" if family == "sites_terrestres" else family, oid))
+                            carriers.add(("milieu_naturel" if family == "milieux_naturels" else family, oid))
             conflict |= len(carriers)>1
             self.spatialWarning.setText(
                 "La référence de recherche peut concerner plusieurs objets patrimoniaux, mais un seul "
@@ -1559,7 +1559,7 @@ class CreationDialog(QDialog):
     @profiled("form.qgis.refresh_layers")
     def _refresh_layers(self, associations=None):
         names = {"photos", "prestations", "prestations_fiches", "prestations_carte",
-                 "prestations__ah", "prestations__sites_terrestres"}
+                 "prestations__ah", "prestations__milieux_naturels"}
         links = associations if associations is not None else self._associations()
         names.update(table for table, _ in links)
         names.update(LINKS[table][0] for table, _ in links)

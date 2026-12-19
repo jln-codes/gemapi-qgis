@@ -68,7 +68,7 @@ class FeatureDetails(unittest.TestCase):
             self.db.set_trace_callback(None)
             self.assertIn('Suivi direct et indirect',markup)
             self.assertNotIn('FROM photos', '\n'.join(sql))
-            if family in ('ah_stockage','sites_terrestres'): self.assertNotIn('Parties physiques',markup)
+            if family in ('ah_stockage','milieux_naturels'): self.assertNotIn('Parties physiques',markup)
             if family=='digues':
                 length, = self.db.execute('SELECT ST_Length(geom) FROM digues WHERE id=?',(uid,)).fetchone()
                 expected=details.number(length/1000)+' km' if length>=1000 else details.number(length)+' m'

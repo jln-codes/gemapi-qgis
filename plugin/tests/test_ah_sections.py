@@ -17,8 +17,8 @@ class SectionAH(unittest.TestCase):
                 actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1').fetchone()
             with closing(connect(database, actor)) as db:
                 with transaction(db):
-                    uid, = db.execute('INSERT INTO ah_sections(ah_id,geom_reference) '
-                                      'SELECT ah_id,geom_reference FROM ah_sections LIMIT 1 RETURNING id').fetchone()
+                    uid, = db.execute('INSERT INTO ah_sections(date_debut,ah_id,geom_reference) '
+                                      'SELECT \'2024-01-01\',ah_id,geom_reference FROM ah_sections LIMIT 1 RETURNING id').fetchone()
                 before = db.execute('SELECT ah_id,geom_reference,cree_par,valid,version FROM ah_sections WHERE id=?',
                                     (uid,)).fetchone()
                 self.assertEqual(before[2:], (actor, 0, 1))

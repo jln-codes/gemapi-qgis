@@ -162,8 +162,8 @@ def named_sectors(db):
     """Tracé fictif isolé des autres digues, avec un premier tronçon à 0 m."""
     with transaction(db):
         road, = db.execute(
-            "INSERT INTO digues(systeme_endiguement_id,designation,geom) "
-            "SELECT id, 'Essai cartographique', GeomFromText("
+            "INSERT INTO digues(date_debut,systeme_endiguement_id,designation,geom) "
+            "SELECT '2024-01-01',id, 'Essai cartographique', GeomFromText("
             "'LINESTRING(870000 6500000,870550 6500000,870800 6500050,"
             "871100 6499950,871550 6500000,872000 6500000)',2154) "
             "FROM systemes LIMIT 1 RETURNING id").fetchone()
@@ -247,16 +247,71 @@ def check_sector_labels(demo, output):
             return results
 
 
+def check_observations(demo, output):
+    from gemapi_qgis.spatialite_operations import insert
+    from gemapi_qgis.feature_details import geometry_details
+    from uuid import uuid4
+
+    with TemporaryDirectory(dir=output) as temp:
+        path = Path(temp) / "prestations_demo.qgz"
+        copyfile(demo / path.name, path)
+        database = path.with_name("montagny.sqlite")
+        copyfile(demo / database.name, database)
+        project = QgsProject()
+        assert project.read(str(path))
+        names = ('points', 'lignes', 'polygones')
+        layers = [project.mapLayersByName(f'Observations localisées ({name})')[0] for name in names]
+        bounds = QgsRectangle(833430, 6508480, 833510, 6508540)
+        keys = [str(uuid4()) for _ in layers]
+        with closing(connect(database)) as db:
+            db.actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 LIMIT 1").fetchone()
+            parent, = db.execute("SELECT id FROM digues LIMIT 1").fetchone()
+            with transaction(db):
+                for key, wkt in zip(keys, ('POINT(833450 6508500)', 'LINESTRING(833455 6508495,833470 6508530)',
+                                           'POLYGON((833480 6508500,833500 6508500,833490 6508530,833480 6508500))')):
+                    insert(db, 'observations', dict(id=key, digue_id=parent, date_observation='2026-03-01',
+                                                    geometry=db.execute('SELECT GeomFromText(?,2154)', (wkt,)).fetchone()[0]))
+            for layer, key in zip(layers, keys):
+                layer.reload()
+                layer.updateExtents(True)
+                assert layer.readOnly() and layer.flags() & QgsMapLayer.Identifiable
+                rows = list(layer.getFeatures(QgsFeatureRequest(bounds)))
+                assert [r['id'] for r in rows] == [key], (layer.name(), rows)
+                assert layer.getFeature(rows[0].id())['id'] == key
+                assert not list(layer.getFeatures(QgsFeatureRequest(QgsRectangle(1, 1, 2, 2))))
+                assert geometry_details(db, ('observations', key))[0][1] == 'Dessin de l’observation'
+            settings = QgsMapSettings()
+            settings.setDestinationCrs(layers[0].crs())
+            settings.setLayers(layers)
+            settings.setExtent(bounds)
+            settings.setOutputSize(QSize(800, 600))
+            job = QgsMapRendererParallelJob(settings)
+            job.start()
+            job.waitForFinished()
+            image = job.renderedImage()
+            assert image.save(str(output / 'observations.png'))
+            for start, end in ((170, 230), (245, 405), (495, 710)):
+                assert any(image.pixelColor(x, y).name() == '#5253b8'
+                           for x in range(start, end) for y in range(70, 550)), start
+            with transaction(db):
+                db.execute('UPDATE observations SET geom_points=NULL WHERE id=?', (keys[0],))
+            layers[0].reload()
+            assert not list(layers[0].getFeatures(QgsFeatureRequest(bounds)))
+            assert geometry_details(db, ('observations', keys[0]))[0][1] == 'Patrimoine'
+        project.clear()
+
+
 def main():
     demo, lot, output = (Path(arg).resolve() for arg in sys.argv[1:])
     output.mkdir()
     app = QgsApplication([], True)
     app.initQgis()
     records = {"qgis": Qgis.QGIS_VERSION, "desktop": check(demo / "prestations_demo.qgz", output, "desktop")}
+    check_observations(demo, output)
     records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
-        ("terrain-complet", "montagny-terrain-919.zip"),
-        ("terrain-selectif", "montagny-terrain-919-selectif.zip"),
+        ("terrain-complet", "montagny-terrain-920.zip"),
+        ("terrain-selectif", "montagny-terrain-920-selectif.zip"),
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)

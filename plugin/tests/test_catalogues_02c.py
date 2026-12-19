@@ -46,7 +46,7 @@ class Catalogues(unittest.TestCase):
                         self.assertEqual(reader.execute(f'SELECT geometry,designation FROM {table} WHERE id=?',(uid,)).fetchone(),(before[0],row[2]))
                         self.assertTrue(layer.startEditing())
                         candidate=QgsVectorLayerUtils.createFeature(layer)
-                        for name in ('designation','type_id','type_partie_id','type_structure_id','famille_vegetation','digue_id','ah_ouvrage_id','ah_section_id','ah_stockage_id','site_terrestre_id'):
+                        for name in ('designation','type_id','type_partie_id','type_structure_id','famille_vegetation','digue_id','ah_ouvrage_id','ah_section_id','ah_stockage_id','milieu_naturel_id'):
                             if name in candidate.fields().names():candidate[name]=feature[name]
                         candidate['designation']='Création sans géométrie à refuser'
                         added=layer.addFeature(candidate)

@@ -155,7 +155,7 @@
         </customproperties>
       </layer-tree-layer>
     </layer-tree-group>
-    <layer-tree-layer name="sites_terrestres" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;sites_terrestres&quot; (geom)">
+    <layer-tree-layer name="Milieux naturels" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" source="dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;milieux_naturels&quot; (geom)">
         <customproperties>
           <Option />
         </customproperties>
@@ -204,7 +204,7 @@
           <Option />
         </customproperties>
       </layer-tree-layer>
-      <layer-tree-layer name="prestations__sites_terrestres" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a" source="dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;qgis_prestations__sites_terrestres&quot;">
+      <layer-tree-layer name="prestations__milieux_naturels" providerKey="spatialite" checked="Qt::Checked" expanded="1" legend_split_behavior="0" patch_size="-1,-1" legend_exp="" id="prestations__milieux_naturels_75c2b2e5_aa29_4191_8be5_2fa467b0092a" source="dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table=&quot;qgis_prestations__milieux_naturels&quot;">
         <customproperties>
           <Option />
         </customproperties>
@@ -224,7 +224,7 @@
       <item>vegetation_lignes_gemapi</item>
       <item>ouvrages_particuliers_polygones_gemapi</item>
       <item>vegetation_polygones_gemapi</item>
-      <item>sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4</item>
+      <item>milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4</item>
       <item>cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8</item>
       <item>communes_4baeaec5_8a87_4f6f_a64e_fa4a05208c2a</item>
       <item>OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859</item>
@@ -269,17 +269,17 @@
     <relation name="[QGIS] Prestations (fiches) → Digues" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_digue_id_digues_3a5_id" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a">
       <fieldRef referencingField="digue_id" referencedField="id" />
     </relation>
-    <relation name="[QGIS] Vue prestations–sites → Prestations (fiches)" strength="Association" referencingLayer="prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a" id="prestation_prestation_id_prestation_id" referencedLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e">
+    <relation name="[QGIS] Vue prestations–sites → Prestations (fiches)" strength="Association" referencingLayer="prestations__milieux_naturels_75c2b2e5_aa29_4191_8be5_2fa467b0092a" id="prestation_prestation_id_prestation_id" referencedLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e">
       <fieldRef referencingField="prestation_id" referencedField="id" />
     </relation>
     <relation name="[QGIS] Vue prestations–AH → Prestations (fiches)" strength="Association" referencingLayer="prestations__ah_1de507e0_743a_4f6d_88f6_94717e5d4261" id="prestation_prestation_id_prestation_id_1" referencedLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e">
       <fieldRef referencingField="prestation_id" referencedField="id" />
     </relation>
-    <relation name="[QGIS] Vue prestations–sites → Sites terrestres" strength="Association" referencingLayer="prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a" id="prestation_site_terrestre_id_sites_terr_id" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="[QGIS] Vue prestations–sites → Milieux naturels" strength="Association" referencingLayer="prestations__milieux_naturels_75c2b2e5_aa29_4191_8be5_2fa467b0092a" id="prestation_milieu_naturel_id_sites_terr_id" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation name="[QGIS] Prestations (fiches) → Sites terrestres" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_site_terrestre_id_sites_terr_id_1" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="[QGIS] Prestations (fiches) → Milieux naturels" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" id="prestation_milieu_naturel_id_sites_terr_id_1" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation name="Prestations (lignes) → Ouvrages AH" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" referencedLayer="ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8">
       <fieldRef referencingField="ah_ouvrage_id" referencedField="id" />
@@ -296,8 +296,8 @@
     <relation name="Prestations (lignes) → Prestataires" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_prestataire_id_prestataires_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="prestataires_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="prestataire_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (lignes) → Sites terrestres" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="Prestations (lignes) → Milieux naturels" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation name="Prestations (lignes) → Statuts des prestations" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_statut_id_statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136_id" referencedLayer="statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136">
       <fieldRef referencingField="statut_id" referencedField="id" />
@@ -323,8 +323,8 @@
     <relation name="Prestations (polygones) → Prestataires" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_prestataire_id_prestataires_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="prestataires_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="prestataire_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (polygones) → Sites terrestres" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="Prestations (polygones) → Milieux naturels" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation name="Prestations (polygones) → Statuts des prestations" strength="Association" referencingLayer="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb" id="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_statut_id_statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136_id" referencedLayer="statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136">
       <fieldRef referencingField="statut_id" referencedField="id" />
@@ -350,8 +350,8 @@
     <relation name="Prestations (points) → Prestataires" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_prestataire_id_prestataires_fbc320ed_6dbc_4574_8022_e098f433846c_id" referencedLayer="prestataires_fbc320ed_6dbc_4574_8022_e098f433846c">
       <fieldRef referencingField="prestataire_id" referencedField="id" />
     </relation>
-    <relation name="Prestations (points) → Sites terrestres" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="Prestations (points) → Milieux naturels" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation name="Prestations (points) → Statuts des prestations" strength="Association" referencingLayer="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d" id="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_statut_id_statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136_id" referencedLayer="statuts_prestations_4ef17b7e_15c9_5e95_8612_a163e06f2136">
       <fieldRef referencingField="statut_id" referencedField="id" />
@@ -374,32 +374,32 @@
     <relation id="hydro_assoc_section_prestations_fiches" name="Prestations → Cours d’eau AH (prestations_fiches)" strength="Association" referencingLayer="prestations_fiches_c5c0b900_3c63_5e2a_89fb_bb737b7b1d4e" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
     </relation>
-    <relation id="ouvrages_particuliers_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (lignes) → sites_terrestres" strength="Association" referencingLayer="ouvrages_particuliers_lignes_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="ouvrages_particuliers_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (lignes) → milieux_naturels" strength="Association" referencingLayer="ouvrages_particuliers_lignes_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="cheminements_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Cheminements (lignes) → sites_terrestres" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="cheminements_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Cheminements (lignes) → milieux_naturels" strength="Association" referencingLayer="cheminements_lignes_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="vegetation_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (lignes) → sites_terrestres" strength="Association" referencingLayer="vegetation_lignes_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="vegetation_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (lignes) → milieux_naturels" strength="Association" referencingLayer="vegetation_lignes_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="ouvrages_particuliers_points_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (points) → sites_terrestres" strength="Association" referencingLayer="ouvrages_particuliers_points_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="ouvrages_particuliers_points_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (points) → milieux_naturels" strength="Association" referencingLayer="ouvrages_particuliers_points_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="vegetation_points_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (points) → sites_terrestres" strength="Association" referencingLayer="vegetation_points_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="vegetation_points_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (points) → milieux_naturels" strength="Association" referencingLayer="vegetation_points_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="ouvrages_particuliers_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (catalogue) → sites_terrestres" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="ouvrages_particuliers_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (catalogue) → milieux_naturels" strength="Association" referencingLayer="ouvrages_particuliers_catalogue_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="vegetation_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (catalogue) → sites_terrestres" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="vegetation_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (catalogue) → milieux_naturels" strength="Association" referencingLayer="vegetation_catalogue_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="ouvrages_particuliers_polygones_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (polygones) → sites_terrestres" strength="Association" referencingLayer="ouvrages_particuliers_polygones_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="ouvrages_particuliers_polygones_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Ouvrages particuliers (polygones) → milieux_naturels" strength="Association" referencingLayer="ouvrages_particuliers_polygones_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
-    <relation id="vegetation_polygones_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (polygones) → sites_terrestres" strength="Association" referencingLayer="vegetation_polygones_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation id="vegetation_polygones_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" name="Végétation (polygones) → milieux_naturels" strength="Association" referencingLayer="vegetation_polygones_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation id="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" name="prestations-lignes → Ouvrages particuliers (catalogue)" strength="Association" referencingLayer="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c" referencedLayer="ouvrages_particuliers_catalogue_gemapi">
       <fieldRef referencingField="ouvrage_particulier_id" referencedField="id" />
@@ -584,8 +584,8 @@
     <relation name="Désordres (catalogue) → Types desordre" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="types_desordre_gemapi" id="desordres__type_desordre_id">
       <fieldRef referencingField="type_desordre_id" referencedField="id" />
     </relation>
-    <relation name="Désordres (catalogue) → sites_terrestres" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="desordres__site_terrestre_id">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="Désordres (catalogue) → milieux_naturels" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="desordres__milieu_naturel_id">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation name="Désordres (catalogue) → Zones de stockage AH" strength="Association" referencingLayer="desordres_gemapi" referencedLayer="ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="desordres__ah_stockage_id">
       <fieldRef referencingField="ah_stockage_id" referencedField="id" />
@@ -617,8 +617,8 @@
     <relation name="Observations → digues" strength="Association" referencingLayer="observations_gemapi" referencedLayer="digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a" id="observations__digue_id">
       <fieldRef referencingField="digue_id" referencedField="id" />
     </relation>
-    <relation name="Observations → sites_terrestres" strength="Association" referencingLayer="observations_gemapi" referencedLayer="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="observations__site_terrestre_id">
-      <fieldRef referencingField="site_terrestre_id" referencedField="id" />
+    <relation name="Observations → milieux_naturels" strength="Association" referencingLayer="observations_gemapi" referencedLayer="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" id="observations__milieu_naturel_id">
+      <fieldRef referencingField="milieu_naturel_id" referencedField="id" />
     </relation>
     <relation name="Observations → ah_sections" strength="Association" referencingLayer="observations_gemapi" referencedLayer="Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97" id="observations__ah_section_id">
       <fieldRef referencingField="ah_section_id" referencedField="id" />
@@ -1023,9 +1023,9 @@
         </filegroup>
       </legendlayer>
     </legendgroup>
-    <legendlayer checked="Qt::Checked" drawingOrder="27" showFeatureCount="0" name="sites_terrestres" open="true">
+    <legendlayer checked="Qt::Checked" drawingOrder="27" showFeatureCount="0" name="Milieux naturels" open="true">
       <filegroup hidden="false" open="true">
-        <legendlayerfile isInOverview="0" layerid="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="1"/>
+        <legendlayerfile isInOverview="0" layerid="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" visible="1"/>
       </filegroup>
     </legendlayer>
     <legendlayer checked="Qt::Checked" drawingOrder="28" showFeatureCount="0" name="Cours d'eau" open="false">
@@ -1069,9 +1069,9 @@
           <legendlayerfile isInOverview="0" layerid="prestations__ah_1de507e0_743a_4f6d_88f6_94717e5d4261" visible="1"/>
         </filegroup>
       </legendlayer>
-      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="prestations__sites_terrestres" open="true">
+      <legendlayer checked="Qt::Checked" drawingOrder="-1" showFeatureCount="0" name="prestations__milieux_naturels" open="true">
         <filegroup hidden="false" open="true">
-          <legendlayerfile isInOverview="0" layerid="prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a" visible="1"/>
+          <legendlayerfile isInOverview="0" layerid="prestations__milieux_naturels_75c2b2e5_aa29_4191_8be5_2fa467b0092a" visible="1"/>
         </filegroup>
       </legendlayer>
       <legendgroup checked="Qt::Checked" name="Nomenclatures" open="false">
@@ -6944,8 +6944,8 @@ def my_form_open(dialog, layer, feature):
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
         <field name="ah_ouvrage_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
+          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
@@ -7008,7 +7008,7 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
         <default expression="" applyOnUpdate="0" field="ah_ouvrage_id" />
-        <default expression="" applyOnUpdate="0" field="site_terrestre_id" />
+        <default expression="" applyOnUpdate="0" field="milieu_naturel_id" />
         <default expression="" applyOnUpdate="0" field="ouvrage_particulier_id" />
       <default expression="" applyOnUpdate="0" field="cheminement_id" />
       <default expression="" applyOnUpdate="0" field="vegetation_id" />
@@ -7034,7 +7034,7 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_ouvrage_id" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="site_terrestre_id" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="milieu_naturel_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ouvrage_particulier_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="cheminement_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="vegetation_id" constraints="0" unique_strength="0" />
@@ -7060,7 +7060,7 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
         <constraint desc="" field="ah_ouvrage_id" exp="" />
-        <constraint desc="" field="site_terrestre_id" exp="" />
+        <constraint desc="" field="milieu_naturel_id" exp="" />
         <constraint desc="" field="ouvrage_particulier_id" exp="" />
       <constraint desc="" field="cheminement_id" exp="" />
       <constraint desc="" field="vegetation_id" exp="" />
@@ -7091,7 +7091,7 @@ def my_form_open(dialog, layer, feature):
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
           <column name="ah_ouvrage_id" hidden="0" width="-1" type="field" />
-          <column name="site_terrestre_id" hidden="0" width="-1" type="field" />
+          <column name="milieu_naturel_id" hidden="0" width="-1" type="field" />
           <column hidden="1" width="-1" type="actions" />
           <column name="ouvrage_particulier_id" hidden="0" width="-1" type="field" />
         <column name="capture_le" hidden="0" width="-1" type="field" />
@@ -7135,7 +7135,7 @@ def my_form_open(dialog, layer, feature):
         <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
           <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
         </labelStyle>
-        <attributeEditorContainer name="      Site de rattachement" visibilityExpressionEnabled="0" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="">
+        <attributeEditorContainer name="      Milieu de rattachement" visibilityExpressionEnabled="0" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -7159,7 +7159,7 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
           </attributeEditorField>
-          <attributeEditorField name="site_terrestre_id" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="milieu_naturel_id" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -7352,7 +7352,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
         <field name="rive_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ouvrage_particulier_id" editable="1" />
         <field name="cheminement_id" editable="1" />
         <field name="vegetation_id" editable="1" />
@@ -7378,7 +7378,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
         <field name="rive_id" labelOnTop="0" />
-        <field name="site_terrestre_id" labelOnTop="0" />
+        <field name="milieu_naturel_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
         <field name="vegetation_id" labelOnTop="0" />
@@ -7404,7 +7404,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
         <field name="rive_id" reuseLastValue="0" />
-        <field name="site_terrestre_id" reuseLastValue="0" />
+        <field name="milieu_naturel_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
         <field name="vegetation_id" reuseLastValue="0" />
@@ -8500,8 +8500,8 @@ def my_form_open(dialog, layer, feature):
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
         <field name="ah_ouvrage_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
+          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
@@ -8564,7 +8564,7 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
         <default expression="" applyOnUpdate="0" field="ah_ouvrage_id" />
-        <default expression="" applyOnUpdate="0" field="site_terrestre_id" />
+        <default expression="" applyOnUpdate="0" field="milieu_naturel_id" />
         <default expression="" applyOnUpdate="0" field="ouvrage_particulier_id" />
       <default expression="" applyOnUpdate="0" field="cheminement_id" />
       <default expression="" applyOnUpdate="0" field="vegetation_id" />
@@ -8590,7 +8590,7 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_ouvrage_id" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="site_terrestre_id" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="milieu_naturel_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ouvrage_particulier_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="cheminement_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="vegetation_id" constraints="0" unique_strength="0" />
@@ -8616,7 +8616,7 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
         <constraint desc="" field="ah_ouvrage_id" exp="" />
-        <constraint desc="" field="site_terrestre_id" exp="" />
+        <constraint desc="" field="milieu_naturel_id" exp="" />
         <constraint desc="" field="ouvrage_particulier_id" exp="" />
       <constraint desc="" field="cheminement_id" exp="" />
       <constraint desc="" field="vegetation_id" exp="" />
@@ -8647,7 +8647,7 @@ def my_form_open(dialog, layer, feature):
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
           <column name="ah_ouvrage_id" hidden="0" width="-1" type="field" />
-          <column name="site_terrestre_id" hidden="0" width="-1" type="field" />
+          <column name="milieu_naturel_id" hidden="0" width="-1" type="field" />
           <column hidden="1" width="-1" type="actions" />
           <column name="ouvrage_particulier_id" hidden="0" width="-1" type="field" />
         <column name="capture_le" hidden="0" width="-1" type="field" />
@@ -8691,7 +8691,7 @@ def my_form_open(dialog, layer, feature):
         <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
           <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
         </labelStyle>
-        <attributeEditorContainer name="      Site de rattachement" visibilityExpressionEnabled="0" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="">
+        <attributeEditorContainer name="      Milieu de rattachement" visibilityExpressionEnabled="0" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -8715,7 +8715,7 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
           </attributeEditorField>
-          <attributeEditorField name="site_terrestre_id" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="milieu_naturel_id" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -8908,7 +8908,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
         <field name="rive_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ouvrage_particulier_id" editable="1" />
         <field name="cheminement_id" editable="1" />
         <field name="vegetation_id" editable="1" />
@@ -8934,7 +8934,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
         <field name="rive_id" labelOnTop="0" />
-        <field name="site_terrestre_id" labelOnTop="0" />
+        <field name="milieu_naturel_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
         <field name="vegetation_id" labelOnTop="0" />
@@ -8960,7 +8960,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
         <field name="rive_id" reuseLastValue="0" />
-        <field name="site_terrestre_id" reuseLastValue="0" />
+        <field name="milieu_naturel_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
         <field name="vegetation_id" reuseLastValue="0" />
@@ -9269,9 +9269,9 @@ def my_form_open(dialog, layer, feature):
       <mapTip enabled="1" />
     </maplayer>
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="1" minScale="1e+08" geometry="No geometry">
-      <id>prestations__sites_terrestres_75c2b2e5_aa29_4191_8be5_2fa467b0092a</id>
-      <datasource>dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="qgis_prestations__sites_terrestres"</datasource>
-      <layername>prestations__sites_terrestres</layername>
+      <id>prestations__milieux_naturels_75c2b2e5_aa29_4191_8be5_2fa467b0092a</id>
+      <datasource>dbname='@BASE_RELATIVE@' key='qgis_fid' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="qgis_prestations__milieux_naturels"</datasource>
+      <layername>prestations__milieux_naturels</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
           <wkt />
@@ -9499,28 +9499,28 @@ def my_form_open(dialog, layer, feature):
         </field>
         <field name="prestation_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_prestation_id_prestation_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_site_terrestre_id_sites_terr_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
+          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestation_milieu_naturel_id_sites_terr_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
       </fieldConfiguration>
       <aliases>
         <alias name="" index="0" field="id" />
         <alias name="" index="1" field="prestation_id" />
-        <alias name="" index="2" field="site_terrestre_id" />
+        <alias name="" index="2" field="milieu_naturel_id" />
       </aliases>
       <defaults>
         <default expression="" applyOnUpdate="0" field="id" />
         <default expression="" applyOnUpdate="0" field="prestation_id" />
-        <default expression="" applyOnUpdate="0" field="site_terrestre_id" />
+        <default expression="" applyOnUpdate="0" field="milieu_naturel_id" />
       </defaults>
       <constraints>
         <constraint exp_strength="0" notnull_strength="1" field="id" constraints="3" unique_strength="1" />
         <constraint exp_strength="0" notnull_strength="0" field="prestation_id" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="site_terrestre_id" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="milieu_naturel_id" constraints="0" unique_strength="0" />
       </constraints>
       <constraintExpressions>
         <constraint desc="" field="id" exp="" />
         <constraint desc="" field="prestation_id" exp="" />
-        <constraint desc="" field="site_terrestre_id" exp="" />
+        <constraint desc="" field="milieu_naturel_id" exp="" />
       </constraintExpressions>
       <expressionfields />
       <attributeactions>
@@ -10208,8 +10208,8 @@ def my_form_open(dialog, layer, feature):
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ah_stockage_id_ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
         <field name="ah_ouvrage_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ah_ouvrage_id_ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
-          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
+          <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
         <field name="ouvrage_particulier_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference"><config><Option type="Map"><Option type="QString" name="Relation" value="prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_ouvrage_particulier_id_ouvrages_particuliers_catalogue_gemapi" /><Option type="bool" name="AllowNULL" value="true" /><Option type="bool" name="ReadOnly" value="true" /></Option></config></editWidget></field>
       <field name="capture_le" configurationFlags="NoFlag">
@@ -10272,7 +10272,7 @@ def my_form_open(dialog, layer, feature):
         <policy field="digue_id" policy="DefaultValue" />
         <policy field="ah_stockage_id" policy="DefaultValue" />
         <policy field="ah_ouvrage_id" policy="DefaultValue" />
-        <policy field="site_terrestre_id" policy="DefaultValue" />
+        <policy field="milieu_naturel_id" policy="DefaultValue" />
         <policy field="ouvrage_particulier_id" policy="DefaultValue" />
       <policy field="cheminement_id" policy="DefaultValue" />
       <policy field="vegetation_id" policy="DefaultValue" />
@@ -10298,7 +10298,7 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
         <default expression="" applyOnUpdate="0" field="ah_ouvrage_id" />
-        <default expression="" applyOnUpdate="0" field="site_terrestre_id" />
+        <default expression="" applyOnUpdate="0" field="milieu_naturel_id" />
         <default expression="" applyOnUpdate="0" field="ouvrage_particulier_id" />
       <default expression="" applyOnUpdate="0" field="cheminement_id" />
       <default expression="" applyOnUpdate="0" field="vegetation_id" />
@@ -10324,7 +10324,7 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_ouvrage_id" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="site_terrestre_id" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="milieu_naturel_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ouvrage_particulier_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="cheminement_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="vegetation_id" constraints="0" unique_strength="0" />
@@ -10350,7 +10350,7 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
         <constraint desc="" field="ah_ouvrage_id" exp="" />
-        <constraint desc="" field="site_terrestre_id" exp="" />
+        <constraint desc="" field="milieu_naturel_id" exp="" />
         <constraint desc="" field="ouvrage_particulier_id" exp="" />
       <constraint desc="" field="cheminement_id" exp="" />
       <constraint desc="" field="vegetation_id" exp="" />
@@ -10381,7 +10381,7 @@ def my_form_open(dialog, layer, feature):
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
           <column name="ah_ouvrage_id" hidden="0" width="-1" type="field" />
-          <column name="site_terrestre_id" hidden="0" width="-1" type="field" />
+          <column name="milieu_naturel_id" hidden="0" width="-1" type="field" />
           <column hidden="1" width="-1" type="actions" />
           <column name="ouvrage_particulier_id" hidden="0" width="-1" type="field" />
         <column name="capture_le" hidden="0" width="-1" type="field" />
@@ -10425,7 +10425,7 @@ def my_form_open(dialog, layer, feature):
         <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
           <labelFont description="Noto Sans, ,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
         </labelStyle>
-        <attributeEditorContainer name="      Site de rattachement" visibilityExpressionEnabled="0" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="">
+        <attributeEditorContainer name="      Milieu de rattachement" visibilityExpressionEnabled="0" collapsed="0" columnCount="3" collapsedExpression="" showLabel="1" collapsedExpressionEnabled="0" verticalStretch="0" type="GroupBox" horizontalStretch="0" groupBox="1" backgroundColor="#ffffff" visibilityExpression="">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -10449,7 +10449,7 @@ def my_form_open(dialog, layer, feature):
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
           </attributeEditorField>
-          <attributeEditorField name="site_terrestre_id" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
+          <attributeEditorField name="milieu_naturel_id" index="4" showLabel="1" verticalStretch="0" horizontalStretch="0">
             <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
               <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
             </labelStyle>
@@ -10642,7 +10642,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" editable="1" />
         <field name="quantite" editable="1" />
         <field name="rive_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ouvrage_particulier_id" editable="1" />
         <field name="cheminement_id" editable="1" />
         <field name="vegetation_id" editable="1" />
@@ -10668,7 +10668,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
         <field name="rive_id" labelOnTop="0" />
-        <field name="site_terrestre_id" labelOnTop="0" />
+        <field name="milieu_naturel_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
         <field name="vegetation_id" labelOnTop="0" />
@@ -10694,7 +10694,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
         <field name="rive_id" reuseLastValue="0" />
-        <field name="site_terrestre_id" reuseLastValue="0" />
+        <field name="milieu_naturel_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
         <field name="vegetation_id" reuseLastValue="0" />
@@ -10787,9 +10787,9 @@ def my_form_open(dialog, layer, feature):
       <dataDependencies />
       <expressionfields>
         <field name="quantite_numerique" expression="try(to_real(replace(trim(&quot;quantite&quot;), ',', '.')), NULL)" type="6" typeName="double" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Cours d’eau AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Zone de stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation')) WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN concat('Site terrestre', ' · ',coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent_family" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN 'Cours d’eau AH' WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN 'Zone de stockage AH' WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN 'Ouvrage AH' WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN 'Cours d''eau' WHEN &quot;digue_id&quot; IS NOT NULL THEN 'Digue' WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN 'Site terrestre' WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN 'Partie physique' WHEN &quot;structure_id&quot; IS NOT NULL THEN 'Structure constitutive' WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN 'Ouvrage hydraulique' WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN 'Ouvrage particulier' WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN 'Équipement de mesure' WHEN &quot;cheminement_id&quot; IS NOT NULL THEN 'Cheminement' WHEN &quot;vegetation_id&quot; IS NOT NULL THEN 'Végétation' END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
-        <field name="gemapi_parent_name" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation') WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation') WHEN &quot;digue_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation') WHEN &quot;site_terrestre_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;site_terrestre_id&quot;),'designation'),'Sans désignation') WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation') WHEN &quot;structure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation') WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation') WHEN &quot;cheminement_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation') WHEN &quot;vegetation_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation') END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN concat('Cours d’eau AH', ' · ',coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN concat('Zone de stockage AH', ' · ',coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN concat('Ouvrage AH', ' · ',coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN concat('Cours d''eau', ' · ',coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation')) WHEN &quot;digue_id&quot; IS NOT NULL THEN concat('Digue', ' · ',coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation')) WHEN &quot;milieu_naturel_id&quot; IS NOT NULL THEN concat('Milieu naturel', ' · ',coalesce(attribute(get_feature('milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;milieu_naturel_id&quot;),'designation'),'Sans désignation')) WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN concat('Partie physique', ' · ',coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;structure_id&quot; IS NOT NULL THEN concat('Structure constitutive', ' · ',coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN concat('Ouvrage hydraulique', ' · ',coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation')) WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN concat('Ouvrage particulier', ' · ',coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation')) WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN concat('Équipement de mesure', ' · ',coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation')) WHEN &quot;cheminement_id&quot; IS NOT NULL THEN concat('Cheminement', ' · ',coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation')) WHEN &quot;vegetation_id&quot; IS NOT NULL THEN concat('Végétation', ' · ',coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation')) END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent_family" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN 'Cours d’eau AH' WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN 'Zone de stockage AH' WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN 'Ouvrage AH' WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN 'Cours d''eau' WHEN &quot;digue_id&quot; IS NOT NULL THEN 'Digue' WHEN &quot;milieu_naturel_id&quot; IS NOT NULL THEN 'Milieu naturel' WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN 'Partie physique' WHEN &quot;structure_id&quot; IS NOT NULL THEN 'Structure constitutive' WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN 'Ouvrage hydraulique' WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN 'Ouvrage particulier' WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN 'Équipement de mesure' WHEN &quot;cheminement_id&quot; IS NOT NULL THEN 'Cheminement' WHEN &quot;vegetation_id&quot; IS NOT NULL THEN 'Végétation' END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
+        <field name="gemapi_parent_name" expression="CASE WHEN &quot;ah_section_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('Sections_hydrographiques_AH_5d1f66a1_96fd_42b3_aabd_0533b5ad0f97','id',&quot;ah_section_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_stockage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_stockage_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;ah_stockage_id&quot;),'designation'),'Sans désignation') WHEN &quot;ah_ouvrage_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ah_ouvrage_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;ah_ouvrage_id&quot;),'designation'),'Sans désignation') WHEN &quot;cours_eau_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8','id',&quot;cours_eau_id&quot;),'designation'),'Sans désignation') WHEN &quot;digue_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('digues_carte_139241e4_8ec7_4e65_ab4a_90dc6bca849a','id',&quot;digue_id&quot;),'designation'),'Sans désignation') WHEN &quot;milieu_naturel_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4','id',&quot;milieu_naturel_id&quot;),'designation'),'Sans désignation') WHEN &quot;partie_physique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('parties_physiques_gemapi','id',&quot;partie_physique_id&quot;),'designation'),'Sans désignation') WHEN &quot;structure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('structures_constitutives_gemapi','id',&quot;structure_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_hydraulique_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_hydrauliques_gemapi','id',&quot;ouvrage_hydraulique_id&quot;),'designation'),'Sans désignation') WHEN &quot;ouvrage_particulier_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('ouvrages_particuliers_catalogue_gemapi','id',&quot;ouvrage_particulier_id&quot;),'designation'),'Sans désignation') WHEN &quot;equipement_mesure_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('qgis_equipements_mesure_points_gemapi','id',&quot;equipement_mesure_id&quot;),'designation'),'Sans désignation') WHEN &quot;cheminement_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('cheminements_lignes_gemapi','id',&quot;cheminement_id&quot;),'designation'),'Sans désignation') WHEN &quot;vegetation_id&quot; IS NOT NULL THEN coalesce(attribute(get_feature('vegetation_catalogue_gemapi','id',&quot;vegetation_id&quot;),'designation'),'Sans désignation') END" type="10" typeName="text" length="0" precision="0" subType="0" comment="" />
       </expressionfields>
       <map-layer-style-manager current="défaut">
         <map-layer-style name="défaut" />
@@ -11179,7 +11179,7 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id">
+        <field name="milieu_naturel_id">
           <editWidget type="Hidden">
             <config>
               <Option type="Map" />
@@ -11329,7 +11329,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="digue_id" name="Digue" />
         <alias field="ah_stockage_id" name="Ah stockage" />
         <alias field="ah_ouvrage_id" name="Ah ouvrage" />
-        <alias field="site_terrestre_id" name="Site terrestre" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" />
         <alias field="partie_physique_id" name="Partie physique" />
         <alias field="structure_id" name="Structure" />
         <alias field="ouvrage_particulier_id" name="Ouvrage particulier" />
@@ -11370,7 +11370,7 @@ def my_form_open(dialog, layer, feature):
         <policy field="digue_id" policy="DefaultValue" />
         <policy field="ah_stockage_id" policy="DefaultValue" />
         <policy field="ah_ouvrage_id" policy="DefaultValue" />
-        <policy field="site_terrestre_id" policy="DefaultValue" />
+        <policy field="milieu_naturel_id" policy="DefaultValue" />
       </splitPolicies>
       <mergePolicies>
         <policy field="id" policy="DefaultValue" />
@@ -11396,7 +11396,7 @@ def my_form_open(dialog, layer, feature):
         <policy field="digue_id" policy="DefaultValue" />
         <policy field="ah_stockage_id" policy="DefaultValue" />
         <policy field="ah_ouvrage_id" policy="DefaultValue" />
-        <policy field="site_terrestre_id" policy="DefaultValue" />
+        <policy field="milieu_naturel_id" policy="DefaultValue" />
       </mergePolicies>
       <defaults>
         <default expression="" applyOnUpdate="0" field="id" />
@@ -11427,7 +11427,7 @@ def my_form_open(dialog, layer, feature):
         <default expression="" applyOnUpdate="0" field="digue_id" />
         <default expression="" applyOnUpdate="0" field="ah_stockage_id" />
         <default expression="" applyOnUpdate="0" field="ah_ouvrage_id" />
-        <default expression="" applyOnUpdate="0" field="site_terrestre_id" />
+        <default expression="" applyOnUpdate="0" field="milieu_naturel_id" />
         <default expression="" applyOnUpdate="0" field="ouvrage_particulier_id" />
       <default expression="" applyOnUpdate="0" field="cheminement_id" />
       <default expression="" applyOnUpdate="0" field="vegetation_id" />
@@ -11462,7 +11462,7 @@ def my_form_open(dialog, layer, feature):
         <constraint exp_strength="0" notnull_strength="0" field="digue_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_stockage_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ah_ouvrage_id" constraints="0" unique_strength="0" />
-        <constraint exp_strength="0" notnull_strength="0" field="site_terrestre_id" constraints="0" unique_strength="0" />
+        <constraint exp_strength="0" notnull_strength="0" field="milieu_naturel_id" constraints="0" unique_strength="0" />
         <constraint exp_strength="0" notnull_strength="0" field="ouvrage_particulier_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="cheminement_id" constraints="0" unique_strength="0" />
       <constraint exp_strength="0" notnull_strength="0" field="vegetation_id" constraints="0" unique_strength="0" />
@@ -11497,7 +11497,7 @@ def my_form_open(dialog, layer, feature):
         <constraint desc="" field="digue_id" exp="" />
         <constraint desc="" field="ah_stockage_id" exp="" />
         <constraint desc="" field="ah_ouvrage_id" exp="" />
-        <constraint desc="" field="site_terrestre_id" exp="" />
+        <constraint desc="" field="milieu_naturel_id" exp="" />
         <constraint desc="" field="ouvrage_particulier_id" exp="" />
       <constraint desc="" field="cheminement_id" exp="" />
       <constraint desc="" field="vegetation_id" exp="" />
@@ -11507,7 +11507,7 @@ def my_form_open(dialog, layer, feature):
       <attributeactions>
         <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}" />
       </attributeactions>
-      <attributetableconfig sortExpression="&quot;site_terrestre_id&quot;" sortOrder="1" actionWidgetStyle="dropDown">
+      <attributetableconfig sortExpression="&quot;milieu_naturel_id&quot;" sortOrder="1" actionWidgetStyle="dropDown">
         <columns>
           <column name="designation" hidden="0" width="220" type="field" />
           <column name="type_prestation" hidden="0" width="180" type="field" />
@@ -11537,7 +11537,7 @@ def my_form_open(dialog, layer, feature):
           <column name="digue_id" hidden="0" width="-1" type="field" />
           <column name="ah_stockage_id" hidden="0" width="-1" type="field" />
           <column name="ah_ouvrage_id" hidden="0" width="-1" type="field" />
-          <column name="site_terrestre_id" hidden="0" width="-1" type="field" />
+          <column name="milieu_naturel_id" hidden="0" width="-1" type="field" />
           <column hidden="1" width="-1" type="actions" />
           <column name="ouvrage_particulier_id" hidden="0" width="-1" type="field" />
         <column name="capture_le" hidden="0" width="-1" type="field" />
@@ -11623,7 +11623,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" editable="0" />
         <field name="quantite" editable="0" />
         <field name="rive_id" editable="0" />
-        <field name="site_terrestre_id" editable="0" />
+        <field name="milieu_naturel_id" editable="0" />
         <field name="ouvrage_particulier_id" editable="0" />
         <field name="cheminement_id" editable="0" />
         <field name="vegetation_id" editable="0" />
@@ -11670,7 +11670,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" labelOnTop="0" />
         <field name="quantite" labelOnTop="0" />
         <field name="rive_id" labelOnTop="0" />
-        <field name="site_terrestre_id" labelOnTop="0" />
+        <field name="milieu_naturel_id" labelOnTop="0" />
         <field name="ouvrage_particulier_id" labelOnTop="0" />
         <field name="cheminement_id" labelOnTop="0" />
         <field name="vegetation_id" labelOnTop="0" />
@@ -11705,7 +11705,7 @@ def my_form_open(dialog, layer, feature):
         <field name="prestataire_id" reuseLastValue="0" />
         <field name="quantite" reuseLastValue="0" />
         <field name="rive_id" reuseLastValue="0" />
-        <field name="site_terrestre_id" reuseLastValue="0" />
+        <field name="milieu_naturel_id" reuseLastValue="0" />
         <field name="ouvrage_particulier_id" reuseLastValue="0" />
         <field name="cheminement_id" reuseLastValue="0" />
         <field name="vegetation_id" reuseLastValue="0" />
@@ -11733,7 +11733,7 @@ def my_form_open(dialog, layer, feature):
         <widget name="prestation_prestation_id_prestation_id">
           <config type="Map">
             <Option name="force-suppress-popup" value="false" type="bool" />
-            <Option name="nm-rel" value="prestation_site_terrestre_id_sites_terr_id" type="QString" />
+            <Option name="nm-rel" value="prestation_milieu_naturel_id_sites_terr_id" type="QString" />
           </config>
         </widget>
       </widgets>
@@ -11753,9 +11753,9 @@ def my_form_open(dialog, layer, feature):
         <xmax>4.7820320681676725</xmax>
         <ymax>45.71606526619181</ymax>
       </wgs84extent>
-      <id>sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4</id>
-      <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="sites_terrestres" (geom)</datasource>
-      <layername>sites_terrestres</layername>
+      <id>milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4</id>
+      <datasource>dbname='@BASE_RELATIVE@' pragma='busy_timeout=1000' pragma='ignore_check_constraints=OFF' pragma='recursive_triggers=ON' pragma='foreign_keys=ON' table="milieux_naturels" (geom)</datasource>
+      <layername>Milieux naturels</layername>
       <srs>
         <spatialrefsys nativeFormat="Wkt">
   <wkt>PROJCRS["RGF93 v1 / Lambert-93",BASEGEOGCRS["RGF93 v1",DATUM["Reseau Geodesique Francais 1993 v1",ELLIPSOID["GRS 1980",6378137,298.257222101,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4171]],CONVERSION["Lambert-93",METHOD["Lambert Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",46.5,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude of false origin",3,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude of 1st standard parallel",49,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude of 2nd standard parallel",44,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting at false origin",700000,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing at false origin",6600000,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Engineering survey, topographic mapping."],AREA["France - onshore and offshore, mainland and Corsica (France métropolitaine including Corsica)."],BBOX[41.15,-9.86,51.56,10.38]],ID["EPSG",2154]]</wkt>
@@ -12177,7 +12177,7 @@ def my_form_open(dialog, layer, feature):
           <Option name="QFieldSync/feature_deletion_locked_expression" value="" type="QString" />
           <Option name="QFieldSync/geometry_editing_locked_expression" value="" type="QString" />
           <Option name="QFieldSync/photo_naming" value="{}" type="QString" />
-          <Option name="QFieldSync/relationship_maximum_visible" value="{&quot;prestation_site_terrestre_id_sites_terr_id&quot;: 4, &quot;prestation_site_terrestre_id_sites_terr_id_1&quot;: 4, &quot;prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id&quot;: 4, &quot;prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id&quot;: 4, &quot;prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4_id&quot;: 4}" type="QString" />
+          <Option name="QFieldSync/relationship_maximum_visible" value="{&quot;prestation_milieu_naturel_id_sites_terr_id&quot;: 4, &quot;prestation_milieu_naturel_id_sites_terr_id_1&quot;: 4, &quot;prestations_0a5ca420_93da_4cf1_ad62_496724ae508c_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id&quot;: 4, &quot;prestations_3cc20d08_032f_4b14_8a37_debbd2d5f8fb_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id&quot;: 4, &quot;prestations_d970dfb8_78f4_4e65_bcd8_864dc47be50d_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4_id&quot;: 4}" type="QString" />
           <Option name="QFieldSync/tracking_distance_requirement_minimum_meters" value="30" type="int" />
           <Option name="QFieldSync/tracking_erroneous_distance_safeguard_maximum_meters" value="1" type="int" />
           <Option name="QFieldSync/tracking_measurement_type" value="0" type="int" />
@@ -12338,7 +12338,7 @@ def my_form_open(dialog, layer, feature):
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
         </attributeEditorField>
-        <attributeEditorRelation name="prestation_site_terrestre_id_sites_terr_id" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Prestations associées" horizontalStretch="0" nmRelationId="prestation_prestation_id_prestation_id" relation="prestation_site_terrestre_id_sites_terr_id">
+        <attributeEditorRelation name="prestation_milieu_naturel_id_sites_terr_id" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Prestations associées" horizontalStretch="0" nmRelationId="prestation_prestation_id_prestation_id" relation="prestation_milieu_naturel_id_sites_terr_id">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -12349,7 +12349,7 @@ def my_form_open(dialog, layer, feature):
             <Option name="show_first_feature" value="false" type="bool" />
           </editor_configuration>
         </attributeEditorRelation>
-      <attributeEditorRelation name="ouvrages_particuliers_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Ouvrages particuliers" horizontalStretch="0" nmRelationId="" relation="ouvrages_particuliers_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <attributeEditorRelation name="ouvrages_particuliers_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Ouvrages particuliers" horizontalStretch="0" nmRelationId="" relation="ouvrages_particuliers_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -12360,7 +12360,7 @@ def my_form_open(dialog, layer, feature):
             <Option name="show_first_feature" value="false" type="bool" />
           </editor_configuration>
         </attributeEditorRelation>
-      <attributeEditorRelation name="cheminements_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Cheminements" horizontalStretch="0" nmRelationId="" relation="cheminements_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <attributeEditorRelation name="cheminements_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Cheminements" horizontalStretch="0" nmRelationId="" relation="cheminements_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -12371,7 +12371,7 @@ def my_form_open(dialog, layer, feature):
             <Option name="show_first_feature" value="false" type="bool" />
           </editor_configuration>
         </attributeEditorRelation>
-      <attributeEditorRelation name="vegetation_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Végétation" horizontalStretch="0" nmRelationId="" relation="vegetation_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4">
+      <attributeEditorRelation name="vegetation_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" relationWidgetTypeId="relation_editor" showLabel="1" forceSuppressFormPopup="0" verticalStretch="0" label="Végétation" horizontalStretch="0" nmRelationId="" relation="vegetation_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4">
           <labelStyle labelColor="" overrideLabelFont="0" overrideLabelColor="0">
             <labelFont description="Noto Sans,10,-1,5,50,0,0,0,0,0" italic="0" underline="0" style="" strikethrough="0" bold="0" />
           </labelStyle>
@@ -12382,7 +12382,7 @@ def my_form_open(dialog, layer, feature):
             <Option name="show_first_feature" value="false" type="bool" />
           </editor_configuration>
         </attributeEditorRelation>
-      <attributeEditorContainer name="Patrimoine et suivi" columnCount="1" groupBox="0" showLabel="1" type="Tab"><attributeEditorRelation name="desordres__site_terrestre_id" relation="desordres__site_terrestre_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="observations__site_terrestre_id" relation="observations__site_terrestre_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /></attributeEditorContainer></attributeEditorForm>
+      <attributeEditorContainer name="Patrimoine et suivi" columnCount="1" groupBox="0" showLabel="1" type="Tab"><attributeEditorRelation name="desordres__milieu_naturel_id" relation="desordres__milieu_naturel_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /><attributeEditorRelation name="observations__milieu_naturel_id" relation="observations__milieu_naturel_id" showLabel="1" forceSuppressFormPopup="0" relationWidgetTypeId="relation_editor" /></attributeEditorContainer></attributeEditorForm>
       <editable>
         <field name="date_modification" editable="0" />
         <field name="id" editable="0" />
@@ -12403,7 +12403,7 @@ def my_form_open(dialog, layer, feature):
         </reuseLastValue>
       <dataDefinedFieldProperties />
       <widgets>
-        <widget name="prestation_site_terrestre_id_sites_terr_id">
+        <widget name="prestation_milieu_naturel_id_sites_terr_id">
           <config type="Map">
             <Option name="force-suppress-popup" value="false" type="bool" />
             <Option name="nm-rel" value="prestation_prestation_id_prestation_id" type="QString" />
@@ -13770,7 +13770,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="17" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="18" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="19" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="20" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="20" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Traçabilité" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="id" index="0" showLabel="1" />
@@ -13952,11 +13952,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="ouvrages_particuliers_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="ouvrages_particuliers_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -13981,7 +13981,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="20" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="20" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -14002,7 +14002,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="geom_points" editable="0" />
         <field name="geom_lignes" editable="0" />
         <field name="geom_polygones" editable="0" />
@@ -14010,10 +14010,10 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="site_terrestre_id" exp="if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="milieu_naturel_id" exp="if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
-        <constraint field="site_terrestre_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
+        <constraint field="milieu_naturel_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
       </constraints>
       </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="MultiLineString" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Line" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -14387,7 +14387,7 @@ def my_form_open(dialog, layer, feature):
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="ah_ouvrage_id" index="9" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="10" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="10" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="11" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="12" showLabel="1" />
           <attributeEditorField name="digue_id" index="18" showLabel="1" />
@@ -14479,11 +14479,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="cheminements_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="cheminements_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -14583,7 +14583,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="9" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="10" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="10" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="11" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="12" />
         <alias field="valid" name="Validé" index="13" />
@@ -14604,7 +14604,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_debut" editable="1" />
         <field name="date_fin" editable="1" />
         <field name="ah_ouvrage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="valid" editable="1" />
@@ -14618,7 +14618,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="digue_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -14995,7 +14995,7 @@ def my_form_open(dialog, layer, feature):
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="ah_ouvrage_id" index="11" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="12" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="12" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="13" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="14" showLabel="1" />
           <attributeEditorField name="digue_id" index="20" showLabel="1" />
@@ -15091,11 +15091,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="vegetation_lignes_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="vegetation_lignes_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -15201,7 +15201,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="12" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="12" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
@@ -15222,7 +15222,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_debut" editable="1" />
         <field name="date_fin" editable="1" />
         <field name="ah_ouvrage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="valid" editable="1" />
@@ -15238,7 +15238,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="digue_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -15608,7 +15608,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="17" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="18" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="19" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="20" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="20" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Traçabilité" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="id" index="0" showLabel="1" />
@@ -15790,11 +15790,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="ouvrages_particuliers_points_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="ouvrages_particuliers_points_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -15819,7 +15819,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="20" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="20" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -15840,7 +15840,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="geom_points" editable="0" />
         <field name="geom_lignes" editable="0" />
         <field name="geom_polygones" editable="0" />
@@ -15848,10 +15848,10 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="site_terrestre_id" exp="if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="milieu_naturel_id" exp="if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
-        <constraint field="site_terrestre_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
+        <constraint field="milieu_naturel_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
       </constraints>
       </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="MultiPoint" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="0" geometry="Point" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -16215,7 +16215,7 @@ def my_form_open(dialog, layer, feature):
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="ah_ouvrage_id" index="11" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="12" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="12" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="13" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="14" showLabel="1" />
           <attributeEditorField name="digue_id" index="20" showLabel="1" />
@@ -16311,11 +16311,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="vegetation_points_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="vegetation_points_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -16421,7 +16421,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="12" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="12" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
@@ -16442,7 +16442,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_debut" editable="1" />
         <field name="date_fin" editable="1" />
         <field name="ah_ouvrage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="valid" editable="1" />
@@ -16458,7 +16458,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="digue_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -16694,7 +16694,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="17" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="18" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="19" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="20" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="20" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Traçabilité" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="id" index="0" showLabel="1" />
@@ -16866,11 +16866,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="ouvrages_particuliers_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="ouvrages_particuliers_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -16895,7 +16895,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="20" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="20" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -16916,7 +16916,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="geom_points" editable="0" />
         <field name="geom_lignes" editable="0" />
         <field name="geom_polygones" editable="0" />
@@ -16924,10 +16924,10 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="site_terrestre_id" exp="if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="milieu_naturel_id" exp="if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
-        <constraint field="site_terrestre_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
+        <constraint field="milieu_naturel_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
       </constraints>
       </maplayer>
     <maplayer styleCategories="AllStyleCategories" refreshOnNotifyEnabled="0" hasScaleBasedVisibilityFlag="0" legendPlaceholderImage="" wkbType="NoGeometry" maxScale="0" autoRefreshMode="Disabled" autoRefreshTime="0" refreshOnNotifyMessage="" type="vector" readOnly="0" minScale="1e+08" geometry="No geometry">
@@ -17157,7 +17157,7 @@ def my_form_open(dialog, layer, feature):
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="ah_ouvrage_id" index="11" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="12" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="12" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="13" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="14" showLabel="1" />
           <attributeEditorField name="digue_id" index="20" showLabel="1" />
@@ -17249,11 +17249,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="vegetation_catalogue_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="vegetation_catalogue_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -17353,7 +17353,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="12" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="12" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
@@ -17374,7 +17374,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_debut" editable="1" />
         <field name="date_fin" editable="1" />
         <field name="ah_ouvrage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="valid" editable="1" />
@@ -17390,7 +17390,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="digue_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -17750,7 +17750,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="17" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="18" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="19" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="20" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="20" showLabel="1" />
         </attributeEditorContainer>
         <attributeEditorContainer name="Traçabilité" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="id" index="0" showLabel="1" />
@@ -17932,11 +17932,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="ouvrages_particuliers_polygones_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="ouvrages_particuliers_polygones_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -17961,7 +17961,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="17" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="18" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="19" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="20" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="20" />
       </aliases>
       <defaults>
         <default field="id" expression="lower(replace(replace(uuid(),'{',''),'}',''))" applyOnUpdate="0" />
@@ -17982,7 +17982,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="geom_points" editable="0" />
         <field name="geom_lignes" editable="0" />
         <field name="geom_polygones" editable="0" />
@@ -17990,10 +17990,10 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="site_terrestre_id" exp="if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="milieu_naturel_id" exp="if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) &lt;= 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
-        <constraint field="site_terrestre_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
+        <constraint field="milieu_naturel_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
       </constraints>
       </maplayer>
     <maplayer simplifyAlgorithm="0" hasScaleBasedVisibilityFlag="0" autoRefreshMode="Disabled" readOnly="0" legendPlaceholderImage="" simplifyLocal="1" minScale="100000000" wkbType="MultiPolygon" refreshOnNotifyMessage="" simplifyMaxScale="1" symbologyReferenceScale="-1" refreshOnNotifyEnabled="0" maxScale="0" styleCategories="AllStyleCategories" simplifyDrawingHints="1" geometry="Polygon" type="vector" labelsEnabled="0" autoRefreshTime="0" simplifyDrawingTol="1">
@@ -18347,7 +18347,7 @@ def my_form_open(dialog, layer, feature):
         </attributeEditorContainer>
         <attributeEditorContainer name="Rattachement" type="GroupBox" groupBox="1" columnCount="2" showLabel="1">
           <attributeEditorField name="ah_ouvrage_id" index="11" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="12" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="12" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="13" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="14" showLabel="1" />
           <attributeEditorField name="digue_id" index="20" showLabel="1" />
@@ -18443,11 +18443,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="vegetation_polygones_gemapi_site_terrestre_id_sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Relation" type="QString" value="vegetation_polygones_gemapi_milieu_naturel_id_milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -18553,7 +18553,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="date_debut" name="Début" index="4" />
         <alias field="date_fin" name="Fin" index="5" />
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="11" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="12" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="12" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="13" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="14" />
         <alias field="valid" name="Validé" index="15" />
@@ -18574,7 +18574,7 @@ def my_form_open(dialog, layer, feature):
         <field name="date_debut" editable="1" />
         <field name="date_fin" editable="1" />
         <field name="ah_ouvrage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="valid" editable="1" />
@@ -18590,7 +18590,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="digue_id" exp="if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="digue_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -23256,7 +23256,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="5" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="6" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="7" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="8" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="8" showLabel="1" />
           <attributeEditorField name="cheminement_id" index="28" showLabel="1" />
           <attributeEditorField name="vegetation_id" index="29" showLabel="1" />
           <attributeEditorField name="structure_id" index="32" showLabel="1" />
@@ -23385,11 +23385,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="ValueRelation">
             <config>
               <Option type="Map">
-                <Option name="Layer" type="QString" value="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Layer" type="QString" value="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
                 <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
@@ -23605,7 +23605,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="8" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
         <alias field="categorie_desordre_id" name="Catégorie de désordre" index="11" />
@@ -23636,7 +23636,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="id" editable="0" />
         <field name="type_desordre_id" editable="1" />
         <field name="categorie_desordre_id" editable="1" />
@@ -23661,7 +23661,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="structure_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -23775,7 +23775,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="5" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="6" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="7" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="8" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="8" showLabel="1" />
           <attributeEditorField name="cheminement_id" index="28" showLabel="1" />
           <attributeEditorField name="vegetation_id" index="29" showLabel="1" />
           <attributeEditorField name="structure_id" index="32" showLabel="1" />
@@ -23904,11 +23904,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="ValueRelation">
             <config>
               <Option type="Map">
-                <Option name="Layer" type="QString" value="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Layer" type="QString" value="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
                 <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
@@ -24124,7 +24124,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="8" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
         <alias field="categorie_desordre_id" name="Catégorie de désordre" index="11" />
@@ -24155,7 +24155,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="id" editable="0" />
         <field name="type_desordre_id" editable="1" />
         <field name="categorie_desordre_id" editable="1" />
@@ -24180,7 +24180,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="structure_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -24278,7 +24278,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="5" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="6" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="7" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="8" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="8" showLabel="1" />
           <attributeEditorField name="cheminement_id" index="28" showLabel="1" />
           <attributeEditorField name="vegetation_id" index="29" showLabel="1" />
           <attributeEditorField name="structure_id" index="32" showLabel="1" />
@@ -24407,11 +24407,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="ValueRelation">
             <config>
               <Option type="Map">
-                <Option name="Layer" type="QString" value="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+                <Option name="Layer" type="QString" value="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
                 <Option name="Key" type="QString" value="id" />
                 <Option name="Value" type="QString" value="designation" />
                 <Option name="AllowNull" type="bool" value="true" />
@@ -24627,7 +24627,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="8" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
         <alias field="categorie_desordre_id" name="Catégorie de désordre" index="11" />
@@ -24658,7 +24658,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="id" editable="0" />
         <field name="type_desordre_id" editable="1" />
         <field name="categorie_desordre_id" editable="1" />
@@ -24683,7 +24683,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="structure_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -24736,7 +24736,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="5" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="6" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="7" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="8" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="8" showLabel="1" />
           <attributeEditorField name="cheminement_id" index="28" showLabel="1" />
           <attributeEditorField name="vegetation_id" index="29" showLabel="1" />
           <attributeEditorField name="structure_id" index="32" showLabel="1" />
@@ -24849,11 +24849,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="desordres__site_terrestre_id" />
+                <Option name="Relation" type="QString" value="desordres__milieu_naturel_id" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -25053,7 +25053,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="5" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="6" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="7" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="8" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="8" />
         <alias field="id" name="Identifiant" index="9" />
         <alias field="type_desordre_id" name="Type de désordre" index="10" />
         <alias field="categorie_desordre_id" name="Catégorie de désordre" index="11" />
@@ -25084,7 +25084,7 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="id" editable="0" />
         <field name="type_desordre_id" editable="1" />
         <field name="categorie_desordre_id" editable="1" />
@@ -25109,7 +25109,7 @@ def my_form_open(dialog, layer, feature):
         <field name="geometry" editable="0" />
       </editable>
       <constraintExpressions>
-        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="structure_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -25248,7 +25248,7 @@ def my_form_open(dialog, layer, feature):
           <attributeEditorField name="ah_ouvrage_id" index="20" showLabel="1" />
           <attributeEditorField name="ah_stockage_id" index="21" showLabel="1" />
           <attributeEditorField name="ah_section_id" index="22" showLabel="1" />
-          <attributeEditorField name="site_terrestre_id" index="23" showLabel="1" />
+          <attributeEditorField name="milieu_naturel_id" index="23" showLabel="1" />
           <attributeEditorField name="digue_id" index="25" showLabel="1" />
           <attributeEditorField name="structure_id" index="26" showLabel="1" />
         </attributeEditorContainer>
@@ -25485,11 +25485,11 @@ def my_form_open(dialog, layer, feature):
             </config>
           </editWidget>
         </field>
-        <field name="site_terrestre_id" configurationFlags="NoFlag">
+        <field name="milieu_naturel_id" configurationFlags="NoFlag">
           <editWidget type="RelationReference">
             <config>
               <Option type="Map">
-                <Option name="Relation" type="QString" value="observations__site_terrestre_id" />
+                <Option name="Relation" type="QString" value="observations__milieu_naturel_id" />
                 <Option name="AllowNULL" type="bool" value="true" />
                 <Option name="ReadOnly" type="bool" value="false" />
                 <Option name="OrderByValue" type="bool" value="true" />
@@ -25543,7 +25543,7 @@ def my_form_open(dialog, layer, feature):
         <alias field="ah_ouvrage_id" name="Ouvrage AH" index="20" />
         <alias field="ah_stockage_id" name="Zone de stockage AH" index="21" />
         <alias field="ah_section_id" name="Cours d’eau AH" index="22" />
-        <alias field="site_terrestre_id" name="Site terrestre" index="23" />
+        <alias field="milieu_naturel_id" name="Milieu naturel" index="23" />
         <alias field="digue_id" name="Digue" index="25" />
         <alias field="structure_id" name="Structure constitutive" index="26" />
       </aliases>
@@ -25572,12 +25572,12 @@ def my_form_open(dialog, layer, feature):
         <field name="ah_ouvrage_id" editable="1" />
         <field name="ah_stockage_id" editable="1" />
         <field name="ah_section_id" editable="1" />
-        <field name="site_terrestre_id" editable="1" />
+        <field name="milieu_naturel_id" editable="1" />
         <field name="digue_id" editable="1" />
         <field name="structure_id" editable="1" />
       </editable>
       <constraintExpressions>
-        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;site_terrestre_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;desordre_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
+        <constraint field="structure_id" exp="if(&quot;structure_id&quot; IS NULL,0,1) + if(&quot;digue_id&quot; IS NULL,0,1) + if(&quot;milieu_naturel_id&quot; IS NULL,0,1) + if(&quot;ah_section_id&quot; IS NULL,0,1) + if(&quot;ah_stockage_id&quot; IS NULL,0,1) + if(&quot;ah_ouvrage_id&quot; IS NULL,0,1) + if(&quot;ouvrage_particulier_id&quot; IS NULL,0,1) + if(&quot;vegetation_id&quot; IS NULL,0,1) + if(&quot;cheminement_id&quot; IS NULL,0,1) + if(&quot;equipement_mesure_id&quot; IS NULL,0,1) + if(&quot;ouvrage_hydraulique_id&quot; IS NULL,0,1) + if(&quot;partie_physique_id&quot; IS NULL,0,1) + if(&quot;desordre_id&quot; IS NULL,0,1) = 1" desc="Choisir un seul rattachement autorisé." />
       </constraintExpressions>
       <constraints>
         <constraint field="structure_id" constraints="4" exp_strength="1" notnull_strength="0" unique_strength="0" />
@@ -26225,7 +26225,7 @@ def my_form_open(dialog, layer, feature):
     <layer id="vegetation_lignes_gemapi" />
     <layer id="ouvrages_particuliers_polygones_gemapi" />
     <layer id="vegetation_polygones_gemapi" />
-    <layer id="sites_terrestres_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
+    <layer id="milieux_naturels_f32a7869_9963_4cb6_af2b_834024cdeeb4" />
     <layer id="cours_eau_eb9f5bfa_55de_48b9_b5ae_736c094f75b8" />
     <layer id="communes_4baeaec5_8a87_4f6f_a64e_fa4a05208c2a" />
     <layer id="OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859" />

@@ -13,7 +13,7 @@ from gemapi_qgis.report_data import (
 )
 
 
-SITE = ("site_terrestre",) if EDITION == "gemapi" else ()
+SITE = ("milieu_naturel",) if EDITION == "gemapi" else ()
 ID1 = "11111111-1111-1111-1111-111111111111"
 ID2 = "22222222-2222-2222-2222-222222222222"
 
@@ -51,7 +51,7 @@ class ReportDataTests(unittest.TestCase):
         self.assertIn("AsWKT(p.geom,17)", geo_query)
         self.assertIn("AsWKT(r.geom,17)", geo_query)
         if EDITION != "gemapi":
-            self.assertNotIn("sites_terrestres", geo_query)
+            self.assertNotIn("milieux_naturels", geo_query)
         self.assertIn("FROM relations WHERE prestation_id=p.id", geo_query)
         self.assertIn("r.id=d.cours_eau_id", query)
         self.assertIn("r.id=a.cours_eau_id", query)
@@ -157,7 +157,7 @@ class ReportDataTests(unittest.TestCase):
                           build_report_query({family: [ID1]}))
         for parent, parent_kind in ((key, key) for key in ("ah", *SITE)):
             query = build_report_query({parent: [ID1]}, count_only=True)
-            self.assertIn(f"famille='{'sites_terrestres' if parent_kind=='site_terrestre' else parent_kind}'", query)
+            self.assertIn(f"famille='{'milieux_naturels' if parent_kind=='milieu_naturel' else parent_kind}'", query)
             self.assertIn("count(DISTINCT p.id)", query)
         digue = build_report_query({"digues": [ID1]}, count_only=True)
         self.assertIn("famille='digues'", digue)

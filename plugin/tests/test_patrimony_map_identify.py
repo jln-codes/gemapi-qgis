@@ -34,7 +34,7 @@ FIGURES = (
     ("digue", "digues", "LineString", "LINESTRING(5950 0,6050 0)"),
     ("stockage", "ah_stockage", "Polygon", "POLYGON((5990 -10,6010 -10,6010 10,5990 10,5990 -10))"),
     ("ouvrage", "ah_ouvrage", "LineString", "LINESTRING(5990 0,6010 0)"),
-    ("site", "sites_terrestres", "MultiPolygon", "MULTIPOLYGON(((-100 -100,6100 -100,6100 100,-100 100,-100 -100)))"),
+    ("site", "milieux_naturels", "MultiPolygon", "MULTIPOLYGON(((-100 -100,6100 -100,6100 100,-100 100,-100 -100)))"),
 )
 
 
@@ -91,14 +91,14 @@ class SpatialFormTests(unittest.TestCase):
         self.layers, self.form.objects = [], []
         self.form._linked_parents = {}
         for name, family, kind, wkt in FIGURES:
-            layer = QgsVectorLayer(f"{kind}?crs=EPSG:3950&field=site_terrestre_id:string", name, "memory")
+            layer = QgsVectorLayer(f"{kind}?crs=EPSG:3950&field=milieu_naturel_id:string", name, "memory")
             f = QgsFeature(layer.fields()); f.setAttributes([uid("site")])
             f.setGeometry(QgsGeometry.fromWkt(wkt))
             ok, features = layer.dataProvider().addFeatures([f]); assert ok
             self.layers.append(layer)
             if family in SUPPORTS:
                 self.form._linked_parents[family, uid(name)] = (
-                    (None, None, None) if name == "point" else ("site_terrestre", uid("site"), "Site"))
+                    (None, None, None) if name == "point" else ("milieu_naturel", uid("site"), "Site"))
             self.form.objects.append((family,(uid(name),),name,(features[0].id(),),search_key(name),layer))
         self.form._filter_objects()
 

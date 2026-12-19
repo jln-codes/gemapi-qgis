@@ -93,7 +93,7 @@ dépassé, réessayer le message. Les appels Mistral ne bloquent pas la fenêtre
 
 # Aide — gemapi-qgis
 
-Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et sites terrestres, ainsi que de produire des rapports PDF sur la base locale SpatiaLite.
+Le plugin permet de créer, consulter, modifier et supprimer les prestations réalisées sur les cours d'eau, digues, aménagements hydrauliques et milieux naturels, ainsi que de produire des rapports PDF sur la base locale SpatiaLite.
 
 La description est proposée dans la même analyse : elle conserve les précisions
 métier complémentaires, sans répéter les champs structurés. Elle reste modifiable
@@ -139,7 +139,7 @@ de localisation du plugin fonctionnent séparément de cet accrochage.
 
 Chaque prestation doit être rattachée à **un seul objet patrimonial**.
 
-Vous pouvez choisir un cours d’eau, une digue, un site terrestre, un ouvrage AH, une zone de stockage AH, un cours d’eau AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, réseaux et équipements, équipements de mesure, cheminements et végétation. Un tronçon sert à l’analyse des prestations sur la digue.
+Vous pouvez choisir un cours d’eau, une digue, un milieu naturel, un ouvrage AH, une zone de stockage AH, un cours d’eau AH ou un composant du patrimoine. Les composants comprennent les parties physiques, structures constitutives, ouvrages hydrauliques, ouvrages particuliers, réseaux et équipements, équipements de mesure, cheminements et végétation. Un tronçon sert à l’analyse des prestations sur la digue.
 
 Dans **Emprise et objets liés**, choisissez un mode.
 
@@ -239,9 +239,15 @@ Dans **Relations**, choisir la famille puis **Ouvrir la fiche** : la table nativ
 
 À la création d’un composant ou d’un désordre, laissez la désignation vide pour enregistrer un nom numéroté sur la digue, l’AH ou le site. Par exemple, Piézomètre-1 ou EMB-1. Vous pouvez ensuite le modifier. Un transfert conserve ce nom.
 
+Renseignez le **Début du suivi** du patrimoine. La date du jour proposée à la création peut être corrigée. La fin reste facultative et ne peut précéder le début. Chaque objet possède sa propre période, indépendante de celle du parent. Ces dates ne s’appliquent pas aux cours d’eau génériques et restent facultatives sur les tronçons.
+
 La date locale du jour est proposée lors d’une nouvelle observation ou d’un nouveau signalement. La date de fin d’un désordre reste à renseigner si elle est connue. À l’ajout d’une photo, la date de prise de vue EXIF est reprise lorsqu’elle peut être lue. Sinon, la date reste vide. Ces dates restent modifiables.
 
 Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** ouvrent directement leur saisie. **Gérer les fiches** permet la recherche et le suivi. **Signaler un désordre** demande un patrimoine de rattachement, des caractéristiques et sa propre géométrie. Pour rattacher un désordre ou une observation, utilisez les sélecteurs ou **Choisir le patrimoine sur la carte…**. Le clic propose les candidats dans un rayon ajustable. Sélectionnez-en un et confirmez. Échap rend la main à l’outil précédent. Pour un désordre, dessinez sa géométrie séparément dans l’onglet **Localisation**. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+
+La date de début du désordre est obligatoire. Une observation du désordre peut être postérieure à sa fin, jamais antérieure à son début. Elle suit toujours le tracé ou l’emplacement du désordre.
+
+Sur un patrimoine, enregistrez directement l’observation pour suivre la localisation du parent. Pour préciser le lieu, utilisez **Localiser l'observation…**. Dessinez un point, une ligne ou une surface et, si nécessaire, ajoutez des parties. Rouvrez l’observation pour redessiner ou choisir **Retirer la localisation propre**. Enregistrez le changement. Seules les observations avec dessin possèdent leur propre représentation sur la carte.
 
 Pour un désordre déjà connu, recherchez sa désignation, sélectionnez-le puis choisissez **Ajouter une observation**. Cette action enrichit son historique sans créer un autre désordre. **Modifier** corrige l’enregistrement choisi, sans créer un nouvel événement. **Consigner une observation** permet une observation directe d’un patrimoine, même sans désordre.
 

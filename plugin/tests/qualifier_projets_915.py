@@ -30,7 +30,7 @@ def check_layers(srid, path, ids=None):
     assert project.crs().authid() == f"EPSG:{srid}"
     layers = project.mapLayers()
     from gemapi_qgis.spatialite import EDITION
-    expected = 71 if EDITION == "gemapi" else 68
+    expected = 74 if EDITION == "gemapi" else 71
     assert len(layers) == expected + 1
     assert not bad_layers, bad_layers
     invalid = [(layer.name(), layer.error().summary()) for layer in layers.values()
@@ -107,7 +107,11 @@ def exercise():
         tracking = next(group for group in sheet.children() if group.name() == "Caractéristiques")
         assert [f.name() for f in tracking.children()] == ["date_debut", "date_fin"]
         assert [digue.attributeAlias(digue.fields().indexOf(f.name())) for f in tracking.children()] == [
-            "Début du suivi", "Fin du suivi"]
+            "Début du suivi *", "Fin du suivi"]
+        start = digue.fields().indexOf("date_debut")
+        assert digue.defaultValueDefinition(start).expression() == "format_date(now(), 'yyyy-MM-dd')"
+        assert not digue.defaultValueDefinition(start).applyOnUpdate()
+        assert not digue.editorWidgetSetup(start).config()["allow_null"]
         assert all(field.name() != "identifiant_externe"
                    for group in sheet.children() for field in group.children())
         assert digue.fields().indexOf("identifiant_externe") == -1

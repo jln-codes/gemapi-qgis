@@ -8,7 +8,7 @@ Les nouvelles acquisitions Desktop et QField sont enregistrées sous `medias/`, 
 | Aménagement hydraulique | `medias/ah/<ah>/` |
 | Section, ouvrage ou zone de stockage AH | `medias/ah/<ah>/<famille>/<composant-AH>/` |
 | Cours d’eau | `medias/cours_eau/<cours-eau>/` |
-| Site terrestre | `medias/sites_terrestres/<site>/` |
+| Milieu naturel | `medias/milieux_naturels/<milieu>/` |
 | Composant secondaire | Dossier de son parent direct, suivi de `<famille>/<composant>/` |
 
 Les familles de composants AH sont `ah_sections`, `ah_ouvrage` et `ah_stockage`. Les autres composants se répartissent entre `parties_physiques`, `structures_constitutives`, `ouvrages_hydrauliques`, `ouvrages_particuliers`, `equipements_mesure`, `cheminements` et `vegetation`. La digue constitue le premier niveau de classement, même lorsqu’elle appartient à un système d’endiguement.

@@ -8,7 +8,7 @@ from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATI
                            parent_expression, reference_layer_ids, section_expression, SURVEILLANCE_TABLES)
 
 STRUCTURAL = {'systemes', 'digues', 'ah', 'ah_sections', 'ah_ouvrage',
-              'ah_stockage', 'sites_terrestres'}
+              'ah_stockage', 'milieux_naturels'}
 TRACE = ('id', 'version', 'cree_le', 'cree_par', 'date_modification', 'modifie_par')
 ACTIVE_REFERENCES = {
     'prestataires': ('nom', 'actif'),
@@ -92,7 +92,7 @@ def configure(root, db):
         if table in (*PRESTATION_VIEWS,*SURVEILLANCE_TABLES):layer.set('readOnly','1')
         configure_table(layer, table, db, layers_by_table)
         # Ces vues exposent uniquement des relations existantes en consultation.
-        if table in ('qgis_troncons_virtuels_carte', 'qgis_prestations__ah', 'qgis_prestations__sites_terrestres'):
+        if table in ('qgis_troncons_virtuels_carte', 'qgis_prestations__ah', 'qgis_prestations__milieux_naturels'):
             for option in layer.findall("fieldConfiguration/field/editWidget[@type='RelationReference']"
                                         "/config/Option/Option[@name='AllowNULL']"):
                 option.set('value', 'false')
@@ -102,6 +102,33 @@ def configure(root, db):
             alias = layer.find(f"aliases/alias[@field='{name}']")
             if alias is not None:
                 alias.set('name', field_label(name, table))
+        if table in (*STRUCTURAL, *CLASSIFICATION) and 'date_debut' in fields:
+            defaults = layer.find('defaults')
+            if defaults is None:
+                defaults = node(layer, 'defaults')
+            start = defaults.find("default[@field='date_debut']")
+            if start is None:
+                start = node(defaults, 'default', field='date_debut')
+            start.set('expression', "format_date(now(), 'yyyy-MM-dd')")
+            start.set('applyOnUpdate', '0')
+            for tag, field, expression, message in (
+                    ('constraints', 'date_debut', None, None),
+                    ('constraints', 'date_fin', None, None),
+                    ('constraintExpressions', 'date_fin', '"date_fin" IS NULL OR "date_fin" >= "date_debut"',
+                     'La fin du suivi doit suivre ou égaler le début.')):
+                section = layer.find(tag)
+                if section is None:
+                    section = node(layer, tag)
+                rule = section.find(f"constraint[@field='{field}']")
+                if rule is None:
+                    rule = node(section, 'constraint', field=field)
+                if expression:
+                    rule.set('exp', expression)
+                    rule.set('desc', message)
+                else:
+                    flag = 1 if field == 'date_debut' else 4
+                    rule.set('constraints', str(int(rule.get('constraints', '0')) | flag))
+                    rule.set('notnull_strength' if flag == 1 else 'exp_strength', '1')
         if 'valid' in fields:
             defaults = layer.find('defaults')
             if defaults is None:
@@ -421,7 +448,7 @@ def field_label(field, table=None):
     extra = {'urgence_id':'Urgence', 'categorie_desordre_id':'Catégorie de désordre',
              'type_desordre_id':'Type de désordre', 'suite_apporter_id':'Suite à apporter',
              'type_prestation_id':'Type de prestation', 'storage_key':'Photographie',
-             'observation_id':'Observation', 'prestation_id':'Prestation', 'site_terrestre_id':'Site terrestre',
+             'observation_id':'Observation', 'prestation_id':'Prestation', 'milieu_naturel_id':'Milieu naturel',
              'type_prestation_id':'Type de prestation', 'technicien_id':'Technicien', 'statut_id':'Statut', 'prestataire_id':'Prestataire',
              'classement':'Classement', 'debut_m':'Début (m)', 'fin_m':'Fin (m)', 'date_observation':'Date d’observation',
              'date_photo':'Date de prise de vue', 'type_geometrie':'Géométrie',
@@ -567,7 +594,7 @@ def configure_table(layer, table, db, ids):
     elif table.startswith('qgis_prestations_carte_') and 'cours_eau_id' in visible:
         visible.remove('cours_eau_id')
     if 'prestation_id' in fields:
-        visible = ['prestation_id', *(f for f in ('site_terrestre_id','ah_id') if f in fields)]
+        visible = ['prestation_id', *(f for f in ('milieu_naturel_id','ah_id') if f in fields)]
     for field in visible:
         width = 225 if field in ordered[:9] else 145
         node(columns,'column',type='field',name=field,hidden=0,width=width)

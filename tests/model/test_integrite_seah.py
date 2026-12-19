@@ -83,8 +83,8 @@ class Associations(unittest.TestCase):
                 "prestations": f.prestation(),
                 "vegetation": uid(), "observations": uid(),
             }
-            db.execute("""INSERT INTO vegetation(id,digue_id,famille_vegetation,geom_points)
-                          VALUES(?,?,'HAIE',GeomFromText('MULTIPOINT(1 1)',2154))""", (ids["vegetation"], f.digue))
+            db.execute("""INSERT INTO vegetation(date_debut,id,digue_id,famille_vegetation,geom_points)
+                          VALUES('2024-01-01',?,?,'HAIE',GeomFromText('MULTIPOINT(1 1)',2154))""", (ids["vegetation"], f.digue))
             db.execute("INSERT INTO observations(id,digue_id,date_observation) VALUES(?,?,'2026-01-02')",
                        (ids["observations"], f.digue))
             db.execute("INSERT INTO photos(observation_id,storage_key) VALUES(?,'medias/essai.jpg')",
@@ -116,14 +116,14 @@ class Associations(unittest.TestCase):
         db = self.db
         ah, section, storage = uid(), uid(), uid()
         with transaction(db):
-            db.execute("INSERT INTO ah(id,designation) VALUES(?,'AH fictif')", (ah,))
-            db.execute("""INSERT INTO ah_sections(id,ah_id,designation,geom_reference)
-                          VALUES(?,?,'Section',GeomFromText('LINESTRING(0 0,10 0)',2154))""", (section, ah))
-            db.execute("""INSERT INTO ah_stockage(id,ah_id,designation,geom)
-                          VALUES(?,?,'Stockage',GeomFromText(?,2154))""", (storage, ah, POLYGON))
+            db.execute("INSERT INTO ah(date_debut,id,designation) VALUES('2024-01-01',?,'AH fictif')", (ah,))
+            db.execute("""INSERT INTO ah_sections(date_debut,id,ah_id,designation,geom_reference)
+                          VALUES('2024-01-01',?,?,'Section',GeomFromText('LINESTRING(0 0,10 0)',2154))""", (section, ah))
+            db.execute("""INSERT INTO ah_stockage(date_debut,id,ah_id,designation,geom)
+                          VALUES('2024-01-01',?,?,'Stockage',GeomFromText(?,2154))""", (storage, ah, POLYGON))
             for field, key in (("ah_section_id", section), ("ah_stockage_id", storage)):
-                db.execute(f"""INSERT INTO vegetation({field},famille_vegetation,geom_points)
-                               VALUES(?,'HAIE',GeomFromText('MULTIPOINT(0 0)',2154))""", (key,))
+                db.execute(f"""INSERT INTO vegetation(date_debut,{field},famille_vegetation,geom_points)
+                               VALUES('2024-01-01',?,'HAIE',GeomFromText('MULTIPOINT(0 0)',2154))""", (key,))
             p = self.f.prestation(parent=storage, fk="ah_stockage_id", origine="Patrimoine de rattachement")
             v, = db.execute("SELECT id FROM vegetation WHERE ah_stockage_id=?", (storage,)).fetchone()
             self.f.link(p, v, "vegetation_id", contribute=0)

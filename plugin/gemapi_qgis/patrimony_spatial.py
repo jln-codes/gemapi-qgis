@@ -14,7 +14,7 @@ def candidate_query(wkt, radius_m, watercourse_id=None, *, families=None, detail
     target = f"GeomFromText({literal(str(wkt))},{STORAGE_SRID_SQL})"
     branches = [('cours_eau', 'geom'), ('digues', 'geom'), ('ah_sections', 'geom_reference'),
                 ('ah_stockage', 'geom'), ('ah_ouvrage', 'geom'),
-                *((key, TARGETS[key].geometry) for key in LINKED_OBJECTS), ('sites_terrestres', 'geom')]
+                *((key, TARGETS[key].geometry) for key in LINKED_OBJECTS), ('milieux_naturels', 'geom')]
     if families is not None and 'desordres' in families:
         branches.append(('desordres', 'geometry'))
     sql = []

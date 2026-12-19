@@ -19,7 +19,7 @@ CLASSIFICATION = {
     "cheminements": ("type_cheminement_id", "types_cheminement"),
     "vegetation": ("famille_vegetation", "familles_vegetation"),
 }
-PARENTS = ("digues", "ah_ouvrage", "ah_stockage", "ah_sections", "sites_terrestres")
+PARENTS = ("digues", "ah_ouvrage", "ah_stockage", "ah_sections", "milieux_naturels")
 SUPPORTS = {
     "reseaux_equipements": PARENTS,
     "parties_physiques": ("digues", "ah_ouvrage", "ah_sections"),
@@ -69,7 +69,7 @@ def parent_columns(table):
             name = section_label_sql(alias, "axe", "amenagement")
         else:
             name = f"{alias}.designation"
-        kind = "site_terrestre" if key == "sites_terrestres" else key
+        kind = "milieu_naturel" if key == "milieux_naturels" else key
         kinds.append(f"WHEN {parent_id} IS NOT NULL THEN '{kind}'")
         names.append(f"WHEN {parent_id} IS NOT NULL THEN {name}")
         ids.append(parent_id)
@@ -168,6 +168,8 @@ def save_linked(db, table, uid, version, *, designation, type_id, commentaire, d
     if not type_id and table not in OPTIONAL_TYPE:
         raise ValueError("Renseignez le type.")
     name = designation.strip() if designation else None
+    if not date_debut:
+        raise ValueError('Renseignez le début du suivi.')
     for value in (date_debut, date_fin):
         if value:
             try:

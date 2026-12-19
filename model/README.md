@@ -1,14 +1,14 @@
-# Modèle GEMAPI complet 919
+# Modèle GEMAPI complet 920
 
-Le [contrat métier canonique](../docs/CONTRAT-METIER-CANONIQUE.md) consolide les règles du modèle 919.
+Le [contrat métier canonique](../docs/CONTRAT-METIER-CANONIQUE.md) consolide les règles du modèle 920.
 
-Les neuf familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés.
+Les neuf familles à géométrie simple ou multiple disposent d’une colonne MultiPoint, MultiLineString ou MultiPolygon par dimension autorisée. Une seule contient une forme. La table observations reprend ces trois colonnes avec zéro ou une forme. Une observation liée à un désordre exige que les trois soient NULL. La colonne virtuelle `geometry` expose la géométrie métier, y compris les multiples à une seule partie explicitement enregistrés.
 
 [Construire un projet depuis l’extension installée](../plugin/gemapi_qgis/constructeur.md)
 
 [Schéma canonique](schema.sql) · [Dictionnaire](dictionnaire.md) · [Mermaid](schema.mmd) · [Diagramme SVG](schema.svg) · [Signature du catalogue](catalogue.sha256)
 
-Le SQL installe le catalogue 919 dans une base neuve avec SpatiaLite 5. Il comprend 51 tables, dont 49 tables métier et référentiels applicatifs et 2 tables techniques (`_ecriture` et `_qgis_types`), ainsi que les vues et déclencheurs associés. Les nomenclatures sont installées avant les règles de traçabilité. Les neuf fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. Les auteurs historiques de Montagny sont inconnus du référentiel et conservés comme NULL dans les clés étrangères. Leur provenance source figure dans le relevé de conversion.
+Le SQL installe le catalogue 920 dans une base neuve avec SpatiaLite 5. Il comprend 51 tables, dont 49 tables métier et référentiels applicatifs et 2 tables techniques (`_ecriture` et `_qgis_types`), ainsi que les vues et déclencheurs associés. Les nomenclatures sont installées avant les règles de traçabilité. Les neuf fichiers SQL natifs sous `demo/sql/` définissent la démo en EPSG:2154. Les auteurs historiques de Montagny sont inconnus du référentiel et conservés comme NULL dans les clés étrangères. Leur provenance source figure dans le relevé de conversion.
 
 Depuis la racine du clone, exécuter avec le Python de QGIS et une destination neuve :
 
@@ -22,9 +22,9 @@ Omettre `--demo` pour une installation vide avec référentiels. Conserver le PD
 
 Le catalogue installé possède une signature SHA-256 dans `catalogue.sha256`. Elle porte sur les lignes `type`, `name`, `tbl_name`, `sql` de `sqlite_schema`, triées par `type,name`, hors objets internes `sqlite_%` et les valeurs sont séparées par une tabulation et les lignes par `\n` en UTF-8. `tests/model/verifier_distribution.py` la contrôle sur une reconstruction neuve. Les tables `contour_administratif` et `bassin_hydrographique` ont chacune un `nom TEXT` facultatif, sans valeur par défaut.
 
-## Profils SQL 919
+## Profils SQL 920
 
-Le profil par défaut `gemapi` conserve le modèle complet. Pour installer ou exporter le profil spécialisé, utiliser un chemin neuf. Voir les [ressources officielles du modèle 919](#ressources-officielles-du-modèle-919).
+Le profil par défaut `gemapi` conserve le modèle complet. Pour installer ou exporter le profil spécialisé, utiliser un chemin neuf. Voir les [ressources officielles du modèle 920](#ressources-officielles-du-modèle-920).
 
 ```sh
 mkdir -p audits/seah-01a/exemple
@@ -34,9 +34,9 @@ python3 -m model.dictionnaire audits/seah-01a/exemple/base.sqlite audits/seah-01
 python3 -m model.diagrammes audits/seah-01a/exemple/base.sqlite --sortie audits/seah-01a/exemple
 ```
 
-L’option `--demo` de ce générateur construit la démonstration GEMAPI. La chaîne de distribution prépare aussi une démonstration SEAH-Suivi dans son arbre de construction. Le [différentiel](profils.py) s'applique avant installation. Toute évolution du SQL exige de comparer les catalogues neufs et de contrôler les [empreintes par profil et SCR](catalogues_919.csv) avant de revoir leurs valeurs de référence. Ne pas régénérer les témoins automatiquement au cours des tests.
+L’option `--demo` de ce générateur construit la démonstration GEMAPI. La chaîne de distribution prépare aussi une démonstration SEAH-Suivi dans son arbre de construction. Le [différentiel](profils.py) s'applique avant installation. Toute évolution du SQL exige de comparer les catalogues neufs et de contrôler les [empreintes par profil et SCR](catalogues_920.csv) avant de revoir leurs valeurs de référence. Ne pas régénérer les témoins automatiquement au cours des tests.
 
-## Intégrité des écritures 919
+## Intégrité des écritures 920
 
 La [note d’intégrité SQLite](../docs/GEMAPI-SQLITE-INTEGRITE-01.md) distingue les contrôles du catalogue SQL et ceux des connexions applicatives. La construction est qualifiée sous conditions avec SQLite 3.45.1, SpatiaLite 5.1.0 et les connexions protégées par `connect` et `transaction`. Ne jamais affecter `defer_foreign_keys`, même à OFF. L’écriture SQL native avec SQLite 3.53.4 reste non qualifiée sous Windows et sous Linux.
 
@@ -70,30 +70,36 @@ finally:
 PYTHON
 ```
 
-## Ressources officielles du modèle 919
+## Ressources officielles du modèle 920
 
 Le constructeur externe crée une base neuve. Les cinq ressources sont liées à la même révision Git. Les noms de fichiers et leurs octets sont contractuels. Le profil SEAH-Suivi compte 49 tables. Les deux profils installent 22 nomenclatures totalisant 324 entrées, en plus du prestataire Indéfini.
 
 | Référence | SHA-256 |
 | --- | --- |
-| [SQL source](schema.sql) | `ee37c3a2b05891c251dec2cba2f00c93e34f50d0710a989bee4a35dc95abf576` |
-| [Catalogue installé](catalogue.sha256), SCR de référence EPSG:2154 | `a0a85d9ead5a5aa106dce80c5625afdae8e962ee8e084a92bcbf1232cd78943c` |
-| [Valeurs initiales](referentiels_919.csv) | `33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69` |
-| [Correspondances 916 → 919](correspondances_916_919.csv) | `bb42ba64ac38233942d08509862aa102e9e1f132f8860a8a892e35e14ada0e18` |
-| [Prestations SIRS v2 documentées](correspondances_sirs_v2_919.csv) | `de43b52601ded36fef41685a55340a006b07f23f9905a3dc4b7791a5decc01fd` |
+| [SQL source](schema.sql) | `f4a6aab287f4953d7fbc1c6909e180ea2e2c18c9ca3267eda8bc38b221aa07d1` |
+| [Catalogue installé](catalogue.sha256), SCR de référence EPSG:2154 | `204fbf7e3f922890b2e4768223722ccbe77003128331f893e0e6adc94386bccb` |
+| [Valeurs initiales](referentiels_920.csv) | `33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69` |
+| [Correspondances 916 → 920](correspondances_916_920.csv) | `b7f0cdabca2efb8217bf30641367d48c2974c3ef5bc407a5ed85cc9917f77621` |
+| [Prestations SIRS v2 documentées](correspondances_sirs_v2_920.csv) | `3f3f47586d5ef3f54f1e00156f3fe27facb038f21ce19f1e319803f3c5dcf098` |
 
-Le fichier `catalogue.sha256` lui-même a pour SHA-256 `e4d48e4035f93f1c74fa28cef9c6c4f939a95e1a4e9368d9b6b313b818a534e9`. La valeur donnée dans le tableau est celle du catalogue **installé** en EPSG:2154. Les CSV utilisent UTF-8 et des clés textuelles.
+Le fichier `catalogue.sha256` lui-même a pour SHA-256 `3f80e2306681bbeb27d2c2a1f738dee0dd618a07d95555f34f731786692df7c4`. La valeur donnée dans le tableau est celle du catalogue **installé** en EPSG:2154. Les CSV utilisent UTF-8 et des clés textuelles.
 
-Vérifier la révision source et les cinq empreintes, reconstruire une base vierge dans le SCR choisi et contrôler les référentiels, les clés étrangères et l’intégrité. Le [banc 919](../tests/model/test_referentiels_919.py) vérifie le catalogue et les références en EPSG:2154. Chaque constructeur externe valide sa propre provenance Git et qualifie son chargement sur des données fictives. Les règles de reprise de données relèvent du projet de migration.
+Vérifier la révision source et les cinq empreintes, reconstruire une base vierge dans le SCR choisi et contrôler les référentiels, les clés étrangères et l’intégrité. Le [banc 920](../tests/model/test_referentiels_920.py) vérifie le catalogue et les références en EPSG:2154. Chaque constructeur externe valide sa propre provenance Git et qualifie son chargement sur des données fictives. Les règles de reprise de données relèvent du projet de migration.
 
 ## Chargement externe
+
+Pour le constructeur SQLite professionnel et GEMAPI-app, conserver chaque désordre et chaque observation dans sa table avec son UUID, son rattachement et sa traçabilité. Les géométries propres des observations historiques sont initialement NULL, sans copie du parent ni exploitation des EXIF. Reprendre les anciens sites dans `milieux_naturels` et leurs clés de rattachement dans `milieu_naturel_id` à identité et géométrie constantes dans l’édition complète. Ce renommage ne déplace aucun fichier photographique.
+
+Les quinze familles patrimoniales du profil complet et les quatorze du profil spécialisé exigent un début de suivi. Les seules exclusions sont les cours d’eau génériques et les tronçons. Contrôler chaque période séparément, sans imposer d’inclusion dans celle d’un parent. L’examen historique des patrimoines et désordres relève du chantier externe de correction des dates. Ne jamais fabriquer une date à partir de la construction, des métadonnées ou du jour du chargement.
+
+Corriger en amont toute date de début absente, fin antérieure au début, date d’observation manquante ou observation antérieure au début de son désordre. Ne déduire aucune date métier d’un horodatage technique. Vérifier ces contraintes avant chargement et sur les données finales, y compris si les gardes de saisie sont installées après l’import. Une observation postérieure à la fin reste recevable. Pour PostgreSQL, reproduire l’exclusivité des dimensions et les contrôles chronologiques sur les deux tables, avec le SCR du projet. Le versionnement PostgreSQL relève de GEMAPI-app.
 
 Pour SQLite professionnel et PostgreSQL, projeter les anciens flux des désordres et des composants dans **prestations_objets**. Vérifier au préalable les collisions d’UUID entre flux et les doublons par prestation et cible. Suspendre les cas ambigus sans réattribuer d’identité. Conserver intégralement les UUID de lien, la création, le rôle et la clé cible typée. Le flux des désordres renseigne uniquement desordre_id. Les huit autres clés restent réservées aux composants. Reproduire les neuf clés étrangères, l’exclusivité par ligne et les contraintes d’unicité partielles.
 
 Les deux origines associatives deviennent **Objets associés**. Comparer octet par octet les captures SQLite et contrôler la géométrie transférée vers PostgreSQL, les mesures par dimension, quantités, unités et instants sans recalcul sur les objets actuels. Vérifier la continuité de la filiation historique séparément des conditions d’ajout et de promotion. Reproduire les garanties de fin de transaction et le mandat individuel de reclassement du contrat canonique. Pour cours_eau, examiner les anciennes dates de suivi hors chargement et ne renseigner source que sur provenance établie.
 
 
-Pour SQLite et PostgreSQL, figer le SHA des sources, contrôler les empreintes ci-dessus et [celles des deux profils](catalogues_919.csv). Construire à neuf dans le SCR métrique retenu. Le SQL spécialisé est issu de `model.profils` et exclut le bassin hydrographique et les sites terrestres. Garder les identifiants d’application respectifs 1195724097 et 1397047624. Le [contrat métier](../docs/CONTRAT-METIER-CANONIQUE.md) s’applique aux deux moteurs.
+Pour SQLite et PostgreSQL, figer le SHA des sources, contrôler les empreintes ci-dessus et [celles des deux profils](catalogues_920.csv). Construire à neuf dans le SCR métrique retenu. Le SQL spécialisé est issu de `model.profils` et exclut le bassin hydrographique et les milieux naturels. Garder les identifiants d’application respectifs 1195724097 et 1397047624. Le [contrat métier](../docs/CONTRAT-METIER-CANONIQUE.md) s’applique aux deux moteurs.
 
 - Inventorier par digue les intervalles historiques, notamment les lacunes, recouvrements, sens inversés, bornes dupliquées et extrémités manquantes. Faire arbitrer les écarts avant chargement. Supprimer une fin historique sans contrôle pourrait attribuer une lacune au mauvais tronçon. Conserver les UUID et débuts validés. Contrôler zéro et la stricte croissance dans [0, longueur[. `v_bornes_troncons` et `qgis_troncons_virtuels_carte` exposent les fins et la sous-ligne orientée. Reproduire les contrôles de fin de transaction, y compris lors de la restauration de données avant installation des gardes.
 - Isoler toute observation patrimoniale avec urgence explicite pour examen avant chargement. Seul un désordre permet une urgence autre que `RefUrgence:99`. Conserver l’observation sans géométrie et ses photos.

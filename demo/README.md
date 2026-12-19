@@ -2,11 +2,11 @@
 
 La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 100 désordres, 161 observations et 110 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 919, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 920, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
-Pour essayer le modèle 919, installer le ZIP candidat Desktop 0.9.50 du [lot de recette](../docs/construction.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
+Pour essayer le modèle 920, installer le ZIP candidat Desktop 0.9.51 du [lot de recette](../docs/construction.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
 
 Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
@@ -17,7 +17,7 @@ Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable 
 La commande installe les neuf lots SQL dans une base neuve, assemble le projet et embarque les cinq JPEG dans le ZIP. Le dossier de recette regroupe les extensions et les deux missions de test. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.50.zip --sortie audits/Montagny
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.51.zip --sortie audits/Montagny
 /usr/bin/python3 plugin/tools/build_plugin.py --demo audits/Montagny-reconstruit
 ```
 
@@ -41,7 +41,7 @@ Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpk
 /usr/bin/python3 demo/data/generer_patrimoine.py --verifier
 ```
 
-Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 919.
+Les trois exports territoriaux sont distincts. La commune conserve son code INSEE et son nom. Son UUID stable dérive de l’INSEE. Les deux contours ont chacun une ligne dans leur table propre. Les exports patrimoniaux de `demo/sql/` portent les formes relocalisées, les attributs et les clés étrangères. Le constructeur restaure les captures et mesures historiques du jeu validé ; les nouveaux objets utilisent les contrôles du modèle 920.
 
 Les champs facultatifs `contour_administratif.nom` et `bassin_hydrographique.nom` restent à `NULL` dans Montagny. Le projet conserve les libellés génériques de la légende ; aucun renommage automatique n’est implémenté.
 
@@ -54,7 +54,7 @@ Dans le projet, le groupe **Territoire** propose le contour administratif rouge 
 
 ## Parcours
 
-Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq sites terrestres illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis.
+Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq milieux naturels illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis.
 
 ## Photographies et cas de recette PDF
 
@@ -71,7 +71,7 @@ WHERE f.storage_key = 'photos/absente-test-pdf-' || p.id || '-1.jpg' OR f.storag
 ORDER BY p.id;
 ```
 
-## Scénarios candidats 919
+## Scénarios candidats 920
 
 La digue des Saules porte un candélabre, un câble et un regard fictifs pour vérifier les trois dimensions des réseaux et équipements. Sur la digue des Prés, les bornes 0, 550 et 1 200 m définissent une partition continue.
 

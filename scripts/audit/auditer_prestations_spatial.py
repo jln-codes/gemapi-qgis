@@ -42,21 +42,21 @@ WITH references_patrimoniales AS (
       JOIN ah_ouvrage o ON o.id=p.ah_ouvrage_id
       JOIN ah a ON a.id=o.ah_id
     UNION ALL
-    SELECT p.id, 'site_terrestre', s.id, s.nom, NULL, NULL, s.geom
+    SELECT p.id, 'milieu_naturel', s.id, s.nom, NULL, NULL, s.geom
       FROM prestations p
-      JOIN sites_terrestres s ON s.id=p.site_terrestre_id
+      JOIN milieux_naturels s ON s.id=p.milieu_naturel_id
     UNION ALL
     SELECT p.id, 'troncon', z.id, z.designation, d.id, d.nom, z.geometry FROM prestations p JOIN troncons z ON z.id=p.troncon_id
     JOIN digues d ON d.id=z.digue_id
     UNION ALL
-    SELECT p.id, 'mobilier', z.id, z.designation, coalesce(z.site_terrestre_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
-    FROM prestations p JOIN mobilier z ON z.id=p.mobilier_id LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT p.id, 'mobilier', z.id, z.designation, coalesce(z.milieu_naturel_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
+    FROM prestations p JOIN mobilier z ON z.id=p.mobilier_id LEFT JOIN milieux_naturels s ON s.id=z.milieu_naturel_id
     UNION ALL
-    SELECT p.id, 'cheminement', z.id, z.designation, coalesce(z.site_terrestre_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
-    FROM prestations p JOIN cheminements z ON z.id=p.cheminement_id LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT p.id, 'cheminement', z.id, z.designation, coalesce(z.milieu_naturel_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
+    FROM prestations p JOIN cheminements z ON z.id=p.cheminement_id LEFT JOIN milieux_naturels s ON s.id=z.milieu_naturel_id
     UNION ALL
-    SELECT p.id, 'vegetation', z.id, z.designation, coalesce(z.site_terrestre_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
-    FROM prestations p JOIN vegetation z ON z.id=p.vegetation_id LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT p.id, 'vegetation', z.id, z.designation, coalesce(z.milieu_naturel_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
+    FROM prestations p JOIN vegetation z ON z.id=p.vegetation_id LEFT JOIN milieux_naturels s ON s.id=z.milieu_naturel_id
 ),
 candidats AS (
     SELECT 'cours_eau' famille, id patrimoine_id, nom patrimoine_nom,
@@ -76,20 +76,20 @@ candidats AS (
     SELECT 'ah_ouvrage', o.id, o.nom, a.id, a.nom, o.geom
       FROM ah_ouvrage o JOIN ah a ON a.id=o.ah_id
     UNION ALL
-    SELECT 'site_terrestre', id, nom, NULL, NULL, geom
-      FROM sites_terrestres
+    SELECT 'milieu_naturel', id, nom, NULL, NULL, geom
+      FROM milieux_naturels
     UNION ALL
     SELECT 'troncon', z.id, z.designation, d.id, d.nom, z.geometry FROM troncons z
     JOIN digues d ON d.id=z.digue_id
     UNION ALL
-    SELECT 'mobilier', z.id, z.designation, coalesce(z.site_terrestre_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
-    FROM mobilier z LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT 'mobilier', z.id, z.designation, coalesce(z.milieu_naturel_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
+    FROM mobilier z LEFT JOIN milieux_naturels s ON s.id=z.milieu_naturel_id
     UNION ALL
-    SELECT 'cheminement', z.id, z.designation, coalesce(z.site_terrestre_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
-    FROM cheminements z LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT 'cheminement', z.id, z.designation, coalesce(z.milieu_naturel_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
+    FROM cheminements z LEFT JOIN milieux_naturels s ON s.id=z.milieu_naturel_id
     UNION ALL
-    SELECT 'vegetation', z.id, z.designation, coalesce(z.site_terrestre_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
-    FROM vegetation z LEFT JOIN sites_terrestres s ON s.id=z.site_terrestre_id
+    SELECT 'vegetation', z.id, z.designation, coalesce(z.milieu_naturel_id,z.troncon_id,z.ah_ouvrage_id,z.ah_stockage_id,z.ah_section_id), s.nom, z.geometry
+    FROM vegetation z LEFT JOIN milieux_naturels s ON s.id=z.milieu_naturel_id
 ),
 base AS (
     SELECT p.*, tp.libelle AS type_prestation, r.famille,
@@ -149,13 +149,13 @@ affectations AS (
                 WHEN p.ah_section_id IS NOT NULL THEN 'ah_sections'
                 WHEN p.ah_stockage_id IS NOT NULL THEN 'ah_stockage'
                 WHEN p.ah_ouvrage_id IS NOT NULL THEN 'ah_ouvrage'
-                WHEN p.site_terrestre_id IS NOT NULL THEN 'site_terrestre'
+                WHEN p.milieu_naturel_id IS NOT NULL THEN 'milieu_naturel'
                 WHEN p.troncon_id IS NOT NULL THEN 'troncon'
                 WHEN p.mobilier_id IS NOT NULL THEN 'mobilier'
                 WHEN p.cheminement_id IS NOT NULL THEN 'cheminement'
                 WHEN p.vegetation_id IS NOT NULL THEN 'vegetation' END AS famille,
            coalesce(p.cours_eau_id,p.digue_id,p.ah_stockage_id,p.ah_ouvrage_id,
-                    p.site_terrestre_id,p.troncon_id,p.mobilier_id,p.cheminement_id,p.vegetation_id,p.ah_section_id) AS patrimoine_id,
+                    p.milieu_naturel_id,p.troncon_id,p.mobilier_id,p.cheminement_id,p.vegetation_id,p.ah_section_id) AS patrimoine_id,
            p.geom,
            p.id AS origine
       FROM rayons r CROSS JOIN prestations p WHERE p.geom IS NOT NULL

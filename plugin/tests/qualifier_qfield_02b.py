@@ -1,4 +1,4 @@
-"""Recette indépendante du retour et des contrats canoniques GEMAPI 919."""
+"""Recette indépendante du retour et des contrats canoniques GEMAPI 920."""
 import argparse
 import json
 from contextlib import closing
@@ -20,7 +20,7 @@ from gemapi_qgis.terrain.package import locate_receipt, open_return, prepare, pr
 from gemapi_qgis.terrain.transfer import integrate, preview
 
 FULL = EDITION == 'gemapi'
-FAMILY, FK = ('sites_terrestres', 'site_terrestre_id') if FULL else ('ah_stockage', 'ah_stockage_id')
+FAMILY, FK = ('milieux_naturels', 'milieu_naturel_id') if FULL else ('ah_stockage', 'ah_stockage_id')
 
 
 def feature(store, table, uid, **changes):
@@ -124,8 +124,8 @@ def qualify(fixture, out):
     missing_parent = str(uuid4())
     with closing(connect(source, desk_author)) as db, transaction(db):
         extra = '' if FULL else ',ah_id'
-        db.execute(f"INSERT INTO {FAMILY}(id,designation,geom{extra}) "
-                   f"SELECT ?, 'Parent de recette supprimable',geom{extra} FROM {FAMILY} LIMIT 1", (missing_parent,))
+        db.execute(f"INSERT INTO {FAMILY}(date_debut,id,designation,geom{extra}) "
+                   f"SELECT '2024-01-01',?, 'Parent de recette supprimable',geom{extra} FROM {FAMILY} LIMIT 1", (missing_parent,))
         capture_point, = db.execute("SELECT id FROM ouvrages_particuliers WHERE ST_Dimension(geometry)=0 LIMIT 1").fetchone()
         capture_line, = db.execute('SELECT id FROM digues LIMIT 1').fetchone()
         capture_parent, = db.execute(f"SELECT id FROM {FAMILY} WHERE id<>? LIMIT 1", (missing_parent,)).fetchone()
@@ -287,24 +287,24 @@ def qualify(fixture, out):
             with closing(connect(dbpath, bootstrap)) as db, transaction(db):
                 polygon = "POLYGON ((1833659 6941640,1833663 6941640,1833659 6941643,1833659 6941640))"
                 if FULL:
-                    db.execute("INSERT INTO sites_terrestres(designation,geom) VALUES "
-                               "('Site de recette CC48',CastToMultiPolygon(GeomFromText(?,3948)))", (polygon,))
+                    db.execute("INSERT INTO milieux_naturels(date_debut,designation,geom) VALUES "
+                               "('2024-01-01','Site de recette CC48',CastToMultiPolygon(GeomFromText(?,3948)))", (polygon,))
                 else:
                     ah = str(uuid4())
-                    db.execute("INSERT INTO ah(id,designation) VALUES(?, 'AH de recette CC48')", (ah,))
-                    db.execute("INSERT INTO ah_stockage(ah_id,designation,geom) VALUES "
-                               "(?, 'Stockage de recette CC48',GeomFromText(?,3948))", (ah, polygon))
+                    db.execute("INSERT INTO ah(date_debut,id,designation) VALUES('2024-01-01',?, 'AH de recette CC48')", (ah,))
+                    db.execute("INSERT INTO ah_stockage(date_debut,ah_id,designation,geom) VALUES "
+                               "('2024-01-01',?, 'Stockage de recette CC48',GeomFromText(?,3948))", (ah, polygon))
         terrain, receipt_blank = prepare(dbpath, blank, out / f'terrain-{srid}', bootstrap)
         project = QgsProject()
         assert project.read(str(terrain / 'prestations_terrain.qgz'))
         assert project.crs().authid() == f'EPSG:{srid}'
         assert all(layer.isValid() for layer in project.mapLayers().values())
         if srid == 3948:
-            parent, = project.mapLayersByName('Site terrestre' if FULL else 'Zones de stockage AH')
+            parent, = project.mapLayersByName('Milieu naturel' if FULL else 'Zones de stockage AH')
             assert parent.featureCount() == 1 and parent.crs().authid() == 'EPSG:3948'
         assert not preview(dbpath, blank, terrain, receipt_blank).steps
         project.clear()
-    print('Retour atomique et reprise · invariants 919 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
+    print('Retour atomique et reprise · invariants 920 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
 
 
 def verify_missions(source, office, out, actor):

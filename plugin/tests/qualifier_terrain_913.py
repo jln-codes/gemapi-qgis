@@ -1,4 +1,4 @@
-"""Cycle 919/13 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 920/14 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -198,7 +198,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (13, 919)
+        assert (reference['format'], reference['modele']) == (14, 920)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt
@@ -454,8 +454,83 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         check_capture(db, mixture, new_links, ASSOCIATED, (1, None, 12.5))
         integrity(db)
-    print('Format 13 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
+    print('Format 14 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
           flush=True)
+
+
+def observation_cycle(fixture, out):
+    """Une seule fiche par UUID, dessin indépendant et contrôles sur le parent courant."""
+    from qualifier_qfield_03b import observation
+    from gemapi_qgis.spatialite_operations import insert
+
+    root = out / 'localisation'
+    shutil.copytree(fixture, root)
+    source = root / 'montagny.sqlite'
+    x, y, disorder = [str(uuid4()) for _ in range(3)]
+    with closing(connect(source)) as db:
+        actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 LIMIT 1').fetchone()
+        parent, = db.execute('SELECT id FROM digues LIMIT 1').fetchone()
+        db.actor = actor
+        with transaction(db):
+            for key in (x, y):
+                insert(db, 'observations', dict(id=key, digue_id=parent, date_observation='2025-01-01', valid=1))
+            insert(db, 'desordres', dict(id=disorder, digue_id=parent, date_debut='2025-01-01',
+                                         geometry=db.execute('SELECT GeomFromText(?,2154)', (POINT,)).fetchone()[0]))
+
+    def draw_visit(store, key, wkt=None):
+        layer = store.GetLayerByName('observation_geom_points')
+        layer.SetAttributeFilter(f"observation_id='{key}'")
+        existing = layer.GetNextFeature()
+        layer.SetAttributeFilter(None)
+        if not wkt:
+            assert existing and layer.DeleteFeature(existing.GetFID()) == 0
+            return
+        item = existing or ogr.Feature(layer.GetLayerDefn())
+        item.SetField('observation_id', key)
+        item.SetGeometry(ogr.CreateGeometryFromWkt(wkt))
+        assert (layer.SetFeature(item) if existing else layer.CreateFeature(item)) == 0
+
+    def accept(count):
+        plan = transfer.preview(source, root, folder, token)
+        assert not (plan.errors or plan.conflicts) and len(plan.steps) == count, plan.summary()
+        transfer.integrate(source, root, folder, token, actor, plan)
+        again = transfer.preview(source, root, folder, token)
+        assert not (again.errors or again.conflicts or again.steps) and again.replayed, again.summary()
+
+    folder, token = prepare(source, root, root / 'premiere', actor,
+                            selection=Selection(objects=(('digues', parent),)))
+    new = with_store(folder, lambda s: observation(s, actor, 'digues', parent, 'Visite localisée'))
+    with_store(folder, lambda s: draw_visit(s, new, POINT))
+    with_store(folder, lambda s: draw_visit(s, x, POINT))
+    with closing(connect(source, actor)) as db, transaction(db):
+        db.execute('UPDATE observations SET geom_points=GeomFromText(?,2154) WHERE id=?', (POINT, y))
+        db.execute("UPDATE digues SET commentaire='Modification au bureau' WHERE id=?", (parent,))
+    accept(2)
+    with closing(connect(source, readonly=True)) as db:
+        assert db.execute('SELECT count(*),sum(valid) FROM observations WHERE id IN (?,?,?) '
+                          'AND ST_X(ST_GeometryN(CastToMulti(geometry),1))=833450', (new, x, y)).fetchone() == (3, 1)
+    folder, token = prepare(source, root, root / 'seconde', actor)
+    with_store(folder, lambda s: draw_visit(s, x))
+    with_store(folder, lambda s: draw_visit(s, new, 'MULTIPOINT ((833455 6508501))'))
+    accept(2)
+    with closing(connect(source, readonly=True)) as db:
+        assert db.execute('SELECT geometry FROM observations WHERE id=?', (x,)).fetchone() == (None,)
+        assert db.execute('SELECT ST_X(geometry) FROM observations WHERE id=?', (new,)).fetchone() == (833455,)
+    with_store(folder, lambda s: draw_visit(s, y, 'MULTIPOINT ((833460 6508502))'))
+    linked = with_store(folder, lambda s: observation(s, actor, 'desordres', disorder, 'Chronologie'))
+    before = transfer.preview(source, root, folder, token)
+    assert not (before.errors or before.conflicts), before.summary()
+    with closing(connect(source, actor)) as db, transaction(db):
+        db.execute("UPDATE desordres SET date_debut='2026-03-02' WHERE id=?", (disorder,))
+        db.execute('UPDATE observations SET geom_points=NULL WHERE id=?', (y,))
+    refused(lambda: transfer.integrate(source, root, folder, token, actor, before), 'depuis le bilan', 'antérieure', y)
+    plan = transfer.preview(source, root, folder, token)
+    assert any('antérieure' in reason for reason in plan.conflicts) and any(y in msg for msg in plan.conflicts), plan.summary()
+    with closing(connect(source, readonly=True)) as db:
+        assert not db.execute('SELECT 1 FROM observations WHERE id=?', (linked,)).fetchone()
+        assert db.execute('SELECT geometry FROM observations WHERE id=?', (y,)).fetchone() == (None,)
+        integrity(db)
+    print('Localisations · création, modification, retrait, rejeu, conflits et chronologie validés', flush=True)
 
 
 def classification_cycle(fixture, out):
@@ -490,6 +565,7 @@ def classification_cycle(fixture, out):
     with closing(connect(source, actor)) as db:
         plan = preview(db, 'desordres', uid, 'reseaux_equipements', ('digues', digue))
         reclassify(db, plan, 'Borne', dict(nature_id='BOR', implantation_id='IND', service_id='IND'),
+                   tracking_start='2026-03-01',
                    append_note=True)
     refused(lambda: transfer.integrate(source, root, second, receipt, actor, before), 'depuis le bilan')
     result = transfer.preview(source, root, first, token)
@@ -572,7 +648,7 @@ def concurrency_cycle(fixture, out):
         with transaction(db):
             for i, key in enumerate(keys):
                 geom, = db.execute('SELECT GeomFromText(?,2154)', (POINT,)).fetchone()
-                insert(db, family, dict(id=key, digue_id=y if key == other else x, geom_points=geom,
+                insert(db, family, dict(id=key, date_debut='2024-01-01', digue_id=y if key == other else x, geom_points=geom,
                                         designation=f'Témoin {i}', type_id='BOR'))
     complete = prepare(source, root, root / 'complete', actor)
     selected = prepare(source, root, root / 'multi', actor,
@@ -674,6 +750,7 @@ if __name__ == '__main__':
     args.sortie.mkdir()
     app = QgsApplication([], False)
     app.initQgis()
+    observation_cycle(args.montagny.resolve(), args.sortie.resolve())
     classification_cycle(args.montagny.resolve(), args.sortie.resolve())
     concurrency_cycle(args.montagny.resolve(), args.sortie.resolve())
     qualify(args.montagny.resolve(), args.sortie.resolve())

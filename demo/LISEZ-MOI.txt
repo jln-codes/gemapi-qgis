@@ -1,8 +1,8 @@
 GEMAPI-QGIS · MONTAGNY — OUVRIR LA DÉMONSTRATION DANS QGIS 3.44
 
-DISTRIBUTION CONSTRUITE SOUS LINUX — extension 0.9.50, modèle GEMAPI 919.
+DISTRIBUTION CONSTRUITE SOUS LINUX — extension 0.9.51, modèle GEMAPI 920.
 Construction depuis un clone propre sous Ubuntu 24.04 LTS avec QGIS Desktop natif.
-Dans les fiches SE, AH, Digue, composantes AH et Site terrestre, ouvrir Synthèse
+Dans les fiches SE, AH, Digue, composantes AH et Milieu naturel, ouvrir Synthèse
 pour consulter les indicateurs du patrimoine enregistré. Les fiches secondaires
 affichent leur contexte hiérarchique. Les désordres proposent Historique ; les
 observations proposent une galerie dans Photographies. Les quatre vues de
@@ -12,7 +12,7 @@ Les formulaires patrimoniaux enrichis nécessitent gemapi-qgis actif, sans
 autorisation Python de formulaire. Choisir Famille du patrimoine,
 puis Patrimoine de rattachement. Un changement de famille efface le précédent
 choix. En l’absence des deux listes, suivre la notice visible dans la fiche.
-Installer le ZIP 0.9.50 puis choisir « Ouvrir la démo ». Pour saisir,
+Installer le ZIP 0.9.51 puis choisir « Ouvrir la démo ». Pour saisir,
 choisir Extensions > gemapi-qgis > Technicien actif…. Le choix est
 mémorisé pour cette base. La même commande permet de créer le premier
 technicien d’une base neuve.
@@ -93,8 +93,8 @@ Le bouton Rapports permet de choisir Prestations ou Suivi du patrimoine
 puis les fiches détaillées ou le rapport synthétique.
 
 Le lot comporte le ZIP de l’extension et deux exemples à ouvrir dans QField,
-montagny-terrain-919.zip et montagny-terrain-919-selectif.zip.
+montagny-terrain-920.zip et montagny-terrain-920-selectif.zip.
 Pour essayer le retour, préparer une mission depuis une copie permanente
 de Montagny. Conserver sa base et son dossier terrain/ avec les bordereaux.
-Les missions 919 de format 13 déjà préparées se réintègrent de la même façon.
+Les missions 920 de format 14 déjà préparées se réintègrent de la même façon.
 Conserver photos/ et medias/ avec le projet.

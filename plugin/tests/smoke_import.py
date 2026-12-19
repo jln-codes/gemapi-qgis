@@ -183,7 +183,7 @@ def main(package_root=None, package_name="gemapi_qgis"):
     filter_option_queries = report_data.filter_option_queries
 
     options = filter_option_queries(include_statuses=True, include_providers=True)
-    assert set(("ah_stockage", "ah_ouvrage", "ah_sections", "digues", "cours_eau", "sites_terrestres",
+    assert set(("ah_stockage", "ah_ouvrage", "ah_sections", "digues", "cours_eau", "milieux_naturels",
                 "parties_physiques", "structures_constitutives", "ouvrages_particuliers",
                 "ouvrages_hydrauliques", "equipements_mesure", "cheminements", "vegetation")) <= set(options)
     assert "type_ecoulement" not in options["cours_eau"]

@@ -57,16 +57,16 @@ def copies(desktop, terrain):
     source = original.parent / 'montagny.sqlite'
     with closing(connect(source, readonly=True)) as db:
         author, = db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY nom LIMIT 1').fetchone()
-        uid, = db.execute('SELECT id FROM sites_terrestres ORDER BY id LIMIT 1').fetchone()
+        uid, = db.execute('SELECT id FROM milieux_naturels ORDER BY id LIMIT 1').fetchone()
     set_local_author(source, author)
     with closing(connect(source, author)) as db, transaction(db):
-        db.execute("UPDATE sites_terrestres SET designation='Site fictif modifié avant copie' WHERE id=?", (uid,))
+        db.execute("UPDATE milieux_naturels SET designation='Site fictif modifié avant copie' WHERE id=?", (uid,))
     destination = out / 'Montagny permanent'
     project_path, saved = copy_demo(source, original, destination)
     assert not saved and existing_demo(destination).project == project_path
     database = destination / 'montagny.sqlite'
     with closing(connect(database, readonly=True)) as db:
-        assert db.execute('SELECT designation FROM sites_terrestres WHERE id=?', (uid,)).fetchone() == (
+        assert db.execute('SELECT designation FROM milieux_naturels WHERE id=?', (uid,)).fetchone() == (
             'Site fictif modifié avant copie',)
     assert len(list((destination / 'photos').glob('*.jpg'))) == 90
     (destination / MARKER).unlink()
@@ -74,7 +74,7 @@ def copies(desktop, terrain):
     before = mission.read_bytes()
     receipt_before = (mission.parent / 'reception.json').read_bytes()
     with closing(connect(database, author)) as db, transaction(db):
-        db.execute("UPDATE sites_terrestres SET designation='Site de la copie précédente' WHERE id=?", (uid,))
+        db.execute("UPDATE milieux_naturels SET designation='Site de la copie précédente' WHERE id=?", (uid,))
     set_local_author(database, author)
     for rejected, expect in ((original.parent / 'nouveau', 'temporaires'), (out / 'profiles', 'existe déjà')):
         try:
@@ -105,7 +105,7 @@ def copies(desktop, terrain):
         assert Path(project.fileName()) == project_path and local_author(database) == author
         assert mission.read_bytes() == before
         with closing(connect(database, readonly=True)) as db:
-            assert db.execute('SELECT designation FROM sites_terrestres WHERE id=?', (uid,)).fetchone() == (
+            assert db.execute('SELECT designation FROM milieux_naturels WHERE id=?', (uid,)).fetchone() == (
                 'Site de la copie précédente',)
         original = open_temporary(desktop)
         source = original.parent / 'montagny.sqlite'
@@ -139,7 +139,7 @@ def copies(desktop, terrain):
             assert receipt.read_bytes() == receipt_before
             assert not preview(previous / database.name, previous, returned, receipt).errors
         with closing(connect(database, readonly=True)) as db:
-            assert db.execute('SELECT designation FROM sites_terrestres WHERE id=?', (uid,)).fetchone()[0] != (
+            assert db.execute('SELECT designation FROM milieux_naturels WHERE id=?', (uid,)).fetchone()[0] != (
                 'Site de la copie précédente')
         assert not (destination/'terrain').exists()
     finally:
@@ -216,7 +216,7 @@ def run():
     try:
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
-        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.50')
+        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.51')
         desktop = utils.plugins['gemapi_qgis']
         database = copies(desktop, desktop.terrain)
         forms(desktop, database)

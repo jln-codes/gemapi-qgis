@@ -25,7 +25,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(validate(REQUIRED, links)[1], links)
         values = {**REQUIRED, "position_id": "RefPosition:11", "rive_id": "RefRive:99"}
         self.assertEqual(validate(values, links, "POINT(0 0)")[1], links)
-        for other in ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "sites_terrestres", "vegetation"):
+        for other in ("cours_eau", "digues", "ah_stockage", "ah_ouvrage", "milieux_naturels", "vegetation"):
             with self.subTest(other=other), self.assertRaises(ValueError):
                 validate(values, links + [(other, OBJECT)], "POINT(0 0)")
 
@@ -66,7 +66,7 @@ class RecordTests(unittest.TestCase):
             ("ah_ouvrage", "ah_ouvrage_id"),
             ("cours_eau", "cours_eau_id"),
             ("digues", "digue_id"),
-            ("sites_terrestres", "site_terrestre_id"),
+            ("milieux_naturels", "milieu_naturel_id"),
             ("vegetation", "vegetation_id"),
             ("ouvrages_particuliers", "ouvrage_particulier_id"),
             ("cheminements", "cheminement_id"),

@@ -1,4 +1,4 @@
-"""Contrôles du refus des formats 6 à 12 sur des supports jetables."""
+"""Contrôles du refus des formats 6 à 13 sur des supports jetables."""
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -68,7 +68,7 @@ class Format(unittest.TestCase):
 
     def test_indefini_preserve_la_valeur_et_la_validation_au_retour(self):
         uid = 'RefTypeDesordre:99'
-        details = dict(cote_id='RefCote:99', position_id='RefPosition:99', date_debut=None, date_fin=None)
+        details = dict(cote_id='RefCote:99', position_id='RefPosition:99', date_debut='2026-03-01', date_fin=None)
         fields = (Field('type_desordre_id', 'TEXT', False, None, 'types_desordre'),
                   Field('categorie_desordre_id', 'TEXT', False, None, 'categories_desordre'),
                   Field('commentaire', 'TEXT', False, None, None),
@@ -133,8 +133,8 @@ class Format(unittest.TestCase):
                 self.assertTrue(changed)
                 self.assertEqual(desired['values']['valid'], expected)
 
-    def test_lecteur_13_refuse_6_a_12(self):
-        for version in (6, 7, 8, 9, 10, 11, 12):
+    def test_lecteur_14_refuse_6_a_13(self):
+        for version in (6, 7, 8, 9, 10, 11, 12, 13):
             with TemporaryDirectory() as root:
                 with closing(sqlite3.connect(Path(root) / STORE)) as db, db:
                     db.execute('CREATE TABLE collecte_info(format,identifiant,srid,auteur_id)')

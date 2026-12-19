@@ -554,7 +554,7 @@ class FormsPresentation(QObject):
             if not isinstance(layer, QgsVectorLayer):
                 continue
             table = SECTOR_VIEW if layer.providerType() == 'virtual' else QgsDataSourceUri(layer.source()).table()
-            # Adapter les couches métier du projet chargé, y compris les QGZ 919
+            # Adapter les couches métier du projet chargé, y compris les QGZ 920
             # déjà enregistrés. Cette définition ne s'applique qu'à l'insertion.
             valid = layer.fields().indexOf('valid')
             if valid >= 0:
@@ -574,7 +574,7 @@ class FormsPresentation(QObject):
                 index = layer.fields().indexOf(name)
                 if index >= 0 and layer.attributeAlias(index) != field_label(name, table):
                     layer.setFieldAlias(index, field_label(name, table))
-            # Les champs calculés enregistrés dans les QGZ 919 portent aussi
+            # Les champs calculés enregistrés dans les QGZ 920 portent aussi
             # les libellés de famille. Conserver intégralement leurs expressions
             # et leurs identifiants, en actualisant les seules chaînes de présentation.
             for field in ('gemapi_parent', 'gemapi_parent_family'):

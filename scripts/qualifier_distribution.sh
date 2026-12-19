@@ -65,11 +65,11 @@ case "$phase" in
             for module in test_assistant test_assistant_validation test_assistant_linguistics test_assistant_integration test_assistant_qgis test_voice test_voice_stability; do
                 PYTHONPATH="$PYTHONPATH:$PWD/plugin/tests" /usr/bin/python3 -m unittest -v "$module"
             done
-            /usr/bin/python3 -m unittest -v tests.model.test_profils_919 tests.model.test_integrite_seah
+            /usr/bin/python3 -m unittest -v tests.model.test_profils_920 tests.model.test_integrite_seah
         fi
         /usr/bin/python3 -m unittest -v \
-            tests.model.test_prestations_mixtes_913 tests.model.test_referentiels_919 tests.model.test_secteurs_900 \
-            tests.model.test_reclassement_919 tests.model.test_integrite_913 tests.model.test_contributions_914 tests.model.test_formulaires_913 \
+            tests.model.test_prestations_mixtes_913 tests.model.test_referentiels_920 tests.model.test_secteurs_900 \
+            tests.model.test_observations_920 tests.model.test_reclassement_920 tests.model.test_integrite_913 tests.model.test_contributions_914 tests.model.test_formulaires_913 \
             plugin.tests.test_projet_913
         /usr/bin/python3 tests/model/qualifier_desktop_913.py "$GEMAPI_RECETTE_DIST" "$output/recette-desktop"
         /usr/bin/python3 tests/model/qualifier_formulaires_913.py "$desktop_zip" \

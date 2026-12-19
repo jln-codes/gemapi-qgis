@@ -87,7 +87,7 @@ class ManageDialog(QDialog):
         self.familyCombo.addItem("Aucun filtre patrimonial", "")
         for label, family in (("Cours d'eau", "cours_eau"), ("Digues", "digues"),
                               ("Aménagements hydrauliques", "ah"),
-                              ("Sites terrestres", "site_terrestre")):
+                              ("Milieux naturels", "milieu_naturel")):
             self.familyCombo.addItem(label, family)
         for family in LINKED_OBJECTS:
             self.familyCombo.addItem(TARGETS[family].label, family)
@@ -438,7 +438,7 @@ class ManageDialog(QDialog):
                 continue
             uri = QgsDataSourceUri(layer.source())
             if (business_table(uri) in ("prestations_carte", "prestations_fiches",
-                                       "prestations__ah", "prestations__sites_terrestres") and
+                                       "prestations__ah", "prestations__milieux_naturels") and
                     source_path(uri) == source):
                 try:
                     layer.reload()

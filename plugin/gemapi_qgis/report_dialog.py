@@ -214,7 +214,7 @@ class ReportDialog(QDialog):
             picker.deleteLater()
         names = {"years": "Années", "technicians": "Techniciens", "communes": "Communes",
                  "types": "Types de prestation", "statuses": "Statuts", "providers": "Prestataires",
-                 "ah": "Aménagements hydrauliques", "site_terrestre": "Sites terrestres"}
+                 "ah": "Aménagements hydrauliques", "milieu_naturel": "Milieux naturels"}
         names.update({key: definition[0] for key, definition in PATRIMONY.items()})
         names.update(STRUCTURAL)
         if self.surveillance:

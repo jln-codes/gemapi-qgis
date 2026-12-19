@@ -123,7 +123,7 @@ class LocationLabels(unittest.TestCase):
         stock = layer(('id', 'designation', 'ah_id'), [(OBJECT, 'Enfant technique', AH)])
         empty = layer(('id', 'designation', 'ah_id'))
         tables = {'cours_eau': self.layer, 'digues': levee, 'ah_stockage': stock,
-                  'ah_ouvrage': empty, 'sites_terrestres': empty}
+                  'ah_ouvrage': empty, 'milieux_naturels': empty}
         connection = SimpleNamespace(executeSql=lambda query: [])
         option = SimpleNamespace(ids=(RIVER,), fids=(self.fid,), label='Rivière test',
                                  search='riviere test', named=True)

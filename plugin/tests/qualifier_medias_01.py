@@ -222,7 +222,7 @@ def identities(plugin, root):
         plugin.set_author()
     assert local_author(original) == first and local_author(new_path) == selection
     assert first_name in plugin.author_action.text()
-    layer = layer_for('sites_terrestres')
+    layer = layer_for('milieux_naturels')
     base = next(layer.getFeatures())
     assert layer.startEditing()
     with patch.object(QInputDialog, 'getItem') as ask:
@@ -235,7 +235,7 @@ def identities(plugin, root):
     assert layer.commitChanges(), layer.commitErrors()
     settle()
     with closing(connect(original, readonly=True)) as reader:
-        created = reader.execute('SELECT cree_le,cree_par,modifie_par FROM sites_terrestres WHERE id=?', (uid,)).fetchone()
+        created = reader.execute('SELECT cree_le,cree_par,modifie_par FROM milieux_naturels WHERE id=?', (uid,)).fetchone()
         assert created[1:] == (first, first), created
     with patch.object(QInputDialog, 'getItem', return_value=(second_name, True)):
         plugin.set_author()
@@ -247,7 +247,7 @@ def identities(plugin, root):
     assert layer.commitChanges(), layer.commitErrors()
     settle()
     with closing(connect(original, readonly=True)) as reader:
-        observed = reader.execute('SELECT cree_le,cree_par,modifie_par FROM sites_terrestres WHERE id=?', (uid,)).fetchone()
+        observed = reader.execute('SELECT cree_le,cree_par,modifie_par FROM milieux_naturels WHERE id=?', (uid,)).fetchone()
         assert observed == (created[0], first, second), observed
     feature = next(layer.getFeatures(request_equal('id', uid)))
     window = iface.getFeatureForm(layer, feature)
@@ -272,7 +272,7 @@ def run():
         assert project.read(str(root / 'prestations_demo.qgz'))
         plugin = utils.plugins['gemapi_qgis']
         version = utils.pluginMetadata('gemapi_qgis', 'version')
-        assert version == '0.9.50'
+        assert version == '0.9.51'
         actor = identities(plugin, root)
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask

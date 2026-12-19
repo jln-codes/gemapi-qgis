@@ -139,7 +139,7 @@ def verify_dependencies(db, plan):
                 raise Conflit(f'Conservation impossible dans {table}.')
 
 
-def reclassify(db, plan, designation, values, *, append_note=False):
+def reclassify(db, plan, designation, values, *, append_note=False, tracking_start=None):
     if plan.blockers:
         raise ValueError('\n'.join(plan.blockers))
     if set(values) != set(plan.missing) or not designation.strip():
@@ -158,7 +158,11 @@ def reclassify(db, plan, designation, values, *, append_note=False):
         data[TARGETS[plan.parent[0]].fk] = plan.parent[1]
         if plan.note:
             data['commentaire'] = '\n'.join(x for x in (row['commentaire'], plan.note) if x)
-        if source != DISORDER:
+        if source == DISORDER:
+            if not tracking_start:
+                raise ValueError('Renseignez le début du suivi patrimonial.')
+            data['date_debut'] = tracking_start
+        else:
             data.update(date_debut=row['date_debut'], date_fin=row['date_fin'])
         if revision_field(target) == 'version':
             data['version'] = row.get('version', 0) + 1

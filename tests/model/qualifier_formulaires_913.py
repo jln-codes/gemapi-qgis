@@ -60,7 +60,7 @@ def probe(folder, output, app):
     assert project.read(str(folder/'prestations_demo.qgz'))
     layers = [layer for layer in project.mapLayers().values() if layer.providerType() in ("spatialite", "virtual")]
     from gemapi_qgis.spatialite import EDITION
-    assert len(layers) == (71 if EDITION == "gemapi" else 68) and all(layer.isValid() for layer in layers)
+    assert len(layers) == (74 if EDITION == "gemapi" else 71) and all(layer.isValid() for layer in layers)
     iface = Interface()
     iface.canvas.setDestinationCrs(project.crs())
     tool = plugin.SigMilieuxUX(iface)
@@ -253,7 +253,7 @@ def probe(folder, output, app):
             writer.executemany("""INSERT INTO desordres(id,digue_id,designation,date_debut,geom_points)
                 SELECT ?,id,?,?,CastToMultiPoint(ST_Centroid(geom)) FROM digues WHERE id=?""",
                 ((key, f'Essai temporel {n:03}',
-                  None if n < 4 else '2026-12-15' if n < 13 else '2018-01-01', parent)
+                  '2026-12-07' if n < 4 else '2026-12-15' if n < 13 else '2018-01-01', parent)
                  for n, key in enumerate(ids)))
         tool.open_creation_from_parent(('digues', parent))
         fill(form)
@@ -268,7 +268,10 @@ def probe(folder, output, app):
             assert picker.start.date() == QDate(2026, 12, 8)
             assert picker.end.date() == QDate(2026, 12, 24)
             assert not picker.components.isChecked()
-            assert count() == 14, count()
+            assert count() == 10, count()
+            picker.start.setDate(QDate(2026, 12, 7))
+            assert count() == 14
+            picker.start.setDate(QDate(2026, 12, 8))
             picker.undated.click()
             assert count() == 10
             picker.all_dates.click()

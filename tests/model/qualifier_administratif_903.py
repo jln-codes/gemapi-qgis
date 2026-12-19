@@ -67,11 +67,11 @@ def storage_crs(path, srid, *, modele=903):
                         geom=GeomFromText('MULTIPOLYGON(((0 0,200 0,200 200,0 200,0 0)))',?)""", (srid,))
                 assert reader.execute(f'SELECT nom,surface_km2 FROM {table}').fetchall() == [('Contour témoin', 0.04)]
         with transaction(writer):
-            writer.executemany("INSERT INTO ah(id,nom) VALUES(?,'AH de recette')", [(source,), (target,)])
+            writer.executemany("INSERT INTO ah(date_debut,id,nom) VALUES('2024-01-01',?,'AH de recette')", [(source,), (target,)])
         assert not reader.execute('SELECT * FROM v_patrimoine_administratif').fetchall()
         with transaction(writer):
-            writer.executemany("""INSERT INTO ah_stockage(id,nom,ah_id,geom)
-                VALUES(?,'Stockage',?,GeomFromText(?,?))""",
+            writer.executemany("""INSERT INTO ah_stockage(date_debut,id,nom,ah_id,geom)
+                VALUES('2024-01-01',?,'Stockage',?,GeomFromText(?,?))""",
                 [(uid, source, square, srid) for uid in (first, second)])
             assert writer.execute(AREA, (source,)).fetchone() == (2,)
             assert reader.execute(AREA, (source,)).fetchone() == (0,)

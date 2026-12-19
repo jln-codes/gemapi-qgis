@@ -7,13 +7,13 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 # Les répertoires sont des identifiants de tables, indépendants du libellé et du SCR.
 OBSERVATION_PHOTO_FAMILIES = frozenset({
-    'digues', 'ah_ouvrage', 'ah_sections', 'ah_stockage', 'sites_terrestres',
+    'digues', 'ah_ouvrage', 'ah_sections', 'ah_stockage', 'milieux_naturels',
     'parties_physiques', 'structures_constitutives', 'ouvrages_hydrauliques',
     'ouvrages_particuliers', 'reseaux_equipements', 'equipements_mesure', 'cheminements', 'vegetation',
 })
 PHOTO_FAMILIES = OBSERVATION_PHOTO_FAMILIES | {'prestations'}
 PHOTO_UUID = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
-MEDIA_ROOTS = frozenset({'digues', 'ah', 'cours_eau', 'sites_terrestres'})
+MEDIA_ROOTS = frozenset({'digues', 'ah', 'cours_eau', 'milieux_naturels'})
 AH_COMPONENTS = frozenset({'ah_ouvrage', 'ah_sections', 'ah_stockage'})
 SECONDARY = OBSERVATION_PHOTO_FAMILIES - AH_COMPONENTS - MEDIA_ROOTS
 
@@ -25,7 +25,7 @@ def alternatives(names):
 # Hiérarchie canonique 915 : racine, composant AH éventuel, composant secondaire éventuel.
 MEDIA_DIRECTORY = (
     r'medias/(?:cours_eau/' + PHOTO_UUID
-    + r'|(?:digues|sites_terrestres)/' + PHOTO_UUID
+    + r'|(?:digues|milieux_naturels)/' + PHOTO_UUID
     + r'(?:/' + alternatives(SECONDARY) + '/' + PHOTO_UUID + r')?'
     + r'|ah/' + PHOTO_UUID + r'(?:/' + alternatives(AH_COMPONENTS) + '/' + PHOTO_UUID
     + r'(?:/' + alternatives(SECONDARY) + '/' + PHOTO_UUID + r')?)?)'

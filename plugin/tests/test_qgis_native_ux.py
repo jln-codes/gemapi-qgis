@@ -38,7 +38,7 @@ class NativeUx(unittest.TestCase):
                               if r.get('referencingLayer') == layer.findtext('id') and
                               r.find(f"fieldRef[@referencingField='{fk}'][@referencedField='id']") is not None]
                 self.assertTrue(any(f'table="{family}"' in target.findtext('datasource') and
-                                    'site_terrestre_id IS NOT NULL' not in target.findtext('datasource')
+                                    'milieu_naturel_id IS NOT NULL' not in target.findtext('datasource')
                                     for target in candidates), (layer.findtext('layername'), fk))
 
         self.assertEqual(checked, 4 * len(TARGETS))

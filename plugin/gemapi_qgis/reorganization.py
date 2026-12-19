@@ -1,7 +1,8 @@
 """Point d’entrée commun aux transferts et corrections de classification."""
 import sqlite3
 
-from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
+from qgis.PyQt.QtCore import QDate
+from qgis.PyQt.QtWidgets import (QDateEdit, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
                                  QLineEdit, QMessageBox, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 from .feature_details import designation
@@ -166,6 +167,7 @@ class Reorganization(QDialog):
             widget.hide()
             widget.deleteLater()
         self.inputs = {}
+        self.tracking_start = None
         self.update_confirmation()
         if not self.object.currentData() or not self.parent_object.currentData():
             return
@@ -184,7 +186,12 @@ class Reorganization(QDialog):
             self.note.setText(self.plan.note)
             self.note.setVisible(bool(self.plan.note))
             self.append.setVisible(bool(self.plan.note))
-            for i, (key, (title, ref)) in enumerate(self.plan.missing.items()):
+            if self.plan.source == DISORDER:
+                self.tracking_start = QDateEdit(QDate.currentDate())
+                self.tracking_start.setCalendarPopup(True)
+                self.tracking_start.setDisplayFormat('dd/MM/yyyy')
+                self.field(self.attributes, 0, 0, 'Début du suivi *', self.tracking_start)
+            for i, (key, (title, ref)) in enumerate(self.plan.missing.items(), int(self.tracking_start is not None)):
                 combo = QComboBox()
                 items = [(0, 'Non'), (1, 'Oui')]
                 if ref:
@@ -222,7 +229,8 @@ class Reorganization(QDialog):
                                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
                 return
             check_linked_write(self.plugin.session, self.db)
-            reclassify(self.db, self.plan, self.name.text(), values, append_note=self.append.isChecked())
+            reclassify(self.db, self.plan, self.name.text(), values, append_note=self.append.isChecked(),
+                       tracking_start=self.tracking_start.date().toString('yyyy-MM-dd') if self.tracking_start else None)
             self.accept()
             self.plugin._patrimony_saved(self.plan.target, self.db, previous=self.plan.source)
         except (ValueError, sqlite3.Error, OSError) as exc:

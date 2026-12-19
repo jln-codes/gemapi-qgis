@@ -10,7 +10,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "81ad283b-11cd-5436-9668-bfcda8a84de5",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -56,7 +56,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -72,7 +72,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c3dcff2d-fd33-5cac-9f92-07656d9e9b7e",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -118,7 +118,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -146,7 +146,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -162,7 +162,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "517511b3-c094-58af-8599-302052d7b7f5",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -208,7 +208,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -224,7 +224,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "e77c461e-47e6-58eb-86a1-8a18a1778b3b",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -270,7 +270,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -298,7 +298,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -314,7 +314,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "id": "4076ca58-e963-5a0b-8e91-b5c3821010b3",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -360,7 +360,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -376,7 +376,7 @@
    "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "396cc7af-cf9a-5abd-afa0-816dca6cd251",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -422,7 +422,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -450,7 +450,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -466,7 +466,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "e72ebf5e-6083-595a-b23d-05d549c987d8",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -512,7 +512,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -528,7 +528,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c2c7d83b-5e52-552d-a2b9-e9b875e41914",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -574,7 +574,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -602,7 +602,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -618,7 +618,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "fb91fe21-69d9-5016-987b-78eaedaf3135",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -664,7 +664,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -680,7 +680,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "eb9900ac-762c-5199-a25c-f0126b4407ea",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -726,7 +726,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -754,7 +754,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -770,7 +770,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "milieu_naturel_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
    "id": "3396fb3a-22b2-53af-8e8e-21946de480e7",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -816,7 +816,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -832,7 +832,7 @@
    "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "d0e08aa1-dffa-5ca0-8935-5b7e7e5af03b",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -878,7 +878,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -906,7 +906,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -922,7 +922,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "4d162d61-c336-5acc-8f26-0491d5c07cae",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -968,7 +968,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -984,7 +984,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "3d82a2a7-53ee-5420-8bf3-a07a53c7b2ac",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1030,7 +1030,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1058,7 +1058,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1074,7 +1074,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "e61cca58-359c-5f85-9685-5221287cbfa8",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "ba52a7e6-a6ce-5b9e-a322-ab6d4ab39da8",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1120,7 +1120,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1136,7 +1136,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "9eb9f189-eb55-5329-a3ac-81db1476d746",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "b2c2be75-3856-5d47-8a46-ae0fa23afffd",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -1182,7 +1182,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1210,7 +1210,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1226,7 +1226,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d",
+   "milieu_naturel_id": "36044374-b91d-e253-59d6-3a237be2375d",
    "id": "0f0af689-e4bf-5e2f-87e3-c4f2c4ad5a55",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -1272,7 +1272,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1288,7 +1288,7 @@
    "ah_ouvrage_id": "e69ec7ac-db96-b528-925c-d0c92b2f62b2",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "b626292e-577d-5569-918c-1d66a6d6fdea",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1334,7 +1334,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1362,7 +1362,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1378,7 +1378,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "41e3a0a9-07cd-5428-a102-3cc960f26b9d",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -1424,7 +1424,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1440,7 +1440,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "59d7947c-7288-5886-95d4-1f95cbddabad",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1486,7 +1486,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1514,7 +1514,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1530,7 +1530,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "a220520b-fb5a-5084-9bee-a726d2946318",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1576,7 +1576,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1592,7 +1592,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "5c6784b3-3cf2-58b3-a113-c19f16d1b04e",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -1638,7 +1638,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1666,7 +1666,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1682,7 +1682,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "id": "a6d0fbd3-3d70-5a73-b386-28e10d4055d1",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -1728,7 +1728,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1744,7 +1744,7 @@
    "ah_ouvrage_id": "d5baa6a7-840b-c110-34cd-cf5682d3f168",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "a94e1203-1e6a-5dd9-a62f-37d87966a642",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1790,7 +1790,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1818,7 +1818,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1834,7 +1834,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "56e64e74-000d-5b59-9d1a-ee9d6964d52b",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -1880,7 +1880,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1896,7 +1896,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "1c12008f-6339-583d-bac0-19ceaa99f557",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -1942,7 +1942,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1970,7 +1970,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -1986,7 +1986,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "7d25e478-7e2e-583b-a303-eb00c658d408",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2032,7 +2032,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2048,7 +2048,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "51a1e154-7bd0-5e50-8812-93bd5963f5dc",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -2094,7 +2094,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2122,7 +2122,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2138,7 +2138,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "milieu_naturel_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
    "id": "d6fa73fc-c142-5868-9482-7ead0d9a602d",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -2184,7 +2184,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2200,7 +2200,7 @@
    "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "9e43af24-61a4-5cbb-9bc8-bd124581a2ac",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2246,7 +2246,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2274,7 +2274,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2290,7 +2290,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "9162ff07-afb2-57f8-9ae9-da9e69f6f028",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -2336,7 +2336,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2352,7 +2352,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "1a247aef-9e75-53d2-8b78-c365a6adf70a",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2398,7 +2398,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2426,7 +2426,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2442,7 +2442,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "e61cca58-359c-5f85-9685-5221287cbfa8",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "94ca312c-7977-5d16-b83c-f63133bc0774",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2488,7 +2488,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2504,7 +2504,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "9eb9f189-eb55-5329-a3ac-81db1476d746",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "866eabbe-c35b-529b-8571-1af12d05e000",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -2550,7 +2550,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2578,7 +2578,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2594,7 +2594,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d",
+   "milieu_naturel_id": "36044374-b91d-e253-59d6-3a237be2375d",
    "id": "af1b3169-821a-5373-9ffb-44f0646d8943",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -2640,7 +2640,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2656,7 +2656,7 @@
    "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "8b580ed8-9ef3-5cea-9f7c-bd82078defc3",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2702,7 +2702,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2730,7 +2730,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2746,7 +2746,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c1f33ab3-b70e-5926-b17e-c32326cde70b",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -2792,7 +2792,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2808,7 +2808,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "60baf198-daf4-5b73-b3ae-451ff89596b3",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2854,7 +2854,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2882,7 +2882,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2898,7 +2898,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "613d4931-669c-5718-8522-d5af26536ceb",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -2944,7 +2944,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -2960,7 +2960,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "1708f81d-8807-597f-8167-5e68ab03a325",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -3006,7 +3006,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3034,7 +3034,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3050,7 +3050,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "id": "6010b6aa-5305-5b2e-8470-a7c841b21cb2",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -3096,7 +3096,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3112,7 +3112,7 @@
    "ah_ouvrage_id": "e69ec7ac-db96-b528-925c-d0c92b2f62b2",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "fa1465bb-20eb-56ca-9d5d-48023039dc87",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -3158,7 +3158,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3186,7 +3186,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3202,7 +3202,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "5b035fa5-6092-5104-ac81-5b4f8e2d5308",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -3248,7 +3248,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3264,7 +3264,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "23df7a00-d8ed-5a89-b6ac-c6c3df763121",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -3310,7 +3310,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3338,7 +3338,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3354,7 +3354,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "a9328296-90a9-5015-9be3-5dc28fa2ab22",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -3400,7 +3400,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3416,7 +3416,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c98e025b-17ab-59cc-b160-13f38ae412fc",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -3462,7 +3462,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3490,7 +3490,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3506,7 +3506,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "milieu_naturel_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
    "id": "ea182688-64c8-5492-a0cc-c7c180d60c1d",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -3552,7 +3552,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3568,7 +3568,7 @@
    "ah_ouvrage_id": "d5baa6a7-840b-c110-34cd-cf5682d3f168",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c9760eee-5063-5e8d-a1de-173dda4ebcea",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -3614,7 +3614,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3642,7 +3642,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3658,7 +3658,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "3af6fcf0-6097-525d-8611-24ed8c8b2784",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -3704,7 +3704,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3720,7 +3720,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "6780040e-fe40-596a-ae75-0db0459bdaf2",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -3766,7 +3766,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3794,7 +3794,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3810,7 +3810,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "e61cca58-359c-5f85-9685-5221287cbfa8",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "dbeca997-da95-5923-8615-17135726b425",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -3856,7 +3856,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3872,7 +3872,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "9eb9f189-eb55-5329-a3ac-81db1476d746",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c64b3100-6b0a-52f2-9f72-82ecc66f0f09",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -3918,7 +3918,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3946,7 +3946,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -3962,7 +3962,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d",
+   "milieu_naturel_id": "36044374-b91d-e253-59d6-3a237be2375d",
    "id": "a3fbb79f-0cac-5d4e-9f1c-1307c633a5f0",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -4008,7 +4008,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4024,7 +4024,7 @@
    "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "3e04bc98-0835-5d64-b61f-0269891c0249",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4070,7 +4070,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4098,7 +4098,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4114,7 +4114,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "660c6ae1-27e6-51cb-8da1-66e2d06d31ff",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -4160,7 +4160,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4176,7 +4176,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "8b863d74-1a7e-5186-9cff-cefe78bd3278",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4222,7 +4222,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4250,7 +4250,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4266,7 +4266,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "e1564f2c-e835-54c4-b879-01cf9815f3e3",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4312,7 +4312,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4328,7 +4328,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "e4ed614e-ccbc-54a0-bdca-dfed2b329794",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -4374,7 +4374,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4402,7 +4402,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4418,7 +4418,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "id": "29d95b54-9615-5812-8c51-26b2811f96ef",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -4464,7 +4464,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4480,7 +4480,7 @@
    "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "05e6987c-88b6-502f-abcd-149493b56a48",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4526,7 +4526,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4554,7 +4554,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4570,7 +4570,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "e25657d0-01fa-5c15-a7d7-be0c164826fb",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -4616,7 +4616,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4632,7 +4632,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "ea1775dd-136e-5906-9482-b0e07c23fe9c",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4678,7 +4678,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4706,7 +4706,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4722,7 +4722,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "be77954a-8a7c-5818-8871-f119b8307062",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4768,7 +4768,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4784,7 +4784,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "ac94c93b-76b4-5073-9333-03fe730327a8",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -4830,7 +4830,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4858,7 +4858,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4874,7 +4874,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "milieu_naturel_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
    "id": "4c2d60ca-ceda-5eaf-993f-4a7234c6d3ca",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -4920,7 +4920,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -4936,7 +4936,7 @@
    "ah_ouvrage_id": "e69ec7ac-db96-b528-925c-d0c92b2f62b2",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "dcb9fd10-aa18-5d93-956d-c92814935ace",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -4982,7 +4982,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5010,7 +5010,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5026,7 +5026,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "47db82c1-7eee-5d59-acee-d14ba1af269d",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -5072,7 +5072,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5088,7 +5088,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "73ff333e-952f-5e18-860d-a874e6a6d695",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -5134,7 +5134,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5162,7 +5162,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5178,7 +5178,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "e61cca58-359c-5f85-9685-5221287cbfa8",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "fc74c791-9286-53da-aeac-99f59cc54ff7",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -5224,7 +5224,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5240,7 +5240,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "9eb9f189-eb55-5329-a3ac-81db1476d746",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "ac60d443-42b2-5c16-825b-b828e5828dbd",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -5286,7 +5286,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5314,7 +5314,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5330,7 +5330,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d",
+   "milieu_naturel_id": "36044374-b91d-e253-59d6-3a237be2375d",
    "id": "6f1abcdb-d267-581c-9415-ddfb9af0d02e",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -5376,7 +5376,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5392,7 +5392,7 @@
    "ah_ouvrage_id": "d5baa6a7-840b-c110-34cd-cf5682d3f168",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "b12d520e-82ff-5f01-a07f-a1a228540b72",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -5438,7 +5438,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5466,7 +5466,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5482,7 +5482,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "1dc2e91b-3a6f-5339-8346-f88b6752c6a3",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -5528,7 +5528,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5544,7 +5544,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "3a764cf5-f9b1-523a-939a-2c3ff6390d02",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -5590,7 +5590,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5618,7 +5618,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5634,7 +5634,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "7ea93b72-a7d9-5b13-8648-cc4c6e1e2784",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -5680,7 +5680,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5696,7 +5696,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "317ea217-c14e-5985-bf3b-8f451d4004c1",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -5742,7 +5742,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5770,7 +5770,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5786,7 +5786,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "id": "e29f7e3f-7b78-5b02-8ed9-2bdc3b16eea0",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -5832,7 +5832,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5848,7 +5848,7 @@
    "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "6984e19b-d93d-5f08-b8a8-85f90a40a434",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -5894,7 +5894,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5922,7 +5922,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -5938,7 +5938,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "5fa1d1c3-4aae-53ea-9f6b-bdbf9c2ec5cb",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -5984,7 +5984,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6000,7 +6000,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "25a40202-1678-5e38-afc7-84ab196396a0",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6046,7 +6046,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6074,7 +6074,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6090,7 +6090,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "558a565f-3b9e-5cc7-9c5a-ccba34b1539f",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6136,7 +6136,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6152,7 +6152,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "b5b3add7-f19e-58d7-ac38-b572b34c6362",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -6198,7 +6198,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6226,7 +6226,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6242,7 +6242,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
+   "milieu_naturel_id": "05446c45-bafe-4260-61dc-06a83477dfc1",
    "id": "43a98d3d-6707-5b21-bde5-96a89788ff1c",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -6288,7 +6288,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6304,7 +6304,7 @@
    "ah_ouvrage_id": "2ecb9aec-9850-2c8f-01ec-bb963dae7eb8",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "08a18d8d-255b-5671-8b00-bb2de90f0cfe",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6350,7 +6350,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6378,7 +6378,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6394,7 +6394,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "b144c4e9-3d2f-5858-90df-40e938564fdf",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -6440,7 +6440,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6456,7 +6456,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "76d17493-8d58-5366-bee7-6ccbe2853318",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6502,7 +6502,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6530,7 +6530,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6546,7 +6546,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "e61cca58-359c-5f85-9685-5221287cbfa8",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "9a1fa82b-32bd-582a-8810-5d59621b6e78",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6592,7 +6592,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6608,7 +6608,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "9eb9f189-eb55-5329-a3ac-81db1476d746",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "1d3e96b9-5cd4-51a8-8a10-4aca01c81a2e",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -6654,7 +6654,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6682,7 +6682,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6698,7 +6698,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "36044374-b91d-e253-59d6-3a237be2375d",
+   "milieu_naturel_id": "36044374-b91d-e253-59d6-3a237be2375d",
    "id": "3b62d195-e525-560f-92c0-e4ed9754dced",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -6744,7 +6744,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6760,7 +6760,7 @@
    "ah_ouvrage_id": "e69ec7ac-db96-b528-925c-d0c92b2f62b2",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "3aa62868-8d9a-5e3e-8eb6-ec6f5ef97806",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6806,7 +6806,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6834,7 +6834,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6850,7 +6850,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "c6775e11-790c-5970-a5cd-99e7c038d9bc",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -6896,7 +6896,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6912,7 +6912,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "b82327c7-d754-579c-be3e-0252298c7eaa",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -6958,7 +6958,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -6986,7 +6986,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7002,7 +7002,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "4486a31b-dd4b-5c1f-917f-32aeac4d9f88",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -7048,7 +7048,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7064,7 +7064,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "d57bb079-f2fe-5ef2-bdb5-e4bfc7e7fc46",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -7110,7 +7110,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7138,7 +7138,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7154,7 +7154,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "id": "4a076097-8253-5703-aff2-c94bd81315a3",
    "type_desordre_id": "RefTypeDesordre:6",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -7200,7 +7200,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7216,7 +7216,7 @@
    "ah_ouvrage_id": "d5baa6a7-840b-c110-34cd-cf5682d3f168",
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "85749f86-b927-5e17-a613-8da7439fd445",
    "type_desordre_id": "RefTypeDesordre:32",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -7262,7 +7262,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7290,7 +7290,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7306,7 +7306,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "d259d389-20e9-52af-9ed1-46073c6b0421",
    "type_desordre_id": "RefTypeDesordre:1",
    "categorie_desordre_id": "RefCategorieDesordre:1",
@@ -7352,7 +7352,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7368,7 +7368,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "e7e38902-8636-5929-bb53-67bea67e9560",
    "type_desordre_id": "RefTypeDesordre:2",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -7414,7 +7414,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7442,7 +7442,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7458,7 +7458,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": "b0e238a8-89ae-541e-aa22-6d1449c6ae15",
    "ah_stockage_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "4e5165b1-a0a3-55b2-80cf-e2388622309c",
    "type_desordre_id": "RefTypeDesordre:4",
    "categorie_desordre_id": "RefCategorieDesordre:3",
@@ -7504,7 +7504,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7520,7 +7520,7 @@
    "ah_ouvrage_id": null,
    "ah_section_id": null,
    "ah_stockage_id": "21a868f8-c213-56dd-91ce-a7edbc7b6dad",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "id": "72aa119f-82ce-5da6-8f44-85b8fc3c1f65",
    "type_desordre_id": "RefTypeDesordre:5",
    "categorie_desordre_id": "RefCategorieDesordre:10",
@@ -7566,7 +7566,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7594,7 +7594,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7622,7 +7622,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7650,7 +7650,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7678,7 +7678,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7706,7 +7706,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7734,7 +7734,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7762,7 +7762,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7790,7 +7790,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7818,7 +7818,7 @@
    "ah_ouvrage_id": "105e1779-6ed4-0c38-d125-0a9902a5cc83",
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7846,7 +7846,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": "19880be4-f81e-58a8-be6a-4b09b031fd31",
    "ah_section_id": null,
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7874,7 +7874,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": "bf9304f0-cc53-56e9-bad8-1dc06fc71db5",
-   "site_terrestre_id": null,
+   "milieu_naturel_id": null,
    "digue_id": null,
    "structure_id": null
   }
@@ -7902,7 +7902,7 @@
    "ah_ouvrage_id": null,
    "ah_stockage_id": null,
    "ah_section_id": null,
-   "site_terrestre_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
+   "milieu_naturel_id": "0a633343-f3a8-1328-4450-1a6f0060eeb7",
    "digue_id": null,
    "structure_id": null
   }

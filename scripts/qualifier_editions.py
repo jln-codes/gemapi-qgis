@@ -67,28 +67,28 @@ def report(edition, evidence, lot, revision):
     sqlite, spatialite, geos = desktop["moteurs"]
     full = edition == "gemapi"
     identity = "GEMAPI-QGIS" if full else "SEAH-Suivi"
-    scope = ("Assistant et voix testés avec services simulés. Sites terrestres et bassin hydrographique conservés."
+    scope = ("Assistant et voix testés avec services simulés. Milieux naturels et bassin hydrographique conservés."
              if full else "Contrôle récursif des ZIP, QGZ et TAR.XZ réussi. Aucun module conversationnel ou vocal, aucune commande dédiée ni référence aux familles exclues dans les fichiers contrôlés. "
              "La démonstration emploie cinq stockages fictifs supplémentaires.")
     fonts = (" Le téléchargement de la police Open Sans a échoué pendant la réinstallation."
              if "Open Sans a échoué" in str(reload) else "")
-    text = f"""# {identity} · candidat 919
+    text = f"""# {identity} · candidat 920
 
-Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. La version de l’extension et les empreintes des fichiers figurent dans `manifeste-919.sha256`.
+Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. La version de l’extension et les empreintes des fichiers figurent dans `manifeste-920.sha256`.
 
 ## Tests automatisés réussis
 
-- Modèle 919 à {51 if full else 49} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
+- Modèle 920 à {51 if full else 49} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
 - Reconstruction de Montagny, 100 prestations, 90 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 110 fiches photo et 90 fichiers, la sélective 5 fiches et 2 fichiers.
-- Format 13 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
-- Validation des créations au bureau par défaut, choix explicite, conservation des valeurs lors des corrections, y compris NULL, et conservation des règles terrain. Les QGZ 919 déjà enregistrés reçoivent les nouvelles valeurs par défaut à l’ouverture. Les commandes de gestion des tronçons et de modification du tracé sont distinctes. Les tests comparent la géométrie binaire avant et après segmentation et vérifient les destinations neutres du reclassement.
-- Les commandes, éditeurs et contrôles sont fournis par la mise à jour de l’extension. Les sous-groupes de composants, les couches de fiches renommées et les marques avec étiquettes des tronçons font partie du QGZ. Pour un projet 919 existant, appliquer explicitement la charte sur une copie sans reconstruire la base. Sur le terrain, la nouvelle présentation concerne les missions nouvellement préparées. Les missions existantes restent au format 13.
+- Format 14 identifié, missions complètes et sélectives, refus croisés, captures propres, parentales et associatives, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
+- Validation des créations au bureau par défaut, choix explicite, conservation des valeurs lors des corrections, y compris NULL, et conservation des règles terrain. Les commandes de gestion des tronçons et de modification du tracé sont distinctes. Les tests comparent la géométrie binaire avant et après segmentation et vérifient les destinations neutres du reclassement.
+- Observations patrimoniales avec ou sans dessin, identification et rendu des trois dimensions, ajout, modification, retrait et rejeu. Contrôles de chronologie sur les observations, les désordres et les {15 if full else 14} familles patrimoniales à début obligatoire. Construction à neuf au modèle 920 et missions au format 14.
 - Deux missions sur deux digues, conservation des saisies indépendantes, conflits sur modification, suppression, transfert et reclassement. Photo sur observation conservée, confirmation de la reprise d’une observation compatible et de sa photo, refus d’une urgence incompatible et d’un lien vers l’ancienne famille. Bilan revérifié sous transaction et rejeu sans doublon.
 - Contrôle dans les projets livrés de l’option OGR qui maintient les verrous SQLite en lecture. Les essais dans l’application QField réelle sont distincts de cette CI.
 - Logo générique et logo personnalisé. Réinstallation et relecture dans un nouveau processus QGIS. Rendus des cinq modèles avec cinq formats de logo, contrôle des fiches de désordres et des listes de 0, 1, 20 et 300 associations, avec comparaison du texte extrait. {sum(pdf['pages'].values())} pages de la matrice des logos ont été rendues sous Linux.
 - La charte a été contrôlée sur {len(maps['desktop'])} couches classées dans la démonstration Desktop, {len(maps['terrain-complet'])} dans la mission complète et {len(maps['terrain-selectif'])} dans la mission sélective. Ordre de légende et de rendu, géométries, couleurs, contours et visibilité de l’OSM vérifiés sous Linux. Les résultats du moteur d’étiquetage ont été comparés aux désignations sur un, deux puis six tronçons, avec zoom sur le deuxième, réouverture et modification du découpage. Les preuves graphiques sont conservées sous `audits/`.
 - {scope}
-- Refus des formats 6 à 12, du ZIP de format 13 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
+- Refus des formats 6 à 13, du ZIP de format 14 dépourvu de la colonne d’identification et des missions complète et sélective de l’autre édition. Les cinq ressources canoniques du constructeur ont été contrôlées.
 
 ## Parcours graphiques automatisés réussis
 
@@ -104,7 +104,7 @@ Valider sur poste et appareil QField, notamment les gestes de collecte et la pri
 """
     path = lot / "QUALIFICATION.md"
     path.write_text(text)
-    with (lot / "manifeste-919.sha256").open("a", encoding="ascii") as output:
+    with (lot / "manifeste-920.sha256").open("a", encoding="ascii") as output:
         print(sha256(path.read_bytes()).hexdigest(), path.name, sep="  ", file=output)
 
 

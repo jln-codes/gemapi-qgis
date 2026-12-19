@@ -4,7 +4,7 @@ from .record import literal
 STRUCTURAL = {'cours_eau':"Cours d’eau", 'systemes':"Systèmes d’endiguement", 'digues':'Digues',
               'troncons_virtuels':'Tronçons', 'ah':'Aménagements hydrauliques',
               'ah_ouvrage':'Ouvrages AH', 'ah_sections':'Cours d’eau AH',
-              'ah_stockage':'Zones de stockage AH', 'site_terrestre':'Sites terrestres'}
+              'ah_stockage':'Zones de stockage AH', 'milieu_naturel':'Milieux naturels'}
 CHAINS = (('systemes','digues','troncons_virtuels'), ('ah','ah_sections'),
           ('ah','ah_ouvrage'), ('ah','ah_stockage'))
 
@@ -73,7 +73,7 @@ def selection_sql(filters):
         if family=='troncons_virtuels':
             conditions.append(f'EXISTS(SELECT 1 FROM ({sector_contacts_sql("s.id IN ("+values+")")}) WHERE points>0 OR longueur>0)')
         else:
-            table='sites_terrestres' if family=='site_terrestre' else family
+            table='milieux_naturels' if family=='milieu_naturel' else family
             # La référence descriptive au cours d'eau ne figure pas dans ces liens.
             conditions.append(f"EXISTS ({ancestry_sql()} SELECT 1 FROM ascendants WHERE famille={literal(table)} AND objet_id IN ({values}))")
     return conditions
@@ -81,7 +81,7 @@ def selection_sql(filters):
 
 def parents_sql():
     base=ancestry_sql()+"""SELECT coalesce(json_group_array(json_object(
-        'kind',CASE a.famille WHEN 'sites_terrestres' THEN 'site_terrestre' ELSE a.famille END,
+        'kind',CASE a.famille WHEN 'milieux_naturels' THEN 'milieu_naturel' ELSE a.famille END,
         'id',a.objet_id,'nom',o.designation,
         'parent_nom',(SELECT t.designation FROM v_liens_patrimoine l JOIN titres t
             ON t.famille=l.parent_famille AND t.objet_id=l.parent_id

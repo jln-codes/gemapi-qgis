@@ -11,7 +11,7 @@ OWNER = 'collecte_prestations'
 ENDPOINTS = ('famille', 'objet_id', 'prestation_id')
 FIELDS = ('id', *ENDPOINTS, 'contribue_emprise', 'instant', 'auteur_id')
 SOURCES = (*LINKED_OBJECTS, 'desordres')
-PRINCIPALS = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'sites_terrestres')
+PRINCIPALS = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'milieux_naturels')
 EDITABLE = {'designation', 'description', 'statut_id', 'quantite', 'unite'}
 LOCK = ('Objets liés conservés au bureau. Emprise, rattachement, associations et suppression verrouillés. '
         'Préparez une mission incluant tous les objets liés pour les modifier.')

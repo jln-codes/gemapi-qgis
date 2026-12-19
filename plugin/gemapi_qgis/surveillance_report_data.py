@@ -14,9 +14,9 @@ from .suivi import OBSERVATION_ORDER, UNDEFINED_DISORDER_TYPE
 DISORDER_TYPE = f"coalesce(d.type_desordre_id,'{UNDEFINED_DISORDER_TYPE}')"
 
 FAMILIES = {key: title for key, title in STRUCTURAL.items()
-            if key not in ("cours_eau", "troncons_virtuels", "site_terrestre")}
+            if key not in ("cours_eau", "troncons_virtuels", "milieu_naturel")}
 # BEGIN GEMAPI
-FAMILIES["sites_terrestres"] = "Sites terrestres"
+FAMILIES["milieux_naturels"] = "Milieux naturels"
 # END GEMAPI
 PARENT_LABELS = {key: target.label for key, target in TARGETS.items()}
 PARENT_LABELS.update(systemes="Système d’endiguement", ah="Aménagement hydraulique")
@@ -37,7 +37,7 @@ REFERENCES = {"categories": "categories_desordre", "urgences": "urgences"}
 
 def group_compatibility(groups):
     # La clé de l'ancien rapport est au singulier pour les sites.
-    return compatible_groups(tuple("site_terrestre" if g == "sites_terrestres" else g for g in groups))
+    return compatible_groups(tuple("milieu_naturel" if g == "milieux_naturels" else g for g in groups))
 
 
 def options(path):

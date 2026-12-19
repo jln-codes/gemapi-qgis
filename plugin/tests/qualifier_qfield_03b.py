@@ -1,4 +1,4 @@
-"""Qualifier un retour mixte au format 13 sur la démonstration fictive."""
+"""Qualifier un retour mixte au format 14 sur la démonstration fictive."""
 import argparse
 from contextlib import closing
 from io import BytesIO
@@ -89,7 +89,7 @@ def attachment_path(folder, *, observation=None, prestation=None):
     return path
 
 
-def photo(folder, store, image, observation, author, order, *, prestation=None, family='sites_terrestres' if FULL else 'ah',
+def photo(folder, store, image, observation, author, order, *, prestation=None, family='milieux_naturels' if FULL else 'ah',
           native_suffix='jpg'):
     path = attachment_path(folder, observation=observation, prestation=prestation)
     assert path.startswith(f'medias/{family}/'), path
@@ -136,7 +136,7 @@ def qualify(fixture, out):
         multipoint, = db.execute(
             "SELECT GeomFromText('MULTIPOINT ((833450 6508500))',2154)").fetchone()
         validated, assessed = str(uuid4()), str(uuid4())
-        insert(db, 'desordres', dict(id=validated, digue_id=digue, geometry=multipoint,
+        insert(db, 'desordres', dict(id=validated, digue_id=digue, date_debut=DATE, geometry=multipoint,
                                      type_desordre_id='RefTypeDesordre:99', valid=1))
         insert(db, 'observations', dict(id=assessed, desordre_id=validated, date_observation=DATE, valid=1))
         old_geometry, = db.execute('SELECT geometry FROM desordres WHERE id=?', (validated,)).fetchone()
@@ -151,7 +151,7 @@ def qualify(fixture, out):
         if not FULL:
             fields.update(famille='ah', parent_id=ah)
         parent = create(store, table, shape_type, author, fields)
-        directory = 'sites_terrestres' if FULL else f'ah/{ah}/ah_stockage'
+        directory = 'milieux_naturels' if FULL else f'ah/{ah}/ah_stockage'
         faults = {}
         for number, shape in DISORDER_SHAPES.items():
             container = (number - 1) % 3 + 4

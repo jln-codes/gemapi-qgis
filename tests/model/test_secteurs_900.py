@@ -69,21 +69,21 @@ class Patrimoine(unittest.TestCase):
         fields = {r[3] for r in db.execute("PRAGMA foreign_key_list(reseaux_equipements)")}
         parents = {"digue_id": f.digue}
         if EDITION == "gemapi":
-            parents["site_terrestre_id"] = f.site
+            parents["milieu_naturel_id"] = f.site
         else:
-            self.assertNotIn("site_terrestre_id", fields)
+            self.assertNotIn("milieu_naturel_id", fields)
         with transaction(db):
             ah = uid()
-            db.execute("INSERT INTO ah(id,designation) VALUES(?,'AH')", (ah,))
+            db.execute("INSERT INTO ah(date_debut,id,designation) VALUES('2024-01-01',?,'AH')", (ah,))
             for table, field, geom in (("ah_sections", "ah_section_id", "geom_reference"),
                                        ("ah_ouvrage", "ah_ouvrage_id", "geom"),
                                        ("ah_stockage", "ah_stockage_id", "geom")):
                 parents[field] = uid()
-                db.execute(f"INSERT INTO {table}(id,ah_id,designation,{geom}) VALUES(?,?,'A',GeomFromText(?,2154))",
+                db.execute(f"INSERT INTO {table}(date_debut,id,ah_id,designation,{geom}) VALUES('2024-01-01',?,?,'A',GeomFromText(?,2154))",
                            (parents[field], ah, POLYGON if table == "ah_stockage" else "LINESTRING(0 0,1 0)"))
             for key, value in parents.items():
-                db.execute(f"""INSERT INTO reseaux_equipements({key},nature_id,geom_points)
-                               VALUES(?,'PYL',GeomFromText('MULTIPOINT(1 1)',2154))""", (value,))
+                db.execute(f"""INSERT INTO reseaux_equipements(date_debut,{key},nature_id,geom_points)
+                               VALUES('2024-01-01',?,'PYL',GeomFromText('MULTIPOINT(1 1)',2154))""", (value,))
             for shape in ("MULTIPOINT(1 1,2 2)", "LINESTRING(0 0,1 1)", POLYGON):
                 f.objet("reseaux_equipements", shape)
         self.assertEqual(fields, set(parents) | {"nature_id", "service_id", "implantation_id", "cote_id",

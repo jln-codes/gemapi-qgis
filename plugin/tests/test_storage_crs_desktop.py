@@ -36,10 +36,10 @@ def prepare(folder, srid):
     with closing(connect(path, "Recette")) as db, transaction(db):
         for table in ("ah","prestataires","techniciens"):
             db.execute(f"INSERT INTO {table}(nom) VALUES('Témoin')")
-        db.execute("INSERT INTO systemes(libelle) VALUES('Système témoin')")
+        db.execute("INSERT INTO systemes(date_debut,libelle) VALUES('2024-01-01','Système témoin')")
         db.execute("INSERT INTO cours_eau(nom,source,direction,geom) VALUES('Axe témoin','Synthétique',1,GeomFromText(?,?))",
                    (f"MULTILINESTRING(({x} {y},{x+1000} {y}))", srid))
-        db.execute("INSERT INTO ah_stockage(nom,ah_id,geom) SELECT 'Stockage témoin',id,GeomFromText(?,?) FROM ah",
+        db.execute("INSERT INTO ah_stockage(date_debut,nom,ah_id,geom) SELECT '2024-01-01','Stockage témoin',id,GeomFromText(?,?) FROM ah",
                    (zone,srid))
     subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "tools/projet_qgis.py"), "--generer",
                     "--base", str(path), str(folder / "Territoire.qgz")], check=True)
@@ -104,10 +104,10 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
         assert row("SELECT AsBinary(geom) FROM cours_eau") == original_axis
         polygon = geometry_from_vertices("polygon",points,display,storage)
         assert polygon.convertToMultiType()
-        for table in ("contour_administratif", "bassin_hydrographique", "sites_terrestres"):
+        for table in ("contour_administratif", "bassin_hydrographique", "milieux_naturels"):
             vector = layer(table)
             assert vector.startEditing()
-            attrs = {vector.fields().indexOf("nom"): "Site témoin"} if table == "sites_terrestres" else {}
+            attrs = {vector.fields().indexOf("nom"): "Site témoin"} if table == "milieux_naturels" else {}
             f = QgsVectorLayerUtils.createFeature(vector,polygon,attrs)
             assert vector.addFeature(f) and vector.commitChanges(), vector.commitErrors()
             actual, area = row(f"SELECT ST_SRID(geom), ST_Area(geom) FROM {table}")
@@ -119,7 +119,7 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
             form = plugin.open_linked(table)
             form.name.setText(table)
             form.classification.setCurrentIndex(1)
-            form.parent_kind.setCurrentIndex(form.parent_kind.findData("sites_terrestres"))
+            form.parent_kind.setCurrentIndex(form.parent_kind.findData("milieux_naturels"))
             form.parent_object.setCurrentIndex(1)
             form.kind.setCurrentIndex(form.kind.findData(kind))
             form.draw.click()
@@ -178,8 +178,8 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
             near(end,x+400)
             near(size,300)
         with transaction(db):
-            db.execute("INSERT INTO parties_physiques(type_partie_id,digue_id,geometry_reperage) "
-                       "SELECT 'TALUS',digue_id,geom_reference FROM digues_reperes")
+            db.execute("INSERT INTO parties_physiques(date_debut,type_partie_id,digue_id,geometry_reperage) "
+                       "SELECT '2024-01-01','TALUS',digue_id,geom_reference FROM digues_reperes")
         axis_wkt, = row("SELECT AsText(geometry_reperage) FROM parties_physiques")
         station = QgsGeometry.fromWkt(f"POINT({x+250} {y+25})")
         near(projected_fraction(QgsGeometry.fromWkt(axis_wkt),station),.5)
@@ -216,10 +216,10 @@ def exercise(iface, folder, srid, *, database_name="Patrimoine.sqlite"):
         form.intituleEdit.setText("Contrôle métrique")
         form.debutDate.setDate(QDate(2026,1,1))
         form.finDate.setDate(QDate(2026,1,2))
-        site, = row("SELECT id FROM sites_terrestres")
+        site, = row("SELECT id FROM milieux_naturels")
         form._begin_capture("line")
         draw(form._capture.tool,"line",points[::2])
-        form._add_selection("sites_terrestres",(site,),"Site témoin")
+        form._add_selection("milieux_naturels",(site,),"Site témoin")
         form._save()
         assert form._save_completed, form.statusLabel.text()
         uid, actual, length = row("SELECT id,ST_SRID(geom),longueur_m FROM prestations")

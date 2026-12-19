@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Ordre du fond vers le premier plan.
 LAYERS = [
     ("cours_eau", "geom", "Réseau hydrographique réel", "line", "#4c91ba"),
-    ("sites_terrestres", "geom", "Sites terrestres", "polygon", "#a6c58e"),
+    ("milieux_naturels", "geom", "Milieux naturels", "polygon", "#a6c58e"),
     ("ah_stockage", "geom", "Zones de stockage", "polygon", "#96d0be"),
     ("ah_sections", "geom_reference", "Sections des aménagements", "line", "#007669"),
     ("ah_ouvrage", "geom", "Ouvrages des aménagements", "line", "#524837"),
@@ -48,7 +48,7 @@ def build(directory):
         # Le fournisseur déduit le type de la première entité de la requête.
         key = "p.ROWID" if table != "prestations_carte" else "row_number() OVER (ORDER BY p.id)"
         label = {"cours_eau":"nom", "troncons":"designation", "ah_ouvrage":"nom",
-                 "sites_terrestres":"nom", "ah_stockage":"nom", "desordres":"designation",
+                 "milieux_naturels":"nom", "ah_stockage":"nom", "desordres":"designation",
                  "prestations_carte":"intitule", "digues_reperes":"rive"}.get(table, "id")
         sql = (f"(SELECT {key} AS fid, p.id, p.{label} AS libelle, CastToMulti(p.{field}) AS geom FROM {table} p "
                f"WHERE GeometryType(p.{field}) IN ('{singular}','{multi}'))")

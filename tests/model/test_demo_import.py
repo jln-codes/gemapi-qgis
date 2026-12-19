@@ -10,7 +10,7 @@ from plugin.gemapi_qgis.spatialite import EDITION, connect
 
 from test_demo_topologie import ROOT, territories
 
-PARENTS = ("site_terrestre", "ah_stockage", "ah_ouvrage", "ah_section", "digue")
+PARENTS = ("milieu_naturel", "ah_stockage", "ah_ouvrage", "ah_section", "digue")
 FULL = EDITION == "gemapi"
 if not FULL:
     PARENTS = PARENTS[1:]
@@ -32,7 +32,7 @@ def check_database(cursor):
 
     for table, count in {"reseaux_equipements":3, "systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
                          "ah":5 if FULL else 10, "ah_stockage":5 if FULL else 10, "ah_ouvrage":6, "ah_sections":5,
-                         **({"sites_terrestres":5} if FULL else {}),
+                         **({"milieux_naturels":5} if FULL else {}),
                          "prestations":100, "desordres":100, "observations":161, "photos":110}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
@@ -67,11 +67,11 @@ def check_database(cursor):
         else:
             assert Path(key).parent == Path("photos") and path.read_bytes().startswith(b"\xff\xd8"), key
 
-    for table, geom in (("digues","geom"), *([("sites_terrestres","geom")] if FULL else []), ("ah_stockage","geom"),
+    for table, geom in (("digues","geom"), *([("milieux_naturels","geom")] if FULL else []), ("ah_stockage","geom"),
                         ("prestations_carte","geom"), ("parties_physiques","geometry"), ("ah_ouvrage","geom")):
         assert rows(f"SELECT count(*) FROM {table} t CROSS JOIN contour_administratif c "
                     f"WHERE ST_Covers(c.geom,t.{geom})<>1 OR ST_IsValid(t.{geom})<>1") == [(0,)], table
-    sites = "UNION ALL SELECT 'site', id, geom FROM sites_terrestres" if FULL else ""
+    sites = "UNION ALL SELECT 'site', id, geom FROM milieux_naturels" if FULL else ""
     assert rows(f"""WITH surfaces AS (
                       SELECT 'stockage' AS famille, id, geom FROM ah_stockage
                       {sites})

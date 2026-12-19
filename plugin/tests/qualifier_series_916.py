@@ -51,10 +51,10 @@ def qualify(fixture, out):
     # La série doit tenir compte de ce nom personnalisé resté au bureau.
     reserved = str(uuid4())
     with closing(connect(source, author)) as db, transaction(db):
-        db.execute("""INSERT INTO equipements_mesure(id,digue_id,designation,type_id,geom_points)
-            VALUES(?,?,'Piézomètre-12','PIE',GeomFromText('MULTIPOINT(10 10)',2154))""", (reserved, digue))
-        db.execute("""INSERT INTO desordres(id,digue_id,designation,geom_points)
-            VALUES(?,?,'IND-8',GeomFromText('MULTIPOINT(10 10)',2154))""", (str(uuid4()), digue))
+        db.execute("""INSERT INTO equipements_mesure(date_debut,id,digue_id,designation,type_id,geom_points)
+            VALUES('2024-01-01',?,?,'Piézomètre-12','PIE',GeomFromText('MULTIPOINT(10 10)',2154))""", (reserved, digue))
+        db.execute("""INSERT INTO desordres(id,digue_id,designation,date_debut,geom_points)
+            VALUES(?,?,'IND-8','2025-01-01',GeomFromText('MULTIPOINT(10 10)',2154))""", (str(uuid4()), digue))
     selection = Selection(objects=(('digues', digue),), descendants=False, prestations=False,
                           desordres=False, observations=False, photos='none')
 
@@ -66,6 +66,7 @@ def qualify(fixture, out):
             if kind_id is not None:
                 values[key] = kind_id
             if family == 'desordres':
+                values['date_debut'] = '2025-01-01'
                 values['categorie_desordre_id'] = 'RefCategorieDesordre:1'
             uid = create(store, layer, kind, author, values)
             result.append((family, layer, uid, expected))
@@ -107,7 +108,7 @@ def qualify(fixture, out):
                 assert row == (prefix + label, author), (family, uid, row)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
         assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
-    print('Séries 919 · 34 fiches, 17 conflits résolus, 9 familles et 2 missions sans historique')
+    print('Séries 920 · 34 fiches, 17 conflits résolus, 9 familles et 2 missions sans historique')
 
 
 if __name__ == '__main__':

@@ -153,7 +153,7 @@ class FocusTests(unittest.TestCase):
         form.debutDate.setDate(QDate(2026, 11, 11))
         form.finDate.setDate(QDate(2026, 11, 11))
         form._add_selection(family, (OBJECT,), 'Patrimoine test')
-        if family in ('cours_eau', 'digues', 'ah_sections', 'sites_terrestres'):
+        if family in ('cours_eau', 'digues', 'ah_sections', 'milieux_naturels'):
             form.geometry = QgsGeometry.fromWkt(LINE)
             form.geometry_kind = "line"
         form._update_position_state()

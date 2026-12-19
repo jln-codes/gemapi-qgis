@@ -22,7 +22,7 @@ MONTAGNY = (
     ('systemes', '162c4869-a992-4ae2-8d95-32388a74076d'),
     ('ah', '1d016359-02e8-51b2-8b39-8b9e141de520'),
     # BEGIN GEMAPI
-    ('sites_terrestres', '05446c45-bafe-4260-61dc-06a83477dfc1'),
+    ('milieux_naturels', '05446c45-bafe-4260-61dc-06a83477dfc1'),
     # END GEMAPI
     ('digues', '0b603afc-4782-5b91-a191-1e679fcce037'),
 )
@@ -59,7 +59,7 @@ def existing_demo(destination):
         raise ValueError('Ce dossier existe déjà. Choisissez un dossier neuf ou une copie permanente de Montagny.')
     try:
         if inspect_source(database, find_projects=False).kind != 'database':
-            raise ValueError('Le catalogue GEMAPI 919 est requis.')
+            raise ValueError('Le catalogue GEMAPI 920 est requis.')
         if inspect_source(project).databases != (database,):
             raise ValueError('Le projet utilise une autre base.')
         with ZipFile(project) as archive:

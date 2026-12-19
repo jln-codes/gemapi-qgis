@@ -17,6 +17,7 @@ GEOMETRY_COLUMNS = {
     "reseaux_equipements": DIMENSION_COLUMNS,
     "vegetation": DIMENSION_COLUMNS,
     "desordres": DIMENSION_COLUMNS,
+    "observations": DIMENSION_COLUMNS,
 }
 
 
@@ -26,6 +27,9 @@ def physical_values(db, table, values):
         return values
     values = values.copy()
     shape = values.pop("geometry")
+    if shape is None and table == "observations":
+        values.update(dict.fromkeys(DIMENSION_COLUMNS), multi_explicite=0)
+        return values
     kind, dimension, multi = db.execute(
         "SELECT GeometryType(:g), ST_Dimension(:g), CastToMulti(:g)", {"g": shape}
     ).fetchone()

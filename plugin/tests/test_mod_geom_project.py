@@ -258,13 +258,13 @@ class NativeProjectTests(unittest.TestCase):
             db.load_extension("mod_spatialite")
             db.executescript("""
                 CREATE VIEW _sonde_ouvrage AS
-                SELECT id,designation,site_terrestre_id,type_id,geom_points AS geometry,rowid AS qgis_fid
-                FROM ouvrages_particuliers WHERE site_terrestre_id IS NOT NULL AND geom_points IS NOT NULL;
+                SELECT id,designation,milieu_naturel_id,type_id,geom_points AS geometry,rowid AS qgis_fid
+                FROM ouvrages_particuliers WHERE milieu_naturel_id IS NOT NULL AND geom_points IS NOT NULL;
                 INSERT INTO views_geometry_columns VALUES
                     ('_sonde_ouvrage','geometry','qgis_fid','ouvrages_particuliers','geom_points',0);
                 CREATE TRIGGER _sonde_insert INSTEAD OF INSERT ON _sonde_ouvrage BEGIN
-                    INSERT INTO ouvrages_particuliers(id,designation,site_terrestre_id,geom_points,type_id)
-                    VALUES (NEW.id,NEW.designation,NEW.site_terrestre_id,NEW.geometry,NEW.type_id);
+                    INSERT INTO ouvrages_particuliers(date_debut,id,designation,milieu_naturel_id,geom_points,type_id)
+                    VALUES ('2024-01-01',NEW.id,NEW.designation,NEW.milieu_naturel_id,NEW.geometry,NEW.type_id);
                 END;
             """)
         source = QgsDataSourceUri(self.layer("ah_ouvrage").source())
@@ -278,14 +278,14 @@ class NativeProjectTests(unittest.TestCase):
         feature = QgsVectorLayerUtils.createFeature(layer, initial.geometry(), {
             layer.fields().indexOf("id"): identifier,
             layer.fields().indexOf("designation"): "Sonde d’insertion",
-            layer.fields().indexOf("site_terrestre_id"): initial["site_terrestre_id"],
+            layer.fields().indexOf("milieu_naturel_id"): initial["milieu_naturel_id"],
             layer.fields().indexOf("type_id"): initial["type_id"],
         })
         self.assertTrue(layer.addFeature(feature))
         self.assertTrue(layer.commitChanges())
-        actual, parent, kind = self.db.execute("""SELECT rowid,site_terrestre_id,GeometryType(geom_points)
+        actual, parent, kind = self.db.execute("""SELECT rowid,milieu_naturel_id,GeometryType(geom_points)
             FROM ouvrages_particuliers WHERE id=?""", (identifier,)).fetchone()
-        self.assertEqual((parent, kind), (initial["site_terrestre_id"], "MULTIPOINT"))
+        self.assertEqual((parent, kind), (initial["milieu_naturel_id"], "MULTIPOINT"))
         self.assertEqual(layer.getFeature(actual)["id"], identifier)
         print(f"Vue éditable : FID annoncé {feature.id()}, FID persisté {actual}")
         self.assertNotEqual(actual, initial.id())

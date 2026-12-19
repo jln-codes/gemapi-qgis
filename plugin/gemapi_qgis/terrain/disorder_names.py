@@ -7,7 +7,7 @@ from .heritage import LABELS
 
 
 NUMBERED = (*LINKED_OBJECTS, 'desordres')
-ROOTS = ('digues', 'ah', 'sites_terrestres')
+ROOTS = ('digues', 'ah', 'milieux_naturels')
 
 
 def numbering_type(spec):

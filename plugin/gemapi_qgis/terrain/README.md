@@ -1,10 +1,10 @@
-# Recette coordonnée 919 • gemapi-qgis 0.9.50
+# Recette coordonnée 920 • gemapi-qgis 0.9.51
 
-Préparer et réintégrer les missions au format 13 avec une base SQLite 919. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 919/13 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 14 avec une base SQLite 920. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 920/14 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 
-1. Dans QGIS 3.44, installer le ZIP gemapi-qgis. Pour une mise à jour, désinstaller d’abord l’ancienne extension QField indépendante puis mettre à jour l’extension Desktop. Vérifier les deux commandes terrain dans **Extensions → gemapi-qgis**. Ouvrir la démonstration ou une base 919, enregistrer les modifications en cours et choisir le technicien actif.
+1. Dans QGIS 3.44, installer le ZIP gemapi-qgis. Pour une mise à jour, désinstaller d’abord l’ancienne extension QField indépendante puis mettre à jour l’extension Desktop. Vérifier les deux commandes terrain dans **Extensions → gemapi-qgis**. Ouvrir la démonstration ou une base 920, enregistrer les modifications en cours et choisir le technicien actif.
 2. Choisir **Extensions → gemapi-qgis → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Les ZIP Montagny fournis séparément sont des exercices autonomes de saisie. Pour essayer le retour, préparer sa propre mission depuis la démo permanente.
 
@@ -24,9 +24,12 @@ Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de 
 - Depuis une représentation cartographique, ouvrir la prestation propriétaire. Les représentations historiques montrent le cliché de départ. Après changement des sources, retrouver la fiche dans **Prestations**. La nouvelle géométrie associative sera calculée au bureau. Les modifications de liens non contributifs préservent la capture historique.
 - Les prestations dont des objets liés sont restés au bureau permettent seulement de corriger désignation, description, statut, quantité, unité et photographies. Préparer une mission avec tous les objets liés pour changer le rattachement, l’emprise, les associations ou supprimer la prestation.
 - Dans **Suivi du patrimoine**, saisir les désordres puis les observations, ou consigner une observation directement sur un patrimoine. Ajouter les photos depuis la fiche de prestation ou d’observation. Une référence retirée laisse le fichier historique au bureau.
+- Enregistrer normalement l’observation. Si elle concerne directement le patrimoine, sa fiche propose **Localisation facultative**. Ajouter un seul dessin de type point, ligne ou surface. Modifier le dessin sur sa couche ou le supprimer pour suivre à nouveau le parent. Retirer le dessin avant de changer de dimension ou de rattacher l’observation à un désordre. La suppression du dessin conserve la fiche et ses photographies.
+- Vérifier la date de début du suivi proposée à la création du patrimoine et la modifier si nécessaire. Laisser la fin vide ou choisir une date égale ou postérieure au début.
+- Renseigner le début du désordre au plus tard à la date de sa première observation. Une visite après la fin reste possible. Si une date ou une localisation est devenue incompatible au bureau, traiter le conflit avant de reprendre le retour.
 - Pour une prestation ou un désordre, choisissez la catégorie puis le type. Si vous changez de catégorie, vérifiez le nouveau type avant d’enregistrer.
 - Sur une fiche de végétation, cochez **Végétation invasive** pour signaler ce caractère. Cette case est décochée à la création. Elle ne crée aucun désordre et reste indépendante du désordre « Végétation invasive ».
-- À la création d’un désordre ou d’un composant secondaire, laisser la désignation vide pour la numéroter à l’enregistrement. La série dépend de la famille et du type sur la digue, l’aménagement hydraulique ou le site terrestre. Le choix unique « Indéfini » est disponible dans toutes les catégories de désordres. Une absence de type et ce choix partagent la même série IND-1, IND-2, etc. Vous pouvez personnaliser la désignation. Un transfert ou un changement de type ultérieur ne renumérote rien.
+- À la création d’un désordre ou d’un composant secondaire, laisser la désignation vide pour la numéroter à l’enregistrement. La série dépend de la famille et du type sur la digue, l’aménagement hydraulique ou le milieu naturel. Le choix unique « Indéfini » est disponible dans toutes les catégories de désordres. Une absence de type et ce choix partagent la même série IND-1, IND-2, etc. Vous pouvez personnaliser la désignation. Un transfert ou un changement de type ultérieur ne renumérote rien.
 
 ## Identifier sur la carte
 

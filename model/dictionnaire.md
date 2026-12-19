@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 919
+# Dictionnaire SpatiaLite GEMAPI · modèle 920
 
 Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -36,7 +36,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `categorie` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -51,7 +51,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -64,7 +64,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
@@ -85,7 +85,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `surface_m2` | REAL | non | — | Aire plane virtuelle en m², dans le SCR métrique de stockage |
 | `surface_ha` | REAL | non | — | Aire plane virtuelle en ha, dans le SCR métrique de stockage |
@@ -140,13 +140,13 @@ Valeurs distribuées
 | `designation` | TEXT | non | — | TEXT |
 | `type_cheminement_id` | TEXT | oui | — | TEXT → types_cheminement.id (RESTRICT) |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `multi_explicite` | INTEGER | oui | 0 | INTEGER |
 | `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `valid` | INTEGER | oui | false | INTEGER |
@@ -230,7 +230,7 @@ Valeurs distribuées
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `type_desordre_id` | TEXT | non | — | TEXT → types_desordre.id (RESTRICT) |
 | `categorie_desordre_id` | TEXT | non | — | TEXT → categories_desordre.id (RESTRICT) |
@@ -238,7 +238,7 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -263,7 +263,7 @@ Valeurs distribuées
 | `systeme_endiguement_id` | TEXT | oui | — | TEXT → systemes.id (RESTRICT) |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -280,7 +280,7 @@ Valeurs distribuées
 | `type_id` | TEXT | oui | — | TEXT → types_equipement_mesure.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
@@ -397,6 +397,20 @@ Valeurs distribuées
 - `RefMateriau:9` — Enrobé
 - `RefMateriau:99` — Indéfini
 
+### `milieux_naturels`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
+| `designation` | TEXT | oui | — | TEXT |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
+| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `geom` | BLOB | oui | — | MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
+| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
+| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
+| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
+| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+
 ### `natures_reseau`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
@@ -440,6 +454,11 @@ Valeurs distribuées
 | `date_observation` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `commentaire` | TEXT | non | — | TEXT |
 | `suite_apporter_id` | TEXT | non | — | TEXT → suites_apporter.id (RESTRICT) |
+| `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
+| `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
+| `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `multi_explicite` | INTEGER | oui | 0 | INTEGER |
+| `geometry` | BLOB | non | — | Colonne calculée par la base |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -449,7 +468,7 @@ Valeurs distribuées
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 
@@ -463,7 +482,7 @@ Valeurs distribuées
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_hydraulique.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -489,7 +508,7 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -507,7 +526,7 @@ Valeurs distribuées
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 
 ### `parties_physiques`
 
@@ -516,7 +535,7 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `type_partie_id` | TEXT | oui | — | TEXT → types_partie_physique.id (RESTRICT) |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `commentaire` | TEXT | non | — | TEXT |
 | `designation` | TEXT | non | — | TEXT |
@@ -608,7 +627,7 @@ Valeurs distribuées
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 | `partie_physique_id` | TEXT | non | — | TEXT → parties_physiques.id (RESTRICT) |
 | `cheminement_id` | TEXT | non | — | TEXT → cheminements.id (RESTRICT) |
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
@@ -694,7 +713,7 @@ Unicité supplémentaire sur (`cheminement_id, prestation_id`) et (`desordre_id,
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -714,7 +733,7 @@ Unicité supplémentaire sur (`cheminement_id, prestation_id`) et (`desordre_id,
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 
 ### `rives`
 
@@ -757,20 +776,6 @@ Valeurs distribuées
 - `TEL` — Télécommunications
 - `UNI` — Assainissement unitaire
 
-### `sites_terrestres`
-
-| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
-| --- | --- | --- | --- | --- |
-| `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
-| `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `geom` | BLOB | oui | — | MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
-| `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
-| `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
-| `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
-| `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-
 ### `statuts_prestations`
 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
@@ -799,7 +804,7 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `fonction_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
 | `materiau_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
@@ -844,7 +849,7 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `commentaire` | TEXT | non | — | TEXT |
 | `population_protegee` | INTEGER | non | — | INTEGER |
@@ -1224,7 +1229,7 @@ Valeurs distribuées
 | `famille_vegetation` | TEXT | oui | — | TEXT → familles_vegetation.id (RESTRICT) |
 | `invasive` | INTEGER | oui | 0 | INTEGER |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
 | `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -1232,7 +1237,7 @@ Valeurs distribuées
 | `multi_explicite` | INTEGER | oui | 0 | INTEGER |
 | `geometry` | BLOB | oui | — | Colonne calculée par la base |
 | `ah_ouvrage_id` | TEXT | non | — | TEXT → ah_ouvrage.id (RESTRICT) |
-| `site_terrestre_id` | TEXT | non | — | TEXT → sites_terrestres.id (RESTRICT) |
+| `milieu_naturel_id` | TEXT | non | — | TEXT → milieux_naturels.id (RESTRICT) |
 | `ah_stockage_id` | TEXT | non | — | TEXT → ah_stockage.id (RESTRICT) |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `valid` | INTEGER | oui | false | INTEGER |
@@ -1247,11 +1252,11 @@ Valeurs distribuées
 
 ### `prestations_carte`
 
-`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `geom`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
+`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `geom`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
 
 ### `prestations_fiches`
 
-`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `site_terrestre_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
 
 ### `v_ah_surfaces`
 
@@ -1293,9 +1298,9 @@ Valeurs distribuées
 
 `id`, `prestation_id`, `ah_id`.
 
-### `prestations__sites_terrestres`
+### `prestations__milieux_naturels`
 
-`id`, `prestation_id`, `site_terrestre_id`.
+`id`, `prestation_id`, `milieu_naturel_id`.
 
 ### `v_bornes_troncons`
 
@@ -1317,7 +1322,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `cheminements_ah_section_id_idx` | index | `cheminements` |
 | `cheminements_ah_stockage_id_idx` | index | `cheminements` |
 | `cheminements_digue_id_idx` | index | `cheminements` |
-| `cheminements_site_terrestre_id_idx` | index | `cheminements` |
+| `cheminements_milieu_naturel_id_idx` | index | `cheminements` |
 | `cheminements_type_cheminement_id_idx` | index | `cheminements` |
 | `desordres_ah_ouvrage_id_idx` | index | `desordres` |
 | `desordres_ah_section_id_idx` | index | `desordres` |
@@ -1327,12 +1332,12 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `desordres_cote_id_idx` | index | `desordres` |
 | `desordres_digue_id_idx` | index | `desordres` |
 | `desordres_equipement_mesure_id_idx` | index | `desordres` |
+| `desordres_milieu_naturel_id_idx` | index | `desordres` |
 | `desordres_ouvrage_hydraulique_id_idx` | index | `desordres` |
 | `desordres_ouvrage_particulier_id_idx` | index | `desordres` |
 | `desordres_partie_physique_id_idx` | index | `desordres` |
 | `desordres_position_id_idx` | index | `desordres` |
 | `desordres_reseau_equipement_id_idx` | index | `desordres` |
-| `desordres_site_terrestre_id_idx` | index | `desordres` |
 | `desordres_structure_id_idx` | index | `desordres` |
 | `desordres_type_desordre_id_idx` | index | `desordres` |
 | `desordres_vegetation_id_idx` | index | `desordres` |
@@ -1352,11 +1357,11 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `observations_desordre_id_idx` | index | `observations` |
 | `observations_digue_id_idx` | index | `observations` |
 | `observations_equipement_mesure_id_idx` | index | `observations` |
+| `observations_milieu_naturel_id_idx` | index | `observations` |
 | `observations_ouvrage_hydraulique_id_idx` | index | `observations` |
 | `observations_ouvrage_particulier_id_idx` | index | `observations` |
 | `observations_partie_physique_id_idx` | index | `observations` |
 | `observations_reseau_equipement_id_idx` | index | `observations` |
-| `observations_site_terrestre_id_idx` | index | `observations` |
 | `observations_structure_id_idx` | index | `observations` |
 | `observations_suite_apporter_id_idx` | index | `observations` |
 | `observations_urgence_id_idx` | index | `observations` |
@@ -1370,7 +1375,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `ouvrages_particuliers_ah_section_id_idx` | index | `ouvrages_particuliers` |
 | `ouvrages_particuliers_ah_stockage_id_idx` | index | `ouvrages_particuliers` |
 | `ouvrages_particuliers_digue_id_idx` | index | `ouvrages_particuliers` |
-| `ouvrages_particuliers_site_terrestre_id_idx` | index | `ouvrages_particuliers` |
+| `ouvrages_particuliers_milieu_naturel_id_idx` | index | `ouvrages_particuliers` |
 | `ouvrages_particuliers_type_id_idx` | index | `ouvrages_particuliers` |
 | `parties_physiques_ah_ouvrage_id_idx` | index | `parties_physiques` |
 | `parties_physiques_ah_section_id_idx` | index | `parties_physiques` |
@@ -1386,6 +1391,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `prestations_cours_eau_id_idx` | index | `prestations` |
 | `prestations_digue_id_idx` | index | `prestations` |
 | `prestations_equipement_mesure_id_idx` | index | `prestations` |
+| `prestations_milieu_naturel_id_idx` | index | `prestations` |
 | `prestations_objets_cheminement_id_idx` | index | `prestations_objets` |
 | `prestations_objets_desordre_idx` | index | `prestations_objets` |
 | `prestations_objets_equipement_mesure_id_idx` | index | `prestations_objets` |
@@ -1401,7 +1407,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `prestations_partie_physique_id_idx` | index | `prestations` |
 | `prestations_prestataire_idx` | index | `prestations` |
 | `prestations_reseau_equipement_id_idx` | index | `prestations` |
-| `prestations_site_terrestre_id_idx` | index | `prestations` |
 | `prestations_statut_idx` | index | `prestations` |
 | `prestations_structure_id_idx` | index | `prestations` |
 | `prestations_technicien_idx` | index | `prestations` |
@@ -1412,9 +1417,9 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `reseaux_equipements_ah_stockage_id_idx` | index | `reseaux_equipements` |
 | `reseaux_equipements_digue_id_idx` | index | `reseaux_equipements` |
 | `reseaux_equipements_implantation_id_idx` | index | `reseaux_equipements` |
+| `reseaux_equipements_milieu_naturel_id_idx` | index | `reseaux_equipements` |
 | `reseaux_equipements_nature_id_idx` | index | `reseaux_equipements` |
 | `reseaux_equipements_service_id_idx` | index | `reseaux_equipements` |
-| `reseaux_equipements_site_terrestre_id_idx` | index | `reseaux_equipements` |
 | `structures_constitutives_ah_ouvrage_id_idx` | index | `structures_constitutives` |
 | `structures_constitutives_ah_section_id_idx` | index | `structures_constitutives` |
 | `structures_constitutives_ah_stockage_id_idx` | index | `structures_constitutives` |
@@ -1429,7 +1434,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `vegetation_ah_stockage_id_idx` | index | `vegetation` |
 | `vegetation_digue_id_idx` | index | `vegetation` |
 | `vegetation_famille_vegetation_idx` | index | `vegetation` |
-| `vegetation_site_terrestre_id_idx` | index | `vegetation` |
+| `vegetation_milieu_naturel_id_idx` | index | `vegetation` |
 | `_ecriture` | table | `_ecriture` |
 | `_qgis_types` | table | `_qgis_types` |
 | `attribution_ah` | trigger | `ah` |
@@ -1444,6 +1449,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `attribution_desordres` | trigger | `desordres` |
 | `attribution_digues` | trigger | `digues` |
 | `attribution_equipements_mesure` | trigger | `equipements_mesure` |
+| `attribution_milieux_naturels` | trigger | `milieux_naturels` |
 | `attribution_observations` | trigger | `observations` |
 | `attribution_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
 | `attribution_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
@@ -1452,7 +1458,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `attribution_prestataires` | trigger | `prestataires` |
 | `attribution_prestations` | trigger | `prestations` |
 | `attribution_reseaux_equipements` | trigger | `reseaux_equipements` |
-| `attribution_sites_terrestres` | trigger | `sites_terrestres` |
 | `attribution_statuts_prestations` | trigger | `statuts_prestations` |
 | `attribution_structures_constitutives` | trigger | `structures_constitutives` |
 | `attribution_systemes` | trigger | `systemes` |
@@ -1490,6 +1495,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_creation_immuable_desordres` | trigger | `desordres` |
 | `auteur_creation_immuable_digues` | trigger | `digues` |
 | `auteur_creation_immuable_equipements_mesure` | trigger | `equipements_mesure` |
+| `auteur_creation_immuable_milieux_naturels` | trigger | `milieux_naturels` |
 | `auteur_creation_immuable_observations` | trigger | `observations` |
 | `auteur_creation_immuable_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
 | `auteur_creation_immuable_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
@@ -1498,7 +1504,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_creation_immuable_prestataires` | trigger | `prestataires` |
 | `auteur_creation_immuable_prestations` | trigger | `prestations` |
 | `auteur_creation_immuable_reseaux_equipements` | trigger | `reseaux_equipements` |
-| `auteur_creation_immuable_sites_terrestres` | trigger | `sites_terrestres` |
 | `auteur_creation_immuable_statuts_prestations` | trigger | `statuts_prestations` |
 | `auteur_creation_immuable_structures_constitutives` | trigger | `structures_constitutives` |
 | `auteur_creation_immuable_systemes` | trigger | `systemes` |
@@ -1512,6 +1517,8 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_digues_UPDATE` | trigger | `digues` |
 | `auteur_equipements_mesure_INSERT` | trigger | `equipements_mesure` |
 | `auteur_equipements_mesure_UPDATE` | trigger | `equipements_mesure` |
+| `auteur_milieux_naturels_INSERT` | trigger | `milieux_naturels` |
+| `auteur_milieux_naturels_UPDATE` | trigger | `milieux_naturels` |
 | `auteur_observations_INSERT` | trigger | `observations` |
 | `auteur_observations_UPDATE` | trigger | `observations` |
 | `auteur_ouvrages_hydrauliques_INSERT` | trigger | `ouvrages_hydrauliques` |
@@ -1528,8 +1535,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_prestations_UPDATE` | trigger | `prestations` |
 | `auteur_reseaux_equipements_INSERT` | trigger | `reseaux_equipements` |
 | `auteur_reseaux_equipements_UPDATE` | trigger | `reseaux_equipements` |
-| `auteur_sites_terrestres_INSERT` | trigger | `sites_terrestres` |
-| `auteur_sites_terrestres_UPDATE` | trigger | `sites_terrestres` |
 | `auteur_statuts_prestations_INSERT` | trigger | `statuts_prestations` |
 | `auteur_statuts_prestations_UPDATE` | trigger | `statuts_prestations` |
 | `auteur_structures_constitutives_INSERT` | trigger | `structures_constitutives` |
@@ -1545,6 +1550,9 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_vegetation_INSERT` | trigger | `vegetation` |
 | `auteur_vegetation_UPDATE` | trigger | `vegetation` |
 | `captures_associations_non_effacables` | trigger | `_ecriture` |
+| `chronologie_desordre` | trigger | `desordres` |
+| `chronologie_observation_INSERT` | trigger | `observations` |
+| `chronologie_observation_UPDATE` | trigger | `observations` |
 | `creation_ah` | trigger | `ah` |
 | `creation_ah_ouvrage` | trigger | `ah_ouvrage` |
 | `creation_ah_sections` | trigger | `ah_sections` |
@@ -1557,6 +1565,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_desordres` | trigger | `desordres` |
 | `creation_digues` | trigger | `digues` |
 | `creation_equipements_mesure` | trigger | `equipements_mesure` |
+| `creation_milieux_naturels` | trigger | `milieux_naturels` |
 | `creation_observations` | trigger | `observations` |
 | `creation_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
 | `creation_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
@@ -1565,7 +1574,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_prestataires` | trigger | `prestataires` |
 | `creation_prestations` | trigger | `prestations` |
 | `creation_reseaux_equipements` | trigger | `reseaux_equipements` |
-| `creation_sites_terrestres` | trigger | `sites_terrestres` |
 | `creation_statuts_prestations` | trigger | `statuts_prestations` |
 | `creation_structures_constitutives` | trigger | `structures_constitutives` |
 | `creation_systemes` | trigger | `systemes` |
@@ -1629,6 +1637,9 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_materiaux_structure_DELETE` | trigger | `materiaux_structure` |
 | `garde_materiaux_structure_INSERT` | trigger | `materiaux_structure` |
 | `garde_materiaux_structure_UPDATE` | trigger | `materiaux_structure` |
+| `garde_milieux_naturels_DELETE` | trigger | `milieux_naturels` |
+| `garde_milieux_naturels_INSERT` | trigger | `milieux_naturels` |
+| `garde_milieux_naturels_UPDATE` | trigger | `milieux_naturels` |
 | `garde_natures_reseau_DELETE` | trigger | `natures_reseau` |
 | `garde_natures_reseau_INSERT` | trigger | `natures_reseau` |
 | `garde_natures_reseau_UPDATE` | trigger | `natures_reseau` |
@@ -1671,9 +1682,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_services_reseau_DELETE` | trigger | `services_reseau` |
 | `garde_services_reseau_INSERT` | trigger | `services_reseau` |
 | `garde_services_reseau_UPDATE` | trigger | `services_reseau` |
-| `garde_sites_terrestres_DELETE` | trigger | `sites_terrestres` |
-| `garde_sites_terrestres_INSERT` | trigger | `sites_terrestres` |
-| `garde_sites_terrestres_UPDATE` | trigger | `sites_terrestres` |
 | `garde_statuts_prestations_DELETE` | trigger | `statuts_prestations` |
 | `garde_statuts_prestations_INSERT` | trigger | `statuts_prestations` |
 | `garde_statuts_prestations_UPDATE` | trigger | `statuts_prestations` |
@@ -1766,7 +1774,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `_objets_association_prestation` | view | `_objets_association_prestation` |
 | `_sources_prestation` | view | `_sources_prestation` |
 | `qgis_prestations__ah` | view | `qgis_prestations__ah` |
-| `qgis_prestations__sites_terrestres` | view | `qgis_prestations__sites_terrestres` |
+| `qgis_prestations__milieux_naturels` | view | `qgis_prestations__milieux_naturels` |
 | `qgis_prestations_carte_lignes` | view | `qgis_prestations_carte_lignes` |
 | `qgis_prestations_carte_points` | view | `qgis_prestations_carte_points` |
 | `qgis_prestations_carte_polygones` | view | `qgis_prestations_carte_polygones` |

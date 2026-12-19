@@ -20,14 +20,14 @@ class ProjetDemo(unittest.TestCase):
         tree = project.find("layer-tree-group")
         groups = [g.get("name") for g in tree.findall("layer-tree-group")]
         self.assertIn("Composants du patrimoine", groups)
-        self.assertNotIn("Milieux terrestres", groups)
+        self.assertNotIn("Milieux naturels", groups)
         children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-layer")
         self.assertEqual([n.get("name") for n in children], ["Équipements de mesure", "Cheminements"])
         children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-group/layer-tree-layer")
         self.assertEqual(len(children), 22)
         self.assertEqual([n.get("name") for n in children if n.get("name").startswith("Réseaux et équipements")],
                          [f"Réseaux et équipements ({kind})" for kind in ("points", "lignes", "polygones", "fiches")])
-        self.assertEqual("Sites terrestres" in groups, EDITION == "gemapi")
+        self.assertEqual("Milieux naturels" in groups, EDITION == "gemapi")
         from xml.etree import ElementTree as ET
         template=ET.parse(Path(__file__).resolve().parents[2]/'demo/projet/montagny.qgs.in')
         from plugin.gemapi_qgis.project_template import complete_template
@@ -52,7 +52,7 @@ class ProjetDemo(unittest.TestCase):
             self.assertEqual({e.filename: b for e,b in reference["members"] if e.filename.endswith(".db")},
                              {e.filename: b for e,b in built["members"] if e.filename.endswith(".db")})
             layers = built["root"].findall("./projectlayers/maplayer")
-            self.assertEqual(sum(l.findtext("provider") in ("spatialite", "virtual") for l in layers), 71 if EDITION == "gemapi" else 68)
+            self.assertEqual(sum(l.findtext("provider") in ("spatialite", "virtual") for l in layers), 74 if EDITION == "gemapi" else 71)
             for element in built["root"].iter():
                 for value in (*element.attrib.values(),element.text or ""):
                     if value.startswith(("dbname=", "service=")):

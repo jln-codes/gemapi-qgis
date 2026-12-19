@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 import qualifier_formulaires_02 as base
 from qualifier_formulaires_02 import *
 
-FAMILIES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'sites_terrestres',
+FAMILIES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'milieux_naturels',
             'ouvrages_hydrauliques', 'equipements_mesure', 'desordres', 'observations',
             'qgis_prestations_fiches')
 
@@ -199,7 +199,7 @@ def charge():
             db.execute('UPDATE photos SET observation_id=?',(report['objets_mesures']['observations'],))
             for family, fk in [('digues','digue_id'),('ah_sections','ah_section_id'),
                                ('ah_ouvrage','ah_ouvrage_id'),('ah_stockage','ah_stockage_id'),
-                               ('sites_terrestres','site_terrestre_id'),('ouvrages_hydrauliques','ouvrage_hydraulique_id'),
+                               ('milieux_naturels','milieu_naturel_id'),('ouvrages_hydrauliques','ouvrage_hydraulique_id'),
                                ('equipements_mesure','equipement_mesure_id'),('desordres','desordre_id')]:
                 uid, = db.execute(f'SELECT id FROM {family} ORDER BY id LIMIT 1').fetchone()
                 db.executemany(f'INSERT INTO observations({fk}, date_observation) VALUES (?,?)',

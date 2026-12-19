@@ -13,48 +13,48 @@ GEMAPI = "gemapi"
 SEAH = "seah-suivi"
 TITLES = {GEMAPI: "GEMAPI", SEAH: "SEAH-Suivi"}
 APPLICATIONS = {GEMAPI: APPLICATION_ID, SEAH: int.from_bytes(b"SEAH", "big")}
-CATALOGUES = Path(__file__).with_name("catalogues_919.csv")
+CATALOGUES = Path(__file__).with_name("catalogues_920.csv")
 
 CHILDREN = ("cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements",
             "desordres", "observations", "prestations")
-EXCLUDED = {"sites_terrestres", "bassin_hydrographique"}
+EXCLUDED = {"milieux_naturels", "bassin_hydrographique"}
 REMOVED = {
-    *EXCLUDED, "prestations__sites_terrestres", "qgis_prestations__sites_terrestres",
-    *(f"{table}_site_terrestre_id_idx" for table in CHILDREN),
+    *EXCLUDED, "prestations__milieux_naturels", "qgis_prestations__milieux_naturels",
+    *(f"{table}_milieu_naturel_id_idx" for table in CHILDREN),
     *(pattern.format(table) for table in EXCLUDED for pattern in (
         "garde_{}_INSERT", "garde_{}_UPDATE", "garde_{}_DELETE", "creation_{}",
         "auteur_creation_immuable_{}", "attribution_{}", "auteur_{}_INSERT", "auteur_{}_UPDATE")),
     "revision_bassin_hydrographique",
 }
 SPATIAL = {("RecoverGeometryColumn", table) for table in EXCLUDED} | {
-    ("CreateSpatialIndex", "sites_terrestres")}
+    ("CreateSpatialIndex", "milieux_naturels")}
 
 # Les fragments sont propres à une instruction nommée. Chaque retrait doit
 # correspondre exactement une fois, même dans les listes UPDATE OF (SQLite
 # accepte silencieusement les colonnes inconnues dans ces listes).
-SITE_COLUMN = r"^    site_terrestre_id TEXT REFERENCES sites_terrestres\(id\) ON DELETE RESTRICT[^\n]*,\n"
-SITE_TERM = r" \+ \(site_terrestre_id IS NOT NULL\)"
+MILIEU_COLUMN = r"^    milieu_naturel_id TEXT REFERENCES milieux_naturels\(id\) ON DELETE RESTRICT[^\n]*,\n"
+MILIEU_TERM = r" \+ \(milieu_naturel_id IS NOT NULL\)"
 CHANGES = {
-    **{table: (SITE_COLUMN, SITE_TERM) for table in CHILDREN if table != "prestations"},
-    "prestations": (SITE_COLUMN, SITE_TERM, " OR site_terrestre_id IS NOT NULL"),
-    **{f"auteur_{table}_UPDATE": (",site_terrestre_id",) for table in CHILDREN},
-    "prestations_fiches": (r" p\.site_terrestre_id,",),
-    **{f"qgis_prestations_carte_{dim}": (r"^       p\.site_terrestre_id,\n",)
+    **{table: (MILIEU_COLUMN, MILIEU_TERM) for table in CHILDREN if table != "prestations"},
+    "prestations": (MILIEU_COLUMN, MILIEU_TERM, " OR milieu_naturel_id IS NOT NULL"),
+    **{f"auteur_{table}_UPDATE": (",milieu_naturel_id",) for table in CHILDREN},
+    "prestations_fiches": (r" p\.milieu_naturel_id,",),
+    **{f"qgis_prestations_carte_{dim}": (r"^       p\.milieu_naturel_id,\n",)
        for dim in ("points", "lignes", "polygones")},
     "v_liens_patrimoine": tuple(
-        f"^UNION ALL\nSELECT 'sites_terrestres', site_terrestre_id, '{table}', id "
-        f"FROM {table} WHERE site_terrestre_id IS NOT NULL\n" for table in CHILDREN),
+        f"^UNION ALL\nSELECT 'milieux_naturels', milieu_naturel_id, '{table}', id "
+        f"FROM {table} WHERE milieu_naturel_id IS NOT NULL\n" for table in CHILDREN),
     "v_perimetres_numerotation": (
-        " ou un site", "^    UNION ALL SELECT 'sites_terrestres', id, 'sites_terrestres', id FROM sites_terrestres\n"),
-    "v_objets_patrimoine": (r"^    UNION ALL\n    SELECT 'sites_terrestres', id, [^\n]+ FROM sites_terrestres o\n",),
+        " ou un milieu naturel", "^    UNION ALL SELECT 'milieux_naturels', id, 'milieux_naturels', id FROM milieux_naturels\n"),
+    "v_objets_patrimoine": (r"^    UNION ALL\n    SELECT 'milieux_naturels', id, [^\n]+ FROM milieux_naturels o\n",),
     "_emprises_rattachement": (
         r"^UNION ALL\nSELECT p\.id AS prestation_id, o\.geom AS geom\n"
-        r"FROM prestations p JOIN sites_terrestres o ON o\.id=p\.site_terrestre_id\n",),
-    "garde_prestations_objets_INSERT": (",'sites_terrestres'",),
-    "patrimoine_principal_associe": (r"^      OR NEW\.site_terrestre_id IS NOT OLD\.site_terrestre_id\n",),
-    "verifier_emprise_insert": (r",NEW\.site_terrestre_id",),
-    "verifier_emprise_update": (r",NEW\.site_terrestre_id",
-                                r"^      NEW\.site_terrestre_id IS NOT OLD\.site_terrestre_id OR\n"),
+        r"FROM prestations p JOIN milieux_naturels o ON o\.id=p\.milieu_naturel_id\n",),
+    "garde_prestations_objets_INSERT": (",'milieux_naturels'",),
+    "patrimoine_principal_associe": (r"^      OR NEW\.milieu_naturel_id IS NOT OLD\.milieu_naturel_id\n",),
+    "verifier_emprise_insert": (r",NEW\.milieu_naturel_id",),
+    "verifier_emprise_update": (r",NEW\.milieu_naturel_id",
+                                r"^      NEW\.milieu_naturel_id IS NOT OLD\.milieu_naturel_id OR\n"),
 }
 
 
@@ -83,7 +83,7 @@ def specialise(commands):
     if expected:
         raise ValueError(f"Différentiel SEAH incomplet, instructions manquantes {expected}")
     result = "".join(output)
-    if re.search(r"site_terrestre|sites_terrestres|bassin_hydrographique", result, re.I):
+    if re.search(r"milieu_naturel|milieux_naturels|bassin_hydrographique", result, re.I):
         raise ValueError("Référence résiduelle à une famille exclue")
     return result
 

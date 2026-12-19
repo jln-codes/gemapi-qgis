@@ -32,6 +32,8 @@ SHAPES = {
 def create(store, table, kind, author, fields, *, wkt=None):
     layer = store.GetLayerByName(table)
     record = ogr.Feature(layer.GetLayerDefn())
+    if table.startswith('p_') and layer.GetLayerDefn().GetFieldIndex('date_debut') >= 0:
+        fields = {'date_debut': '2025-01-01', **fields}
     uid = str(uuid4())
     for name, value in {'id': uid, 'auteur_id': author, 'instant': '2026-03-01T10:15:00Z', **fields}.items():
         record.SetField(name, value)
@@ -77,7 +79,7 @@ def qualify(fixture, out):
             for table, kind in spec.layers():
                 fields = {} if family in LINKED_OBJECTS else {'designation': f'Recette {family} {kind}'}
                 if spec.parents:
-                    preferred = next(name for name in ('ah', 'ah_stockage', 'ah_ouvrage', 'sites_terrestres', 'digues')
+                    preferred = next(name for name in ('ah', 'ah_stockage', 'ah_ouvrage', 'milieux_naturels', 'digues')
                                      if name in spec.parents and name in parents)
                     fields.update(famille=preferred, parent_id=parents[preferred])
                 for field in spec.fields:
@@ -175,7 +177,7 @@ def qualify(fixture, out):
             if spec.valid:
                 assert db.execute(f'SELECT valid FROM {family} WHERE id=?', (uid,)).fetchone() == (0,)
             if kind in SHAPES:
-                expected = 3 if kind == 6 and family != 'sites_terrestres' else kind
+                expected = 3 if kind == 6 and family != 'milieux_naturels' else kind
                 assert db.execute(f'SELECT GeometryType({spec.geometry}) FROM {family} WHERE id=?', (uid,)).fetchone() == (
                     ogr.GeometryTypeToName(expected).replace(' ', '').upper(),)
         assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]

@@ -64,7 +64,7 @@ def write_record(db, table, uid, revision, values):
 
 
 def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
-         initial=None, photos=(), media_root=None, photo_edits=None):
+         remove_geometry=False, initial=None, photos=(), media_root=None, photo_edits=None):
     """Une transaction SQL ; seuls les fichiers créés par ce lot sont compensés.
 
     geometry=None en modification conserve exactement les colonnes géométriques.
@@ -78,14 +78,24 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
         raise ValueError('Identité et révision doivent être fournies ensemble.')
     uid = str(UUID(str(uid))) if uid else str(uuid4())
     values = {**attributes(table, values), **parent_values(table, parent)}
+    if remove_geometry:
+        if table != 'observations' or geometry is not None:
+            raise ValueError('Retrait de localisation incompatible.')
+        values['geometry'] = None
+    if geometry is not None:
+        if parent[0] == 'desordres':
+            raise ValueError('Une observation de désordre ne peut pas avoir de localisation propre.')
+        if geometry.isNull() or geometry.isEmpty() or not geometry.isGeosValid():
+            raise ValueError('La géométrie doit être valide et non vide.')
+        values['geometry'] = db.execute('SELECT GeomFromWKB(?,?)',
+            (bytes(geometry.asWkb()), installed_srid(db))).fetchone()[0]
+        if values['geometry'] is None:
+            raise ValueError('Géométrie illisible.')
     if table == 'desordres':
         if geometry is None and revision is None:
             raise ValueError('Dessinez une géométrie pour le désordre.')
-        if geometry is not None:
-            if geometry.isNull() or geometry.isEmpty() or not geometry.isGeosValid():
-                raise ValueError('La géométrie doit être valide et non vide.')
-            values['geometry'] = db.execute('SELECT GeomFromWKB(?,?)',
-                (bytes(geometry.asWkb()), installed_srid(db))).fetchone()[0]
+        if (revision is None or 'date_debut' in values) and not values.get('date_debut'):
+            raise ValueError('La date de début du désordre est obligatoire.')
         if initial is not None and revision is not None:
             raise ValueError('Ajoutez une observation distincte à ce désordre existant.')
     elif parent[0] != 'desordres' and values['urgence_id'] != 'RefUrgence:99':

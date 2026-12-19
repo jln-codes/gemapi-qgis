@@ -12,17 +12,17 @@ from model.profils import GEMAPI, SEAH, identify, profile_sql, read_catalogue, s
 from plugin.gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from plugin.gemapi_qgis.database_builder import SCHEMA, statements
 from plugin.gemapi_qgis.spatialite import connect
-from tests.model.test_referentiels_919 import COUNTS
+from tests.model.test_referentiels_920 import COUNTS
 
 
 RESOURCES = {
-    "schema.sql": "ee37c3a2b05891c251dec2cba2f00c93e34f50d0710a989bee4a35dc95abf576",
-    "referentiels_919.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
-    "correspondances_916_919.csv": "bb42ba64ac38233942d08509862aa102e9e1f132f8860a8a892e35e14ada0e18",
-    "correspondances_sirs_v2_919.csv": "de43b52601ded36fef41685a55340a006b07f23f9905a3dc4b7791a5decc01fd",
-    "catalogue.sha256": "e4d48e4035f93f1c74fa28cef9c6c4f939a95e1a4e9368d9b6b313b818a534e9",
+    "schema.sql": "f4a6aab287f4953d7fbc1c6909e180ea2e2c18c9ca3267eda8bc38b221aa07d1",
+    "referentiels_920.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
+    "correspondances_916_920.csv": "b7f0cdabca2efb8217bf30641367d48c2974c3ef5bc407a5ed85cc9917f77621",
+    "correspondances_sirs_v2_920.csv": "3f3f47586d5ef3f54f1e00156f3fe27facb038f21ce19f1e319803f3c5dcf098",
+    "catalogue.sha256": "3f80e2306681bbeb27d2c2a1f738dee0dd618a07d95555f34f731786692df7c4",
 }
-FORBIDDEN = re.compile("terrestre|bassin_hydrographique", re.I)
+FORBIDDEN = re.compile("milieux[ _]naturels|milieu[ _]naturel|bassin_hydrographique", re.I)
 CHILDREN = {"cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements", "prestations", "observations", "desordres"}
 
 
@@ -49,9 +49,9 @@ class Profiles(unittest.TestCase):
                 generate(out, profile=SEAH)
             self.assertEqual(out.read_bytes(), b"intact")
         with self.assertRaises(ValueError):
-            specialise(s.replace(" OR site_terrestre_id IS NOT NULL", "") for s in statements(SCHEMA))
+            specialise(s.replace(" OR milieu_naturel_id IS NOT NULL", "") for s in statements(SCHEMA))
         with self.assertRaises(ValueError):
-            specialise([*statements(SCHEMA), "CREATE VIEW err AS SELECT * FROM sites_terrestres;"])
+            specialise([*statements(SCHEMA), "CREATE VIEW err AS SELECT * FROM milieux_naturels;"])
 
     def test_sql_and_identity(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
@@ -104,22 +104,22 @@ class Profiles(unittest.TestCase):
             fks = f"PRAGMA foreign_key_list({table})"
             before = [r[1:] for r in a.execute(fields)]
             after = [r[1:] for r in b.execute(fields)]
-            self.assertEqual(after, [r for r in before if r[0] != "site_terrestre_id"], table)
+            self.assertEqual(after, [r for r in before if r[0] != "milieu_naturel_id"], table)
             self.assertEqual(len(before)-len(after), int(table in CHILDREN))
-            self.assertCountEqual([r[1:] for r in a.execute(fks) if r[2] != "sites_terrestres"],
+            self.assertCountEqual([r[1:] for r in a.execute(fks) if r[2] != "milieux_naturels"],
                                   [r[1:] for r in b.execute(fks)], table)
         # Les vues en SELECT * changent de projection sans changer de DDL.
         for name, (kind, _, _) in new.items():
             if kind == "view":
                 query = f'PRAGMA table_xinfo("{name}")'
                 self.assertEqual([r[1:] for r in b.execute(query)],
-                                 [r[1:] for r in a.execute(query) if r[1] != "site_terrestre_id"], name)
+                                 [r[1:] for r in a.execute(query) if r[1] != "milieu_naturel_id"], name)
         for name, count in COUNTS.items():
             query = f"SELECT * FROM {name} ORDER BY id"
             expected = a.execute(query).fetchall()
             self.assertEqual(len(expected), count)
             self.assertEqual(b.execute(query).fetchall(), expected, name)
-        for db, columns, indexes in ((a, 34, 29), (b, 32, 28)):
+        for db, columns, indexes in ((a, 37, 32), (b, 35, 31)):
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
             self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
             self.assertEqual(db.execute("SELECT COUNT(*) FROM geometry_columns").fetchone(), (columns,))

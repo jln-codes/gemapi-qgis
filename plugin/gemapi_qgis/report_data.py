@@ -19,14 +19,14 @@ from .record import LINKED_OBJECTS, TARGETS, literal
 PATRIMONY = {key: (target.label, "prestations", target.fk, key)
              for key, target in TARGETS.items()}
 MULTI_FILTERS = ("years", "technicians", "communes", "types", "statuses", "providers",
-                 "ah", "site_terrestre", "systemes", "troncons_virtuels", *PATRIMONY)
+                 "ah", "milieu_naturel", "systemes", "troncons_virtuels", *PATRIMONY)
 # The report editor filters by business objects; child relations remain in the
 # SQL relation set so a selected parent includes all of its prestations.
 REPORT_FILTERS = ("years", "technicians", "communes", "types", "statuses", "providers", *STRUCTURAL)
 MANAGEMENT_FILTERS = MULTI_FILTERS
 GROUPS = {
     "cours_eau": "Cours d'eau", "digues": "Digues",
-    "year": "Année", "commune": "Commune", "ah": "Aménagement hydraulique", "site_terrestre": "Site terrestre", "type": "Type de prestation",
+    "year": "Année", "commune": "Commune", "ah": "Aménagement hydraulique", "milieu_naturel": "Milieu naturel", "type": "Type de prestation",
     "technician": "Technicien", "provider": "Prestataire", "status": "Statut",
 }
 OBJECT_GROUPS = ("ah_stockage", "ah_ouvrage", "ah_sections")
@@ -97,7 +97,7 @@ def report_context(records, filters):
             ("communes", "commune sélectionnée", "communes sélectionnées"),
             ("ah", "aménagement hydraulique sélectionné", "aménagements hydrauliques sélectionnés"),
             # BEGIN GEMAPI
-            ("site_terrestre", "site terrestre sélectionné", "sites terrestres sélectionnés"),
+            ("milieu_naturel", "milieu naturel sélectionné", "milieux naturels sélectionnés"),
             # END GEMAPI
             ("ah_stockage", "zone de stockage AH sélectionnée", "zones de stockage AH sélectionnées"),
             ("ah_ouvrage", "ouvrage AH sélectionné", "ouvrages AH sélectionnés"),
@@ -119,7 +119,7 @@ def report_context(records, filters):
                    "type": "type de prestation", "technician": "technicien",
                    "provider": "prestataire", "status": "statut",
                    "ah": "aménagement hydraulique",
-                   "site_terrestre": "site terrestre"}
+                   "milieu_naturel": "milieu naturel"}
     group_names.update({key: label.lower() for key,label in STRUCTURAL.items()})
     groups = selected["groups"]
     organization = ("Organisation : " + " → ".join(group_names[group] for group in groups)
@@ -178,9 +178,9 @@ def _relations_sql(include_indirect=False):
                         "JOIN ah a ON a.id=support.ah_id")
 
         # BEGIN GEMAPI
-        elif key == "sites_terrestres":
+        elif key == "milieux_naturels":
             parent = ""
-            parent_cols = "'site_terrestre' AS parent_kind, o.id AS parent_id, o.designation AS parent_nom"
+            parent_cols = "'milieu_naturel' AS parent_kind, o.id AS parent_id, o.designation AS parent_nom"
         # END GEMAPI
         elif key == "cours_eau":
             parent = ""
@@ -205,7 +205,7 @@ def _relations_sql(include_indirect=False):
         if key in LINKED_OBJECTS:
             for support in SUPPORTS[key]:
                 # BEGIN GEMAPI
-                if support == "sites_terrestres":
+                if support == "milieux_naturels":
                     continue
                 # END GEMAPI
                 parent = ("JOIN digues a ON a.id=o.digue_id" if support == "digues" else
@@ -225,7 +225,7 @@ def _relations_sql(include_indirect=False):
 def _object_names_sql():
     return (
         "(SELECT group_concat(r.famille || ' : ' || "
-        "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','site_terrestre','digues','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
+        "CASE WHEN r.famille<>'ah_sections' AND r.parent_kind IN ('ah','milieu_naturel','digues','ah_stockage','ah_ouvrage','ah_sections') AND r.parent_id<>r.objet_id "
         "AND nullif(trim(r.nom),'') IS NOT NULL "
         "THEN COALESCE(r.parent_nom,'Sans désignation') || ' — ' || v.designation "
         "ELSE v.designation END, "
@@ -250,7 +250,7 @@ def filter_option_queries(include_statuses=False, include_providers=False):
                  "JOIN prestations_categorie c ON c.id=t.categorie_id ORDER BY c.ordre,c.id,t.libelle,t.id",
         "ah": "SELECT id,designation FROM ah ORDER BY designation,id",
         # BEGIN GEMAPI
-        "site_terrestre": "SELECT id,designation FROM sites_terrestres ORDER BY designation,id",
+        "milieu_naturel": "SELECT id,designation FROM milieux_naturels ORDER BY designation,id",
         # END GEMAPI
     }
     if include_providers:
@@ -308,7 +308,7 @@ def _selection_conditions(filters, management=False):
         conditions.append(
             "EXISTS (SELECT 1 FROM communes selected_c WHERE selected_c.id IN ("
             + ids + ") AND ST_Intersects(selected_c.geom," + _effective_geometry_sql() + ")=1)")
-    for key, parent_kind in (("ah", "ah"), ("site_terrestre", "site_terrestre")):
+    for key, parent_kind in (("ah", "ah"), ("milieu_naturel", "milieu_naturel")):
         if filters[key]:
             ids = ", ".join(literal(value) for value in filters[key])
             conditions.append(
@@ -358,7 +358,7 @@ def build_management_query(filters, search_text=""):
                     "t.prenom,t.nom,strftime('%d/%m/%Y',p.date_debut))")
         conditions.append(f"instr(casefold({haystack}),casefold({literal(search_text)}))>0")
     relations = ("WITH relations AS (" + _relations_sql() + ") "
-                 if any(filters[key] for key in (*PATRIMONY, "ah", "site_terrestre")) else "")
+                 if any(filters[key] for key in (*PATRIMONY, "ah", "milieu_naturel")) else "")
     return (
         relations + "SELECT p.id AS id, "
         "v.designation AS titre,p.date_modification AS version "
@@ -392,7 +392,7 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
     if any(filters[family] for family in LINKED_OBJECTS):
         raise ValueError('Choisissez une unité structurante pour le rapport.')
     business = dict(filters)
-    for family in (*PATRIMONY,'ah','site_terrestre'): business[family]=()
+    for family in (*PATRIMONY,'ah','milieu_naturel'): business[family]=()
     where = " AND ".join(_selection_conditions(business)+selection_sql(filters)) or "true"
     relations = "WITH relations AS (" + _relations_sql(include_indirect=True) + ") "
     if count_only:
@@ -519,7 +519,7 @@ def direct_attachment_label(record):
     family, separator, name = value.partition(" : ")
     labels = {"cours_eau": "cours d’eau", "digues": "digue",
               "ah_stockage": "zone de stockage AH", "ah_ouvrage": "ouvrage AH", "ah_sections": "cours d’eau AH",
-              "sites_terrestres": "site terrestre", **{key: TARGETS[key].label.lower() for key in LINKED_OBJECTS}}
+              "milieux_naturels": "milieu naturel", **{key: TARGETS[key].label.lower() for key in LINKED_OBJECTS}}
     return f"{name} ({labels[family]})" if separator and family in labels else value
 
 

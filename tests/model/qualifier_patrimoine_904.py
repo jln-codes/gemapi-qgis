@@ -15,7 +15,7 @@ from plugin.gemapi_qgis.patrimoine import ancetres, descendants, enfants, parent
 from plugin.gemapi_qgis.spatialite import connect, transaction, utc_now
 
 FAMILLES = set("""
-    systemes ah sites_terrestres cours_eau digues troncons_virtuels ah_sections ah_ouvrage
+    systemes ah milieux_naturels cours_eau digues troncons_virtuels ah_sections ah_ouvrage
     ah_stockage parties_physiques structures_constitutives ouvrages_hydrauliques
     ouvrages_particuliers equipements_mesure cheminements vegetation prestations
     desordres observations photos
@@ -100,7 +100,7 @@ def changements(path):
     with closing(connect(path, 'Recette')) as writer, closing(connect(path, 'Lecture', readonly=True)) as reader:
         select = lambda sql: writer.execute(sql).fetchone()[0]
         ouvrage = ('ouvrages_particuliers', select("SELECT id FROM ouvrages_particuliers WHERE digue_id IS NOT NULL LIMIT 1"))
-        site = ('sites_terrestres', select('SELECT id FROM sites_terrestres ORDER BY id LIMIT 1'))
+        site = ('milieux_naturels', select('SELECT id FROM milieux_naturels ORDER BY id LIMIT 1'))
         ancien = parent(reader, ouvrage)
         prestation = select("SELECT id FROM prestations WHERE cours_eau_id IS NOT NULL AND "
                            "coalesce(photo_1,'') NOT LIKE 'photos/absente-test-pdf-%' ORDER BY id LIMIT 1")
@@ -111,7 +111,7 @@ def changements(path):
             assert racine(writer, ouvrage) == ouvrage and racine(reader, ouvrage) != ouvrage
         assert racine(reader, ouvrage) == ouvrage and ouvrage not in enfants(reader, ancien)
         with transaction(writer):
-            writer.execute('UPDATE ouvrages_particuliers SET site_terrestre_id=? WHERE id=?', (site[1], ouvrage[1]))
+            writer.execute('UPDATE ouvrages_particuliers SET milieu_naturel_id=? WHERE id=?', (site[1], ouvrage[1]))
             observation = writer.execute("""INSERT INTO observations(ouvrage_particulier_id,date_observation)
                 VALUES(?,'2026-01-01') RETURNING id""", ouvrage[1:]).fetchone()[0]
             photo = writer.execute("""INSERT INTO photos(observation_id,storage_key)
@@ -125,7 +125,7 @@ def changements(path):
         try:
             with transaction(writer):
                 writer.execute('DELETE FROM photos WHERE id=?', (photo,))
-                writer.execute('UPDATE ouvrages_particuliers SET site_terrestre_id=NULL WHERE id=?', ouvrage[1:])
+                writer.execute('UPDATE ouvrages_particuliers SET milieu_naturel_id=NULL WHERE id=?', ouvrage[1:])
                 assert racine(writer, ('photos', photo)) is None
                 assert racine(writer, ouvrage) == ouvrage
                 raise InterruptedError
@@ -138,7 +138,7 @@ def changements(path):
         assert racine(reader, ('photos', photo)) is None
         assert parent(reader, ouvrage) == site
         with transaction(writer):
-            writer.execute('UPDATE ouvrages_particuliers SET site_terrestre_id=NULL,digue_id=? WHERE id=?',
+            writer.execute('UPDATE ouvrages_particuliers SET milieu_naturel_id=NULL,digue_id=? WHERE id=?',
                            (ancien[1], ouvrage[1]))
             assert parent(writer, ouvrage) == ancien and parent(reader, ouvrage) == site
         assert parent(reader, ouvrage) == ancien and ouvrage not in enfants(reader, site)

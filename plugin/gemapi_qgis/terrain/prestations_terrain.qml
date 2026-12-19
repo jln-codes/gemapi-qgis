@@ -7,7 +7,7 @@ import org.qfield.core
 import org.qfield.gui
 
 Item {
-    id: action
+    id: missionTerrain
     readonly property var fiche: iface.findItemByObjectName("featureForm")
     readonly property var panneau: iface.findItemByObjectName("overlayFeatureFormDrawer")
     readonly property var tableau: iface.findItemByObjectName("dashBoard")
@@ -67,7 +67,7 @@ Item {
         // La colonne native est ancrée à droite et sa largeur peut rester nulle.
         anchors.right: parent.right
         checkable: true
-        enabled: !!action.infoProjet && action.couchesIdentifiables.length > 0
+        enabled: !!missionTerrain.infoProjet && missionTerrain.couchesIdentifiables.length > 0
         text: checked ? "Couche active" : "Toutes"
         contentItem: Label {
             text: identification.text
@@ -81,12 +81,12 @@ Item {
         }
         ToolTip.text: "Couches interrogées sur la carte"
         ToolTip.visible: hovered
-        onToggled: action.identifierCoucheActive()
+        onToggled: missionTerrain.identifierCoucheActive()
     }
 
     Connections {
-        target: action.infoProjet
-        function onActiveLayerChanged() { action.identifierCoucheActive() }
+        target: missionTerrain.infoProjet
+        function onActiveLayerChanged() { missionTerrain.identifierCoucheActive() }
     }
 
     Component.onCompleted: {
@@ -140,7 +140,7 @@ Item {
         if (!parties) return parent
         const simple = ["POINT", "LINESTRING", "POLYGON"].indexOf(parties[2].toUpperCase()) + 1
         const initial = Number(parent.feature.attribute("type_initial"))
-        const multiple = parties[1] && (initial >= 4 || parent.famille === "sites_terrestres"
+        const multiple = parties[1] && (initial >= 4 || parent.famille === "milieux_naturels"
             || expressions.evaluate("num_geometries($geometry)") > 1)
         return Object.assign({}, parent, {
             emprise: parties[1] ? texte : "MULTI" + parties[2] + " (" + parties[3] + ")",
@@ -236,26 +236,26 @@ Item {
     Connections {
         target: iface
         function onExecuteAction(url) {
-            if (url === "qfield://gemapi-emprise") action.ouvrirChoixEmprise()
+            if (url === "qfield://gemapi-emprise") missionTerrain.ouvrirChoixEmprise()
         }
     }
 
     Connections {
-        target: action.panneau ? action.panneau.featureForm : null
+        target: missionTerrain.panneau ? missionTerrain.panneau.featureForm : null
         function onAboutToSave() {
-            action.dessinASauver = ""
-            if (action.panneau.state !== "Add"
-                || action.panneau.featureModel.currentLayer !== action.couche("Prestations")) return
-            const f = action.panneau.featureModel.feature
+            missionTerrain.dessinASauver = ""
+            if (missionTerrain.panneau.state !== "Add"
+                || missionTerrain.panneau.featureModel.currentLayer !== missionTerrain.couche("Prestations")) return
+            const f = missionTerrain.panneau.featureModel.feature
             if (f.attribute("origine") === "À dessiner")
-                action.dessinASauver = f.attribute("id")
+                missionTerrain.dessinASauver = f.attribute("id")
         }
         function onCreated() {
-            if (action.dessinASauver) {
-                action.dessinApresValidation = action.dessinASauver
+            if (missionTerrain.dessinASauver) {
+                missionTerrain.dessinApresValidation = missionTerrain.dessinASauver
                 apresCreation.restart()
             }
-            action.dessinASauver = ""
+            missionTerrain.dessinASauver = ""
         }
     }
 
@@ -264,11 +264,11 @@ Item {
         interval: 150
         repeat: true
         onTriggered: {
-            if (action.panneau.visible) return
+            if (missionTerrain.panneau.visible) return
             stop()
-            const uid = action.dessinApresValidation
-            action.dessinApresValidation = ""
-            action.revenirAuDessin(uid)
+            const uid = missionTerrain.dessinApresValidation
+            missionTerrain.dessinApresValidation = ""
+            missionTerrain.revenirAuDessin(uid)
         }
     }
 
@@ -323,14 +323,14 @@ Item {
     }
 
     Connections {
-        target: action.panneau
+        target: missionTerrain.panneau
         function onOpened() {
-            const rattachement = action.rattachementInitial
-            action.rattachementInitial = null
-            if (rattachement && action.panneau.state === "Add"
-                && action.panneau.featureModel.currentLayer === action.couche("Prestations")) {
+            const rattachement = missionTerrain.rattachementInitial
+            missionTerrain.rattachementInitial = null
+            if (rattachement && missionTerrain.panneau.state === "Add"
+                && missionTerrain.panneau.featureModel.currentLayer === missionTerrain.couche("Prestations")) {
                 // Les valeurs par défaut peuvent être réinitialisées lors de l’ouverture native.
-                const modele = action.panneau.featureForm.model
+                const modele = missionTerrain.panneau.featureForm.model
                 const attributs = Object.assign({famille: rattachement.famille, parent_id: rattachement.id},
                     rattachement.capture)
                 for (const champ of ["id", "categorie_prestation_id", "type_prestation_id", "statut_id",
@@ -338,46 +338,46 @@ Item {
                     if (QfFeatureUtils.attributeIsNull(modele.attribute(champ)))
                         attributs[champ] = rattachement.defaults.attribute(champ)
                 }
-                action.modifierBrouillon(attributs)
+                missionTerrain.modifierBrouillon(attributs)
             }
-            const parent = action.enAttente
-            action.enAttente = null
-            if (!parent || action.panneau.state !== "Add" || action.panneau.featureModel.currentLayer !== parent.couche)
+            const parent = missionTerrain.enAttente
+            missionTerrain.enAttente = null
+            if (!parent || missionTerrain.panneau.state !== "Add" || missionTerrain.panneau.featureModel.currentLayer !== parent.couche)
                 return
-            const f = action.panneau.featureModel.feature
+            const f = missionTerrain.panneau.featureModel.feature
             if (parent.prestation) f.setAttribute("prestation_id", parent.prestation)
             else {
                 f.setAttribute("famille", parent.famille)
                 f.setAttribute("parent_id", parent.id)
             }
-            action.panneau.featureModel.feature = f
+            missionTerrain.panneau.featureModel.feature = f
         }
         function onClosed() {
-            const uid = action.dessinEnCours
-            action.dessinEnCours = ""
-            if (uid) Qt.callLater(action.revenirAuDessin, uid)
+            const uid = missionTerrain.dessinEnCours
+            missionTerrain.dessinEnCours = ""
+            if (uid) Qt.callLater(missionTerrain.revenirAuDessin, uid)
         }
     }
     Connections {
-        target: action.panneau ? action.panneau.digitizingToolbar : null
-        function onCancel() { action.interrompreRattachement() }
+        target: missionTerrain.panneau ? missionTerrain.panneau.digitizingToolbar : null
+        function onCancel() { missionTerrain.interrompreRattachement() }
     }
     Connections {
-        target: action.tableau
-        function onActiveLayerChanged() { action.interrompreRattachement() }
+        target: missionTerrain.tableau
+        function onActiveLayerChanged() { missionTerrain.interrompreRattachement() }
     }
     Connections {
-        target: action.mode
-        function onStateChanged() { action.interrompreRattachement() }
+        target: missionTerrain.mode
+        function onStateChanged() { missionTerrain.interrompreRattachement() }
     }
 
     component BoutonFiche: Button {
         id: commande
         parent: iface.mainWindow().contentItem
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.horizontalCenterOffset: commande.parent.width > commande.parent.height && action.fiche.visible
+        anchors.horizontalCenterOffset: commande.parent.width > commande.parent.height && missionTerrain.fiche.visible
             ? Math.min(0, Math.max(commande.width / 2 + 60,
-                (action.fiche.x - 8) / 2) - commande.parent.width / 2) : 0
+                (missionTerrain.fiche.x - 8) / 2) - commande.parent.width / 2) : 0
         z: 90
         implicitHeight: 44
         implicitWidth: contentItem.implicitWidth + 26
@@ -394,11 +394,11 @@ Item {
     BoutonFiche {
         id: bouton
         y: 8
-        visible: (action.depuisObjet || !!action.enAttente) && !action.panneau.visible
-        text: action.dessinEnCours ? "Revenir à la prestation"
-            : action.enAttente ? "Annuler le rattachement" : "Depuis cet objet"
+        visible: (missionTerrain.depuisObjet || !!missionTerrain.enAttente) && !missionTerrain.panneau.visible
+        text: missionTerrain.dessinEnCours ? "Revenir à la prestation"
+            : missionTerrain.enAttente ? "Annuler le rattachement" : "Depuis cet objet"
         onClicked: {
-            if (action.enAttente) action.interrompreRattachement()
+            if (missionTerrain.enAttente) missionTerrain.interrompreRattachement()
             else choixParent.open()
         }
         Menu {
@@ -409,29 +409,29 @@ Item {
             background: Rectangle { color: "white"; border.color: "#64766B"; radius: 6 }
             MenuItem {
                 text: "Créer une prestation"
-                visible: !!action.parentPrestation
+                visible: !!missionTerrain.parentPrestation
                 height: visible ? implicitHeight : 0
-                onTriggered: action.nouvelle(action.parentPrestation,
-                    action.objet.famille === "desordres" ? action.objet.id : "")
+                onTriggered: missionTerrain.nouvelle(missionTerrain.parentPrestation,
+                    missionTerrain.objet.famille === "desordres" ? missionTerrain.objet.id : "")
             }
             MenuItem {
                 text: "Associer à une prestation existante"
-                visible: !!action.objet && action.objet.famille === "desordres"
+                visible: !!missionTerrain.objet && missionTerrain.objet.famille === "desordres"
                 height: visible ? implicitHeight : 0
-                onTriggered: prestationsExistantes.ouvrir(action.objet)
+                onTriggered: prestationsExistantes.ouvrir(missionTerrain.objet)
             }
             MenuItem {
                 text: "Consigner une observation"
-                visible: !!action.creationPossible.Observation
+                visible: !!missionTerrain.creationPossible.Observation
                 height: visible ? implicitHeight : 0
-                onTriggered: action.demarrer("Observation", "Consigner une observation", true)
+                onTriggered: missionTerrain.demarrer("Observation", "Consigner une observation", true)
             }
             MenuItem {
                 text: "Créer un objet lié…"
-                visible: action.actionsObjetsLies.length > 0
+                visible: missionTerrain.actionsObjetsLies.length > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: {
-                    creation.options = action.creationPossible
+                    creation.options = missionTerrain.creationPossible
                     famille.currentIndex = 0
                     dimension.currentIndex = 0
                     creation.open()
@@ -467,7 +467,7 @@ Item {
         onAccepted: {
             const variantes = options[famille.currentText]
             if (variantes && variantes.length)
-                action.demarrer(variantes[Math.max(0,dimension.currentIndex)].layer,
+                missionTerrain.demarrer(variantes[Math.max(0,dimension.currentIndex)].layer,
                     famille.currentText === "Désordre" ? "Dessinez le désordre" : "Dessinez l’objet")
         }
     }
@@ -516,13 +516,13 @@ Item {
 
     BoutonFiche {
         y: bouton.visible ? bouton.y + bouton.height + 4 : bouton.y
-        visible: !!action.consultation && !action.panneau.visible
-            && action.consultation.famille !== "prestations"
-        text: action.consultation && action.consultation.projection ? "Ouvrir la prestation"
+        visible: !!missionTerrain.consultation && !missionTerrain.panneau.visible
+            && missionTerrain.consultation.famille !== "prestations"
+        text: missionTerrain.consultation && missionTerrain.consultation.projection ? "Ouvrir la prestation"
             : "Prestations associées"
         onClicked: {
-            const c = action.consultation
-            if (c.projection) action.ouvrirFiche(action.couche("Prestations"), c.projection)
+            const c = missionTerrain.consultation
+            if (c.projection) missionTerrain.ouvrirFiche(missionTerrain.couche("Prestations"), c.projection)
             else liens.ouvrir(c)
         }
     }
@@ -543,12 +543,12 @@ Item {
             desordre = objet
             recherchePrestation.clear()
             autres.checked = false
-            const f = action.couche("Prestations")
+            const f = missionTerrain.couche("Prestations")
             if (!f || f.readOnly) return
-            const deja = new Set(action.lire(action.couche("Associations des prestations"),
+            const deja = new Set(missionTerrain.lire(missionTerrain.couche("Associations des prestations"),
                 '"famille" = \'desordres\' AND "objet_id" = \'' + objet.id + '\'',
                 feature => feature.attribute("prestation_id")))
-            resultats = action.lire(f, '"verrou" IS NULL AND "origine" <> \'À dessiner\'', feature => ({
+            resultats = missionTerrain.lire(f, '"verrou" IS NULL AND "origine" <> \'À dessiner\'', feature => ({
                 id: feature.attribute("id"), libelle: QfFeatureUtils.displayName(f, feature),
                 date: liens.jour(feature.attribute("date_debut")),
                 memePatrimoine: feature.attribute("famille") === objet.parent
@@ -620,7 +620,7 @@ Item {
         readonly property bool retenus: !!source && (!!source.verrou || (configuration.retenues || []).includes(source.famille + "/" + source.id))
         readonly property bool editable: prestation && !source.readOnly && !retenus
         readonly property bool principal: prestation && ["digues", "ah_sections", "ah_ouvrage",
-            "ah_stockage", "sites_terrestres"].includes(source.parent)
+            "ah_stockage", "milieux_naturels"].includes(source.parent)
         // Les deux familles restent liées, indépendamment de la page ou de la période affichée.
         readonly property var choix: Object.keys(selection)
         readonly property var sources: choix.filter(k => selection[k] === 1)
@@ -633,10 +633,10 @@ Item {
         readonly property bool abandon: dessin && source.fid > Number(expressions.evaluate("@gemapi_derniere_prestation_exportee"))
 
         function trouver(famille, uid, config = configuration) {
-            if (!action.identifiant(uid)) return null
+            if (!missionTerrain.identifiant(uid)) return null
             for (const nom of config[famille] || []) {
-                const couche = action.couche(nom)
-                const rows = action.lire(couche, '"id" = \'' + uid + '\'', f => f)
+                const couche = missionTerrain.couche(nom)
+                const rows = missionTerrain.lire(couche, '"id" = \'' + uid + '\'', f => f)
                 if (rows.length) return {couche: couche, feature: rows[0]}
             }
             return null
@@ -663,7 +663,7 @@ Item {
             if (!source.nouvelle) {
                 const filtre = prestation ? '"prestation_id" = \'' + source.id + '\''
                     : '"famille" = \'desordres\' AND "objet_id" = \'' + source.id + '\''
-                for (const lien of action.lire(action.couche("Associations des prestations"), filtre, f => [
+                for (const lien of missionTerrain.lire(missionTerrain.couche("Associations des prestations"), filtre, f => [
                         prestation ? f.attribute("famille") + "/" + f.attribute("objet_id")
                                    : "prestations/" + f.attribute("prestation_id"),
                         f.attribute("id") + "/" + Number(f.attribute("contribue_emprise"))]))
@@ -702,7 +702,7 @@ Item {
             const items = []
             if (prestation) {
                 const patrimoine = {}
-                const rows = action.lire(action.couche("Catalogue patrimonial"), "TRUE", f => ({
+                const rows = missionTerrain.lire(missionTerrain.couche("Catalogue patrimonial"), "TRUE", f => ({
                     id: f.attribute("famille") + "/" + f.attribute("id"), famille: f.attribute("famille"),
                     date: jour(f.attribute("date_metier")), nom: f.attribute("libelle"), parent: f.attribute("parent_famille") + "/" + f.attribute("parent_id")
                 }))
@@ -740,10 +740,10 @@ Item {
         function parentEffectif(famille, id, config = configuration) {
             const cible = trouver(famille, id, config)
             if (cible)
-                return action.emprise({famille: famille, id: id, mobile: true, couche: cible.couche,
+                return missionTerrain.emprise({famille: famille, id: id, mobile: true, couche: cible.couche,
                     feature: cible.feature, fid: Number(cible.feature.attribute("fid")),
                     nom: QfFeatureUtils.displayName(cible.couche, cible.feature)})
-            const rows = action.lire(action.couche("Catalogue patrimonial"),
+            const rows = missionTerrain.lire(missionTerrain.couche("Catalogue patrimonial"),
                 '"famille" = \'' + famille + '\' AND "id" = \'' + id + '\'',
                 f => ({famille: famille, id: id, nom: f.attribute("libelle"),
                        type: Number(f.attribute("type_capture")), emprise: f.attribute("emprise")}))
@@ -757,7 +757,7 @@ Item {
                 message.text = "Cette fiche n’est plus disponible."
                 return
             }
-            action.ouvrirFiche(cible.couche, uid)
+            missionTerrain.ouvrirFiche(cible.couche, uid)
             close()
         }
 
@@ -798,16 +798,16 @@ Item {
             const liste = {mode: origine, liens: choix, sources: sources}
             const heritage = origine === "patrimoine" && (source.nouvelle || nouvelleEmprise)
             const parent = heritage ? parentEffectif(source.parent, source.parentId) : null
-            if (heritage && !action.empriseDisponible(parent)) {
+            if (heritage && !missionTerrain.empriseDisponible(parent)) {
                 message.text = "Emprise du patrimoine indisponible."
                 return
             }
             if (source.nouvelle) {
-                if (!action.memeBrouillon(source)) {
+                if (!missionTerrain.memeBrouillon(source)) {
                     message.text = "Le rattachement a changé. Rouvrez les choix d’emprise."
                     return
                 }
-                action.modifierBrouillon(action.attributsEmprise(liste, parent))
+                missionTerrain.modifierBrouillon(missionTerrain.attributsEmprise(liste, parent))
                 close()
                 iface.mainWindow().displayToast(origine === "dessin"
                     ? "Après validation de la fiche, dessinez son emprise sur la carte."
@@ -824,7 +824,7 @@ Item {
             }
             if (appliquer(liste, heritage ? parent : null)) {
                 close()
-                action.ouvrirFiche(action.couche("Prestations"), source.id)
+                missionTerrain.ouvrirFiche(missionTerrain.couche("Prestations"), source.id)
                 iface.mainWindow().displayToast(origine === "dessin" && nouvelleEmprise
                     ? "Ajoutez maintenant un dessin." : "Choix enregistrés.")
             } else {
@@ -833,28 +833,28 @@ Item {
         }
 
         function rattacherComposant(cle) {
-            if (!action.memeBrouillon(source)) {
+            if (!missionTerrain.memeBrouillon(source)) {
                 message.text = "Le rattachement a changé. Rouvrez les choix d’emprise."
                 return
             }
             const [famille, id] = cle.split("/")
             const parent = parentEffectif(famille, id)
-            if (!parent || !action.admissible(famille)) {
+            if (!parent || !missionTerrain.admissible(famille)) {
                 message.text = "Le composant de rattachement n’est plus disponible."
                 return
             }
-            const reprise = action.empriseDisponible(parent) ? parent : null
+            const reprise = missionTerrain.empriseDisponible(parent) ? parent : null
             const liste = {mode: reprise ? "patrimoine" : "",
                 liens: choix.filter(key => key.startsWith("desordres/")), sources: []}
-            action.modifierBrouillon(Object.assign({famille: famille, parent_id: id},
-                action.attributsEmprise(liste, reprise)))
+            missionTerrain.modifierBrouillon(Object.assign({famille: famille, parent_id: id},
+                missionTerrain.attributsEmprise(liste, reprise)))
             close()
             iface.mainWindow().displayToast(reprise ? "Composant et emprise repris dans la fiche."
                 : "Composant rattaché. Choisissez une emprise pour cette prestation.")
         }
 
         function appliquer(liste, parent) {
-            const commande = action.couche("Choix des associations")
+            const commande = missionTerrain.couche("Choix des associations")
             const feature = QfFeatureUtils.createFeature(commande)
             feature.setAttribute("prestation_id", source.id)
             feature.setAttribute("initial", JSON.stringify(Object.values(initiaux)))
@@ -870,7 +870,7 @@ Item {
         function abandonner() {
             if (appliquer({mode: "abandon"}, null)) {
                 close()
-                action.fiche.state = "Hidden"
+                missionTerrain.fiche.state = "Hidden"
                 iface.mainWindow().displayToast("Création annulée.")
             } else {
                 message.text = "Annulation refusée. Rouvrez la fiche pour vérifier son état."
@@ -913,7 +913,7 @@ Item {
                                 text: modelData
                                 onTriggered: {
                                     liens.close()
-                                    action.dessiner(liens.source, modelData)
+                                    missionTerrain.dessiner(liens.source, modelData)
                                 }
                             }
                         }
