@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import traceback
 from unittest.mock import Mock, patch
+from urllib.parse import quote
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
@@ -58,8 +59,11 @@ def check_open_refusal(path, open_in_qgis):
                     name = layer.findtext("layername")
                     if name in names:
                         source = layer.find("datasource")
-                        source.text = source.text.replace(path.with_suffix(".sqlite").name,
-                                                          "fichier-inexistant.sqlite")
+                        filename = path.with_suffix(".sqlite").name
+                        if layer.findtext("provider") == "virtual":
+                            filename = quote(filename)
+                        assert filename in source.text, name
+                        source.text = source.text.replace(filename, "fichier-inexistant.sqlite")
                         changed.add(name)
                 assert changed == names
                 content = ET.tostring(root, encoding="utf-8")
