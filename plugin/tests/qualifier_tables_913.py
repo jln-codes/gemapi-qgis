@@ -302,6 +302,7 @@ def run():
                     .replace('name="Tronçons"', 'name="Tronçons virtuels"')
                     .replace('>Tronçons</layername>', '>Tronçons virtuels</layername>')
                     .replace('Éditer le tracé et les tronçons…', 'Éditer le tracé et les tronçons virtuels…'))
+        xml_text = xml_text.replace("'Cours d’eau AH'", "'Section AH'").replace("'Zones de stockage AH'", "'Stockage AH'")
         members['prestations_demo.qgs'] = xml_text.encode('utf-8')
         with ZipFile(qgz, 'w') as archive:
             for name, content in members.items():
@@ -323,7 +324,14 @@ def run():
                        for layer in project.mapLayers().values() if hasattr(layer, 'actions')
                        for action in layer.actions().actions())
         for layer in project.mapLayers().values():
-            if hasattr(layer, 'fields') and layer.fields().indexOf('valid') >= 0:
+            if not hasattr(layer, 'fields'):
+                continue
+            for field in ('gemapi_parent', 'gemapi_parent_family'):
+                index = layer.fields().indexOf(field)
+                if index >= 0:
+                    expression = layer.expressionField(index)
+                    assert "'Section AH'" not in expression and "'Stockage AH'" not in expression
+            if layer.fields().indexOf('valid') >= 0:
                 index = layer.fields().indexOf('valid')
                 default = layer.defaultValueDefinition(index)
                 assert default.expression() == '1' and not default.applyOnUpdate(), layer.name()

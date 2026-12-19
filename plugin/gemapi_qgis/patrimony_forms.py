@@ -572,6 +572,22 @@ class FormsPresentation(QObject):
                 index = layer.fields().indexOf(name)
                 if index >= 0 and layer.attributeAlias(index) != field_label(name, table):
                     layer.setFieldAlias(index, field_label(name, table))
+            # Les champs calculés enregistrés dans les QGZ 919 portent aussi
+            # les libellés de famille. Conserver intégralement leurs expressions
+            # et leurs identifiants, en actualisant les seules chaînes de présentation.
+            for field in ('gemapi_parent', 'gemapi_parent_family'):
+                index = layer.fields().indexOf(field)
+                if index < 0:
+                    continue
+                expression = layer.expressionField(index)
+                updated = expression
+                for old, family in (('Digue', 'digues'), ('Section AH', 'ah_sections'),
+                                    ('Stockage AH', 'ah_stockage'), ('Zone de stockage AH', 'ah_stockage'),
+                                    ('Ouvrage AH', 'ah_ouvrage'), ('Aménagement hydraulique', 'ah'),
+                                    ('Ouvrage hydraulique', 'ouvrages_hydrauliques')):
+                    updated = updated.replace(f"'{old}'", f"'{TITLES[family]}'")
+                if updated != expression:
+                    layer.updateExpressionField(index, updated)
             if table in ('digues', 'qgis_troncons_virtuels_carte'):
                 self.rename_sector_actions(layer)
             config = layer.editFormConfig()
@@ -609,6 +625,19 @@ class FormsPresentation(QObject):
                              ('Section AH', 'Cours d’eau AH'), ('Stockages hydrauliques', 'Zones de stockage AH'),
                              ('Stockage AH', 'Zone de stockage AH')):
                 name = name.replace(old, new)
+            for layer, side in ((relation.referencingLayer(), 'source'),
+                                (relation.referencedLayer(), 'cible')):
+                if layer is None:
+                    continue
+                family = QgsDataSourceUri(layer.source()).table()
+                if family == 'ah_ouvrage':
+                    if side == 'source':
+                        name = name.replace('Ouvrages hydrauliques →', 'Ouvrages AH →')
+                    else:
+                        name = name.replace('→ Ouvrages hydrauliques', '→ Ouvrages AH')
+                title = CANONICAL_LAYER_TITLES.get(family)
+                if title and side == 'cible' and name.endswith(' → ' + family):
+                    name = name[:-len(family)] + title
             if name != relation.name():
                 relation.setName(name)
                 manager.addRelation(relation)
