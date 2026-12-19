@@ -90,6 +90,8 @@ def check(path, output, label, terrain=False):
         if family == "troncons_virtuels":
             assert layer.labelsEnabled() and layer.labeling().settings().fieldName == "designation"
             assert not layer.labeling().settings().isExpression
+            style = layers[layer.id()].find("labeling/settings/text-style")
+            assert style.get("fontWeight") == ("600" if terrain else "63")
             assert layer.flags() & QgsMapLayer.Identifiable
             assert [item.layerType() for item in layer.renderer().symbol().symbolLayers()] == ["MarkerLine"] * 2
             assert {item.get("value") for item in renderer.findall(".//Option[@name='placements']")} == {

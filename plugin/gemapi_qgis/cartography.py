@@ -134,7 +134,7 @@ def component_title(family, dimension):
     return f"{TITLES[family]} ({('points', 'lignes', 'polygones', 'fiches')[dimension]})"
 
 
-def _sector_style(layer, renderer, rgba):
+def _sector_style(layer, renderer, rgba, terrain):
     # Ne pas découper le symbole au cadre de la carte : une limite de vue
     # n’est pas une borne du tronçon.
     renderer.clear()
@@ -155,8 +155,9 @@ def _sector_style(layer, renderer, rgba):
     for old in layer.findall("labeling"):
         layer.remove(old)
     settings = ET.SubElement(ET.SubElement(layer, "labeling", type="simple"), "settings")
+    # Même graisse demi-grasse sous Qt 5 (QGIS Desktop) et Qt 6 (QField).
     style = ET.SubElement(settings, "text-style", fieldName="designation", isExpression="0",
-                          fontSize="9", fontSizeUnit="Point", fontWeight="63", textColor=rgba)
+                          fontSize="9", fontSizeUnit="Point", fontWeight="600" if terrain else "63", textColor=rgba)
     ET.SubElement(style, "text-buffer", bufferDraw="1", bufferSize="0.8",
                   bufferSizeUnits="MM", bufferColor="255,255,255,255")
     ET.SubElement(settings, "placement", placement="2", placementFlags="12", dist="1.5", distUnits="MM")
@@ -169,7 +170,7 @@ def _restyle(layer, family, color, terrain):
     if renderer is None:
         return
     if family == "troncons_virtuels":
-        _sector_style(layer, renderer, rgba)
+        _sector_style(layer, renderer, rgba, terrain)
         return
     symbols = renderer.findall("./symbols/symbol")
     status = {category.get("symbol"): index for index, category in

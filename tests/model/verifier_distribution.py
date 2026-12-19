@@ -315,6 +315,12 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         assert tree_layer is not None and tree_layer.get("checked") == "Qt::Checked"
         assert layer.find("attributetableconfig/columns/column[@name='nom']") is not None
     assert all(layer.findtext("datasource").startswith("dbname='./montagny.sqlite' ") for layer in vectors)
+    sectors, = [layer for layer in layers if layer.findtext("provider") == "virtual"]
+    assert sectors.findtext("layername") == "Tronçons" and sectors.get("readOnly") == "1"
+    assert sectors.findtext("datasource") == (
+        "?layer=ogr:.%2Fmontagny.sqlite%7Clayername%3Dqgis_troncons_virtuels_carte:troncons:"
+        "&query=SELECT%20*%20FROM%20troncons&uid=qgis_fid&geometry=geometry:LineString:2154")
+    vectors.append(sectors)
     other, = [layer for layer in layers if layer not in vectors]
     assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")
     for element in xml.iter():
