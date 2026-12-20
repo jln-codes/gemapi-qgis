@@ -76,8 +76,9 @@ class PluginLifecycle(unittest.TestCase):
         identifier = form.saved_prestation_id
         form._save()
         self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (101,))
-        self.assertEqual(self.db.execute("SELECT quantite,origine_mesures,ST_Equals(geom,(SELECT geom FROM ah_stockage WHERE id=prestations.ah_stockage_id)) FROM prestations WHERE id=?", (identifier,)).fetchone(),
-                         ("12.50", "Patrimoine de rattachement", 1))
+        self.assertEqual(self.db.execute("SELECT quantite,mode,ST_Equals(geom,(SELECT geom FROM ah_stockage WHERE id=prestations_carte.ah_stockage_id)) FROM prestations_carte WHERE id=?", (identifier,)).fetchone(),
+                         ("12.50", "PARENT", 1))
+        self.assertEqual(self.db.execute("SELECT geom,origine_mesures,capture_le FROM prestations WHERE id=?", (identifier,)).fetchone(), (None,None,None))
         layer = self.project.mapLayersByName("prestations-polygones")[0]
         self.assertIn(identifier, {feature["id"] for feature in layer.getFeatures()})
         editor = dispatch_map_edit(self.iface, layer.id(), identifier)

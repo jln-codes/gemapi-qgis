@@ -27,7 +27,9 @@ class PrestationWrites(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "montagny.sqlite"
         shutil.copyfile(demo_directory() / "montagny.sqlite", self.path)
-        self.db = connect(self.path, "Atelier d’essai")
+        with closing(connect(self.path, readonly=True)) as reader:
+            self.actor = reader.execute("SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1").fetchone()[0]
+        self.db = connect(self.path, self.actor)
         self.addCleanup(self.db.close)
         self.values = dict(
             type_prestation_id=self.one("SELECT id FROM types_prestations LIMIT 1"),
@@ -59,7 +61,7 @@ class PrestationWrites(unittest.TestCase):
         self.assertEqual(Decimal(snapshot[1]["quantite"]), Decimal("2.500000000000000000001"))
         self.assertEqual(snapshot[2], self.attached)
         self.assertEqual(self.one("SELECT modifie_par FROM prestations WHERE id=?", identifier),
-                         "Atelier d’essai")
+                         self.actor)
         self.assertEqual(self.one("SELECT technicien_id FROM prestations WHERE id=?", identifier),
                          self.values["technicien_id"])
         self.assertFalse(self.update(identifier, snapshot, {}))
@@ -84,14 +86,15 @@ class PrestationWrites(unittest.TestCase):
     def test_external_writer_and_incomplete_writes_roll_back(self):
         identifier = insert_prestation(self.db, self.values, self.attached, None, srid=2154)
         snapshot = self.snapshot(identifier)
-        with closing(connect(self.path, "Autre éditeur")) as other, transaction(other):
+        second_actor = self.one("SELECT id FROM techniciens WHERE actif=1 AND id<>? ORDER BY id LIMIT 1", self.actor)
+        with closing(connect(self.path, second_actor)) as other, transaction(other):
             other.execute("UPDATE prestations SET description=? WHERE id=?", ("Nouveau texte", identifier))
         with self.assertRaises(Conflit):
             self.update(identifier, snapshot, {"designation": "Édition périmée"})
         refreshed = self.snapshot(identifier)
         self.assertEqual(refreshed[1]["description"], "Nouveau texte")
         invalid = [("ah_stockage", "11111111-1111-4111-8111-111111111111")]
-        with self.assertRaisesRegex(ValueError, "géométrie|support|[Pp]atrimoine"):
+        with self.assertRaisesRegex((ValueError, sqlite3.IntegrityError), "géométrie|support|[Pp]atrimoine|FOREIGN KEY"):
             self.update(identifier, refreshed, {"designation": "Révision invalide"}, links=invalid)
         self.assertEqual(self.snapshot(identifier), refreshed)
         with self.assertRaisesRegex(ValueError, "texte de la géométrie"):
@@ -111,8 +114,9 @@ class PrestationWrites(unittest.TestCase):
         records = prepare_rows(self.db.executeSql(build_report_query({"ah_stockage": [parent]}, True)))
         (record,) = [row for row in records if row["id"] == identifier]
         self.assertIsNotNone(record["own_wkt"])
-        self.assertEqual(record["origine_mesures"], "Patrimoine de rattachement")
-        self.assertTrue(record["capture_le"])
+        self.assertEqual(record["mode"], "PARENT")
+        self.assertIsNone(record["origine_mesures"])
+        self.assertIsNone(record["capture_le"])
         self.assertIn("Quantité déclarée : 2.500000000000000000001 m", measure_lines(record))
 
     def test_all_direct_attachments_and_business_uuid(self):

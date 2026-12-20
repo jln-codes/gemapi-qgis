@@ -151,9 +151,10 @@ def probe(folder, output, app):
         assert len(linked_sources(reader, uid)) == 4
         ref, = reader.execute("SELECT storage_key FROM photos WHERE prestation_id=?", (uid,)).fetchone()
         assert (folder/ref).is_file()
-        lookup = "SELECT geom,capture_le,nombre_points,longueur_m,surface_m2 FROM prestations WHERE id=?"
+        lookup = "SELECT geom,nombre_points,longueur_m,surface_m2 FROM prestations_carte WHERE id=?"
         saved = reader.execute(lookup, (uid,)).fetchone()
         assert all(v is not None for v in saved)
+        assert reader.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?", (uid,)).fetchone() == ("ASSOCIATIONS",None,None,None)
         maps = [layer for layer in layers if QgsDataSourceUri(layer.source()).table().startswith('qgis_prestations_carte_')]
         assert len(maps) == 3
         for layer in maps:
@@ -226,7 +227,7 @@ def probe(folder, output, app):
         assert not errors, errors
         key, = panel.selected
         details = associated_html(reader, *key)
-        assert 'Composant secondaire (1)' in details and 'Source de l’emprise' in details
+        assert 'Composant secondaire (1)' in details and 'Rôle contributif' in details
         choose(lambda box: box.button(QMessageBox.Yes).click())
         panel.direct.click()
         assert form._associations() == [key] and not panel.selected
@@ -297,8 +298,8 @@ def probe(folder, output, app):
         with_ids = save(form)
         assert set(linked_sources(reader, with_ids)) == {('desordres', ids[-1])}
         assert not linked_contributors(reader, with_ids)
-        assert reader.execute("SELECT origine_mesures FROM prestations WHERE id=?", (with_ids,)).fetchone() == (
-            'Patrimoine de rattachement',)
+        assert reader.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?", (with_ids,)).fetchone() == (
+            "PARENT",None,None,None)
         info['desordres'] = reader.execute("SELECT count(*) FROM desordres").fetchone()[0]
         assert info['desordres'] >= 300
         assert not reader.execute("SELECT * FROM _ecriture").fetchall()

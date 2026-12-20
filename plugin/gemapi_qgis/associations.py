@@ -13,13 +13,13 @@ def rows_by_owner(db, family, owners):
     """Lire les liens en lot en conservant une entrée par objet, pour fiches et rapports."""
     if family == 'prestations':
         sql = """SELECT a.prestation_id,d.id,v.designation,d.date_debut,
-                        CASE WHEN d.date_fin IS NULL THEN 'Actif' ELSE 'Archivé' END,a.contribue_emprise
-                 FROM prestations_objets a JOIN desordres d ON d.id=a.desordre_id
+                        CASE WHEN d.date_fin IS NULL THEN 'Actif' ELSE 'Archivé' END,a.contribue_emprise,p.mode
+                 FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id JOIN desordres d ON d.id=a.desordre_id
                  JOIN v_objets_patrimoine v ON v.famille='desordres' AND v.objet_id=d.id
                  WHERE a.prestation_id"""
         default_name = 'Désordre'
     elif family == 'desordres':
-        sql = """SELECT a.desordre_id,p.id,v.designation,p.date_debut,s.libelle,a.contribue_emprise
+        sql = """SELECT a.desordre_id,p.id,v.designation,p.date_debut,s.libelle,a.contribue_emprise,p.mode
                  FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
                  JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id
                  LEFT JOIN statuts_prestations s ON s.id=p.statut_id
@@ -30,12 +30,12 @@ def rows_by_owner(db, family, owners):
     result = {}
     owners = tuple(owners)
     if owners:
-        for owner, uid, name, when, status, contributes in db.execute(
+        for owner, uid, name, when, status, contributes, mode in db.execute(
                 sql + ' IN (SELECT value FROM json_each(?)) ORDER BY 1,4 DESC,2',
                 (json.dumps(list(owners)),)):
             result.setdefault(owner, []).append({
                 'id': uid, 'designation': name or default_name,
-                'date': when, 'statut': status, 'contribue_emprise': contributes})
+                'date': when, 'statut': status, 'contribue_emprise': contributes, 'mode': mode})
     return result
 
 

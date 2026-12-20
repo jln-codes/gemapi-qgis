@@ -205,20 +205,29 @@ def history(db, uid, offset=0):
     return ''.join(parts)
 
 
+def association_role(contributes, mode):
+    if not contributes:
+        return 'Lien informatif'
+    if mode == 'ASSOCIATIONS':
+        return 'Source de l’emprise'
+    return 'Rôle contributif'
+
+
 def associated_html(db, family, uid):
     if family in SUPPORTS:
         return component_prestations(db, family, uid)
     parts = []
     if family == 'prestations':
         last = None
-        for source, key, label, contributes in db.execute("""
-                SELECT a.famille,a.objet_id,o.designation,a.contribue_emprise FROM v_prestations_objets a
+        for source, key, label, contributes, mode in db.execute("""
+                SELECT a.famille,a.objet_id,o.designation,a.contribue_emprise,p.mode FROM v_prestations_objets a
+                JOIN prestations p ON p.id=a.prestation_id
                 JOIN v_objets_patrimoine o USING(famille,objet_id)
                 WHERE a.prestation_id=? AND a.famille<>'desordres' ORDER BY a.famille,o.designation,a.objet_id""", (uid,)):
             if source != last:
                 parts.append(f"<h4>{text(TITLES[source])}</h4>")
             last = source
-            role = 'Source de l’emprise' if contributes else 'Lien informatif'
+            role = association_role(contributes, mode)
             parts.append(f'<p><a href="{source}/{key}">{text(label)}</a> · {role}</p>')
     target = 'desordres' if family == 'prestations' else 'prestations'
     records = rows_by_owner(db, family, (uid,)).get(uid, ())
@@ -228,7 +237,7 @@ def associated_html(db, family, uid):
     for row in records:
         label = text(row['designation'])
         details = ' · '.join(text(value) for value in (date_label(row['date']), row['statut']) if value)
-        details += ' · Source de l’emprise' if row['contribue_emprise'] else ' · Lien informatif'
+        details += ' · ' + association_role(row['contribue_emprise'], row['mode'])
         href = f"{target}/{row['id']}"
         items.append(f'<li><a href="{href}">{label}</a> <small>{details}</small></li>')
     return ''.join(parts) + f"<h4>{text(TITLES[target])} ({len(records)})</h4><ul>{''.join(items)}</ul>"
@@ -243,12 +252,12 @@ def component_prestations(db, family, uid):
         ("Composant secondaire", "SELECT prestation_id,contribue_emprise FROM v_prestations_objets "
                                  "WHERE famille=? AND objet_id=?"),
     ):
-        rows = db.execute(f"SELECT p.id,v.designation,p.date_debut,a.contribue_emprise FROM prestations p JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id "
+        rows = db.execute(f"SELECT p.id,v.designation,p.date_debut,a.contribue_emprise,p.mode FROM prestations p JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id "
                           f"JOIN ({query}) a ON a.prestation_id=p.id ORDER BY p.date_debut DESC,p.id",
                           (family, uid)).fetchall()
         entries.append(f"<h4>{title} ({len(rows)})</h4>")
-        for key, name, when, contributes in rows:
-            role = '' if contributes is None else (' · Source de l’emprise' if contributes else ' · Lien informatif')
+        for key, name, when, contributes, mode in rows:
+            role = '' if contributes is None else ' · ' + association_role(contributes, mode)
             entries.append(f'<p><a href="prestations/{key}">{text(name)}</a> · {date_label(when)}{role}</p>')
     return ''.join(entries)
 
