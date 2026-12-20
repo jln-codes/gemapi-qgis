@@ -132,13 +132,15 @@ Une prestation peut être liée explicitement à zéro à plusieurs désordres e
 
 Le pivot unique **prestations_objets** conserve pour chaque lien son UUID, sa prestation et son attribution initiale. Exactement une des neuf clés étrangères est renseignée. Un couple prestation–cible est unique dans chaque famille. Contrôler les identités et les rôles initiaux de la collection avant écriture. Une promotion de lien informatif suit les mêmes règles qu’un ajout. Un transfert ou reclassement conserve les liens historiques même hors parent, sans autoriser de nouvelle association incompatible. Seul un reclassement peut substituer une clé cible à une autre sur le même lien avec le même UUID d’objet.
 
-Le champ obligatoire `contribue_emprise` distingue le **lien informatif** (faux) de la **source géométrique** (vrai). Chaque contributeur est associé à la prestation. Composants et désordres peuvent contribuer ensemble. Tout mode accepte des liens informatifs.
+Le champ obligatoire `contribue_emprise` distingue le **lien informatif** (faux) du **lien contributeur** (vrai), actif ou historique selon le mode. Chaque contributeur est associé à la prestation. Composants et désordres peuvent contribuer ensemble. Tout mode accepte des liens informatifs.
 
-| Mode | Géométrie propre stockée | Provenance et acquisition | Géométrie effective |
-| --- | --- | --- | --- |
-| PROPRE | Obligatoire | Obligatoires | Le dessin stocké, indépendant |
-| PARENT | Absente | Absentes | La géométrie actuelle du patrimoine principal |
-| ASSOCIATIONS | Absente | Absentes | Union actuelle des seuls contributeurs |
+| Mode | Géométrie propre stockée | Provenance et acquisition | Géométrie effective | Rôles des liens |
+| --- | --- | --- | --- | --- |
+| PROPRE | Obligatoire | Obligatoires | Le dessin stocké, indépendant | Informatifs ou contributeurs historiques, sans effet géométrique |
+| PARENT | Absente | Absentes | La géométrie actuelle du patrimoine principal | Exclusivement informatifs |
+| ASSOCIATIONS | Absente | Absentes | Union actuelle des seuls contributeurs | Au moins un contributeur actif ; liens informatifs possibles |
+
+**En mode PARENT, chaque lien porte `contribue_emprise=false`.** Aucun rôle contributif, même inactif, n’est autorisé. Un passage explicite vers PARENT exige de rétrograder dans la même transaction les contributeurs conservés en liens informatifs, sans supprimer les associations du seul fait du changement de mode. Un état final PARENT avec un lien contributeur est refusé. Cette règle est commune aux implémentations SQLite et PostgreSQL et ne remet pas en cause les contributions historiques conservées en PROPRE.
 
 Une forme propre peut provenir d’un dessin ou d’une copie explicite. Les champs `origine_mesures` et `capture_le` décrivent la provenance et la date d’acquisition de cette forme, indépendamment des dates métier et de modification. Une collection mixte est admise pour une prestation en PROPRE comme en ASSOCIATIONS. Le désordre et l’observation ne possèdent jamais plusieurs dimensions propres.
 
