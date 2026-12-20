@@ -203,7 +203,7 @@ def legend_item(layout, map_item, layers, width, top, height, portrait):
     legend.setBoxSpace(1)
     legend.setSymbolWidth(7)
     legend.setSymbolHeight(3)
-    for style in (Qgis.LegendComponent.Group, Qgis.LegendComponent.Subgroup,
+    for style in (Qgis.LegendComponent.Title, Qgis.LegendComponent.Group, Qgis.LegendComponent.Subgroup,
                   Qgis.LegendComponent.Symbol, Qgis.LegendComponent.SymbolLabel):
         font = QFont('DejaVu Sans', 9)
         font.setBold(style == Qgis.LegendComponent.Group)
@@ -367,6 +367,7 @@ def make_layout(project, scope, crs, layers, name, signature, overrides):
     layout.addLayoutItem(scale)
     scale.setId('Échelle')
     scale.attemptMove(QgsLayoutPoint(10.5, 33 + map_height))
+    scale.attemptResize(QgsLayoutSize(90, 15))
 
     if any(family == 'osm' for family, _ in layers):
         credits = QgsLayoutItemLabel(layout)

@@ -16,7 +16,8 @@ PHASES = ("reference", "desktop", "graphique", "terrain", "reinstallation")
 
 def run(directory, log, command, revision):
     print(directory.name, log, flush=True)
-    env = dict(os.environ, GEMAPI_SOURCE_REVISION=revision, QT_QPA_PLATFORM="offscreen",
+    env = dict(os.environ, GEMAPI_SOURCE_REVISION=revision, GEMAPI_CONSTRUCTION_PROOFS=str(log.parent),
+               QT_QPA_PLATFORM="offscreen",
                QGIS_PREFIX_PATH="/usr", PYTHONDONTWRITEBYTECODE="1",
                PYTHONPATH=os.pathsep.join(map(str, (directory, directory / "plugin"))))
     with log.open("xb") as stream:

@@ -13,7 +13,7 @@ import subprocess
 import sqlite3
 import sys
 from contextlib import closing
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from tempfile import TemporaryDirectory
 import configparser
 import ast
@@ -123,8 +123,19 @@ def demo_payload(directory):
         with TemporaryDirectory() as temp:
             build_demo(Path(temp))
             return demo_payload(Path(temp))
-    payload = lzma.compress(canonical_demo_tar(directory), format=lzma.FORMAT_XZ, preset=6)
-    verify_demo(payload)
+    data = canonical_demo_tar(directory)
+    payload = lzma.compress(data, format=lzma.FORMAT_XZ, preset=6)
+    try:
+        verify_demo(payload)
+    except ValueError:
+        print(f"TAR Montagny · {len(data)} octets · SHA-256 {sha256(data).hexdigest()}", flush=True)
+        for name in DEMO_STORAGE["DEMO_FILES"]:
+            print(f"{name} · SHA-256 {sha256((directory / name).read_bytes()).hexdigest()}", flush=True)
+        if evidence := os.environ.get("GEMAPI_CONSTRUCTION_PROOFS"):
+            target = Path(evidence).resolve()
+            if "audits" in target.parts and target.is_dir():
+                shutil.copyfile(directory / "prestations_demo.qgz", target / "construction-reference.qgz")
+        raise
     return payload
 
 

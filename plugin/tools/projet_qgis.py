@@ -17,7 +17,7 @@ import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from qgis.core import QgsApplication, QgsDataSourceUri
+from qgis.core import QgsDataSourceUri
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,7 +25,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 from plugin.gemapi_qgis.cartography import charter_archive
 from plugin.gemapi_qgis.project_service import local_database_path
-from plugin.gemapi_qgis.project_template import generate
+from plugin.gemapi_qgis.project_template import construction_application, generate
 from plugin.gemapi_qgis.spatialite import VERSION
 
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
@@ -419,10 +419,7 @@ def main():
                 parser.error('La génération utilise le modèle de demo/projet.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
-            if QgsApplication.instance() is None:
-                os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-                application = QgsApplication([], False)
-                application.initQgis()
+            construction_application()
             generate(args.destination, args.base)
             return
         if args.base:

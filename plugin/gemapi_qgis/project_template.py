@@ -11,6 +11,8 @@ import sqlite3
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
+from qgis.PyQt.QtCore import QLocale
+from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
                        QgsCoordinateTransformContext, QgsDataSourceUri, QgsPathResolver,
@@ -138,6 +140,20 @@ def complete_template(root):
 
 
 _construction_app = None
+_construction_profile = None
+
+
+def construction_application():
+    """Profil Qt/QGIS isolé pour les constructions en ligne de commande."""
+    global _construction_app, _construction_profile
+    if QgsApplication.instance() is None:
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        _construction_profile = TemporaryDirectory(prefix='.gemapi-profil-construction-')
+        _construction_app = QgsApplication([], False, _construction_profile.name)
+        _construction_app.initQgis()
+        _construction_app.setFont(QFont('DejaVu Sans', 10))
+        QLocale.setDefault(QLocale.c())
+    return QgsApplication.instance()
 
 
 def _stable_graphics(element, key):
@@ -163,11 +179,7 @@ def _native_layouts(root, destination, database, xml):
     with closing(connect(database, readonly=True)) as db:
         if not scopes(db):
             return
-    global _construction_app
-    if QgsApplication.instance() is None:
-        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-        _construction_app = QgsApplication([], False)
-        _construction_app.initQgis()
+    construction_application()
     # Le fournisseur SpatiaLite peut rafraîchir ses statistiques à l'ouverture,
     # y compris avec ForceReadOnlyLayers. Travailler sur une capture SQLite
     # temporaire pour préserver les octets de la base réelle et la reproductibilité.
