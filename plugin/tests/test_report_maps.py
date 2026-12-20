@@ -95,7 +95,11 @@ class ReportMapTests(unittest.TestCase):
             rgba = tuple(map(int, props[key].split(",")[:3]))
             self.assertEqual(rgba, tuple(bytes.fromhex(FAMILIES[family][2][1:])))
             if key == "outline_color":
-                self.assertEqual(props["style"], "no")
+                self.assertEqual(props["style"], "solid")
+                self.assertEqual(tuple(map(int, props["color"].split(",")[:4])), (*rgba, 128))
+                self.assertEqual(tuple(map(int, props["outline_color"].split(",")[:4])), (*rgba, 255))
+                self.assertEqual(layer.opacity(), 1)
+                self.assertEqual(layer.renderer().symbol().opacity(), 1)
         self.assertEqual([row[0] for row in map_legend(layers)], ["Désordres", "Prestations", "Réseaux et équipements", "Digues"])
 
     def test_offline_basemap_falls_back(self):

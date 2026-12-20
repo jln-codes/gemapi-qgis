@@ -1,4 +1,4 @@
-# Recette coordonnée 920 • gemapi-qgis 0.9.51
+# Recette coordonnée 920 • gemapi-qgis 0.9.52
 
 Préparer et réintégrer les missions au format 14 avec une base SQLite 920. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 920/14 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 

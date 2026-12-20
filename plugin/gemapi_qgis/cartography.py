@@ -166,6 +166,12 @@ def _sector_style(layer, renderer, rgba, terrain):
     ET.SubElement(settings, "rendering", scaleVisibility="1", scaleMax="25000", scaleMin="0")
 
 
+def polygon_fill(color):
+    """Couleur familiale opaque au contour et semi-transparente au remplissage."""
+    rgb = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
+    return {"color": rgb + ",128", "outline_color": rgb + ",255", "style": "solid"}
+
+
 def _restyle(layer, family, color, terrain):
     rgba = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5)) + ",255"
     renderer = layer.find("renderer-v2")
@@ -207,7 +213,7 @@ def _restyle(layer, family, color, terrain):
                     values.update(line_style="dash", use_custom_dash="1",
                                   customdash="1.2;0.9", customdash_unit="MM")
             elif part.get("class") == "SimpleFill":
-                values = {"color": rgba, "outline_color": rgba, "style": "no"}
+                values = polygon_fill(color)
                 if terrain:
                     values["outline_width"] = "0.45"
                 if categorized:

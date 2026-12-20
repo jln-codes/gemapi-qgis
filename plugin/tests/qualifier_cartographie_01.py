@@ -106,7 +106,11 @@ def check(path, output, label, terrain=False):
                 rgba = tuple(map(int, properties[property_name].split(",")[:4]))
                 assert rgba == (*wanted, 255), (layer.name(), rgba, wanted)
             if kind == "SimpleFill":
-                assert properties["style"] == "no", layer.name()
+                assert properties["style"] == "solid", layer.name()
+                assert tuple(map(int, properties["color"].split(",")[:4])) == (*wanted, 128)
+                assert layer.opacity() == 1
+                assert all(float(symbol.get("alpha", "1")) == 1
+                           for symbol in renderer.findall("./symbols/symbol"))
             if family == "troncons_virtuels" and kind == "SimpleMarker":
                 assert properties["name"] == "line" and properties["angle"] == "0"
     assert order == sorted(order), order

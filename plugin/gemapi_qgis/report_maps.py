@@ -7,7 +7,7 @@ from urllib.request import urlopen
 from .perf import measure
 from .crs import EPSG_2154, qualified_business_crs
 from .record import TARGETS
-from .cartography import FAMILIES, GROUPS, GEOMETRY_ORDER
+from .cartography import FAMILIES, GROUPS, GEOMETRY_ORDER, polygon_fill
 from .report_data import business_label
 
 from qgis.PyQt.QtGui import QColor
@@ -186,7 +186,7 @@ def overlay_layer(shapes, family, own, srid, label):
             "line_style": "dash" if family == "troncons_virtuels" else "solid"})
     else:
         symbol = QgsFillSymbol.createSimple({
-            "style": "no", "outline_color": color,
+            **polygon_fill(color),
             "outline_width": "0.9" if own else "0.55",
             "outline_style": "dash" if family == "troncons_virtuels" else "solid"})
     layer.setRenderer(QgsSingleSymbolRenderer(symbol))

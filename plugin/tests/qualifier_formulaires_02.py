@@ -484,7 +484,7 @@ def run():
             assert utils.loadPlugin('gemapi_qgis') and utils.startPlugin('gemapi_qgis')
         assert 'gemapi_qgis' in utils.plugins
         report['extension'] = utils.pluginMetadata('gemapi_qgis','version')
-        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7', '0.9.51'))
+        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7', '0.9.52'))
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out/'Montagny de recette/prestations_demo.qgz'))
         step('Projet chargé')
@@ -495,7 +495,7 @@ def run():
             benchmark()
         navigation(fold)
         if not avant and not fold:
-            if report['extension'] in ('0.9.6', '0.9.51'):
+            if report['extension'] in ('0.9.6', '0.9.52'):
                 storage_area()
             exercise_route()
             summary_transaction()
