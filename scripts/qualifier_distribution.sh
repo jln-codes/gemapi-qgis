@@ -97,6 +97,7 @@ case "$phase" in
         ;;
     terrain)
         /usr/bin/python3 -m unittest -v tests.terrain_913.test_editions tests.terrain_913.test_format tests.terrain_913.test_retour
+        /usr/bin/python3 plugin/tests/qualifier_terrain_16.py "$output/commandes-terrain"
         /usr/bin/python3 plugin/tests/qualifier_terrain_913.py "$GEMAPI_RECETTE_DIST" "$output/cycle-terrain" --scr
         /usr/bin/python3 plugin/tests/qualifier_series_916.py "$GEMAPI_RECETTE_DIST" "$output/series-terrain"
         /usr/bin/python3 plugin/tests/qualifier_referentiels_terrain.py "$GEMAPI_RECETTE_DIST" "$output/referentiels-terrain"

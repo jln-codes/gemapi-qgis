@@ -20,7 +20,7 @@ from ..photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
                            PHOTO_PATTERN, managed_photo, media_archive_directory)
 
 from . import association_store
-from .data import (DATABASE, EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest,
+from .data import (EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest,
                    exchange_db, historical_file, identity, mobile_state, office_state, parent_state, payload)
 from .heritage import contracts
 from .project import build_project
@@ -95,7 +95,7 @@ def archive(folder, destination, progress=None):
 
 def require_exchange_model():
     if VERSION != 921:
-        raise ValueError('Le format terrain 15 est réservé au modèle 921. '
+        raise ValueError('Le format terrain 16 est réservé au modèle 921. '
                          'Terminez la mission avec la version de départ.')
 
 
@@ -131,11 +131,6 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
             {uid: link for uid, link in all_links.items() if uid in ids[association_store.FAMILY]})
         parents = parent_state(db, ids)
         measure('reference', 'Copie des ressources de travail')
-        # Le catalogue, la référence et la copie cartographique partagent la même lecture.
-        if not scope:
-            with closing(sqlite3.connect(folder / DATABASE)) as map_copy:
-                db.backup(map_copy)
-                map_copy.execute('PRAGMA journal_mode=DELETE')
         measure('ressources', 'Transfert des photographies')
         paths = terrain_photos(state, root, folder, scope, progress)
         measure('photographies', 'Construction du GeoPackage')
@@ -305,7 +300,7 @@ def read_reference(folder, receipt, desktop):
         raise ValueError('Le bordereau et le GeoPackage couvrent des périmètres différents.')
     if token.get('modele') != VERSION:
         raise ValueError('Mission préparée avec un autre modèle ou format : terminez-la avec la version et la base de départ. '
-                         'Cette extension accepte les missions 921 au format 15.')
+                         'Cette extension accepte les missions 921 au format 16.')
     if (token['format'], token['modele'], token['identifiant'], token['srid'], token['auteur_id']) != (
             format, VERSION, uid, srid, author):
         raise ValueError('Le bordereau ne correspond pas à cette collecte terrain.')
@@ -334,7 +329,7 @@ def entries(package):
         raise ValueError('Le ZIP doit contenir exactement un projet de collecte GEMAPI.')
     root = roots[0]
     ignored = {STORE + '-shm', PROJECT + '.qgz.png'}
-    project_files = {STORE, STORE + '-wal', DATABASE,
+    project_files = {STORE, STORE + '-wal',
                      PROJECT + '.qgz', PROJECT + '.qml', 'LICENSE', 'NOTICE', 'SOURCES.md'}
     for path, entry in items.items():
         if entry.is_dir() and path in (root, *root.parents):

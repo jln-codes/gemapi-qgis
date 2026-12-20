@@ -99,10 +99,10 @@ def check_mobile_choices(layers, owner, db):
 def verify_qfield(missions):
     sys.path.insert(0, str(ROOT / 'plugin'))
     from gemapi_qgis.terrain.association_store import COMMAND, OWNER, TABLE
-    from gemapi_qgis.terrain.data import DATABASE, DIMENSIONS, FORMAT, PROJECT, STORE
+    from gemapi_qgis.terrain.data import DIMENSIONS, FORMAT, PROJECT, STORE
     from gemapi_qgis.terrain.package import mobile_header, open_return
 
-    assert (VERSION, FORMAT) == (921, 15)
+    assert (VERSION, FORMAT) == (921, 16)
     check_files(missions, set(mobile_names()))
     baseline = None
     full_shapes = {}
@@ -110,7 +110,7 @@ def verify_qfield(missions):
         with open_return(missions / name) as folder:
             _, srid, _, _, exchange, surveillance, scoped = mobile_header(folder)
             assert (srid, exchange, surveillance, scoped) == (2154, FORMAT, True, bool(selective))
-            assert (folder / DATABASE).is_file() == (not scoped)
+            assert not (folder / 'patrimoine.sqlite').exists()
             assert (folder / (PROJECT + '.qml')).read_bytes() == (
                 ROOT / 'plugin/gemapi_qgis/terrain' / (PROJECT + '.qml')).read_bytes()
             with ZipFile(folder / (PROJECT + '.qgz')) as archive:
@@ -129,7 +129,11 @@ def verify_qfield(missions):
                 assert 'tronçons virtuels' not in layer.findtext('layername', '').lower()
                 context = layer.findtext('layername') in ('Contour administratif', 'Communes', 'Bassin versant')
                 background = layer.get('type') == 'raster'
-                assert layer.findtext('flags/Identifiable') == ('0' if context or background else '1'), layer.findtext('layername')
+                private = layer.findtext('flags/Private') == '1'
+                if private:
+                    assert layer.findtext('flags/Searchable') == '0'
+                    assert root.find(f"layer-tree-group//layer-tree-layer[@id='{layer.findtext('id')}']") is None
+                assert layer.findtext('flags/Identifiable') == ('0' if context or background or private else '1'), layer.findtext('layername')
                 if context or layer.findtext('layername') in ('Digues', 'Tronçons'):
                     assert layer.get('readOnly') == '1', layer.findtext('layername')
             tree = root.find('layer-tree-group')
@@ -141,12 +145,19 @@ def verify_qfield(missions):
             owner, = [layer for layer in layers if layer.findtext('datasource', '').endswith(f'|layername={OWNER}|option:NOLOCK=NO')]
             related = {r.get('referencingLayer') for r in root.findall('relations/relation')
                        if r.get('referencedLayer') == owner.findtext('id')}
-            for table in ('collecte_photos', *(f'{prefix}_{suffix}' for prefix in ('dessin', 'carte')
-                                              for suffix in DIMENSIONS)):
-                child, = [layer for layer in layers if layer.findtext('datasource', '').endswith(f'|layername={table}|option:NOLOCK=NO')]
-                assert child.findtext('id') in related
-                if table.startswith('carte_'):
-                    assert child.get('readOnly') == '1'
+            roles = {l.findtext('datasource', '').partition('|layername=')[2].partition('|')[0]: l for l in layers}
+            assert related == {roles['collecte_photos'].findtext('id')}
+            assert owner.get('readOnly') == '1'
+            for table in (OWNER, TABLE, 'collecte_validation', 'collecte_photos', 'catalogue',
+                          'p_desordres_100', 'p_observations_100'):
+                assert roles[table].findtext('flags/Private') == '1'
+            for suffix in DIMENSIONS:
+                for prefix in ('dessin', 'observation_geom', 'desordre_geom'):
+                    shape = roles[f'{prefix}_{suffix}']
+                    assert shape.findtext('flags/Private') == '1' and shape.get('readOnly') == '0'
+                for prefix in ('suivi', 'visites', 'interventions'):
+                    view = roles[f'{prefix}_{suffix}']
+                    assert view.findtext('flags/Private') == '0' and view.get('readOnly') == '1'
             assert any('dossier_photo' in value for node in root.iter() for value in (node.text or '', *node.attrib.values()))
             assert all((folder / item).is_file() for item in ('NOTICE', 'LICENSE', 'SOURCES.md'))
             with closing(sqlite3.connect(folder / STORE)) as db:
@@ -169,6 +180,9 @@ def verify_qfield(missions):
                     [(1, 1), (4, 3)] if scoped else [(2, 2), (2, 2), (4, 3)])
                 if scoped:
                     assert db.execute(f'SELECT id FROM {OWNER} WHERE verrou IS NOT NULL').fetchall() == [(components[0][0],)]
+                db.enable_load_extension(True)
+                db.load_extension('mod_spatialite')
+                db.enable_load_extension(False)
                 representations = {}
                 for prefix in ('dessin', 'carte'):
                     for suffix in DIMENSIONS:
@@ -177,19 +191,27 @@ def verify_qfield(missions):
                             row[1] for row in db.execute(f'PRAGMA table_info({table})'))
                         assert not db.execute(f"""SELECT 1 FROM {table} t LEFT JOIN {OWNER} p ON p.id=t.prestation_id
                                                   WHERE p.id IS NULL OR t.geom IS NULL""").fetchall()
-                        for uid, geom in db.execute(f'SELECT prestation_id,geom FROM {table}'):
-                            forms = representations.setdefault(uid, {})
-                            assert table not in forms
-                            forms[table] = sha256(geom).digest()
+                        origin = 'Prestation' if prefix == 'dessin' else 'Objets associés'
+                        assert not db.execute(f'''SELECT 1 FROM {table} t JOIN {OWNER} p ON p.id=t.prestation_id
+                            WHERE p.origine<>? OR (?='carte' AND p.verrou IS NULL)''', (origin,prefix)).fetchall()
+                for suffix in DIMENSIONS:
+                    for uid, geom in db.execute(f'SELECT id,GeomFromGPB(geom) FROM interventions_{suffix}'):
+                        forms = representations.setdefault(uid, {})
+                        assert geom and suffix not in forms
+                        forms[suffix] = geom
                 assert representations.keys() == {uid for uid, in db.execute(f'SELECT id FROM {OWNER}')}
                 assert {uid for uid, shapes in representations.items() if len(shapes) > 1} == {
                     uid for uid, _, _ in components}
                 if scoped:
                     # Même cliché complet pour la fiche dont une source n'a pas été embarquée.
-                    assert all(shapes == full_shapes[uid] for uid, shapes in representations.items())
+                    for uid, shapes in representations.items():
+                        assert shapes.keys() == full_shapes[uid].keys()
+                        for dim, geom in shapes.items():
+                            assert db.execute('SELECT ST_Equals(?,?)', (geom,full_shapes[uid][dim])).fetchone() == (1,)
                 else:
                     full_shapes = representations
                 assert not db.execute(f'SELECT 1 FROM {COMMAND}').fetchone()
+                assert not db.execute('SELECT 1 FROM collecte_validation').fetchone()
                 photo_count, = db.execute('SELECT count(*) FROM collecte_photos').fetchone()
                 photos = sum(path.is_file() for root in ('photos', 'medias') for path in (folder / root).rglob('*'))
             if scoped:
@@ -203,7 +225,6 @@ def verify_qfield(missions):
 
 def verify_other_edition(missions):
     """Examiner les missions de qualification de l’autre édition."""
-    from gemapi_qgis.terrain.data import DATABASE
     from gemapi_qgis.terrain.package import locate_receipt, open_return
 
     check_files(missions, set(mobile_names()))
@@ -216,15 +237,7 @@ def verify_other_edition(missions):
                     raise
             else:
                 raise ValueError(f"Mission d’une autre édition acceptée · {name}")
-            database = folder / DATABASE
-            if database.is_file():
-                try:
-                    with closing(connect(database, readonly=True)):
-                        raise ValueError("Base de l’autre édition acceptée.")
-                except ValueError as error:
-                    if "édition incompatible" not in str(error):
-                        raise
-                print(f"{EDITION} · base de l’autre édition refusée")
+            assert not (folder / 'patrimoine.sqlite').exists()
             print(f"{EDITION} · {name} de l’autre édition refusé")
 
 

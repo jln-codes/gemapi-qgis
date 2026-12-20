@@ -14,24 +14,6 @@ Item {
     readonly property var mode: iface.findItemByObjectName("stateMachine")
     readonly property var infoProjet: iface.findItemByObjectName("projectInfo")
     property var couchesIdentifiables: []
-    property var enAttente: null
-    property var rattachementInitial: null
-    property string dessinApresValidation: ""
-    property string dessinASauver: ""
-    property string dessinEnCours: ""
-    readonly property var parentPrestation: objet && admissible(objet.famille) ? objet
-        : objet && objet.famille === "desordres" && admissible(objet.parent) && identifiant(objet.parentId)
-            ? {famille: objet.parent, id: objet.parentId} : null
-    readonly property var creationPossible: enfants(objet)
-    readonly property var actionsObjetsLies: Object.keys(creationPossible).filter(label => label !== "Observation")
-    readonly property bool depuisObjet: !!objet && (!!parentPrestation
-        || objet.famille === "desordres" || !!creationPossible.Observation || actionsObjetsLies.length > 0)
-
-    function admissible(famille) {
-        const familles = JSON.parse(expressions.evaluate("@gemapi_parents_prestation") || "[]")
-        return familles.includes(famille)
-    }
-
     QfExpressionEvaluator { id: expressions; project: qgisProject }
     // L’attribution suit la visibilité réelle de la couche, y compris au retour sur la carte.
     Label {
@@ -90,6 +72,12 @@ Item {
     }
 
     Component.onCompleted: {
+        Qt.callLater(()=>{
+            const configuration=JSON.parse(expressions.evaluate("@gemapi_mission") || "{}")
+            if (!configuration.mission) {message("Mission incompatible. Préparez un nouveau projet terrain.");return}
+            couches=QfProjectUtils.mapLayers(qgisProject)
+            contrat=configuration
+        })
         couchesIdentifiables = Object.values(QfProjectUtils.mapLayers(qgisProject))
             .filter(layer => layer.flags & MapLayer.Identifiable)
         iface.addItemToPluginsToolbar(identification)
@@ -102,1047 +90,1073 @@ Item {
         }
     }
 
-    readonly property var objet: {
-        if (!fiche || fiche.state !== "FeatureForm" || fiche.selection.focusedItem < 0)
-            return null
-        const couche = fiche.selection.focusedLayer
-        if (!couche)
-            return null
-        const feature = fiche.selection.focusedFeature
-        const id = feature.attribute("id")
-        const mobile = feature.attribute("terrain_famille")
-        const famille = typeof mobile === "string" ? mobile : feature.attribute("famille")
-        if (typeof famille !== "string" || !/^[a-z_]+$/.test(famille)) return null
-        if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id))
-            return null
-        const catalogue = qgisProject.mapLayersByName("Catalogue patrimonial")[0]
-        if (!catalogue) return null
-        const it = QfLayerUtils.createFeatureIteratorFromExpression(catalogue,
-            "\"id\" = '" + id + "' AND \"famille\" = '" + famille + "'")
-        const parent = it.hasNext() ? it.next() : null
-        it.close()
-        return parent ? {
-            id: id, famille: parent.attribute("famille"), nom: parent.attribute("libelle"),
-            parent: parent.attribute("parent_famille"), parentId: parent.attribute("parent_id"),
-            emprise: parent.attribute("emprise"), type: Number(parent.attribute("type_capture")),
-            couche: couche, feature: feature, mobile: typeof mobile === "string",
-            fid: Number(feature.attribute(typeof mobile === "string" ? "fid" : "terrain_fid"))
-        } : null
-    }
-
-    function emprise(parent) {
-        if (!parent || !parent.mobile) return parent
-        expressions.layer = parent.couche
-        expressions.feature = parent.feature
-        const texte = expressions.evaluate("geom_to_wkt($geometry,17)")
-        if (typeof texte !== "string") return parent
-        const parties = /^(MULTI)?(POINT|LINESTRING|POLYGON)\s*(\(.*\))$/i.exec(texte)
-        if (!parties) return parent
-        const simple = ["POINT", "LINESTRING", "POLYGON"].indexOf(parties[2].toUpperCase()) + 1
-        const initial = Number(parent.feature.attribute("type_initial"))
-        const multiple = parties[1] && (initial >= 4 || parent.famille === "milieux_naturels"
-            || expressions.evaluate("num_geometries($geometry)") > 1)
-        return Object.assign({}, parent, {
-            emprise: parties[1] ? texte : "MULTI" + parties[2] + " (" + parties[3] + ")",
-            type: simple + (multiple ? 3 : 0)
-        })
-    }
-
-    function enfants(parent) {
-        if (!parent) return {}
-        const index = expressions.evaluate("@gemapi_enfants")
-        return typeof index === "string" ? (JSON.parse(index)[parent.famille] || {}) : {}
-    }
-
-    function nouvelle(parent, desordre) {
-        const cible = couche("Prestations")
-        if (!parent || !cible || cible.readOnly || !tableau.allowActiveLayerChange || panneau.opened)
-            return
-        fiche.state = "Hidden"
-        tableau.activeLayer = cible
-        iface.mainWindow().changeMode("digitize")
-        if (panneau.featureModel.currentLayer !== cible) return
-        const defaults = QfFeatureUtils.createFeature(cible)
-        panneau.featureModel.feature = defaults
-        panneau.featureModel.resetAttributes(true)
-        const association = identifiant(desordre) ? ["desordres/" + desordre] : []
-        const config = JSON.parse(expressions.evaluate("@gemapi_associations") || "{}")
-        const composant = (config.composants || {})[parent.famille]
-            ? liens.parentEffectif(parent.famille, parent.id, config) : null
-        const reprise = empriseDisponible(composant) ? composant : null
-        rattachementInitial = {famille: parent.famille, id: parent.id, defaults: defaults,
-            capture: attributsEmprise({mode: reprise ? "patrimoine" : "", liens: association, sources: []}, reprise)}
-        panneau.state = "Add"
-        panneau.open()
-    }
-
-    function brouillonPrestation() {
-        if (!panneau || !panneau.opened || panneau.state !== "Add"
-            || panneau.featureModel.currentLayer !== couche("Prestations")) return null
-        const modele = panneau.featureForm.model
-        return {id: modele.attribute("id"), parent: modele.attribute("famille"),
-            parentId: modele.attribute("parent_id"), origine: modele.attribute("origine"),
-            desir: modele.attribute("selection_initiale"),
-            debut: liens.jour(modele.attribute("date_debut")), fin: liens.jour(modele.attribute("date_fin"))}
-    }
-
-    function memeBrouillon(source) {
-        const actuel = brouillonPrestation()
-        return actuel && actuel.id === source.id && actuel.parent === source.parent && actuel.parentId === source.parentId
-    }
-
-    function modifierBrouillon(attributs) {
-        // Le formulaire et ses relations filtrées relisent la même entité mise à jour.
-        const modele = panneau.featureModel
-        const feature = modele.feature
-        for (const [champ, valeur] of Object.entries(attributs))
-            feature.setAttribute(champ, valeur)
-        modele.feature = feature
-    }
-
-    function attributsEmprise(liste, parent) {
-        return {
-            selection_initiale: liste.mode || liste.liens.length ? JSON.stringify(liste) : null,
-            parent_capture: parent ? parent.famille + "/" + parent.id : null,
-            type_capture: parent ? parent.type : null,
-            emprise: parent ? parent.emprise : null,
-            capture_terrain: parent ? new Date().toISOString() : null,
-            origine: parent ? "Patrimoine de rattachement"
-                : liste.mode === "dessin" ? "À dessiner"
-                : liste.mode === "sources" && liste.sources.length
-                    ? "Objets associés"
-                    : ""
-        }
-    }
-
-    function empriseDisponible(parent) {
-        return parent && typeof parent.emprise === "string" && parent.emprise.length > 0
-            && parent.type >= 1 && parent.type <= 6
-    }
-
-    function ouvrirChoixEmprise() {
-        const source = brouillonPrestation()
-        if (source) {
-            if (!admissible(source.parent) || !identifiant(source.parentId)) {
-                iface.mainWindow().displayToast("Choisissez d’abord le patrimoine de rattachement.")
-                return
-            }
-            liens.ouvrir(Object.assign({famille: "prestations", nouvelle: true}, source))
-        } else if (consultation && consultation.famille === "prestations") {
-            liens.ouvrir(consultation)
-        }
-    }
-
-    Connections {
-        target: iface
-        function onExecuteAction(url) {
-            if (url === "qfield://gemapi-emprise") missionTerrain.ouvrirChoixEmprise()
-        }
-    }
-
-    Connections {
-        target: missionTerrain.panneau ? missionTerrain.panneau.featureForm : null
-        function onAboutToSave() {
-            missionTerrain.dessinASauver = ""
-            if (missionTerrain.panneau.state !== "Add"
-                || missionTerrain.panneau.featureModel.currentLayer !== missionTerrain.couche("Prestations")) return
-            const f = missionTerrain.panneau.featureModel.feature
-            if (f.attribute("origine") === "À dessiner")
-                missionTerrain.dessinASauver = f.attribute("id")
-        }
-        function onCreated() {
-            if (missionTerrain.dessinASauver) {
-                missionTerrain.dessinApresValidation = missionTerrain.dessinASauver
-                apresCreation.restart()
-            }
-            missionTerrain.dessinASauver = ""
-        }
-    }
-
-    Timer {
-        id: apresCreation
-        interval: 150
-        repeat: true
-        onTriggered: {
-            if (missionTerrain.panneau.visible) return
-            stop()
-            const uid = missionTerrain.dessinApresValidation
-            missionTerrain.dessinApresValidation = ""
-            missionTerrain.revenirAuDessin(uid)
-        }
-    }
-
-    function revenirAuDessin(uid) {
-        if (!identifiant(uid)) return
-        ouvrirFiche(couche("Prestations"), uid)
-        liens.ouvrir({famille: "prestations", id: uid})
-    }
-
-    function interrompreRattachement() {
-        enAttente = null
-        const uid = dessinEnCours
-        dessinEnCours = ""
-        if (uid) Qt.callLater(revenirAuDessin, uid)
-    }
-
-    function dessiner(source, dimension) {
-        const cible = couche("Dessin · " + dimension)
-        if (!source || !cible || cible.readOnly || !tableau.allowActiveLayerChange || panneau.opened)
-            return
-        fiche.state = "Hidden"
-        tableau.activeLayer = cible
-        iface.mainWindow().changeMode("digitize")
-        dessinEnCours = source.id
-        enAttente = { prestation: source.id, couche: cible }
-        iface.mainWindow().displayToast("Dessinez sur la carte puis validez la géométrie.")
-    }
-
-    function demarrer(nomCouche, operation, sansGeometrie) {
-        const parent = objet
-        const cible = qgisProject.mapLayersByName(nomCouche)[0]
-        if (!parent || !cible || cible.readOnly || !tableau.allowActiveLayerChange || panneau.opened)
-            return
-        fiche.state = "Hidden"
-        tableau.activeLayer = cible
-        iface.mainWindow().changeMode("digitize")
-        if (panneau.featureModel.currentLayer !== cible) return
-        if (sansGeometrie) {
-            // Garder la liaison native du formulaire à la couche active.
-            panneau.featureModel.feature = QfFeatureUtils.createFeature(cible)
-            panneau.featureModel.resetAttributes(true)
-            const brouillon = panneau.featureModel.feature
-            brouillon.setAttribute("famille", parent.famille)
-            brouillon.setAttribute("parent_id", parent.id)
-            panneau.featureModel.feature = brouillon
-            panneau.state = "Add"
-            panneau.open()
-            return
-        }
-        enAttente = { id: parent.id, famille: parent.famille, couche: cible, nom: parent.nom }
-        iface.mainWindow().displayToast(operation + " pour " + parent.nom)
-    }
-
-    Connections {
-        target: missionTerrain.panneau
-        function onOpened() {
-            const rattachement = missionTerrain.rattachementInitial
-            missionTerrain.rattachementInitial = null
-            if (rattachement && missionTerrain.panneau.state === "Add"
-                && missionTerrain.panneau.featureModel.currentLayer === missionTerrain.couche("Prestations")) {
-                // Les valeurs par défaut peuvent être réinitialisées lors de l’ouverture native.
-                const modele = missionTerrain.panneau.featureForm.model
-                const attributs = Object.assign({famille: rattachement.famille, parent_id: rattachement.id},
-                    rattachement.capture)
-                for (const champ of ["id", "categorie_prestation_id", "type_prestation_id", "statut_id",
-                    "technicien_id", "date_debut", "date_fin", "cote_id", "position_id", "rive_id", "instant", "auteur_id"]) {
-                    if (QfFeatureUtils.attributeIsNull(modele.attribute(champ)))
-                        attributs[champ] = rattachement.defaults.attribute(champ)
-                }
-                missionTerrain.modifierBrouillon(attributs)
-            }
-            const parent = missionTerrain.enAttente
-            missionTerrain.enAttente = null
-            if (!parent || missionTerrain.panneau.state !== "Add" || missionTerrain.panneau.featureModel.currentLayer !== parent.couche)
-                return
-            const f = missionTerrain.panneau.featureModel.feature
-            if (parent.prestation) f.setAttribute("prestation_id", parent.prestation)
-            else {
-                f.setAttribute("famille", parent.famille)
-                f.setAttribute("parent_id", parent.id)
-            }
-            missionTerrain.panneau.featureModel.feature = f
-        }
-        function onClosed() {
-            const uid = missionTerrain.dessinEnCours
-            missionTerrain.dessinEnCours = ""
-            if (uid) Qt.callLater(missionTerrain.revenirAuDessin, uid)
-        }
-    }
-    Connections {
-        target: missionTerrain.panneau ? missionTerrain.panneau.digitizingToolbar : null
-        function onCancel() { missionTerrain.interrompreRattachement() }
-    }
-    Connections {
-        target: missionTerrain.tableau
-        function onActiveLayerChanged() { missionTerrain.interrompreRattachement() }
-    }
-    Connections {
-        target: missionTerrain.mode
-        function onStateChanged() { missionTerrain.interrompreRattachement() }
-    }
-
-    component BoutonFiche: Button {
-        id: commande
-        parent: iface.mainWindow().contentItem
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.horizontalCenterOffset: commande.parent.width > commande.parent.height && missionTerrain.fiche.visible
-            ? Math.min(0, Math.max(commande.width / 2 + 60,
-                (missionTerrain.fiche.x - 8) / 2) - commande.parent.width / 2) : 0
-        z: 90
-        implicitHeight: 44
-        implicitWidth: contentItem.implicitWidth + 26
-        background: Rectangle { radius: 8; color: commande.down ? "#184535" : "#255D47" }
-        contentItem: Text {
-            text: commande.text
-            color: "white"
-            font.bold: true
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
-
-    BoutonFiche {
-        id: bouton
-        y: 8
-        visible: (missionTerrain.depuisObjet || !!missionTerrain.enAttente) && !missionTerrain.panneau.visible
-        text: missionTerrain.dessinEnCours ? "Revenir à la prestation"
-            : missionTerrain.enAttente ? "Annuler le rattachement" : "Depuis cet objet"
-        onClicked: {
-            if (missionTerrain.enAttente) missionTerrain.interrompreRattachement()
-            else choixParent.open()
-        }
-        Menu {
-            id: choixParent
-            y: bouton.height
-            width: Math.min(300, iface.mainWindow().contentItem.width - 12)
-            Material.theme: Material.Light
-            background: Rectangle { color: "white"; border.color: "#64766B"; radius: 6 }
-            MenuItem {
-                text: "Créer une prestation"
-                visible: !!missionTerrain.parentPrestation
-                height: visible ? implicitHeight : 0
-                onTriggered: missionTerrain.nouvelle(missionTerrain.parentPrestation,
-                    missionTerrain.objet.famille === "desordres" ? missionTerrain.objet.id : "")
-            }
-            MenuItem {
-                text: "Associer à une prestation existante"
-                visible: !!missionTerrain.objet && missionTerrain.objet.famille === "desordres"
-                height: visible ? implicitHeight : 0
-                onTriggered: prestationsExistantes.ouvrir(missionTerrain.objet)
-            }
-            MenuItem {
-                text: "Consigner une observation"
-                visible: !!missionTerrain.creationPossible.Observation
-                height: visible ? implicitHeight : 0
-                onTriggered: missionTerrain.demarrer("Observation", "Consigner une observation", true)
-            }
-            MenuItem {
-                text: "Créer un objet lié…"
-                visible: missionTerrain.actionsObjetsLies.length > 0
-                height: visible ? implicitHeight : 0
-                onTriggered: {
-                    creation.options = missionTerrain.creationPossible
-                    famille.currentIndex = 0
-                    dimension.currentIndex = 0
-                    creation.open()
-                }
-            }
-        }
-    }
-
-    Dialog {
-        id: creation
-        parent: iface.mainWindow().contentItem
-        anchors.centerIn: parent
-        modal: true
-        title: "Créer un objet lié"
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        property var options: ({})
-        contentItem: Column {
-            spacing: 8
-            ComboBox {
-                id: famille
-                width: 240
-                model: Object.keys(creation.options).filter(label => label !== "Observation").sort()
-                onActivated: dimension.currentIndex = 0
-            }
-            ComboBox {
-                id: dimension
-                width: famille.width
-                model: creation.options[famille.currentText] || []
-                textRole: "geometry"
-                visible: count > 1
-            }
-        }
-        onAccepted: {
-            const variantes = options[famille.currentText]
-            if (variantes && variantes.length)
-                missionTerrain.demarrer(variantes[Math.max(0,dimension.currentIndex)].layer,
-                    famille.currentText === "Désordre" ? "Dessinez le désordre" : "Dessinez l’objet")
-        }
-    }
-
     function identifiant(value) {
         return typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)
     }
 
-    function lire(couche, filtre, lireEntite) {
+    function lire(couche, filtre, lireEntite, limite = Infinity) {
+        if (!couche) return []
         const it = QfLayerUtils.createFeatureIteratorFromExpression(couche, filtre)
         const lignes = []
         try {
-            while (it.hasNext()) lignes.push(lireEntite(it.next()))
+            while (lignes.length < limite && it.hasNext()) lignes.push(lireEntite(it.next()))
         } finally {
             it.close()
         }
         return lignes
     }
 
-    function couche(nom) {
-        return qgisProject.mapLayersByName(nom)[0]
+    // Le contrat du projet indexe les rôles par identifiant de couche, indépendamment du libellé.
+    property var contrat: ({roles:{},familles:{},tables:{},parents:{},libelles:{}})
+    property var couches: ({})
+    readonly property var dimensions: ["points", "lignes", "polygones"]
+    readonly property var formes: ["Point", "Ligne", "Surface"]
+    readonly property var projections: ({suivi:"desordres", visites:"observations", interventions:"prestations"})
+    readonly property var references: ({
+        categorie_desordre_id:"categories_desordre", type_desordre_id:"types_desordre",
+        cote_id:"cotes", position_id:"positions", rive_id:"rives", urgence_id:"urgences",
+        suite_apporter_id:"suites_apporter", type_prestation_id:"types_prestations",
+        statut_id:"statuts_prestations", prestataire_id:"prestataires", technicien_id:"techniciens"
+    })
+    readonly property var champs: ({
+        desordres: ["categorie_desordre_id","type_desordre_id","designation","cote_id","position_id","date_debut","date_fin","commentaire"],
+        observations: ["date_observation","designation","urgence_id","suite_apporter_id","commentaire"],
+        prestations: ["categorie_prestation_id","type_prestation_id","designation","statut_id","date_debut","date_fin",
+            "prestataire_id","technicien_id","quantite","unite","description","cote_id","position_id","rive_id"]
+    })
+    function couche(role) { return couches[contrat.roles[role]] }
+    function roleDe(l) { return Object.keys(contrat.roles).find(k => couche(k) === l) || "" }
+    function familleDe(l) {
+        const role = roleDe(l)
+        return projections[role.split("_")[0]] || Object.keys(contrat.tables).find(k => contrat.tables[k][role])
     }
-
-    function ouvrirFiche(cible, id) {
-        if (!cible || !identifiant(id)) return
-        fiche.selection.clear()
-        fiche.selection.model.setFeatures(cible, '"id" = \'' + id + '\'')
-        fiche.selection.focusedItem = 0
-        fiche.state = "FeatureForm"
+    function etiquette(fam) { return contrat.familles[fam] || "" }
+    function valeur(f, k) { const v=f.attribute(k); return QfFeatureUtils.attributeIsNull(v) ? null : v }
+    function filtreId(uid, champ="id") { return identifiant(uid) ? '"'+champ+'" = \''+uid+"'" : "FALSE" }
+    function uid() { return expressions.evaluate("lower(uuid('WithoutBraces'))") }
+    function dateJour() { return Qt.formatDate(new Date(), "yyyy-MM-dd") }
+    function horodatage() {
+        // L'horloge JS fournit des millisecondes. Ne jamais convertir ici un instant historique.
+        return new Date().toISOString().replace("Z","000Z")
     }
-
-    readonly property var consultation: {
-        if (!fiche || fiche.state !== "FeatureForm" || fiche.selection.focusedItem < 0)
-            return null
-        const couche = fiche.selection.focusedLayer
-        if (!couche) return null
-        const f = fiche.selection.focusedFeature
-        if (/^(Emprise au départ|Dessin) · (Point|Ligne|Surface)$/.test(couche.name))
-            return {projection: f.attribute("prestation_id")}
-        const id = f.attribute("id")
-        if (couche.name.startsWith("Dessins de désordres · ")) return {disorderProjection: f.attribute("desordre_id")}
-        if (couche.name.startsWith("Désordres hérités au départ · ")) return {disorderProjection: id}
-        if (!identifiant(id)) return null
-        if (couche.name === "Prestations") return {famille: "prestations", id: id, readOnly: couche.readOnly}
-        if (f.attribute("terrain_famille") === "desordres") return {famille: "desordres", id: id}
+    function retrouver(fam, id) {
+        for (const role of Object.keys(contrat.tables[fam] || {})) {
+            const l=couche(role)
+            const rows=lire(l,filtreId(id),f=>f,2)
+            if (rows.length === 1) return {couche:l, feature:rows[0], famille:fam, id:id}
+        }
         return null
     }
-
-    BoutonFiche {
-        y: bouton.visible ? bouton.y + bouton.height + 4 : bouton.y
-        visible: !!missionTerrain.consultation && !missionTerrain.panneau.visible
-            && missionTerrain.consultation.famille !== "prestations"
-        text: missionTerrain.consultation && missionTerrain.consultation.projection ? "Ouvrir la prestation"
-            : missionTerrain.consultation && missionTerrain.consultation.disorderProjection ? "Ouvrir le désordre"
-            : "Prestations associées"
-        onClicked: {
-            const c = missionTerrain.consultation
-            if (c.projection) missionTerrain.ouvrirFiche(missionTerrain.couche("Prestations"), c.projection)
-            else if (c.disorderProjection) missionTerrain.ouvrirFiche(missionTerrain.couche("Désordre"), c.disorderProjection)
-            else liens.ouvrir(c)
+    function situer(obj) {
+        const prefixe=Object.keys(projections).find(k=>projections[k]===obj.famille)
+        if (!prefixe) {
+            ouvrir(obj)
+            fiche.extentController.zoomToSelected()
+            return
         }
+        const formes=[]
+        for (const d of dimensions) {
+            const l=couche(prefixe+"_"+d)
+            if (lire(l,filtreId(obj.id),f=>true,1).length) formes.push({couche:l,id:obj.id,dimension:d})
+        }
+        if (!formes.length) {
+            if (obj.famille==="observations") situer(ficheParent(obj))
+            else message("Aucune forme disponible dans la mission.")
+        } else if (formes.length===1) centrer(formes[0])
+        else {dimensionsCarte.choix=formes;dimensionsCarte.open()}
+    }
+    function centrer(forme) {
+        ouvrir(forme)
+        fiche.extentController.zoomToSelected()
+    }
+    function ouvrir(obj) {
+        if (!obj) return
+        menu.close()
+        fiche.selection.clear()
+        fiche.selection.model.setFeatures(obj.couche,filtreId(obj.id))
+        fiche.selection.focusedItem=0
+        fiche.state="FeatureForm"
+    }
+    readonly property var objet: {
+        if (!fiche || fiche.state!=="FeatureForm" || fiche.selection.focusedItem<0 || !fiche.selection.focusedLayer) return null
+        const l=fiche.selection.focusedLayer
+        const famille=familleDe(l)
+        if (!famille) return null
+        const id=fiche.selection.focusedFeature.attribute("id")
+        return identifiant(id) ? retrouver(famille,id) : null
+    }
+    function nom(obj) {
+        return obj ? QfFeatureUtils.displayName(obj.couche,obj.feature) || etiquette(obj.famille) : ""
+    }
+    function ficheParent(obj) {
+        return retrouver(obj.feature.attribute("famille"),obj.feature.attribute("parent_id"))
+    }
+    function support(obj) { return obj && obj.famille==="desordres" ? ficheParent(obj) : obj }
+    function admissible(fam,obj) { return obj && (contrat.parents[fam] || []).includes(obj.famille) }
+    function message(t) { iface.mainWindow().displayToast(t) }
+
+    // Recherche explicite seulement. La navigation contextuelle passe directement par la clé du parent.
+    function normaliser(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase() }
+    function indexMission(familles, parent) {
+        const rows=[]
+        const types=familles.filter(f=>!["observations","prestations","systemes"].includes(f))
+        if (types.length) {
+            let filtre='"famille" IN (\''+types.join("','")+"')"
+            if (parent) filtre+=" AND "+filtreId(parent.id,"parent_id")+' AND "parent_famille" = \''+parent.famille+"'"
+            rows.push(...lire(couche("catalogue"),filtre,f=>({
+                famille:f.attribute("famille"), id:f.attribute("id"), titre:f.attribute("libelle"),
+                date:valeur(f,"date_metier"), parent:valeur(f,"parent_famille"), parentId:valeur(f,"parent_id")
+            })))
+        }
+        for (const famille of ["observations","prestations","systemes"]) {
+            if (!familles.includes(famille) || (parent && famille==="systemes")) continue
+            const l=couche(Object.keys(contrat.tables[famille])[0])
+            const filtre=parent ? filtreId(parent.id,"parent_id")+' AND "famille" = \''+parent.famille+"'" : "TRUE"
+            rows.push(...lire(l,filtre,f=>({
+                famille:famille,id:f.attribute("id"),titre:valeur(f,"designation") || etiquette(famille),
+                date:valeur(f,famille==="observations"?"date_observation":"date_debut"),
+                parent:famille==="systemes"?null:valeur(f,"famille"),parentId:famille==="systemes"?null:valeur(f,"parent_id")
+            })))
+        }
+        return rows
+    }
+    function repertoire(familles, action, parent=null) {
+        recherche.action=action
+        recherche.texte=""
+        terme.clear()
+        recherche.elements=[]
+        recherche.open()
+        Qt.callLater(()=>{
+            if (!recherche.visible) return
+            const liste=indexMission(familles,parent)
+            if (parent && familles.includes("prestations") && (parent.famille==="desordres" || contrat.composants.includes(parent.famille))) {
+                const connus=new Set(liste.filter(o=>o.famille==="prestations").map(o=>o.id))
+                const filtre=filtreId(parent.id,"objet_id")+' AND "famille" = '+ "'"+parent.famille+"'"
+                for (const id of lire(couche("collecte_liens_prestation"),filtre,f=>f.attribute("prestation_id"))) {
+                    if (connus.has(id)) continue
+                    const obj=retrouver("prestations",id)
+                    if (obj) liste.push({famille:"prestations",id:id,titre:nom(obj),date:valeur(obj.feature,"date_debut"),
+                        parent:valeur(obj.feature,"famille"),parentId:valeur(obj.feature,"parent_id")})
+                }
+            }
+            const annuaire={}
+            for (const ligne of liste) {
+                ligne.cle=ligne.famille+"/"+ligne.id
+                ligne.support=ligne.parent+"/"+ligne.parentId
+                annuaire[ligne.cle]=ligne
+                ligne.index=normaliser(ligne.titre+" "+etiquette(ligne.famille)+" "+(ligne.date || ""))
+            }
+            recherche.annuaire=annuaire
+            recherche.elements=liste.sort((a,b)=>(b.date || "").localeCompare(a.date || "") || a.titre.localeCompare(b.titre))
+        })
+    }
+    function filiation(ligne) {
+        let suite=[],cle=ligne.support
+        while (suite.length<5 && cle && cle!=="null/null") {
+            let item=recherche.annuaire[cle]
+            if (!item) {
+                const [fam,id]=cle.split("/")
+                item=lire(couche("catalogue"),filtreId(id)+' AND "famille" = \''+fam+"'",f=>({
+                    titre:f.attribute("titre"),support:valeur(f,"parent_famille")+"/"+valeur(f,"parent_id")
+                }))[0]
+                if (!item && fam==="systemes") item={titre:nom(retrouver(fam,id))}
+            }
+            if (!item) break
+            suite.unshift(item.titre)
+            cle=item.support
+        }
+        return suite.join(" › ")
     }
 
-    Dialog {
-        id: prestationsExistantes
-        parent: iface.mainWindow().contentItem
-        anchors.centerIn: parent
-        width: Math.min(490, parent.width - 18)
-        height: Math.min(560, parent.height - 18)
-        modal: true
-        title: "Associer à une prestation existante"
-        standardButtons: Dialog.Cancel
-        property var desordre
-        property var resultats: []
-
-        function ouvrir(objet) {
-            desordre = objet
-            recherchePrestation.clear()
-            autres.checked = false
-            const f = missionTerrain.couche("Prestations")
-            if (!f || f.readOnly) return
-            const deja = new Set(missionTerrain.lire(missionTerrain.couche("Associations des prestations"),
-                '"famille" = \'desordres\' AND "objet_id" = \'' + objet.id + '\'',
-                feature => feature.attribute("prestation_id")))
-            resultats = missionTerrain.lire(f, '"verrou" IS NULL AND "origine" <> \'À dessiner\'', feature => ({
-                id: feature.attribute("id"), libelle: QfFeatureUtils.displayName(f, feature),
-                date: liens.jour(feature.attribute("date_debut")),
-                memePatrimoine: feature.attribute("famille") === objet.parent
-                    && feature.attribute("parent_id") === objet.parentId
-            })).filter(row => !deja.has(row.id))
-                .sort((a, b) => b.date.localeCompare(a.date) || a.libelle.localeCompare(b.libelle))
-            open()
+    property string famille: ""
+    property var donnees: ({})
+    property var visite: ({})
+    property bool premiere: false
+    property string revision: ""
+    property string verrou: ""
+    property string erreur: ""
+    property string origine: ""
+    property var initiaux: []
+    property var selection: ({})
+    property var dessins: ({})
+    property var changements: ({})
+    property bool modifie: false
+    property string rattachement: ""
+    property bool occupe: false
+    readonly property bool prestation: famille==="prestations"
+    readonly property bool desordre: famille==="desordres"
+    readonly property bool localisation: famille!=="observations" || donnees.famille!=="desordres"
+    readonly property var sources: Object.keys(selection).filter(k=>selection[k]===1)
+    function champ(n,v,initiale=false) {
+        const copie=Object.assign({},initiale?visite:donnees)
+        copie[n]=v
+        if (n==="categorie_desordre_id") copie.type_desordre_id="RefTypeDesordre:99"
+        if (n==="categorie_prestation_id") copie.type_prestation_id=null
+        if (initiale) visite=copie
+        else donnees=copie
+        modifie=true
+    }
+    property var listes: ({})
+    function choix(n) {
+        if (n==="categorie_prestation_id") return contrat.categories
+        const type=n==="type_desordre_id" || n==="type_prestation_id"
+        if (!listes[n]) listes[n]=lire(couche(references[n]),"TRUE",f=>({
+            id:f.attribute("id"),libelle:f.attribute("libelle"),categorie:type?valeur(f,"categorie_id"):null
+        }))
+        const options=listes[n].filter(o=>!type || o.id==="RefTypeDesordre:99" ||
+            o.categorie===donnees[n.replace("type_","categorie_")] || o.id===donnees[n])
+        options.sort((a,b)=>a.libelle.localeCompare(b.libelle))
+        if (["categorie_desordre_id","suite_apporter_id"].includes(n))
+            return [{id:"@gemapi:absent",libelle:"Indéfini"}].concat(options.filter(o=>o.libelle!=="Indéfini"))
+        return options
+    }
+    function nouvelleVisite() {
+        return {id:uid(),date_observation:dateJour(),urgence_id:"RefUrgence:99",suite_apporter_id:"@gemapi:absent"}
+    }
+    function modifier(fam,parent,obj=null,lien=null) {
+        if (!admissible(fam,parent)) {message("Choisissez le patrimoine de rattachement.");return}
+        menu.close()
+        famille=fam
+        erreur=""
+        revision=obj?obj.feature.attribute("instant"):""
+        verrou=obj && prestation ? valeur(obj.feature,"verrou") || "" : ""
+        let v=fam==="observations"?nouvelleVisite():Object.assign({id:uid(),date_debut:dateJour()},
+            desordre?{categorie_desordre_id:"@gemapi:absent",type_desordre_id:"RefTypeDesordre:99",
+                      cote_id:"RefCote:99",position_id:"RefPosition:99"}:Object.assign({date_fin:dateJour()},contrat.defauts))
+        if (obj) {
+            v.id=obj.id
+            for (const n of champs[fam]) v[n]=valeur(obj.feature,n)
         }
-
-        contentItem: ColumnLayout {
-            TextField {
-                id: recherchePrestation
-                Layout.fillWidth: true
-                placeholderText: "Rechercher une prestation"
-            }
-            CheckBox {
-                id: autres
-                text: "Inclure les autres patrimoines de la mission"
-            }
-            ListView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                model: prestationsExistantes.resultats.filter(row => (autres.checked || row.memePatrimoine)
-                    && liens.cle(row.libelle + " " + row.date).includes(liens.cle(recherchePrestation.text)))
-                delegate: ItemDelegate {
-                    width: ListView.view.width
-                    text: modelData.libelle + (modelData.date ? " · " + liens.dateAffichee(modelData.date) : "")
-                    onClicked: {
-                        prestationsExistantes.close()
-                        liens.ouvrir({famille: "prestations", id: modelData.id, ajout: prestationsExistantes.desordre.id})
-                    }
-                }
-                Label {
-                    anchors.centerIn: parent
-                    visible: parent.count === 0
-                    text: "Aucune prestation disponible."
-                }
-                ScrollBar.vertical: ScrollBar {}
-            }
+        v.famille=parent.famille
+        v.parent_id=parent.id
+        donnees=v
+        rattachement=etiquette(parent.famille)+" · "+nom(parent)
+        premiere=false
+        visite=nouvelleVisite()
+        const formesPropres={}
+        if (obj) for (const d of dimensions) {
+            const f=lire(dessin(d),filtreId(v.id,cleDessin()),f=>f,1)[0]
+            if (f) formesPropres[d]=true
+        }
+        dessins=formesPropres
+        changements={}
+        origine=prestation && obj ? ({"Prestation":"dessin","Objets associés":"sources","Patrimoine de rattachement":"patrimoine"})[obj.feature.attribute("origine")]
+                : Object.keys(dessins).length?"dessin":"patrimoine"
+        let roles={},liens=[]
+        if (obj && prestation) lire(couche("collecte_liens_prestation"),filtreId(v.id,"prestation_id"),f=>{
+            const role=Number(f.attribute("contribue_emprise"))
+            roles[f.attribute("famille")+"/"+f.attribute("objet_id")]=role
+            liens.push(f.attribute("id")+"/"+role)
+        })
+        if (lien && roles["desordres/"+lien.id]===undefined) roles["desordres/"+lien.id]=0
+        selection=roles
+        initiaux=liens
+        modifie=!!lien
+        fiche.state="Hidden"
+        defilement.contentItem.contentY=0
+        edition.open()
+    }
+    function commencer(fam,obj) {
+        if (!obj) repertoire(contrat.parents[fam],p=>modifier(fam,p))
+        else if (fam==="prestations" && obj.famille==="desordres") modifier(fam,support(obj),null,obj)
+        else modifier(fam,obj)
+    }
+    function cleDessin() { return famille.slice(0,-1)+"_id" }
+    function dessin(d) { return couche((prestation?"dessin":famille.slice(0,-1)+"_geom")+"_"+d) }
+    function changerMode(mode) {
+        origine=mode
+        modifie=true
+        if (mode==="patrimoine") {
+            let roles={}
+            for (const k of Object.keys(selection)) roles[k]=0
+            selection=roles
         }
     }
+    function retirer(d) {
+        changements=Object.assign({},changements,{[d]:null})
+        dessins=Object.assign({},dessins,{[d]:false})
+        modifie=true
+    }
+    function verifier() {
+        const v=donnees
+        function jour(t) {
+            if (!/^\d{4}-\d\d-\d\d$/.test(t)) return false
+            const d=new Date(t+"T00:00:00Z")
+            return !isNaN(d.getTime()) && d.toISOString().slice(0,10)===t
+        }
+        for (const n of champs[famille]) {
+            if (n.startsWith("date_") && (v[n] || n!=="date_fin" || prestation) && !jour(v[n]))
+                return contrat.libelles[n]+" · Utilisez le format AAAA-MM-JJ."
+        }
+        if (v.date_fin && v.date_fin<v.date_debut) return "La fin précède le début."
+        if (premiere && (!jour(visite.date_observation) || visite.date_observation<v.date_debut))
+            return "Vérifiez la date de première observation et le début du désordre."
+        if (famille==="observations" && v.famille==="desordres") {
+            const cible=retrouver(v.famille,v.parent_id)
+            if (!cible || v.date_observation<cible.feature.attribute("date_debut")) return "Cette observation précède le début du désordre."
+        }
+        if (desordre && revision && lire(couche("p_observations_100"),filtreId(v.id,"parent_id")+
+            " AND \"famille\"='desordres' AND \"date_observation\"<'"+v.date_debut+"'",f=>true,1).length)
+            return "Le début du désordre est postérieur à une observation."
+        if (prestation) {
+            for (const n of ["type_prestation_id","statut_id","technicien_id","prestataire_id"])
+                if (!v[n]) return "Choisissez une valeur pour « "+contrat.libelles[n]+" »."
+            if (v.quantite && !isFinite(Number(String(v.quantite).replace(",",".")))) return "La quantité doit être un nombre."
+            if (origine==="sources" && !sources.length && !verrou) return "Choisissez au moins un objet pour l’emprise ou changez de localisation."
+        }
+        if (origine==="dessin" && !Object.values(dessins).some(Boolean)) return "Dessinez une forme ou choisissez une autre localisation."
+        return ""
+    }
+    function enregistrer(suppression=false, photo=false) {
+        if (occupe) return
+        erreur=suppression?"":verifier()
+        if (erreur) return
+        if (suppression && prestation && initiaux.length) {
+            erreur="Enregistrez d’abord le retrait des objets liés."
+            return
+        }
+        const l=couche("collecte_validation")
+        if (!l || l.readOnly || !donnees.id || l.isEditable===true) {erreur="Fermez et rouvrez la mission avant de réessayer.";return}
+        const op={fiche:donnees,revision:revision || null,suppression:suppression,initial:initiaux,
+            selection:{mode:origine,liens:Object.keys(selection),sources:sources},
+            formes:origine==="dessin"?changements:{}}
+        if (!prestation && origine!=="dessin") for (const d of dimensions) op.formes[d]=null
+        if (premiere) op.visite=Object.assign({},visite,{famille:"desordres",parent_id:donnees.id})
+        const demande=QfFeatureUtils.createFeature(l)
+        const valeurs={mission:contrat.mission,auteur_id:contrat.auteur,instant:horodatage(),famille:famille,operation:JSON.stringify(op)}
+        for (const k in valeurs) demande.setAttribute(k,valeurs[k])
+        occupe=true
+        try {
+            if (!QfLayerUtils.addFeature(l,demande)) {
+                if (typeof l.rollBack==="function") l.rollBack()
+                erreur="Enregistrement refusé. Vérifiez les dates, les formes et les objets liés. Rouvrez la mission si le refus persiste."
+                return
+            }
+            rafraichir.restart()
+            const cible=op.visite || donnees
+            const obj=retrouver(op.visite?"observations":famille,cible.id)
+            if (!!obj===suppression) {erreur="Écriture non confirmée. Rouvrez la mission.";return}
+            edition.close()
+            if (obj) Qt.callLater(()=>photo ? photographier(obj) : ouvrir(obj))
+            message(suppression?"Suppression enregistrée.":"Fiche enregistrée.")
+        } finally {occupe=false}
+    }
+    function actualiser() {
+        // Les vues lisent les tables courantes. Ne pas rouvrir les fournisseurs
+        // pendant la fermeture d’un formulaire ou la lecture d’une sélection.
+        for (const prefixe of Object.keys(projections)) for (const d of dimensions) {
+            const l=couche(prefixe+"_"+d)
+            if (l) l.triggerRepaint()
+        }
+        iface.mapCanvas().refresh(true)
+    }
 
+    // Le propriétaire est déjà enregistré. Le widget externe de QField reste
+    // responsable du fichier, de son nom et de la caméra choisie par l'opérateur.
+    property var prise:null
+    function photographier(obj) {
+        const l=couche("collecte_photos")
+        if (!l || l.readOnly || prise || panneau.visible || !tableau.allowActiveLayerChange ||
+                !["observations","prestations"].includes(obj.famille)) {
+            message("Terminez la saisie en cours puis choisissez Prendre une photo depuis la fiche.")
+            return
+        }
+        menu.close()
+        fiche.state="Hidden"
+        prise={objet:obj,ancienne:tableau.activeLayer,mode:mode.state}
+        iface.mainWindow().changeMode("digitize")
+        tableau.activeLayer=l
+        const modele=panneau.featureModel
+        if (modele.currentLayer!==l) {
+            retourPhoto()
+            message("La caméra est indisponible. La fiche reste enregistrée.")
+            return
+        }
+        modele.feature=QfFeatureUtils.createFeature(l)
+        modele.resetAttributes(true)
+        const f=modele.feature
+        f.setAttribute(obj.famille==="observations"?"observation_id":"prestation_id",obj.id)
+        modele.feature=f
+        panneau.state="Add"
+        panneau.open()
+    }
+    function photoNative(item) {
+        if (typeof item.capturePhoto==="function") return item
+        for (const enfant of item.children || []) {
+            const editeur=photoNative(enfant)
+            if (editeur) return editeur
+        }
+        return null
+    }
+    Timer {
+        id:camera
+        interval:120
+        property int essais:0
+        onTriggered:{
+            if (!missionTerrain.prise || !missionTerrain.panneau.opened) return
+            const editeur=missionTerrain.photoNative(missionTerrain.panneau.featureForm)
+            if (editeur) editeur.capturePhoto()
+            else if (++essais<12) restart()
+            else missionTerrain.message("Utilisez l’appareil photo du formulaire. La fiche est enregistrée.")
+        }
+    }
+    function retourPhoto() {
+        camera.stop()
+        const contexte=prise
+        prise=null
+        tableau.activeLayer=contexte.ancienne
+        iface.mainWindow().changeMode(contexte.mode==="digitize"?"digitize":"browse")
+        ouvrir(contexte.objet)
+    }
+    Connections {
+        target:missionTerrain.panneau.featureForm
+        function onConfirmed() {
+            if (missionTerrain.prise) missionTerrain.prise.sauvee=true
+        }
+    }
     Dialog {
-        id: liens
-        parent: iface.mainWindow().contentItem
-        anchors.centerIn: parent
-        width: Math.min(520, parent.width - 18)
-        height: Math.min(650, parent.height - 18)
-        modal: true
-        closePolicy: Popup.NoAutoClose
-        title: prestation ? "Emprise et associations" : "Prestations associées"
-        property var source: null
-        property var configuration: ({})
-        property var initiaux: ({})
-        property var selection: ({})
-        property var candidats: []
-        property bool composants: false
-        property bool confirmation: false
-        property bool confirmerAbandon: false
-        property string origine: "sources"
-        property string origineInitiale: "sources"
-        property string debut: ""
-        property string fin: ""
-        property bool filtre: true
-        property bool inclureSansDate: true
-        property bool daterComposants: false
-        readonly property bool prestation: !!source && source.famille === "prestations"
-        readonly property bool retenus: !!source && (!!source.verrou || (configuration.retenues || []).includes(source.famille + "/" + source.id))
-        readonly property bool editable: prestation && !source.readOnly && !retenus
-        readonly property bool principal: prestation && ["digues", "ah_sections", "ah_ouvrage",
-            "ah_stockage", "milieux_naturels"].includes(source.parent)
-        // Les deux familles restent liées, indépendamment de la page ou de la période affichée.
-        readonly property var choix: Object.keys(selection)
-        readonly property var sources: choix.filter(k => selection[k] === 1)
-        readonly property bool modifies: origine !== origineInitiale || choix.length !== Object.keys(initiaux).length
-            || choix.some(k => !initiaux[k] || !initiaux[k].endsWith("/" + selection[k]))
-        readonly property bool nouvelleEmprise: origine !== origineInitiale
-            || sources.some(k => !initiaux[k] || !initiaux[k].endsWith("/1"))
-            || Object.keys(initiaux).some(k => initiaux[k].endsWith("/1") && selection[k] !== 1)
-        readonly property bool dessin: editable && !source.nouvelle && source.origine === "À dessiner" && !modifies
-        readonly property bool abandon: dessin && source.fid > Number(expressions.evaluate("@gemapi_derniere_prestation_exportee"))
-
-        function trouver(famille, uid, config = configuration) {
-            if (!missionTerrain.identifiant(uid)) return null
-            for (const nom of config[famille] || []) {
-                const couche = missionTerrain.couche(nom)
-                const rows = missionTerrain.lire(couche, '"id" = \'' + uid + '\'', f => f)
-                if (rows.length) return {couche: couche, feature: rows[0]}
-            }
-            return null
-        }
-
-        function ouvrir(ficheSource) {
-            configuration = JSON.parse(expressions.evaluate("@gemapi_associations") || "{}")
-            // Les déclencheurs du GeoPackage peuvent avoir modifié la fiche affichée.
-            if (ficheSource.famille === "prestations" && !ficheSource.nouvelle) {
-                const cible = trouver("prestations", ficheSource.id)
-                if (!cible) {
-                    iface.mainWindow().displayToast("Rouvrez la fiche enregistrée.")
-                    return
+        id:encore
+        parent:iface.mainWindow().contentItem
+        anchors.centerIn:parent
+        width:Math.min(390,parent.width-22)
+        title:"Photographie enregistrée"
+        modal:true
+        closePolicy:Popup.NoAutoClose
+        contentItem:ColumnLayout {
+            Action {
+                text:"Prendre une autre photo"
+                onClicked:{
+                    encore.close()
+                    const obj=missionTerrain.prise.objet
+                    const precedent=missionTerrain.prise
+                    missionTerrain.prise=null
+                    missionTerrain.photographier(obj)
+                    if (missionTerrain.prise) {
+                        missionTerrain.prise.ancienne=precedent.ancienne
+                        missionTerrain.prise.mode=precedent.mode
+                    }
                 }
-                const f = cible.feature
-                ficheSource = Object.assign({}, ficheSource, {parent: f.attribute("famille"),
-                    parentId: f.attribute("parent_id"), origine: f.attribute("origine"),
-                    fid: Number(f.attribute("fid")),
-                    debut: jour(f.attribute("date_debut")), fin: jour(f.attribute("date_fin")),
-                    verrou: QfFeatureUtils.attributeIsNull(f.attribute("verrou")) ? "" : f.attribute("verrou")})
             }
-            source = ficheSource
-            const associes = {}
-            if (!source.nouvelle) {
-                const filtre = prestation ? '"prestation_id" = \'' + source.id + '\''
-                    : '"famille" = \'desordres\' AND "objet_id" = \'' + source.id + '\''
-                for (const lien of missionTerrain.lire(missionTerrain.couche("Associations des prestations"), filtre, f => [
-                        prestation ? f.attribute("famille") + "/" + f.attribute("objet_id")
-                                   : "prestations/" + f.attribute("prestation_id"),
-                        f.attribute("id") + "/" + Number(f.attribute("contribue_emprise"))]))
-                    associes[lien[0]] = lien[1]
+            Button {Layout.fillWidth:true;text:"Revenir à la fiche";onClicked:{encore.close();missionTerrain.retourPhoto()}}
+        }
+    }
+    Dialog {
+        id:dimensionsCarte
+        parent:iface.mainWindow().contentItem
+        anchors.centerIn:parent
+        width:Math.min(390,parent.width-22)
+        property var choix:[]
+        title:"Voir sur la carte"
+        modal:true
+        contentItem:ColumnLayout {
+            Repeater {
+                model:dimensionsCarte.choix
+                Action {
+                    text:missionTerrain.formes[missionTerrain.dimensions.indexOf(modelData.dimension)]
+                    onClicked:{dimensionsCarte.close();missionTerrain.centrer(modelData)}
+                }
             }
-            initiaux = associes
-            const roles = {}
-            for (const k of Object.keys(associes)) roles[k] = associes[k].endsWith("/1") ? 1 : 0
-            const modeEnregistre = source.origine === "Patrimoine de rattachement" ? "patrimoine"
-                : ["Prestation","À dessiner"].includes(source.origine) ? "dessin"
-                : source.origine === "Objets associés" ? "sources" : ""
-            origineInitiale = modeEnregistre
-            origine = modeEnregistre
-            if (source.nouvelle && typeof source.desir === "string" && source.desir) {
-                const souhait = JSON.parse(source.desir)
-                for (const id of souhait.liens) roles[id] = souhait.sources.includes(id) ? 1 : 0
-                origine = souhait.mode
+        }
+        standardButtons:Dialog.Cancel
+    }
+
+    // Adaptateur QField. Le modèle temporaire reçoit une copie avant la remise à zéro du viseur.
+    readonly property var barre: panneau ? panneau.digitizingToolbar : null
+    property var demande: null
+    property var ajout: null
+    QfFeatureModel { id: tampon; project:qgisProject }
+    function debut(d, correction) {
+        const l=dessin(d)
+        if (!barre || barre.geometryRequested || barre.isDigitizing || !tableau.allowActiveLayerChange ||
+            !l || l.readOnly || demande || verrou || panneau.opened) {
+            erreur="Terminez l’opération de carte en cours avant de localiser la fiche."
+            return
+        }
+        demande={couche:l,dimension:d,id:donnees.id,ancienne:tableau.activeLayer,
+                 mode:mode.state,correction:correction}
+        edition.close()
+        fiche.state="Hidden"
+        iface.mainWindow().changeMode("digitize")
+        tableau.activeLayer=l
+        if (correction) {
+            fiche.selection.clear()
+            fiche.selection.model.setFeatures(l,filtreId(donnees.id,cleDessin()))
+            fiche.selection.focusedItem=0
+            fiche.editGeometry()
+            Qt.callLater(()=>{if (demande && tableau.allowActiveLayerChange) terminer()})
+        } else {
+            barre.geometryRequestedItem=missionTerrain
+            barre.geometryRequestedLayer=l
+            barre.geometryRequested=true
+        }
+    }
+    function requestedGeometryReceived(g) {
+        if (!demande || demande.correction || demande.couche!==barre.geometryRequestedLayer ||
+                demande.id!==donnees.id || demande.couche!==tableau.activeLayer) return
+        const d=demande.dimension
+        tampon.currentLayer=demande.couche
+        tampon.feature=QfFeatureUtils.createFeature(demande.couche)
+        tampon.geometry=g
+        tampon.applyGeometry(false,true)
+        expressions.layer=demande.couche
+        expressions.feature=tampon.feature
+        const test=expressions.evaluate("is_valid($geometry) AND NOT is_empty($geometry)"+
+            (d==="lignes"?" AND length($geometry)>0":d==="polygones"?" AND area($geometry)>0":""))
+        if (Number(test)!==1) {
+            erreur="Forme invalide. Vérifiez les sommets puis reprenez le tracé."
+            return
+        }
+        const wkt=expressions.evaluate("geom_to_wkt($geometry,17)")
+        if (!prestation) for (const autre of dimensions) if (autre!==d && dessins[autre]) retirer(autre)
+        changements=Object.assign({},changements,{[d]:wkt})
+        dessins=Object.assign({},dessins,{[d]:true})
+        erreur=""
+        changerMode("dessin")
+    }
+    function terminer() {
+        const contexte=demande
+        if (!contexte) return
+        demande=null
+        if (!contexte.correction) {
+            barre.rubberbandModel.reset()
+            barre.digitizingLogger.clearCoordinates()
+            barre.geometryRequestedItem=null
+            barre.geometryRequestedLayer=null
+        }
+        tableau.activeLayer=contexte.ancienne
+        iface.mainWindow().changeMode(contexte.mode==="digitize"?"digitize":"browse")
+        if (contexte.correction) {
+            actualiser()
+            ouvrir(retrouver(famille,contexte.id))
+        } else edition.open()
+    }
+    Connections {
+        target:missionTerrain.barre
+        function onGeometryRequestedChanged() {
+            if (missionTerrain.demande && !missionTerrain.demande.correction && !missionTerrain.barre.geometryRequested)
+                Qt.callLater(missionTerrain.terminer)
+        }
+        function onCancel() { missionTerrain.ajout=null }
+    }
+    Connections {
+        target:missionTerrain.tableau
+        function onAllowActiveLayerChangeChanged() {
+            if (missionTerrain.demande && missionTerrain.demande.correction && missionTerrain.tableau.allowActiveLayerChange)
+                Qt.callLater(missionTerrain.terminer)
+        }
+        function onActiveLayerChanged() {
+            if (missionTerrain.ajout && missionTerrain.ajout.couche!==missionTerrain.tableau.activeLayer)
+                missionTerrain.ajout=null
+        }
+    }
+    Connections {
+        target:missionTerrain.mode
+        function onStateChanged() {if (missionTerrain.mode.state!=="digitize") missionTerrain.ajout=null}
+    }
+    function ajouterPatrimoine(role,parent) {
+        const l=couche(role)
+        if (!l || l.readOnly || !tableau.allowActiveLayerChange || panneau.opened) return
+        fiche.state="Hidden"
+        menu.close()
+        iface.mainWindow().changeMode("digitize")
+        tableau.activeLayer=l
+        ajout=parent ? {couche:l,objet:parent} : null
+        if (role==="p_ah_100") {
+            panneau.featureModel.feature=QfFeatureUtils.createFeature(l)
+            panneau.featureModel.resetAttributes(true)
+            panneau.state="Add"
+            panneau.open()
+        } else message("Dessinez sur la carte · "+l.name)
+    }
+    Connections {
+        target:missionTerrain.panneau
+        function onOpened() {
+            if (missionTerrain.prise) {camera.essais=0;camera.restart();return}
+            const a=missionTerrain.ajout
+            missionTerrain.ajout=null
+            if (a && missionTerrain.panneau.state==="Add" && missionTerrain.panneau.featureModel.currentLayer===a.couche) {
+                const f=missionTerrain.panneau.featureModel.feature
+                f.setAttribute("famille",a.objet.famille)
+                f.setAttribute("parent_id",a.objet.id)
+                missionTerrain.panneau.featureModel.feature=f
             }
-            if (source.ajout && editable && roles["desordres/" + source.ajout] === undefined)
-                roles["desordres/" + source.ajout] = 0
-            selection = roles
-            filtre = true
-            inclureSansDate = true
-            daterComposants = false
-            debut = decalage(source.debut, -7)
-            fin = decalage(source.fin || source.debut, 7)
-            composants = prestation && !source.ajout && (sources.some(key => !key.startsWith("desordres/"))
-                || (source.nouvelle && principal && Object.keys(roles).some(key => !key.startsWith("desordres/")))
-                || (principal && !retenus && !Object.keys(roles).length))
-            tous.checked = false
-            seulementLiens.checked = !!source.ajout
-            recherche.clear()
-            message.text = ""
-            confirmation = false
-            confirmerAbandon = false
-            const items = []
-            if (prestation) {
-                const patrimoine = {}
-                const rows = missionTerrain.lire(missionTerrain.couche("Catalogue patrimonial"), "TRUE", f => ({
-                    id: f.attribute("famille") + "/" + f.attribute("id"), famille: f.attribute("famille"),
-                    date: jour(f.attribute("date_metier")), nom: f.attribute("libelle"), parent: f.attribute("parent_famille") + "/" + f.attribute("parent_id")
-                }))
-                for (const row of rows) patrimoine[row.id] = row
-                const support = source.parent + "/" + source.parentId
-                for (const row of rows) {
-                    const famille = configuration.composants[row.famille]
-                    if (famille) {
-                        if (row.parent === support || associes[row.id])
-                            items.push({id: row.id, nom: row.nom, date: row.date, sousArbre: true, composant: true, direct: row.parent === support,
-                                contexte: famille + (row.parent === support ? "" : " · historique hors parent")})
-                    } else if (row.famille === "desordres") {
-                        const vus = new Set()
-                        let parent = row.parent
-                        while (parent && parent !== support && !vus.has(parent)) {
-                            vus.add(parent)
-                            parent = patrimoine[parent] ? patrimoine[parent].parent : null
+        }
+        function onClosed() {
+            if (!missionTerrain.prise) return
+            Qt.callLater(()=>{
+                if (missionTerrain.prise.sauvee) encore.open()
+                else missionTerrain.retourPhoto()
+            })
+        }
+    }
+    Timer {id:rafraichir; interval:250; onTriggered:missionTerrain.actualiser()}
+    Instantiator {
+        model: Object.keys(contrat.roles).filter(k=>k.startsWith("p_") || k.startsWith("dessin_") || k.includes("_geom_"))
+        delegate: Connections {
+            required property string modelData
+            target:missionTerrain.couche(modelData)
+            function onAfterCommitChanges() {rafraichir.restart()}
+        }
+    }
+    Label {
+        parent:iface.mainWindow().contentItem
+        z:100
+        visible:!!missionTerrain.demande
+        x:6
+        anchors.bottom:parent.bottom
+        anchors.bottomMargin:iface.mainWindow().sceneBottomMargin+2
+        width:Math.min(280,parent.width-114)
+        height:46
+        padding:8
+        elide:Text.ElideRight
+        verticalAlignment:Text.AlignVCenter
+        text:visible?missionTerrain.etiquette(missionTerrain.famille)+" · "+missionTerrain.formes[missionTerrain.dimensions.indexOf(missionTerrain.demande.dimension)]:""
+        color:"white"
+        background:Rectangle {color:"#245c48";radius:6}
+    }
+    component Fenetre: Dialog {
+        parent:iface.mainWindow().contentItem
+        anchors.centerIn:parent
+        width:Math.min(570,parent.width-12)
+        height:Math.min(770,parent.height-90)
+        modal:true
+        padding:12
+        closePolicy:Popup.NoAutoClose
+        Material.theme:Material.Light
+        Material.accent:"#22644c"
+        background:Rectangle {color:"#fafbf9";radius:10}
+    }
+    component Action: Button {
+        Layout.fillWidth:true
+        implicitHeight:Math.max(46,contentItem.implicitHeight+15)
+        contentItem:Label {
+            text:parent.text
+            color:parent.highlighted?"white":"#174733"
+            font.bold:true
+            horizontalAlignment:Text.AlignHCenter
+            verticalAlignment:Text.AlignVCenter
+            wrapMode:Text.WordWrap
+        }
+        background:Rectangle {radius:6;color:parent.down?"#71a88b":parent.highlighted?"#245c48":"#e4f0e9"}
+    }
+    component Information: Label {
+        Layout.fillWidth:true
+        wrapMode:Text.WordWrap
+        color:"#244c3e"
+        textFormat:Text.PlainText
+    }
+    Button {
+        parent:iface.mainWindow().contentItem
+        anchors.horizontalCenter:parent.horizontalCenter
+        y:(iface.mainWindow().sceneTopMargin || 0)+4
+        z:90
+        visible:!!missionTerrain.contrat.mission && !missionTerrain.demande && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
+            !edition.visible && !recherche.visible && !missionTerrain.barre.isDigitizing &&
+            (missionTerrain.objet!==null || !missionTerrain.fiche.visible)
+        text:missionTerrain.ajout?"Annuler le rattachement":missionTerrain.objet?"Depuis cet objet":"Ajouter · Rechercher"
+        highlighted:true
+        Material.accent:"#245c48"
+        onClicked:{
+            if (missionTerrain.ajout) {missionTerrain.ajout=null;iface.mainWindow().changeMode("browse");return}
+            menu.cible=missionTerrain.objet
+            menu.patrimoine=false
+            menu.open()
+        }
+    }
+    Fenetre {
+        id:menu
+        property var cible:null
+        property bool patrimoine:false
+        readonly property string typeObjet:cible?cible.famille:""
+        title:cible?missionTerrain.etiquette(typeObjet):"Suivi du patrimoine"
+        contentItem:ScrollView {
+            clip:true
+            contentWidth:availableWidth
+            ColumnLayout {
+                width:menu.availableWidth
+                Information {visible:!!menu.cible;text:missionTerrain.nom(menu.cible);font.bold:true}
+                Action {
+                    visible:!!menu.cible && !!missionTerrain.champs[menu.typeObjet]
+                    text:"Modifier la fiche et sa localisation"
+                    highlighted:true
+                    onClicked:missionTerrain.modifier(menu.typeObjet,missionTerrain.ficheParent(menu.cible),menu.cible)
+                }
+                Action {
+                    visible:!!menu.cible && !!missionTerrain.champs[menu.typeObjet]
+                    text:menu.typeObjet==="desordres"?"Consulter le désordre":"Fiche et galerie · Photographies"
+                    onClicked:missionTerrain.ouvrir(menu.cible)
+                }
+                Action {
+                    visible:["prestations","observations"].includes(menu.typeObjet) && !missionTerrain.couche("collecte_photos").readOnly
+                    text:"Prendre une photo"
+                    onClicked:missionTerrain.photographier(menu.cible)
+                }
+                Action {
+                    visible:!!menu.cible && !["systemes","ah"].includes(menu.typeObjet)
+                    text:"Voir sur la carte"
+                    onClicked:missionTerrain.situer(menu.cible)
+                }
+                Action {
+                    visible:!menu.cible
+                    text:"Rechercher une fiche"
+                    onClicked:missionTerrain.repertoire(Object.keys(missionTerrain.contrat.tables),o=>missionTerrain.ouvrir(o))
+                }
+                Action {
+                    visible:!menu.cible || !!missionTerrain.admissible("desordres",menu.cible)
+                    text:"Signaler un désordre"
+                    highlighted:true
+                    onClicked:missionTerrain.commencer("desordres",menu.cible)
+                }
+                Action {
+                    visible:!menu.cible || !!missionTerrain.admissible("observations",menu.cible)
+                    text:"Consigner une observation"
+                    onClicked:missionTerrain.commencer("observations",menu.cible)
+                }
+                Action {
+                    visible:!menu.cible || !!missionTerrain.admissible("prestations",missionTerrain.support(menu.cible))
+                    text:"Créer une prestation"
+                    onClicked:missionTerrain.commencer("prestations",menu.cible)
+                }
+                Action {
+                    visible:menu.typeObjet==="desordres"
+                    text:"Associer à une prestation existante"
+                    onClicked:missionTerrain.repertoire(["prestations"],o=>{
+                        if (missionTerrain.valeur(o.feature,"verrou")) {
+                            missionTerrain.message("Les associations de cette prestation sont verrouillées.")
+                            return
                         }
-                        const contexte = patrimoine[row.parent]
-                        items.push({id: row.id, nom: row.nom, date: row.date, sousArbre: parent === support, composant: false,
-                                    contexte: contexte ? contexte.nom : ""})
-                    }
-                }
-            } else {
-                for (const cle of Object.keys(associes)) {
-                    const cible = trouver("prestations", cle.split("/")[1])
-                    if (cible) items.push({id: cle, nom: QfFeatureUtils.displayName(cible.couche, cible.feature)})
-                }
-            }
-            candidats = items.sort((a, b) => a.nom.localeCompare(b.nom))
-            if (source.nouvelle && composants && !items.some(i => i.composant)) composants = false
-            open()
-        }
-
-        function parentEffectif(famille, id, config = configuration) {
-            const cible = trouver(famille, id, config)
-            if (cible)
-                return missionTerrain.emprise({famille: famille, id: id, mobile: true, couche: cible.couche,
-                    feature: cible.feature, fid: Number(cible.feature.attribute("fid")),
-                    nom: QfFeatureUtils.displayName(cible.couche, cible.feature)})
-            const rows = missionTerrain.lire(missionTerrain.couche("Catalogue patrimonial"),
-                '"famille" = \'' + famille + '\' AND "id" = \'' + id + '\'',
-                f => ({famille: famille, id: id, nom: f.attribute("libelle"),
-                       type: Number(f.attribute("type_capture")), emprise: f.attribute("emprise")}))
-            return rows[0]
-        }
-
-        function ficheLiee(cle) {
-            const [famille, uid] = cle.split("/")
-            const cible = trouver(famille, uid)
-            if (!cible) {
-                message.text = "Cette fiche n’est plus disponible."
-                return
-            }
-            missionTerrain.ouvrirFiche(cible.couche, uid)
-            close()
-        }
-
-        function jour(valeur) {
-            if (QfFeatureUtils.attributeIsNull(valeur)) return ""
-            return typeof valeur === "string" ? valeur.slice(0, 10) : Qt.formatDate(valeur, "yyyy-MM-dd")
-        }
-
-        function dateAffichee(jourIso) {
-            return jourIso ? jourIso.split("-").reverse().join("/") : ""
-        }
-
-        function decalage(jour, jours) {
-            const date = jour ? new Date(jour + "T12:00:00") : new Date()
-            date.setDate(date.getDate() + jours)
-            return Qt.formatDate(date, "yyyy-MM-dd")
-        }
-
-        function basculer(uid, role) {
-            const copie = Object.assign({}, selection)
-            if (role < 0) delete copie[uid]
-            else copie[uid] = role
-            selection = copie
-            message.text = ""
-        }
-
-        function modeEmprise(valeur) {
-            if (valeur === "patrimoine") {
-                const copie = {}
-                for (const uid of choix) copie[uid] = 0
-                selection = copie
-            }
-            origine = valeur
-            message.text = ""
-        }
-
-        function enregistrer() {
-            const liste = {mode: origine, liens: choix, sources: sources}
-            const heritage = origine === "patrimoine" && (source.nouvelle || nouvelleEmprise)
-            const parent = heritage ? parentEffectif(source.parent, source.parentId) : null
-            if (heritage && !missionTerrain.empriseDisponible(parent)) {
-                message.text = "Emprise du patrimoine indisponible."
-                return
-            }
-            if (source.nouvelle) {
-                if (!missionTerrain.memeBrouillon(source)) {
-                    message.text = "Le rattachement a changé. Rouvrez les choix d’emprise."
-                    return
-                }
-                missionTerrain.modifierBrouillon(missionTerrain.attributsEmprise(liste, parent))
-                close()
-                iface.mainWindow().displayToast(origine === "dessin"
-                    ? "Après validation de la fiche, dessinez son emprise sur la carte."
-                    : "Emprise et associations prêtes. Validez la fiche pour enregistrer.")
-                return
-            }
-            if (!confirmation) {
-                confirmation = true
-                message.text = !nouvelleEmprise ? "Modifier les liens en conservant l’emprise ?"
-                    : heritage ? "Suivre la géométrie du patrimoine principal ?"
-                    : sources.length ? "Recalculer l’emprise à partir des sources cochées au retour ?"
-                    : "Remplacer l’emprise actuelle ? Ajoutez ensuite un dessin à cette fiche."
-                return
-            }
-            if (appliquer(liste, heritage ? parent : null)) {
-                close()
-                missionTerrain.ouvrirFiche(missionTerrain.couche("Prestations"), source.id)
-                iface.mainWindow().displayToast(origine === "dessin" && nouvelleEmprise
-                    ? "Ajoutez maintenant un dessin." : "Choix enregistrés.")
-            } else {
-                message.text = "Enregistrement refusé. Annulez puis rouvrez les associations."
-            }
-        }
-
-        function rattacherComposant(cle) {
-            if (!missionTerrain.memeBrouillon(source)) {
-                message.text = "Le rattachement a changé. Rouvrez les choix d’emprise."
-                return
-            }
-            const [famille, id] = cle.split("/")
-            const parent = parentEffectif(famille, id)
-            if (!parent || !missionTerrain.admissible(famille)) {
-                message.text = "Le composant de rattachement n’est plus disponible."
-                return
-            }
-            const reprise = missionTerrain.empriseDisponible(parent) ? parent : null
-            const liste = {mode: reprise ? "patrimoine" : "",
-                liens: choix.filter(key => key.startsWith("desordres/")), sources: []}
-            missionTerrain.modifierBrouillon(Object.assign({famille: famille, parent_id: id},
-                missionTerrain.attributsEmprise(liste, reprise)))
-            close()
-            iface.mainWindow().displayToast(reprise ? "Composant et emprise repris dans la fiche."
-                : "Composant rattaché. Choisissez une emprise pour cette prestation.")
-        }
-
-        function appliquer(liste, parent) {
-            const commande = missionTerrain.couche("Choix des associations")
-            const feature = QfFeatureUtils.createFeature(commande)
-            feature.setAttribute("prestation_id", source.id)
-            feature.setAttribute("initial", JSON.stringify(Object.values(initiaux)))
-            feature.setAttribute("selection", JSON.stringify(liste))
-            if (parent) {
-                feature.setAttribute("parent_capture", parent.famille + "/" + parent.id)
-                feature.setAttribute("type_capture", parent.type)
-                feature.setAttribute("emprise", parent.emprise)
-            }
-            return QfLayerUtils.addFeature(commande, feature)
-        }
-
-        function abandonner() {
-            if (appliquer({mode: "abandon"}, null)) {
-                close()
-                missionTerrain.fiche.state = "Hidden"
-                iface.mainWindow().displayToast("Création annulée.")
-            } else {
-                message.text = "Annulation refusée. Rouvrez la fiche pour vérifier son état."
-            }
-        }
-
-        function cle(texte) {
-            return (texte || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        }
-
-        contentItem: ColumnLayout {
-            spacing: 3
-            Label {
-                visible: liens.retenus
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                text: liens.source && liens.source.verrou ? liens.source.verrou
-                    : "Des associations sont conservées au bureau. Emprise et liens verrouillés."
-            }
-            RowLayout {
-                visible: liens.editable && !liens.confirmation
-                ComboBox {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    displayText: currentIndex < 0 ? "Choisir l’emprise" : currentText
-                    model: ["Suivre la géométrie du patrimoine", "Dessiner l’emprise sur la carte",
-                            "Utiliser la géométrie des objets associés"]
-                    currentIndex: ["patrimoine", "dessin", "sources"].indexOf(liens.origine)
-                    onActivated: index => liens.modeEmprise(["patrimoine", "dessin", "sources"][index])
-                }
-                Button {
-                    visible: liens.dessin
-                    text: "Dessiner…"
-                    onClicked: dimensions.open()
-                    Menu {
-                        id: dimensions
-                        Repeater {
-                            model: ["Point", "Ligne", "Surface"]
-                            MenuItem {
-                                text: modelData
-                                onTriggered: {
-                                    liens.close()
-                                    missionTerrain.dessiner(liens.source, modelData)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            RowLayout {
-                visible: liens.editable && liens.principal && !liens.confirmation
-                RadioButton {
-                    text: "Composants"
-                    checked: liens.composants
-                    onClicked: liens.composants = true
-                }
-                RadioButton {
-                    text: "Désordres"
-                    checked: !liens.composants
-                    onClicked: liens.composants = false
-                }
-            }
-            RowLayout {
-                visible: liens.editable && !liens.confirmation
-                TextField {
-                    id: recherche
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    placeholderText: liens.composants ? "Composant…" : "Désordre…"
-                }
-                Button {
-                    text: liens.filtre && (!liens.composants || liens.daterComposants) ? "Période ✓" : "Période…"
-                    onClicked: {
-                        periodeActive.checked = liens.filtre
-                        nonDates.checked = liens.inclureSansDate
-                        filtrerComposants.checked = liens.daterComposants
-                        du.text = liens.dateAffichee(liens.debut)
-                        au.text = liens.dateAffichee(liens.fin)
-                        periode.open()
-                    }
-                }
-            }
-            Dialog {
-                id: periode
-                parent: iface.mainWindow().contentItem
-                anchors.centerIn: parent
-                width: Math.min(380, parent.width - 18)
-                modal: true
-                title: "Date de début des objets"
-                function dateIso(texte) {
-                    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texte)) return ""
-                    const iso = texte.split("/").reverse().join("-")
-                    const date = new Date(iso + "T12:00:00")
-                    return !isNaN(date.getTime()) && Qt.formatDate(date, "yyyy-MM-dd") === iso ? iso : ""
-                }
-                readonly property string debutIso: dateIso(du.text)
-                readonly property string finIso: dateIso(au.text)
-                readonly property bool correcte: !!debutIso && !!finIso && debutIso <= finIso
-                contentItem: ColumnLayout {
-                    CheckBox { id: periodeActive; text: "Filtrer par période" }
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        text: "Du / au · JJ/MM/AAAA. Les liens restent visibles hors période."
-                    }
-                    RowLayout {
-                        enabled: periodeActive.checked
-                        TextField { id: du; Layout.fillWidth: true; Layout.minimumWidth: 0 }
-                        TextField { id: au; Layout.fillWidth: true; Layout.minimumWidth: 0 }
-                    }
-                    Label { visible: periodeActive.checked && !periode.correcte; text: "Vérifiez les dates et leur ordre." }
-                    Button {
-                        enabled: periodeActive.checked
-                        text: liens.source && liens.source.nouvelle ? "Aujourd’hui ± 7 jours" : "Prestation ± 7 jours"
-                        onClicked: {
-                            du.text = liens.dateAffichee(liens.decalage(liens.source.debut, -7))
-                            au.text = liens.dateAffichee(liens.decalage(liens.source.fin || liens.source.debut, 7))
-                        }
-                    }
-                    CheckBox { id: nonDates; text: "Inclure les objets non datés"; enabled: periodeActive.checked }
-                    CheckBox { id: filtrerComposants; text: "Filtrer aussi les composants"; enabled: periodeActive.checked }
-                    RowLayout {
-                        Button { text: "Annuler"; onClicked: periode.close() }
-                        Button {
-                            text: "Appliquer"
-                            enabled: !periodeActive.checked || periode.correcte
-                            onClicked: {
-                                liens.filtre = periodeActive.checked
-                                liens.daterComposants = filtrerComposants.checked
-                                liens.inclureSansDate = nonDates.checked
-                                if (periode.correcte) {
-                                    liens.debut = periode.debutIso
-                                    liens.fin = periode.finIso
-                                }
-                                periode.close()
-                            }
-                        }
-                    }
-                }
-            }
-            CheckBox {
-                id: tous
-                visible: liens.editable && !liens.composants && !liens.confirmation
-                text: "Tous les patrimoines de la mission"
-            }
-            CheckBox {
-                id: seulementLiens
-                visible: liens.editable && !liens.confirmation
-                text: "Afficher seulement la sélection"
-            }
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                visible: liens.prestation || liens.candidats.length > 0
-                text: {
-                    const n = liens.prestation ? liens.choix.length : liens.candidats.length
-                    if (!liens.prestation) return n === 1 ? "1 prestation associée" : n + " prestations associées"
-                    const objets = n === 1 ? "1 objet associé" : n + " objets associés"
-                    return objets + " · " + liens.sources.length + " source(s) d’emprise"
-                }
-            }
-            ListView {
-                Layout.fillHeight: true
-                Layout.fillWidth: true
-                clip: true
-                model: {
-                    const query = liens.cle(recherche.text)
-                    return liens.candidats.filter(row => {
-                        const choisi = liens.selection[row.id] !== undefined
-                        if (!liens.editable || seulementLiens.checked || liens.confirmation) return choisi
-                        if (row.composant !== liens.composants) return false
-                        const dateOk = !liens.filtre || (row.composant && !liens.daterComposants)
-                            || (!row.date ? liens.inclureSansDate : (row.date >= liens.debut && row.date <= liens.fin))
-                        return choisi || (dateOk && (tous.checked || row.sousArbre)
-                            && liens.cle(row.nom + " " + row.contexte).includes(query))
+                        missionTerrain.modifier("prestations",missionTerrain.ficheParent(o),o,menu.cible)
                     })
                 }
-                ScrollBar.vertical: ScrollBar {}
-                delegate: RowLayout {
-                    width: ListView.view.width - 10
-                    height: Math.max(50, titre.implicitHeight)
-                    CheckBox {
-                        visible: liens.editable && !liens.confirmation
-                        checked: liens.selection[modelData.id] !== undefined
-                        Accessible.name: "Lier " + modelData.nom
-                        onToggled: liens.basculer(modelData.id, checked ? 0 : -1)
-                    }
-                    Label {
-                        id: titre
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        text: modelData.nom + (modelData.contexte ? "\n" + modelData.contexte : "")
-                            + (liens.prestation ? " · " + (liens.dateAffichee(modelData.date) || "Non daté") : "")
-                            + ((!liens.editable || liens.confirmation) && liens.selection[modelData.id] === 1
-                               ? " · Contribue à l’emprise" : "")
-                        textFormat: Text.PlainText
-                    }
-                    CheckBox {
-                        visible: liens.editable && !liens.confirmation && liens.origine !== "patrimoine"
-                        text: "Emprise"
-                        Accessible.name: "Utiliser " + modelData.nom + " pour l’emprise"
-                        checked: liens.selection[modelData.id] === 1
-                        enabled: !modelData.composant || modelData.direct || checked || (liens.initiaux[modelData.id] || "").endsWith("/1")
-                        onToggled: liens.basculer(modelData.id, checked ? 1 : 0)
-                    }
-                    ToolButton {
-                        text: "Ouvrir"
-                        enabled: !liens.modifies && !liens.confirmation
-                        onClicked: liens.ficheLiee(modelData.id)
-                    }
+                Action {
+                    visible:!!menu.cible && !["prestations","observations"].includes(menu.typeObjet)
+                    text:"Objets liés et observations"
+                    onClicked:missionTerrain.repertoire(Object.keys(missionTerrain.contrat.tables),o=>missionTerrain.ouvrir(o),menu.cible)
                 }
-                Label {
-                    anchors.centerIn: parent
-                    visible: parent.count === 0 && !liens.confirmation
-                    text: liens.editable ? "Aucun objet dans cette sélection."
-                        : liens.prestation ? "Aucun objet associé dans cette mission."
-                        : "Aucune prestation associée dans cette mission."
+                Action {
+                    visible:!!menu.cible && !!missionTerrain.champs[menu.typeObjet]
+                    text:"Voir le rattachement"
+                    onClicked:missionTerrain.ouvrir(missionTerrain.ficheParent(menu.cible))
                 }
-            }
-            Button {
-                readonly property var objets: liens.choix.filter(key => !key.startsWith("desordres/"))
-                visible: liens.editable && !!liens.source.nouvelle && objets.length === 1 && !liens.confirmation
-                text: "Rattacher directement à ce composant"
-                onClicked: liens.rattacherComposant(objets[0])
-            }
-            Label {
-                visible: liens.dessin
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                text: "Il reste à dessiner l’emprise pour terminer cette prestation."
-            }
-            Button {
-                visible: liens.abandon
-                text: liens.confirmerAbandon ? "Confirmer l’abandon" : "Abandonner la création"
-                onClicked: {
-                    if (liens.confirmerAbandon) liens.abandonner()
-                    else {
-                        liens.confirmerAbandon = true
-                        message.text = "Supprimer cette fiche en cours et ses associations ?"
+                Action {
+                    visible:options.count>0
+                    text:menu.cible?"Ajouter un composant":"Ajouter un patrimoine"
+                    onClicked:menu.patrimoine=!menu.patrimoine
+                }
+                Repeater {
+                    id:options
+                    model:Object.keys(missionTerrain.contrat.roles).filter(k=>k.startsWith("p_") &&
+                        !missionTerrain.couche(k).readOnly && (!menu.cible || missionTerrain.admissible(
+                            missionTerrain.familleDe(missionTerrain.couche(k)),menu.cible)))
+                    Action {
+                        visible:menu.patrimoine
+                        text:missionTerrain.couche(modelData).name
+                        onClicked:missionTerrain.ajouterPatrimoine(modelData,menu.cible)
                     }
-                }
-            }
-            Label {
-                id: message
-                visible: !!text
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-            }
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                Button {
-                    text: liens.confirmation ? "Retour" : liens.editable ? "Annuler" : "Fermer"
-                    onClicked: {
-                        if (liens.confirmation) {
-                            liens.confirmation = false
-                            message.text = ""
-                        } else liens.close()
-                    }
-                }
-                Button {
-                    visible: liens.editable
-                    enabled: liens.editable && !!liens.origine && (liens.confirmation || liens.modifies || !!liens.source.nouvelle)
-                        && (liens.origine !== "sources" || liens.sources.length > 0)
-                    text: liens.confirmation ? "Confirmer" : liens.source && liens.source.nouvelle
-                        ? "Appliquer à la fiche" : "Enregistrer"
-                    onClicked: liens.enregistrer()
                 }
             }
         }
+        footer:Button {text:"Retour à la carte";onClicked:menu.close()}
+    }
+
+    Fenetre {
+        id:recherche
+        property string texte:""
+        function decalage(jour,n) {
+            const d=new Date(jour+"T00:00:00Z")
+            if (isNaN(d.getTime())) return ""
+            d.setUTCDate(d.getUTCDate()+n)
+            return d.toISOString().slice(0,10)
+        }
+        property var elements:[]
+        property var annuaire:({})
+        property var action:null
+        readonly property bool multiple:!action
+        title:multiple?"Emprise et objets liés":"Choisir une fiche"
+        contentItem:ColumnLayout {
+            TextField {
+                id:terme
+                Layout.fillWidth:true
+                placeholderText:"Désignation, famille ou date"
+                onTextChanged:delai.restart()
+                Timer {id:delai;interval:180;onTriggered:recherche.texte=missionTerrain.normaliser(terme.text)}
+            }
+            ComboBox {
+                id:portee
+                visible:recherche.multiple
+                Layout.fillWidth:true
+                model:["Ce patrimoine","Toute la mission","Déjà liés"]
+            }
+            Information {
+                visible:recherche.multiple
+                text:Object.keys(missionTerrain.selection).length+" lien(s) · "+missionTerrain.sources.length+" contribution(s)"
+            }
+            CheckBox {
+                id:periode
+                visible:recherche.multiple
+                text:"Filtrer par période"
+            }
+            RowLayout {
+                visible:recherche.multiple && periode.checked
+                TextField {id:debut;Layout.fillWidth:true;placeholderText:"Du AAAA-MM-JJ"}
+                TextField {id:fin;Layout.fillWidth:true;placeholderText:"Au AAAA-MM-JJ"}
+            }
+            RowLayout {
+                visible:recherche.multiple && periode.checked
+                CheckBox {id:sansDate;text:"Sans date";checked:true}
+                CheckBox {id:composants;text:"Composants"}
+            }
+            ListView {
+                id:liste
+                clip:true
+                Layout.fillWidth:true
+                Layout.fillHeight:true
+                model:recherche.elements.filter(o=>{
+                    if (recherche.texte && !o.index.includes(recherche.texte)) return false
+                    if (!recherche.multiple) return true
+                    const cle=missionTerrain.donnees.famille+"/"+missionTerrain.donnees.parent_id
+                    const direct=o.support===cle
+                    const lie=missionTerrain.selection[o.cle]!==undefined
+                    if (o.famille!=="desordres" && !lie && (!direct || !missionTerrain.contrat.principaux.includes(missionTerrain.donnees.famille))) return false
+                    if (!lie && periode.checked && (o.famille==="desordres" || composants.checked) &&
+                        (!o.date ? !sansDate.checked : ((debut.text && o.date<debut.text) || (fin.text && o.date>fin.text)))) return false
+                    if (portee.currentIndex===2 || lie) return lie
+                    const parent=recherche.annuaire[o.support]
+                    return portee.currentIndex===1 || direct || !!(parent && parent.support===cle)
+                })
+                delegate:ColumnLayout {
+                    width:liste.width
+                    spacing:0
+                    readonly property var ligne:modelData
+                    readonly property var roleLien:missionTerrain.selection[ligne.cle]
+                    function choisir(valeur) {
+                        const copie=Object.assign({},missionTerrain.selection)
+                        if (valeur===undefined) delete copie[ligne.cle]
+                        else copie[ligne.cle]=valeur
+                        missionTerrain.selection=copie
+                        missionTerrain.modifie=true
+                    }
+                    ItemDelegate {
+                        Layout.fillWidth:true
+                        contentItem:ColumnLayout {
+                            Information {text:ligne.titre;font.bold:true}
+                            Information {text:[missionTerrain.etiquette(ligne.famille),missionTerrain.filiation(ligne),ligne.date].filter(Boolean).join(" · ")}
+                        }
+                        onClicked:{
+                            if (recherche.multiple) {choisir(roleLien===undefined?0:undefined);return}
+                            const obj=missionTerrain.retrouver(ligne.famille,ligne.id)
+                            if (obj) {recherche.close();recherche.action(obj)}
+                        }
+                    }
+                    RowLayout {
+                        visible:recherche.multiple
+                        CheckBox {text:"Lier";checked:roleLien!==undefined;onClicked:choisir(checked?0:undefined)}
+                        CheckBox {
+                            visible:missionTerrain.origine!=="patrimoine"
+                            text:"Pour l’emprise"
+                            checked:roleLien===1
+                            onClicked:choisir(checked?1:0)
+                        }
+                    }
+                    Button {
+                        visible:recherche.multiple && ligne.famille!=="desordres" && !missionTerrain.revision
+                        text:"Rattacher directement à ce composant"
+                        onClicked:{
+                            const cible=missionTerrain.retrouver(ligne.famille,ligne.id)
+                            if (!cible) return
+                            const conserver={}
+                            for (const k of Object.keys(missionTerrain.selection))
+                                if (k.startsWith("desordres/")) conserver[k]=0
+                            confirmation.ouvrir("Choisir ce composant comme patrimoine principal et conserver uniquement les liens aux désordres ?",()=>{
+                                recherche.close()
+                                missionTerrain.selection=conserver
+                                missionTerrain.rattacher(cible)
+                                missionTerrain.changerMode("patrimoine")
+                            })
+                        }
+                    }
+                    Rectangle {Layout.fillWidth:true;height:1;color:"#dce5df"}
+                }
+                ScrollBar.vertical:ScrollBar {}
+            }
+            Information {visible:liste.count===0;text:"Aucun résultat dans cette sélection."}
+        }
+        footer:Button {text:recherche.multiple?"Revenir à la fiche":"Retour";onClicked:recherche.close()}
+    }
+    component Saisie: ColumnLayout {
+        required property string modelData
+        readonly property string nomChamp:modelData
+        property bool initiale:false
+        readonly property var valeurs:initiale?missionTerrain.visite:missionTerrain.donnees
+        readonly property bool reference:!!missionTerrain.references[nomChamp] || nomChamp==="categorie_prestation_id"
+        readonly property var valeur:valeurs[nomChamp]
+        Layout.fillWidth:true
+        spacing:0
+        visible:(nomChamp!=="urgence_id" || initiale || valeurs.famille==="desordres") &&
+            (nomChamp!=="rive_id" || valeurs.famille==="cours_eau")
+        enabled:!missionTerrain.verrou || ["designation","description","statut_id","quantite","unite"].includes(nomChamp)
+        Information {text:missionTerrain.contrat.libelles[nomChamp] || "Désignation"}
+        TextField {
+            visible:!parent.reference
+            Layout.fillWidth:true
+            text:parent.valeur || ""
+            placeholderText:parent.nomChamp.startsWith("date_")?"AAAA-MM-JJ":
+                parent.nomChamp==="designation" && missionTerrain.desordre && !parent.initiale?"Numérotation automatique":""
+            onTextEdited:missionTerrain.champ(parent.nomChamp,text || null,parent.initiale)
+        }
+        ComboBox {
+            visible:parent.reference
+            Layout.fillWidth:true
+            textRole:"libelle"
+            model:parent.reference?missionTerrain.choix(parent.nomChamp):[]
+            currentIndex:model.findIndex(o=>o.id===parent.valeur)
+            displayText:currentIndex<0?"Choisir…":currentText
+            onActivated:i=>missionTerrain.champ(parent.nomChamp,model[i].id,parent.initiale)
+        }
+    }
+    function rattacher(obj) {
+        if (prestation && Object.keys(selection).some(k=>!k.startsWith("desordres/"))) {
+            erreur="Retirez les composants liés avant de changer de patrimoine."
+            return
+        }
+        if (famille==="observations" && obj.famille==="desordres") {
+            if (origine==="dessin") {erreur="Choisissez d’abord de suivre le patrimoine.";return}
+        } else if (famille==="observations") champ("urgence_id","RefUrgence:99")
+        champ("famille",obj.famille)
+        champ("parent_id",obj.id)
+        rattachement=etiquette(obj.famille)+" · "+nom(obj)
+    }
+    Fenetre {
+        id:edition
+        title:missionTerrain.etiquette(missionTerrain.famille)
+        contentItem:ScrollView {
+            id:defilement
+            clip:true
+            contentWidth:availableWidth
+            ColumnLayout {
+                width:defilement.availableWidth
+                spacing:10
+                Information {text:missionTerrain.rattachement;font.bold:true}
+                Information {visible:!!missionTerrain.verrou;text:missionTerrain.verrou}
+                Action {
+                    visible:!missionTerrain.verrou
+                    text:"Changer le rattachement"
+                    onClicked:missionTerrain.repertoire(missionTerrain.contrat.parents[missionTerrain.famille],o=>missionTerrain.rattacher(o))
+                }
+                Information {text:missionTerrain.prestation?"Emprise et objets liés":"Localisation";font.bold:true}
+                Information {visible:!missionTerrain.localisation;text:"Localisation du désordre"}
+                ComboBox {
+                    id:choixMode
+                    Layout.fillWidth:true
+                    visible:missionTerrain.localisation
+                    enabled:!missionTerrain.verrou
+                    model:missionTerrain.prestation?["Suivre le patrimoine principal","Dessiner sur la carte","Suivre les objets liés"]:
+                        ["Suivre le patrimoine","Dessiner sur la carte"]
+                    currentIndex:["patrimoine","dessin","sources"].indexOf(missionTerrain.origine)
+                    onActivated:i=>{
+                        if (!i && missionTerrain.sources.length) confirmation.ouvrir("Conserver les liens à titre informatif ?",()=>missionTerrain.changerMode("patrimoine"))
+                        else missionTerrain.changerMode(["patrimoine","dessin","sources"][i])
+                    }
+                }
+                RowLayout {
+                    visible:missionTerrain.origine==="dessin" && !missionTerrain.verrou
+                    Repeater {
+                        model:missionTerrain.dimensions
+                        Action {
+                            text:missionTerrain.formes[index]+(missionTerrain.dessins[modelData]?" ✓":"")
+                            onClicked:{
+                                if (missionTerrain.dessins[modelData])
+                                    confirmation.ouvrir("Remplacer la totalité de cette forme, y compris ses différentes parties ?",()=>missionTerrain.debut(modelData,false))
+                                else missionTerrain.debut(modelData,false)
+                            }
+                        }
+                    }
+                }
+                Repeater {
+                    model:missionTerrain.dimensions
+                    RowLayout {
+                        visible:missionTerrain.origine==="dessin" && !!missionTerrain.dessins[modelData] && !missionTerrain.verrou
+                        Action {
+                            visible:!!missionTerrain.revision && !missionTerrain.modifie
+                            text:"Corriger les sommets · "+missionTerrain.formes[index]
+                            onClicked:confirmation.ouvrir("La validation dans l’éditeur de sommets enregistre directement cette correction.",()=>missionTerrain.debut(modelData,true))
+                        }
+                        Action {
+                            text:"Retirer · "+missionTerrain.formes[index]
+                            onClicked:missionTerrain.retirer(modelData)
+                        }
+                    }
+                }
+                Action {
+                    visible:missionTerrain.prestation && !missionTerrain.verrou
+                    text:"Objets liés ("+Object.keys(missionTerrain.selection).length+") · Emprise ("+missionTerrain.sources.length+")"
+                    onClicked:{
+                        portee.currentIndex=0
+                        periode.checked=true
+                        debut.text=recherche.decalage(missionTerrain.donnees.date_debut,-7)
+                        fin.text=recherche.decalage(missionTerrain.donnees.date_fin,7)
+                        missionTerrain.repertoire(["desordres"].concat(missionTerrain.contrat.composants),null)
+                    }
+                }
+                Information {text:"Identification et suivi";font.bold:true}
+                Repeater {
+                    model:missionTerrain.champs[missionTerrain.famille] || []
+                    Saisie {}
+                }
+                CheckBox {
+                    visible:missionTerrain.desordre && !missionTerrain.revision
+                    text:"Première observation"
+                    checked:missionTerrain.premiere
+                    onClicked:{missionTerrain.premiere=checked;missionTerrain.modifie=true}
+                }
+                Repeater {
+                    model:missionTerrain.premiere?missionTerrain.champs.observations:[]
+                    Saisie {initiale:true}
+                }
+                Information {
+                    visible:missionTerrain.premiere || !missionTerrain.desordre
+                    text:"La fiche reste enregistrée si vous annulez la prise de vue."
+                }
+                Button {
+                    visible:!!missionTerrain.revision && !missionTerrain.verrou
+                    text:"Supprimer la fiche"
+                    onClicked:confirmation.ouvrir("Supprimer cette fiche et sa localisation ?",()=>missionTerrain.enregistrer(true))
+                }
+            }
+        }
+        footer:ColumnLayout {
+            Information {visible:!!missionTerrain.erreur;color:"#ac241b";text:missionTerrain.erreur}
+            RowLayout {
+                Button {
+                    Layout.fillWidth:true
+                    text:"Annuler"
+                    onClicked:confirmation.ouvrir("Abandonner la saisie et les tracés en attente ?",()=>edition.close())
+                }
+                Action {
+                    highlighted:true
+                    enabled:!missionTerrain.occupe
+                    text:"Enregistrer"
+                    onClicked:missionTerrain.enregistrer()
+                }
+            }
+            Action {
+                visible:missionTerrain.premiere || !missionTerrain.desordre
+                enabled:!missionTerrain.occupe
+                text:"Enregistrer et prendre une photo"
+                onClicked:missionTerrain.enregistrer(false,true)
+            }
+        }
+    }
+    Dialog {
+        id:confirmation
+        parent:iface.mainWindow().contentItem
+        anchors.centerIn:parent
+        width:Math.min(390,parent.width-22)
+        modal:true
+        property var action
+        function ouvrir(t,a) {question.text=t;action=a;open()}
+        contentItem:Label {id:question;wrapMode:Text.WordWrap}
+        standardButtons:Dialog.Ok | Dialog.Cancel
+        onAccepted:action()
     }
 }

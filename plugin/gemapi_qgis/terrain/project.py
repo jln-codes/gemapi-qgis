@@ -7,20 +7,20 @@ from tempfile import TemporaryDirectory
 
 from qgis.PyQt.QtCore import QVariant
 from qgis.core import (
-    Qgis, QgsAttributeEditorContainer, QgsAttributeEditorField, QgsAttributeEditorQmlElement, QgsExpressionContextUtils,
-    QgsAttributeEditorRelation, QgsCoordinateReferenceSystem, QgsDataSourceUri,
+    Qgis, QgsAttributeEditorContainer, QgsAttributeEditorField, QgsExpressionContextUtils,
+    QgsAttributeEditorRelation, QgsCoordinateReferenceSystem,
     QgsDefaultValue, QgsEditFormConfig, QgsEditorWidgetSetup, QgsExpression, QgsField,
     QgsFieldConstraints, QgsFillSymbol, QgsMapLayer,
     QgsOptionalExpression, QgsProject, QgsProperty, QgsRasterLayer, QgsRectangle, QgsReferencedRectangle,
-    QgsRelation, QgsRelationContext, QgsVariantUtils, QgsVectorLayer,
+    QgsRelation, QgsRelationContext, QgsSymbol, QgsVectorLayer,
 )
 from qgis.PyQt.QtGui import QColor
 
-from .association_store import COMMAND, TABLE as ASSOCIATION_TABLE
-from .data import DATABASE, DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TARGETS
+from .association_store import TABLE as ASSOCIATION_TABLE, PRINCIPALS
+from .operations import ACTION
+from .data import DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TARGETS
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
-from .scope import TRONCONS
 from ..cartography import COMPONENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
 from ..photo_paths import MEDIA_ROOTS
@@ -116,27 +116,12 @@ def add_layer(project, group, layer, *, editable=False, identifiable=True):
         layer.setReadOnly(not editable)
     if not identifiable:
         layer.setFlags(layer.flags() & ~QgsMapLayer.Identifiable)
+    if group is None:
+        layer.setFlags((layer.flags() | QgsMapLayer.Private) & ~(QgsMapLayer.Identifiable | QgsMapLayer.Searchable))
     project.addMapLayer(layer, False)
     if group:
         group.addLayer(layer)
     return layer
-
-
-def spatial(folder, table, title, geometry='', subset='', key='', family=None):
-    uri = QgsDataSourceUri()
-    uri.setDatabase(str(folder / DATABASE))
-    # Le mode requête lit les emprises sans tenter d'écrire le cache de statistiques
-    # des tables de géométrie. Le pragma protège également la connexion partagée.
-    projection = '*' if key else 'rowid AS terrain_fid, *'
-    projection += f', {literal(family)} AS famille' if family else ''
-    query = f'(SELECT {projection} FROM {table}'
-    if subset:
-        query += ' WHERE ' + subset
-    uri.setDataSource('', query + ')', geometry, '', key or 'terrain_fid')
-    uri.setParam('pragma', 'query_only=ON')
-    options = QgsVectorLayer.LayerOptions()
-    options.forceReadOnly = True
-    return QgsVectorLayer(uri.uri(False), title, 'spatialite', options)
 
 
 def gpkg(folder, table, title):
@@ -354,27 +339,12 @@ def capture_form(layer, catalog, references, status_id, author_id, photographs, 
         ('Géométrie des objets associés', 'Objets associés'),
     ])
     add_fields(layer, pages['Prestation'], ('famille', 'parent_id'))
-    command = QgsAttributeEditorQmlElement('', pages['Prestation'])
-    command.setShowLabel(False)
-    command.setQmlCode("""import QtQuick
-import QtQuick.Controls
-Button {
-    text: "Emprise et associations"
-    onClicked: iface.executeAction("qfield://gemapi-emprise")
-}""")
-    pages['Prestation'].addChildElement(command)
     add_fields(layer, pages['Prestation'], ('origine',))
     for name, fields in GROUPS.items():
         add_fields(layer, pages[name], tuple(f for f in fields if f not in ('famille', 'parent_id')))
     for field in ('famille', 'parent_id', 'categorie_prestation_id', 'type_prestation_id', 'date_debut', 'date_fin',
                   'prestataire_id', 'technicien_id', 'cote_id', 'position_id', 'rive_id'):
         editable = '"verrou" IS NULL'
-        if field in ('famille', 'parent_id'):
-            editable += """ AND "parent_capture" IS NULL
-                            AND ("selection_initiale" IS NULL OR coalesce("origine",'')='')
-                            AND coalesce("origine",'') <> 'Patrimoine de rattachement'
-                            AND coalesce(aggregate('Associations des prestations','count',"id",
-                              "prestation_id"=attribute(@parent,'id') AND "famille"<>'desordres'),0)=0"""
         props = config.dataDefinedFieldProperties(field)
         props.setProperty(QgsEditFormConfig.Editable, QgsProperty.fromExpression(editable))
         config.setDataDefinedFieldProperties(field, props)
@@ -384,16 +354,10 @@ Button {
         QgsOptionalExpression(QgsExpression("current_value('famille') = 'cours_eau'"), True))
     add_fields(layer, position, ('rive_id',))
     tracking(layer, author_id)
-    for field in ('capture_terrain', 'parent_capture', 'type_capture', 'selection_initiale', 'emprise'):
-        widget(layer, field, 'Hidden')
+    widget(layer, 'capture_terrain', 'Hidden')
     parent = parent_form(layer, catalog, TARGETS)
     constraint(layer, 'parent_id', f"""{parent} AND "famille" NOT IN ('ah','desordres')""",
                'Choisissez un patrimoine de rattachement valide.')
-    constraint(layer, 'origine',
-               """coalesce("origine" IN ('À dessiner','Prestation','Patrimoine de rattachement',
-                                         'Objets associés'), FALSE)
-                  AND ("parent_capture" IS NULL OR "parent_capture" = ("famille" || '/' || "parent_id"))""",
-               'Ouvrez Emprise et associations pour choisir une emprise valide.')
     choices(layer, 'categorie_prestation_id', categories)
     for ref, field in REFERENCES.items():
         if ref == 'types_prestations':
@@ -416,9 +380,6 @@ Button {
     config.setReuseLastValue(layer.fields().indexFromName('prestataire_id'), True)
     widget(layer, 'description', 'TextEdit', {'IsMultiline': True})
     photo_tab = tab(root, 'Photographies')
-    photo_tab.setVisibilityExpression(
-        QgsOptionalExpression(QgsExpression("""$id > 0 AND
-            ("origine" <> 'À dessiner' OR $id <= @gemapi_derniere_prestation_exportee)"""), True))
     photo_tab.addChildElement(QgsAttributeEditorRelation(photographs.id(), photo_tab))
     layer.setDisplayExpression(f"""coalesce(nullif(trim("designation"), ''), concat(
         attribute(get_feature('{references['types_prestations'].id()}', 'id', "type_prestation_id"), 'libelle'),
@@ -428,77 +389,32 @@ Button {
     layer.setEditFormConfig(config)
 
 
-def observation_layers(folder, project, group, owner, *, family='observations'):
-    """Les dessins ne portent que la référence de la fiche existante."""
-    from .observation_shapes import drawings
-
-    key = 'observation_id' if family == 'observations' else 'desordre_id'
-    label = 'Observations localisées' if family == 'observations' else 'Dessins de désordres'
-    cfg = owner.editFormConfig()
-    page = tab(cfg.invisibleRootContainer(), 'Localisation facultative')
-    if family == "observations":
-        page.setVisibilityExpression(QgsOptionalExpression(QgsExpression(
-        """"famille" <> 'desordres'"""), True))
-    owner.addExpressionField(owner.displayExpression(), QgsField('libelle_fiche', QVariant.String))
-    widget(owner, 'libelle_fiche', 'Hidden')
-    for table, kind, title in drawings(DIMENSIONS, family):
-        layer = add_layer(project, group, gpkg(folder, table, label + ' · ' + title), editable=True)
+def mapping(folder, project, group, family):
+    """Le FID sert au canevas. Seul le couple famille, UUID ouvre la fiche."""
+    title, view, shape = {
+        'desordres': ('Désordres', 'suivi', 'desordre_geom'),
+        'observations': ('Observations localisées', 'visites', 'observation_geom'),
+        'prestations': ('Prestations', 'interventions', 'dessin'),
+    }[family]
+    for dim, (_, label) in DIMENSIONS.items():
+        drawing = add_layer(project, None, gpkg(folder, shape + '_' + dim, title + ' · ' + label), editable=True)
+        for field in drawing.fields():
+            widget(drawing, field.name(), 'Hidden')
+        layer = add_layer(project, group, gpkg(folder, view + '_' + dim, title + ' — ' + dim.capitalize()))
+        if family == 'observations':
+            group.findLayer(layer.id()).setItemVisibilityChecked(False)
         config, root = form(layer)
-        add_fields(layer, tab(root, 'Observation'), (key,))
-        widget(layer, 'fid', 'Hidden')
-        widget(layer, key, 'ValueRelation', {
-            'Layer': owner.id(), 'Key': 'id', 'Value': 'libelle_fiche',
-            'FilterExpression': """"famille" <> 'desordres'""" if family == "observations" else "",
-            'OrderByValue': True, 'AllowNull': False, 'AllowMulti': False})
-        rel = relation(project, owner, layer, key, layer.name())
-        page.addChildElement(QgsAttributeEditorRelation(rel.id(), page))
+        add_fields(layer, tab(root, title), ('designation', 'date_observation', 'date_debut', 'date_fin',
+                                            'description', 'commentaire', 'verrou'))
+        for field in ('OGC_FID', 'id'):
+            widget(layer, field, 'Hidden')
         layer.setEditFormConfig(config)
-        layer.setDisplayExpression(
-            f"""attribute(get_feature('{owner.id()}','id',"{key}"),'libelle_fiche')""")
-    if family == 'desordres':
-        for suffix, (_, title) in DIMENSIONS.items():
-            layer = add_layer(project, group, gpkg(folder, 'desordres_consultation_'+suffix,
-                'Désordres hérités au départ · '+title), editable=False)
-            layer.setDisplayExpression('"designation"')
-    owner.setEditFormConfig(cfg)
-
-
-def prestation_layers(folder, project, group, catalog, refs, photos, status_id, author_id, categories, undefined):
-    """Un seul propriétaire des attributs, des photos et des liens, même en mode mixte."""
-    owner = add_layer(project, group, gpkg(folder, 'collecte_prestations', 'Prestations'), editable=True)
-    pictures = relation(project, owner, photos, 'prestation_id', 'Photographies de la prestation')
-    capture_form(owner, catalog, refs, status_id, author_id, pictures, categories, undefined)
-    cfg = owner.editFormConfig()
-    drawings = tab(cfg.invisibleRootContainer(), 'Dessin')
-    drawings.setVisibilityExpression(QgsOptionalExpression(QgsExpression(
-        """"verrou" IS NULL AND "origine" IN ('Prestation','À dessiner')"""), True))
-    owner.addExpressionField(owner.displayExpression(),
-                             QgsField('libelle_fiche', QVariant.String))
-    widget(owner, 'libelle_fiche', 'Hidden')
-    for suffix, (_, label) in DIMENSIONS.items():
-        for prefix, title, editable in (('dessin', 'Dessin', True), ('carte', 'Emprise au départ', False)):
-            layer = add_layer(project, group, gpkg(folder, f'{prefix}_{suffix}', f'{title} · {label}'),
-                              editable=editable)
-            form_config, root = form(layer)
-            page = tab(root, 'Prestation')
-            add_fields(layer, page, ('prestation_id',))
-            widget(layer, 'fid', 'Hidden')
-            options = {'Layer': owner.id(), 'Key': 'id', 'Value': 'libelle_fiche',
-                       'OrderByValue': True, 'AllowNull': False, 'AllowMulti': False}
-            rel = relation(project, owner, layer, 'prestation_id', layer.name())
-            if editable:
-                options['FilterExpression'] = """"verrou" IS NULL AND "origine" IN ('Prestation','À dessiner')"""
-                for field, expr in (('instant', UTC_EXPR), ('auteur_id', literal(author_id))):
-                    widget(layer, field, 'Hidden')
-                    idx = layer.fields().indexFromName(field)
-                    layer.setDefaultValueDefinition(idx, QgsDefaultValue(expr, field == 'instant'))
-                drawings.addChildElement(QgsAttributeEditorRelation(rel.id(), drawings))
-            widget(layer, 'prestation_id', 'ValueRelation', options)
-            layer.setEditFormConfig(form_config)
-            layer.setDisplayExpression(
-                f"""attribute(get_feature('{owner.id()}','id',"prestation_id"),'libelle_fiche')""")
-    owner.setEditFormConfig(cfg)
-    return owner
+        layer.setDisplayExpression(f"""coalesce(nullif(trim("designation"), ''), {literal(title)})""")
+        if family == 'prestations':
+            layer.setOpacity(1)
+            symbol = layer.renderer().symbol()
+            symbol.setDataDefinedProperty(QgsSymbol.Property.Opacity,
+                QgsProperty.fromExpression('CASE WHEN "verrou" IS NULL THEN 100 ELSE 55 END'))
 
 
 def background(project, tree):
@@ -566,6 +482,9 @@ def photo_form(layer, author_id, prestations, observations, catalog):
     widget(layer, 'observation_id', 'Hidden')
     widget(layer, 'valid', 'Hidden')
     widget(layer, 'storage_key', 'ExternalResource', PHOTO_WIDGET)
+    constraint(layer, 'storage_key',
+               '''"fid" >= 0 OR coalesce("storage_key",'')<>'' OR trim(coalesce("commentaire",''))<>'' ''',
+               'Ajoutez une image ou un commentaire, ou annulez la photographie.')
     widget(layer, 'commentaire', 'TextEdit', {'IsMultiline': True})
     widget(layer, 'date_photo', 'DateTime', {'display_format': DATE_FORMAT, 'field_format': 'yyyy-MM-dd',
                                             'calendar_popup': True, 'allow_null': True})
@@ -600,33 +519,30 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             for ref in sorted(REFERENCES.keys() | reference_tables(specs))}
     photos = add_layer(project, None, gpkg(folder, 'collecte_photos', 'Photographies terrain'), editable=True)
     add_layer(project, None, gpkg(folder, ASSOCIATION_TABLE, 'Associations des prestations'))
-    command = add_layer(project, None, gpkg(folder, COMMAND, 'Choix des associations'), editable=True)
+    command = add_layer(project, None, gpkg(folder, ACTION, 'Validation de la saisie'), editable=True)
     for field in command.fields():
         widget(command, field.name(), 'Hidden')
-    for field, expression in (('instant', UTC_EXPR), ('auteur_id', literal(author_id))):
-        command.setDefaultValueDefinition(command.fields().indexFromName(field), QgsDefaultValue(expression))
     status_id, = source.execute("SELECT id FROM statuts_prestations WHERE code='EN_COURS'").fetchone()
-    categories = source.execute("""SELECT libelle,id FROM prestations_categorie c
-        WHERE EXISTS(SELECT 1 FROM types_prestations WHERE categorie_id=c.id) ORDER BY ordre,libelle""")
+    categories = list(source.execute("""SELECT libelle,id FROM prestations_categorie c
+        WHERE EXISTS(SELECT 1 FROM types_prestations WHERE categorie_id=c.id) ORDER BY ordre,libelle"""))
     undefined = source.execute("SELECT categorie_id,id FROM types_prestations WHERE code='INDEFINI'").fetchone()
-    prestations = prestation_layers(folder, project, capture, catalog, refs, photos, status_id, author_id,
-                                    categories, undefined)
-    QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_parents_prestation', json.dumps(tuple(TARGETS)))
-    last_fid = prestations.maximumValue(prestations.fields().indexFromName('fid'))
-    QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_derniere_prestation_exportee',
-                                                 0 if QgsVariantUtils.isNull(last_fid) else int(last_fid))
+    prestations = add_layer(project, None, gpkg(folder, 'collecte_prestations', 'Prestations'))
+    pictures = relation(project, prestations, photos, 'prestation_id', 'Photographies de la prestation')
+    capture_form(prestations, catalog, refs, status_id, author_id, pictures, categories, undefined)
+    mapping(folder, project, capture, 'prestations')
+    for family in FOLLOW_UP:
+        mapping(folder, project, follow_up, family)
     rows = source.execute('SELECT f_table_name, f_geometry_column, geometry_type FROM geometry_columns '
                           'ORDER BY (geometry_type-1)%3, f_table_name').fetchall()
     rows.append(('troncons_virtuels', 'geom', 2))
-    if scope:
-        with closing(sqlite3.connect(folder / STORE)) as db:
-            context = {table.removeprefix('carte_') for table, in db.execute(
+    with closing(sqlite3.connect(folder / STORE)) as db:
+        collection, = db.execute('SELECT identifiant FROM collecte_info').fetchone()
+        context = {table.removeprefix('carte_') for table, in db.execute(
                 "SELECT table_name FROM gpkg_geometry_columns WHERE table_name LIKE 'carte_%'")}
     extent = QgsRectangle()
     extent.setMinimal()
     parents = []
     children = []
-    linked_choices = {}
     for spec in specs.values():
         if progress:
             progress('Construction des formulaires terrain')
@@ -639,43 +555,25 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                 title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]
             layer = gpkg(folder, table, title)
             if spec.table in FOLLOW_UP:
-                group = follow_up
+                group = None
             else:
                 group = heritage if layer.isSpatial() else tables
-            add_layer(project, group, layer, editable=True)
+            add_layer(project, group, layer, editable=group is not None)
             photographs = (relation(project, layer, photos, 'observation_id', 'Photographies de l’observation')
                            if spec.table == 'observations' else None)
             heritage_form(layer, catalog, refs, spec, author_id, photographs)
             if layer.isSpatial():
                 extent.combineExtentWith(layer.extent())
             parents.append((layer, spec.table))
-            if spec.parents:
+            if spec.parents and group is not None:
                 children.append((layer, spec.parents))
-                for parent in spec.parents:
-                    options = linked_choices.setdefault(parent, {}).setdefault(LABELS[spec.table], [])
-                    options.append({'layer': layer.name(), 'geometry':
-                                    ('Point', 'Ligne', 'Surface')[(kind-1) % 3] if layer.isSpatial() else None})
     observation_layer, = [layer for layer, family in parents if family == 'observations']
-    targets = {family: [layer.name() for layer, key in parents if key == family]
-               for family in (*TARGETS, 'desordres')}
-    observation_layers(folder, project, follow_up, observation_layer)
-    disorder_layer, = [layer for layer, family in parents if family == "desordres"]
-    observation_layers(folder, project, follow_up, disorder_layer, family="desordres")
     photo_form(photos, author_id, prestations, observation_layer, catalog)
-    QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_associations', json.dumps({
-        'prestations': [prestations.name()], **targets,
-        'composants': {key: LABELS[key] for key in LINKED_OBJECTS},
-        'retenues': sorted('/'.join(key) for key in scope.retained_associations) if scope else [],
-    }, ensure_ascii=False))
     for table, geom, kind in rows:
         if table in specs or table not in (*TARGETS, 'communes', 'contour_administratif', 'bassin_hydrographique', 'troncons_virtuels'):
             continue
         subset = f'{geom} IS NOT NULL' if geom.startswith('geom_') and geom != 'geom_reference' else ''
-        source_table = TRONCONS if table == 'troncons_virtuels' else table
-        if scope:
-            if table not in context:
-                continue
-        elif not source.execute(f'SELECT 1 FROM {source_table} WHERE {geom} IS NOT NULL LIMIT 1').fetchone():
+        if table not in context:
             continue
         if progress:
             progress('Construction des couches de consultation')
@@ -687,11 +585,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                                               'troncons_virtuels': 'Tronçons'}[table]
         if subset:
             title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]
-        layer = gpkg(folder, 'carte_' + table, title) if scope else spatial(
-            folder, source_table, title, geom, subset, key='qgis_fid' if table == 'troncons_virtuels' else '',
-            family=table if target else None)
-        if scope:
-            layer.addExpressionField('$id', QgsField('terrain_fid', QVariant.LongLong))
+        layer = gpkg(folder, 'carte_' + table, title)
         add_layer(project, heritage if target or scope and table == 'troncons_virtuels' else territory, layer,
                   identifiable=table not in ('communes', 'contour_administratif', 'bassin_hydrographique'))
         if not scope or any(family == table for family, _ in scope.selected):
@@ -728,11 +622,11 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             parents.append((layer, table))
         layer.setEditFormConfig(config)
     for layer, family in parents:
-        if family == 'observations':
+        if family in FOLLOW_UP:
             continue
         config = layer.editFormConfig()
         group = tab(config.invisibleRootContainer(), 'Objets liés')
-        for child, allowed in (*children, (prestations, TARGETS)):
+        for child, allowed in children:
             if family in allowed:
                 rel = relation(project, layer, child, 'parent_id', child.name(), family=True,
                                parent_family='terrain_famille' if family in specs else 'famille')
@@ -747,7 +641,23 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     tracking_dates(systemes)
     systemes.setEditFormConfig(config)
     background(project, tree)
-    QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_enfants', json.dumps(linked_choices, ensure_ascii=False))
+    roles = {layer.source().split('|layername=')[1].split('|')[0]: layer.id()
+             for layer in project.mapLayers().values() if '|layername=' in layer.source()}
+    config = {
+        'roles': roles, 'mission': collection, 'auteur': author_id, 'srid': srid,
+        'familles': {**LABELS, 'prestations': 'Prestation', 'systemes': 'Système d’endiguement'},
+        'parents': {**{k: list(v.parents) for k, v in specs.items()}, 'prestations': list(TARGETS)},
+        'tables': {**{k: dict(v.layers()) for k, v in specs.items()},
+                   **{k: {'carte_' + k: 2} for k in ('digues', 'cours_eau')},
+                   'prestations': {'collecte_prestations': 100}, 'systemes': {'systemes': 100}},
+        'composants': list(LINKED_OBJECTS), 'principaux': PRINCIPALS,
+        'categories': [dict(id=key, libelle=name) for name, key in categories],
+        'defauts': dict(LOCATION_DEFAULTS, statut_id=status_id, technicien_id=author_id,
+                       categorie_prestation_id=undefined[0], type_prestation_id=undefined[1]),
+        'champs': {k: [f.name for f in v.fields] for k, v in specs.items() if k in FOLLOW_UP},
+        'libelles': ALIASES, 'retenus': sorted('/'.join(key) for key in scope.retained_associations) if scope else [],
+    }
+    QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_mission', json.dumps(config, ensure_ascii=False))
     heritage.setExpanded(False)
     territory.setExpanded(False)
     if scope and scope.extent:

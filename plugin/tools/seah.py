@@ -173,8 +173,6 @@ CLAUSES = {
     "creation.py": [("A site and its children", "A parent and its children")],
     "permanent.py": [("main.assistant is not None or ", "")],
     "heritage_transfer.py": [("spec.table == 'milieux_naturels' or ", "")],
-    "prestations_terrain.qml": [(' || parent.famille === "milieux_naturels"', ""),
-                               (', "milieux_naturels"', "")],
     "photo_paths.py": [("|milieux_naturels", "")],
     "report_scope.py": [("CASE a.famille WHEN 'milieux_naturels' THEN 'milieu_naturel' ELSE a.famille END", "a.famille")],
     "report_data.py": [(",'milieu_naturel','digues'", ",'digues'")],

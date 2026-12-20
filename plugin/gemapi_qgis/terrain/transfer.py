@@ -1,7 +1,8 @@
 """Comparer le retour au départ authentifié et appliquer un lot SQLite atomique."""
+from qgis.core import QgsGeometry, QgsWkbTypes
 from contextlib import closing
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -15,7 +16,7 @@ from ..spatialite_operations import insert
 from ..surveillance_media import fingerprint, image_source, photo_batch
 
 from .data import (ORIGINS, REFERENCES, STORE, canonical_uuid, exchange_db,
-                   digest, geometry, mobile_state, office_state, parent_key, parent_state, payload)
+                   digest, mobile_state, office_state, parent_key, parent_state, payload)
 from .heritage import FAMILIES, LABELS, contracts
 from . import association_transfer, disorder_names, heritage_transfer
 from .association_store import FAMILY as ASSOCIATIONS, SOURCES
@@ -81,10 +82,10 @@ def canonical_geometry(db, wkb, srid):
     return value
 
 
-def desired_prestation(db, frame, parents, terrain_parents, row, initial, before, link_change, recapture):
+def desired_prestation(db, frame, parents, terrain_parents, row, initial, before, link_change):
     changed = link_change or not initial or any(row[key] != initial[key] for key in
                                  (*FIELDS, 'categorie_prestation_id', 'famille', 'parent_id', 'wkb',
-                                  'parent_capture', 'type_capture', 'origine'))
+                                  'origine'))
     if not changed:
         return before, False
     family, uid = row['famille'], canonical_uuid(row['parent_id'])
@@ -104,27 +105,32 @@ def desired_prestation(db, frame, parents, terrain_parents, row, initial, before
               if not initial or row[key] != initial[key] or key == 'rive_id'
               else before['values'][key] for key in FIELDS}
     for ref, field in REFERENCES.items():
-        if not db.execute(f'SELECT 1 FROM {ref} WHERE id=?', (values[field],)).fetchone():
+        # Le contrôle de catégorie ci-dessous vérifie aussi l’existence du type.
+        if ref != 'types_prestations' and not db.execute(
+                f'SELECT 1 FROM {ref} WHERE id=?', (values[field],)).fetchone():
             raise ValueError(f'Référence {field} disparue au bureau ({values[field]}).')
     if not db.execute('SELECT 1 FROM types_prestations WHERE id=? AND categorie_id=?',
                       (values['type_prestation_id'], row['categorie_prestation_id'])).fetchone():
         raise ValueError('Le type de prestation ne correspond pas à sa catégorie au bureau.')
-    mode = dict(zip(ORIGINS, ('PROPRE','PARENT','ASSOCIATIONS'))).get(row['origine'])
-    if mode is None:
-        raise ValueError('Mode géométrique incomplet.')
+    mode = dict(zip(ORIGINS, ('PROPRE','PARENT','ASSOCIATIONS')))[row['origine']]
     if mode != 'PROPRE':
         wkb, origin, capture = None, None, None
     elif initial and row['wkb'] == initial['wkb'] and before['mode'] == 'PROPRE' and row['origine'] == initial['origine']:
         wkb, origin, capture = before['wkb'], before['origin'], before['capture']
     else:
-        if not row['wkb']:
-            raise ValueError('Dessinez la géométrie propre.')
-        keep_multi = bool(before and before['wkb'] and geometry(before['wkb'], True).isMultipart())
-        shape = geometry(row['wkb'], keep_multi)
+        # Les parties XY ont déjà été contrôlées à la lecture du GeoPackage.
+        shape = QgsGeometry()
+        shape.fromWkb(bytes.fromhex(row['wkb']))
+        if shape.wkbType() != QgsWkbTypes.GeometryCollection and len(shape.asGeometryCollection()) == 1:
+            previous = QgsGeometry()
+            if before and before['wkb']:
+                previous.fromWkb(bytes.fromhex(before['wkb']))
+            if not previous.isMultipart():
+                shape.convertToSingleType()
         wkb = canonical_geometry(db, bytes(shape.asWkb()).hex(), frame['srid'])
         origin = ORIGINS[0]
-        capture = row['capture_terrain'] or row['instant']
-        time_value(capture)
+        capture = time_value(row['capture_terrain']).astimezone(timezone.utc).isoformat(
+            timespec='microseconds').replace('+00:00', 'Z')
     return {'values': values, 'famille': family, 'parent_id': uid,
             'mode': mode, 'wkb': wkb, 'origin': origin, 'capture': capture}, True
 
@@ -361,9 +367,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
             photo_parent = None
             try:
                 if table == 'prestations':
-                    if (row['parent_capture'] is None) != (row['type_capture'] is None):
-                        raise ValueError('Métadonnées de capture patrimoniale incomplètes.')
-                    link_change, recapture = changes.validate(uid, row, seed)
+                    link_change = changes.validate(uid, row, seed)
                     if link_change and actual:
                         stamp = association_transfer.fingerprint(row, changes.received[uid])
                         if ((uid, stamp, actual['rev']) in creations.receipts and
@@ -375,7 +379,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                             plan.conflicts.append(f'Prestation {uid} · révision concurrente ou collision d’UUID.')
                             continue
                     desired, changed = desired_prestation(db, frame, parents, terrain_parents, row, seed, old,
-                                                         link_change, recapture)
+                                                         link_change)
                     if (changed and desired['mode'] == 'PARENT' and
                             (not old or old['mode'] != 'PARENT' or
                              any(desired[k] != old[k] for k in ('famille','parent_id'))) and
@@ -386,13 +390,9 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                         raise ValueError('Géométrie du nouveau parent modifiée au bureau.')
                 elif table == 'photos':
                     desired, changed, source = desired_photo(folder, row, seed, old)
-                    if changed and not old and row.get('observation_id') and 'observations' in specs:
+                    if changed and not old and row.get('observation_id'):
                         photo_parent = check_photo_observation(db, frame, specs, current, plan, uid,
                                                                row['observation_id'], touched, resolved)
-                    if 'observations' not in specs and old is None and db.execute(
-                            'SELECT 1 FROM photos WHERE id=? AND observation_id IS NOT NULL',
-                                                  (uid,)).fetchone():
-                        raise ValueError('UUID déjà utilisé par une photographie d’observation.')
                 else:
                     time_value(row['instant'])
                     desired, changed = heritage_transfer.desired_object(specs[table], row, seed, old, refs)

@@ -60,29 +60,28 @@ class Changes:
         if uid in self.locked:
             if change or not initial or any(row[k] != initial[k] for k in row if k not in EDITABLE | {'instant'}):
                 raise ValueError('Prestation partielle · objets liés conservés au bureau. Emprise et associations verrouillées.')
-            return False, False
+            return False
         if row['verrou']:
             raise ValueError('Verrou terrain inattendu.')
         if change and any(selected[k][0] != self.seed[uid][k][0] for k in selected.keys() & self.seed[uid].keys()):
             raise ValueError('Une association conservée doit garder son UUID.')
         sources = contributors(selected)
-        recapture = sources != contributors(self.seed[uid])
         if row['origine'] not in ORIGINS:
             raise ValueError('Choisissez un mode géométrique.')
         if row['origine'] == ORIGINS[2] and not sources:
             raise ValueError('Sélectionnez un contributeur ou changez de mode.')
         if row['origine'] == ORIGINS[1] and sources:
             raise ValueError('Le mode patrimoine exclut les contributeurs.')
-        if initial and row['projections'] != initial['projections']:
-            if row['projections'] or not (row['origine'] != initial['origine'] or row['wkb'] != initial['wkb'] or recapture):
-                raise ValueError('Les projections du départ ont été modifiées.')
+        if row['projections']:
+            raise ValueError('Emprise de départ réservée aux prestations partielles.')
         if row['origine'] == ORIGINS[0] and not row['wkb']:
-            if not initial or initial['origine'] != ORIGINS[0] or not initial['projections']:
-                raise ValueError('Dessin de prestation absent.')
+            raise ValueError('Dessin de prestation absent.')
+        if (row['origine'] == ORIGINS[0]) != (row['capture_terrain'] is not None):
+            raise ValueError('Acquisition incompatible avec la localisation choisie.')
         if initial and any(row[k] != initial[k] for k in ('famille', 'parent_id')):
             if any(k[0] != 'desordres' and k in selected for k in self.seed[uid]):
                 raise ValueError('Retirez les composants avant de changer de patrimoine principal.')
-        return change, recapture
+        return change
 
     def analyse(self, current, parents, office_parents, trace, replay):
         plan = self.plan

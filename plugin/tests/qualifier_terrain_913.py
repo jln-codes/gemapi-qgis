@@ -1,4 +1,4 @@
-"""Cycle 921/15 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 921/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -96,12 +96,12 @@ def check_project(folder, srid, count):
     assert project.read(str(folder / (PROJECT + '.qgz')))
     assert project.crs().authid() == f'EPSG:{srid}'
     layers = {layer.source().partition('|layername=')[2].partition('|')[0]: layer for layer in project.mapLayers().values()}
-    assert layers[OWNER].featureCount() == count and not layers[OWNER].isSpatial() and not layers[OWNER].readOnly()
-    for prefix in ('dessin', 'carte'):
+    assert layers[OWNER].featureCount() == count and not layers[OWNER].isSpatial() and layers[OWNER].readOnly()
+    for prefix in ('dessin', 'interventions'):
         for dim in ('points', 'lignes', 'polygones'):
             layer = layers[prefix + '_' + dim]
-            assert layer.crs() == project.crs() and layer.readOnly() == (prefix == 'carte')
-            assert layer.fields().indexOf('prestation_id') >= 0 and layer.fields().indexOf('quantite') < 0
+            assert layer.crs() == project.crs() and layer.readOnly() == (prefix == 'interventions')
+            assert layer.fields().indexOf('prestation_id' if prefix == 'dessin' else 'id') >= 0 and layer.fields().indexOf('quantite') < 0
     prestation = layers[OWNER]
     for layer, field in ((prestation, 'date_debut'), (prestation, 'date_fin'),
                          (layers['collecte_photos'], 'date_photo')):
@@ -173,11 +173,11 @@ def collect(store, author, digue):
         if family == 'desordres':
             assert entry.GetField('libelle').startswith('IND-')
         catalogue.SetAttributeFilter(None)
-    mixture = create_prestation(store, None, **parent, quantite='1.25', selection_initiale=selection_json(components))
-    disorder = create_prestation(store, None, **parent, selection_initiale=selection_json(faults))
+    mixture = create_prestation(store, None, **parent, quantite='1.25', selection=selection_json(components))
+    disorder = create_prestation(store, None, **parent, selection=selection_json(faults))
     direct = create_prestation(store, LINE, famille='equipements_mesure', parent_id=point)
-    inherited = create_prestation(store, POINT, famille='equipements_mesure', parent_id=point,
-                                  parent_capture=components[0], type_capture=1)
+    inherited = create_prestation(store, None, famille='equipements_mesure', parent_id=point,
+                                  origine=PARENT)
     return components, faults, mixture, disorder, direct, inherited
 
 
@@ -200,7 +200,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (15, 921)
+        assert (reference['format'], reference['modele']) == (16, 921)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt
@@ -243,37 +243,33 @@ def qualify(fixture, out):
     components, faults, mixture, disorder, direct, inherited = with_store(full, lambda store: collect(store, author, digue))
     # Les trois origines restent possibles avec des liens dès la première insertion.
     def initial(store, mode, wkt=None, contributors=()):
-        extra = dict(parent_capture=components[0], type_capture=1) if mode == 'patrimoine' else {}
+        extra = dict(origine=PARENT) if mode == 'patrimoine' else {}
         component = mode == 'patrimoine'
         return create_prestation(store, wkt,
             famille='equipements_mesure' if component else 'digues',
             parent_id=components[0].split('/')[1] if component else digue,
-            selection_initiale=selection_json(faults if component else components + faults, contributors, mode),
+            selection=selection_json(faults if component else components + faults, contributors, mode),
             **extra)
     secondary = with_store(full, lambda s: initial(s, 'sources', contributors=faults[:1]))
     dated = with_store(full, lambda s: initial(s, 'dessin', LINE))
-    monument = with_store(full, lambda s: initial(s, 'patrimoine', POINT))
+    monument = with_store(full, lambda s: initial(s, 'patrimoine'))
     with closing(sqlite3.connect(full / STORE)) as db:
-        # Annulation après validation de la fiche et avant le dessin réel.
-        draft = with_store(full, lambda s: initial(s, 'dessin'))
-        draft_links = list(links(db, draft, mobile=True).values())
-        assert len(draft_links) == len(components + faults)
-        refused(lambda: with_store(full, lambda s: choose(
-            s, author, draft, (), (), mode='abandon')), 'Les liens ont changé')
-        with_store(full, lambda s: choose(
-            s, author, draft, draft_links, (), mode='abandon', inactive=draft_links))
-        assert not db.execute(f'SELECT 1 FROM {OWNER} WHERE id=?', (draft,)).fetchall()
-        assert not links(db, draft, mobile=True)
+        # Une création sans son dessin est refusée en bloc, sans fiche ni liens à abandonner.
+        counts = lambda: [db.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
+                          for table in (OWNER, TABLE, COMMAND, 'collecte_validation')]
+        before = counts()
+        refused(lambda: with_store(full, lambda s: initial(s, 'dessin')), 'emprise complète')
+        assert counts() == before
         for uid in (dated, old_id):
             existing = list(links(db, uid, mobile=True).values())
             refused(lambda: with_store(full, lambda s: choose(
-                s, author, uid, existing, (), mode='abandon')), 'nouvelle prestation à dessiner')
+                s, author, uid, existing, (), mode='abandon')), 'Sélection invalide')
     photo, file = with_store(full, lambda store: add_photo(full, store, mixture, image, 1))
     with closing(sqlite3.connect(full / STORE)) as db:
         original = links(db, mixture, mobile=True)
         other_links = links(db, disorder, mobile=True)
         assert original.keys() == set(components) and other_links.keys() == set(faults)
-        assert db.execute(f'SELECT selection_initiale FROM {OWNER} WHERE id=?', (mixture,)).fetchone() == (None,)
+        assert not db.execute('SELECT 1 FROM collecte_validation').fetchall()
         assert db.execute('SELECT prestation_id FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchone()
     for bad, reason in ((faults * 2, 'Sélection invalide'),
                         (['desordres/' + str(uuid4())], 'absent')):
@@ -363,7 +359,11 @@ def qualify(fixture, out):
         expected = {k: links(db, k, mobile=True) for k in snapshots}
         assert set(expected[mixture]) == set(both)
         assert all(expected[mixture][key] == uid for key, uid in original.items())
-        assert db.execute('SELECT count(*) FROM carte_points WHERE prestation_id=?', (mixture,)).fetchone() == (1,)
+        assert db.execute('SELECT count(*) FROM carte_points WHERE prestation_id=?', (mixture,)).fetchone() == (0,)
+        with ogr.Open(str(notes / STORE)) as provider:
+            layer = provider.GetLayerByName('interventions_points')
+            layer.SetAttributeFilter(f"id='{mixture}'")
+            assert layer.GetFeatureCount() == 1
         assert db.execute('SELECT count(*) FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchone() == (1,)
     # Le transfert ultérieur d’un composant déjà associé ne rend pas un lien simple géométrique.
     with closing(connect(source, importer)) as db, transaction(db):
@@ -458,7 +458,7 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         check_capture(db, mixture, new_links, ASSOCIATED, (1, None, 12.5))
         integrity(db)
-    print('Format 15 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
+    print('Format 16 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
           flush=True)
 
 
@@ -621,7 +621,7 @@ def classification_cycle(fixture, out):
                              FROM observations WHERE id=?""", (new,)).fetchone() == (
                                  uid, 'RefUrgence:99', 'Complément', '2026-03-01', actor)
     with_store(second, lambda s: create_prestation(s, None, famille='digues', parent_id=digue,
-               selection_initiale=selection_json(['desordres/' + uid])))
+               selection=selection_json(['desordres/' + uid])))
     after = transfer.preview(source, root, second, receipt)
     assert after.conflicts and not after.errors, after.summary()
     refused(lambda: transfer.integrate(source, root, second, receipt, actor, after), 'changement de famille')

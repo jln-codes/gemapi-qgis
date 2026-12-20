@@ -45,7 +45,7 @@ REQUIRED_FILES.update(('reparent_dialog.py', 'reclassification.py', 'reorganizat
 TERRAIN_MODULES = (
     "__init__", "association_store", "association_transfer", "data", "desktop", "disorder_names",
     "heritage", "heritage_store", "heritage_transfer", "observation_shapes", "package", "permanent", "preparation",
-    "project", "scope", "transfer",
+    "operations", "projections", "project", "scope", "transfer",
 )
 REQUIRED_FILES.update(f"terrain/{name}.py" for name in TERRAIN_MODULES)
 REQUIRED_FILES.update(("terrain/prestations_terrain.qml", "terrain/README.md"))
@@ -342,7 +342,7 @@ def manifest(version):
 def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
-    lines = [f"# GEMAPI | SQLite {MODEL} | Extension {version} | format 15", f"# Source {revision or '-'}"]
+    lines = [f"# GEMAPI | SQLite {MODEL} | Extension {version} | format 16", f"# Source {revision or '-'}"]
     payload = sorted(distribution_payload(version))
     # Le rapport est ajouté en dernier, après les contrôles du lot initial.
     if (directory / REPORT).is_file():
@@ -410,7 +410,7 @@ def build_demo(stage):
 
 def build_distribution(destination, version, *, reference=None, revision=None):
     if MODEL != 921:
-        raise ValueError("Le format terrain 15 exige le modèle 921.")
+        raise ValueError("Le format terrain 16 exige le modèle 921.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
         demo = reference

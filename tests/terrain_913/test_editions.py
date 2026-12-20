@@ -53,13 +53,13 @@ class Missions(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Édition de mission"):
                 package.mobile_header(self.folder)
 
-    def test_zip_15_sans_colonne_edition(self):
+    def test_zip_16_sans_colonne_edition(self):
         with self.db:
             self.db.execute("ALTER TABLE collecte_info DROP COLUMN edition")
         project = self.folder / (PROJECT + ".qgz")
         with ZipFile(project, "w") as archive:
             archive.writestr(PROJECT + ".qgs", "<qgis/>")
-        legacy = self.folder / "format-15-sans-edition.zip"
+        legacy = self.folder / "format-16-sans-edition.zip"
         with ZipFile(legacy, "w") as archive:
             archive.write(self.folder / STORE, STORE)
             archive.write(project, project.name)

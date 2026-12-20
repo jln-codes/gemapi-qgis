@@ -34,7 +34,7 @@ def feature(store, table, uid, **changes):
     assert layer.SetFeature(item) == 0
 
 
-INSTANT = '2026-03-01T10:15:00Z'
+INSTANT = '2026-03-01T10:15:00.000000Z'
 
 
 def draw(store, uid, wkt, author, instant=INSTANT):
@@ -60,13 +60,29 @@ def create_prestation(store, wkt='MULTIPOINT ((833450 6508500))', uid=None, **ch
     values = {**{field: template.GetField(field) for field in (*FIELDS, 'famille', 'parent_id')},
               'id': uid or str(uuid4()), 'designation': 'Recette QField', 'instant': INSTANT,
               'auteur_id': template.GetField('auteur_id'), **changes}
-    if values.get('parent_capture'):
-        values.update(origine='Patrimoine de rattachement', emprise=wkt, capture_terrain=INSTANT)
+    if 'selection' in values:
+        selection = values.pop('selection')
+        forms = {}
+        if wkt:
+            kind = ogr.CreateGeometryFromWkt(wkt).GetGeometryType()
+            forms[('points','lignes','polygones')[kind - 4]] = wkt
+        command = store.GetLayerByName('collecte_validation')
+        feature = ogr.Feature(command.GetLayerDefn())
+        info = store.ExecuteSQL('SELECT identifiant FROM collecte_info', dialect='SQLITE')
+        feature.SetField('mission', info.GetNextFeature().GetField('identifiant'))
+        store.ReleaseResultSet(info)
+        feature.SetField('famille', 'prestations')
+        feature.SetField('auteur_id', values['auteur_id'])
+        feature.SetField('instant', INSTANT)
+        feature.SetField('operation', json.dumps(dict(fiche=values, initial=[], formes=forms,
+                                                      selection=json.loads(selection))))
+        assert command.CreateFeature(feature) == 0
+        return values['id']
     for key, value in values.items():
         if value is not None:
             item.SetField(key, value)
     assert layer.CreateFeature(item) == 0
-    if wkt and not values.get('parent_capture'):
+    if wkt:
         draw(store, values['id'], wkt, values['auteur_id'])
     return values['id']
 
@@ -81,13 +97,7 @@ def delete(store, table, uid):
 
 
 def parent_capture(store, family, uid):
-    catalog = store.GetLayerByName('catalogue')
-    catalog.SetAttributeFilter(f"famille='{family}' AND id='{uid}'")
-    row = catalog.GetNextFeature()
-    catalog.SetAttributeFilter(None)
-    kind = row.GetField('type_capture')
-    return create_prestation(store, row.GetField('emprise'), famille=family, parent_id=uid,
-                             parent_capture=f'{family}/{uid}', type_capture=kind)
+    return create_prestation(store, None, famille=family, parent_id=uid, origine='Patrimoine de rattachement')
 
 
 def add_photo(folder, store, parent, image, order):
@@ -220,7 +230,7 @@ def qualify(fixture, out):
                            'FROM prestations WHERE id=?', (uid,)).fetchone() for uid in (point, line, poly)]
         assert [row[0] for row in rows] == ['POINT', 'LINESTRING', 'POLYGON'], rows
         assert rows[0][1] == 1 and rows[1][2] == 5 and rows[2][3] == 6
-        assert all(row[-3:] == ('2026-03-01T10:15:00Z', field_author, field_author) for row in rows)
+        assert all(row[-3:] == ('2026-03-01T10:15:00.000000Z', field_author, field_author) for row in rows)
         assert db.execute('SELECT p.geom=s.geom,p.mode,p.capture_le FROM prestations_carte p '
                           f'JOIN {FAMILY} s ON s.id=p.{FK} WHERE p.id=?',
                           (observed['capture'],)).fetchone() == (1, 'PARENT', None)

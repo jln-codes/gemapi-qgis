@@ -153,7 +153,7 @@ def qualify(fixture, out):
 
     with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
-        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 15
+        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 16
     plan = preview(source, office, folder, receipt)
     assert not (plan.errors or plan.conflicts) and len(plan.steps) == 5, plan.summary()
     integrate(source, office, folder, receipt, importer, plan)

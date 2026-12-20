@@ -55,10 +55,10 @@ def populate(store, state, author, add_feature):
     layer = store.CreateLayer(TABLE, geom_type=ogr.wkbNone)
     command = store.CreateLayer(COMMAND, geom_type=ogr.wkbNone)
     for target, names in ((layer, FIELDS), (command, ('prestation_id', 'initial', 'selection', 'instant',
-                                                     'auteur_id', 'parent_capture', 'type_capture', 'emprise'))):
+                                                     'auteur_id'))):
         for name in names:
-            field = ogr.FieldDefn(name, ogr.OFTInteger if name in ('type_capture', 'contribue_emprise') else ogr.OFTString)
-            field.SetNullable(name in ('parent_capture', 'type_capture', 'emprise'))
+            field = ogr.FieldDefn(name, ogr.OFTInteger if name == 'contribue_emprise' else ogr.OFTString)
+            field.SetNullable(False)
             target.CreateField(field)
     for uid, row in state.items():
         add_feature(layer, {'id': uid, **{key: row[key] for key in (*ENDPOINTS, 'contribue_emprise')},
@@ -132,43 +132,17 @@ def read_mobile(db, active, author, canonical_uuid):
 
 def install_command(db, clear_geometry):
     """L’insertion initiale et le sélecteur emploient le même différentiel atomique."""
-    last_exported_fid, = db.execute(f'SELECT coalesce(max(fid),0) FROM {OWNER}').fetchone()
-    db.execute(f"""CREATE TRIGGER choix_initial AFTER INSERT ON {OWNER}
-        WHEN NEW.selection_initiale IS NOT NULL BEGIN
-        INSERT INTO {COMMAND}(prestation_id,initial,selection,instant,auteur_id,parent_capture,type_capture,emprise)
-          VALUES(NEW.id,'[]',NEW.selection_initiale,NEW.instant,NEW.auteur_id,
-                 NEW.parent_capture,NEW.type_capture,NEW.emprise);
-        END""")
     new_uuid = """lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' ||
                    substr(hex(randomblob(2)),2) || '-8' || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6)))"""
     mode = "json_extract(NEW.selection,'$.mode')"
     links = "SELECT value FROM json_each(NEW.selection,'$.liens')"
     sources = "SELECT value FROM json_each(NEW.selection,'$.sources')"
     before = f"SELECT id||'/'||contribue_emprise FROM {TABLE} WHERE prestation_id=NEW.prestation_id"
-    contributors = f"""SELECT famille||'/'||objet_id FROM {TABLE}
-                       WHERE prestation_id=NEW.prestation_id AND contribue_emprise=1"""
     changed = f"""EXISTS(SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND
            origine IS NOT CASE {mode} WHEN 'patrimoine' THEN 'Patrimoine de rattachement'
            WHEN 'sources' THEN 'Objets associés'
-           ELSE CASE WHEN origine='Prestation' THEN 'Prestation' ELSE 'À dessiner' END END)
-           OR NEW.parent_capture IS NOT NULL"""
-    db.execute(f"""CREATE TRIGGER choix_abandonner AFTER INSERT ON {COMMAND}
-        WHEN {mode}='abandon' BEGIN
-        SELECT RAISE(ABORT,'Seule une nouvelle prestation à dessiner sans photo peut être abandonnée')
-            WHERE NEW.auteur_id IS NOT (SELECT auteur_id FROM collecte_info)
-            OR NOT EXISTS(SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id
-                AND fid>{last_exported_fid} AND origine='À dessiner' AND verrou IS NULL)
-            OR EXISTS(SELECT 1 FROM collecte_photos WHERE prestation_id=NEW.prestation_id);
-        SELECT RAISE(ABORT,'Les liens ont changé. Rouvrez la sélection.')
-            WHERE json_type(NEW.initial) IS NOT 'array'
-            OR EXISTS({before} EXCEPT SELECT value FROM json_each(NEW.initial))
-            OR EXISTS(SELECT value FROM json_each(NEW.initial) EXCEPT {before});
-        DELETE FROM {TABLE} WHERE prestation_id=NEW.prestation_id;
-        DELETE FROM {OWNER} WHERE id=NEW.prestation_id;
-        DELETE FROM {COMMAND} WHERE fid<>NEW.fid;
-        END""")
-    db.execute(f"""CREATE TRIGGER choix_appliquer AFTER INSERT ON {COMMAND}
-        WHEN {mode} IS NOT 'abandon' BEGIN
+           ELSE CASE WHEN origine='Prestation' THEN 'Prestation' ELSE 'À dessiner' END END)"""
+    db.execute(f"""CREATE TRIGGER choix_appliquer AFTER INSERT ON {COMMAND} BEGIN
         SELECT RAISE(ABORT,'Prestation verrouillée ou auteur de mission invalide')
             WHERE NEW.auteur_id IS NOT (SELECT auteur_id FROM collecte_info) OR NOT EXISTS(
                 SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND verrou IS NULL);
@@ -181,10 +155,7 @@ def install_command(db, clear_geometry):
             OR json_array_length(NEW.selection,'$.sources')<>(SELECT count(DISTINCT value) FROM ({sources}))
             OR EXISTS({sources} EXCEPT {links})
             OR ({mode}='sources' AND NOT EXISTS({sources}))
-            OR ({mode}='patrimoine' AND EXISTS({sources}))
-            OR ({mode}<>'patrimoine' AND NEW.parent_capture IS NOT NULL)
-            OR ({mode}='patrimoine' AND NEW.parent_capture IS NULL AND NOT EXISTS(
-              SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND origine='Patrimoine de rattachement'));
+            OR ({mode}='patrimoine' AND EXISTS({sources}));
         SELECT RAISE(ABORT,'Les liens ont changé. Rouvrez la sélection.')
             WHERE EXISTS({before} EXCEPT SELECT value FROM json_each(NEW.initial))
                OR EXISTS(SELECT value FROM json_each(NEW.initial) EXCEPT {before});
@@ -193,9 +164,8 @@ def install_command(db, clear_geometry):
              WHEN {mode}='patrimoine' THEN 'Patrimoine de rattachement'
              WHEN {mode}='dessin' THEN CASE WHEN origine='Prestation' THEN origine ELSE 'À dessiner' END
              ELSE 'Objets associés' END,
-             capture_terrain=NEW.instant,emprise=NEW.emprise,type_capture=NEW.type_capture,
-             parent_capture=NEW.parent_capture WHERE id=NEW.prestation_id AND ({changed});
-        UPDATE {OWNER} SET selection_initiale=NULL,instant=NEW.instant WHERE id=NEW.prestation_id;
+             capture_terrain=NULL WHERE id=NEW.prestation_id AND ({changed});
+        UPDATE {OWNER} SET instant=NEW.instant WHERE id=NEW.prestation_id;
         DELETE FROM {TABLE} WHERE prestation_id=NEW.prestation_id AND famille||'/'||objet_id NOT IN ({links});
         UPDATE {TABLE} SET contribue_emprise=0,instant=NEW.instant WHERE prestation_id=NEW.prestation_id
             AND contribue_emprise=1 AND famille||'/'||objet_id NOT IN ({sources});
@@ -205,5 +175,5 @@ def install_command(db, clear_geometry):
             SELECT {new_uuid},substr(value,1,instr(value,'/')-1),substr(value,instr(value,'/')+1),
                 NEW.prestation_id,NEW.instant,NEW.auteur_id,value IN ({sources}) FROM ({links})
             WHERE value NOT IN (SELECT famille||'/'||objet_id FROM {TABLE} WHERE prestation_id=NEW.prestation_id);
-        DELETE FROM {COMMAND} WHERE fid<>NEW.fid;
+        DELETE FROM {COMMAND} WHERE fid=NEW.fid;
         END""")

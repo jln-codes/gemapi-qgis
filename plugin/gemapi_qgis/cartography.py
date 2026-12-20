@@ -47,7 +47,7 @@ GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
 GROUP_NAMES = {"Digues et tronçons": "Digues", "Prestations": "Prestations terrain"}
 STATUS_PATTERNS = ("solid", "dash", "dot", "dash dot")
 STATUS_MARKERS = ("circle", "square", "diamond", "triangle")
-TERRAIN_PRESTATIONS = re.compile(r"(dessin|carte)_(points|lignes|polygones)$")
+TERRAIN_PRESTATIONS = re.compile(r"interventions_(points|lignes|polygones)$")
 
 
 SECTOR_VIEW = "qgis_troncons_virtuels_carte"
@@ -117,9 +117,9 @@ def layer_family(layer):
         table = source.partition("|layername=")[2].split("|", 1)[0]
     else:
         return None
-    if table.startswith(("qgis_desordres_effectifs_", "desordre_geom_", "desordres_consultation_")):
+    if table.startswith(("qgis_desordres_effectifs_", "suivi_")):
         return "desordres"
-    if table.startswith("observation_geom_"):
+    if table.startswith("visites_"):
         return "observations"
     if table.startswith("qgis_prestations_carte") or TERRAIN_PRESTATIONS.fullmatch(table):
         return "prestations"
@@ -195,10 +195,6 @@ def _restyle(layer, family, color, terrain):
         index = status.get(symbol.get("name"))
         categorized = family == "prestations" and index is not None
         section = family == "ah_sections" and renderer.get("type") == "RuleRenderer"
-        drawing = family == "prestations" and any(
-            term in layer.findtext("datasource", "") for term in
-            ("|layername=dessin_points", "|layername=dessin_lignes", "|layername=dessin_polygones")
-        )
         for part in symbol.findall(".//layer"):
             if part.get("class") == "SimpleMarker":
                 values = {"color": rgba}
@@ -209,25 +205,18 @@ def _restyle(layer, family, color, terrain):
                     values.update(name="diamond", outline_color="255,255,255,255", outline_width="0.25")
                 if categorized:
                     values["name"] = STATUS_MARKERS[index % len(STATUS_MARKERS)]
-                if drawing:
-                    values["name"] = "diamond"
             elif part.get("class") == "SimpleLine":
                 values = {"line_color": rgba}
                 if terrain:
                     values["line_width"] = "1.15" if family == "prestations" else "0.65"
                 if categorized or section:
                     values["line_style"] = STATUS_PATTERNS[(index if categorized else number) % len(STATUS_PATTERNS)]
-                if drawing:
-                    values.update(line_style="dash", use_custom_dash="1",
-                                  customdash="1.2;0.9", customdash_unit="MM")
             elif part.get("class") == "SimpleFill":
                 values = polygon_fill(color)
                 if terrain:
                     values["outline_width"] = "0.45"
                 if categorized:
                     values["outline_style"] = STATUS_PATTERNS[index % len(STATUS_PATTERNS)]
-                if drawing:
-                    values["outline_style"] = "dash"
             else:
                 continue
             _properties(part, values)

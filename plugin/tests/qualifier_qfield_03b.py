@@ -1,4 +1,4 @@
-"""Qualifier un retour mixte au format 15 sur la démonstration fictive."""
+"""Qualifier un retour mixte au format 16 sur la démonstration fictive."""
 import argparse
 from contextlib import closing
 from io import BytesIO

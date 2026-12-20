@@ -120,8 +120,8 @@ def qualify(fixture, out):
         feature(store, 'p_equipements_mesure_4', parents['equipements_mesure'],
                 famille='ah_ouvrage', parent_id=parents['ah_ouvrage'])
         prestation = create_prestation(
-            store, SHAPES[6], famille='ah_stockage', parent_id=parents['ah_stockage'],
-            parent_capture=f"ah_stockage/{parents['ah_stockage']}", type_capture=3)
+            store, None, famille='ah_stockage', parent_id=parents['ah_stockage'],
+            origine='Patrimoine de rattachement')
         layer = store.GetLayerByName('p_ah_100')
         layer.SetAttributeFilter(f"id='{parents['ah']}'")
         row = layer.GetNextFeature()
