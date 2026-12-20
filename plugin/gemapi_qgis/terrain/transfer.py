@@ -427,7 +427,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                         plan.steps[-1]['observation_parent'] = photo_parent
             except (ValueError, TypeError, OSError) as exc:
                 message = f'{table} {uid} · {exc}'
-                if str(exc).startswith(('Parent disparu', 'Parent absent', 'Emprise du parent modifiée', 'UUID déjà utilisé')):
+                if str(exc).startswith(('Parent disparu', 'Parent absent', 'Géométrie du nouveau parent modifiée', 'UUID déjà utilisé')):
                     plan.conflicts.append(message)
                 else:
                     plan.errors.append(message)

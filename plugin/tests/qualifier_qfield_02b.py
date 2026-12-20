@@ -1,4 +1,4 @@
-"""Recette indépendante du retour et des contrats canoniques GEMAPI 920."""
+"""Recette indépendante du retour et des contrats canoniques GEMAPI 921."""
 import argparse
 import json
 from contextlib import closing
@@ -259,7 +259,7 @@ def qualify(fixture, out):
     with_store(other, lambda store: parent_capture(store, FAMILY, missing_parent))
     with closing(connect(source, desk_author)) as db, transaction(db):
         db.execute(f'UPDATE {FAMILY} SET geom=ST_Translate(geom,1,1,0) WHERE id=?', (missing_parent,))
-    assert any('Emprise du parent modifiée' in item for item in preview(source, office, other, token).conflicts)
+    assert any('Géométrie du nouveau parent modifiée' in item for item in preview(source, office, other, token).conflicts)
     with closing(connect(source, desk_author)) as db, transaction(db):
         db.execute(f'DELETE FROM {FAMILY} WHERE id=?', (missing_parent,))
     assert any('Parent disparu' in item for item in preview(source, office, other, token).conflicts)
@@ -304,7 +304,7 @@ def qualify(fixture, out):
             assert parent.featureCount() == 1 and parent.crs().authid() == 'EPSG:3948'
         assert not preview(dbpath, blank, terrain, receipt_blank).steps
         project.clear()
-    print('Retour atomique et reprise · invariants 920 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
+    print('Retour atomique et reprise · invariants 921 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
 
 
 def verify_missions(source, office, out, actor):

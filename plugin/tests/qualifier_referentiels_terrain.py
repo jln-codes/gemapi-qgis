@@ -1,4 +1,4 @@
-"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 920."""
+"""Tester les listes dynamiques et les écritures terrain sur une copie de Montagny 921."""
 import argparse
 from contextlib import closing
 from pathlib import Path
@@ -111,7 +111,7 @@ def check_project(folder, source):
             if '|layername=p_desordres_' in layer.source():
                 count += 1
                 check_filter(layer, 'desordre', source)
-        assert count == 3
+        assert count == 1  # Une seule fiche de désordre, quel que soit le dessin.
     finally:
         project.clear()
 
@@ -153,7 +153,7 @@ def qualify(fixture, out):
 
     with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
-        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 14
+        assert mobile.execute('SELECT format FROM collecte_info').fetchone()[0] == 15
     plan = preview(source, office, folder, receipt)
     assert not (plan.errors or plan.conflicts) and len(plan.steps) == 5, plan.summary()
     integrate(source, office, folder, receipt, importer, plan)

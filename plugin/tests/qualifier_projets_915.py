@@ -103,11 +103,12 @@ def exercise():
                      if layer.name() == "Digues")
         config = digue.editFormConfig()
         sheet = next(tab for tab in config.tabs() if tab.name() == "Fiche")
-        # Ce groupe auparavant vide porte désormais les deux dates du suivi 916.
+        # Le groupe contient les dates et la longueur calculée de la digue.
         tracking = next(group for group in sheet.children() if group.name() == "Caractéristiques")
-        assert [f.name() for f in tracking.children()] == ["date_debut", "date_fin"]
+        assert [f.name() for f in tracking.children()] == ["date_debut", "date_fin", "longueur_m_numerique"]
         assert [digue.attributeAlias(digue.fields().indexOf(f.name())) for f in tracking.children()] == [
-            "Début du suivi *", "Fin du suivi"]
+            "Début du suivi *", "Fin du suivi", "Longueur géométrique (m)"]
+        assert config.readOnly(digue.fields().indexOf("longueur_m_numerique"))
         start = digue.fields().indexOf("date_debut")
         assert digue.defaultValueDefinition(start).expression() == "format_date(now(), 'yyyy-MM-dd')"
         assert not digue.defaultValueDefinition(start).applyOnUpdate()

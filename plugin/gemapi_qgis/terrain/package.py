@@ -95,7 +95,7 @@ def archive(folder, destination, progress=None):
 
 def require_exchange_model():
     if VERSION != 921:
-        raise ValueError('Le format terrain 14 est réservé au modèle 921. '
+        raise ValueError('Le format terrain 15 est réservé au modèle 921. '
                          'Terminez la mission avec la version de départ.')
 
 
