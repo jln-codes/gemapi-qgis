@@ -14,7 +14,7 @@ GEMAPI-QGIS réunit la gestion patrimoniale, les prestations, le suivi du patrim
 - [Contrat métier](docs/CONTRAT-METIER-CANONIQUE.md) et [architecture](docs/architecture-ecosysteme.md)
 - [Construction et qualification](docs/construction.md) et [publication des distributions](docs/publication.md)
 - [Ressources officielles du modèle 920](model/README.md#ressources-officielles-du-modèle-920)
-- [Feuille de route](docs/feuille-de-route.md) et [références historiques](docs/historique.md)
+- [Feuille de route](ROADMAP.md) et [références historiques](docs/historique.md)
 
 La démo de Montagny utilise des données fictives et des ressources géographiques attribuées. La construction Linux produit les candidats sous `dist/gemapi/` et `dist/seah-suivi/`. Les preuves détaillées restent sous `audits/`. Elles contiennent leurs notices, licences et attributions.
 

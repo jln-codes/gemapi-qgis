@@ -30,4 +30,4 @@ GEMAPI-QGIS reste le dépôt unique de développement et de distribution, avec u
 
 Les bases personnelles et médias restent locaux. Les données institutionnelles et configurations privées restent hors du dépôt public ; les recettes utilisent uniquement les données fictives et géographiques publiques documentées. Les rapports distinguent automatisation, parcours graphiques et validations humaines.
 
-[Feuille de route](feuille-de-route.md)
+[Feuille de route](../ROADMAP.md)

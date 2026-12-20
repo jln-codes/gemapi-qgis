@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](docs/feuille-de-route.md). Le modèle SQLite 920, l’extension unifiée 0.9.52 de chaque édition et le format terrain 14 forment le socle courant. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 920, l’extension unifiée 0.9.52 de chaque édition et le format terrain 14 forment le socle courant. Le modèle se construit à neuf.
 
 ## Rétrocompatibilité
 
@@ -26,12 +26,18 @@ Le SQL natif dans `model/schema.sql` définit le modèle. Régénérer dictionna
 
 ## Discipline du dépôt
 
-Le dépôt n’est ni un espace de travail temporaire ni une archive des chantiers. Les anomalies et demandes d’amélioration se suivent dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues). Actualiser les documents de référence existants. Ajouter un document Markdown seulement sur demande explicite de l’utilisateur ou pour remplacer un document canonique existant dans le cadre d’une tâche autorisée.
+Le dépôt n’est ni un espace de travail temporaire ni une archive des chantiers. Les anomalies et demandes d’amélioration peuvent être suivies dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues). [ROADMAP.md](ROADMAP.md) est l’unique feuille de route du dépôt. Actualiser les documents de référence existants. Ajouter un document Markdown seulement sur demande explicite de l’utilisateur ou pour remplacer un document canonique existant dans le cadre d’une tâche autorisée.
 
 - Placer les distributions reconstruites, leurs manifestes et leurs rapports finaux de qualification sous `dist/gemapi/` et `dist/seah-suivi/`. Construire depuis une seule révision et qualifier les deux lots sous `audits/` avant tout remplacement. Aucune publication avant SEAH-01C et recette humaine. Les missions de format 14 portent obligatoirement leur édition. Conserver un seul ZIP installable par édition et deux ZIP de missions Montagny. Les commandes terrain du sous-module interne `terrain` partagent le menu Extensions et le cycle de vie de l’extension.
 - Placer les rapports de travail, travaux intermédiaires, captures d’essais, journaux et preuves détaillées sous `audits/`.
 - Exclure intégralement `dist/` et `audits/` de Git, à toute profondeur et sans exception. Interdire l’ajout forcé d’un fichier ignoré et tout assouplissement opportuniste du `.gitignore`. Toute nouvelle exception de versionnement ailleurs nécessite une validation explicite de l’utilisateur.
 - Avant chaque commit, examiner les fichiers indexés et exécuter le [contrôle de contenu](scripts/check_public_content.py). Rejouer ce contrôle à chaque construction. Conserver uniquement les sources génériques et les ressources fictives ou géographiques redistribuables, avec licences et attributions. Les données institutionnelles, corpus réels, secrets et configurations privées restent dans des espaces externes.
+
+## Entretien de la feuille de route
+
+Au début et à la fin de chaque mission, entretenir [ROADMAP.md](ROADMAP.md), seule feuille de route du dépôt. Donner à chaque entrée un statut explicite qui détermine sa règle de conservation. Actualiser les chantiers ouverts, arbitrages, réserves et dépendances. Distinguer les travaux réalisés des réserves non levées et conserver ces dernières comme sujets ouverts distincts. Retirer les travaux terminés ou abandonnés, sauf rappel minimal utile à la poursuite des travaux. Tout rappel de clôture doit mentionner la date réelle de clôture et sa durée de rétention est limitée à 30 jours calendaires à compter de cette date. Lors de chaque entretien, vérifier les statuts, retirer les entrées clôturées devenues inutiles et purger les rappels ayant atteint leur durée maximale de rétention. Conserver les décisions durables dans les contrats spécialisés ou les règles permanentes. Utiliser Git pour l’historique des chantiers, sans créer de seconde feuille de route ni de registre historique.
+
+Respecter l’ordre et le périmètre du chantier autorisé. Une inscription dans ROADMAP.md ne vaut pas autorisation d’engager un chantier, de modifier le modèle ou les données professionnelles, de pousser une branche ou de publier une distribution. Les arbitrages en attente nécessitent une validation explicite.
 
 ## Qualification
 
