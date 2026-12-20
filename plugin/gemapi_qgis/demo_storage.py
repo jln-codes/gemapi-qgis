@@ -16,8 +16,8 @@ import tarfile
 
 # Empreinte du TAR canonique de Montagny, indépendante de liblzma.
 REFERENCE_NAME = "montagny.tar.xz"
-TAR_SIZE = 6717440
-TAR_SHA256 = "cdb25d08645e35905fcb3c4ad619fb95a6bcd2bcb67a00213fa72ceb60f16ae1"
+TAR_SIZE = 6451200
+TAR_SHA256 = "c983aa15600647c6263588787f012d470bdb6f8b01c75a3f10662991a2ea1260"
 DEMO_FILES = ("montagny.sqlite", "prestations_demo.qgz")
 PHOTO_MANIFEST = "photos_montagny.json"
 PHOTO_SOURCES = "sources-photos"
