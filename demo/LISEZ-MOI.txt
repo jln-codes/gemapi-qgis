@@ -92,8 +92,8 @@ Rapports et missions Montagny
 Le bouton Rapports permet de choisir Prestations ou Suivi du patrimoine
 puis les fiches détaillées ou le rapport synthétique.
 
-Le lot comporte le ZIP de l’extension et deux exemples à ouvrir dans QField,
-montagny-terrain-921.zip et montagny-terrain-921-selectif.zip.
+Le lot comporte le ZIP de l’extension, avec la démonstration de Montagny.
+Préparer depuis QGIS un projet terrain complet ou sélectif pour l’ouvrir dans QField.
 Pour essayer le retour, préparer une mission depuis une copie permanente
 de Montagny. Conserver sa base et son dossier terrain/ avec les bordereaux.
 Les missions 921 de format 15 déjà préparées se réintègrent de la même façon.

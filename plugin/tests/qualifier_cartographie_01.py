@@ -306,7 +306,7 @@ def check_observations(demo, output):
 
 
 def main():
-    demo, lot, output = (Path(arg).resolve() for arg in sys.argv[1:])
+    demo, missions, output = (Path(arg).resolve() for arg in sys.argv[1:])
     output.mkdir()
     app = QgsApplication([], True)
     app.initQgis()
@@ -319,7 +319,7 @@ def main():
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)
-            with ZipFile(lot / zip_name) as archive:
+            with ZipFile(missions / zip_name) as archive:
                 archive.extractall(folder)
             qgz, = folder.glob("*.qgz")
             records[label] = check(qgz, output, label, terrain=True)

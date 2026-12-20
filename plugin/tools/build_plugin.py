@@ -286,6 +286,20 @@ def demo_zips(destination, desktop, work):
     return paths
 
 
+def build_qualification_missions(desktop, destination):
+    """Créer les deux missions de test hors du lot distribuable."""
+    validate_archive(desktop)
+    destination.mkdir(parents=True)
+    demo_zips(destination, desktop, destination.parent)
+    check_files(destination, set(mobile_names()))
+    subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py"), str(destination)],
+                   check=True, cwd=ROOT)
+    if ARCHIVE_NAME == "seah-suivi-qgis":
+        from plugin.tools.seah import inspect_member
+        for member in destination.iterdir():
+            inspect_member(member.name, member.read_bytes())
+
+
 NOTICES = {"LISEZ-MOI.md": PLUGIN_DIR / "terrain/README.md", "LICENSE": ROOT / "LICENSE",
            "NOTICE": ROOT / "NOTICE", "SOURCES.md": ROOT / "demo/data/SOURCES.md"}
 
@@ -305,7 +319,7 @@ REVISION = re.compile(r"[0-9a-f]{40}")
 
 
 def distribution_payload(version):
-    return {*NOTICES, f"{ARCHIVE_NAME}-{version}.zip", *mobile_names()}
+    return {*NOTICES, f"{ARCHIVE_NAME}-{version}.zip"}
 
 
 def manifest(version):
@@ -397,7 +411,6 @@ def build_distribution(destination, version, *, reference=None, revision=None):
             shutil.copyfile(source, stage / name)
         plugin = write_archive(version, stage / f"{ARCHIVE_NAME}-{version}.zip", demo=demo)
         validate_archive(plugin)
-        demo_zips(stage, plugin, Path(temp))
         (stage / CHECKSUMS).write_bytes(checksum_manifest(stage, version, revision))
         expected = manifest(version)
         verify_manifest(stage, version, revision=revision)
@@ -454,14 +467,15 @@ def bundle(directory, output, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--distribution", type=Path, help="Construire les trois ZIP et leur manifeste dans le dossier indiqué")
+    mode.add_argument("--distribution", type=Path, help="Construire le ZIP installable, les notices et le manifeste dans le dossier indiqué")
+    mode.add_argument("--missions-qualification", type=Path, help="Créer les deux missions de qualification depuis le ZIP installable")
     mode.add_argument("--archiver", type=Path, help="Archiver une distribution déjà construite")
     mode.add_argument("--demo", type=Path, help="Construire la démonstration autonome dans un dossier neuf")
     mode.add_argument("--extraire", type=Path, help="Extraire la démonstration embarquée dans un ZIP")
     parser.add_argument("--reference-demo", type=Path,
                         help="Réutiliser une démo existante vérifiée pour le ZIP Desktop ou --distribution")
     parser.add_argument("--revision", help="SHA Git complet à inscrire au manifeste de la distribution")
-    parser.add_argument("--sortie", type=Path, help="Chemin du ZIP autonome à créer hors de la distribution")
+    parser.add_argument("--sortie", type=Path, help="Chemin de sortie de l’extraction, de l’archive ou des missions de qualification")
     parser.add_argument("--edition", choices=("gemapi", "seah-suivi"), default="gemapi")
     parser.add_argument("--sources", type=Path, help="Conserver les sources de qualification sous audits/")
     args = parser.parse_args()
@@ -474,13 +488,13 @@ def main():
             target = args.sources or Path(work) / "sources"
             compose(target.resolve())
             command = [sys.executable, str(target.resolve() / "plugin/tools/build_plugin.py")]
-            for flag in ("distribution", "archiver", "demo", "extraire", "reference_demo", "sortie"):
+            for flag in ("distribution", "archiver", "demo", "extraire", "reference_demo", "missions_qualification", "sortie"):
                 path = getattr(args, flag)
                 if path:
                     command.extend(["--" + flag.replace("_", "-"), str(path.resolve())])
             if args.revision:
                 command.extend(["--revision", args.revision])
-            if not any((args.distribution, args.archiver, args.demo, args.extraire, args.reference_demo)):
+            if not any((args.distribution, args.archiver, args.demo, args.extraire, args.reference_demo, args.missions_qualification)):
                 parser.error("Indiquer une sortie pour SEAH-Suivi")
             subprocess.run(command, cwd=target, check=True,
                            env={**os.environ, "PYTHONPATH": str(target.resolve())})
@@ -488,7 +502,7 @@ def main():
     if args.revision and (not args.distribution or not REVISION.fullmatch(args.revision)):
         parser.error("--revision accompagne --distribution et attend un SHA Git complet")
     version = validate_plugin()
-    if args.reference_demo and (args.demo or args.extraire or args.archiver):
+    if args.reference_demo and (args.demo or args.extraire or args.archiver or args.missions_qualification):
         parser.error("--reference-demo accompagne uniquement le ZIP Desktop ou --distribution")
     if args.reference_demo and not args.distribution:
         output = write_archive(version, args.sortie, demo=args.reference_demo.resolve())
@@ -499,13 +513,18 @@ def main():
             parser.error("--extraire nécessite --sortie")
         extract_demo(args.extraire, args.sortie)
         print(args.sortie)
+    elif args.missions_qualification:
+        if not args.sortie:
+            parser.error("--missions-qualification nécessite --sortie (dossier neuf sous audits/)")
+        build_qualification_missions(args.missions_qualification.resolve(), args.sortie.resolve())
+        print(args.sortie.resolve())
     elif args.archiver:
         if not args.sortie:
             parser.error("--archiver nécessite --sortie")
         bundle(args.archiver, args.sortie, version)
         print(args.sortie)
     elif args.sortie:
-        parser.error("--sortie accompagne --extraire, --archiver ou --reference-demo")
+        parser.error("--sortie accompagne --extraire, --archiver, --reference-demo ou --missions-qualification")
     elif args.demo:
         args.demo.mkdir(parents=True)
         build_demo(args.demo)

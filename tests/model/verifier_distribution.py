@@ -96,17 +96,18 @@ def check_mobile_choices(layers, owner, db):
     assert repr(type_id) in type_default.get('expression')
 
 
-def verify_qfield(distribution):
+def verify_qfield(missions):
     sys.path.insert(0, str(ROOT / 'plugin'))
     from gemapi_qgis.terrain.association_store import COMMAND, OWNER, TABLE
     from gemapi_qgis.terrain.data import DATABASE, DIMENSIONS, FORMAT, PROJECT, STORE
     from gemapi_qgis.terrain.package import mobile_header, open_return
 
     assert (VERSION, FORMAT) == (921, 15)
+    check_files(missions, set(mobile_names()))
     baseline = None
     full_shapes = {}
     for selective, name in enumerate(mobile_names()):
-        with open_return(distribution / name) as folder:
+        with open_return(missions / name) as folder:
             _, srid, _, _, exchange, surveillance, scoped = mobile_header(folder)
             assert (srid, exchange, surveillance, scoped) == (2154, FORMAT, True, bool(selective))
             assert (folder / DATABASE).is_file() == (not scoped)
@@ -200,13 +201,14 @@ def verify_qfield(distribution):
             print(f'{name} · format {exchange} · {photo_count} fiches photo · {photos} fichiers')
 
 
-def verify_other_edition(distribution):
-    """Examiner les missions livrées par l’autre édition."""
+def verify_other_edition(missions):
+    """Examiner les missions de qualification de l’autre édition."""
     from gemapi_qgis.terrain.data import DATABASE
     from gemapi_qgis.terrain.package import locate_receipt, open_return
 
+    check_files(missions, set(mobile_names()))
     for name in mobile_names():
-        with open_return(distribution / name) as folder:
+        with open_return(missions / name) as folder:
             try:
                 locate_receipt(folder, folder)
             except ValueError as error:
@@ -226,13 +228,14 @@ def verify_other_edition(distribution):
             print(f"{EDITION} · {name} de l’autre édition refusé")
 
 
-def verify(distribution, folder, reference, *, desktop_candidate=False, revision=None):
+def verify(distribution, folder, reference, *, desktop_candidate=False, revision=None, missions=None):
     version = validate_plugin()
     if desktop_candidate:
         check_files(distribution, {f"{ARCHIVE_NAME}-{version}.zip"})
     else:
         verify_manifest(distribution, version, revision=revision)
-        verify_qfield(distribution)
+        if missions is not None:
+            verify_qfield(missions)
         if not FULL:
             from plugin.tools.seah import inspect_member
             for member in distribution.iterdir():
@@ -456,13 +459,14 @@ if __name__ == "__main__":
     parser.add_argument("--candidat-desktop", action="store_true",
                         help="Contrôler le ZIP Desktop seul avant la qualification coordonnée QField")
     parser.add_argument("--revision", help="SHA Git attendu dans le manifeste de distribution")
-    parser.add_argument("--autre-edition", type=Path, help="Lot de l’autre édition pour les essais croisés")
+    parser.add_argument("--missions", type=Path, help="Dossier des deux missions de qualification, hors distribution")
+    parser.add_argument("--missions-autre-edition", type=Path, help="Missions de qualification de l’autre édition pour les essais croisés")
     args = parser.parse_args()
     if args.revision and args.candidat_desktop:
         parser.error("--revision nécessite le lot complet")
     (ROOT / "audits").mkdir(exist_ok=True)
     with TemporaryDirectory(dir=ROOT / "audits") as folder:
         verify(args.distribution, Path(folder), args.reference, desktop_candidate=args.candidat_desktop,
-               revision=args.revision)
-        if args.autre_edition:
-            verify_other_edition(args.autre_edition)
+               revision=args.revision, missions=args.missions)
+        if args.missions_autre_edition:
+            verify_other_edition(args.missions_autre_edition)

@@ -1,12 +1,12 @@
 # Publier une version qualifiée
 
-La [CI de qualification](../.github/workflows/qualification.yml) construit les trois ZIP de chaque édition une seule fois depuis la révision testée. Elle garde le lot `gemapi-recette` pendant 30 jours et les preuves de qualification pendant 14 jours. GitHub Releases héberge les fichiers destinés aux utilisateurs. La mise en ligne relève du responsable de livraison après recette humaine et SEAH-01C.
+La [CI de qualification](../.github/workflows/qualification.yml) construit le ZIP installable de chaque édition une seule fois depuis la révision testée. Les missions Montagny complète et sélective sont réservées aux essais sous `audits/` ; elles ne figurent pas dans les lots distribuables. Elle garde le lot `gemapi-recette` pendant 30 jours et les preuves de qualification pendant 14 jours. GitHub Releases héberge les fichiers destinés aux utilisateurs. La mise en ligne relève du responsable de livraison après recette humaine et SEAH-01C.
 
 ## Préparer le candidat
 
 1. Vérifier dans le dépôt de destination la réussite de la CI, son SHA complet et son déclenchement sur la branche de livraison. Sélectionner l’exécution qui porte le SHA exact du futur tag. Une exécution de pull request peut tester un commit de fusion temporaire.
 2. Télécharger le lot de cette exécution depuis GitHub et travailler depuis les sources au SHA retenu, dans un environnement Linux conforme à la [procédure de construction](construction.md).
-3. Vérifier le manifeste, les trois ZIP de chaque édition et leur contenu. Conserver ce lot exact pendant la recette humaine.
+3. Vérifier le manifeste, le ZIP installable de chaque édition et leur contenu. Conserver ce lot exact pendant la recette humaine.
 
 ```sh
 depot=proprietaire/depot
@@ -18,26 +18,24 @@ gh run download "$execution" --repo "$depot" --name gemapi-recette --dir "$lot"
 export QT_QPA_PLATFORM=offscreen QGIS_PREFIX_PATH=/usr PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=.:plugin
 for edition in gemapi seah-suivi; do
-    (cd "$lot/$edition" && grep -Fx "# Source $revision" manifeste-920.sha256 && sha256sum -c manifeste-920.sha256)
+    (cd "$lot/$edition" && grep -Fx "# Source $revision" manifeste-921.sha256 && sha256sum -c manifeste-921.sha256)
 done
 ```
 
-Conserver les lots courants et leurs rapports dans `dist/gemapi/` et `dist/seah-suivi/`. Les preuves détaillées restent sous `audits/`. Comparer `headSha` à `revision` avant tout dépôt d’actifs. Le contrôle vérifie la liste fermée de fichiers et leurs empreintes. En cas d’expiration de l’artefact, relancer la qualification pour ce SHA et identifier le nouveau lot par son manifeste. Les identités des missions et certains instants métier peuvent varier d’une construction à l’autre. [Documentation de téléchargement des artefacts](https://cli.github.com/manual/gh_run_download).
+Conserver les lots courants et leurs rapports dans `dist/gemapi/` et `dist/seah-suivi/`. Les preuves détaillées restent sous `audits/`. Comparer `headSha` à `revision` avant tout dépôt d’actifs. Le contrôle vérifie la liste fermée de fichiers et leurs empreintes. En cas d’expiration de l’artefact, relancer la qualification pour ce SHA et identifier le nouveau lot par son manifeste. [Documentation de téléchargement des artefacts](https://cli.github.com/manual/gh_run_download).
 
 ## Préparer la page de téléchargement
 
-- Après autorisation, créer un tag nommé pour l’édition et la livraison, en y associant le SHA qualifié. Utiliser un tag distinct pour chaque candidat publié. Vérifier côté GitHub que le tag pointe bien sur ce SHA. Par exemple, `gemapi-920-0.9.52-rc.1` identifie une première préversion.
-- Créer manuellement un brouillon GitHub Release sur ce tag. Joindre chaque ZIP comme actif individuel, puis joindre le manifeste et les quatre fichiers d’accompagnement et le rapport. Les notes donnent l’édition, la version de l’extension, le modèle, le format terrain, le SHA, l’exécution CI et le statut de la recette.
+- Après autorisation, créer un tag nommé pour l’édition et la livraison, en y associant le SHA qualifié. Utiliser un tag distinct pour chaque candidat publié. Vérifier côté GitHub que le tag pointe bien sur ce SHA. Par exemple, `gemapi-921-0.9.53-rc.1` identifie une première préversion.
+- Créer manuellement un brouillon GitHub Release sur ce tag. Joindre uniquement le ZIP installable de l’édition comme actif, puis joindre le manifeste et les quatre fichiers d’accompagnement et le rapport. Les notes donnent l’édition, la version de l’extension, le modèle, le format terrain, le SHA, l’exécution CI et le statut de la recette.
 - Utiliser le statut de préversion tant que la recette requise reste ouverte. Après sa validation, conserver les octets qualifiés pour la publication stable. Tout changement aux actifs requiert une nouvelle qualification du lot avec une identification distincte.
 - Contrôler chaque téléchargement depuis la page de la Release dans les conditions d’accès des destinataires. Le chemin durable d’un actif est `/releases/download/<tag>/<nom-du-fichier>`. [Documentation GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 
-Actifs du lot GEMAPI 920 actuel
+Actifs du lot GEMAPI 921 actuel
 
-- `gemapi-qgis-0.9.52.zip`
-- `montagny-terrain-920.zip`
-- `montagny-terrain-920-selectif.zip`
-- `manifeste-920.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md`
+- `gemapi-qgis-0.9.53.zip`
+- `manifeste-921.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md`, `QUALIFICATION.md`
 
 Après mise en page de la Release, contrôler ses actifs, puis vérifier les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié.
 
-Pour SEAH-Suivi, l’extension est `seah-suivi-qgis-0.9.52.zip`. Les noms des missions sont identiques dans les deux lots. Garder les dossiers, les tags et les actifs séparés.
+Pour SEAH-Suivi, l’extension est `seah-suivi-qgis-0.9.53.zip`. Aucune mission de démonstration n’est distribuée séparément. Garder les dossiers, les tags et les actifs séparés.

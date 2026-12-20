@@ -132,7 +132,8 @@ def verify_lot(edition, work, revision):
     report(edition, evidence, lot, revision)
     run(tree, evidence / "verification.log", [sys.executable, "tests/model/verifier_distribution.py",
                                              str(lot), "--revision", revision,
-                                             "--autre-edition", str(work / "dist" / other)], revision)
+                                             "--missions", str(evidence / "missions"),
+                                             "--missions-autre-edition", str(work / other / "missions")], revision)
     run(tree, evidence / "public.log", [sys.executable, "scripts/check_public_content.py", str(lot)], revision)
 
 

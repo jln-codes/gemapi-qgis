@@ -6,7 +6,7 @@ Préparer et réintégrer les missions au format 15 avec une base SQLite 921. Le
 
 1. Dans QGIS 3.44, installer le ZIP gemapi-qgis. Pour une mise à jour, désinstaller d’abord l’ancienne extension QField indépendante puis mettre à jour l’extension Desktop. Vérifier les deux commandes terrain dans **Extensions → gemapi-qgis**. Ouvrir la démonstration ou une base 921, enregistrer les modifications en cours et choisir le technicien actif.
 2. Choisir **Extensions → gemapi-qgis → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
-3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Les ZIP Montagny fournis séparément sont des exercices autonomes de saisie. Pour essayer le retour, préparer sa propre mission depuis la démo permanente.
+3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Pour essayer la collecte et le retour, préparer sa propre mission depuis la démo permanente. Les missions de test Montagny générées pendant la qualification ne sont pas distribuées.
 
 ## Collecter hors connexion
 

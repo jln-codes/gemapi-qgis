@@ -52,13 +52,14 @@ case "$phase" in
         if [[ -n ${GEMAPI_SOURCE_REVISION:-} ]]; then
             revision=(--revision "$GEMAPI_SOURCE_REVISION")
         fi
-        /usr/bin/python3 tests/model/verifier_distribution.py "$distribution" "${revision[@]}"
+        /usr/bin/python3 plugin/tools/build_plugin.py --missions-qualification "$desktop_zip" --sortie "$output/missions"
+        /usr/bin/python3 tests/model/verifier_distribution.py "$distribution" --missions "$output/missions" "${revision[@]}"
         /usr/bin/python3 scripts/check_public_content.py "$distribution"
         /usr/bin/python3 plugin/tools/build_plugin.py --extraire "$desktop_zip" --sortie "$GEMAPI_RECETTE_DIST"
         /usr/bin/python3 plugin/tools/build_plugin.py --demo "$output/montagny-reconstruit"
         diff -qr "$GEMAPI_RECETTE_DIST" "$output/montagny-reconstruit"
         /usr/bin/python3 tests/model/test_demo_import.py
-        /usr/bin/python3 plugin/tests/qualifier_cartographie_01.py "$GEMAPI_RECETTE_DIST" "$distribution" "$output/cartographie"
+        /usr/bin/python3 plugin/tests/qualifier_cartographie_01.py "$GEMAPI_RECETTE_DIST" "$output/missions" "$output/cartographie"
         ;;
     desktop)
         if [[ $edition == gemapi ]]; then
