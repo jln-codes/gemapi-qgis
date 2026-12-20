@@ -4,7 +4,7 @@ from qgis.core import Qgis, QgsDataSourceUri, QgsProject
 
 from .project_context import owns_layer
 from .record import literal
-from .session_data import _connection_info, local_author, source_path
+from .session_data import _connection_info, business_table, local_author, source_path
 from .spatialite import utc_now
 
 
@@ -33,10 +33,12 @@ def check_linked_write(session, db):
 
 
 class NativeEditing:
-    def __init__(self, notify, invalidate, project=None):
+    def __init__(self, notify, invalidate, project=None, *, committed=None):
         self.project = project or QgsProject.instance()
         self.notify = notify
         self.invalidate = invalidate
+        self.committed = committed
+        self._changed = set()
         self._callbacks = {}
         self._active_transaction = None
         self._saving = None
@@ -59,10 +61,15 @@ class NativeEditing:
             def after_commit(current=layer):
                 self._after_commit(current)
 
+            def changed(*args, current=layer):
+                self._changed.add(business_table(QgsDataSourceUri(current.source())))
+
             signals = ((layer.editingStarted, editing_started),
                        (layer.afterRollBack, self._after_rollback),
                        (layer.beforeCommitChanges, before_commit),
-                       (layer.afterCommitChanges, after_commit))
+                       (layer.afterCommitChanges, after_commit),
+                       (layer.featureAdded, changed), (layer.featureDeleted, changed),
+                       (layer.geometryChanged, changed), (layer.attributeValueChanged, changed))
             for signal, callback in signals:
                 signal.connect(callback)
             self._callbacks[layer.id()] = signals
@@ -73,6 +80,7 @@ class NativeEditing:
         self._add(owned.values())
 
     def _after_rollback(self):
+        self._changed.clear()
         self._active_transaction = None
         self._saving = None
 
@@ -111,6 +119,7 @@ class NativeEditing:
             group.destroyed.connect(self._group_destroyed)
 
     def _group_destroyed(self):
+        self._changed.clear()
         self._active_transaction = None
         self._group = None
         self._saving = None
@@ -174,3 +183,7 @@ class NativeEditing:
         if not stop:
             self._begin(layer)
         self.invalidate()
+        changed = self._changed.copy()
+        self._changed.clear()
+        if self.committed is not None:
+            self.committed(changed)

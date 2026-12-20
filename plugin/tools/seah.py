@@ -206,6 +206,37 @@ def notice(text):
                  .replace(" et le bassin de surveillance sont des assemblages", " est un assemblage"))
 
 
+def layout_designations(content):
+    """Le nom métier d'une zone de stockage peut contenir le mot « Bassin ».
+
+    Écarter uniquement ce mot des quatre attributs du titre automatique
+    vérifié. Les termes des familles exclues restent contrôlés sur le XML brut.
+    """
+    try:
+        root = ET.fromstring(content)
+    except ET.ParseError as error:
+        raise ValueError("Document QGIS illisible.") from error
+    for layout in root.findall('./Layouts/Layout'):
+        properties = {node.get('name'): node for node in layout.findall('./customproperties/Option/Option')}
+        edition = properties.get('patrimoine/layout/edition')
+        key = properties.get('patrimoine/layout/key')
+        name = properties.get('patrimoine/layout/name')
+        title = properties.get('patrimoine/layout/title')
+        label = layout.find('./LayoutItem[@id="Titre"]')
+        if any(node is None for node in (edition, key, name, title, label)):
+            continue
+        value = title.get('value', '')
+        if (edition.get('value') == 'seah-suivi' and re.fullmatch(r'ah_stockage/[a-f0-9-]{36}', key.get('value', ''))
+                and value.startswith('Zones de stockage AH — Bassin ')
+                and value == layout.get('name') == name.get('value') == label.get('labelText')):
+            checked = re.sub(r'\bbassin\b', '', value, flags=re.I)
+            layout.set('name', checked)
+            name.set('value', checked)
+            title.set('value', checked)
+            label.set('labelText', checked)
+    return ET.tostring(root, encoding='unicode')
+
+
 def inspect_member(name, content):
     """Complément du contrôle public, après vérification des tailles et chemins."""
     if name.endswith((".zip", ".qgz")):
@@ -219,7 +250,8 @@ def inspect_member(name, content):
                     inspect_member(member.name, archive.extractfile(member).read())
     else:
         if name.endswith((".py", ".md", ".txt", ".ui", ".qml", ".qgs", ".sql")):
-            if re.search(r"\b(?:sites?|bassin)\b", content.decode("utf-8"), re.I):
+            wording = layout_designations(content) if name.endswith(".qgs") else content.decode("utf-8")
+            if re.search(r"\b(?:sites?|bassin)\b", wording, re.I):
                 raise ValueError(f"Famille inattendue dans SEAH-Suivi · {name}")
         if name.endswith((".pyc", ".pyo")) or forbidden(name.encode()) or forbidden(content):
             raise ValueError(f"Élément interdit dans SEAH-Suivi · {name}")
@@ -268,8 +300,8 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 6041600", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "fa944ec0208cce6ebc28f9c8b8bb8aa660d95e0bcbf56a443a9088544f1ecc86"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 6584320", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "e45e6fdeac522e713c4d66e6999bef1d69c8c0385f79dcf11ebd54673b335842"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

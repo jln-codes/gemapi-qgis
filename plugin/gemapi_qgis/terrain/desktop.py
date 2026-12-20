@@ -200,6 +200,7 @@ class TerrainCommands:
         if self.plugin.session:
             self.plugin.session.invalidate_native()
             self.plugin._refresh_saved_forms(source)
+            self.plugin._layouts_saved(changed, source)
         if changed.intersection((*FAMILIES, 'photos')):
             from ..surveillance import events
             events.changed.emit(str(source))

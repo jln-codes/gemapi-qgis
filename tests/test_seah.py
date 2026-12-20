@@ -21,6 +21,23 @@ class Exclusions(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     inspect_member("projet.qgz", contents.getvalue())
 
+    def test_designation_zone_stockage_dans_carte(self):
+        title = 'Zones de stockage AH — Bassin de qualification'
+        qgs = f'''<qgis><Layouts><Layout name="{title}">
+        <LayoutItem id="Titre" labelText="{title}"/>
+        <customproperties><Option type="Map">
+        <Option name="patrimoine/layout/edition" value="seah-suivi"/>
+        <Option name="patrimoine/layout/key" value="ah_stockage/12345678-1234-1234-1234-123456789abc"/>
+        <Option name="patrimoine/layout/name" value="{title}"/>
+        <Option name="patrimoine/layout/title" value="{title}"/>
+        </Option></customproperties></Layout></Layouts></qgis>'''
+        inspect_member('projet.qgs', qgs.encode())
+        for invalid in (qgs.replace('ah_stockage/', 'ah_ouvrage/'),
+                        qgs.replace('Bassin de qualification', 'Bassin versant'),
+                        qgs.replace('</qgis>', '<layername>Bassin</layername></qgis>')):
+            with self.assertRaises(ValueError):
+                inspect_member('projet.qgs', invalid.encode())
+
     def test_bloc_incomplet(self):
         for marker in ("# BEGIN GEMAPI", "# END GEMAPI"):
             with self.assertRaises(ValueError):

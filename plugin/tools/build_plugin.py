@@ -88,6 +88,8 @@ DEMO_STORAGE = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))
 DEMO_MEMBER = "resources/" + DEMO_STORAGE["REFERENCE_NAME"]
 PHOTO_MANIFEST = PROJECT_DIR.parent / "demo/data" / DEMO_STORAGE["PHOTO_MANIFEST"]
 PHOTO_SOURCES = PROJECT_DIR.parent / "demo/photos"
+REQUIRED_FILES.add("native_layouts.py")
+ALLOWED_IMPORTS.add("native_layouts")
 REQUIRED_FILES.update(("project_context.py", "project_open.py", "demo_storage.py", "demo_lifetime.py", DEMO_MEMBER))
 ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "demo_lifetime",
                         "demo_storage", "subprocess", "fcntl", "signal", "stat", "lzma", "tarfile"))

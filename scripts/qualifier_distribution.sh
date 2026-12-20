@@ -92,6 +92,7 @@ case "$phase" in
         qualifier_qgis "$output/galeries" --script plugin/tests/qualifier_galeries_01.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
         qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
+        qualifier_qgis "$output/cartographie-native" --delai 1200 --script plugin/tests/qualifier_cartographie_native_01.py
         qualifier_qgis "$output/rapports-interface" --script plugin/tests/qualifier_rapports_01b.py
         ;;
     terrain)

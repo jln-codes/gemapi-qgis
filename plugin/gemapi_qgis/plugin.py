@@ -8,7 +8,7 @@ from uuid import UUID
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QEvent, QFileSystemWatcher, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QSizePolicy, QTextBrowser, QToolBar
+from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QMessageBox, QSizePolicy, QTextBrowser, QToolBar
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
 
 from .browser_connection import refresh_browser, register_project_databases
@@ -22,6 +22,7 @@ from .session_data import SessionData
 from .session_data import ANCHORS, _connection_info, business_table, local_author, set_local_author, source_path, writable_database
 from .permissions import prestation_permissions
 from .native_edit import NativeEditing
+from .native_layouts import TRIGGERS, refresh_content, synchronize
 from .spatialite import connect, create_technician, technician_name
 
 
@@ -77,6 +78,10 @@ class SigMilieuxUX(QObject):
         self.browser_action = None
         self.logo_action = None
         self.author_action = None
+        self.layouts_action = None
+        self.layouts_timer = None
+        self._layout_changes = set()
+        self._layouts_pending = False
         self.terrain = None
         self.terrain_actions = []
         self.help_dock = None
@@ -115,8 +120,11 @@ class SigMilieuxUX(QObject):
         self._forms_presentation = activate()
         self.native_editing = NativeEditing(
             lambda message: self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Critical),
-            self._native_saved, self.session.project)
+            self._native_saved, self.session.project, committed=self._layouts_saved)
 
+        self.layouts_timer = QTimer(self)
+        self.layouts_timer.setSingleShot(True)
+        self.layouts_timer.timeout.connect(self._sync_layouts)
         self.browser_timer = QTimer(self.iface.mainWindow())
         self.browser_timer.setSingleShot(True)
         self.browser_timer.timeout.connect(self._refresh_project)
@@ -159,6 +167,10 @@ class SigMilieuxUX(QObject):
         self.logo_action.setObjectName("gemapi_qgis_logo_action")
         self.logo_action.triggered.connect(lambda: choose_logo(self.iface.mainWindow()))
         self.iface.addPluginToMenu(self.menu_name, self.logo_action)
+        self.layouts_action = QAction("Restaurer les mises en page…", self.iface.mainWindow())
+        self.layouts_action.setObjectName("gemapi_qgis_layouts_action")
+        self.layouts_action.triggered.connect(self._restore_layouts)
+        self.iface.addPluginToMenu(self.menu_name, self.layouts_action)
         from .terrain.desktop import TerrainCommands
         self.terrain = TerrainCommands(self)
         for label, callback in (
@@ -241,6 +253,9 @@ class SigMilieuxUX(QObject):
         form.deleteLater()
 
     def _project_closing(self):
+        self.layouts_timer.stop()
+        self._layout_changes.clear()
+        self._layouts_pending = False
         visible = any(w is not None and w.isVisible() for w in
                       (self.creation, self.assistant, self.manage, self.report))
         project = self.session.project
@@ -267,6 +282,9 @@ class SigMilieuxUX(QObject):
             if self.context is not None and self.context.path is not None:
                 self._project_closing()
             self.context = context
+            if context.path is not None:
+                self._layouts_pending = True
+                self.layouts_timer.start(0)
             if context.path is not None and not self._temporary_database():
                 self._register_browser_connections()
         active = context.path is not None
@@ -281,6 +299,7 @@ class SigMilieuxUX(QObject):
             except (OSError, SqlError, ValueError):
                 pass
         self.author_action.setEnabled(active)
+        self.layouts_action.setEnabled(active)
         for action in self.terrain_actions:
             action.setEnabled(active)
         self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
@@ -421,6 +440,14 @@ class SigMilieuxUX(QObject):
             action.deleteLater()
         self.terrain_actions.clear()
         self.terrain = None
+        if self.layouts_timer is not None:
+            self.layouts_timer.stop()
+            self.layouts_timer.deleteLater()
+            self.layouts_timer = None
+        if self.layouts_action is not None:
+            self.iface.removePluginMenu(self.menu_name, self.layouts_action)
+            self.layouts_action.deleteLater()
+            self.layouts_action = None
         if self.logo_action:
             self.iface.removePluginMenu(self.menu_name, self.logo_action)
             self.logo_action.deleteLater()
@@ -537,6 +564,39 @@ class SigMilieuxUX(QObject):
         if self._forms_presentation is not None:
             self._forms_presentation.refresh_saved(path)
 
+    def _layouts_saved(self, tables, path=None):
+        if (not self._unloading and self.context is not None and self.context.path is not None
+                and (path is None or path == self.context.path)):
+            self._layout_changes.update(tables)
+            self._layouts_pending |= bool(TRIGGERS.intersection(tables))
+            self.layouts_timer.start(80)
+
+    def _sync_layouts(self, *, restore=False):
+        from .project_context import current
+        if self._unloading or self.context is None or self.context.path is None:
+            return
+        context = current(self.session.project)
+        if context != self.context:
+            return
+        try:
+            refresh_content(self.session.project, context.path, self._layout_changes)
+            self._layout_changes.clear()
+            if self._layouts_pending or restore:
+                synchronize(self.session.project, context.path, restore=restore)
+                self._layouts_pending = False
+        except Exception as error:
+            QgsMessageLog.logMessage(traceback.format_exc(), self.menu_name, Qgis.Warning)
+            self.iface.messageBar().pushWarning(self.menu_name, f"Mises en page : {error}")
+
+    def _restore_layouts(self, *_):
+        if self.context is None or self.context.path is None:
+            return
+        if QMessageBox.question(self.iface.mainWindow(), "Restaurer les mises en page",
+                                "Restaurer les cartes automatiques selon les emprises courantes ? "
+                                "Les mises en page personnelles seront conservées.",
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+            self._sync_layouts(restore=True)
+
     def _native_saved(self):
         self.session.invalidate_native()
         from .session_data import _connection_info
@@ -547,6 +607,7 @@ class SigMilieuxUX(QObject):
         QTimer.singleShot(0, lambda: self._refresh_saved_forms(path))
 
     def _patrimony_saved(self, table, db, *, previous=None):
+        self._layouts_saved({table, previous}, db.path)
         self.session.invalidate_native()
         try:
             for layer in self.session.project.mapLayers().values():

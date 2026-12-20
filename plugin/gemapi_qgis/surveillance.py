@@ -67,6 +67,7 @@ def refresh(db, tables):
     from .plugin import _active_plugin
     if _active_plugin is not None:
         _active_plugin._refresh_saved_forms(db.path)
+        _active_plugin._layouts_saved(tables, db.path)
     events.changed.emit(str(db.path))
 
 

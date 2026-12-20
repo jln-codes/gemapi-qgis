@@ -208,6 +208,10 @@ Pour saisir le patrimoine, sélectionnez sa couche de points, de lignes ou de po
 Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le QGZ, le fichier SQLite et le dossier de photos dans le même dossier. Le menu **Technicien actif…** permet de choisir l’auteur des modifications.
 
 
+## Mises en page cartographiques
+
+Les cartes A3 automatiques sont accessibles dans le gestionnaire de mises en page de QGIS. Elles évoluent après validation des patrimoines structurants et utilisent les couches vivantes des désordres. Enregistrez le projet QGZ pour les conserver. Dupliquez une carte sous un autre nom pour préserver une version personnelle. La commande **Restaurer les mises en page…** du menu Extensions restaure les cartes automatiques après confirmation.
+
 ## Digues et cours d’eau AH
 
 Utilisez les formulaires natifs et les outils de numérisation QGIS pour les opérations ordinaires. Dans Relations du parent direct, **Créer depuis cette fiche…** préremplit le rattachement. Les cours d’eau AH possèdent une désignation physique et une longueur calculée distincte.

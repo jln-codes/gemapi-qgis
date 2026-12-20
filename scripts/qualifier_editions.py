@@ -46,6 +46,7 @@ def report(edition, evidence, lot, revision):
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
     galleries = json.loads((evidence / "galeries/resultat.json").read_text())
     maps = json.loads((evidence / "cartographie/resultat.json").read_text())
+    native_maps = json.loads((evidence / "cartographie-native/resultat.json").read_text())
     pdf = json.loads((evidence / "rapports-02/resultat.json").read_text())
     if pdf["associations"] != [0, 1, 20, 300]:
         raise ValueError("Recette des listes d’associations incomplète")
@@ -97,7 +98,9 @@ QGIS Desktop en profil vierge, création et réouverture des dix projets, démon
 
 Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 
-Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et cinq commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
+Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny. Rendus, légendes filtrées, création groupée, emprises modifiées, transfert, suppression, désordres hérités, copie personnelle et restauration vérifiés dans QGIS Desktop.
+
+Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et six commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
 ## Recette humaine en attente
 

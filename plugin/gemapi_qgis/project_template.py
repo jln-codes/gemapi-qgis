@@ -4,14 +4,19 @@ from copy import deepcopy
 from io import BytesIO
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import NAMESPACE_URL, uuid5
+import re
+import sqlite3
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from qgis.PyQt.QtXml import QDomDocument
-from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform,
-                       QgsCoordinateTransformContext, QgsDataSourceUri, QgsRectangle)
+from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
+                       QgsCoordinateTransformContext, QgsDataSourceUri, QgsPathResolver,
+                       QgsProject, QgsReadWriteContext, QgsRectangle)
 
-from .cartography import apply_charter, sector_map_source
+from .cartography import apply_charter, sector_database, sector_map_source, sector_source
 from .crs import EPSG_2154
 from .project_resources import resource_path
 from .form_layout import configure
@@ -132,6 +137,103 @@ def complete_template(root):
                 parent.append(variant(item, references[0]))
 
 
+_construction_app = None
+
+
+def _stable_graphics(element, key):
+    """Stabiliser les identités générées par QGIS et l'ordre XML du constructeur."""
+    mapping = {}
+    for node in element.iter():
+        for attribute, value in sorted(node.attrib.items()):
+            if value.startswith('<symbol '):
+                value = ET.canonicalize(value)
+                node.set(attribute, value)
+            if re.fullmatch(r'\{[0-9a-f-]{36}\}', value):
+                stable = mapping.setdefault(value, '{' + str(uuid5(NAMESPACE_URL,
+                    f'{key}/{len(mapping)}')) + '}')
+                node.set(attribute, stable)
+        node.attrib = dict(sorted(node.attrib.items()))
+
+
+def _native_layouts(root, destination, database, xml):
+    """Sérialiser uniquement les mises en page natives dans le gabarit d'origine."""
+    from .native_layouts import PREFIX, PRINT_DIKE_ID, scopes, synchronize
+    container = root.find('Layouts')
+    container.clear()  # Le gabarit neuf ne comporte plus de carte d'exemple vide.
+    with closing(connect(database, readonly=True)) as db:
+        if not scopes(db):
+            return
+    global _construction_app
+    if QgsApplication.instance() is None:
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        _construction_app = QgsApplication([], False)
+        _construction_app.initQgis()
+    # Le fournisseur SpatiaLite peut rafraîchir ses statistiques à l'ouverture,
+    # y compris avec ForceReadOnlyLayers. Travailler sur une capture SQLite
+    # temporaire pour préserver les octets de la base réelle et la reproductibilité.
+    with TemporaryDirectory(dir=destination.parent, prefix='.gemapi-cartes-') as directory:
+        temporary = Path(directory) / 'projet.qgs'
+        snapshot = Path(directory) / 'lecture.sqlite'
+        with closing(connect(database, readonly=True)) as source, closing(sqlite3.connect(snapshot)) as target:
+            source.backup(target)
+        temporary_root = deepcopy(root)
+        sources = {}
+        relative = None
+        for layer in temporary_root.findall('./projectlayers/maplayer'):
+            provider = layer.findtext('provider')
+            value = layer.findtext('datasource')
+            if provider == 'spatialite':
+                uri = QgsDataSourceUri(value)
+                relative = uri.database()
+                uri.setDatabase('./lecture.sqlite')
+                value = uri.uri(False)
+            elif provider == 'virtual' and sector_database(value):
+                value = sector_source('./lecture.sqlite', int(layer.findtext('srs/spatialrefsys/srid')))
+            layer.find('datasource').text = value
+            sources[layer.findtext('id')] = value
+        for layer in temporary_root.iter('layer-tree-layer'):
+            if layer.get('id') in sources:
+                layer.set('source', sources[layer.get('id')])
+        temporary.write_bytes(xml.split(b'<qgis', 1)[0] + ET.tostring(temporary_root, encoding='utf-8'))
+        project = QgsProject()
+        try:
+            if not project.read(str(temporary), Qgis.ProjectReadFlag.DontLoadLayouts | Qgis.ProjectReadFlag.ForceReadOnlyLayers):
+                raise ValueError('Impossible de préparer les mises en page natives.')
+            synchronize(project, snapshot.resolve())
+            context = QgsReadWriteContext()
+            context.setPathResolver(QgsPathResolver(str(destination.resolve())))
+            # Une couche de lecture privée est nécessaire pour les digues dont
+            # la couche métier est limitée en échelle. Elle n'entre pas dans l'arbre.
+            private = project.mapLayer(PRINT_DIKE_ID)
+            if private is not None:
+                doc = QDomDocument()
+                node = doc.createElement('maplayer')
+                doc.appendChild(node)
+                if not private.writeLayerXml(node, doc, context):
+                    raise ValueError('Impossible de sérialiser la couche privée des digues.')
+                element = ET.fromstring(doc.toString())
+                element.find('datasource').text = relative + '|layername=digues'
+                _stable_graphics(element, PRINT_DIKE_ID)
+                root.find('projectlayers').append(element)
+            sources = {layer.findtext('id'): layer.findtext('datasource')
+                       for layer in root.findall('./projectlayers/maplayer')}
+            for layout in project.layoutManager().printLayouts():
+                doc = QDomDocument()
+                doc.appendChild(layout.writeLayoutXml(doc, context))
+                element = ET.fromstring(doc.toString())
+                for styles in element.iter('LayerStyles'):
+                    styles[:] = sorted(styles, key=lambda node: node.get('layerid', ''))
+                _stable_graphics(element, layout.customProperty(PREFIX + 'key'))
+                for node in element.iter():
+                    if node.tag in ('Layer', 'layer-tree-layer', 'LayerStyle') and 'source' in node.attrib:
+                        identifier = node.text if node.tag == 'Layer' else node.get('id', node.get('layerid'))
+                        if identifier in sources:
+                            node.set('source', sources[identifier])
+                container.append(element)
+        finally:
+            project.clear()
+
+
 def project_bytes(destination, database=None):
     """Assembler le QGZ sur la base indiquée ; sans argument, reproduire Montagny."""
     destination = Path(destination)
@@ -162,6 +264,11 @@ def project_bytes(destination, database=None):
             _personal_project(root, db, srid, relative)
             sector_map_source(root)
             xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
+    # Relire le XML dont les URI sont résolues, puis incorporer seulement les
+    # objets graphiques produits par QGIS en conservant le gabarit contrôlé.
+    root = ET.fromstring(xml)
+    _native_layouts(root, destination, database, xml)
+    xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
     # Métadonnées ZIP fixes de la présentation validée. Les horodatages du clone
     # et la plateforme de construction ne doivent pas changer le projet.
     document_name = "prestations_demo.qgs" if demo_profile else destination.with_suffix(".qgs").name

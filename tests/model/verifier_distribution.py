@@ -276,7 +276,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
     from plugin.gemapi_qgis.project_template import complete_template
     complete_template(template.getroot())
-    assert {layer.findtext("id") for layer in layers} == {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
+    assert {layer.findtext("id") for layer in layers if layer.findtext("id") != "patrimoine_digues_impression"} == {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
     assert {r.get("id") for r in xml.findall("relations/relation")} == {r.get("id") for r in template.findall("relations/relation")}
     for shape in ('points', 'lignes', 'polygones'):
         check_invasive(next(layer for layer in vectors if layer.findtext("id") == f"vegetation_{shape}_gemapi"))
@@ -314,7 +314,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         assert [f.get('name') for f in page.findall('attributeEditorField')] == [
             'nom', 'surface_km2_numerique']
         assert layer.find("attributetableconfig/columns/column[@name='surface_km2_numerique']").get("hidden") == "0"
-        tree_layer = xml.find(f".//layer-tree-layer[@id='montagny_{table}']")
+        tree_layer = xml.find(f"./layer-tree-group//layer-tree-layer[@id='montagny_{table}']")
         assert tree_layer is not None and tree_layer.get("checked") == "Qt::Checked"
         assert layer.find("attributetableconfig/columns/column[@name='nom']") is not None
     assert all(layer.findtext("datasource").startswith("dbname='./montagny.sqlite' ") for layer in vectors)
@@ -324,7 +324,10 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         "?layer=ogr:.%2Fmontagny.sqlite%7Clayername%3Dqgis_troncons_virtuels_carte:troncons:"
         "&query=SELECT%20*%20FROM%20troncons&uid=qgis_fid&geometry=geometry:LineString:2154")
     vectors.append(sectors)
-    other, = [layer for layer in layers if layer not in vectors]
+    private, = [layer for layer in layers if layer.findtext("id") == "patrimoine_digues_impression"]
+    assert private.findtext("provider") == "ogr" and private.findtext("flags/Private") == "1"
+    assert xml.find("./layer-tree-group//layer-tree-layer[@id='patrimoine_digues_impression']") is None
+    other, = [layer for layer in layers if layer not in vectors and layer is not private]
     assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")
     for element in xml.iter():
         for value in (element.text or "", *element.attrib.values()):

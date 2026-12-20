@@ -1,12 +1,12 @@
 # GEMAPI-QGIS
 
-Deux éditions partagent le modèle 921 et la [construction Linux](docs/construction.md). GEMAPI-QGIS conserve l’assistant, les milieux naturels et le bassin hydrographique. SEAH-Suivi conserve le contour administratif et les familles patrimoniales communes. Les deux extensions peuvent coexister dans un profil QGIS. Les missions identifiées de format 15 ne sont échangeables qu’au sein de leur édition. Réintégrer les missions 921/14 sur la base de départ avec leur bordereau.
+Deux éditions partagent le modèle 921 et la [construction Linux](docs/construction.md). GEMAPI-QGIS conserve l’assistant, les milieux naturels et le bassin hydrographique. SEAH-Suivi conserve le contour administratif et les familles patrimoniales communes. Les deux extensions peuvent coexister dans un profil QGIS. Les missions identifiées de format 15 ne sont échangeables qu’au sein de leur édition. Réintégrer les missions 921/15 sur la base de départ avec leur bordereau.
 
 GEMAPI-QGIS réunit la gestion patrimoniale, les prestations, le suivi du patrimoine et les rapports dans QGIS Desktop. La même extension prépare et réintègre les missions hors connexion.
 
 | Modèle SQLite | Extension unifiée | Format terrain |
 | --- | --- | --- |
-| 921 | 0.9.53 | 14 |
+| 921 | 0.9.54 | 15 |
 
 - [Installer et utiliser Desktop](plugin/README.md)
 - [Préparer et réintégrer une mission](plugin/gemapi_qgis/terrain/README.md)

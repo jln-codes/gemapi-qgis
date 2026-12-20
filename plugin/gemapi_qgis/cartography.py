@@ -64,6 +64,17 @@ def sector_database(source):
             return path
 
 
+def sector_source(database, srid):
+    definition = QgsVirtualLayerDefinition()
+    definition.addSource("troncons", database + "|layername=" + SECTOR_VIEW, "ogr")
+    definition.setQuery("SELECT * FROM troncons")
+    definition.setUid("qgis_fid")
+    definition.setGeometryField("geometry")
+    definition.setGeometryWkbType(Qgis.WkbType.LineString)
+    definition.setGeometrySrid(srid)
+    return definition.toString()
+
+
 def sector_map_source(root, database=None):
     # Le RTree de la vue SpatiaLite indexe les digues, pas les qgis_fid des
     # tronçons. Filtrer les géométries calculées dans la couche elle-même.
@@ -74,14 +85,7 @@ def sector_map_source(root, database=None):
         uri = QgsDataSourceUri(layer.findtext("datasource"))
         if uri.table() != SECTOR_VIEW:
             continue
-        definition = QgsVirtualLayerDefinition()
-        definition.addSource("troncons", (database or uri.database()) + "|layername=" + SECTOR_VIEW, "ogr")
-        definition.setQuery("SELECT * FROM troncons")
-        definition.setUid("qgis_fid")
-        definition.setGeometryField("geometry")
-        definition.setGeometryWkbType(Qgis.WkbType.LineString)
-        definition.setGeometrySrid(int(layer.findtext("srs/spatialrefsys/srid")))
-        source = definition.toString()
+        source = sector_source(database or uri.database(), int(layer.findtext("srs/spatialrefsys/srid")))
         layer.find("datasource").text = source
         layer.find("provider").text = "virtual"
         layer.set("readOnly", "1")
@@ -94,6 +98,8 @@ def sector_map_source(root, database=None):
 
 
 def layer_family(layer):
+    if layer.findtext("flags/Private") == "1":
+        return None
     source = layer.findtext("datasource", "")
     provider = layer.findtext("provider")
     if provider == "virtual" and sector_database(source):

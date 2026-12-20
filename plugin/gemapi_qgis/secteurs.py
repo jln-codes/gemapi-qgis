@@ -396,6 +396,8 @@ class SectorDialog(QDialog):
         from .plugin import _active_plugin
         if _active_plugin is not None:
             _active_plugin._refresh_saved_forms(self.db.path)
+            if self.edit_trace:
+                _active_plugin._layouts_saved({"digues"}, self.db.path)
         self.accept()
 
     def closed(self, *_):

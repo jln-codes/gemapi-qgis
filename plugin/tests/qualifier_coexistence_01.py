@@ -98,7 +98,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.53"
+        assert utils.pluginMetadata(key, "version") == "0.9.54"
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):
@@ -111,7 +111,7 @@ def qualify():
                  if a.menu() and tool.author_action in a.menu().actions()]
         assert menu.title().replace("&", "") == f"{edition}-qgis"
         assert set(menu.actions()) == {tool.author_action, tool.browser_action,
-                                       tool.logo_action, *tool.terrain_actions}
+                                       tool.logo_action, tool.layouts_action, *tool.terrain_actions}
         assert all(a.icon().isNull() for a in menu.actions())
         assert all(a.icon().isNull() and a.objectName().startswith(key + "_") for a in tool.terrain_actions)
         return tool
@@ -132,12 +132,21 @@ def qualify():
                            if (tool := utils.plugins.get(key))))
 
     def check_context(expected):
+        if expected is not None:
+            settle(lambda: bool(project.layoutManager().printLayouts()))
+            assert all(layout.customProperty("patrimoine/layout/edition") in (None, "", expected)
+                       for layout in project.layoutManager().printLayouts())
+            assert any(layout.customProperty("patrimoine/layout/edition") == expected
+                       for layout in project.layoutManager().printLayouts())
+        else:
+            assert not project.layoutManager().printLayouts()
         for edition in EDITIONS:
             desktop = utils.plugins.get(DESKTOP[edition])
             if not desktop:
                 continue
             active = edition == expected
             assert desktop.author_action.isEnabled() == active, (edition, expected, desktop.context)
+            assert desktop.layouts_action.isEnabled() == active
             assert desktop.browser_action.isEnabled() == active, (edition, expected, desktop.context)
             assert bool(desktop.native_editing._callbacks) == active
             assert bool(desktop._forms_presentation._operational) == active
@@ -148,6 +157,7 @@ def qualify():
             desktop.home.hide()
 
     def ordinary():
+        project.setDirty(False)
         assert iface.newProject(False)
         # Reuse a métier-looking table name on an unrelated QGIS layer.
         project.addMapLayer(QgsVectorLayer("Point?crs=epsg:2154&field=id:string", "observations", "memory"))

@@ -178,7 +178,13 @@ def _validate_pair(project, database, *, published_path=None, blank=False):
     template = ET.parse(resource_path("project.qgs.in")).getroot()
     complete_template(template)
     local_layers = root.findall("projectlayers/maplayer")
-    if ({layer.findtext("id") for layer in local_layers} !=
+    from .native_layouts import PRINT_DIKE_ID
+    private = [layer for layer in local_layers if layer.findtext("id") == PRINT_DIKE_ID]
+    if private and (blank or len(private) != 1 or private[0].findtext("provider") != "ogr"
+                    or private[0].findtext("flags/Private") != "1"
+                    or root.find(f"./layer-tree-group//layer-tree-layer[@id='{PRINT_DIKE_ID}']") is not None):
+        raise ValueError("Couche privée de mise en page incorrecte.")
+    if ({layer.findtext("id") for layer in local_layers if layer not in private} !=
             {layer.findtext("id") for layer in template.findall("projectlayers/maplayer")}
             or _database_paths(root, published_path or project) != (database,)):
         raise ValueError("Couches ou chemin de base incorrects dans le projet construit.")
