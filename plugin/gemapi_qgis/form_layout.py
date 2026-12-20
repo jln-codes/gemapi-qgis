@@ -89,6 +89,9 @@ def configure(root, db):
         table = QgsDataSourceUri(layer.findtext('datasource')).table()
         if not table:
             continue
+        effective_disorder = table.startswith('qgis_desordres_effectifs_')
+        if effective_disorder:
+            table = 'desordres'
         if table in (*PRESTATION_VIEWS,*SURVEILLANCE_TABLES):layer.set('readOnly','1')
         configure_table(layer, table, db, layers_by_table)
         # Ces vues exposent uniquement des relations existantes en consultation.
@@ -273,12 +276,12 @@ def configure(root, db):
         by_name = {f.get('name'): f for f in configs.findall('field')}
         # One native multi-field wrapper owns all alternative foreign keys.
         for field in columns:
-            if table == 'ah_sections' and field == 'longueur_m':
+            if table in ('ah_sections','digues') and field == 'longueur_m':
                 continue
             if table == 'ah_stockage' and field in AREA_DIVISORS:
                 continue
             if field not in by_name:
-                if field not in (*TRACE, *parents, 'nature_id', 'service_id', 'implantation_id', 'designation','cote_id','position_id', 'prestation_id', 'commentaire', 'date_debut', 'date_fin') and (
+                if field not in (*TRACE, *parents, 'nature_id', 'service_id', 'implantation_id', 'designation','cote_id','position_id', 'prestation_id', 'commentaire', 'date_debut', 'date_fin', 'longueur_m') and (
                         table, field) not in (('ah', 'categorie'), ('ah_sections', 'valid'), ('vegetation', 'invasive')):
                     continue
                 cfg = node(configs,'field',name=field)
@@ -342,6 +345,11 @@ def configure(root, db):
             alias = aliases.find(f"alias[@field='{field}']")
             if alias is None: alias = node(aliases, 'alias', field=field, index=columns.index(field))
             alias.set('name', label)
+            if (table, field) == ('digues', 'longueur_m'):
+                lock = editable.find(f"field[@name='{field}']")
+                if lock is None: lock = node(editable, 'field', name=field)
+                lock.set('editable','0')
+                widget.set('type','TextEdit')
             if field in TRACE:
                 dest = trace
                 lock = editable.find(f"field[@name='{field}']")
@@ -376,7 +384,7 @@ def configure(root, db):
         if table == 'ah_stockage':
             for index, field in enumerate(AREA_DIVISORS, start=len(columns) - len(AREA_DIVISORS)):
                 node(details, 'attributeEditorField', name=field + '_numerique', index=index, showLabel=1)
-        if table == 'ah_sections':
+        if table in ('ah_sections','digues'):
             node(details,'attributeEditorField',name='longueur_m_numerique',index=len(columns)-1,showLabel=1)
             lock=editable.find("field[@name='longueur_m_numerique']")
             if lock is None:lock=node(editable,'field',name='longueur_m_numerique')
@@ -540,10 +548,10 @@ def configure_table(layer, table, db, ids):
                  length=0,precision=0,subType=0,comment='Indicateur calculé ; modèle physique 906 inchangé')
             fields.add(name)
         fields.difference_update(('section','valide'))
-    if table == 'ah_sections':
+    if table in ('ah_sections','digues'):
         for field in list(expressions):
             if field.get('name') in ('gemapi_section','longueur_m_numerique'):expressions.remove(field)
-        node(expressions,'field',name='longueur_m_numerique',expression='length($geometry)',
+        node(expressions,'field',name='longueur_m_numerique',expression='round(length($geometry),0)' if table == 'digues' else 'length($geometry)',
              type=6,typeName='double',length=0,precision=2,subType=0,comment='Mesure de présentation, SCR métrique de stockage')
         fields.discard('longueur_m');fields.add('longueur_m_numerique')
     if table == 'qgis_prestations_fiches':
@@ -702,7 +710,7 @@ def configure_prestation_form(layer, table, db, ids):
                                                      'prestataire','technicien','quantite','unite','cote_id','position_id','rive_id')),
         (container(sheet,'Description'), ('description',)),
         (container(form,'Photographies',tab=True,columns=2), ()),
-        (container(form,'Mesures historiques',tab=True,columns=2), ('type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
+        (container(form,'Géométrie et mesures',tab=True,columns=2), ('mode','type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
         (container(form,'Traçabilité',tab=True,columns=2), tuple(field for field in TRACE if field in columns)),
     ]
     photo_tab = next(group for group, fields in groups if group.get('name') == 'Photographies')
@@ -733,7 +741,7 @@ def configure_prestation_form(layer, table, db, ids):
         if alias is None: alias=node(aliases,'alias',field=field)
         label = {'gemapi_parent_family':'Famille du patrimoine','gemapi_parent_name':'Patrimoine de rattachement',
                  'quantite':'Quantité déclarée','unite':'Unité déclarée','designation':'Désignation',
-                 'capture_le':'Date de capture','origine_mesures':'Origine des mesures'}.get(field,field_label(field))
+                 'mode':'Mode géométrique','capture_le':'Date d’acquisition','origine_mesures':'Provenance du dessin'}.get(field,field_label(field))
         alias.set('name',label)
         lock=editable.find(f"field[@name='{field}']")
         if lock is None: lock=node(editable,'field',name=field)

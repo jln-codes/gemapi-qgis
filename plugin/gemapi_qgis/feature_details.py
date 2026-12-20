@@ -102,20 +102,22 @@ def context(db, objet):
 
 def geometry_details(db, objet):
     family, uid = objet
-    if family == 'ah_sections':
-        row=db.execute('SELECT longueur_m FROM ah_sections WHERE id=?',(uid,)).fetchone()
+    if family in ('ah_sections','digues'):
+        row=db.execute(f'SELECT longueur_m FROM {family} WHERE id=?',(uid,)).fetchone()
+        if family == 'digues':
+            return [('Longueur géométrique', f'{row[0]:.0f} m')] if row else []
         return [('Longueur géométrique', number(row[0])+' m')] if row else []
     if family == 'ah_stockage':
         row = db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?', (uid,)).fetchone()
         return [('Surface', f'{number(row[0])} ha · {number(row[1])} m² · {number(row[2])} km²')] if row else []
-    if family == 'observations':
-        has_shape, = db.execute('SELECT geometry IS NOT NULL FROM observations WHERE id=?', (uid,)).fetchone()
+    if family in ('observations','desordres'):
+        has_shape, = db.execute(f'SELECT geometry IS NOT NULL FROM {family} WHERE id=?', (uid,)).fetchone()
         if not has_shape:
             parent = patrimoine.parent(db, objet)
             origin = 'Désordre' if parent and parent[0] == 'desordres' else 'Patrimoine'
             return [('Localisation', origin)] + (geometry_details(db, parent) if parent else [])
         column = 'geometry'
-        location = [('Localisation', 'Dessin de l’observation')]
+        location = [('Localisation', 'Dessin de l’observation' if family == 'observations' else 'Dessin propre')]
     elif family in FORM_TARGETS:
         column = FORM_TARGETS[family].geometry
         location = []

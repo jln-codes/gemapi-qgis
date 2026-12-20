@@ -109,33 +109,24 @@ def desired_prestation(db, frame, parents, terrain_parents, row, initial, before
     if not db.execute('SELECT 1 FROM types_prestations WHERE id=? AND categorie_id=?',
                       (values['type_prestation_id'], row['categorie_prestation_id'])).fetchone():
         raise ValueError('Le type de prestation ne correspond pas à sa catégorie au bureau.')
-    if recapture and row['origine'] in ORIGINS[2:]:
-        # Aucun BLOB mobile n'est accepté comme capture associative.
-        time_value(row['instant'])
-        return dict(values=values, famille=family, parent_id=uid, wkb=None,
-                    origin=row['origine'], capture=None), True
-    redraw = not initial or row['wkb'] != initial['wkb'] or row['origine'] != initial['origine']
-    if row['parent_capture'] is not None:
-        kind = row['type_capture']
-        if (row['origine'] != ORIGINS[1] or row['parent_capture'] != key
-                or type(kind) is not int or kind not in range(1, 7) or not row['wkb']):
-            raise ValueError('Provenance de la capture patrimoniale incohérente.')
-        shape = geometry(row['wkb'], kind >= 4)
-        wkb = canonical_geometry(db, bytes(shape.asWkb()).hex(), frame['srid'])
-        if int(shape.wkbType()) != kind or digest(bytes.fromhex(wkb)) != terrain_parents[key]:
-            raise ValueError('La capture ne correspond pas à l’emprise du parent dans la collecte.')
-        origin = ORIGINS[1]
-    elif redraw:
-        keep_multi = bool(before and before['origin'] == ORIGINS[0] and geometry(before['wkb'], True).isMultipart())
+    mode = dict(zip(ORIGINS, ('PROPRE','PARENT','ASSOCIATIONS'))).get(row['origine'])
+    if mode is None:
+        raise ValueError('Mode géométrique incomplet.')
+    if mode != 'PROPRE':
+        wkb, origin, capture = None, None, None
+    elif initial and row['wkb'] == initial['wkb'] and before['mode'] == 'PROPRE' and row['origine'] == initial['origine']:
+        wkb, origin, capture = before['wkb'], before['origin'], before['capture']
+    else:
+        if not row['wkb']:
+            raise ValueError('Dessinez la géométrie propre.')
+        keep_multi = bool(before and before['wkb'] and geometry(before['wkb'], True).isMultipart())
         shape = geometry(row['wkb'], keep_multi)
         wkb = canonical_geometry(db, bytes(shape.asWkb()).hex(), frame['srid'])
         origin = ORIGINS[0]
-    else:
-        wkb, origin = before['wkb'], before['origin']
-    capture = (row['capture_terrain'] or row['instant']) if redraw else before['capture']
-    time_value(capture)
+        capture = row['capture_terrain'] or row['instant']
+        time_value(capture)
     return {'values': values, 'famille': family, 'parent_id': uid,
-            'wkb': wkb, 'origin': origin, 'capture': capture}, True
+            'mode': mode, 'wkb': wkb, 'origin': origin, 'capture': capture}, True
 
 
 def desired_photo(folder, row, initial, before):
@@ -200,7 +191,8 @@ def equivalent(table, actual, desired, *, exact_path=False):
         return (actual['wkb'] == desired['wkb'] and all(
             actual['values'][name] == value for name, value in desired['values'].items() if name != 'valid'))
     return (all(actual[key] == value for key, value in desired.items() if key != 'capture')
-            and same_instant(actual['capture'], desired['capture']))
+            and (actual['capture'] == desired['capture'] or
+                 (actual['capture'] is not None and desired['capture'] is not None and same_instant(actual['capture'], desired['capture']))))
 
 
 def decide(plan, table, uid, row, before, actual, desired, changed, creations, source=None, *, exact_path=False, link_change=False):
@@ -318,13 +310,14 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
         retained = scope['fichiers_retenus']
         ids = {family: mobile[family].keys() | mobile['suppressions'][family].keys()
                for family in (*specs, 'prestations', 'photos')}
-        map_ids = {family: set(ids.get(family, ())) for family in TARGETS}
+        map_ids = {family: set(ids.get(family, ())) for family in (*TARGETS, "desordres")}
         for key in frame['parents']:
             family, uid = key.split('/', 1)
-            map_ids[family].add(uid)
+            map_ids.setdefault(family,set()).add(uid)
     current = office_state(db, root, specs, ids=ids, retained=retained)
     parents = parent_state(db, map_ids)
-    for family in ('ah', 'desordres', 'observations', 'prestations'):
+    office_parents = parents.copy()
+    for family in ('ah', 'observations', 'prestations'):
         parents.update((parent_key(family, uid), None) for uid in current.get(family, ()))
     terrain_parents = heritage_transfer.mobile_parents(mobile, frame, specs)
     changes = association_transfer.Changes(db, plan, frame, mobile, exclusions, time_value)
@@ -383,10 +376,14 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                             continue
                     desired, changed = desired_prestation(db, frame, parents, terrain_parents, row, seed, old,
                                                          link_change, recapture)
-                    if changed and row['parent_capture'] and not equivalent(table, actual, desired):
-                        if parents[row['parent_capture']] != digest(bytes.fromhex(desired['wkb'])):
-                            raise ValueError(f"Emprise du parent modifiée au bureau ({row['parent_capture']}). "
-                                             'Le modèle GEMAPI exige une emprise identique au moment de la première intégration.')
+                    if (changed and desired['mode'] == 'PARENT' and
+                            (not old or old['mode'] != 'PARENT' or
+                             any(desired[k] != old[k] for k in ('famille','parent_id'))) and
+                            parent_key(desired['famille'],desired['parent_id']) in frame['parents'] and
+                            office_parents.get(parent_key(desired['famille'],desired['parent_id'])) !=
+                            frame['parents'].get(parent_key(desired['famille'],desired['parent_id'])) and
+                            not equivalent(table, actual, desired)):
+                        raise ValueError('Géométrie du nouveau parent modifiée au bureau.')
                 elif table == 'photos':
                     desired, changed, source = desired_photo(folder, row, seed, old)
                     if changed and not old and row.get('observation_id') and 'observations' in specs:
@@ -454,7 +451,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
     heritage_transfer.check_dates(db, plan)
     heritage_transfer.check_links(db, plan, parents, exclusions)
     disorder_names.check_collisions(db, plan, mobile)
-    changes.analyse(current, parents, trace, replay)
+    changes.analyse(current, parents, office_parents, trace, replay)
     if plan.steps:
         author = db.execute('SELECT actif FROM techniciens WHERE id=?', (frame['auteur_id'],)).fetchone()
         if author is None:
@@ -474,24 +471,18 @@ def apply_prestation(db, step, srid):
     uid, desired = step['id'], step['desired']
     assignments = {**{target.fk: None for target in TARGETS.values()}, **desired['values']}
     assignments[TARGETS[desired['famille']].fk] = desired['parent_id']
-    if step.get('sources'):
-        if step['action'] == 'create':
-            family, key, _ = step['sources'][0]
-            shape, instant = db.execute(
-                f'SELECT geometry,instant FROM {family},_ecriture WHERE {family}.id=?', (key,)).fetchone()
-            insert(db, 'prestations', dict(assignments, id=uid, geom=shape,
-                                           origine_mesures=ORIGINS[0], capture_le=instant))
-        else:
-            set_fields(db, 'prestations', uid, assignments)
-        return
     if step['action'] == 'update':
-        existing, origin, capture = db.execute(
-            'SELECT lower(hex(AsBinary(geom))),origine_mesures,capture_le FROM prestations WHERE id=?', (uid,)).fetchone()
-        if existing == desired['wkb'] and origin == desired['origin'] and same_instant(capture, desired['capture']):
+        existing = db.execute(
+            "SELECT mode,nullif(lower(hex(AsBinary(geom))),''),origine_mesures,capture_le "
+            "FROM prestations WHERE id=?", (uid,)).fetchone()
+        if existing == tuple(desired[key] for key in ('mode','wkb','origin','capture')):
+            # Conserver le BLOB et la provenance exacts pour un retour descriptif.
             set_fields(db, 'prestations', uid, assignments)
             return
-    geom, = db.execute('SELECT GeomFromWKB(?,?)', (bytes.fromhex(desired['wkb']), srid)).fetchone()
-    assignments.update(geom=geom, origine_mesures=desired['origin'], capture_le=desired['capture'])
+    geom = None
+    if desired['wkb']:
+        geom, = db.execute('SELECT GeomFromWKB(?,?)', (bytes.fromhex(desired['wkb']), srid)).fetchone()
+    assignments.update(mode=desired['mode'], geom=geom, origine_mesures=desired['origin'], capture_le=desired['capture'])
     if step['action'] == 'create':
         insert(db, 'prestations', {'id': uid, **assignments})
     else:

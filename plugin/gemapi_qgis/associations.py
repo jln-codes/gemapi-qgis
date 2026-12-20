@@ -145,7 +145,7 @@ class LinkDraft:
         for key in self.initial.keys() - self.selected:
             db.execute("DELETE FROM prestations_objets WHERE id=?", (self.initial[key],))
 
-    def capture(self, db, prestation_id):
+    def apply_links(self, db, prestation_id):
         from uuid import uuid4
         from .record import TARGETS
         # Une bascule de contribution conserve l’identité et les métadonnées du lien.
@@ -160,9 +160,3 @@ class LinkDraft:
             db.execute(f"""INSERT INTO prestations_objets(id,prestation_id,{field},cree_par,cree_le,contribue_emprise)
                         SELECT ?,?,?,auteur,instant,? FROM _ecriture WHERE id=1""",
                        (link, prestation_id, uid, int(key in self.contributors)))
-        if not self.sources_changed or not self.contributors:
-            return
-        db.execute("""UPDATE prestations SET (geom,origine_mesures)=(
-                      SELECT geom,origine_mesures FROM v_emprises_associations WHERE prestation_id=?),
-                      capture_le=(SELECT instant FROM _ecriture WHERE id=1) WHERE id=?""",
-                   (prestation_id, prestation_id))

@@ -428,30 +428,38 @@ Button {
     layer.setEditFormConfig(config)
 
 
-def observation_layers(folder, project, group, owner):
+def observation_layers(folder, project, group, owner, *, family='observations'):
     """Les dessins ne portent que la référence de la fiche existante."""
     from .observation_shapes import drawings
 
+    key = 'observation_id' if family == 'observations' else 'desordre_id'
+    label = 'Observations localisées' if family == 'observations' else 'Dessins de désordres'
     cfg = owner.editFormConfig()
     page = tab(cfg.invisibleRootContainer(), 'Localisation facultative')
-    page.setVisibilityExpression(QgsOptionalExpression(QgsExpression(
+    if family == "observations":
+        page.setVisibilityExpression(QgsOptionalExpression(QgsExpression(
         """"famille" <> 'desordres'"""), True))
     owner.addExpressionField(owner.displayExpression(), QgsField('libelle_fiche', QVariant.String))
     widget(owner, 'libelle_fiche', 'Hidden')
-    for table, kind, title in drawings(DIMENSIONS):
-        layer = add_layer(project, group, gpkg(folder, table, 'Observations localisées · ' + title), editable=True)
+    for table, kind, title in drawings(DIMENSIONS, family):
+        layer = add_layer(project, group, gpkg(folder, table, label + ' · ' + title), editable=True)
         config, root = form(layer)
-        add_fields(layer, tab(root, 'Observation'), ('observation_id',))
+        add_fields(layer, tab(root, 'Observation'), (key,))
         widget(layer, 'fid', 'Hidden')
-        widget(layer, 'observation_id', 'ValueRelation', {
+        widget(layer, key, 'ValueRelation', {
             'Layer': owner.id(), 'Key': 'id', 'Value': 'libelle_fiche',
-            'FilterExpression': """"famille" <> 'desordres'""",
+            'FilterExpression': """"famille" <> 'desordres'""" if family == "observations" else "",
             'OrderByValue': True, 'AllowNull': False, 'AllowMulti': False})
-        rel = relation(project, owner, layer, 'observation_id', layer.name())
+        rel = relation(project, owner, layer, key, layer.name())
         page.addChildElement(QgsAttributeEditorRelation(rel.id(), page))
         layer.setEditFormConfig(config)
         layer.setDisplayExpression(
-            f"""attribute(get_feature('{owner.id()}','id',"observation_id"),'libelle_fiche')""")
+            f"""attribute(get_feature('{owner.id()}','id',"{key}"),'libelle_fiche')""")
+    if family == 'desordres':
+        for suffix, (_, title) in DIMENSIONS.items():
+            layer = add_layer(project, group, gpkg(folder, 'desordres_consultation_'+suffix,
+                'Désordres hérités au départ · '+title), editable=False)
+            layer.setDisplayExpression('"designation"')
     owner.setEditFormConfig(cfg)
 
 
@@ -468,7 +476,7 @@ def prestation_layers(folder, project, group, catalog, refs, photos, status_id, 
                              QgsField('libelle_fiche', QVariant.String))
     widget(owner, 'libelle_fiche', 'Hidden')
     for suffix, (_, label) in DIMENSIONS.items():
-        for prefix, title, editable in (('dessin', 'Dessin', True), ('carte', 'Historique', False)):
+        for prefix, title, editable in (('dessin', 'Dessin', True), ('carte', 'Emprise au départ', False)):
             layer = add_layer(project, group, gpkg(folder, f'{prefix}_{suffix}', f'{title} · {label}'),
                               editable=editable)
             form_config, root = form(layer)
@@ -651,6 +659,8 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     targets = {family: [layer.name() for layer, key in parents if key == family]
                for family in (*TARGETS, 'desordres')}
     observation_layers(folder, project, follow_up, observation_layer)
+    disorder_layer, = [layer for layer, family in parents if family == "desordres"]
+    observation_layers(folder, project, follow_up, disorder_layer, family="desordres")
     photo_form(photos, author_id, prestations, observation_layer, catalog)
     QgsExpressionContextUtils.setProjectVariable(project, 'gemapi_associations', json.dumps({
         'prestations': [prestations.name()], **targets,

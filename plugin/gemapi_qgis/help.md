@@ -14,7 +14,7 @@ Les copies temporaires sont nettoyées après libération des accès. « Enregis
 
 Sélectionner la fiche et vérifier son rattachement. **Transférer** change le parent d’un composant. **Reclasser** corrige un désordre en composant ou change la famille d’un composant. Ces commandes sont aussi accessibles depuis les fiches admissibles. Renseigner les caractéristiques de destination, vérifier le bilan et confirmer la reprise des informations spécifiques dans le commentaire. La fiche corrigée doit être validée à nouveau.
 
-Une observation avec une urgence définie bloque le reclassement du désordre. Si cette urgence est erronée, corrigez-la dans la fiche de l’observation avant de recommencer. Une correction de famille conserve les photos et les captures des prestations. Vérifier les collectes en cours avant confirmation. Toute intervention terrain sur un objet reclassé ou ses liens peut provoquer un conflit au retour.
+Un désordre hérité doit recevoir un dessin propre avant reclassement. Une observation avec une urgence définie bloque également le reclassement du désordre. Si cette urgence est erronée, corrigez-la dans la fiche de l’observation avant de recommencer. Une correction de famille conserve les photos et les captures des prestations. Vérifier les collectes en cours avant confirmation. Toute intervention terrain sur un objet reclassé ou ses liens peut provoquer un conflit au retour.
 
 Pour un cours d’eau, indiquer si nécessaire la provenance dans **Traçabilité → Origine de la donnée**.
 
@@ -127,7 +127,7 @@ Pour intervenir sur un seul équipement ou composant, choisissez-le directement 
 
 En mode **Localisation saisie**, vous pouvez dessiner un point, une ligne ou un polygone. Les géométries multiples (multipoints, multilignes, multipolygones) sont également autorisées.
 
-Chaque prestation enregistre une emprise obligatoire avec sa provenance et sa date de capture. Vous pouvez dessiner une emprise propre ou récupérer la géométrie disponible du patrimoine choisi. Vous pouvez aussi utiliser les géométries d’objets liés. La forme et ses mesures restent figées lors des modifications ultérieures du patrimoine. Une correction explicite de la forme ou une nouvelle capture concerne la prestation sélectionnée.
+Chaque prestation possède une géométrie effective obligatoire. Un dessin propre reste indépendant. Les modes patrimoine principal et objets associés suivent les formes actuelles de leurs sources. Une ancienne capture conservée reste une géométrie propre avec sa provenance et sa date d’acquisition.
 
 Le plugin assure le tracé Point, Ligne, Polygone et multipartie. L'accrochage
 aux sommets et segments relève de la configuration native du projet QGIS : il
@@ -143,7 +143,7 @@ Vous pouvez choisir un cours d’eau, une digue, un milieu naturel, un ouvrage A
 
 Dans **Emprise et objets liés**, choisissez un mode.
 
-- **Ensemble du patrimoine principal** reprend la géométrie du patrimoine choisi.
+- **Ensemble du patrimoine principal** suit la géométrie actuelle du patrimoine choisi.
 - **Localisation saisie** utilise le dessin de la prestation.
 - **Géométrie des objets liés sélectionnés** utilise uniquement les lignes cochées dans **Utiliser pour l’emprise**. Vous pouvez combiner des désordres et des composants de plusieurs familles.
 
@@ -151,9 +151,9 @@ Dans les trois modes, **Objets liés…** permet d’associer simultanément des
 
 Le filtre porte sur la date de début métier de l’objet, entre sept jours avant le début de la prestation et sept jours après sa fin. Modifiez les bornes ou cochez **Toutes les dates**. **Sans date** inclut les objets non datés. **Composants aussi** applique la période aux composants. **Tous les patrimoines** et **Désordres archivés inclus** élargissent la recherche de désordres. Les objets déjà liés restent visibles même hors période.
 
-**Aperçu de l’emprise** simule la capture. Corriger la description, les photographies ou des liens informatifs conserve le cliché historique. Changer les sources utilise leurs géométries actuelles. En cas de conflit, rechargez la fiche et vérifiez les sources.
+**Aperçu de l’emprise** calcule les mesures du mode choisi. Une correction de la description, des photographies ou des liens informatifs conserve la géométrie propre et le mode de localisation. Un changement des contributeurs actualise une emprise héritée. En cas de conflit, rechargez la fiche et vérifiez les sources.
 
-La mesure cartographiée porte sur la forme capturée. La quantité déclarée et son unité figurent séparément.
+La mesure cartographiée porte sur la géométrie effective. La quantité déclarée et son unité figurent séparément.
 
 Le filtre **Distance** utilise le rayon configuré (500 m au départ). Il s'active
 automatiquement après un dessin ou un clic avec **Activer la sélection sur la carte**.
@@ -243,9 +243,9 @@ Renseignez le **Début du suivi** du patrimoine. La date du jour proposée à la
 
 La date locale du jour est proposée lors d’une nouvelle observation ou d’un nouveau signalement. La date de fin d’un désordre reste à renseigner si elle est connue. À l’ajout d’une photo, la date de prise de vue EXIF est reprise lorsqu’elle peut être lue. Sinon, la date reste vide. Ces dates restent modifiables.
 
-Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** ouvrent directement leur saisie. **Gérer les fiches** permet la recherche et le suivi. **Signaler un désordre** demande un patrimoine de rattachement, des caractéristiques et sa propre géométrie. Pour rattacher un désordre ou une observation, utilisez les sélecteurs ou **Choisir le patrimoine sur la carte…**. Le clic propose les candidats dans un rayon ajustable. Sélectionnez-en un et confirmez. Échap rend la main à l’outil précédent. Pour un désordre, dessinez sa géométrie séparément dans l’onglet **Localisation**. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
+Depuis l’accueil, **Signaler un désordre** et **Consigner une observation** ouvrent directement leur saisie. **Gérer les fiches** permet la recherche et le suivi. **Signaler un désordre** demande un patrimoine de rattachement, des caractéristiques et, si nécessaire, un dessin propre. Pour rattacher un désordre ou une observation, utilisez les sélecteurs ou **Choisir le patrimoine sur la carte…**. Le clic propose les candidats dans un rayon ajustable. Sélectionnez-en un et confirmez. Échap rend la main à l’outil précédent. Pour un désordre, l’onglet **Localisation** permet de dessiner une forme propre, ou de la retirer pour suivre le patrimoine. Vous pouvez ajouter une première observation et plusieurs photographies dans les onglets suivants. L’urgence concerne l’observation ; son défaut est « Indéfini ».
 
-La date de début du désordre est obligatoire. Une observation du désordre peut être postérieure à sa fin, jamais antérieure à son début. Elle suit toujours le tracé ou l’emplacement du désordre.
+La date de début du désordre est obligatoire. Une observation du désordre peut être postérieure à sa fin, jamais antérieure à son début. Elle suit toujours la géométrie effective du désordre.
 
 Sur un patrimoine, enregistrez directement l’observation pour suivre la localisation du parent. Pour préciser le lieu, utilisez **Localiser l'observation…**. Dessinez un point, une ligne ou une surface et, si nécessaire, ajoutez des parties. Rouvrez l’observation pour redessiner ou choisir **Retirer la localisation propre**. Enregistrez le changement. Seules les observations avec dessin possèdent leur propre représentation sur la carte.
 

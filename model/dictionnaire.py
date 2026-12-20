@@ -25,8 +25,6 @@ def domain(table, field, typ, geo, generated):
         return "Origine de la donnée, texte libre facultatif"
     if (table, field) == ("_ecriture", "reclassement"):
         return "Mandat JSON transitoire, identité et empreinte géométrique de la source"
-    if (table, field) == ("_ecriture", "sources_initiales"):
-        return "Contributeurs et instant de capture avant modification, limités à la transaction"
     if field == "debut_m":
         return "Début métrique sur la digue orientée. Fin calculée dans v_bornes_troncons"
     if field == "urgence_id":
@@ -35,14 +33,14 @@ def domain(table, field, typ, geo, generated):
         return "Clé ou chemin photographique relatif, texte"
     if field=="revision_validation":
         return "1 à l’insertion, +1 par revalidation explicite"
-    if (table, field) == ("_ecriture", "captures_associations"):
-        return "Liste JSON des UUID de prestations dont la capture doit être vérifiée à la fermeture"
+    if (table, field) == ("_ecriture", "emprises_a_controler"):
+        return "Liste JSON des UUID de prestations dont l’emprise effective doit être vérifiée à la fermeture"
     if (table, field) == ("prestations", "origine_mesures"):
         return "Prestation, Patrimoine de rattachement, ou Objets associés"
     if (table, field) == ("prestations", "capture_le"):
-        return "Instant effectif de la capture figée"
+        return "Instant d’acquisition de la géométrie propre"
     if field == "contribue_emprise":
-        return "0 lien informatif, 1 source de la capture. Composants et désordres peuvent contribuer ensemble"
+        return "0 lien informatif, 1 contributeur en mode ASSOCIATIONS. Composants et désordres peuvent contribuer ensemble"
     if field=="version":
         return "Révision entière de 1 à 9 007 199 254 740 991"
     if field=="cree_le" or field in ("date_modification","date_validation"):

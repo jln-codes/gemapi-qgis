@@ -56,8 +56,8 @@ class Desktop913(unittest.TestCase):
                                  draft=draft, media_root=self.root, **options)
 
     def verify(self, uid):
-        self.assertEqual(self.other.execute("""SELECT p.geom=e.geom,p.origine_mesures=e.origine_mesures
-            FROM prestations p JOIN v_emprises_associations e ON p.id=e.prestation_id WHERE p.id=?""",
+        self.assertEqual(self.other.execute("""SELECT p.geom=e.geom,p.mode='ASSOCIATIONS'
+            FROM prestations_carte p JOIN v_emprises_associations e ON p.id=e.prestation_id WHERE p.id=?""",
             (uid,)).fetchall(), [(1, 1)])
         self.assertFalse(self.other.execute('SELECT * FROM _ecriture').fetchall())
         self.assertFalse(self.other.execute('PRAGMA foreign_key_check').fetchall())
@@ -90,7 +90,8 @@ class Desktop913(unittest.TestCase):
         self.assertEqual(linked_sources(self.other, uid), draft.initial)
         self.edit(form)
         self.verify(uid)
-        self.assertNotEqual(self.f.row(uid)[7], initial[7])
+        self.assertIsNone(self.f.row(uid)[7])
+        self.assertNotEqual(self.f.row(uid)[-1], initial[-1])
         self.assertEqual(linked_sources(self.other, uid)[self.a], draft.initial[self.a])
         with self.assertRaisesRegex(ValueError, 'Retirez'):
             self.edit(self.form(uid), parent=('digues', self.f.autre))
@@ -103,7 +104,7 @@ class Desktop913(unittest.TestCase):
         form = self.form(uid)
         form[2].selected.clear()
         form[2].contributors = form[2].selected.copy()
-        with self.assertRaisesRegex(ValueError, "Choisissez"):
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "Emprise effective"):
             self.edit(form)
         self.verify(uid)
         form[2].replacement = "drawing"
@@ -145,7 +146,9 @@ class Desktop913(unittest.TestCase):
         self.edit(form, values=dict(self.values, description='Entretien', quantite='2'),
                   photo_edits=([], [self.photo]))
         saved = self.f.row(uid)
-        self.assertEqual(saved[:5]+saved[6:], original[:5]+original[6:])
+        self.assertEqual(saved[:5], original[:5])
+        self.assertNotEqual(saved[-1],original[-1])
+        self.assertIsNone(saved[7])
         self.assertEqual(linked_sources(self.other, uid), form[2].initial)
         photo, = load_photos(self.other, 'prestations', uid)
         self.assertTrue((self.root/photo['storage_key']).is_file())
@@ -172,7 +175,7 @@ class Desktop913(unittest.TestCase):
             self.other.execute("DELETE FROM prestations_objets WHERE prestation_id=?", (uid,))
             self.other.execute("""INSERT INTO prestations_objets(prestation_id,equipement_mesure_id,cree_par,cree_le,contribue_emprise)
                                 SELECT ?,?,auteur,instant,1 FROM _ecriture""", (uid, self.a[1]))
-            self.other.execute("UPDATE prestations SET capture_le=(SELECT instant FROM _ecriture) WHERE id=?", (uid,))
+            self.other.execute("UPDATE prestations SET designation=designation WHERE id=?", (uid,))
         with self.assertRaisesRegex(Conflit, 'prestation'):
             self.edit(form, values=dict(self.values, description='Refus'))
         with self.assertRaisesRegex(Conflit, 'associations'):
@@ -191,11 +194,11 @@ class Desktop913(unittest.TestCase):
         form[2].contributors = form[2].selected.copy()
         before = self.other.execute('SELECT * FROM prestations WHERE id=?', (uid,)).fetchone()
         # Simuler un oubli de recapture après ajout, puis laisser la vraie garde de fermeture statuer.
-        actual = LinkDraft.capture
+        actual = LinkDraft.apply_links
         def wrong(draft, db, key):
             actual(draft, db, key)
             db.execute("UPDATE prestations SET geom=GeomFromText('POINT(9 9)',2154) WHERE id=?", (key,))
-        with patch.object(LinkDraft, 'capture', wrong), self.assertRaisesRegex(sqlite3.IntegrityError, 'incohérente'):
+        with patch.object(LinkDraft, 'apply_links', wrong), self.assertRaisesRegex(sqlite3.IntegrityError, 'CHECK'):
             self.edit(form, values=dict(self.values, description='Annulé'), photo_edits=([], [self.photo]))
         self.assertFalse(self.db.in_transaction)
         self.assertEqual(self.other.execute('SELECT * FROM prestations WHERE id=?', (uid,)).fetchone(), before)
@@ -242,6 +245,22 @@ class Desktop913(unittest.TestCase):
         form[2].selected.remove(self.line)
         self.edit(form)
         self.assertEqual(self.f.row(uid), previous)
+
+    def test_reprise_capture_propre_et_roles_conserves(self):
+        with transaction(self.db):
+            uid = self.f.prestation()
+            self.f.link(uid,self.a[1])
+            self.f.capture(uid)
+        before = self.other.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?",(uid,)).fetchone()
+        self.assertEqual(before[0],"PROPRE")
+        form = self.form(uid)
+        self.edit(form,values=dict(self.values,description="Correction descriptive"))
+        self.assertEqual(self.other.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?",(uid,)).fetchone(),before)
+        form = self.form(uid)
+        form[2].contributors.clear()
+        self.edit(form)
+        self.assertEqual(self.other.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?",(uid,)).fetchone(),before)
+        self.assertFalse(linked_contributors(self.other,uid))
 
     def test_links_without_contribution(self):
         for wkt, origin in ((None, "Patrimoine de rattachement"), ("POINT(8 8)", "Prestation")):

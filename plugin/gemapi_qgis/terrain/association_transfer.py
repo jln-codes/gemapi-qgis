@@ -67,28 +67,24 @@ class Changes:
             raise ValueError('Une association conservée doit garder son UUID.')
         sources = contributors(selected)
         recapture = sources != contributors(self.seed[uid])
-        if sources:
-            if row['origine'] != ORIGINS[2] or row['wkb'] or row['parent_capture']:
-                raise ValueError('Origine ou emprise incompatible avec les associations.')
-        elif row['origine'] not in ORIGINS[:2]:
-            raise ValueError('Complétez la prestation par un dessin, une reprise ou des associations.')
-        if initial and not recapture and not row['wkb'] and row['projections'] != initial['projections']:
-            raise ValueError('Représentations historiques altérées ou absentes.')
-        if (recapture or row['wkb'] or not initial) and row['projections']:
-            raise ValueError('Projections historiques inattendues.')
-        if row['origine'] == ORIGINS[0] and (not row['wkb'] or row['parent_capture']):
-            raise ValueError('Dessin de prestation absent ou incohérent.')
-        if row['origine'] == ORIGINS[1] and not row['parent_capture']:
-            if not initial or any(row[k] != initial[k] for k in ('origine','famille','parent_id','wkb')):
-                raise ValueError('Reprenez explicitement la géométrie du nouveau patrimoine.')
-        if initial and row['origine'] != initial['origine'] and not (recapture or row['wkb']):
-            raise ValueError('Nouvelle emprise obligatoire.')
+        if row['origine'] not in ORIGINS:
+            raise ValueError('Choisissez un mode géométrique.')
+        if row['origine'] == ORIGINS[2] and not sources:
+            raise ValueError('Sélectionnez un contributeur ou changez de mode.')
+        if row['origine'] == ORIGINS[1] and sources:
+            raise ValueError('Le mode patrimoine exclut les contributeurs.')
+        if initial and row['projections'] != initial['projections']:
+            if row['projections'] or not (row['origine'] != initial['origine'] or row['wkb'] != initial['wkb'] or recapture):
+                raise ValueError('Les projections du départ ont été modifiées.')
+        if row['origine'] == ORIGINS[0] and not row['wkb']:
+            if not initial or initial['origine'] != ORIGINS[0] or not initial['projections']:
+                raise ValueError('Dessin de prestation absent.')
         if initial and any(row[k] != initial[k] for k in ('famille', 'parent_id')):
             if any(k[0] != 'desordres' and k in selected for k in self.seed[uid]):
                 raise ValueError('Retirez les composants avant de changer de patrimoine principal.')
         return change, recapture
 
-    def analyse(self, current, parents, trace, replay):
+    def analyse(self, current, parents, office_parents, trace, replay):
         plan = self.plan
         removed = self.mobile['suppressions'][FAMILY]
         active = self.mobile['prestations']
@@ -103,6 +99,19 @@ class Changes:
         for uid in sorted(self.seed.keys() | self.received.keys() | deleted.keys() | touched):
             initial, desired = self.seed[uid], self.received[uid]
             action = steps.get(('prestations', uid))
+            old_mode = self.frame['bureau']['prestations'].get(uid, {}).get('mode')
+            new_mode = (action.get('desired') or {}).get('mode') if action else old_mode
+            # A change in the effective geometric source is checked independently
+            # from an ordinary descriptive or photographic edit.
+            if new_mode == 'ASSOCIATIONS' and (old_mode != new_mode or contributors(initial) != contributors(desired)) and uid not in replay:
+                for family, obj in contributors(desired):
+                    old = self.frame['bureau'][family].get(obj)
+                    actual = current[family].get(obj)
+                    key = family + '/' + obj
+                    if old and (not actual or self.frame['parents'].get(key) != office_parents.get(key)
+                                or any(old['values'].get(k) != actual['values'].get(k)
+                                       for k in ('famille','parent_id'))):
+                        plan.conflicts.append(f'{family} {obj} · géométrie ou filiation de source modifiée au bureau.')
             if initial == desired:
                 if action and self.actual[uid] != self.start[uid]:
                     plan.conflicts.append(f'Prestation {uid} · les associations ont changé au bureau.')
@@ -125,18 +134,9 @@ class Changes:
                                            cible=key, provenance=trace(self.frame, removed[link])))
             row = active.get(uid)
             parent = (row['famille'], row['parent_id']) if row else None
-            sources = contributors(desired)
-            recapture = sources != contributors(initial)
             for family, obj in sorted(desired):
-                old = self.frame['bureau'][family].get(obj)
                 actual = current[family].get(obj)
                 step = steps.get((family, obj))
-                # Ne relire comme source que les objets servant à une nouvelle capture.
-                # Un transfert ultérieur n’invalide pas un lien historique conservé.
-                if old and actual and recapture and (family, obj) in sources:
-                    if old['wkb'] != actual['wkb'] or any(
-                            old['values'].get(k) != actual['values'].get(k) for k in ('famille', 'parent_id')):
-                        plan.conflicts.append(f'{family} {obj} · géométrie ou filiation de source modifiée au bureau.')
                 target = step['desired'] if step else actual
                 if not target or family + '/' + obj not in parents:
                     plan.conflicts.append(f'{family} {obj} · source disparue au bureau.')
@@ -157,8 +157,6 @@ class Changes:
                     plan.conflicts.append(f'Association {link} · collision d’UUID au bureau.')
                 plan.steps.append(dict(table=FAMILY, id=link, action='create', desired=item,
                                        provenance=trace(self.frame, item)))
-            if recapture and sources:
-                action['sources'] = sorted((f, k, v) for (f, k), v in sources.items())
 
         dropped = {s['id'] for s in plan.steps if s['table'] == FAMILY and s['action'] == 'delete'}
         for key, link in self.current.items():
@@ -187,9 +185,3 @@ def create(db, steps):
             db.execute(f'INSERT INTO prestations_objets(id,{field},prestation_id,cree_par,cree_le,contribue_emprise) '
                        'SELECT ?,?,?,auteur,instant,? FROM _ecriture WHERE id=1',
                        (step['id'], row['objet_id'], row['prestation_id'], row['contribue_emprise']))
-    for step in steps:
-        if step.get('sources'):
-            db.execute("""UPDATE prestations SET (geom,origine_mesures)=(
-                          SELECT geom,origine_mesures FROM v_emprises_associations WHERE prestation_id=?),
-                          capture_le=(SELECT instant FROM _ecriture WHERE id=1) WHERE id=?""",
-                       (step['id'], step['id']))

@@ -99,11 +99,11 @@ class Reports914(unittest.TestCase):
         export_detailed_report(sheets, detail, map_background="sans")
         export_synthetic_portrait_report(register, {}, summary, map_background="sans")
         text, totals = pdf_text(detail), pdf_text(summary)
-        for label in ("Localisation saisie", "Ensemble du patrimoine principal",
-                      "Géométrie de 2 objets sélectionnés", "Géométrie d’un objet sélectionné"):
+        for label in ("Géométrie propre", "provenance Prestation",
+                      "provenance Patrimoine de rattachement", "provenance Objets associés"):
             self.assertIn(label, text)
             self.assertIn(label, totals)
-        self.assertEqual(text.count("objets définissant l’emprise"), 3)
+        self.assertEqual(text.count("objets à rôle contributif"), 3)
         self.assertNotIn("Lien simple", text)
         self.assertNotIn("Affaissement", totals)
         self.assertEqual(totals.count("2 désordres, 2 composants"), 4)

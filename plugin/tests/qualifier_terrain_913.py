@@ -1,4 +1,4 @@
-"""Cycle 920/14 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 921/15 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -21,7 +21,7 @@ from gemapi_qgis.terrain.data import PROJECT, STORE
 from gemapi_qgis.terrain.package import archive, open_return, prepare
 from gemapi_qgis.terrain.scope import Selection
 from qualifier_qfield_02b import INSTANT, add_photo, create_prestation, delete, draw, feature, with_store
-from qualifier_qfield_03a import SHAPES, create
+from qualifier_qfield_03a import SHAPES, create, create_disorder
 
 ASSOCIATED = 'Objets associés'
 DRAWING = 'Prestation'
@@ -62,15 +62,15 @@ def choose(store, author, owner, initial, targets, *, sources=None, mode=None, i
 
 
 def snapshot(db, uid):
-    row = db.execute("""SELECT geom, capture_le, origine_mesures, nombre_points, longueur_m, surface_m2
-                        FROM prestations WHERE id=?""", (uid,)).fetchone()
+    row = db.execute("""SELECT geom, capture_le, CASE mode WHEN 'PARENT' THEN 'Patrimoine de rattachement' WHEN 'ASSOCIATIONS' THEN 'Objets associés' ELSE origine_mesures END, nombre_points, longueur_m, surface_m2
+                        FROM prestations_carte WHERE id=?""", (uid,)).fetchone()
     assert row
     return row, links(db, uid)
 
 
 def check_capture(db, uid, expected, origin, measures, srid=2154, *, informational=0):
-    assert db.execute("""SELECT p.geom=v.geom, p.origine_mesures, ST_SRID(p.geom),
-        p.nombre_points,p.longueur_m,p.surface_m2,v.nombre_objets FROM prestations p
+    assert db.execute("""SELECT p.geom=v.geom, CASE WHEN p.mode='ASSOCIATIONS' THEN 'Objets associés' ELSE p.origine_mesures END, ST_SRID(p.geom),
+        p.nombre_points,p.longueur_m,p.surface_m2,v.nombre_objets FROM prestations_carte p
         JOIN v_emprises_associations v ON v.prestation_id=p.id WHERE p.id=?""",
         (uid,)).fetchone() == (1, origin, srid, *measures, len(expected) - informational)
     assert links(db, uid) == expected
@@ -129,11 +129,13 @@ def check_project(folder, srid, count):
     types = layers['types_desordre']
     assert [(r['id'], r['libelle']) for r in types.getFeatures()
             if r['libelle'].startswith('Indéfini')] == [('RefTypeDesordre:99', 'Indéfini')]
-    for kind in (4, 5, 6):
-        layer = layers[f'p_desordres_{kind}']
-        idx = layer.fields().indexOf('type_desordre_id')
-        assert "'RefTypeDesordre:99'" in layer.defaultValueDefinition(idx).expression()
-        assert not layer.editorWidgetSetup(idx).config()['AllowNull']
+    layer = layers['p_desordres_100']
+    assert not layer.isSpatial()
+    idx = layer.fields().indexOf('type_desordre_id')
+    assert "'RefTypeDesordre:99'" in layer.defaultValueDefinition(idx).expression()
+    assert not layer.editorWidgetSetup(idx).config()['AllowNull']
+    for suffix in ('points','lignes','polygones'):
+        assert layers['desordre_geom_'+suffix].isSpatial()
     for basin in project.mapLayersByName('Bassin versant'):
         assert groups.findLayer(basin.id()).isVisible()
     assert groups.children()[-1].name() == 'Fonds de carte'
@@ -158,7 +160,7 @@ def collect(store, author, digue):
         **parent, type_cheminement_id='VAC', designation='Chemin témoin'), wkt=LINE)
     area = create(store, 'p_ouvrages_particuliers_6', 6, author, parent)
     components = ['equipements_mesure/' + point, 'cheminements/' + line, 'ouvrages_particuliers/' + area]
-    faults = ['desordres/' + create(store, f'p_desordres_{k}', k, author, parent, wkt=POINT if k == 4 else SHAPES[k]) for k in (4, 6)]
+    faults = ['desordres/' + create_disorder(store, k, author, parent, wkt=POINT if k == 4 else SHAPES[k]) for k in (4, 6)]
     for key in components + faults:
         family, uid = key.split('/')
         catalogue = store.GetLayerByName('catalogue')
@@ -198,7 +200,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (14, 920)
+        assert (reference['format'], reference['modele']) == (15, 921)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt
@@ -294,7 +296,7 @@ def qualify(fixture, out):
         historical = snapshot(db, mixture)
         assert db.execute('SELECT origine_mesures,longueur_m,equipement_mesure_id FROM prestations WHERE id=?',
                           (direct,)).fetchone() == (DRAWING, 5, components[0].split('/')[1])
-        assert db.execute('SELECT p.origine_mesures,p.geom=e.geometry FROM prestations p JOIN equipements_mesure e '
+        assert db.execute("SELECT CASE p.mode WHEN 'PARENT' THEN 'Patrimoine de rattachement' ELSE p.origine_mesures END,p.geom=e.geometry FROM prestations_carte p JOIN equipements_mesure e "
                           'ON p.equipement_mesure_id=e.id WHERE p.id=?', (inherited,)).fetchone() == (PARENT, 1)
         assert db.execute('SELECT prestation_id,storage_key,cree_par FROM photos WHERE id=?',
                           (photo,)).fetchone() == (mixture, file, author)
@@ -333,7 +335,9 @@ def qualify(fixture, out):
     with_store(partial, lambda s: feature(s, 'collecte_photos', photo, commentaire='Photo conservée'))
     commit(partial, token)
     with closing(connect(source, readonly=True)) as db:
-        assert snapshot(db, mixture) == historical
+        actual = snapshot(db, mixture)
+        assert actual[1] == historical[1] and actual[0][1:] == historical[0][1:]
+        assert actual[0][0] != historical[0][0]
         assert db.execute('SELECT description,quantite,statut_id FROM prestations WHERE id=?',
                           (mixture,)).fetchone() == ('Relecture', '2.5', status)
         assert db.execute('SELECT storage_key,commentaire FROM photos WHERE id=?',
@@ -392,7 +396,7 @@ def qualify(fixture, out):
     commit(role, proof)
     with closing(connect(source, readonly=True)) as db:
         assert links(db, mixture) == mixed
-        assert db.execute('SELECT origine_mesures,nombre_points,longueur_m,surface_m2 FROM prestations WHERE id=?',
+        assert db.execute('SELECT CASE mode WHEN \'ASSOCIATIONS\' THEN \'Objets associés\' ELSE origine_mesures END,nombre_points,longueur_m,surface_m2 FROM prestations_carte WHERE id=?',
                           (mixture,)).fetchone() == (ASSOCIATED, 1, None, 12.5)
         assert db.execute('SELECT desordre_id IS NOT NULL, contribue_emprise, count(*) FROM prestations_objets '
                           'WHERE prestation_id=? GROUP BY 1,2 ORDER BY 1,2',
@@ -454,7 +458,7 @@ def qualify(fixture, out):
     with closing(connect(source, readonly=True)) as db:
         check_capture(db, mixture, new_links, ASSOCIATED, (1, None, 12.5))
         integrity(db)
-    print('Format 14 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
+    print('Format 15 · acquisitions, ZIP, photos, compensation, verrou, captures, transitions, conflits et rejeu OK',
           flush=True)
 
 
@@ -547,7 +551,7 @@ def classification_cycle(fixture, out):
         digue, = db.execute("SELECT id FROM digues ORDER BY id LIMIT 1").fetchone()
     first, token = prepare(source, root, root / 'premiere', actor,
                            selection=Selection(objects=(('digues', digue),)))
-    uid = with_store(first, lambda s: create(s, 'p_desordres_4', 4, actor,
+    uid = with_store(first, lambda s: create_disorder(s, 4, actor,
                                             dict(famille='digues', parent_id=digue), wkt=POINT))
 
     def apply():
@@ -735,10 +739,68 @@ def storage_crs(out):
             check_capture(db, mixture, expected, ASSOCIATED, (1, 5, 12.5), srid, informational=0)
             assert db.execute('SELECT contribue_emprise FROM prestations_objets WHERE desordre_id IS NOT NULL AND prestation_id=?',
                               (mixture,)).fetchall() == [(1,), (1,)]
-            assert db.execute('SELECT DISTINCT ST_SRID(geom) FROM prestations WHERE id IN (?,?,?)',
+            assert db.execute('SELECT DISTINCT ST_SRID(geom) FROM prestations_carte WHERE id IN (?,?,?)',
                               (disorder, direct, inherited)).fetchall() == [(srid,)]
             integrity(db)
         print(f'EPSG:{srid} · retour validé', flush=True)
+
+
+
+def geometry_inheritance_cycle(out):
+    """Les modes et les dessins restent distincts dans une vraie mission éditée via OGR."""
+    from tests.model.test_prestations_objets_912 import Fixture, uid
+
+    office = out / 'heritages'
+    office.mkdir()
+    f = Fixture(office / 'modele.sqlite')
+    source = f.path
+    with closing(f.db) as db, transaction(db):
+        parent = f.prestation()
+        mixed = f.prestation()
+        disorder = uid()
+        db.execute("INSERT INTO desordres(id,digue_id,date_debut) VALUES(?,?,'2025-01-01')",(disorder,f.digue))
+        db.execute("UPDATE prestations SET mode='PARENT',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(parent,))
+        first = f.objet('equipements_mesure','POINT(1 1)')
+        f.link(mixed,disorder,'desordre_id')
+        f.link(mixed,first)
+        db.execute("UPDATE prestations SET mode='ASSOCIATIONS',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(mixed,))
+    selection = Selection(objects=(('digues',f.digue),),photos='none')
+    folder, receipt = prepare(source, office, office/'collecte', f.actor, selection=selection)
+    with closing(connect(source,f.actor)) as db, transaction(db):
+        db.execute("UPDATE digues SET geom=GeomFromText('LINESTRING(0 0,20 0)',2154) WHERE id=?",(f.digue,))
+    def descriptive(store):
+        feature(store,OWNER,parent,description='Parent · précision')
+        feature(store,OWNER,mixed,description='Objets · précision')
+        new = create_disorder(store,None,f.actor,dict(famille='digues',parent_id=f.digue,date_debut='2026-03-01'))
+        create(store,'p_observations_100',100,f.actor,dict(famille='desordres',parent_id=new,
+            date_observation='2026-03-01',designation='Constat sans dessin'))
+        return new
+    new = with_store(folder,descriptive)
+    plan = transfer.preview(source,office,folder,receipt)
+    assert not (plan.errors or plan.conflicts),plan.summary()
+    transfer.integrate(source,office,folder,receipt,f.actor,plan)
+    with closing(connect(source,readonly=True)) as db:
+        assert db.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?",(parent,)).fetchone()==('PARENT',None,None,None)
+        assert db.execute("SELECT mode,geom,origine_mesures,capture_le FROM prestations WHERE id=?",(mixed,)).fetchone()==('ASSOCIATIONS',None,None,None)
+        assert db.execute("SELECT longueur_m FROM prestations_carte WHERE id=?",(mixed,)).fetchone()==(20,)
+        assert db.execute("SELECT d.geometry,ST_Length(v.geometry) FROM desordres d JOIN v_desordres_geometrie v ON v.id=d.id WHERE d.id=?",(new,)).fetchone()==(None,20.)
+        integrity(db)
+    again = transfer.preview(source,office,folder,receipt)
+    assert not (again.steps or again.errors or again.conflicts),again.summary()
+    # Une décision géométrique fondée sur une source héritée modifiée au bureau est un conflit.
+    fresh, token = prepare(source,office,office/'nouveau',f.actor)
+    with closing(connect(source,f.actor)) as db, transaction(db):
+        db.execute("UPDATE digues SET geom=GeomFromText('LINESTRING(0 0,30 0)',2154) WHERE id=?",(f.digue,))
+    with closing(sqlite3.connect(fresh/STORE)) as db:
+        old = links(db,mixed,mobile=True)
+    with_store(fresh,lambda store: choose(store,f.actor,mixed,old.values(),
+        [*old,'desordres/'+new],sources=[*old,'desordres/'+new]))
+    rejected = transfer.preview(source,office,fresh,token)
+    assert rejected.conflicts and not rejected.errors,rejected.summary()
+    with closing(connect(source,readonly=True)) as db:
+        assert len(links(db,mixed))==2
+        assert db.execute("SELECT longueur_m FROM prestations_carte WHERE id=?",(mixed,)).fetchone()==(30,)
+    print('Héritages · dessins facultatifs, retour descriptif, dépendance géométrique modifiée et rejeu validés',flush=True)
 
 
 if __name__ == '__main__':
@@ -750,6 +812,7 @@ if __name__ == '__main__':
     args.sortie.mkdir()
     app = QgsApplication([], False)
     app.initQgis()
+    geometry_inheritance_cycle(args.sortie.resolve())
     observation_cycle(args.montagny.resolve(), args.sortie.resolve())
     classification_cycle(args.montagny.resolve(), args.sortie.resolve())
     concurrency_cycle(args.montagny.resolve(), args.sortie.resolve())

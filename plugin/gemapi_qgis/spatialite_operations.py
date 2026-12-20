@@ -27,7 +27,7 @@ def physical_values(db, table, values):
         return values
     values = values.copy()
     shape = values.pop("geometry")
-    if shape is None and table == "observations":
+    if shape is None and table in ("desordres", "observations"):
         values.update(dict.fromkeys(DIMENSION_COLUMNS), multi_explicite=0)
         return values
     kind, dimension, multi = db.execute(

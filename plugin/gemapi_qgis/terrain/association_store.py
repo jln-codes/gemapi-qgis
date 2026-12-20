@@ -147,10 +147,11 @@ def install_command(db, clear_geometry):
     before = f"SELECT id||'/'||contribue_emprise FROM {TABLE} WHERE prestation_id=NEW.prestation_id"
     contributors = f"""SELECT famille||'/'||objet_id FROM {TABLE}
                        WHERE prestation_id=NEW.prestation_id AND contribue_emprise=1"""
-    changed = f"""NEW.parent_capture IS NOT NULL OR EXISTS({sources} EXCEPT {contributors})
-                  OR EXISTS({contributors} EXCEPT {sources})
-                  OR ({mode}='dessin' AND EXISTS(SELECT 1 FROM {OWNER}
-                     WHERE id=NEW.prestation_id AND origine='Patrimoine de rattachement'))"""
+    changed = f"""EXISTS(SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND
+           origine IS NOT CASE {mode} WHEN 'patrimoine' THEN 'Patrimoine de rattachement'
+           WHEN 'sources' THEN 'Objets associés'
+           ELSE CASE WHEN origine='Prestation' THEN 'Prestation' ELSE 'À dessiner' END END)
+           OR NEW.parent_capture IS NOT NULL"""
     db.execute(f"""CREATE TRIGGER choix_abandonner AFTER INSERT ON {COMMAND}
         WHEN {mode}='abandon' BEGIN
         SELECT RAISE(ABORT,'Seule une nouvelle prestation à dessiner sans photo peut être abandonnée')
@@ -179,7 +180,8 @@ def install_command(db, clear_geometry):
             OR json_array_length(NEW.selection,'$.liens')<>(SELECT count(DISTINCT value) FROM ({links}))
             OR json_array_length(NEW.selection,'$.sources')<>(SELECT count(DISTINCT value) FROM ({sources}))
             OR EXISTS({sources} EXCEPT {links})
-            OR ({mode}='sources')<>EXISTS({sources})
+            OR ({mode}='sources' AND NOT EXISTS({sources}))
+            OR ({mode}='patrimoine' AND EXISTS({sources}))
             OR ({mode}<>'patrimoine' AND NEW.parent_capture IS NOT NULL)
             OR ({mode}='patrimoine' AND NEW.parent_capture IS NULL AND NOT EXISTS(
               SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND origine='Patrimoine de rattachement'));

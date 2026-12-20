@@ -74,8 +74,6 @@ class Mixed(legacy.Contract):
         with transaction(self.db):
             self.db.execute("UPDATE equipements_mesure SET geom_points=GeomFromText('MULTIPOINT(3 0)',2154) WHERE id=?",(obj,))
         self.assertEqual(self.f.row(p),saved)
-        with self.assertRaises(sqlite3.IntegrityError),transaction(self.db):
-            self.db.execute('DELETE FROM prestations_objets WHERE id=?',(link,))
         with transaction(self.db):
             self.db.execute('DELETE FROM prestations_objets WHERE id=?',(link,))
             self.f.link(p,obj,fk);self.f.capture(p,CAPTURE)
@@ -83,16 +81,16 @@ class Mixed(legacy.Contract):
         self.assertEqual(self.f.row(p)[7],CAPTURE)
 
     def test_invalid_shapes_and_forged_mixed_capture(self):
-        for shape in ('GEOMETRYCOLLECTION(POINT(1 1),LINESTRING(0 0,1 0))','POINT EMPTY','POINT Z(1 1 1)'):
+        for shape in ('POINT EMPTY','POINT Z(1 1 1)'):
             with self.subTest(shape=shape),self.assertRaises(sqlite3.IntegrityError),transaction(self.db):
                 self.f.prestation(shape)
         with self.assertRaises(sqlite3.IntegrityError),transaction(self.db):
             self.f.objet('equipements_mesure','POINT EMPTY')
         with transaction(self.db): p,objects=self.mixed()
         with self.assertRaises(sqlite3.IntegrityError),transaction(self.db):
-            self.db.execute('UPDATE prestations SET geom=ST_UnaryUnion(geom) WHERE id=?',(p,))
+            self.db.execute("UPDATE prestations SET mode='ASSOCIATIONS' WHERE id=?",(p,))
         with self.assertRaises(sqlite3.IntegrityError),transaction(self.db):
-            self.db.execute("UPDATE prestations SET origine_mesures='Prestation' WHERE id=?",(p,))
+            self.db.execute("UPDATE prestations SET origine_mesures=NULL WHERE id=?",(p,))
 
     def test_wkb_stability_and_sector_contacts(self):
         with transaction(self.db):

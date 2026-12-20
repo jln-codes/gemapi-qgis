@@ -13,13 +13,13 @@ GEMAPI = "gemapi"
 SEAH = "seah-suivi"
 TITLES = {GEMAPI: "GEMAPI", SEAH: "SEAH-Suivi"}
 APPLICATIONS = {GEMAPI: APPLICATION_ID, SEAH: int.from_bytes(b"SEAH", "big")}
-CATALOGUES = Path(__file__).with_name("catalogues_920.csv")
+CATALOGUES = Path(__file__).with_name("catalogues_921.csv")
 
 CHILDREN = ("cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements",
             "desordres", "observations", "prestations")
 EXCLUDED = {"milieux_naturels", "bassin_hydrographique"}
 REMOVED = {
-    *EXCLUDED, "prestations__milieux_naturels", "qgis_prestations__milieux_naturels",
+    *EXCLUDED, "verifier_sources_milieux_naturels", "prestations__milieux_naturels", "qgis_prestations__milieux_naturels",
     *(f"{table}_milieu_naturel_id_idx" for table in CHILDREN),
     *(pattern.format(table) for table in EXCLUDED for pattern in (
         "garde_{}_INSERT", "garde_{}_UPDATE", "garde_{}_DELETE", "creation_{}",
@@ -52,9 +52,9 @@ CHANGES = {
         r"FROM prestations p JOIN milieux_naturels o ON o\.id=p\.milieu_naturel_id\n",),
     "garde_prestations_objets_INSERT": (",'milieux_naturels'",),
     "patrimoine_principal_associe": (r"^      OR NEW\.milieu_naturel_id IS NOT OLD\.milieu_naturel_id\n",),
-    "verifier_emprise_insert": (r",NEW\.milieu_naturel_id",),
-    "verifier_emprise_update": (r",NEW\.milieu_naturel_id",
-                                r"^      NEW\.milieu_naturel_id IS NOT OLD\.milieu_naturel_id OR\n"),
+    **{name: (r"^        WHEN p\.milieu_naturel_id IS NOT NULL THEN .*\n",)
+       for name in ("v_desordres_geometrie", "v_observations_geometrie")},
+    "prestations_carte": (r"^    p\.milieu_naturel_id,\n",),
 }
 
 

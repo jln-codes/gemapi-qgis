@@ -116,21 +116,14 @@ def _geometry(connection, wkt, srid):
     return geometry
 
 
-def _capture(connection, family, parent, wkt, srid):
-    if wkt:
-        shape = _geometry(connection, wkt, srid)
-        origin = "Prestation"
-    else:
-        target = TARGETS[family]
-        row = connection.execute(
-            f"SELECT {target.geometry} FROM {family} WHERE id=?", (parent,)
-        ).fetchone()
-        if row is None or row[0] is None:
-            raise ValueError("Le patrimoine sélectionné ne fournit aucune géométrie. Dessinez l’emprise de la prestation.")
-        shape = row[0]
-        origin = "Patrimoine de rattachement"
-    captured, = connection.execute("SELECT instant FROM _ecriture WHERE id=1").fetchone()
-    return shape, origin, captured
+def _geometry_storage(connection, geometry_wkt, srid, mode):
+    if mode != "PROPRE":
+        return None, None, None, mode
+    shape = _geometry(connection, geometry_wkt, srid)
+    if shape is None:
+        raise ValueError("Dessinez ou reprenez explicitement une géométrie propre.")
+    instant, = connection.execute("SELECT instant FROM _ecriture WHERE id=1").fetchone()
+    return shape, "Prestation", instant, mode
 
 
 def insert_prestation(connection, values, associations, geometry_wkt, *, srid, check_attachment=None,
@@ -151,21 +144,15 @@ def insert_prestation(connection, values, associations, geometry_wkt, *, srid, c
             draft.check(connection, None, (family, parent))
         if check_attachment is not None:
             check_attachment(associations, geometry_wkt)
-        if draft and draft.contributors:
-            # La FK du pivot exige d'abord une prestation. Le BLOB simple ou multiple
-            # de la première source est provisoire, même si le principal est sans forme.
-            table, key = min(draft.contributors)
-            shape, instant = connection.execute(
-                f"SELECT geometry,instant FROM {table},_ecriture WHERE {table}.id=?", (key,)).fetchone()
-            capture = shape, "Prestation", instant
-        else:
-            capture = _capture(connection, family, parent, geometry_wkt, srid)
+        mode = ("ASSOCIATIONS" if draft and draft.contributors and draft.replacement != "drawing"
+                else "PROPRE" if geometry_wkt else "PARENT")
+        storage = _geometry_storage(connection, geometry_wkt, srid, mode)
         connection.execute(
-            f"INSERT INTO prestations ({', '.join(fields)},geom,origine_mesures,capture_le) "
-            f"VALUES ({', '.join('?' for _ in fields)},?,?,?)",
-            (*parameters, *capture))
+            f"INSERT INTO prestations ({', '.join(fields)},geom,origine_mesures,capture_le,mode) "
+            f"VALUES ({', '.join('?' for _ in fields)},?,?,?,?)",
+            (*parameters, *storage))
         if draft and draft.selected:
-            draft.capture(connection, identifier)
+            draft.apply_links(connection, identifier)
         if preview:
             raise CapturePreview(connection, identifier)
         if imported:
@@ -178,7 +165,7 @@ class CapturePreview(Exception):
 
     def __init__(self, db, uid):
         self.row = db.execute("""SELECT AsBinary(geom),type_geometrie,nombre_points,longueur_m,surface_m2
-                                 FROM prestations WHERE id=?""", (uid,)).fetchone()
+                                 FROM prestations_carte WHERE id=?""", (uid,)).fetchone()
         super().__init__("Aperçu sans enregistrement")
 
 
@@ -189,7 +176,7 @@ class PrestationAbsente(ValueError):
 def _check_revision(connection, identifier, revision, previous_links=None):
     columns = [foreign_key for _, foreign_key in LINKS.values()]
     row = connection.execute(
-        f"SELECT date_modification,origine_mesures,{','.join(columns)} FROM prestations WHERE id=?", (identifier,)
+        f"SELECT date_modification,mode,{','.join(columns)} FROM prestations WHERE id=?", (identifier,)
     ).fetchone()
     if row is None:
         raise PrestationAbsente("Cette prestation n’existe plus.")
@@ -224,47 +211,42 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
     if disorder_edits is not None:
         raise ValueError("La modification de liens est réservée aux sélections avec contrôle des révisions.")
     delta = draft is not None and draft.changed
-    associated = draft is not None and bool(draft.contributors)
-    if not (assignments or drawing_changed or recapture or photo_edits is not None or delta or preview):
+    if not (assignments or drawing_changed or recapture or photo_edits is not None or delta or preview or draft is not None):
         return False
     photos = [item for item in photo_edits[1] if "source" in item] if photo_edits else ()
     directory = patrimonial_directory(connection, new_links[0]) if photos else None
     with photo_batch(connection, media_root, photos, directory=directory) as imported, transaction(connection):
         if photos and patrimonial_directory(connection, new_links[0]) != directory:
             raise Conflit("La filiation a changé avant l’enregistrement des photos.")
-        previous_origin = _check_revision(connection, identifier, revision, old_links)
+        previous_mode = _check_revision(connection, identifier, revision, old_links)
         if draft is not None:
             draft.check(connection, identifier, new_links[0], old_links[0])
-        was_associated = previous_origin == "Objets associés"
-        replacing = was_associated and draft is not None and not associated
-        if was_associated and not replacing and (drawing_changed or recapture or
-                                                (old_links != new_links and not associated)):
-            raise ValueError("Cette emprise est issue d’associations. Modifiez les liens pour la remplacer.")
+        mode = previous_mode
+        if draft is not None:
+            if draft.replacement == "drawing":
+                mode = "PROPRE"
+            elif draft.replacement == "parent":
+                mode = "PARENT"
+            elif draft.replacement == "associations":
+                mode = "ASSOCIATIONS"
+        elif drawing_changed or recapture:
+            mode = "PROPRE" if geometry_wkt and not recapture else "PARENT"
         if delta:
             draft.remove_links(connection)
-        if not associated and (replacing or drawing_changed or recapture or old_links != new_links):
-            copy_parent = recapture or (old_links != new_links and not drawing_changed
-                                        and previous_origin == "Patrimoine de rattachement")
-            if replacing:
-                if draft.replacement not in ("parent", "drawing"):
-                    raise ValueError("Choisissez une emprise pour remplacer la dernière source.")
-                copy_parent = draft.replacement == "parent"
-                if not copy_parent and not geometry_wkt:
-                    raise ValueError("Dessinez la nouvelle emprise de la prestation.")
-            effective_wkt = None if copy_parent else geometry_wkt
+        if mode != previous_mode or (mode == "PROPRE" and drawing_changed):
             if check_attachment is not None:
-                check_attachment(new_links, effective_wkt)
-            if replacing or drawing_changed or copy_parent:
-                assignments.extend(("geom=?", "origine_mesures=?", "capture_le=?"))
-                parameters.extend(_capture(connection, *new_links[0], effective_wkt, srid))
-        if delta and not draft.sources_changed and not assignments:
-            # Attribuer la révision du changement de liens informatifs sans toucher à la capture.
+                check_attachment(new_links, geometry_wkt if mode == "PROPRE" else None)
+            assignments.extend(("geom=?", "origine_mesures=?", "capture_le=?", "mode=?"))
+            parameters.extend(_geometry_storage(connection, geometry_wkt, srid, mode))
+        if delta and not assignments:
             assignments.append("designation=designation")
         if assignments:
             connection.execute(f"UPDATE prestations SET {', '.join(assignments)} WHERE id=?",
                                (*parameters, identifier))
         if delta:
-            draft.capture(connection, identifier)
+            draft.apply_links(connection, identifier)
+        if not assignments and not delta and not preview and photo_edits is None:
+            return False
         if preview:
             raise CapturePreview(connection, identifier)
         if photo_edits is not None:

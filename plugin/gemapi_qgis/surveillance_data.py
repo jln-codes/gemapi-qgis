@@ -79,7 +79,7 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
     uid = str(UUID(str(uid))) if uid else str(uuid4())
     values = {**attributes(table, values), **parent_values(table, parent)}
     if remove_geometry:
-        if table != 'observations' or geometry is not None:
+        if geometry is not None:
             raise ValueError('Retrait de localisation incompatible.')
         values['geometry'] = None
     if geometry is not None:
@@ -92,8 +92,6 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
         if values['geometry'] is None:
             raise ValueError('Géométrie illisible.')
     if table == 'desordres':
-        if geometry is None and revision is None:
-            raise ValueError('Dessinez une géométrie pour le désordre.')
         if (revision is None or 'date_debut' in values) and not values.get('date_debut'):
             raise ValueError('La date de début du désordre est obligatoire.')
         if initial is not None and revision is not None:

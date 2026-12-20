@@ -774,7 +774,11 @@ def export_detailed_report(records, destination, include_photos=False,
                 families.setdefault((key, bool(item["contribue_emprise"])), []).append(label)
         for (family, contributes), labels in sorted(families.items()):
             heading = ("Désordres" if family == "desordres" else TARGETS[family].label)
-            heading += " — objets définissant l’emprise" if contributes else " — autres objets associés"
+            if contributes:
+                heading += (" — objets définissant l’emprise" if record.get("mode") == "ASSOCIATIONS"
+                            else " — objets à rôle contributif")
+            else:
+                heading += " — autres objets associés"
             continuation.append((heading, ["• " + label for label in labels], 2))
         attachment_y = description_y + 7 + 5 * (len(description) - 1)
         available = max(0, (138 - attachment_y) // 4)

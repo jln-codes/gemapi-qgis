@@ -19,7 +19,7 @@ from gemapi_qgis.terrain.data import STORE, historical_file
 from gemapi_qgis.terrain.package import open_return, prepare_mission
 from gemapi_qgis.terrain.scope import Selection, calculate
 from qualifier_qfield_02b import FAMILY, FK, FULL, delete, draw, feature, with_store
-from qualifier_qfield_03a import create
+from qualifier_qfield_03a import create, create_disorder
 from qualifier_qfield_03b import blocked, observation, photo
 
 
@@ -144,7 +144,7 @@ def qualify_return(source, office, out, selective, receipt, author, importer, di
         parent = create_parent(store, designation='Parent du départ sélectif')
         hedge = create(store, 'p_vegetation_5', 5, author, dict(
             famille=FAMILY, parent_id=parent, famille_vegetation='HAIE', invasive=1))
-        fault = create(store, 'p_desordres_4', 4, author, dict(
+        fault = create_disorder(store, 4, author, dict(
             famille=FAMILY, parent_id=parent, categorie_desordre_id='RefCategorieDesordre:2',
             type_desordre_id='RefTypeDesordre:75'))
         visit = observation(store,author,'desordres',fault,'Contrôle du désordre sélectif')

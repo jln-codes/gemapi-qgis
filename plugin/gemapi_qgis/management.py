@@ -41,9 +41,9 @@ def load_prestation(connection, prestation_id):
         "(SELECT libelle FROM statuts_prestations WHERE id = p.statut_id), "
         "p.date_modification, p.technicien_id, "
         "(SELECT concat_ws(' ', prenom, nom) FROM techniciens "
-        "WHERE id = p.technicien_id), p.position_id, p.rive_id, p.origine_mesures, p.capture_le, p.cote_id "
+        "WHERE id = p.technicien_id), p.position_id, p.rive_id, p.origine_mesures, p.capture_le, p.cote_id, p.mode "
         f"FROM prestations p WHERE p.id = '{uid}'")
-    if len(rows) != 1 or len(rows[0]) != 22 or str(rows[0][0]) != uid:
+    if len(rows) != 1 or len(rows[0]) != 23 or str(rows[0][0]) != uid:
         raise ValueError("Prestation introuvable ou réponse SpatiaLite inattendue.")
     links = connection.executeSql(
         "SELECT l.parent_famille,l.parent_id,v.designation FROM v_liens_patrimoine l "

@@ -29,8 +29,8 @@ class Contributions(unittest.TestCase):
         self.assertFalse(db.execute('SELECT 1 FROM v_emprises_associations').fetchall())
         component = 'UPDATE prestations_objets SET contribue_emprise=? WHERE id=?'
         disorder = 'UPDATE prestations_objets SET contribue_emprise=? WHERE id=?'
-        for invalid in [None, -1, 2, 0.5, 'oui', 1]:
-            # Même un rôle valide sans la capture correspondante doit échouer.
+        for invalid in [None, -1, 2, 0.5, 'oui']:
+            # Les rôles restent booléens.
             with self.subTest(invalid=invalid), self.assertRaises(sqlite3.IntegrityError), transaction(db):
                 db.execute(component, (invalid, x))
         with transaction(db):
@@ -38,8 +38,9 @@ class Contributions(unittest.TestCase):
             f.capture(p)
         original = f.row(p)
         self.assertEqual(original[6], 'Objets associés')
-        with self.assertRaises(sqlite3.IntegrityError), transaction(db):
+        with transaction(db):
             db.execute(disorder, (1, y))
+        self.assertEqual(original, f.row(p))
         with transaction(db):
             db.execute("UPDATE equipements_mesure SET geom_points=GeomFromText('MULTIPOINT(6 6)',2154)")
         with transaction(db):

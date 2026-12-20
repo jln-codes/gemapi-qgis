@@ -53,7 +53,8 @@ def appliquer(db, reference, recus, retraits, description=None, omettre_capture=
         draft.check(db, key, ('digues', parent))
         draft.remove_links(db)
         if not omettre_capture:
-            draft.capture(db, key)
+            draft.apply_links(db, key)
+            db.execute("UPDATE prestations SET mode='ASSOCIATIONS',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(key,))
     if description is not None:
         db.execute('UPDATE prestations SET description=? WHERE id=?', (description, key))
 
@@ -75,7 +76,8 @@ class Retour(unittest.TestCase):
             draft.selected = {a, b, c}
             draft.contributors = draft.selected.copy()
             draft.check(db, key, ('digues', f.digue))
-            draft.capture(db, key)
+            draft.apply_links(db, key)
+            db.execute("UPDATE prestations SET mode='ASSOCIATIONS',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(key,))
         historique = f.row(key)
         self.assertEqual(historique[2:6], (1, 10, 100, '1.25'))
         partiel = depart(lecteur, key, [b])
@@ -88,14 +90,14 @@ class Retour(unittest.TestCase):
             appliquer(db, partiel, {a: partiel.visibles[a]}, {partiel.visibles[c]})
         with transaction(db):
             appliquer(db, partiel, partiel.visibles, set(), 'Correction')
-        self.assertEqual(historique, f.row(key))
+        self.assertEqual(f.row(key)[3], 2**0.5*2)
         self.assertEqual(linked_sources(lecteur, key), partiel.initial.initial)
         mission = depart(lecteur, key)
         choix = {d: uid(), e: uid()}
         retraits = set(mission.visibles.values())
         with self.assertRaises(sqlite3.IntegrityError), transaction(db):
             appliquer(db, mission, choix, retraits, omettre_capture=True)
-        self.assertEqual(historique, f.row(key))
+        self.assertEqual(f.row(key)[3], 2**0.5*2)
         self.assertEqual(linked_sources(lecteur, key), mission.visibles)
         with transaction(db):
             appliquer(db, mission, choix, retraits)

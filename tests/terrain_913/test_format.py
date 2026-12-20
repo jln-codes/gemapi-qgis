@@ -1,4 +1,4 @@
-"""Contrôles du refus des formats 6 à 13 sur des supports jetables."""
+"""Contrôles du refus des formats 6 à 14 sur des supports jetables."""
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -133,8 +133,8 @@ class Format(unittest.TestCase):
                 self.assertTrue(changed)
                 self.assertEqual(desired['values']['valid'], expected)
 
-    def test_lecteur_14_refuse_6_a_13(self):
-        for version in (6, 7, 8, 9, 10, 11, 12, 13):
+    def test_lecteur_15_refuse_6_a_14(self):
+        for version in (6, 7, 8, 9, 10, 11, 12, 13, 14):
             with TemporaryDirectory() as root:
                 with closing(sqlite3.connect(Path(root) / STORE)) as db, db:
                     db.execute('CREATE TABLE collecte_info(format,identifiant,srid,auteur_id)')

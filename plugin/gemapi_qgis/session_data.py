@@ -36,6 +36,8 @@ def business_table(uri):
     table = uri.table().removeprefix("qgis_")
     for dimension in DIMENSIONS:
         family = table.removesuffix("_" + dimension)
+        if family == "desordres_effectifs":
+            return "desordres"
         if family in {"prestations_carte", "desordres", *TARGETS}:
             return family
     return table

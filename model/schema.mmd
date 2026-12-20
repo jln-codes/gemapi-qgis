@@ -6,9 +6,8 @@ erDiagram
         TEXT creation_id
         TEXT digue_revalidee
         TEXT reclassement
-        TEXT sources_initiales
         TEXT instant
-        TEXT captures_associations
+        TEXT emprises_a_controler
         INTEGER fermeture FK
     }
     techniciens |o--o{ _ecriture : "auteur"
@@ -248,6 +247,7 @@ erDiagram
         TEXT modifie_par FK
         TEXT date_modification
         BLOB geom
+        REAL longueur_m
     }
     cours_eau |o--o{ digues : "cours_eau_id"
     techniciens |o--o{ digues : "cree_par"
@@ -529,6 +529,7 @@ erDiagram
         TEXT unite
         TEXT description
         BLOB geom
+        TEXT mode
         TEXT technicien_id FK
         TEXT cree_le
         TEXT cree_par FK

@@ -15,7 +15,7 @@ from gemapi_qgis.terrain.package import prepare
 from gemapi_qgis.terrain.scope import Selection
 from gemapi_qgis.terrain.transfer import integrate, preview
 from qualifier_qfield_02b import create_prestation, feature, with_store
-from qualifier_qfield_03a import create
+from qualifier_qfield_03a import create, create_disorder
 from qualifier_qfield_03b import blocked
 
 
@@ -145,7 +145,7 @@ def qualify(fixture, out):
                 'Urgence réservée')
         ids['haie'] = create(store, 'p_vegetation_4', 4, author, dict(
             famille_vegetation='HAIE', position_id=position, invasive=1, **parent))
-        ids['desordre'] = create(store, 'p_desordres_4', 4, author, dict(
+        ids['desordre'] = create_disorder(store, 4, author, dict(
             categorie_desordre_id=fault_category, type_desordre_id=fault_kind, **parent))
         blocked(lambda: feature(store, 'collecte_prestations', ids['prestation'], categorie_prestation_id=other),
                 'Type incompatible')

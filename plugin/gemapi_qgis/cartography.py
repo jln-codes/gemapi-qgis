@@ -111,6 +111,8 @@ def layer_family(layer):
         table = source.partition("|layername=")[2].split("|", 1)[0]
     else:
         return None
+    if table.startswith(("qgis_desordres_effectifs_", "desordre_geom_", "desordres_consultation_")):
+        return "desordres"
     if table.startswith("observation_geom_"):
         return "observations"
     if table.startswith("qgis_prestations_carte") or TERRAIN_PRESTATIONS.fullmatch(table):
@@ -237,6 +239,8 @@ def apply_charter(root, *, terrain=False):
         dimension = GEOMETRY_ORDER.get(layer.get("geometry"), 3)
         if not terrain and dimension == 3 and layer.findtext("provider") == "spatialite":
             table = QgsDataSourceUri(layer.findtext("datasource")).table()
+            if table.startswith("qgis_desordres_effectifs_"):
+                table = "desordres"
             if table == "qgis_prestations_fiches":
                 titles[key] = "Prestations (fiches)"
             elif table == "desordres":

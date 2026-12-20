@@ -69,7 +69,7 @@ def diagrams(db, output):
         page.add(Rect(32, y-height+5, WIDTH-64, height-7, strokeColor=colors.HexColor("#c1d5d9"), fillColor=colors.white))
         page.add(String(45, y-18, table, fontName="Helvetica-Bold", fontSize=12, fillColor=BLUE))
         if any(c[1] == "contribue_emprise" for c in db.execute(f'PRAGMA table_info("{table}")')):
-            page.add(String(360, y-18, "contribue_emprise    0 = lien informatif    1 = source de la capture",
+            page.add(String(360, y-18, "contribue_emprise    0 = lien informatif    1 = contributeur",
                             fontName="Helvetica", fontSize=10, fillColor=TEAL))
         if not relations:
             page.add(String(45, y-36, "Aucune clé étrangère sortante", fontName="Helvetica", fontSize=9, fillColor=INK))

@@ -15,12 +15,11 @@ CREATE TABLE _ecriture (
     creation_id TEXT,
     digue_revalidee TEXT,
     reclassement TEXT CHECK(reclassement IS NULL OR json_valid(reclassement)),
-    sources_initiales TEXT NOT NULL DEFAULT '{}' CHECK(json_type(sources_initiales)='object'),
     instant TEXT NOT NULL CHECK(length(instant)=32 AND substr(instant,20,1)='.'
         AND substr(instant,21,6) NOT GLOB '*[^0-9]*' AND substr(instant,27)='+00:00'
         AND strftime('%Y-%m-%dT%H:%M:%S',substr(instant,1,19),'+0 seconds') IS substr(instant,1,19)),
-    captures_associations TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(captures_associations)
-        AND json_type(captures_associations)='array'),
+    emprises_a_controler TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(emprises_a_controler)
+        AND json_type(emprises_a_controler)='array'),
     fermeture INTEGER GENERATED ALWAYS AS (2) STORED REFERENCES _ecriture(id) DEFERRABLE INITIALLY DEFERRED,
     CHECK((creation_table IS NULL) = (creation_id IS NULL))
 ) STRICT;
@@ -320,6 +319,7 @@ CREATE TABLE digues (
     modifie_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     date_modification TEXT CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
     geom BLOB NOT NULL,
+    longueur_m REAL GENERATED ALWAYS AS (ST_Length(geom)) VIRTUAL,
     CONSTRAINT digues_geometry_901 CHECK (
         ST_IsValid(geom) IS 1 AND ST_IsEmpty(geom) IS 0
         AND ST_SRID(geom) IS /*storage_srid*/2154 AND CoordDimension(geom) IS 'XY'
@@ -633,7 +633,7 @@ CREATE TABLE desordres (
     geometry BLOB GENERATED ALWAYS AS (
         CASE WHEN multi_explicite=0 AND ST_NumGeometries(coalesce(geom_points,geom_lignes,geom_polygones))=1
              THEN ST_GeometryN(coalesce(geom_points,geom_lignes,geom_polygones),1) ELSE coalesce(geom_points,geom_lignes,geom_polygones) END
-    ) VIRTUAL NOT NULL,
+    ) VIRTUAL,
     valid INTEGER CHECK(valid IN (0,1)),
     version INTEGER NOT NULL DEFAULT 1 CONSTRAINT ck_version_bornee CHECK (version BETWEEN 1 AND 9007199254740991),
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
@@ -645,11 +645,12 @@ CREATE TABLE desordres (
     structure_id TEXT REFERENCES structures_constitutives(id) ON DELETE RESTRICT,
     CHECK (date_fin >= date_debut),
     CHECK (((digue_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (partie_physique_id IS NOT NULL) + (structure_id IS NOT NULL) + (ouvrage_particulier_id IS NOT NULL) + (reseau_equipement_id IS NOT NULL) + (ouvrage_hydraulique_id IS NOT NULL) + (equipement_mesure_id IS NOT NULL) + (cheminement_id IS NOT NULL) + (vegetation_id IS NOT NULL) + (milieu_naturel_id IS NOT NULL)) = 1),
-    CONSTRAINT desordres_dimension_unique CHECK ((geom_points IS NOT NULL) + (geom_lignes IS NOT NULL) + (geom_polygones IS NOT NULL) = 1),
-    CONSTRAINT desordres_geometry_901 CHECK (
+    CONSTRAINT desordres_dimension_unique CHECK ((geom_points IS NOT NULL) + (geom_lignes IS NOT NULL) + (geom_polygones IS NOT NULL) <= 1),
+    CHECK(geometry IS NOT NULL OR multi_explicite=0),
+    CONSTRAINT desordres_geometry_901 CHECK (geometry IS NULL OR (
         ST_IsValid(geometry) IS 1 AND ST_IsEmpty(geometry) IS 0
         AND ST_SRID(geometry) IS /*storage_srid*/2154 AND CoordDimension(geometry) IS 'XY'
-        AND GeometryType(geometry) IN ('POINT','MULTIPOINT','LINESTRING','MULTILINESTRING','POLYGON','MULTIPOLYGON'))
+        AND GeometryType(geometry) IN ('POINT','MULTIPOINT','LINESTRING','MULTILINESTRING','POLYGON','MULTIPOLYGON')))
 ) STRICT;
 
 CREATE TABLE observations (
@@ -720,7 +721,8 @@ CREATE TABLE prestations (
     quantite TEXT CHECK(quantite IS NULL OR (CASE WHEN json_valid(quantite) THEN json_type(quantite) IN ('integer','real') ELSE quantite IN ('NaN','Infinity','-Infinity') END)),
     unite TEXT,
     description TEXT,
-    geom BLOB NOT NULL,
+    geom BLOB,
+    mode TEXT NOT NULL DEFAULT 'PROPRE' CHECK(mode IN ('PROPRE','PARENT','ASSOCIATIONS')),
     technicien_id TEXT NOT NULL REFERENCES techniciens(id) ON DELETE RESTRICT CHECK(length(technicien_id)=36 AND technicien_id=lower(technicien_id) AND length(replace(technicien_id,'-',''))=32 AND replace(technicien_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(technicien_id,9,1)||substr(technicien_id,14,1)||substr(technicien_id,19,1)||substr(technicien_id,24,1)='----'),
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
@@ -733,22 +735,24 @@ CREATE TABLE prestations (
     surface_ha REAL GENERATED ALWAYS AS(surface_m2/10000.0) STORED,
     type_geometrie TEXT,
     type_geometrie_postgis TEXT,
-    origine_mesures TEXT NOT NULL CHECK (origine_mesures IN ('Prestation','Patrimoine de rattachement','Objets associés')),
+    origine_mesures TEXT CHECK (origine_mesures IN ('Prestation','Patrimoine de rattachement','Objets associés')),
     ah_section_id TEXT REFERENCES ah_sections(id) ON DELETE RESTRICT CHECK(length(ah_section_id)=36 AND ah_section_id=lower(ah_section_id) AND length(replace(ah_section_id,'-',''))=32 AND replace(ah_section_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(ah_section_id,9,1)||substr(ah_section_id,14,1)||substr(ah_section_id,19,1)||substr(ah_section_id,24,1)='----'),
     structure_id TEXT REFERENCES structures_constitutives(id) ON DELETE RESTRICT,
     ouvrage_particulier_id TEXT REFERENCES ouvrages_particuliers(id) ON DELETE RESTRICT,
     reseau_equipement_id TEXT REFERENCES reseaux_equipements(id) ON DELETE RESTRICT,
     ouvrage_hydraulique_id TEXT REFERENCES ouvrages_hydrauliques(id) ON DELETE RESTRICT,
     equipement_mesure_id TEXT REFERENCES equipements_mesure(id) ON DELETE RESTRICT,
-    capture_le TEXT NOT NULL CHECK (julianday(capture_le) IS NOT NULL),
+    capture_le TEXT CHECK (capture_le IS NULL OR julianday(capture_le) IS NOT NULL),
+    CHECK((mode='PROPRE')=(geom IS NOT NULL)),
+    CHECK((mode='PROPRE')=(origine_mesures IS NOT NULL)),
+    CHECK((mode='PROPRE')=(capture_le IS NOT NULL)),
     CHECK(date_fin >= date_debut),
     CHECK (((digue_id IS NOT NULL) + (ah_ouvrage_id IS NOT NULL) + (ah_stockage_id IS NOT NULL) + (ah_section_id IS NOT NULL) + (partie_physique_id IS NOT NULL) + (structure_id IS NOT NULL) + (ouvrage_particulier_id IS NOT NULL) + (reseau_equipement_id IS NOT NULL) + (ouvrage_hydraulique_id IS NOT NULL) + (equipement_mesure_id IS NOT NULL) + (cheminement_id IS NOT NULL) + (vegetation_id IS NOT NULL) + (milieu_naturel_id IS NOT NULL) + (cours_eau_id IS NOT NULL)) <= 1),
-    CONSTRAINT prestations_geometry_913 CHECK (
+    CONSTRAINT prestations_geometry_921 CHECK (geom IS NULL OR (
         ST_IsValid(geom) IS 1 AND ST_IsEmpty(geom) IS 0
         AND ST_SRID(geom) IS /*storage_srid*/2154 AND CoordDimension(geom) IS 'XY'
         AND (GeometryType(geom) IN ('POINT','MULTIPOINT','LINESTRING','MULTILINESTRING','POLYGON','MULTIPOLYGON')
-             OR (GeometryType(geom)='GEOMETRYCOLLECTION'
-                 AND origine_mesures = 'Objets associés')))
+             OR GeometryType(geom)='GEOMETRYCOLLECTION')))
 ) STRICT;
 
 CREATE TABLE prestations_objets (
@@ -1076,8 +1080,97 @@ SELECT id, designation, geom, ST_GeometryN(geom,1) AS ligne,
            AND ST_IsClosed(ST_GeometryN(geom,1))=0 AND ST_Length(geom)>0,0) AS admissible
 FROM cours_eau;
 
+-- Les dessins propres restent seuls dans les tables physiques.
+CREATE VIEW v_desordres_geometrie AS
+SELECT p.id,p.rowid AS qgis_fid,coalesce(p.geometry,CASE
+        WHEN p.ah_section_id IS NOT NULL THEN (SELECT o.geom_reference FROM ah_sections o WHERE o.id=p.ah_section_id)
+        WHEN p.ah_stockage_id IS NOT NULL THEN (SELECT o.geom FROM ah_stockage o WHERE o.id=p.ah_stockage_id)
+        WHEN p.ah_ouvrage_id IS NOT NULL THEN (SELECT o.geom FROM ah_ouvrage o WHERE o.id=p.ah_ouvrage_id)
+        WHEN p.digue_id IS NOT NULL THEN (SELECT o.geom FROM digues o WHERE o.id=p.digue_id)
+        WHEN p.milieu_naturel_id IS NOT NULL THEN (SELECT o.geom FROM milieux_naturels o WHERE o.id=p.milieu_naturel_id)
+        WHEN p.partie_physique_id IS NOT NULL THEN (SELECT o.geometry FROM parties_physiques o WHERE o.id=p.partie_physique_id)
+        WHEN p.structure_id IS NOT NULL THEN (SELECT o.geometry FROM structures_constitutives o WHERE o.id=p.structure_id)
+        WHEN p.ouvrage_hydraulique_id IS NOT NULL THEN (SELECT o.geometry FROM ouvrages_hydrauliques o WHERE o.id=p.ouvrage_hydraulique_id)
+        WHEN p.ouvrage_particulier_id IS NOT NULL THEN (SELECT o.geometry FROM ouvrages_particuliers o WHERE o.id=p.ouvrage_particulier_id)
+        WHEN p.reseau_equipement_id IS NOT NULL THEN (SELECT o.geometry FROM reseaux_equipements o WHERE o.id=p.reseau_equipement_id)
+        WHEN p.equipement_mesure_id IS NOT NULL THEN (SELECT o.geometry FROM equipements_mesure o WHERE o.id=p.equipement_mesure_id)
+        WHEN p.cheminement_id IS NOT NULL THEN (SELECT o.geometry FROM cheminements o WHERE o.id=p.cheminement_id)
+        WHEN p.vegetation_id IS NOT NULL THEN (SELECT o.geometry FROM vegetation o WHERE o.id=p.vegetation_id)
+    END) AS geometry
+FROM desordres p;
+
+CREATE VIEW v_observations_geometrie AS
+SELECT p.id,p.rowid AS qgis_fid,
+    CASE WHEN p.desordre_id IS NOT NULL THEN
+        (SELECT d.geometry FROM v_desordres_geometrie d WHERE d.id=p.desordre_id)
+    ELSE coalesce(p.geometry,CASE
+        WHEN p.ah_section_id IS NOT NULL THEN (SELECT o.geom_reference FROM ah_sections o WHERE o.id=p.ah_section_id)
+        WHEN p.ah_stockage_id IS NOT NULL THEN (SELECT o.geom FROM ah_stockage o WHERE o.id=p.ah_stockage_id)
+        WHEN p.ah_ouvrage_id IS NOT NULL THEN (SELECT o.geom FROM ah_ouvrage o WHERE o.id=p.ah_ouvrage_id)
+        WHEN p.digue_id IS NOT NULL THEN (SELECT o.geom FROM digues o WHERE o.id=p.digue_id)
+        WHEN p.milieu_naturel_id IS NOT NULL THEN (SELECT o.geom FROM milieux_naturels o WHERE o.id=p.milieu_naturel_id)
+        WHEN p.partie_physique_id IS NOT NULL THEN (SELECT o.geometry FROM parties_physiques o WHERE o.id=p.partie_physique_id)
+        WHEN p.structure_id IS NOT NULL THEN (SELECT o.geometry FROM structures_constitutives o WHERE o.id=p.structure_id)
+        WHEN p.ouvrage_hydraulique_id IS NOT NULL THEN (SELECT o.geometry FROM ouvrages_hydrauliques o WHERE o.id=p.ouvrage_hydraulique_id)
+        WHEN p.ouvrage_particulier_id IS NOT NULL THEN (SELECT o.geometry FROM ouvrages_particuliers o WHERE o.id=p.ouvrage_particulier_id)
+        WHEN p.reseau_equipement_id IS NOT NULL THEN (SELECT o.geometry FROM reseaux_equipements o WHERE o.id=p.reseau_equipement_id)
+        WHEN p.equipement_mesure_id IS NOT NULL THEN (SELECT o.geometry FROM equipements_mesure o WHERE o.id=p.equipement_mesure_id)
+        WHEN p.cheminement_id IS NOT NULL THEN (SELECT o.geometry FROM cheminements o WHERE o.id=p.cheminement_id)
+        WHEN p.vegetation_id IS NOT NULL THEN (SELECT o.geometry FROM vegetation o WHERE o.id=p.vegetation_id)
+    END) END AS geometry
+FROM observations p;
+
+CREATE VIEW v_prestations_geometrie AS
+SELECT p.id,p.rowid AS qgis_fid,CASE p.mode
+    WHEN 'PROPRE' THEN p.geom
+    WHEN 'PARENT' THEN (SELECT r.geom FROM _emprises_rattachement r WHERE r.prestation_id=p.id)
+    WHEN 'ASSOCIATIONS' THEN (SELECT e.geom FROM v_emprises_associations e WHERE e.prestation_id=p.id)
+END AS geom
+FROM prestations p;
+
+-- Les mesures publiques sont résolues sur la géométrie effective.
 CREATE VIEW prestations_carte AS
-SELECT * FROM prestations;
+SELECT p.rive_id,
+    p.position_id,
+    p.cote_id,
+    p.cours_eau_id,
+    p.digue_id,
+    p.ah_stockage_id,
+    p.ah_ouvrage_id,
+    p.milieu_naturel_id,
+    p.partie_physique_id,
+    p.cheminement_id,
+    p.vegetation_id,
+    p.id,
+    p.designation,
+    p.type_prestation_id,
+    p.prestataire_id,
+    p.statut_id,
+    p.date_debut,
+    p.date_fin,
+    p.quantite,
+    p.unite,
+    p.description,
+    p.technicien_id,
+    p.cree_le,
+    p.cree_par,
+    p.modifie_par,
+    p.date_modification,
+    p.controle_rattachement,
+    p.origine_mesures,
+    p.ah_section_id,
+    p.structure_id,
+    p.ouvrage_particulier_id,
+    p.reseau_equipement_id,
+    p.ouvrage_hydraulique_id,
+    p.equipement_mesure_id,
+    p.capture_le,
+    p.mode,p.rowid AS qgis_fid,g.geom,
+    m.nombre_points,m.longueur_m,m.surface_m2,m.surface_m2/10000.0 AS surface_ha,
+    m.type_geometrie,m.type_geometrie_postgis
+FROM prestations p JOIN v_prestations_geometrie g ON g.id=p.id
+JOIN v_mesures_prestations m ON m.id=p.id;
+
 
 CREATE VIEW prestations_fiches AS
 SELECT
@@ -1111,9 +1204,9 @@ SELECT
     p.cours_eau_id, p.digue_id, p.ah_stockage_id, p.ah_ouvrage_id, p.milieu_naturel_id, p.partie_physique_id, p.structure_id, p.ouvrage_particulier_id,p.reseau_equipement_id,
     p.ouvrage_hydraulique_id, p.equipement_mesure_id, p.capture_le, p.cheminement_id, p.vegetation_id,
     p.nombre_points,
-    p.origine_mesures,
+    p.mode, p.origine_mesures,
     p.ah_section_id
-FROM prestations AS p
+FROM prestations_carte AS p
 JOIN types_prestations AS tp ON tp.id = p.type_prestation_id
 JOIN prestataires AS pr ON pr.id = p.prestataire_id
 JOIN statuts_prestations AS s ON s.id = p.statut_id
@@ -1326,7 +1419,7 @@ SELECT a.id, a.prestation_id, CASE
        coalesce(a.desordre_id,a.partie_physique_id, a.structure_id, a.ouvrage_hydraulique_id, a.ouvrage_particulier_id,a.reseau_equipement_id, a.equipement_mesure_id, a.cheminement_id, a.vegetation_id) AS objet_id,
        coalesce(d.geometry,c0.geometry, c1.geometry, c2.geometry, c3.geometry, c7.geometry, c4.geometry, c5.geometry, c6.geometry) AS geom, a.contribue_emprise
 FROM prestations_objets a
-LEFT JOIN desordres d ON d.id=a.desordre_id
+LEFT JOIN v_desordres_geometrie d ON d.id=a.desordre_id
 LEFT JOIN parties_physiques c0 ON c0.id=a.partie_physique_id
 LEFT JOIN structures_constitutives c1 ON c1.id=a.structure_id
 LEFT JOIN ouvrages_hydrauliques c2 ON c2.id=a.ouvrage_hydraulique_id
@@ -1346,19 +1439,20 @@ JOIN prestations f ON f.id=a.prestation_id;
 -- L’ordre des liens stabilise le résultat produit par le même moteur spatial.
 -- Une source seule garde sa géométrie exacte, y compris son type multiple.
 CREATE VIEW v_emprises_associations AS
-WITH dimensions AS (
-    SELECT prestation_id, ST_Dimension(geom) AS dimension,
-           count(*) AS nombre, count(geom) AS geometries,
-           CASE WHEN count(*)=1 THEN geom ELSE ST_Union(geom) END AS geom
-    FROM (SELECT * FROM _objets_association_prestation WHERE contribue_emprise=1 ORDER BY prestation_id, id)
-    GROUP BY prestation_id, ST_Dimension(geom)
-)
-SELECT prestation_id, 'Objets associés' AS origine_mesures, sum(nombre) AS nombre_objets,
-       CASE WHEN sum(geometries)=sum(nombre)
-            THEN CASE WHEN count(*)=1 THEN geom ELSE ST_Collect(geom) END
-       END AS geom
-FROM (SELECT * FROM dimensions ORDER BY prestation_id, dimension)
-GROUP BY prestation_id;
+SELECT p.id AS prestation_id, 'Objets associés' AS origine_mesures,
+    (SELECT count(*) FROM prestations_objets a WHERE a.prestation_id=p.id AND a.contribue_emprise=1) AS nombre_objets,
+    (SELECT CASE WHEN sum(geometries)=sum(nombre) AND count(geom)=count(*)
+                 THEN CASE WHEN count(*)=1 THEN geom ELSE ST_Collect(geom) END END
+     FROM (
+        SELECT ST_Dimension(geom) AS dimension, count(*) AS nombre, count(geom) AS geometries,
+               CASE WHEN count(*)=1 THEN geom ELSE ST_Union(geom) END AS geom
+        FROM (SELECT * FROM _objets_association_prestation
+              WHERE prestation_id=p.id AND contribue_emprise=1 ORDER BY id)
+        GROUP BY ST_Dimension(geom)
+        ORDER BY dimension
+     )) AS geom
+FROM prestations p
+WHERE EXISTS (SELECT 1 FROM prestations_objets a WHERE a.prestation_id=p.id AND a.contribue_emprise=1);
 
 
 CREATE VIEW v_patrimoine_administratif AS
@@ -1573,6 +1667,22 @@ SELECT id,
         WHEN 'GEOMETRYCOLLECTION' THEN 'ST_GeometryCollection' END AS type_geometrie_postgis
 FROM support;
 
+CREATE VIEW v_mesures_prestations AS
+WITH support AS (SELECT id, geom, GeometryType(geom) AS type FROM v_prestations_geometrie)
+SELECT id,
+    ST_NPoints(ST_CollectionExtract(geom,1)) AS nombre_points,
+    ST_Length(ST_CollectionExtract(geom,2)) AS longueur_m,
+    ST_Area(ST_CollectionExtract(geom,3)) AS surface_m2,
+    CASE WHEN type IN ('POINT','MULTIPOINT') THEN 'Point'
+         WHEN type IN ('LINESTRING','MULTILINESTRING') THEN 'Ligne'
+         WHEN type IN ('POLYGON','MULTIPOLYGON') THEN 'Polygone'
+         WHEN type='GEOMETRYCOLLECTION' THEN 'Mixte' END AS type_geometrie,
+    CASE type WHEN 'POINT' THEN 'ST_Point' WHEN 'MULTIPOINT' THEN 'ST_MultiPoint'
+        WHEN 'LINESTRING' THEN 'ST_LineString' WHEN 'MULTILINESTRING' THEN 'ST_MultiLineString'
+        WHEN 'POLYGON' THEN 'ST_Polygon' WHEN 'MULTIPOLYGON' THEN 'ST_MultiPolygon'
+        WHEN 'GEOMETRYCOLLECTION' THEN 'ST_GeometryCollection' END AS type_geometrie_postgis
+FROM support;
+
 -- Projections de lecture du projet QGIS. Les FID reprennent les ROWID des
 -- tables sources. Les UUID restent seuls utilisés par les relations métier.
 -- Le catalogue SpatiaLite déduit le type d’une vue d’une colonne enregistrée.
@@ -1602,6 +1712,11 @@ FROM prestations__ah v JOIN prestations p ON p.id=v.prestation_id;
 CREATE VIEW qgis_prestations__milieux_naturels AS
 SELECT v.*,p.rowid AS qgis_fid
 FROM prestations__milieux_naturels v JOIN prestations p ON p.id=v.prestation_id;
+
+CREATE VIEW qgis_desordres_effectifs_points AS
+SELECT d.*,CastToMulti(ST_CollectionExtract(v.geometry,1)) AS geom_effective,d.rowid AS qgis_fid
+FROM desordres d JOIN v_desordres_geometrie v ON v.id=d.id
+WHERE ST_CollectionExtract(v.geometry,1) IS NOT NULL;
 
 CREATE VIEW qgis_prestations_carte_points AS
 SELECT p.rive_id,
@@ -1638,16 +1753,21 @@ SELECT p.rive_id,
        p.surface_ha,
        p.type_geometrie,
        p.type_geometrie_postgis,
-       p.origine_mesures,
+       p.mode, p.origine_mesures,
        p.ah_section_id,
        p.structure_id,
        p.ouvrage_particulier_id,
        p.reseau_equipement_id,
        p.ouvrage_hydraulique_id,
        p.equipement_mesure_id,
-       p.capture_le, p.rowid AS qgis_fid
-FROM prestations p
+       p.capture_le, p.qgis_fid
+FROM prestations_carte p
 WHERE ST_CollectionExtract(p.geom,1) IS NOT NULL;
+
+CREATE VIEW qgis_desordres_effectifs_lignes AS
+SELECT d.*,CastToMulti(ST_CollectionExtract(v.geometry,2)) AS geom_effective,d.rowid AS qgis_fid
+FROM desordres d JOIN v_desordres_geometrie v ON v.id=d.id
+WHERE ST_CollectionExtract(v.geometry,2) IS NOT NULL;
 
 CREATE VIEW qgis_prestations_carte_lignes AS
 SELECT p.rive_id,
@@ -1684,16 +1804,21 @@ SELECT p.rive_id,
        p.surface_ha,
        p.type_geometrie,
        p.type_geometrie_postgis,
-       p.origine_mesures,
+       p.mode, p.origine_mesures,
        p.ah_section_id,
        p.structure_id,
        p.ouvrage_particulier_id,
        p.reseau_equipement_id,
        p.ouvrage_hydraulique_id,
        p.equipement_mesure_id,
-       p.capture_le, p.rowid AS qgis_fid
-FROM prestations p
+       p.capture_le, p.qgis_fid
+FROM prestations_carte p
 WHERE ST_CollectionExtract(p.geom,2) IS NOT NULL;
+
+CREATE VIEW qgis_desordres_effectifs_polygones AS
+SELECT d.*,CastToMulti(ST_CollectionExtract(v.geometry,3)) AS geom_effective,d.rowid AS qgis_fid
+FROM desordres d JOIN v_desordres_geometrie v ON v.id=d.id
+WHERE ST_CollectionExtract(v.geometry,3) IS NOT NULL;
 
 CREATE VIEW qgis_prestations_carte_polygones AS
 SELECT p.rive_id,
@@ -1730,20 +1855,23 @@ SELECT p.rive_id,
        p.surface_ha,
        p.type_geometrie,
        p.type_geometrie_postgis,
-       p.origine_mesures,
+       p.mode, p.origine_mesures,
        p.ah_section_id,
        p.structure_id,
        p.ouvrage_particulier_id,
        p.reseau_equipement_id,
        p.ouvrage_hydraulique_id,
        p.equipement_mesure_id,
-       p.capture_le, p.rowid AS qgis_fid
-FROM prestations p
+       p.capture_le, p.qgis_fid
+FROM prestations_carte p
 WHERE ST_CollectionExtract(p.geom,3) IS NOT NULL;
 
 INSERT INTO views_geometry_columns VALUES
+('qgis_desordres_effectifs_points','geom_effective','qgis_fid','_qgis_types','points',1),
 ('qgis_prestations_carte_points','geom','qgis_fid','_qgis_types','points',1),
+('qgis_desordres_effectifs_lignes','geom_effective','qgis_fid','_qgis_types','lignes',1),
 ('qgis_prestations_carte_lignes','geom','qgis_fid','_qgis_types','lignes',1),
+('qgis_desordres_effectifs_polygones','geom_effective','qgis_fid','_qgis_types','polygones',1),
 ('qgis_prestations_carte_polygones','geom','qgis_fid','_qgis_types','polygones',1);
 
 INSERT INTO prestataires (id, nom, cree_le) VALUES
@@ -2108,7 +2236,7 @@ CREATE TRIGGER identite_ecriture BEFORE INSERT ON _ecriture BEGIN
        OR (NEW.auteur IS NOT NULL AND NOT EXISTS (SELECT 1 FROM techniciens WHERE id=NEW.auteur AND actif=1));
     SELECT RAISE(ABORT,'Contexte de création invalide')
     WHERE NEW.creation_table IS NOT NULL OR NEW.creation_id IS NOT NULL
-       OR NEW.sources_initiales <> '{}' OR NEW.captures_associations <> '[]' OR EXISTS(SELECT 1 FROM _ecriture);
+       OR NEW.emprises_a_controler <> '[]' OR EXISTS(SELECT 1 FROM _ecriture);
 END;
 CREATE TRIGGER ouvrir_reclassement BEFORE INSERT ON _ecriture
 WHEN NEW.reclassement IS NOT NULL BEGIN
@@ -2126,7 +2254,7 @@ END;
 CREATE TRIGGER fermer_reclassement BEFORE DELETE ON _ecriture
 WHEN OLD.reclassement IS NOT NULL BEGIN
     SELECT RAISE(ABORT,'Reclassement incomplet ou altération de la fiche')
-    WHERE OLD.captures_associations <> '[]' OR NOT EXISTS (
+    WHERE NOT EXISTS (
         SELECT 1 FROM _identites_classement t
         WHERE t.famille=json_extract(OLD.reclassement,'$.cible') AND t.id=json_extract(OLD.reclassement,'$.id')
           AND t.valid=0 AND t.cree_le=json_extract(OLD.reclassement,'$.date')
@@ -2139,49 +2267,32 @@ CREATE TRIGGER identite_ecriture_immuable BEFORE UPDATE OF id,auteur,instant,dig
     SELECT RAISE(ABORT,'Identité de la transaction immuable');
 END;
 -- La liste des captures à contrôler ne peut que croître dans une transaction.
-CREATE TRIGGER captures_associations_non_effacables BEFORE UPDATE OF captures_associations ON _ecriture BEGIN
+CREATE TRIGGER emprises_a_controler_non_effacables BEFORE UPDATE OF emprises_a_controler ON _ecriture BEGIN
     SELECT RAISE(ABORT,'Contrôles de capture de la transaction immuables')
     WHERE EXISTS (
-        SELECT value FROM json_each(OLD.captures_associations)
-        EXCEPT SELECT value FROM json_each(NEW.captures_associations)
+        SELECT value FROM json_each(OLD.emprises_a_controler)
+        EXCEPT SELECT value FROM json_each(NEW.emprises_a_controler)
     );
 END;
 
-CREATE VIEW _sources_prestation AS
-SELECT prestation_id, json_group_array(json_array(id,famille,objet_id) ORDER BY id) AS sources
-FROM _objets_association_prestation WHERE contribue_emprise=1 GROUP BY prestation_id;
-
-CREATE TRIGGER sources_initiales_immuables BEFORE UPDATE OF sources_initiales ON _ecriture BEGIN
-    SELECT RAISE(ABORT,'État initial des sources immuable')
-    WHERE EXISTS (SELECT key,value FROM json_each(OLD.sources_initiales)
-                  EXCEPT SELECT key,value FROM json_each(NEW.sources_initiales));
-END;
-
-CREATE TRIGGER verifier_captures_associees BEFORE DELETE ON _ecriture BEGIN
+CREATE TRIGGER verifier_emprises_associees BEFORE DELETE ON _ecriture BEGIN
     SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise')
     WHERE (SELECT foreign_keys FROM pragma_foreign_keys)<>1
        OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
        OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
        OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
-    SELECT RAISE(ABORT,'Une nouvelle date de capture est obligatoire après changement des sources.')
+    SELECT RAISE(ABORT,'Emprise effective absente ou invalide')
     WHERE EXISTS (
-        SELECT 1 FROM json_each(OLD.sources_initiales) i JOIN prestations p ON p.id=i.key
-        LEFT JOIN _sources_prestation s ON s.prestation_id=p.id
-        WHERE p.capture_le=json_extract(i.value,'$.date')
-          AND coalesce(s.sources,'[]')<>json_extract(i.value,'$.sources'));
-    SELECT RAISE(ABORT,'Origine ou emprise associée incohérente. Reconstituez la capture avant de terminer.')
-    WHERE EXISTS (
-        WITH emprises AS MATERIALIZED (
-            SELECT e.* FROM v_emprises_associations e
-            WHERE e.prestation_id IN (SELECT value FROM json_each(OLD.captures_associations))
-        )
-        SELECT 1 FROM json_each(OLD.captures_associations) c
+        SELECT 1 FROM json_each(OLD.emprises_a_controler) c
         JOIN prestations p ON p.id=c.value
-        LEFT JOIN emprises e ON e.prestation_id=p.id
-        WHERE (e.prestation_id IS NULL AND p.origine_mesures NOT IN ('Prestation','Patrimoine de rattachement'))
-           OR (e.prestation_id IS NOT NULL AND (
-               e.origine_mesures IS NOT p.origine_mesures OR e.geom IS NULL OR AsBinary(e.geom) IS NOT AsBinary(p.geom)))
-    );
+        LEFT JOIN v_emprises_associations e ON e.prestation_id=p.id
+        WHERE p.mode='ASSOCIATIONS' AND
+        (e.geom IS NULL OR ST_IsValid(e.geom) IS NOT 1 OR ST_IsEmpty(e.geom) IS NOT 0
+         OR ST_SRID(e.geom) IS NOT /*storage_srid*/2154 OR CoordDimension(e.geom) IS NOT 'XY'));
+    SELECT RAISE(ABORT,'Rôle contributif incompatible avec le mode PARENT')
+    WHERE EXISTS (SELECT 1 FROM json_each(OLD.emprises_a_controler) c
+       JOIN prestations p ON p.id=c.value JOIN prestations_objets l ON l.prestation_id=p.id
+       WHERE p.mode='PARENT' AND l.contribue_emprise=1);
 END;
 
 CREATE TRIGGER dernier_technicien_actif BEFORE UPDATE OF actif ON techniciens
@@ -3989,34 +4100,27 @@ SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT
         OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
 END;
 
-CREATE TRIGGER marquer_capture_prestations_objets_INSERT BEFORE INSERT ON prestations_objets
-WHEN NEW.contribue_emprise=1 BEGIN
-    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||NEW.prestation_id,
-        json_object('date',(SELECT capture_le FROM prestations WHERE id=NEW.prestation_id),
-                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=NEW.prestation_id),'[]')))
-    WHERE json_type(sources_initiales,'$.'||NEW.prestation_id) IS NULL;
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.prestation_id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.prestation_id);
-END;
-CREATE TRIGGER marquer_capture_prestations_objets_UPDATE BEFORE UPDATE OF contribue_emprise ON prestations_objets
-WHEN NEW.contribue_emprise IS NOT OLD.contribue_emprise BEGIN
-    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||NEW.prestation_id,
-        json_object('date',(SELECT capture_le FROM prestations WHERE id=NEW.prestation_id),
-                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=NEW.prestation_id),'[]')))
-    WHERE json_type(sources_initiales,'$.'||NEW.prestation_id) IS NULL;
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.prestation_id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.prestation_id);
-END;
-CREATE TRIGGER marquer_capture_prestations_objets_DELETE BEFORE DELETE ON prestations_objets
-WHEN OLD.contribue_emprise=1 BEGIN
-    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||OLD.prestation_id,
-        json_object('date',(SELECT capture_le FROM prestations WHERE id=OLD.prestation_id),
-                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=OLD.prestation_id),'[]')))
-    WHERE json_type(sources_initiales,'$.'||OLD.prestation_id) IS NULL;
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',OLD.prestation_id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=OLD.prestation_id);
+
+CREATE TRIGGER verifier_liens_INSERT AFTER INSERT ON prestations_objets
+WHEN NEW.contribue_emprise=1
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=json_insert(emprises_a_controler,'$[#]',NEW.prestation_id)
+    WHERE NOT EXISTS (SELECT 1 FROM json_each(emprises_a_controler) WHERE value=NEW.prestation_id);
 END;
 
+CREATE TRIGGER verifier_liens_UPDATE AFTER UPDATE ON prestations_objets
+WHEN NEW.contribue_emprise=1 OR OLD.contribue_emprise=1
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=json_insert(emprises_a_controler,'$[#]',NEW.prestation_id)
+    WHERE NOT EXISTS (SELECT 1 FROM json_each(emprises_a_controler) WHERE value=NEW.prestation_id);
+END;
+
+CREATE TRIGGER verifier_liens_DELETE AFTER DELETE ON prestations_objets
+WHEN OLD.contribue_emprise=1
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=json_insert(emprises_a_controler,'$[#]',OLD.prestation_id)
+    WHERE NOT EXISTS (SELECT 1 FROM json_each(emprises_a_controler) WHERE value=OLD.prestation_id);
+END;
 CREATE TRIGGER patrimoine_principal_associe BEFORE UPDATE ON prestations
 WHEN (NEW.digue_id IS NOT OLD.digue_id
       OR NEW.ah_section_id IS NOT OLD.ah_section_id
@@ -4053,29 +4157,173 @@ WHEN (NEW.digue_id IS NOT OLD.digue_id
 BEGIN
     SELECT RAISE(ABORT,'Retirez les composants associés avant de modifier le patrimoine principal');
 END;
-CREATE TRIGGER marquer_capture_prestation_INSERT AFTER INSERT ON prestations
+
+CREATE TRIGGER verifier_mode_INSERT AFTER INSERT ON prestations
+WHEN NEW.mode<>'PROPRE'
 BEGIN
-    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||NEW.id,json_object('date',NULL,'sources','[]'));
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.id)
-    WHERE NEW.origine_mesures='Objets associés' AND NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.id);
+    UPDATE _ecriture SET emprises_a_controler=json_insert(emprises_a_controler,'$[#]',NEW.id)
+    WHERE NOT EXISTS (SELECT 1 FROM json_each(emprises_a_controler) WHERE value=NEW.id);
 END;
-CREATE TRIGGER marquer_capture_prestation_UPDATE BEFORE UPDATE ON prestations
-WHEN (NEW.geom IS NOT OLD.geom OR NEW.origine_mesures IS NOT OLD.origine_mesures
-      OR NEW.capture_le IS NOT OLD.capture_le OR NEW.id IS NOT OLD.id)
- AND (NEW.origine_mesures = 'Objets associés'
-      OR OLD.origine_mesures = 'Objets associés')
+
+CREATE TRIGGER verifier_mode_UPDATE AFTER UPDATE ON prestations
+WHEN NEW.mode IS NOT OLD.mode
 BEGIN
-    UPDATE _ecriture SET sources_initiales=json_insert(sources_initiales,'$.'||OLD.id,
-        json_object('date',OLD.capture_le,
-                    'sources',coalesce((SELECT sources FROM _sources_prestation WHERE prestation_id=OLD.id),'[]')))
-    WHERE json_type(sources_initiales,'$.'||OLD.id) IS NULL;
-    SELECT RAISE(ABORT,'Indiquez la date effective de la nouvelle capture')
-    WHERE OLD.origine_mesures = 'Objets associés'
-      AND NEW.origine_mesures <> 'Objets associés'
-      AND NEW.capture_le IS OLD.capture_le
-      AND NEW.capture_le IS NOT (SELECT instant FROM _ecriture WHERE id=1);
-    UPDATE _ecriture SET captures_associations=json_insert(captures_associations,'$[#]',NEW.id)
-    WHERE NOT EXISTS(SELECT 1 FROM json_each(captures_associations) WHERE value=NEW.id);
+    UPDATE _ecriture SET emprises_a_controler=json_insert(emprises_a_controler,'$[#]',NEW.id)
+    WHERE NOT EXISTS (SELECT 1 FROM json_each(emprises_a_controler) WHERE value=NEW.id);
+END;
+CREATE TRIGGER verifier_sources_ah_sections AFTER UPDATE ON ah_sections
+WHEN NEW.geom_reference IS NOT OLD.geom_reference
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE ah_section_id=NEW.id AND geometry IS NULL))
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_ah_stockage AFTER UPDATE ON ah_stockage
+WHEN NEW.geom IS NOT OLD.geom
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE ah_stockage_id=NEW.id AND geometry IS NULL))
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_ah_ouvrage AFTER UPDATE ON ah_ouvrage
+WHEN NEW.geom IS NOT OLD.geom
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE ah_ouvrage_id=NEW.id AND geometry IS NULL))
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_digues AFTER UPDATE ON digues
+WHEN NEW.geom IS NOT OLD.geom
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE digue_id=NEW.id AND geometry IS NULL))
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_milieux_naturels AFTER UPDATE ON milieux_naturels
+WHEN NEW.geom IS NOT OLD.geom
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE milieu_naturel_id=NEW.id AND geometry IS NULL))
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_parties_physiques AFTER UPDATE ON parties_physiques
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE partie_physique_id=NEW.id AND geometry IS NULL) OR a.partie_physique_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_structures_constitutives AFTER UPDATE ON structures_constitutives
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE structure_id=NEW.id AND geometry IS NULL) OR a.structure_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_ouvrages_hydrauliques AFTER UPDATE ON ouvrages_hydrauliques
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE ouvrage_hydraulique_id=NEW.id AND geometry IS NULL) OR a.ouvrage_hydraulique_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_ouvrages_particuliers AFTER UPDATE ON ouvrages_particuliers
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE ouvrage_particulier_id=NEW.id AND geometry IS NULL) OR a.ouvrage_particulier_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_reseaux_equipements AFTER UPDATE ON reseaux_equipements
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE reseau_equipement_id=NEW.id AND geometry IS NULL) OR a.reseau_equipement_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_equipements_mesure AFTER UPDATE ON equipements_mesure
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE equipement_mesure_id=NEW.id AND geometry IS NULL) OR a.equipement_mesure_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_cheminements AFTER UPDATE ON cheminements
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE cheminement_id=NEW.id AND geometry IS NULL) OR a.cheminement_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_vegetation AFTER UPDATE ON vegetation
+WHEN NEW.geometry IS NOT OLD.geometry
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id IN (SELECT id FROM desordres WHERE vegetation_id=NEW.id AND geometry IS NULL) OR a.vegetation_id=NEW.id)
+        )
+    );
+END;
+CREATE TRIGGER verifier_sources_desordres AFTER UPDATE ON desordres
+WHEN NEW.geometry IS NOT OLD.geometry OR NEW.geometry IS NULL
+BEGIN
+    UPDATE _ecriture SET emprises_a_controler=(
+        SELECT json_group_array(DISTINCT value) FROM (
+            SELECT value FROM json_each(emprises_a_controler)
+            UNION ALL SELECT DISTINCT a.prestation_id FROM prestations_objets a JOIN prestations p ON p.id=a.prestation_id
+WHERE p.mode='ASSOCIATIONS' AND a.contribue_emprise=1 AND (a.desordre_id=NEW.id)
+        )
+    );
 END;
 
 CREATE TRIGGER garde_photos_INSERT BEFORE INSERT ON photos BEGIN
@@ -4138,7 +4386,7 @@ SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
         OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
-SELECT RAISE(ABORT,'NULL explicite interdit sur prestations') WHERE NEW.id IS NULL OR NEW.position_id IS NULL OR NEW.cote_id IS NULL OR NEW.rive_id IS NULL OR NEW.cree_le IS NULL OR NEW.origine_mesures IS NULL;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestations') WHERE NEW.id IS NULL OR NEW.position_id IS NULL OR NEW.cote_id IS NULL OR NEW.rive_id IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite prestations.rowid') WHERE EXISTS(SELECT 1 FROM prestations WHERE rowid=NEW.rowid);
 SELECT RAISE(ABORT,'Collision interdite prestations.id') WHERE EXISTS(SELECT 1 FROM prestations WHERE id=NEW.id);
 SELECT RAISE(ABORT,'Les auteurs sont attribués par la base') WHERE NEW.cree_par IS NOT NULL OR NEW.modifie_par IS NOT NULL;
@@ -4148,7 +4396,7 @@ SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT
         OR (SELECT recursive_triggers FROM pragma_recursive_triggers)<>1
         OR (SELECT ignore_check_constraints FROM pragma_ignore_check_constraints)<>0
         OR (SELECT defer_foreign_keys FROM pragma_defer_foreign_keys)<>0;
-SELECT RAISE(ABORT,'NULL explicite interdit sur prestations') WHERE NEW.id IS NULL OR NEW.position_id IS NULL OR NEW.cote_id IS NULL OR NEW.rive_id IS NULL OR NEW.cree_le IS NULL OR NEW.origine_mesures IS NULL;
+SELECT RAISE(ABORT,'NULL explicite interdit sur prestations') WHERE NEW.id IS NULL OR NEW.position_id IS NULL OR NEW.cote_id IS NULL OR NEW.rive_id IS NULL OR NEW.cree_le IS NULL;
 SELECT RAISE(ABORT,'Collision interdite prestations.rowid') WHERE EXISTS(SELECT 1 FROM prestations WHERE rowid=NEW.rowid AND rowid<>OLD.rowid);
 SELECT RAISE(ABORT,'Collision interdite prestations.id') WHERE EXISTS(SELECT 1 FROM prestations WHERE id=NEW.id AND rowid<>OLD.rowid);
 END;
@@ -4179,7 +4427,7 @@ UPDATE prestations SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELE
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE _ecriture SET creation_table=NULL,creation_id=NULL WHERE id=1;
 END;
-CREATE TRIGGER auteur_prestations_UPDATE AFTER UPDATE OF cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,milieu_naturel_id,partie_physique_id,cheminement_id,vegetation_id,id,designation,type_prestation_id,prestataire_id,statut_id,date_debut,date_fin,quantite,unite,description,geom,technicien_id,cree_le,origine_mesures,ah_section_id,structure_id,ouvrage_particulier_id,reseau_equipement_id,ouvrage_hydraulique_id,equipement_mesure_id,capture_le,cote_id,position_id,rive_id ON prestations BEGIN
+CREATE TRIGGER auteur_prestations_UPDATE AFTER UPDATE OF cours_eau_id,digue_id,ah_stockage_id,ah_ouvrage_id,milieu_naturel_id,partie_physique_id,cheminement_id,vegetation_id,id,designation,type_prestation_id,prestataire_id,statut_id,date_debut,date_fin,quantite,unite,description,mode,geom,technicien_id,cree_le,origine_mesures,ah_section_id,structure_id,ouvrage_particulier_id,reseau_equipement_id,ouvrage_hydraulique_id,equipement_mesure_id,capture_le,cote_id,position_id,rive_id ON prestations BEGIN
 UPDATE prestations SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -4475,41 +4723,6 @@ UNION ALL
 SELECT p.id AS prestation_id, o.geometry AS geom
 FROM prestations p JOIN vegetation o ON o.id=p.vegetation_id;
 
-CREATE TRIGGER verifier_emprise_insert AFTER INSERT ON prestations
-WHEN NEW.origine_mesures='Patrimoine de rattachement'
- AND coalesce(NEW.ah_section_id,NEW.ah_stockage_id,NEW.ah_ouvrage_id,NEW.cours_eau_id,NEW.digue_id,NEW.milieu_naturel_id,NEW.partie_physique_id,NEW.structure_id,NEW.ouvrage_hydraulique_id,NEW.ouvrage_particulier_id,NEW.reseau_equipement_id,NEW.equipement_mesure_id,NEW.cheminement_id,NEW.vegetation_id) IS NOT NULL
-BEGIN
-    SELECT RAISE(ABORT,'La géométrie capturée diffère du patrimoine sélectionné.')
-    WHERE NOT EXISTS (SELECT 1 FROM _emprises_rattachement
-                      WHERE prestation_id=NEW.id AND AsBinary(geom)=AsBinary(NEW.geom));
-END;
-
-CREATE TRIGGER verifier_emprise_update AFTER UPDATE ON prestations
-WHEN NEW.origine_mesures='Patrimoine de rattachement'
- AND coalesce(NEW.ah_section_id,NEW.ah_stockage_id,NEW.ah_ouvrage_id,NEW.cours_eau_id,NEW.digue_id,NEW.milieu_naturel_id,NEW.partie_physique_id,NEW.structure_id,NEW.ouvrage_hydraulique_id,NEW.ouvrage_particulier_id,NEW.reseau_equipement_id,NEW.equipement_mesure_id,NEW.cheminement_id,NEW.vegetation_id) IS NOT NULL AND (
-      NEW.geom IS NOT OLD.geom OR
-      NEW.capture_le IS NOT OLD.capture_le OR
-      NEW.origine_mesures IS NOT OLD.origine_mesures OR
-      NEW.ah_section_id IS NOT OLD.ah_section_id OR
-      NEW.ah_stockage_id IS NOT OLD.ah_stockage_id OR
-      NEW.ah_ouvrage_id IS NOT OLD.ah_ouvrage_id OR
-      NEW.cours_eau_id IS NOT OLD.cours_eau_id OR
-      NEW.digue_id IS NOT OLD.digue_id OR
-      NEW.milieu_naturel_id IS NOT OLD.milieu_naturel_id OR
-      NEW.partie_physique_id IS NOT OLD.partie_physique_id OR
-      NEW.structure_id IS NOT OLD.structure_id OR
-      NEW.ouvrage_hydraulique_id IS NOT OLD.ouvrage_hydraulique_id OR
-      NEW.ouvrage_particulier_id IS NOT OLD.ouvrage_particulier_id OR
-      NEW.reseau_equipement_id IS NOT OLD.reseau_equipement_id OR
-      NEW.equipement_mesure_id IS NOT OLD.equipement_mesure_id OR
-      NEW.cheminement_id IS NOT OLD.cheminement_id OR
-      NEW.vegetation_id IS NOT OLD.vegetation_id)
-BEGIN
-    SELECT RAISE(ABORT,'La géométrie capturée diffère du patrimoine sélectionné.')
-    WHERE NOT EXISTS (SELECT 1 FROM _emprises_rattachement
-                      WHERE prestation_id=NEW.id AND AsBinary(geom)=AsBinary(NEW.geom));
-END;
-
 CREATE TRIGGER mesures_coherentes BEFORE UPDATE OF nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis ON prestations BEGIN
 SELECT RAISE(ABORT,'Les mesures sont calculées par la base') WHERE (NEW.nombre_points,NEW.longueur_m,NEW.surface_m2,NEW.type_geometrie,NEW.type_geometrie_postgis) IS NOT (SELECT nombre_points,longueur_m,surface_m2,type_geometrie,type_geometrie_postgis FROM _mesures WHERE id=OLD.id);
 END;
@@ -4580,5 +4793,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=920;
+PRAGMA user_version=921;
 COMMIT;

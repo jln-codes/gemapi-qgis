@@ -22,7 +22,7 @@ def photo_parent(row):
 
 
 def shapes(spec, row, seed, before):
-    if not spec.geometry or (spec.table == 'observations' and row['wkb'] is None):
+    if not spec.geometry or (spec.table in ('observations','desordres') and row['wkb'] is None):
         return None
     if seed and row['wkb'] == seed['wkb']:
         return before['wkb']

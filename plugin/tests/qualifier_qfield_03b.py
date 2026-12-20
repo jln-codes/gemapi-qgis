@@ -1,4 +1,4 @@
-"""Qualifier un retour mixte au format 14 sur la démonstration fictive."""
+"""Qualifier un retour mixte au format 15 sur la démonstration fictive."""
 import argparse
 from contextlib import closing
 from io import BytesIO
@@ -22,7 +22,7 @@ from gemapi_qgis.photo_paths import PHOTO_PATTERN, managed_photo
 from gemapi_qgis.terrain.heritage import contracts
 from gemapi_qgis.terrain.package import archive, entries, open_return, prepare
 from qualifier_qfield_02b import FAMILY, FK, FULL, create_prestation, delete, feature, with_store
-from qualifier_qfield_03a import SHAPES, create
+from qualifier_qfield_03a import SHAPES, create, create_disorder
 
 DATE = '2026-03-01'
 DISORDER_SHAPES = {**SHAPES, 6: (
@@ -109,6 +109,17 @@ def redraw(store, table, uid, wkt):
     assert layer.SetFeature(item) == 0
 
 
+
+def redraw_disorder(store, suffix, uid, wkt):
+    layer=store.GetLayerByName('desordre_geom_'+suffix)
+    layer.SetAttributeFilter(f"desordre_id='{uid}'")
+    item=layer.GetNextFeature()
+    layer.SetAttributeFilter(None)
+    assert item is not None
+    item.SetGeometry(ogr.CreateGeometryFromWkt(wkt))
+    assert layer.SetFeature(item)==0
+
+
 def observation(store, author, family, parent, name):
     return create(store, 'p_observations_100', 100, author, dict(
         famille=family, parent_id=parent, designation=name, date_observation=DATE, valid=1))
@@ -160,11 +171,11 @@ def qualify(fixture, out):
                 shape = ogr.ForceTo(single, container).ExportToWkt()
             fields = dict(famille=FAMILY, parent_id=parent, designation=f'Désordre {number}',
                           categorie_desordre_id=category, type_desordre_id=kind, date_debut=DATE, valid=1)
-            faults[number] = create(store, f'p_desordres_{container}', container, author, fields, wkt=shape)
-        feature(store, 'p_desordres_4', faults[1], designation='Nouveau désordre renommé')
-        blocked(lambda: feature(store, 'p_desordres_4', faults[1], categorie_desordre_id=other_category),
+            faults[number] = create_disorder(store, container, author, fields, wkt=shape)
+        feature(store, 'p_desordres_100', faults[1], designation='Nouveau désordre renommé')
+        blocked(lambda: feature(store, 'p_desordres_100', faults[1], categorie_desordre_id=other_category),
                 'Type incompatible')
-        feature(store, 'p_desordres_4', validated, commentaire='Une précision descriptive')
+        feature(store, 'p_desordres_100', validated, commentaire='Une précision descriptive')
         feature(store, 'p_observations_100', assessed, commentaire='Une évolution à revalider')
         first = observation(store, author, 'desordres', faults[1], 'Premier suivi sur nouveau désordre')
         second = observation(store, author, 'desordres', historical, 'Suivi du désordre historique')
@@ -173,7 +184,7 @@ def qualify(fixture, out):
         assert delete(store, 'p_observations_100', abandoned) == 0
         photos = [photo(folder, store, image, first, author, order) for order in (1, 2)]
         blocked(lambda: delete(store, 'p_observations_100', first), 'objets liés')
-        blocked(lambda: delete(store, 'p_desordres_4', faults[1]), 'objets liés')
+        blocked(lambda: delete(store, 'p_desordres_100', faults[1]), 'objets liés')
         prestation = create_prestation(store, famille=FAMILY, parent_id=parent)
         direct = photo(folder, store, image, visit, author, 1, native_suffix='terrain.JPG')
         intervention = photo(folder, store, image, None, author, 1, prestation=prestation)
@@ -241,7 +252,7 @@ def qualify(fixture, out):
 
     # Deux missions légitimes sur le même patrimoine réservent le même numéro hors ligne.
     def new_auto(store, actor):
-        return create(store, 'p_desordres_4', 4, actor, dict(
+        return create_disorder(store, 4, actor, dict(
             famille=FAMILY, parent_id=parent, categorie_desordre_id='RefCategorieDesordre:10',
             type_desordre_id='RefTypeDesordre:7'))
 
@@ -250,15 +261,15 @@ def qualify(fixture, out):
     assert first_auto != second_auto
     for mission, uid in ((second_folder, first_auto), (separate, second_auto)):
         with exchange_db(mission / STORE) as mobile:
-            assert mobile.execute('SELECT designation FROM p_desordres_4 WHERE id=?',
+            assert mobile.execute('SELECT designation FROM p_desordres_100 WHERE id=?',
                                   (uid,)).fetchone()[0] == 'TER-1'
 
     def transfer_and_delete(store):
         # Ni le changement de parent ni celui de type ne renumérotent les fiches.
-        feature(store, 'p_desordres_4', first_auto, categorie_desordre_id='RefCategorieDesordre:3',
+        feature(store, 'p_desordres_100', first_auto, categorie_desordre_id='RefCategorieDesordre:3',
                 type_desordre_id='RefTypeDesordre:18')
-        feature(store, 'p_desordres_5', faults[2], famille='digues', parent_id=digue)
-        redraw(store, 'p_desordres_5', faults[2], SHAPES[5])
+        feature(store, 'p_desordres_100', faults[2], famille='digues', parent_id=digue)
+        redraw_disorder(store, 'lignes', faults[2], SHAPES[5])
         feature(store, 'p_observations_100', visit, famille='desordres', parent_id=faults[2])
         next_path = attachment_path(second_folder, observation=visit)
         assert next_path.startswith('medias/digues/')
@@ -266,7 +277,7 @@ def qualify(fixture, out):
         for uid, _ in photos:
             assert delete(store, 'collecte_photos', uid) == 0
         assert delete(store, 'p_observations_100', first) == 0
-        assert delete(store, 'p_desordres_4', faults[1]) == 0
+        assert delete(store, 'p_desordres_100', faults[1]) == 0
 
     with_store(second_folder, transfer_and_delete)
     plan = transfer.preview(source, office, second_folder, second_receipt)
@@ -275,7 +286,7 @@ def qualify(fixture, out):
     assert not transfer.preview(source, office, second_folder, second_receipt).steps
     conflict = transfer.preview(source, office, separate, separate_receipt)
     assert any('TER-1' in text for text in conflict.conflicts), conflict.summary()
-    with_store(separate, lambda store: feature(store, 'p_desordres_4', second_auto, designation='Personnalisé'))
+    with_store(separate, lambda store: feature(store, 'p_desordres_100', second_auto, designation='Personnalisé'))
     corrected = transfer.preview(source, office, separate, separate_receipt)
     assert not (corrected.conflicts or corrected.errors), corrected.summary()
     transfer.integrate(source, office, separate, separate_receipt, importer, corrected)

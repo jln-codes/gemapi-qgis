@@ -73,8 +73,8 @@ class Classification(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Annulation'):
                 self.save(plan)
         self.assertEqual(self.plan(), plan)
-        with self.assertRaisesRegex(sqlite3.IntegrityError, 'nouvelle date'), transaction(self.db):
-            self.db.execute('DELETE FROM prestations_objets WHERE id=?', (self.link,))
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'Rôle contributif'), transaction(self.db):
+            self.db.execute("UPDATE prestations SET mode='PARENT',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(self.p,))
         self.assertEqual(self.plan(), plan)
         with transaction(self.db):
             self.db.execute("UPDATE observations SET commentaire='Actualisé' WHERE id=?", (self.o,))
@@ -103,4 +103,5 @@ class Classification(unittest.TestCase):
         with transaction(self.db):
             self.db.execute("UPDATE reseaux_equipements SET geom_points=GeomFromText('MULTIPOINT(5 5)',2154) "
                             "WHERE id=?", (self.sensor,))
-        self.assertIn('Capture parentale', self.plan(NETWORK, 'ouvrages_hydrauliques').blockers[0])
+        self.assertFalse(self.plan(NETWORK, 'ouvrages_hydrauliques').blockers)
+        self.assertEqual(before, self.f.row(principal))

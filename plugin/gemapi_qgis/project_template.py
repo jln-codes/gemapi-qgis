@@ -116,6 +116,15 @@ def complete_template(root):
                 xml = ET.tostring(item, encoding='unicode')
                 parent.append(ET.fromstring(xml.replace('desordres', 'observations')
                                             .replace('Désordres (', 'Observations localisées (')))
+                dimension = next(dim for dim in ('points','lignes','polygones') if key.startswith('qgis_desordres_'+dim))
+                def effective_uri(uri):
+                    return uri.replace('table="desordres" (geom_'+dimension+') sql=geom_'+dimension+' IS NOT NULL',
+                                       'key=\'qgis_fid\' table="qgis_desordres_effectifs_'+dimension+'" (geom_effective) sql=')
+                if tag == 'maplayer':
+                    item.find('datasource').text = effective_uri(item.findtext('datasource'))
+                else:
+                    item.set('source',effective_uri(item.get('source')))
+
             if lookup in key or lookup in item.get('referencedLayer', ''):
                 for reference in references:
                     parent.append(variant(item, reference))

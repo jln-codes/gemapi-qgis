@@ -30,8 +30,8 @@ LATEST = f"""LEFT JOIN observations o ON o.id=(
     SELECT o.id FROM observations o WHERE o.desordre_id=d.id
     ORDER BY {OBSERVATION_ORDER} LIMIT 1)"""
 COMMUNES = """c.ROWID IN (SELECT ROWID FROM SpatialIndex
-    WHERE f_table_name='communes' AND f_geometry_column='geom' AND search_frame=d.geometry)
-    AND ST_Intersects(c.geom,d.geometry)=1"""
+    WHERE f_table_name='communes' AND f_geometry_column='geom' AND search_frame=g.geometry)
+    AND ST_Intersects(c.geom,g.geometry)=1"""
 REFERENCES = {"categories": "categories_desordre", "urgences": "urgences"}
 
 
@@ -99,7 +99,7 @@ def _selection(filters):
             SELECT 1 FROM ascendants WHERE famille=? AND objet_id IN (SELECT value FROM json_each(?)))""")
 
     joins = LATEST if filters.get("urgences") else ""
-    return f"FROM desordres d {joins} WHERE " + (" AND ".join(clauses) or "1"), args
+    return f"FROM desordres d JOIN v_desordres_geometrie g ON g.id=d.id {joins} WHERE " + (" AND ".join(clauses) or "1"), args
 
 
 def count(path, filters):
@@ -110,11 +110,11 @@ def count(path, filters):
 
 def _snapshot(db, filters, detailed, photo_mode, photo_count):
     source, args = _selection(filters)
-    geometry = """, AsText(d.geometry) AS own_wkt, ST_SRID(d.geometry) AS storage_srid,
-        GeometryType(d.geometry) AS geometry_type, ST_NumGeometries(d.geometry) AS parts,
-        ST_Length(d.geometry) AS length_m, ST_Area(d.geometry) AS area_m2,
-        CASE WHEN GeometryType(d.geometry)='POINT' THEN ST_X(d.geometry) END AS x,
-        CASE WHEN GeometryType(d.geometry)='POINT' THEN ST_Y(d.geometry) END AS y""" if detailed else ""
+    geometry = """, AsText(g.geometry) AS own_wkt, ST_SRID(g.geometry) AS storage_srid,
+        GeometryType(g.geometry) AS geometry_type, ST_NumGeometries(g.geometry) AS parts,
+        ST_Length(g.geometry) AS length_m, ST_Area(g.geometry) AS area_m2,
+        CASE WHEN GeometryType(g.geometry)='POINT' THEN ST_X(g.geometry) END AS x,
+        CASE WHEN GeometryType(g.geometry)='POINT' THEN ST_Y(g.geometry) END AS y""" if detailed else ""
     rows = db.execute(f"""WITH selected AS (SELECT d.id {source})
         SELECT d.id,v.designation,d.date_debut,d.date_fin,d.commentaire,
           d.categorie_desordre_id AS category_id, cat.libelle AS category,
@@ -124,7 +124,7 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
           trim(coalesce(m.prenom || ' ','') || m.nom) AS editor,
           coalesce(o.urgence_id,'{NEVER_OBSERVED}') AS urgency_id,
           u.libelle AS urgency,o.date_observation AS latest_date {geometry}
-        FROM selected r JOIN desordres d ON d.id=r.id
+        FROM selected r JOIN desordres d ON d.id=r.id JOIN v_desordres_geometrie g ON g.id=d.id
         JOIN v_objets_patrimoine v ON v.famille='desordres' AND v.objet_id=d.id
         LEFT JOIN categories_desordre cat ON cat.id=d.categorie_desordre_id
         LEFT JOIN types_desordre t ON t.id={DISORDER_TYPE}
@@ -140,7 +140,7 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
         JOIN v_liens_patrimoine l ON l.famille=a.famille AND l.objet_id=a.objet_id
     ) SELECT a.*,o.designation FROM a JOIN v_objets_patrimoine o USING(famille,objet_id)
       ORDER BY a.id,a.depth""", (ids,)).fetchall()
-    communes = db.execute(f"""SELECT d.id AS disorder,c.id,c.nom FROM desordres d JOIN communes c
+    communes = db.execute(f"""SELECT d.id AS disorder,c.id,c.nom FROM desordres d JOIN v_desordres_geometrie g ON g.id=d.id JOIN communes c
         ON {COMMUNES} WHERE d.id IN (SELECT value FROM json_each(?)) ORDER BY c.nom,c.id""",
         (ids,)).fetchall() if detailed or "communes" in filters.get("groups", ()) else ()
     observations, photos = (), ()

@@ -35,12 +35,12 @@ class Missions(unittest.TestCase):
                              + edition + "</edition></Patrimoine></properties></qgis>")
 
     def test_modele_incompatible(self):
-        with patch.object(package, "VERSION", 918), self.assertRaisesRegex(ValueError, "réservé au modèle 920"):
+        with patch.object(package, "VERSION", 918), self.assertRaisesRegex(ValueError, "réservé au modèle 921"):
             package.require_exchange_model()
 
     def test_base(self):
         db = sqlite3.connect(self.path)
-        db.execute("PRAGMA user_version=920")
+        db.execute("PRAGMA user_version=921")
         db.execute("PRAGMA application_id=" + ("1195724097" if self.other == "gemapi" else "1397047624"))
         db.close()
         with self.assertRaisesRegex(ValueError, "édition incompatible"):
@@ -53,13 +53,13 @@ class Missions(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Édition de mission"):
                 package.mobile_header(self.folder)
 
-    def test_zip_14_sans_colonne_edition(self):
+    def test_zip_15_sans_colonne_edition(self):
         with self.db:
             self.db.execute("ALTER TABLE collecte_info DROP COLUMN edition")
         project = self.folder / (PROJECT + ".qgz")
         with ZipFile(project, "w") as archive:
             archive.writestr(PROJECT + ".qgs", "<qgis/>")
-        legacy = self.folder / "format-14-sans-edition.zip"
+        legacy = self.folder / "format-15-sans-edition.zip"
         with ZipFile(legacy, "w") as archive:
             archive.write(self.folder / STORE, STORE)
             archive.write(project, project.name)

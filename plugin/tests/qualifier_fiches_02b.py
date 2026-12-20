@@ -37,7 +37,7 @@ def run():
                 form=plugin._forms_presentation.forms[sip.unwrapinstance(d.attributeForm())]
                 details=form._gemapi_details;tabs=tabs_of(form)
                 names=[tabs.tabText(i) for i in range(tabs.count())]
-                assert names==['Fiche','Photographies','Mesures historiques','Traçabilité'],names
+                assert names==['Fiche','Photographies','Géométrie et mesures','Traçabilité'],names
                 measurements=[]
                 for height in (600,740,900):
                     d.resize(1080,height);tick()

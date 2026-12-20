@@ -64,7 +64,7 @@ def sector_balances(db):
         for uid, name in db.executeSql("SELECT id,designation FROM digues ORDER BY designation,id")}
     for uid, points, length, area, quantity, unit, parts in db.executeSql(
             linked + "SELECT c.digue_id,p.nombre_points,p.longueur_m,p.surface_m2,p.quantite,p.unite,ST_NumGeometries(p.geom) "
-            "FROM cible c JOIN prestations p ON p.id=c.id ORDER BY p.id"):
+            "FROM cible c JOIN prestations_carte p ON p.id=c.id ORDER BY p.id"):
         row = result[uid]
         row["count"] += 1
         row["parties"] += parts or 0
@@ -89,7 +89,7 @@ def sector_balances(db):
             SELECT s.id,p.id AS evenement,{sector_intersection_sql()} AS g,
                    s.terminal,ST_EndPoint(s.geom) AS fin
             FROM decoupage s JOIN cible c ON c.digue_id=s.digue_id
-            JOIN prestations p ON p.id=c.id WHERE ST_Intersects(p.geom,s.geom)=1
+            JOIN prestations_carte p ON p.id=c.id WHERE ST_Intersects(p.geom,s.geom)=1
         ), contacts AS (
             SELECT id,evenement,ST_CollectionExtract(g,1) AS ponctuels,ST_Length(g) AS longueur,
                    terminal,fin FROM intersections

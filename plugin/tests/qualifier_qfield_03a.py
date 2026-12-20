@@ -43,6 +43,20 @@ def create(store, table, kind, author, fields, *, wkt=None):
     return uid
 
 
+
+def create_disorder(store, kind, author, fields, *, wkt=None):
+    """Fiche unique, puis dessin facultatif dans la dimension choisie."""
+    uid = create(store, 'p_desordres_100', 100, author, fields)
+    if kind is not None:
+        suffix = ('points','lignes','polygones')[(kind-1)%3]
+        layer = store.GetLayerByName('desordre_geom_'+suffix)
+        record = ogr.Feature(layer.GetLayerDefn())
+        record.SetField('desordre_id',uid)
+        record.SetGeometry(ogr.ForceTo(ogr.CreateGeometryFromWkt(wkt or SHAPES[kind]),kind))
+        assert layer.CreateFeature(record)==0
+    return uid
+
+
 def qualify(fixture, out):
     office = out / 'bureau'
     shutil.copytree(fixture, office)
@@ -159,9 +173,9 @@ def qualify(fixture, out):
         assert db.execute('SELECT ah_ouvrage_id,ah_stockage_id,valid FROM equipements_mesure WHERE id=?',
                           (parents['equipements_mesure'],)).fetchone() == (parents['ah_ouvrage'], None, 0)
         assert db.execute('SELECT valid FROM ah_sections WHERE id=?', (parents['ah_sections'],)).fetchone() == (0,)
-        assert db.execute('SELECT p.geom=s.geom,p.origine_mesures,p.cree_par FROM prestations p '
+        assert db.execute('SELECT p.geom=s.geom,p.mode,p.cree_par FROM prestations_carte p '
                           'JOIN ah_stockage s ON p.ah_stockage_id=s.id WHERE p.id=?', (prestation,)).fetchone() == (
-                              1, 'Patrimoine de rattachement', author)
+                              1, 'PARENT', author)
         for (family, uid), kind in created.items():
             if family == 'vegetation':
                 assert db.execute('SELECT invasive FROM vegetation WHERE id=?', (uid,)).fetchone() == (int(kind == 4),)

@@ -273,10 +273,10 @@ class AssociationPanel(QGroupBox):
         self.selected = dict(selected)
         self.mode = mode
         self.remembered.intersection_update(selected)
-        self.contributors = self.remembered.copy() if mode == self.LINKED else set()
+        self.contributors = self.remembered.copy() if mode != self.PARENT else set()
         with QSignalBlocker(self.combo):
             self.combo.setCurrentIndex(mode)
-        grouped(self.tree, {key: ("Source de l’emprise · " if key in self.contributors else
+        grouped(self.tree, {key: ("Contributeur · " if key in self.contributors else
                                  "Lien informatif · ") + name for key, name in self.selected.items()})
         self.clear_preview()
         self.refresh()
@@ -309,8 +309,7 @@ class AssociationPanel(QGroupBox):
                 existing = ()
             picker = ObjectPicker(self, self.form._connection(), parent, existing)
             if picker.exec_():
-                if self.mode == self.LINKED:
-                    self.remembered = picker.contributors
+                self.remembered = picker.contributors
                 self.apply(picker.selected)
             picker.deleteLater()
         except (sqlite3.Error, RuntimeError, ValueError) as error:

@@ -505,9 +505,11 @@ Item {
         const couche = fiche.selection.focusedLayer
         if (!couche) return null
         const f = fiche.selection.focusedFeature
-        if (/^(Historique|Dessin) · (Point|Ligne|Surface)$/.test(couche.name))
+        if (/^(Emprise au départ|Dessin) · (Point|Ligne|Surface)$/.test(couche.name))
             return {projection: f.attribute("prestation_id")}
         const id = f.attribute("id")
+        if (couche.name.startsWith("Dessins de désordres · ")) return {disorderProjection: f.attribute("desordre_id")}
+        if (couche.name.startsWith("Désordres hérités au départ · ")) return {disorderProjection: id}
         if (!identifiant(id)) return null
         if (couche.name === "Prestations") return {famille: "prestations", id: id, readOnly: couche.readOnly}
         if (f.attribute("terrain_famille") === "desordres") return {famille: "desordres", id: id}
@@ -519,10 +521,12 @@ Item {
         visible: !!missionTerrain.consultation && !missionTerrain.panneau.visible
             && missionTerrain.consultation.famille !== "prestations"
         text: missionTerrain.consultation && missionTerrain.consultation.projection ? "Ouvrir la prestation"
+            : missionTerrain.consultation && missionTerrain.consultation.disorderProjection ? "Ouvrir le désordre"
             : "Prestations associées"
         onClicked: {
             const c = missionTerrain.consultation
             if (c.projection) missionTerrain.ouvrirFiche(missionTerrain.couche("Prestations"), c.projection)
+            else if (c.disorderProjection) missionTerrain.ouvrirFiche(missionTerrain.couche("Désordre"), c.disorderProjection)
             else liens.ouvrir(c)
         }
     }
@@ -785,7 +789,7 @@ Item {
         }
 
         function modeEmprise(valeur) {
-            if (valeur !== "sources") {
+            if (valeur === "patrimoine") {
                 const copie = {}
                 for (const uid of choix) copie[uid] = 0
                 selection = copie
@@ -817,7 +821,7 @@ Item {
             if (!confirmation) {
                 confirmation = true
                 message.text = !nouvelleEmprise ? "Modifier les liens en conservant l’emprise ?"
-                    : heritage ? "Reprendre l’emprise du patrimoine principal ?"
+                    : heritage ? "Suivre la géométrie du patrimoine principal ?"
                     : sources.length ? "Recalculer l’emprise à partir des sources cochées au retour ?"
                     : "Remplacer l’emprise actuelle ? Ajoutez ensuite un dessin à cette fiche."
                 return
@@ -896,7 +900,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     displayText: currentIndex < 0 ? "Choisir l’emprise" : currentText
-                    model: ["Reprendre l’emprise du patrimoine", "Dessiner l’emprise sur la carte",
+                    model: ["Suivre la géométrie du patrimoine", "Dessiner l’emprise sur la carte",
                             "Utiliser la géométrie des objets associés"]
                     currentIndex: ["patrimoine", "dessin", "sources"].indexOf(liens.origine)
                     onActivated: index => liens.modeEmprise(["patrimoine", "dessin", "sources"][index])
@@ -1069,7 +1073,7 @@ Item {
                         textFormat: Text.PlainText
                     }
                     CheckBox {
-                        visible: liens.editable && !liens.confirmation && liens.origine === "sources"
+                        visible: liens.editable && !liens.confirmation && liens.origine !== "patrimoine"
                         text: "Emprise"
                         Accessible.name: "Utiliser " + modelData.nom + " pour l’emprise"
                         checked: liens.selection[modelData.id] === 1

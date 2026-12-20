@@ -17,7 +17,7 @@ from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS
 from ..surveillance_media import fingerprint
 from . import association_store, heritage, heritage_store, observation_shapes
 
-FORMAT = 14
+FORMAT = 15
 DATABASE = 'patrimoine.sqlite'
 STORE = 'collecte.gpkg'
 RECEIPT = 'reception.json'
@@ -86,14 +86,14 @@ def office_state(db, root, specs=None, *, ids=None, retained=None):
 
     fks = [target.fk for target in TARGETS.values()]
     clause, args = selection('prestations')
-    query = (f'SELECT id,{",".join((*FIELDS, *fks))},Hex(AsBinary(geom)),origine_mesures,'
-             f'capture_le,date_modification,cree_par,modifie_par FROM prestations WHERE {clause} ORDER BY id')
+    query = (f'SELECT id,{",".join((*FIELDS, *fks))},nullif(Hex(AsBinary(geom)),\'\'),mode,origine_mesures,'
+             f'capture_le,date_modification,cree_par,modifie_par,cree_le FROM prestations WHERE {clause} ORDER BY id')
     prestations = {}
     for uid, *rest in db.execute(query, args):
         family, parent = next((f, v) for f, v in zip(TARGETS, rest[len(FIELDS):]) if v)
-        wkb, origin, capture, revision, creator, editor = rest[-6:]
+        wkb, mode, origin, capture, revision, creator, editor, created = rest[-8:]
         prestations[uid] = {'values': dict(zip(FIELDS, rest)), 'famille': family, 'parent_id': parent,
-                            'wkb': wkb.lower(), 'origin': origin, 'capture': capture, 'rev': revision,
+                            'wkb': wkb.lower() if wkb else None, 'mode': mode, 'origin': origin, 'capture': capture, 'rev': revision, 'created': created,
                             'cree_par': creator, 'modifie_par': editor}
     photos = {}
     surveillance = 'observations' in (specs or {})
@@ -123,6 +123,9 @@ def parent_state(db, ids=None):
         for uid, wkb in db.execute(
                 f'SELECT id,AsBinary({target.geometry}) FROM {family} WHERE {clause}', args):
             result[parent_key(family, uid)] = digest(wkb) if wkb else None
+    clause, args = heritage.id_filter(None if ids is None else ids.get('desordres', ()))
+    for uid, wkb in db.execute(f'SELECT id,AsBinary(geometry) FROM v_desordres_geometrie WHERE {clause}', args):
+        result[parent_key('desordres', uid)] = digest(wkb) if wkb else None
     return result
 
 
@@ -249,13 +252,15 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     if scope:
         context_layers(store, source, crs, scope)
     for uid, row in state['prestations'].items():
+        mode = dict(zip(('PROPRE','PARENT','ASSOCIATIONS'),ORIGINS))[row['mode']]
+        instant = row['capture'] or row['rev'] or row['created']
         locked = scope and ('prestations', uid) in scope.retained_associations
         add_feature(owners, {'id': uid, 'famille': row['famille'], 'parent_id': row['parent_id'],
                              'categorie_prestation_id': categories[row['values']['type_prestation_id']],
-                             **row['values'], 'instant': row['capture'], 'origine': row['origin'],
+                             **row['values'], 'instant': instant, 'origine': mode,
                              'verrou': association_store.LOCK if locked else None,
                              'capture_terrain': row['capture'], 'auteur_id': author_id})
-        if row['origin'] == ORIGINS[0]:
+        if row['mode'] == 'PROPRE' and ogr.CreateGeometryFromWkb(bytes.fromhex(row['wkb'])).GetGeometryType() in range(1,7):
             shape = ogr.CreateGeometryFromWkb(bytes.fromhex(row['wkb']))
             kind = (shape.GetGeometryType() - 1) % 3 + 4
             add_feature(layers['dessin', kind], {'prestation_id': uid, 'instant': row['capture'],
@@ -265,8 +270,21 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
         clause, args = heritage.id_filter(scope.ids['prestations'] if scope else None)
         for uid, wkb in source.execute(
                 f'SELECT id,AsBinary(geom) FROM qgis_prestations_carte_{suffix} WHERE {clause}', args):
-            if state['prestations'][uid]['origin'] != ORIGINS[0]:
+            if (state['prestations'][uid]['mode'] != 'PROPRE' or
+                    ogr.CreateGeometryFromWkb(bytes.fromhex(state['prestations'][uid]['wkb'])).GetGeometryType() == ogr.wkbGeometryCollection):
                 add_feature(layers['carte', kind], {'prestation_id': uid}, ogr.CreateGeometryFromWkb(wkb))
+    # Projection de consultation au départ des désordres sans dessin propre.
+    for suffix, (kind, _) in DIMENSIONS.items():
+        layer = store.CreateLayer('desordres_consultation_'+suffix, crs, kind,
+                                  options=['GEOMETRY_NULLABLE=NO'])
+        add_fields(layer, ('id','designation'))
+        clause, args = heritage.id_filter(scope.ids['desordres'] if scope else None, 'd.id')
+        for uid, name, wkb in source.execute(
+            f'SELECT d.id,d.designation,AsBinary(v.geom_effective) FROM desordres d '
+            f'JOIN qgis_desordres_effectifs_{suffix} v ON v.id=d.id '
+            f'WHERE d.geometry IS NULL AND {clause}', args):
+            add_feature(layer, {'id':uid,'designation':name},ogr.CreateGeometryFromWkb(wkb))
+        layer = None
     for uid, row in state['photos'].items():
         instant = row['date_modification']
         if not instant:
@@ -277,7 +295,8 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
             values['fichier_retenu'] = 'Fichier historique conservé au bureau'
         add_feature(photos, values)
     heritage_store.populate(store, source, specs, state, author_id, crs, add_feature, add_fields, set(REFERENCES))
-    observation_shapes.populate(store, crs, state['observations'], DIMENSIONS, add_feature)
+    for family in ('observations','desordres'):
+        observation_shapes.populate(store, crs, state[family], DIMENSIONS, add_feature, family=family)
     association_store.populate(store, state[association_store.FAMILY], author_id, add_feature)
     store.CommitTransaction()
     owners = layer = catalogue = ref = photos = systems = None
@@ -338,6 +357,8 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
         prestation_exists = ' OR '.join(f'EXISTS(SELECT 1 FROM {table} WHERE id=NEW.prestation_id)' for table in prest_tables)
         observation_table, _ = next(specs['observations'].layers())
         observation_shapes.install(db, observation_table, DIMENSIONS)
+        disorder_table, _ = next(specs['desordres'].layers())
+        observation_shapes.install(db, disorder_table, DIMENSIONS, family='desordres')
         for event in ('INSERT', 'UPDATE'):
             db.execute(f"""CREATE TRIGGER collecte_photos_{event} BEFORE {event} ON collecte_photos
                 WHEN (NEW.prestation_id IS NULL) = (NEW.observation_id IS NULL)
@@ -396,8 +417,8 @@ def install_shapes(db):
             db.execute(f"""CREATE TRIGGER {table}_controle_{event} BEFORE {event} ON {table}
                 WHEN NEW.auteur_id IS NOT (SELECT auteur_id FROM collecte_info)
                 OR NOT EXISTS(SELECT 1 FROM {owner} WHERE id=NEW.prestation_id AND verrou IS NULL)
-                OR EXISTS(SELECT 1 FROM {pivot} WHERE prestation_id=NEW.prestation_id AND contribue_emprise=1)
-                BEGIN SELECT RAISE(ABORT,'Choisissez une fiche enregistrée, sans source contributrice ni verrou'); END""")
+                OR EXISTS(SELECT 1 FROM {owner} WHERE id=NEW.prestation_id AND origine NOT IN ('Prestation','À dessiner'))
+                BEGIN SELECT RAISE(ABORT,'Choisissez une fiche enregistrée en mode propre et sans verrou'); END""")
             db.execute(f"""CREATE TRIGGER {table}_dessiner_{event} AFTER {event} ON {table} BEGIN
                 {clear(maps, 'NEW.prestation_id')}
                 UPDATE {owner} SET origine='Prestation',parent_capture=NULL,type_capture=NULL,emprise=NULL,
@@ -473,7 +494,8 @@ def mobile_state(db, collection, srid, author_id, *, specs):
     active = {'prestations': prestations, 'photos': photos}
     active.update(heritage_store.read_mobile(db, specs, srid, author_id, canonical_uuid, geometry))
     if surveillance:
-        observation_shapes.read(db, active['observations'], DIMENSIONS, srid, geometry)
+        for family in ('observations','desordres'):
+            observation_shapes.read(db, active[family], DIMENSIONS, srid, geometry, family=family)
     fields = SURVEILLANCE_PHOTO_FIELDS if surveillance else PHOTO_FIELDS
     for result in db.execute(f'SELECT {",".join(fields)} FROM collecte_photos ORDER BY id'):
         row = dict(result)

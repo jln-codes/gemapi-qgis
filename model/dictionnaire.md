@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 920
+# Dictionnaire SpatiaLite GEMAPI · modèle 921
 
 Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -16,9 +16,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `creation_id` | TEXT | non | — | TEXT |
 | `digue_revalidee` | TEXT | non | — | TEXT |
 | `reclassement` | TEXT | non | — | Mandat JSON transitoire, identité et empreinte géométrique de la source |
-| `sources_initiales` | TEXT | oui | '{}' | Contributeurs et instant de capture avant modification, limités à la transaction |
 | `instant` | TEXT | oui | — | TEXT |
-| `captures_associations` | TEXT | oui | '[]' | Liste JSON des UUID de prestations dont la capture doit être vérifiée à la fermeture |
+| `emprises_a_controler` | TEXT | oui | '[]' | Liste JSON des UUID de prestations dont l’emprise effective doit être vérifiée à la fermeture |
 | `fermeture` | INTEGER | non | — | Colonne calculée par la base → _ecriture.id (NO ACTION) |
 
 ### `_qgis_types`
@@ -244,7 +243,7 @@ Valeurs distribuées
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
 | `multi_explicite` | INTEGER | oui | 0 | INTEGER |
-| `geometry` | BLOB | oui | — | Colonne calculée par la base |
+| `geometry` | BLOB | non | — | Colonne calculée par la base |
 | `valid` | INTEGER | non | — | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
@@ -271,6 +270,7 @@ Valeurs distribuées
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
+| `longueur_m` | REAL | non | — | Colonne calculée par la base |
 
 ### `equipements_mesure`
 
@@ -641,7 +641,8 @@ Valeurs distribuées
 | `quantite` | TEXT | non | — | TEXT |
 | `unite` | TEXT | non | — | TEXT |
 | `description` | TEXT | non | — | TEXT |
-| `geom` | BLOB | oui | — | Geometry XY, EPSG:2154 |
+| `geom` | BLOB | non | — | Geometry XY, EPSG:2154 |
+| `mode` | TEXT | oui | 'PROPRE' | TEXT |
 | `technicien_id` | TEXT | oui | — | TEXT → techniciens.id (RESTRICT) |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
@@ -654,14 +655,14 @@ Valeurs distribuées
 | `surface_ha` | REAL | non | — | Colonne calculée par la base |
 | `type_geometrie` | TEXT | non | — | TEXT |
 | `type_geometrie_postgis` | TEXT | non | — | TEXT |
-| `origine_mesures` | TEXT | oui | — | Prestation, Patrimoine de rattachement, ou Objets associés |
+| `origine_mesures` | TEXT | non | — | Prestation, Patrimoine de rattachement, ou Objets associés |
 | `ah_section_id` | TEXT | non | — | TEXT → ah_sections.id (RESTRICT) |
 | `structure_id` | TEXT | non | — | TEXT → structures_constitutives.id (RESTRICT) |
 | `ouvrage_particulier_id` | TEXT | non | — | TEXT → ouvrages_particuliers.id (RESTRICT) |
 | `reseau_equipement_id` | TEXT | non | — | TEXT → reseaux_equipements.id (RESTRICT) |
 | `ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
 | `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
-| `capture_le` | TEXT | oui | — | Instant effectif de la capture figée |
+| `capture_le` | TEXT | non | — | Instant d’acquisition de la géométrie propre |
 
 ### `prestations_categorie`
 
@@ -700,7 +701,7 @@ Valeurs distribuées
 | `vegetation_id` | TEXT | non | — | TEXT → vegetation.id (RESTRICT) |
 | `cree_le` | TEXT | oui | — | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
-| `contribue_emprise` | INTEGER | oui | — | 0 lien informatif, 1 source de la capture. Composants et désordres peuvent contribuer ensemble |
+| `contribue_emprise` | INTEGER | oui | — | 0 lien informatif, 1 contributeur en mode ASSOCIATIONS. Composants et désordres peuvent contribuer ensemble |
 
 Unicité supplémentaire sur (`cheminement_id, prestation_id`) et (`desordre_id, prestation_id`) et (`equipement_mesure_id, prestation_id`) et (`ouvrage_hydraulique_id, prestation_id`) et (`ouvrage_particulier_id, prestation_id`) et (`partie_physique_id, prestation_id`) et (`reseau_equipement_id, prestation_id`) et (`structure_id, prestation_id`) et (`vegetation_id, prestation_id`).
 
@@ -1250,13 +1251,25 @@ Valeurs distribuées
 
 ## Vues métier
 
+### `v_desordres_geometrie`
+
+`id`, `qgis_fid`, `geometry`.
+
+### `v_observations_geometrie`
+
+`id`, `qgis_fid`, `geometry`.
+
+### `v_prestations_geometrie`
+
+`id`, `qgis_fid`, `geom`.
+
 ### `prestations_carte`
 
-`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `geom`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`.
+`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `mode`, `qgis_fid`, `geom`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`.
 
 ### `prestations_fiches`
 
-`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `origine_mesures`, `ah_section_id`.
+`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `mode`, `origine_mesures`, `ah_section_id`.
 
 ### `v_ah_surfaces`
 
@@ -1301,6 +1314,10 @@ Valeurs distribuées
 ### `prestations__milieux_naturels`
 
 `id`, `prestation_id`, `milieu_naturel_id`.
+
+### `v_mesures_prestations`
+
+`id`, `nombre_points`, `longueur_m`, `surface_m2`, `type_geometrie`, `type_geometrie_postgis`.
 
 ### `v_bornes_troncons`
 
@@ -1549,7 +1566,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `auteur_types_prestations_UPDATE` | trigger | `types_prestations` |
 | `auteur_vegetation_INSERT` | trigger | `vegetation` |
 | `auteur_vegetation_UPDATE` | trigger | `vegetation` |
-| `captures_associations_non_effacables` | trigger | `_ecriture` |
 | `chronologie_desordre` | trigger | `desordres` |
 | `chronologie_observation_INSERT` | trigger | `observations` |
 | `chronologie_observation_UPDATE` | trigger | `observations` |
@@ -1582,6 +1598,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_types_prestations` | trigger | `types_prestations` |
 | `creation_vegetation` | trigger | `vegetation` |
 | `dernier_technicien_actif` | trigger | `techniciens` |
+| `emprises_a_controler_non_effacables` | trigger | `_ecriture` |
 | `fermer_reclassement` | trigger | `_ecriture` |
 | `garde_ah_DELETE` | trigger | `ah` |
 | `garde_ah_INSERT` | trigger | `ah` |
@@ -1732,11 +1749,6 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `garde_vegetation_UPDATE` | trigger | `vegetation` |
 | `identite_ecriture` | trigger | `_ecriture` |
 | `identite_ecriture_immuable` | trigger | `_ecriture` |
-| `marquer_capture_prestation_INSERT` | trigger | `prestations` |
-| `marquer_capture_prestation_UPDATE` | trigger | `prestations` |
-| `marquer_capture_prestations_objets_DELETE` | trigger | `prestations_objets` |
-| `marquer_capture_prestations_objets_INSERT` | trigger | `prestations_objets` |
-| `marquer_capture_prestations_objets_UPDATE` | trigger | `prestations_objets` |
 | `mesures_coherentes` | trigger | `prestations` |
 | `mesures_insert` | trigger | `prestations` |
 | `mesures_update` | trigger | `prestations` |
@@ -1761,18 +1773,36 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `revision_systemes` | trigger | `systemes` |
 | `revision_troncons_virtuels` | trigger | `troncons_virtuels` |
 | `revision_vegetation` | trigger | `vegetation` |
-| `sources_initiales_immuables` | trigger | `_ecriture` |
-| `verifier_captures_associees` | trigger | `_ecriture` |
-| `verifier_emprise_insert` | trigger | `prestations` |
-| `verifier_emprise_update` | trigger | `prestations` |
+| `verifier_emprises_associees` | trigger | `_ecriture` |
+| `verifier_liens_DELETE` | trigger | `prestations_objets` |
+| `verifier_liens_INSERT` | trigger | `prestations_objets` |
+| `verifier_liens_UPDATE` | trigger | `prestations_objets` |
+| `verifier_mode_INSERT` | trigger | `prestations` |
+| `verifier_mode_UPDATE` | trigger | `prestations` |
 | `verifier_secteurs` | trigger | `_ecriture` |
+| `verifier_sources_ah_ouvrage` | trigger | `ah_ouvrage` |
+| `verifier_sources_ah_sections` | trigger | `ah_sections` |
+| `verifier_sources_ah_stockage` | trigger | `ah_stockage` |
+| `verifier_sources_cheminements` | trigger | `cheminements` |
+| `verifier_sources_desordres` | trigger | `desordres` |
+| `verifier_sources_digues` | trigger | `digues` |
+| `verifier_sources_equipements_mesure` | trigger | `equipements_mesure` |
+| `verifier_sources_milieux_naturels` | trigger | `milieux_naturels` |
+| `verifier_sources_ouvrages_hydrauliques` | trigger | `ouvrages_hydrauliques` |
+| `verifier_sources_ouvrages_particuliers` | trigger | `ouvrages_particuliers` |
+| `verifier_sources_parties_physiques` | trigger | `parties_physiques` |
+| `verifier_sources_reseaux_equipements` | trigger | `reseaux_equipements` |
+| `verifier_sources_structures_constitutives` | trigger | `structures_constitutives` |
+| `verifier_sources_vegetation` | trigger | `vegetation` |
 | `_axes` | view | `_axes` |
 | `_designations_proposees` | view | `_designations_proposees` |
 | `_emprises_rattachement` | view | `_emprises_rattachement` |
 | `_identites_classement` | view | `_identites_classement` |
 | `_mesures` | view | `_mesures` |
 | `_objets_association_prestation` | view | `_objets_association_prestation` |
-| `_sources_prestation` | view | `_sources_prestation` |
+| `qgis_desordres_effectifs_lignes` | view | `qgis_desordres_effectifs_lignes` |
+| `qgis_desordres_effectifs_points` | view | `qgis_desordres_effectifs_points` |
+| `qgis_desordres_effectifs_polygones` | view | `qgis_desordres_effectifs_polygones` |
 | `qgis_prestations__ah` | view | `qgis_prestations__ah` |
 | `qgis_prestations__milieux_naturels` | view | `qgis_prestations__milieux_naturels` |
 | `qgis_prestations_carte_lignes` | view | `qgis_prestations_carte_lignes` |

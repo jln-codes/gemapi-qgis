@@ -42,7 +42,7 @@ ROW_FIELDS = (
     "own_area", "has_geometry", "objects", "communes", "parents",
     "photo_1", "photo_1_commentaire", "photo_1_date", "photo_2", "photo_2_commentaire", "photo_2_date",
     "own_wkt", "reference_geometries", "cote", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts", "sectors",
-    "nb_desordres", "nb_composants", "nb_sources_associees",
+    "nb_desordres", "nb_composants", "nb_sources_associees", "mode",
 )
 
 
@@ -241,7 +241,7 @@ def filter_option_queries(include_statuses=False, include_providers=False):
         "years": "WITH RECURSIVE annees(annee,fin) AS ("
                  "SELECT CAST(strftime('%Y',p.date_debut) AS INTEGER), "
                  "CAST(strftime('%Y',CASE WHEN s.code='TERMINE' THEN p.date_fin ELSE p.date_debut END) AS INTEGER) "
-                 "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
+                 "FROM prestations_carte p JOIN statuts_prestations s ON s.id=p.statut_id "
                  "UNION SELECT annee+1,fin FROM annees WHERE annee<fin) "
                  "SELECT DISTINCT annee FROM annees ORDER BY annee DESC",
         "technicians": "SELECT id,concat_ws(' ',prenom,nom) FROM techniciens ORDER BY nom,prenom",
@@ -362,7 +362,7 @@ def build_management_query(filters, search_text=""):
     return (
         relations + "SELECT p.id AS id, "
         "v.designation AS titre,p.date_modification AS version "
-        "FROM prestations p JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id "
+        "FROM prestations_carte p JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id "
         "JOIN statuts_prestations s ON s.id=p.statut_id "
         "JOIN types_prestations tp ON tp.id=p.type_prestation_id "
         "JOIN prestataires pr ON pr.id=p.prestataire_id "
@@ -396,7 +396,7 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
     where = " AND ".join(_selection_conditions(business)+selection_sql(filters)) or "true"
     relations = "WITH relations AS (" + _relations_sql(include_indirect=True) + ") "
     if count_only:
-        return (relations + "SELECT count(DISTINCT p.id) FROM prestations p "
+        return (relations + "SELECT count(DISTINCT p.id) FROM prestations_carte p "
                 "JOIN statuts_prestations s ON s.id=p.statut_id WHERE " + where)
     # Les mêmes libellés, y compris les homonymes, alimentent les liens,
     # les ascendants et la fiche elle-même dans un seul instantané.
@@ -452,8 +452,8 @@ def build_report_query(filters, include_geometry=False, count_only=False, *, inc
         # Une seule ligne par prestation, y compris pour les contributions mixtes.
         + """, (SELECT count(desordre_id) FROM prestations_objets WHERE prestation_id=p.id),
             (SELECT count(*) FROM prestations_objets WHERE prestation_id=p.id AND desordre_id IS NULL),
-            (SELECT count(*) FROM prestations_objets WHERE prestation_id=p.id AND contribue_emprise=1)""" + associations + " "
-        "FROM prestations p JOIN statuts_prestations s ON s.id=p.statut_id "
+            (SELECT count(*) FROM prestations_objets WHERE prestation_id=p.id AND contribue_emprise=1),p.mode""" + associations + " "
+        "FROM prestations_carte p JOIN statuts_prestations s ON s.id=p.statut_id "
         "JOIN titres titre ON titre.famille='prestations' AND titre.objet_id=p.id "
         "LEFT JOIN types_prestations tp ON tp.id=p.type_prestation_id "
         "LEFT JOIN techniciens t ON t.id=p.technicien_id "
@@ -546,7 +546,14 @@ def _count_label(count, label):
 
 
 def _footprint(record):
-    origin = record["origine_mesures"]
+    mode = record.get("mode")
+    origin = record.get("origine_mesures")
+    if mode == "PROPRE":
+        return "Géométrie propre" + (f" · provenance {origin}" if origin else "")
+    if mode == "PARENT":
+        return "Héritage du patrimoine principal"
+    if mode == "ASSOCIATIONS":
+        return "Héritage des objets contributeurs"
     if origin == "Prestation":
         return "Localisation saisie"
     if origin == "Patrimoine de rattachement":
@@ -572,7 +579,7 @@ def measure_lines(record, include_quantity=True):
         lines.append(f"Nombre de points cartographiés : {record['own_points']}")
     if record.get("has_geometry") and not lines:
         lines.append("Géométrie ponctuelle")
-    if record.get("origine_mesures"):
+    if record.get("mode") or record.get("origine_mesures"):
         lines.append("Emprise : " + _footprint(record))
     links = [_count_label(record[key], label)
              for key, label in (("nb_desordres", "désordre"), ("nb_composants", "composant"))

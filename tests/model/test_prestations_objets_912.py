@@ -93,8 +93,8 @@ class Fixture:
     def row(self, p):
         with closing(self.reader()) as independent:
             return independent.execute("""SELECT GeometryType(geom),ST_Srid(geom),nombre_points,longueur_m,
-                surface_m2,quantite,origine_mesures,capture_le,hex(geom)
-                FROM prestations WHERE id=?""", (p,)).fetchone()
+                surface_m2,quantite,CASE mode WHEN 'PARENT' THEN 'Patrimoine de rattachement' WHEN 'ASSOCIATIONS' THEN 'Objets associés' ELSE origine_mesures END,capture_le,hex(geom)
+                FROM prestations_carte WHERE id=?""", (p,)).fetchone()
 
 
 class Contract(unittest.TestCase):
@@ -111,10 +111,11 @@ class Contract(unittest.TestCase):
             inherit = f.prestation('LINESTRING(0 0,10 0)', origine='Patrimoine de rattachement')
         self.assertEqual(f.row(direct)[:8], ('POLYGON',2154,None,None,100,'1.25','Prestation',CAPTURE))
         self.assertEqual(f.row(inherit)[:8], ('LINESTRING',2154,None,10,None,'1.25','Patrimoine de rattachement',CAPTURE))
+        with transaction(self.db):
+            distinct = f.prestation('POINT(0 0)', origine='Patrimoine de rattachement')
+        self.assertEqual(f.row(distinct)[0], 'POINT')
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
-            f.prestation('POINT(0 0)', origine='Patrimoine de rattachement')
-        with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
-            f.prestation(origine='Objets associés')
+            self.db.execute("UPDATE prestations SET mode='PARENT' WHERE id=?",(inherit,))
 
     def test_union_dimension_and_measure(self):
         cases = (
@@ -155,20 +156,18 @@ class Contract(unittest.TestCase):
             f.link(p, a)
             f.capture(p)
         original = f.row(p)
-        for obj, fk in ((c,'equipement_mesure_id'),(d,'desordre_id')):
-            with self.subTest(fk=fk), self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
-                f.link(p,obj,fk)
+        with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
+            f.link(p,c)
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             f.link(p,a,replace=True)
-        with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
-            self.db.execute('DELETE FROM prestations_objets WHERE prestation_id=?',(p,))
+        with transaction(self.db):
             f.link(p,d,'desordre_id')
             f.link(p,e,'desordre_id')
         self.assertEqual(f.row(p),original)
+        with transaction(self.db):
+            self.db.execute("UPDATE prestations SET mode='ASSOCIATIONS',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(p,))
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             self.db.execute('DELETE FROM prestations_objets WHERE prestation_id=?',(p,))
-            f.link(p,d,'desordre_id')
-            f.link(p,a)
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             other = f.prestation(parent=a,fk='equipement_mesure_id')
             f.link(other,a)
@@ -190,7 +189,6 @@ class Contract(unittest.TestCase):
             ('DELETE FROM equipements_mesure WHERE id=?', (c,)),
             ('UPDATE prestations_objets SET prestation_id=? WHERE id=?', (uid(),key)),
             ('UPDATE prestations SET digue_id=? WHERE id=?', (f.autre,p)),
-            ('DELETE FROM prestations_objets WHERE id=?', (key,)),
         ):
             with self.subTest(command=command), self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
                 self.db.execute(command,args)
@@ -229,7 +227,8 @@ class Contract(unittest.TestCase):
             native.execute('PRAGMA defer_foreign_keys=OFF')
             native.execute("""INSERT INTO prestations_objets(prestation_id,equipement_mesure_id,cree_par,cree_le,contribue_emprise)
                 SELECT ?,?,auteur,instant,1 FROM _ecriture""", (p,a))
-            for sql in ("UPDATE _ecriture SET captures_associations='[]'",
+            native.execute("UPDATE prestations SET mode='PARENT',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(p,))
+            for sql in ("UPDATE _ecriture SET emprises_a_controler='[]'",
                         "DELETE FROM _ecriture",
                         "COMMIT"):
                 with self.subTest(sql=sql), self.assertRaises(sqlite3.IntegrityError):
@@ -237,8 +236,7 @@ class Contract(unittest.TestCase):
             native.rollback()
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             f.link(p,a)
-            self.db.execute("UPDATE prestations SET origine_mesures='Objets associés',capture_le=? WHERE id=?",
-                            (NEW_CAPTURE,p))
+            self.db.execute("UPDATE prestations SET mode='ASSOCIATIONS' WHERE id=?",(p,))
         self.assertEqual(f.row(p)[6], 'Prestation')
 
     def test_supported_storage_crs(self):
@@ -268,8 +266,6 @@ class Contract(unittest.TestCase):
         revision, = self.db.execute('SELECT date_modification FROM prestations WHERE id=?',(p,)).fetchone()
         with self.assertRaisesRegex(ValueError, 'réservée'):
             insert_prestation(self.db,values,links,'POINT(1 1)',srid=2154,disorder_ids=(uid(),))
-        with self.assertRaisesRegex(ValueError, 'issue d’associations'):
-            update_prestation(self.db,p,revision,values,values,links,links,'POINT(1 1)','POINT(9 9)',srid=2154)
         with self.assertRaisesRegex(ValueError, 'réservée'):
             update_prestation(self.db,p,revision,values,values,links,links,'POINT(1 1)','POINT(1 1)',
                               srid=2154,disorder_edits=({}, (uid(),)))

@@ -94,8 +94,8 @@ def archive(folder, destination, progress=None):
 
 
 def require_exchange_model():
-    if VERSION != 920:
-        raise ValueError('Le format terrain 14 est réservé au modèle 920. '
+    if VERSION != 921:
+        raise ValueError('Le format terrain 14 est réservé au modèle 921. '
                          'Terminez la mission avec la version de départ.')
 
 
@@ -305,7 +305,7 @@ def read_reference(folder, receipt, desktop):
         raise ValueError('Le bordereau et le GeoPackage couvrent des périmètres différents.')
     if token.get('modele') != VERSION:
         raise ValueError('Mission préparée avec un autre modèle ou format : terminez-la avec la version et la base de départ. '
-                         'Cette extension accepte les missions 920 au format 14.')
+                         'Cette extension accepte les missions 921 au format 15.')
     if (token['format'], token['modele'], token['identifiant'], token['srid'], token['auteur_id']) != (
             format, VERSION, uid, srid, author):
         raise ValueError('Le bordereau ne correspond pas à cette collecte terrain.')

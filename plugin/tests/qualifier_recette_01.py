@@ -58,7 +58,7 @@ def prestations(db):
         details = tracked._gemapi_details
         tabs = tabs_of(form)
         assert [tabs.tabText(i) for i in range(tabs.count())] == [
-            'Fiche', 'Photographies', 'Mesures historiques', 'Traçabilité']
+            'Fiche', 'Photographies', 'Géométrie et mesures', 'Traçabilité']
         current=tuple(map(int,utils.pluginMetadata('gemapi_qgis','version').split('.')))
         if current >= (0,9,14):
             assert details.banner is not None and details.banner.isVisibleTo(form)
@@ -90,7 +90,7 @@ def prestations(db):
             viewer = next(iter(details.page.dialogs))
             assert viewer.objectName() == 'gemapi_photo_viewer'
             close(viewer)
-        assert select(tabs, 'Mesures historiques')
+        assert select(tabs, 'Géométrie et mesures')
         assert select(tabs, 'Traçabilité')
         form.setFeature(items[1])
         settle()

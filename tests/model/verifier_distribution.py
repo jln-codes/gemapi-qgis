@@ -102,7 +102,7 @@ def verify_qfield(distribution):
     from gemapi_qgis.terrain.data import DATABASE, DIMENSIONS, FORMAT, PROJECT, STORE
     from gemapi_qgis.terrain.package import mobile_header, open_return
 
-    assert (VERSION, FORMAT) == (920, 14)
+    assert (VERSION, FORMAT) == (921, 15)
     baseline = None
     full_shapes = {}
     for selective, name in enumerate(mobile_names()):
@@ -337,7 +337,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
         payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
                           for row in catalogue).encode("utf-8")
-        with (ROOT / "model/catalogues_920.csv").open(encoding="ascii") as stream:
+        with (ROOT / "model/catalogues_921.csv").open(encoding="ascii") as stream:
             expected, = [r["sha256"] for r in csv.DictReader(stream) if r["profil"] == EDITION and r["srid"] == "2154"]
         assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
         for table in TERRITORIES:

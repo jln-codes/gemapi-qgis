@@ -65,16 +65,16 @@ class ControlledWrites(unittest.TestCase):
         obj = self.f.objet("equipements_mesure", "POINT(1 1)")
         self.f.link(self.p, obj)
         self.assertEqual(self.db.execute("SELECT value FROM _ecriture, "
-                                         "json_each(captures_associations)").fetchall(), [(self.p,)])
+                                         "json_each(emprises_a_controler)").fetchall(), [(self.p,)])
 
     def test_authorizer(self):
         for sql in ("PRAGMA foreign_keys=OFF", "PRAGMA recursive_triggers=OFF",
                     "PRAGMA ignore_check_constraints=ON", "PRAGMA defer_foreign_keys=ON",
                     "PRAGMA main.defer_foreign_keys(0)", "PRAGMA writable_schema=ON",
                     "PRAGMA schema_version=1", "PRAGMA user_version=1", "PRAGMA application_id=1",
-                    "DROP TRIGGER verifier_captures_associees", "ATTACH ':memory:' AS autre",
+                    "DROP TRIGGER verifier_emprises_associees", "ATTACH ':memory:' AS autre",
                     "UPDATE prestations SET nombre_points=0",
-                    "UPDATE _ecriture SET captures_associations='[]'"):
+                    "UPDATE _ecriture SET emprises_a_controler='[]'"):
             with self.subTest(sql=sql):
                 with self.assertRaises(sqlite3.DatabaseError) as error:
                     self.db.execute(sql)
@@ -105,16 +105,13 @@ class ControlledWrites(unittest.TestCase):
         self.assert_rolled_back()
 
     def test_closure_and_recovery(self):
-        for forged in (False, True):
-            with self.subTest(forged=forged):
-                with (self.assertRaisesRegex(sqlite3.IntegrityError, "emprise associée incohérente" if forged else "nouvelle date de capture"),
-                      transaction(self.db)):
-                    self.add_link()
-                    if forged:
-                        self.f.capture(self.p)
-                        self.db.execute("UPDATE prestations SET geom=GeomFromText('POINT(9 9)',2154) WHERE id=?",
-                                        (self.p,))
-                self.assert_rolled_back()
+        for invalid_mode, message in (('PARENT','Rôle contributif'),('ASSOCIATIONS','Emprise effective')):
+            with self.subTest(mode=invalid_mode), self.assertRaisesRegex(sqlite3.IntegrityError,message), transaction(self.db):
+                self.add_link()
+                self.db.execute("UPDATE prestations SET mode=?,geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",(invalid_mode,self.p))
+                if invalid_mode == 'ASSOCIATIONS':
+                    self.db.execute("DELETE FROM prestations_objets WHERE prestation_id=?",(self.p,))
+            self.assert_rolled_back()
         with transaction(self.db):
             self.add_link()
             self.f.capture(self.p)

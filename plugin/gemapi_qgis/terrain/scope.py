@@ -86,6 +86,9 @@ def walk(start, links):
 
 
 def spatial_rows(db, family, region):
+    if family in ('desordres','observations','prestations'):
+        from ..patrimony_spatial import effective_candidates
+        return effective_candidates(db, family, region)
     if family == 'troncons_virtuels':
         return {uid for uid, in db.execute(
             f'SELECT id FROM {TRONCONS} WHERE MbrIntersects(geom,?)=1 AND ST_Intersects(geom,?)=1',
@@ -183,6 +186,9 @@ def calculate(db, root, selection, srid, resolver):
     descendants = targets - selected
     operational_roots = {child for parent in targets for child in down[parent] if child[0] in OPERATIONS}
     operations = walk(operational_roots, down)
+    if spatial is not None:
+        operations.update((family, uid) for family in ('desordres','observations','prestations')
+                          for uid in spatial_rows(db, family, spatial))
     selected_ops = {key for key in operations if
                     (key[0] == 'prestations' and selection.prestations)
                     or (key[0] == 'desordres' and selection.desordres)

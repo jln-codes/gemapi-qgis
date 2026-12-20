@@ -315,7 +315,7 @@ def manifest(version):
 def checksum_manifest(directory, version, revision=None):
     if revision is not None and not REVISION.fullmatch(revision):
         raise ValueError("Indiquez le SHA Git complet de la source qualifiée.")
-    lines = [f"# GEMAPI | SQLite {MODEL} | Extension {version} | format 14", f"# Source {revision or '-'}"]
+    lines = [f"# GEMAPI | SQLite {MODEL} | Extension {version} | format 15", f"# Source {revision or '-'}"]
     payload = sorted(distribution_payload(version))
     # Le rapport est ajouté en dernier, après les contrôles du lot initial.
     if (directory / REPORT).is_file():
@@ -382,8 +382,8 @@ def build_demo(stage):
 
 
 def build_distribution(destination, version, *, reference=None, revision=None):
-    if MODEL != 920:
-        raise ValueError("Le format terrain 14 exige le modèle 920.")
+    if MODEL != 921:
+        raise ValueError("Le format terrain 15 exige le modèle 921.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
         demo = reference

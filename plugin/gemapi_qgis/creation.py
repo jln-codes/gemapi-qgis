@@ -297,6 +297,8 @@ class CreationDialog(QDialog):
                    QgsWkbTypes.Polygon, QgsWkbTypes.MultiPolygon)
         if getattr(self, '_associated_capture', False):
             allowed += (QgsWkbTypes.GeometryCollection,)
+        if geometry.wkbType() == QgsWkbTypes.GeometryCollection and geometry.isGeosValid():
+            return None
         if geometry.wkbType() not in allowed or not geometry.isGeosValid():
             return "Géométrie invalide ou de type non autorisé."
         if geometry.type() == QgsWkbTypes.LineGeometry and geometry.length() <= 0:
@@ -341,9 +343,9 @@ class CreationDialog(QDialog):
         elif not present and self.sources.mode == self.sources.DRAWING:
             self.geometryStatusLabel.setText("Dessinez la localisation sur la carte.")
         elif not present and self._associations() == [self._inherited_from]:
-            self.geometryStatusLabel.setText("La capture historique du patrimoine principal sera conservée.")
+            self.geometryStatusLabel.setText("La localisation suit le patrimoine principal.")
         elif not present and self._associations():
-            self.geometryStatusLabel.setText("L’emprise sera copiée depuis le patrimoine principal.")
+            self.geometryStatusLabel.setText("L’emprise suit la géométrie actuelle du patrimoine principal.")
         elif not present:
             self.geometryStatusLabel.setText("Dessinez une emprise ou utilisez la forme du patrimoine sélectionné.")
         else:
@@ -1153,7 +1155,7 @@ class CreationDialog(QDialog):
         panel = self.sources
         draft.selected = set(panel.selected)
         draft.contributors = panel.contributors.copy()
-        draft.replacement = {panel.PARENT: "parent", panel.DRAWING: "drawing"}.get(panel.mode)
+        draft.replacement = {panel.PARENT: "parent", panel.DRAWING: "drawing", panel.LINKED: "associations"}[panel.mode]
         self._associated_capture = panel.mode == panel.LINKED
         if previous_mode != panel.mode:
             if previous_mode == panel.DRAWING:
@@ -1163,8 +1165,7 @@ class CreationDialog(QDialog):
                 self.geometry, self.geometry_kind, self._geometry_srid = self._saved_drawing
         if self._associated_capture:
             self.geometry = self.geometry_kind = None
-            if not draft.sources_changed and self._stored_capture:
-                self._load_capture(self._stored_capture)
+            self._stored_capture = None
         self._update_geometry_status()
         self._filter_objects()
 
@@ -1208,9 +1209,9 @@ class CreationDialog(QDialog):
         with measure("form.qt.fields"):
             self._reset()
             self.current_prestation_id = str(row[0])
-            self._associated_capture = row[19] == 'Objets associés'
+            self._associated_capture = row[22] == 'ASSOCIATIONS'
             self._loaded_version = str(row[14])
-            self.geometryStatusLabel.setToolTip(f"Emprise enregistrée le {row[20]} · {row[19]}")
+            self.geometryStatusLabel.setToolTip(f"Mode {row[22]} · {row[19] or 'Héritage dynamique'}")
             self._edit_connection = connection
             self._edit_scope_generation = (self.session.scope_generation
                                            if self.session is not None else None)
@@ -1247,7 +1248,7 @@ class CreationDialog(QDialog):
             if selected.keys() != self.draft.initial.keys():
                 raise ValueError("Un objet associé est indisponible. Rechargez la prestation.")
             mode = (self.sources.LINKED if self._associated_capture else
-                    self.sources.DRAWING if row[19] == 'Prestation' else self.sources.PARENT)
+                    self.sources.DRAWING if row[22] == 'PROPRE' else self.sources.PARENT)
             if mode == self.sources.PARENT:
                 self._inherited_from = tuple(links[0][:2])
             self.sources.load(selected, mode, self.draft.initial_contributors)
@@ -1256,7 +1257,7 @@ class CreationDialog(QDialog):
                 self._geometry_srid = installed_srid(connection)
                 self._stored_capture = connection.execute(
                     "SELECT AsBinary(geom),type_geometrie,nombre_points,longueur_m,surface_m2 "
-                    "FROM prestations WHERE id=?", (self.current_prestation_id,)).fetchone()
+                    "FROM prestations_carte WHERE id=?", (self.current_prestation_id,)).fetchone()
                 self._load_capture(self._stored_capture)
             elif row[10] and mode == self.sources.DRAWING:
                 self._geometry_srid = installed_srid(connection)

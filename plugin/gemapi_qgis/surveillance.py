@@ -58,6 +58,7 @@ def anchor_layer():
 
 
 def refresh(db, tables):
+    tables = set(tables) | {'desordres','observations','prestations_carte','prestations_fiches'}
     for layer in QgsProject.instance().mapLayers().values():
         if layer.providerType() == 'spatialite':
             uri = QgsDataSourceUri(layer.source())
@@ -274,9 +275,7 @@ class SurveillanceDialog(QDialog):
         page = QWidget(); geom = QVBoxLayout(page)
         self.kind = QComboBox()
         for key, name in KINDS.items(): self.kind.addItem(name,key)
-        note = QLabel('Localisez le désordre sur la carte. La géométrie est indépendante du rattachement.'
-                      if self.table == 'desordres' else
-                      'Sans dessin, la localisation suit le patrimoine. Un dessin enregistré reste indépendant.')
+        note = QLabel('Sans dessin, la localisation suit le patrimoine. Un dessin enregistré reste indépendant.')
         note.setWordWrap(True)
         geom.addWidget(note)
         geom.addWidget(self.kind)
@@ -291,7 +290,7 @@ class SurveillanceDialog(QDialog):
         help_label = QLabel('Accrochage et tracé selon les réglages QGIS. Échap conserve la géométrie précédente.')
         help_label.setWordWrap(True)
         geom.addWidget(help_label)
-        if self.table == 'observations':
+        if self.table in ('desordres','observations'):
             self.remove_location = QPushButton('Retirer la localisation propre')
             self.remove_location.clicked.connect(self.clear_location)
             geom.addWidget(self.remove_location)
@@ -306,11 +305,10 @@ class SurveillanceDialog(QDialog):
 
     def geometry_status(self):
         from qgis.core import QgsWkbTypes
-        if self.table == 'observations':
+        if self.table in ('desordres','observations'):
             self.remove_location.setEnabled(self.geometry is not None)
         self.geometry_label.setText(f'{QgsWkbTypes.displayString(self.geometry.wkbType())} · {geometry_part_count(self.geometry)} partie(s) · SCR de stockage EPSG:{installed_srid(self.db)}'
-                                   if self.geometry else ('Localisation héritée du patrimoine.' if self.table == 'observations'
-                                                          else 'Une géométrie valide et non vide est obligatoire.'))
+                                   if self.geometry else 'Localisation héritée du patrimoine.')
 
     def draw_geometry(self, append):
         try:

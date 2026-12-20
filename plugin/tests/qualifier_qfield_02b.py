@@ -221,15 +221,15 @@ def qualify(fixture, out):
         assert [row[0] for row in rows] == ['POINT', 'LINESTRING', 'POLYGON'], rows
         assert rows[0][1] == 1 and rows[1][2] == 5 and rows[2][3] == 6
         assert all(row[-3:] == ('2026-03-01T10:15:00Z', field_author, field_author) for row in rows)
-        assert db.execute('SELECT p.geom=s.geom,p.origine_mesures,p.capture_le FROM prestations p '
+        assert db.execute('SELECT p.geom=s.geom,p.mode,p.capture_le FROM prestations_carte p '
                           f'JOIN {FAMILY} s ON s.id=p.{FK} WHERE p.id=?',
-                          (observed['capture'],)).fetchone() == (1, 'Patrimoine de rattachement', '2026-03-01T10:15:00Z')
+                          (observed['capture'],)).fetchone() == (1, 'PARENT', None)
         for family, field, geom in (('ouvrages_particuliers', 'ouvrage_particulier_id', 'geometry'),
                                     ('digues', 'digue_id', 'geom')):
             uid = observed['capture_point' if family == 'ouvrages_particuliers' else 'capture_line']
-            assert db.execute(f'SELECT p.geom=s.{geom},p.origine_mesures FROM prestations p '
+            assert db.execute(f'SELECT p.geom=s.{geom},p.mode FROM prestations_carte p '
                               f'JOIN {family} s ON s.id=p.{field} WHERE p.id=?', (uid,)).fetchone() == (
-                                  1, 'Patrimoine de rattachement')
+                                  1, 'PARENT')
         assert db.execute("SELECT GeometryType(geom) FROM prestations WHERE id=?", (observed['multipart'],)).fetchone() == ('MULTIPOINT',)
         assert db.execute('SELECT commentaire,cree_par,modifie_par FROM photos WHERE id=?', (observed['photo'],)).fetchone() == (
             'Commentaire sur une photo existante', None, field_author)

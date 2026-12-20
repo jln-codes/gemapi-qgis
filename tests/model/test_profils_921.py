@@ -12,15 +12,15 @@ from model.profils import GEMAPI, SEAH, identify, profile_sql, read_catalogue, s
 from plugin.gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from plugin.gemapi_qgis.database_builder import SCHEMA, statements
 from plugin.gemapi_qgis.spatialite import connect
-from tests.model.test_referentiels_920 import COUNTS
+from tests.model.test_referentiels_921 import COUNTS
 
 
 RESOURCES = {
-    "schema.sql": "f4a6aab287f4953d7fbc1c6909e180ea2e2c18c9ca3267eda8bc38b221aa07d1",
-    "referentiels_920.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
-    "correspondances_916_920.csv": "b7f0cdabca2efb8217bf30641367d48c2974c3ef5bc407a5ed85cc9917f77621",
-    "correspondances_sirs_v2_920.csv": "3f3f47586d5ef3f54f1e00156f3fe27facb038f21ce19f1e319803f3c5dcf098",
-    "catalogue.sha256": "3f80e2306681bbeb27d2c2a1f738dee0dd618a07d95555f34f731786692df7c4",
+    "schema.sql": "99be688e8b8f8c611970ce3afd37dd17821bc9423461abfa4b63581e5a187f61",
+    "referentiels_921.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
+    "correspondances_916_921.csv": "bc668c2d7eaba1adda81f701fa1c328d37ffd1a803953fee1652b65492e86ffe",
+    "correspondances_sirs_v2_921.csv": "90d9e17add8bc7b9109a7632c93bbfe5642b767c3da988f79ecd206da453210c",
+    "catalogue.sha256": "0a3d85c92c1b7a3ed4c7dffdd7bf5992eaeb563390a7fb85067947fe53260074",
 }
 FORBIDDEN = re.compile("milieux[ _]naturels|milieu[ _]naturel|bassin_hydrographique", re.I)
 CHILDREN = {"cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements", "prestations", "observations", "desordres"}
@@ -65,7 +65,7 @@ class Profiles(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     identify(db)
                 db.execute(f"PRAGMA application_id={app_id}")
-                db.execute("DROP TRIGGER verifier_emprise_insert")
+                db.execute("DROP TRIGGER verifier_mode_INSERT")
                 with self.assertRaises(ValueError):
                     identify(db)
 
@@ -97,8 +97,8 @@ class Profiles(unittest.TestCase):
         tables = {n for n, (kind, _, sql) in new.items() if kind == "table" and sql.endswith("STRICT")}
         self.assertEqual(len(tables), 49)
         self.assertIn("contour_administratif", tables)
-        self.assertEqual(len(old)-len(new), 46)
-        self.assertEqual(sum(new[k] != old[k] for k in new), 26)
+        self.assertEqual(len(old)-len(new), 47)
+        self.assertEqual(sum(new[k] != old[k] for k in new), 27)
         for table in sorted(tables):
             fields = f"PRAGMA table_xinfo({table})"
             fks = f"PRAGMA foreign_key_list({table})"

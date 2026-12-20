@@ -314,8 +314,8 @@ def main():
     check_observations(demo, output)
     records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
-        ("terrain-complet", "montagny-terrain-920.zip"),
-        ("terrain-selectif", "montagny-terrain-920-selectif.zip"),
+        ("terrain-complet", "montagny-terrain-921.zip"),
+        ("terrain-selectif", "montagny-terrain-921-selectif.zip"),
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)

@@ -87,19 +87,15 @@ def preview(db, source, uid, target, parent):
     blockers = []
     if db.execute('SELECT count(*) FROM _identites_classement WHERE id=?', (uid,)).fetchone()[0] != 1:
         blockers.append('Collision d’UUID entre familles.')
-    if not any(original.get(k) for k in GEOMETRY_COLUMNS[target]):
+    if source == DISORDER and original['geometry'] is None:
+        blockers.append('Définissez explicitement une géométrie propre avant de reclasser ce désordre.')
+    elif not any(original.get(k) for k in GEOMETRY_COLUMNS[target]):
         blockers.append('Géométrie incompatible avec cette famille.')
     deps = related(db, source, uid)
     if source == DISORDER and any(o['urgence_id'] != 'RefUrgence:99' for o in deps['observations']):
         blockers.append('Reclassement impossible\nUne ou plusieurs observations comportent un niveau '
                         'd’urgence, réservé aux désordres. Si ces urgences sont erronées, ramenez-les '
                         'à « Indéfini » avant de retenter le reclassement.')
-    for service in deps['prestations']:
-        if (service.get(KEYS[source]) == uid and service['origine_mesures'] == 'Patrimoine de rattachement'
-                and not db.execute('SELECT AsBinary(?) IS AsBinary(?)',
-                                   (service['geom'], original['geometry'])).fetchone()[0]):
-            blockers.append('Capture parentale différente de la géométrie actuelle.')
-            break
     old, new = fields(source), fields(target)
     notes = []
     for key, (title, ref) in old.items():
