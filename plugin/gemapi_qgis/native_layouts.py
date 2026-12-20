@@ -73,12 +73,13 @@ def scopes(db):
                 continue
             key = f'{family}/{uid}'
             member = (key, parent_id, bounds)
-            result.append(Scope(key, f'{TITLES[family]} — {name}', bounds, (member,)))
             if root:
                 group = f'{root}/{parent_id}'
                 titles[group] = f'{TITLES[root]} — {parent_name}'
                 for key in (group, f'territoire/{root}', 'territoire/ensemble'):
                     groups[key].append(member)
+            else:
+                result.append(Scope(key, f'{TITLES[family]} — {name}', bounds, (member,)))
     for key, title in TERRITORIES.items():
         titles[f'territoire/{key}'] = title
     for key, members in groups.items():
@@ -408,6 +409,7 @@ def synchronize(project, path, *, restore=False):
     keys = {scope.key for scope in wanted}
     for key in existing.keys() - keys:
         manager.removeLayout(existing[key])
+        project.setDirty(True)
     layer_ids = tuple(layer.id() for _, layer in layers)
     overrides = None
     for scope in wanted:

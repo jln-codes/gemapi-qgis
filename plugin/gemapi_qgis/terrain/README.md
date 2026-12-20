@@ -1,4 +1,4 @@
-# Recette coordonnée 921 • gemapi-qgis 0.9.54
+# Recette coordonnée 921 • gemapi-qgis 0.9.55
 
 Préparer et réintégrer les missions au format 15 avec une base SQLite 921. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, y compris pour les missions 920/14 déjà préparées. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 

@@ -1,4 +1,4 @@
-# gemapi-qgis 0.9.54 pour QGIS Desktop
+# gemapi-qgis 0.9.55 pour QGIS Desktop
 
 Chaque édition fournit un ZIP installable unique pour le modèle 921. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
 
@@ -21,7 +21,7 @@ Copier le dossier de distribution indiqué dans le [guide d’accueil](../README
 
 Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.54 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.55 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
@@ -48,7 +48,7 @@ par UUID.
 
 ## Cartes patrimoniales A3
 
-Le gestionnaire natif de mises en page QGIS propose les cartes territoriales SE, AH et SE + AH, celles de chaque ensemble disposant d’enfants structurants et celles de chaque patrimoine structurant géolocalisé. Enregistrez le QGZ pour conserver les mises en page et vos réglages. Le cadrage évolue après enregistrement des créations, suppressions, transferts et modifications des structurants. Les désordres et composants utilisent les couches vivantes du projet. Les prestations sont exclues.
+Le gestionnaire natif de mises en page QGIS propose les cartes territoriales SE, AH et SE + AH, celles de chaque système d’endiguement disposant de digues géolocalisées et de chaque aménagement hydraulique disposant de composants structurants géolocalisés, ainsi que celles des milieux naturels géolocalisés dans l’édition complète. Les anciennes cartes automatiques individuelles des digues et composants AH sont retirées à l’ouverture du projet. Enregistrez le QGZ pour conserver les mises en page et vos réglages. Le cadrage évolue après enregistrement des créations, suppressions, transferts et modifications des structurants. Les désordres et composants utilisent les couches vivantes du projet. Les prestations sont exclues.
 
 Pour retrouver les modèles automatiques, utilisez **Extensions → gemapi-qgis → Restaurer les mises en page…**. Une seule confirmation restaure les cartes automatiques selon la base actuelle. Pour conserver une personnalisation indépendante, dupliquez la carte sous un autre nom dans le gestionnaire QGIS.
 
@@ -83,7 +83,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.54.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.55.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 

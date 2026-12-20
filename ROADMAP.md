@@ -1,6 +1,6 @@
 # GEMAPI-QGIS — Feuille de route active
 
-**État au 20 décembre 2026 — socle de développement 921, extensions 0.9.54 et format terrain 15.**
+**État au 20 décembre 2026 — socle de développement 921, extensions 0.9.55 et format terrain 15.**
 
 Ce fichier est l'unique feuille de route du dépôt. Il décrit les travaux restants, les anomalies ouvertes, les dépendances et les arbitrages en attente. Il n'est ni un journal de développement, ni une archive de chantiers. Les règles permanentes relèvent d'[AGENTS.md](AGENTS.md), les décisions durables des contrats spécialisés et l'historique de Git.
 
@@ -32,7 +32,7 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 
 ## 3. Qualification et recette — réserves ouvertes
 
-- Achever la recette humaine des deux éditions sur les environnements cibles, notamment Android et Windows. Vérifier la numérisation manuelle des observations avec géométrie facultative, notamment lignes et surfaces, les emprises mixtes, le reclassement Desktop et les conflits de retour terrain. Valider les cartes A3 natives et la restauration des mises en page dans les deux éditions.
+- Achever la recette humaine des deux éditions sur les environnements cibles, notamment Android et Windows. Vérifier la numérisation manuelle des observations avec géométrie facultative, notamment lignes et surfaces, les emprises mixtes, le reclassement Desktop et les conflits de retour terrain. Valider les cartes A3 natives et la restauration des mises en page dans les deux éditions après réduction du périmètre automatique aux SE, AH, milieux naturels (GEMAPI) et trois cartes territoriales.
 - Maintenir les protections d'intégrité et la [réserve SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) tant qu'elle n'est pas levée.
 - Qualifier GEMAPI-DOMAINES-01 et lever les écarts de domaines avant la recette opérationnelle, en coordination avec GEMAPI-app.
 - Attendre la levée de la réserve ergonomique QField (GEMAPI-QFIELD-ERGONOMIE-01A puis corrections qualifiées) et la recette humaine avant toute publication définitive. Transmettre les ressources figées du modèle aux constructeurs SQLite et PostgreSQL lors des évolutions autorisées et vérifier leur convergence sans migration professionnelle implicite.

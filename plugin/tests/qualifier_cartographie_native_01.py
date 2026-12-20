@@ -170,12 +170,15 @@ def exercise():
     read(demo)
     note("Montagny chargé")
     wanted = check_layouts(db_path)
-    assert len(wanted) >= 30
+    assert len(wanted) == 17
+    allowed = {'systemes', 'ah', 'territoire'} | {family for family, (root, _) in STRUCTURING.items() if root is None}
+    assert {key.split('/')[0] for key in wanted} == allowed
     assert {key for key in wanted if key.startswith('territoire/')} == {
         'territoire/systemes', 'territoire/ah', 'territoire/ensemble'}
     assert project.mapLayer(PRINT_DIKE_ID).readOnly()
     assert project.layerTreeRoot().findLayer(PRINT_DIKE_ID) is None
-    for group in ('territoire/systemes', 'territoire/ah', 'territoire/ensemble', 'systemes', 'ah', *STRUCTURING):
+    for group in ('territoire/systemes', 'territoire/ah', 'territoire/ensemble', 'systemes', 'ah',
+                  *(family for family, (root, _) in STRUCTURING.items() if root is None)):
         key = group if group in wanted else next(key for key in wanted if key.startswith(group + '/'))
         render(layouts()[key], 'montagny-' + group.replace('/', '-'))
     note('Démonstration A3 et légendes natives rendues')
@@ -184,6 +187,36 @@ def exercise():
     read(legacy)
     check_layouts(db_path)
     note('Projet 921 existant activé sans reconstruction')
+    # Reconstituer les métadonnées des cartes individuelles 0.9.54,
+    # y compris celles héritées par une copie personnelle renommée.
+    obsolete = {}
+    for key, scope in wanted.items():
+        if key.split('/')[0] not in ('systemes', 'ah'):
+            continue
+        for member, _, _ in scope.members:
+            name = 'Ancienne carte ' + member
+            old = manager.duplicateLayout(layouts()[key], name)
+            old.setCustomProperty(PREFIX + 'key', member)
+            old.setCustomProperty(PREFIX + 'name', name)
+            obsolete[member] = old
+    assert len(obsolete) == (21 if EDITION == 'gemapi' else 26)
+    personal = manager.duplicateLayout(next(iter(obsolete.values())), 'Ancienne carte personnalisée')
+    personal.itemById('Titre').setText('Ancien titre personnalisé')
+    personal_uuid = personal.itemById('Carte').uuid()
+    stored = identities()
+    assert project.write()
+    read(legacy)
+    check_layouts(db_path)
+    assert identities() == {key: stored[key] for key in wanted}
+    personal = manager.layoutByName('Ancienne carte personnalisée')
+    assert personal.itemById('Titre').text() == 'Ancien titre personnalisé'
+    assert personal.itemById('Carte').uuid() == personal_uuid
+    assert all(manager.layoutByName('Ancienne carte ' + key) is None for key in obsolete)
+    assert project.write()
+    read(legacy)
+    check_layouts(db_path)
+    assert manager.layoutByName('Ancienne carte personnalisée').itemById('Carte').uuid() == personal_uuid
+    note('Anciennes cartes automatiques retirées à l’ouverture, copie renommée préservée')
 
     fresh = create_project('Projet vierge', out)
     path = fresh.with_suffix('.sqlite')
@@ -203,9 +236,9 @@ def exercise():
     assert not layouts()
     commit(se)
     check_layouts(path)
-    assert set(layouts()) == {f'systemes/{se_id}', f'digues/{a}', f'digues/{b}', 'territoire/systemes', 'territoire/ensemble'}
+    assert set(layouts()) == {f'systemes/{se_id}', 'territoire/systemes', 'territoire/ensemble'}
     saved_se = identities()
-    note('Création native du SE et des deux digues, cinq cartes')
+    note('Création native du SE et des deux digues, trois cartes')
     assert ah.startEditing()
     ah_id = add(ah, 'AH de qualification')
     commit(ah)
@@ -219,7 +252,7 @@ def exercise():
     add(section, 'Cours d’eau AH', 'LINESTRING(850900 6500000,851100 6500000)', ah_id=ah_id)
     commit(ah)
     check_layouts(path)
-    assert len(layouts()) == 10
+    assert len(layouts()) == 5
     if 'milieux_naturels' in STRUCTURING:
         natural = layer('milieux_naturels', 'geom')
         assert natural.startEditing()
@@ -231,17 +264,17 @@ def exercise():
         assert natural.deleteFeature(feature(natural, natural_id).id())
         commit(natural)
         check_layouts(path)
-        assert len(layouts()) == 10
+        assert len(layouts()) == 5
     assert all(identities()[key] == value for key, value in saved_se.items() if key != 'territoire/ensemble')
-    note('Création native AH et ses trois structurants, dix cartes')
+    note('Création native AH et ses trois structurants, cinq cartes')
     before = identities()
-    layouts()[f'digues/{a}'].itemById('Titre').setFontColor(QColor("#245F35"))
+    layouts()[f'systemes/{se_id}'].itemById('Titre').setFontColor(QColor("#245F35"))
     assert digue.startEditing()
     assert digue.changeGeometry(feature(digue, a).id(), QgsGeometry.fromWkt('LINESTRING(850000 6500000,850000 6501200)'))
     commit(digue)
-    settle(lambda: layouts()[f'digues/{a}'].pageCollection().pages()[0].pageSize().height() == 420)
-    assert identities()[f'digues/{a}'] == before[f'digues/{a}']
-    assert layouts()[f'digues/{a}'].itemById('Titre').fontColor() == QColor('#245F35')
+    settle(lambda: layouts()[f'systemes/{se_id}'].pageCollection().pages()[0].pageSize().height() == 420)
+    assert identities()[f'systemes/{se_id}'] == before[f'systemes/{se_id}']
+    assert layouts()[f'systemes/{se_id}'].itemById('Titre').fontColor() == QColor('#245F35')
     check_layouts(path)
     assert identities()[f'ah/{ah_id}'] == before[f'ah/{ah_id}']
     assert digue.startEditing()
@@ -253,7 +286,8 @@ def exercise():
     assert digue.changeAttributeValue(feature(digue, b).id(), digue.fields().indexOf('designation'), 'Digue renommée')
     commit(digue)
     check_layouts(path)
-    assert 'Digue renommée' in layouts()[f'digues/{b}'].name()
+    assert identities() == before
+    assert 'SE de qualification' in layouts()[f'systemes/{se_id}'].name()
     # Une géométrie effective de désordre héritée directement ou via un composant.
     before = identities()
     with closing(connect(path, actor)) as db:
@@ -276,7 +310,7 @@ def exercise():
     QTest.qWait(300)
     assert identities() == before
     assert any(f['id'] == indirect for f in layer('qgis_desordres_effectifs_points', 'geom_effective').getFeatures())
-    render(layouts()[f'digues/{a}'], 'digue-apres-desordres')
+    render(layouts()[f'systemes/{se_id}'], 'digue-apres-desordres')
     note('Emprise et orientation modifiées, annulation et désordres directs/indirects')
     # Transférer et supprimer le second enfant, sans affecter l’AH.
     assert se.startEditing()
@@ -290,22 +324,42 @@ def exercise():
     commit(digue)
     check_layouts(path)
     assert f'systemes/{other}' not in layouts() and f'digues/{b}' not in layouts()
+    assert ah.startEditing()
+    other_ah = add(ah, 'AH de transfert')
+    assert ouvrage.changeAttributeValue(feature(ouvrage, ouvrage_id).id(), ouvrage.fields().indexOf('ah_id'), other_ah)
+    commit(ah)
+    check_layouts(path)
+    assert f'ah/{other_ah}' in layouts()
+    assert ouvrage.startEditing()
+    assert ouvrage.changeGeometry(feature(ouvrage, ouvrage_id).id(), QgsGeometry.fromWkt('LINESTRING(851000 6500300,852000 6500300)'))
+    commit(ouvrage)
+    check_layouts(path)
+    assert layouts()[f'ah/{other_ah}'].pageCollection().pages()[0].pageSize().width() == 420
     assert ouvrage.startEditing()
     assert ouvrage.deleteFeature(feature(ouvrage, ouvrage_id).id())
     commit(ouvrage)
     check_layouts(path)
+    assert f'ah/{ah_id}' in layouts() and f'ah/{other_ah}' not in layouts()
     assert f'ah_ouvrage/{ouvrage_id}' not in layouts()
     note('Transfert et suppression natifs SE et AH')
-    auto = layouts()[f'digues/{a}']
+    auto = layouts()[f'systemes/{se_id}']
     copy = manager.duplicateLayout(auto, 'Carte personnelle')
     copy.itemById('Titre').setText('Titre personnalisé')
     custom_map = copy.itemById('Carte').uuid()
+    old = manager.duplicateLayout(auto, 'Ancienne carte de digue')
+    old.setCustomProperty(PREFIX + 'name', old.name())
+    old.setCustomProperty(PREFIX + 'key', f'digues/{a}')
+    old_copy = manager.duplicateLayout(old, 'Copie ancienne digue')
+    old_copy.itemById('Titre').setText('Ancienne digue personnalisée')
     auto.itemById('Titre').setText('Titre endommagé')
     manager.removeLayout(layouts()['territoire/ensemble'])
     with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes) as confirm:
         plugin.layouts_action.trigger()
         assert confirm.call_count == 1
     check_layouts(path)
+    assert manager.layoutByName('Ancienne carte de digue') is None
+    assert manager.layoutByName('Copie ancienne digue') is old_copy
+    assert old_copy.itemById('Titre').text() == 'Ancienne digue personnalisée'
     assert manager.layoutByName('Carte personnelle') is copy
     assert copy.itemById('Titre').text() == 'Titre personnalisé' and copy.itemById('Carte').uuid() == custom_map
     before = identities()
@@ -314,6 +368,7 @@ def exercise():
     check_layouts(path)
     assert identities() == before
     assert manager.layoutByName('Carte personnelle').itemById('Titre').text() == 'Titre personnalisé'
+    assert manager.layoutByName('Copie ancienne digue').itemById('Titre').text() == 'Ancienne digue personnalisée'
     note('Restauration, copie personnelle et réouverture QGZ')
     assert not dialogs, dialogs
     return {'qgis': Qgis.QGIS_VERSION, 'edition': EDITION, 'demo': len(wanted), 'cartes_finales': len(layouts())}
