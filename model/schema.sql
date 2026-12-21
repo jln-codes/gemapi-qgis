@@ -874,14 +874,11 @@ CREATE TABLE troncons_virtuels (
     cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     modifie_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
-    date_debut TEXT CHECK(date_debut IS NULL OR (typeof(date_debut)='text' AND length(date_debut)=10 AND instr(date_debut,char(0))=0 AND date_debut>='0001-01-01' AND date(date_debut,'+0 days') IS date_debut)),
-    date_fin TEXT CHECK(date_fin IS NULL OR (typeof(date_fin)='text' AND length(date_fin)=10 AND instr(date_fin,char(0))=0 AND date_fin>='0001-01-01' AND date(date_fin,'+0 days') IS date_fin)),
     id TEXT PRIMARY KEY DEFAULT (lower(CreateUUID())) CHECK(length(id)=36 AND id=lower(id) AND length(replace(id,'-',''))=32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(id,9,1)||substr(id,14,1)||substr(id,19,1)||substr(id,24,1)='----'),
     digue_id TEXT NOT NULL REFERENCES digues(id) ON DELETE RESTRICT CHECK(length(digue_id)=36 AND digue_id=lower(digue_id) AND length(replace(digue_id,'-',''))=32 AND replace(digue_id,'-','') NOT GLOB '*[^0-9a-f]*' AND substr(digue_id,9,1)||substr(digue_id,14,1)||substr(digue_id,19,1)||substr(digue_id,24,1)='----'),
     debut_m REAL NOT NULL,
     CHECK (0 <= debut_m),
-    UNIQUE (digue_id,debut_m),
-    CHECK (date_fin >= date_debut)
+    UNIQUE (digue_id,debut_m)
 ) STRICT;
 
 -- Typmods, SRID et index R-tree.
@@ -4677,7 +4674,7 @@ UPDATE troncons_virtuels SET cree_par=(SELECT auteur FROM _ecriture),modifie_par
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE _ecriture SET creation_table=NULL,creation_id=NULL WHERE id=1;
 END;
-CREATE TRIGGER auteur_troncons_virtuels_UPDATE AFTER UPDATE OF id,digue_id,designation,debut_m,date_debut,date_fin,cree_le ON troncons_virtuels BEGIN
+CREATE TRIGGER auteur_troncons_virtuels_UPDATE AFTER UPDATE OF id,digue_id,designation,debut_m,cree_le ON troncons_virtuels BEGIN
 UPDATE troncons_virtuels SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -4802,5 +4799,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=922;
+PRAGMA user_version=923;
 COMMIT;

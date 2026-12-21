@@ -33,16 +33,16 @@ class Referentiels(unittest.TestCase):
         self.db = self.enterContext(closing(self.f.db))
 
     def test_catalogue_installe(self):
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone(), (922,))
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone(), (923,))
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
         self.assertFalse(self.db.execute("PRAGMA foreign_key_check").fetchall())
         rows = self.db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name")
         payload = "".join("\t".join("" if v is None else str(v) for v in r) + "\n" for r in rows)
         self.assertEqual(sha256(payload.encode()).hexdigest(),
-                         next(r["sha256"] for r in records("catalogues_922.csv")
+                         next(r["sha256"] for r in records("catalogues_923.csv")
                               if r["profil"] == EDITION and r["srid"] == "2154"))
-        snapshot = records("referentiels_922.csv")
+        snapshot = records("referentiels_923.csv")
         self.assertEqual(len(snapshot), sum(COUNTS.values()))
         for table, count in COUNTS.items():
             with self.subTest(table=table):
@@ -76,17 +76,17 @@ class Referentiels(unittest.TestCase):
                                          "WHERE code IN ('CAT','CAL','CHS','RUP')").fetchone(), (4,))
 
     def test_correspondances(self):
-        dest = {(r["table"], r["id"]): r for r in records("referentiels_922.csv")}
-        rows = records("correspondances_916_922.csv")
+        dest = {(r["table"], r["id"]): r for r in records("referentiels_923.csv")}
+        rows = records("correspondances_916_923.csv")
         self.assertEqual(len({(r['table'], r['id_916']) for r in rows}), 239)
-        for r in rows + records("correspondances_sirs_v2_922.csv"):
-            if not r["id_922"]:
+        for r in rows + records("correspondances_sirs_v2_923.csv"):
+            if not r["id_923"]:
                 self.assertIn(r["qualification"], {"Suppression", "Arbitrage historique nécessaire"})
                 self.assertTrue(r["instruction"])
                 continue
-            current = dest[r.get("table", "types_prestations"), r["id_922"]]
+            current = dest[r.get("table", "types_prestations"), r["id_923"]]
             for field in ("categorie_id", "code", "libelle"):
-                self.assertEqual(r[field + "_922"], current[field])
+                self.assertEqual(r[field + "_923"], current[field])
 
     def test_invasive_et_designations(self):
         db = self.db

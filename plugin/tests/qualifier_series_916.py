@@ -108,7 +108,7 @@ def qualify(fixture, out):
                 assert row == (prefix + label, author), (family, uid, row)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
         assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
-    print('Séries 922 · 34 fiches, 17 conflits résolus, 9 familles et 2 missions sans historique')
+    print('Séries 923 · 34 fiches, 17 conflits résolus, 9 familles et 2 missions sans historique')
 
 
 if __name__ == '__main__':

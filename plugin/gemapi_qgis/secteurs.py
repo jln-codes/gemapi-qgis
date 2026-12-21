@@ -1,5 +1,4 @@
 """Segmentation métrique et correction explicite du tracé d’une digue."""
-from datetime import date
 from math import isfinite, isclose
 from sqlite3 import Error as SqlError
 from uuid import UUID, uuid4
@@ -30,7 +29,7 @@ def read_sectors(db, digue):
                         (digue,)).fetchone()
     if record is None:
         raise ValueError("La digue a été supprimée.")
-    sectors = tuple(db.execute("SELECT id,debut_m,fin_m,designation,date_debut,date_fin,version FROM v_bornes_troncons "
+    sectors = tuple(db.execute("SELECT id,debut_m,fin_m,designation,version FROM v_bornes_troncons "
                                "WHERE digue_id=? ORDER BY debut_m", (digue,)))
     return record, sectors
 
@@ -56,15 +55,15 @@ def save_sectors(db, digue, original, sectors, wkb, *, verified=False):
         db.executemany("DELETE FROM troncons_virtuels WHERE id=?",
                        [(row[0],) for row in original[1] if row[0] not in current])
         # La suppression SQL peut avoir déjà déplacé le voisin de droite.
-        previous = {uid: (start, label, first, last) for uid, start, _, label, first, last, _
+        previous = {uid: (start, label) for uid, start, _, label, _
                     in read_sectors(db, digue)[1]}
         changed = [uid for uid in previous if previous[uid] != current[uid]]
         for uid in sorted(changed, key=lambda uid: -previous[uid][0] if current[uid][0] > previous[uid][0]
                           else previous[uid][0]):
-            db.execute("UPDATE troncons_virtuels SET debut_m=?,designation=?,date_debut=?,date_fin=? "
+            db.execute("UPDATE troncons_virtuels SET debut_m=?,designation=? "
                        "WHERE id=?", (*current[uid], uid))
-        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,designation,date_debut,date_fin) "
-                       "VALUES(?,?,?,?,?,?)", [(uid, digue, *values) for uid, values in current.items()
+        db.executemany("INSERT INTO troncons_virtuels(id,digue_id,debut_m,designation) "
+                       "VALUES(?,?,?,?)", [(uid, digue, *values) for uid, values in current.items()
                                                 if uid not in previous])
 
 
@@ -154,12 +153,11 @@ class SectorDialog(QDialog):
         layout = QVBoxLayout(self)
         self.length = QLabel()
         layout.addWidget(self.length)
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(("Début (m)", "Fin (m)", "Désignation",
-                                              "Début du suivi", "Fin du suivi"))
+        self.table = QTableWidget(0, 3)
+        self.table.setHorizontalHeaderLabels(("Début (m)", "Fin (m)", "Désignation"))
         self.table.horizontalHeader().setStretchLastSection(True)
-        for uid, a, b, label, start, end, _ in sectors:
-            self.add_row(uid, a, b, label, start, end)
+        for uid, a, b, label, _ in sectors:
+            self.add_row(uid, a, b, label)
         layout.addWidget(self.table)
         self.confirm = QCheckBox("J’ai revérifié les bornes sur le nouveau tracé orienté.")
         layout.addWidget(self.confirm)
@@ -202,19 +200,17 @@ class SectorDialog(QDialog):
         self.finished.connect(self.closed)
         _dialogs.add(self)
 
-    def add_row(self, uid, a=None, b=None, label=None, start=None, end=None, row=None):
+    def add_row(self, uid, a=None, b=None, label=None, row=None):
         blocker = QSignalBlocker(self.table)
         if row is None:
             row = self.table.rowCount()
         self.table.insertRow(row)
-        for i, value in enumerate((a, b, label, start, end)):
+        for i, value in enumerate((a, b, label)):
             cell = QTableWidgetItem("" if value is None else str(value))
             if i <= 1 and value is not None:
                 self.set_distance(cell, value)
             if i == 1 or (i == 0 and row == 0):
                 cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
-            if i >= 3:
-                cell.setToolTip("Date facultative au format AAAA-MM-JJ")
             cell.setData(Qt.UserRole, uid)
             self.table.setItem(row, i, cell)
 
@@ -365,16 +361,8 @@ class SectorDialog(QDialog):
                 a, b = self.start_at(row), self.start_at(row + 1)
                 if not isfinite(a) or not isfinite(b):
                     raise ValueError("Bornes métriques finies attendues.")
-                label, start, end = [self.table.item(row, i).text().strip() or None for i in (2, 3, 4)]
-                try:
-                    for value in (start, end):
-                        if value and date.fromisoformat(value).isoformat() != value:
-                            raise ValueError
-                except ValueError:
-                    raise ValueError("Dates du suivi attendues au format AAAA-MM-JJ.") from None
-                if start and end and end < start:
-                    raise ValueError("La fin du suivi précède son début.")
-                sectors.append((self.table.item(row, 0).data(Qt.UserRole), a, b, label, start, end))
+                label = self.table.item(row, 2).text().strip() or None
+                sectors.append((self.table.item(row, 0).data(Qt.UserRole), a, b, label))
             trace = self.wkb if self.edit_trace else self.original[0][2]
             save_sectors(self.db, self.digue, self.original, sectors, trace,
                          verified=self.edit_trace and self.confirm.isChecked())

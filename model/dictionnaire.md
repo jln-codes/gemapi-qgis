@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 922
+# Dictionnaire SpatiaLite GEMAPI · modèle 923
 
 Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -880,8 +880,6 @@ Valeurs distribuées
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-| `date_debut` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
-| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `digue_id` | TEXT | oui | — | TEXT → digues.id (RESTRICT) |
 | `debut_m` | REAL | oui | — | Début métrique sur la digue orientée. Fin calculée dans v_bornes_troncons |
@@ -1315,7 +1313,7 @@ Valeurs distribuées
 
 ### `v_bornes_troncons`
 
-`designation`, `version`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `date_debut`, `date_fin`, `id`, `digue_id`, `debut_m`, `fin_m`, `qgis_fid`.
+`designation`, `version`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `id`, `digue_id`, `debut_m`, `fin_m`, `qgis_fid`.
 
 ## Projections QGIS
 

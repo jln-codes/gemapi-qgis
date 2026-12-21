@@ -91,7 +91,7 @@ class LinkedContract(unittest.TestCase):
         with TemporaryDirectory(dir=Path(__file__).resolve().parents[2] / "audits") as work:
             exercise(build(Path(work)/"montagny.sqlite", demo=True))
 
-    def test_sector_follow_up_edits_preserve_creation_and_protect_revision(self):
+    def test_sector_designation_edits_preserve_creation_and_protect_revision(self):
         from gemapi_qgis.secteurs import read_sectors, save_sectors
         with TemporaryDirectory(dir=Path(__file__).resolve().parents[2] / "audits") as work:
             path = build(Path(work) / "montagny.sqlite", demo=True)
@@ -100,14 +100,14 @@ class LinkedContract(unittest.TestCase):
                 digue, = reader.execute("SELECT digue_id FROM troncons_virtuels LIMIT 1").fetchone()
                 original = read_sectors(reader, digue)
                 changed = [row[:-1] for row in original[1]]
-                changed[0] = (*changed[0][:4], '2026-03-05', '2026-03-21')
+                changed[0] = (*changed[0][:3], 'Tronçon renommé')
                 key = changed[0][0]
-                sql = "SELECT cree_le, cree_par, version, date_debut, date_fin FROM troncons_virtuels WHERE id=?"
+                sql = "SELECT cree_le, cree_par, version, designation FROM troncons_virtuels WHERE id=?"
                 before = reader.execute(sql, (key,)).fetchone()
                 with closing(connect(path, actor)) as writer:
                     save_sectors(writer, digue, original, changed, original[0][2])
                     after = reader.execute(sql, (key,)).fetchone()
-                    self.assertEqual(after, (*before[:2], before[2] + 1, *changed[0][-2:]))
+                    self.assertEqual(after, (*before[:2], before[2] + 1, changed[0][-1]))
                     with self.assertRaises(Conflit):
                         save_sectors(writer, digue, original, changed, original[0][2])
                     self.assertEqual(reader.execute(sql, (key,)).fetchone(), after)

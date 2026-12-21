@@ -1,8 +1,8 @@
-# gemapi-qgis 0.9.58 pour QGIS Desktop
+# gemapi-qgis 0.9.59 pour QGIS Desktop
 
-Chaque édition fournit un ZIP installable unique pour le modèle 922. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
+Chaque édition fournit un ZIP installable unique pour le modèle 923. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
 
-Pour passer à la version unifiée, désinstaller manuellement l’ancienne extension QField indépendante de l’édition, puis mettre à jour son extension Desktop. Vérifier dans **Extensions → gemapi-qgis** ou **Extensions → seah-suivi-qgis** la présence de **Préparer un projet terrain…** et **Réintégrer une collecte…**. Conserver les dossiers terrain et les bordereaux des missions 922/16 en cours. Voir la [notice terrain](gemapi_qgis/terrain/README.md).
+Pour passer à la version unifiée, désinstaller manuellement l’ancienne extension QField indépendante de l’édition, puis mettre à jour son extension Desktop. Vérifier dans **Extensions → gemapi-qgis** ou **Extensions → seah-suivi-qgis** la présence de **Préparer un projet terrain…** et **Réintégrer une collecte…**. Conserver les dossiers terrain et les bordereaux des missions 923/16 en cours. Voir la [notice terrain](gemapi_qgis/terrain/README.md).
 
 Les QGZ SEAH-Suivi issus de Desktop 0.9.40 s’ouvrent avec l’extension de leur édition. Cinq actions Python y restent associées à des noms de modules GEMAPI. Les trois actions « Modifier cette prestation » ciblent `gemapi_qgis.plugin` et les deux actions « Éditer le tracé et les tronçons… » ciblent `gemapi_qgis.secteurs`. Ces actions enregistrées n’ouvrent pas la fiche SEAH-Suivi. Les QGZ produits à partir de Desktop 0.9.41 pointent vers les modules de leur édition.
 
@@ -12,7 +12,7 @@ Pour une prestation, choisir la catégorie puis le type. La catégorie **Indéfi
 
 [Construire un projet depuis l’extension installée](gemapi_qgis/constructeur.md)
 
-Cette extension utilise le modèle 922 et le projet fictif de référence. Le menu, les formulaires, le choix du technicien actif, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
+Cette extension utilise le modèle 923 et le projet fictif de référence. Le menu, les formulaires, le choix du technicien actif, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
 ## Installation et dépendances
 
@@ -21,7 +21,7 @@ Copier le dossier de distribution indiqué dans le [guide d’accueil](../README
 
 Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.58 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.59 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
@@ -83,7 +83,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.58.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.59.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 

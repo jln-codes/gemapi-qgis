@@ -37,6 +37,7 @@ ALIASES = {
     'designation': 'Désignation', 'categorie_prestation_id': 'Catégorie', 'type_prestation_id': 'Type de prestation',
     'invasive': 'Végétation invasive',
     'date_debut': 'Début', 'date_fin': 'Fin', 'statut_id': 'Statut',
+    'debut_m': 'Début (m)', 'fin_m': 'Fin (m)',
     'prestataire_id': 'Prestataire', 'technicien_id': 'Technicien responsable',
     'quantite': 'Quantité', 'unite': 'Unité', 'description': 'Description',
     'cote_id': 'Côté', 'position_id': 'Position', 'rive_id': 'Rive',
@@ -612,8 +613,11 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             tree.findLayer(layer.id()).setItemVisibilityChecked(False)
         config, root = form(layer)
         summary = tab(root, 'Patrimoine' if target else 'Territoire')
-        add_fields(layer, summary, ('nom', 'designation', 'commentaire', 'categorie',
-                                    'date_debut', 'date_fin', 'type_ecoulement', 'insee'))
+        if table == 'troncons_virtuels':
+            add_fields(layer, summary, ('designation', 'debut_m', 'fin_m'))
+        else:
+            add_fields(layer, summary, ('nom', 'designation', 'commentaire', 'categorie',
+                                        'date_debut', 'date_fin', 'type_ecoulement', 'insee'))
         tracking_dates(layer)
         trace_tab(layer, config, watercourse=table == 'cours_eau')
         if table == 'troncons_virtuels':

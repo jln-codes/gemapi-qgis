@@ -1,4 +1,4 @@
-"""Cycle 922/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 923/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -149,6 +149,9 @@ def check_troncons(folder, count):
     assert project.read(str(folder / (PROJECT + '.qgz')))
     layer, = project.mapLayersByName('Tronçons')
     assert layer.isValid() and layer.readOnly() and layer.flags() & QgsMapLayer.Identifiable
+    assert not {'date_debut', 'date_fin'}.intersection(layer.fields().names())
+    fields = layer.editFormConfig().invisibleRootContainer().children()[0].children()
+    assert [field.name() for field in fields] == ['designation', 'debut_m', 'fin_m']
     assert layer.featureCount() == count and all(f.hasGeometry() for f in layer.getFeatures())
     project.clear()
 
@@ -200,7 +203,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (16, 922)
+        assert (reference['format'], reference['modele']) == (16, 923)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt

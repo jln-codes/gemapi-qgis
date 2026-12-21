@@ -189,7 +189,7 @@ def configure(root, db):
                 form = node(layer, 'attributeEditorForm')
             form.clear()
             names = (('nom','surface_km2_numerique') if table in TERRITORIAL else
-                     ('designation','digue_id','debut_m','fin_m','date_debut','date_fin'))
+                     ('designation','digue_id','debut_m','fin_m'))
             for title, items in (('Fiche', names), ('Traçabilité', TRACE[1:])):
                 page = container(form, title, tab=True)
                 if title == 'Fiche' and table in TERRITORIAL:
@@ -450,7 +450,7 @@ def date_widget(widget, required=False):
 
 
 def field_label(field, table=None):
-    if table in (*STRUCTURAL, *SUPPORTS, 'cours_eau', 'qgis_troncons_virtuels_carte'):
+    if table in (*STRUCTURAL, *SUPPORTS, 'cours_eau'):
         if field in ('date_debut', 'date_fin'):
             return 'Début du suivi' if field == 'date_debut' else 'Fin du suivi'
     extra = {'urgence_id':'Urgence', 'categorie_desordre_id':'Catégorie de désordre',

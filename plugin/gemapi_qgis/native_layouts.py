@@ -232,7 +232,7 @@ def context_styles(layers):
         if not is_context:
             xml.set("hasScaleBasedVisibilityFlag", "0")
         if family == "ah_sections" and layer.fields().indexOf("etat_reference") < 0:
-            # Le modèle 922 ne possède plus l’ancien état de référence.
+            # Le modèle 923 ne possède plus l’ancien état de référence.
             # Garder le symbole familial de la charte dans la carte imprimée.
             renderer = xml.find("renderer-v2")
             if renderer is not None and renderer.get("type") == "RuleRenderer":

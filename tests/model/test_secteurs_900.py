@@ -17,6 +17,10 @@ class Patrimoine(unittest.TestCase):
     def test_decoupage_transactionnel(self):
         db, digue = self.db, self.f.digue
         self.assertNotIn("fin_m", {r[1] for r in db.execute("PRAGMA table_xinfo(troncons_virtuels)")})
+        for table in ("troncons_virtuels", "v_bornes_troncons", "qgis_troncons_virtuels_carte"):
+            fields = {r[1] for r in db.execute(f"PRAGMA table_xinfo({table})")}
+            self.assertFalse(fields & {"date_debut", "date_fin"})
+            self.assertTrue({"id", "digue_id", "debut_m", "version", "cree_le", "date_modification"} <= fields)
         reader = self.enterContext(closing(self.f.reader()))
 
         def add(m):
