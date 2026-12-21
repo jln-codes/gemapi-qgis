@@ -1,11 +1,12 @@
 """Sélecteur de parent intégré à QgsAttributeForm, sans écriture SQL directe."""
 from collections import Counter
+import sqlite3
 from pathlib import Path
 from weakref import WeakSet
 
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QTimer, QObject, QEvent, QSignalBlocker
-from qgis.PyQt.QtWidgets import (QApplication, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
+from qgis.PyQt.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
                                 QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QWidget, QSplitter)
 from qgis.core import (NULL, QgsAction, QgsFieldConstraints, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
                        Qgis, QgsFeatureRequest, QgsEditorWidgetSetup, QgsAttributeEditorContainer,
@@ -446,27 +447,60 @@ class FeatureFactory(ProjectWidgetFactory):
         return QgsGui.editorWidgetRegistry().factories()['TextEdit'].create(layer, field, editor, parent)
 
 
+class ObservationAfterCreate(QgsAttributeFormInterface):
+    """Retenir le choix avant que QGIS ne quitte AddFeatureMode."""
+    def __init__(self, form, choice, enqueue):
+        super().__init__(form)
+        self.choice = choice
+        self.enqueue = enqueue
+        self.requested = False
+        form.featureSaved.connect(self.saved)
+
+    def acceptChanges(self, feature):
+        self.requested = (self.form().mode() == QgsAttributeEditorContext.AddFeatureMode
+                          and self.choice.isChecked())
+        return True
+
+    def saved(self, feature):
+        if self.requested:
+            self.requested = False
+            self.choice.setChecked(False)
+            uid = value(feature, 'id')
+            if uid and active():
+                self.enqueue(self.form().layer(), str(uid))
+
+
 class FormsPresentation(QObject):
     """Presentation only, supplied by the plugin instead of project Python."""
     def __init__(self, parent):
         super().__init__(parent)
         self.forms = {}
         self._operational = {}
+        self._observations = {}
+        self._observation_layers = {}
+        self._observation_dialog = None
         self.project = QgsProject.instance()
         from .table_creation import TableCreation
         self.table_creation = TableCreation(self)
+        self.project.aboutToBeCleared.connect(self.clear_observation_requests)
         self.project.layersAdded.connect(self.configure_loaded_forms)
         self.project.layersWillBeRemoved['QStringList'].connect(self.release_operations)
         self.configure_loaded_forms(self.project.mapLayers().values())
 
     def close(self):
         self.table_creation.close()
+        self.clear_observation_requests()
+        self.project.aboutToBeCleared.disconnect(self.clear_observation_requests)
         factory = QgsGui.editorWidgetRegistry().factories().get(PRESENTATION_WIDGET)
         if factory is not None:
             factory.owners.pop(EDITION, None)
         for form in self.forms.values():
             if not sip.isdeleted(form):
                 form.removeEventFilter(self)
+                choice = getattr(form, '_gemapi_observation_after_create', None)
+                if choice is not None:
+                    choice.setChecked(False)
+                    choice.hide()
                 panel = getattr(form, '_gemapi_relations', None)
                 if panel is not None:
                     panel.setEnabled(False)
@@ -520,6 +554,7 @@ class FormsPresentation(QObject):
 
     def release_operations(self,identifiers):
         for key in identifiers:
+            self.release_observation_requests(key)
             layer=self._operational.pop(key,None)
             if layer is not None and not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
 
@@ -707,11 +742,122 @@ class FormsPresentation(QObject):
         window = form.window()
         if window.inherits('QgsAttributeDialog') and table in TITLES:
             window.setWindowTitle(TITLES[table])
+        self.offer_observation(form)
         format_form(form)
         if form.findChild(ParentSelector):
             for label in form.findChildren(QLabel):
                 if NOTICE == label.text():
                     label.hide()
+
+
+    def offer_observation(self, form):
+        from .session_data import business_table
+        from .surveillance_data import PARENTS
+        layer = form.layer()
+        if layer.providerType() != 'spatialite' or business_table(QgsDataSourceUri(layer.source())) not in PARENTS:
+            return
+        if hasattr(form, '_gemapi_observation_after_create'):
+            return
+        choice = QCheckBox('Ajouter une observation après l’enregistrement des modifications QGIS', form)
+        choice.setObjectName('gemapi_observation_after_create')
+        choice.setToolTip('Enregistrez la fiche puis terminez explicitement la session d’édition QGIS. '
+                          'Une observation pré-rattachée s’ouvrira. Vous pourrez y ajouter des photographies.')
+        form._gemapi_observation_after_create = choice
+        form.layout().insertWidget(0, choice)
+
+        def update(*_):
+            creation = (active() and layer.isEditable() and
+                        form.mode() == QgsAttributeEditorContext.AddFeatureMode)
+            choice.setVisible(creation)
+            if not creation:
+                choice.setChecked(False)
+
+        controller = ObservationAfterCreate(form, choice, self.queue_observation)
+        form.addInterface(controller)
+        form._gemapi_observation_controller = controller
+        form.modeChanged.connect(update)
+        update()
+
+    def queue_observation(self, layer, uid):
+        from .native_edit import ensure_saved
+        from qgis.utils import iface
+        if sip.isdeleted(self) or not active():
+            return
+        key = layer.id()
+        self._observations[(key, uid)] = layer.source()
+        if key not in self._observation_layers:
+            layer.editingStopped.connect(self.schedule_observations)
+            self._observation_layers[key] = layer
+        try:
+            ensure_saved(layer)
+        except ValueError:
+            iface.messageBar().pushInfo('Suivi du patrimoine',
+                'L’observation s’ouvrira après la fin de la session d’édition QGIS.')
+        else:
+            self.schedule_observations()
+
+    def release_observation_requests(self, key):
+        layer = self._observation_layers.pop(key, None)
+        if layer is not None and not sip.isdeleted(layer):
+            layer.editingStopped.disconnect(self.schedule_observations)
+        for request in tuple(self._observations):
+            if request[0] == key:
+                del self._observations[request]
+
+    def clear_observation_requests(self):
+        for key in tuple(self._observation_layers):
+            self.release_observation_requests(key)
+        self._observation_dialog = None
+
+    def schedule_observations(self):
+        QTimer.singleShot(0, self.open_next_observation)
+
+    def open_next_observation(self):
+        from qgis.utils import iface
+        from .native_edit import ensure_saved
+        from .session_data import business_table, connection_for_layer
+        from .surveillance import SurveillanceDialog, _dialogs, dispatch
+        from .surveillance_data import PARENTS
+        if sip.isdeleted(self) or not active() or not self._observations or self._observation_dialog is not None:
+            return
+        # Une saisie de suivi déjà ouverte garde la priorité jusqu'à sa fermeture.
+        for dialog in _dialogs:
+            if isinstance(dialog, SurveillanceDialog) and not dialog.retired and not dialog.committed:
+                self._observation_dialog = dialog
+                dialog.finished.connect(self.observation_closed)
+                return
+        for (key, uid), source in tuple(self._observations.items()):
+            layer = self.project.mapLayer(key)
+            if layer is None or layer.source() != source:
+                self.release_observation_requests(key)
+                continue
+            try:
+                ensure_saved(layer, source)
+            except ValueError:
+                continue
+            # Après annulation, aucune ligne ne doit être lue dans le tampon natif.
+            family = business_table(QgsDataSourceUri(source))
+            try:
+                db = connection_for_layer(layer, PARENTS)
+                try:
+                    exists = db.execute(f'SELECT 1 FROM {family} WHERE id=?', (uid,)).fetchone()
+                finally:
+                    db.close()
+                del self._observations[(key, uid)]
+                if not any(request[0] == key for request in self._observations):
+                    self.release_observation_requests(key)
+                if exists:
+                    dialog = dispatch(iface, key, uid, 'visiter')
+                    self._observation_dialog = dialog
+                    dialog.finished.connect(self.observation_closed)
+                    return
+            except (ValueError, OSError, RuntimeError, sqlite3.Error) as error:
+                iface.messageBar().pushWarning('Suivi du patrimoine', str(error))
+                return
+
+    def observation_closed(self, *_):
+        self._observation_dialog = None
+        self.schedule_observations()
 
 
 def activate():

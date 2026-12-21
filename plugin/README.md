@@ -1,4 +1,4 @@
-# gemapi-qgis 0.9.59 pour QGIS Desktop
+# gemapi-qgis 0.9.60 pour QGIS Desktop
 
 Chaque édition fournit un ZIP installable unique pour le modèle 923. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
 
@@ -21,7 +21,7 @@ Copier le dossier de distribution indiqué dans le [guide d’accueil](../README
 
 Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.59 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.60 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
@@ -83,7 +83,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.59.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.60.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 
@@ -108,3 +108,5 @@ Le ZIP contient la notice GPL-2.0-or-later et le texte intégral de la GPL versi
 Pour contrôler une relation, rapprocher les identifiants des couches et les couples de champs du QGZ des colonnes de départ et d’arrivée retournées par `PRAGMA foreign_key_list(la_table)`. Une même FK peut relier plusieurs représentations cartographiques. Les vues de fiches et de consolidation disposent de relations QGIS de navigation.
 
 Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Le site peut porter des ouvrages particuliers, des cheminements et de la végétation. Les styles et les formulaires sont embarqués dans le projet.
+
+Dans le formulaire natif de création d’un patrimoine autorisant une observation directe, cocher **Ajouter une observation après l’enregistrement des modifications QGIS**. Enregistrer la fiche puis terminer explicitement la session d’édition native. L’extension ouvre la visite pré-rattachée au patrimoine enregistré. Les fichiers photographiques peuvent être ajoutés dans l’onglet Photographies de cette visite. Annuler la visite conserve le patrimoine.

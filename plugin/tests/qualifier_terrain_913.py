@@ -11,7 +11,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from osgeo import ogr
-from qgis.core import Qgis, QgsApplication, QgsMapLayer, QgsProject
+from qgis.core import Qgis, QgsApplication, QgsExpressionContextUtils, QgsMapLayer, QgsProject
 
 from gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from gemapi_qgis.spatialite import connect, transaction
@@ -141,6 +141,23 @@ def check_project(folder, srid, count):
     assert groups.children()[-1].name() == 'Fonds de carte'
     tiles, = groups.children()[-1].findLayers()
     assert not tiles.isVisible() and 'openstreetmap' in tiles.layer().source().lower()
+    # Le menu de création prend ses familles, dimensions et droits dans ce contrat.
+    from gemapi_qgis.terrain.heritage import HERITAGE
+    from gemapi_qgis.spatialite_operations import GEOMETRY_COLUMNS, DIMENSION_COLUMNS
+    from gemapi_qgis.surveillance_data import PARENTS
+    config = json.loads(QgsExpressionContextUtils.projectScope(project).variable('gemapi_mission'))
+    editable = {family: {kind for role, kind in variants.items()
+                         if role.startswith('p_') and not layers[role].readOnly()}
+                for family, variants in config['tables'].items()}
+    editable = {family: kinds for family, kinds in editable.items() if kinds}
+    assert set(editable) == set(HERITAGE), editable
+    for family, kinds in editable.items():
+        if family in GEOMETRY_COLUMNS:
+            assert kinds == {4 + DIMENSION_COLUMNS.index(col) for col in GEOMETRY_COLUMNS[family]}
+        else:
+            assert len(kinds) == 1, (family, kinds)
+    assert set(config['parents']['observations']) == {*PARENTS, 'desordres'}
+    assert set(editable) - set(PARENTS) == {'ah'}
     project.clear()
 
 

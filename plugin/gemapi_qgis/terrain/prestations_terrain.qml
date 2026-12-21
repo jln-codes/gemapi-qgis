@@ -15,23 +15,25 @@ Item {
     readonly property var infoProjet: iface.findItemByObjectName("projectInfo")
     property var couchesIdentifiables: []
     QfExpressionEvaluator { id: expressions; project: qgisProject }
-    // L’attribution suit la visibilité réelle de la couche, y compris au retour sur la carte.
+    // La carte porte son attribution sous les contrôles et les fenêtres natifs.
     Label {
-        parent: iface.mainWindow().contentItem
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: iface.mainWindow().sceneBottomMargin + 24
-        visible: {
-            const couches = iface.mapCanvas().mapSettings.layers
-            for (let i = 0; i < couches.length; i++)
-                if (couches[i].name === "OpenStreetMap") return true
-            return false
-        }
-        padding: 3
-        textFormat: Text.RichText
-        text: '<a style="color: #205b9d" href="https://www.openstreetmap.org/copyright">© les contributeurs d’OpenStreetMap</a>'
-        onLinkActivated: link => Qt.openUrlExternally(link)
-        background: Rectangle { color: "white"; opacity: 0.94 }
+        id:attributionOsm
+        objectName:"gemapiAttributionOsm"
+        readonly property var carte:iface.findItemByObjectName("mapCanvas")
+        parent:iface.findItemByObjectName("mapCanvasContainer")
+        z:5
+        anchors.horizontalCenter:parent.horizontalCenter
+        anchors.bottom:parent.bottom
+        anchors.bottomMargin:Math.max(carte.bottomMargin,iface.mainWindow().sceneBottomMargin)+56
+        visible:carte.isEnabled && !missionTerrain.fiche.visible && !missionTerrain.panneau.visible &&
+            !menu.visible && !edition.visible && !recherche.visible && !historique.visible && !creationPatrimoine.visible &&
+            carte.mapSettings.layers.some(layer=>layer.name==="OpenStreetMap")
+        font.pixelSize:12
+        padding:3
+        textFormat:Text.RichText
+        text:'<a style="color: #205b9d" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'
+        onLinkActivated:link=>Qt.openUrlExternally(link)
+        background:Rectangle {color:"white";opacity:0.85;radius:3}
     }
     function identifierCoucheActive() {
         const active = identification.checked && infoProjet ? infoProjet.activeLayer : null
@@ -232,7 +234,7 @@ Item {
         }
     }
     function controleConsultation() {
-        if (navigationEnCours || !fiche || demande || prise || edition.visible ||
+        if (navigationEnCours || !fiche || demande || ajout || prise || edition.visible ||
                 recherche.visible || panneau.visible || historique.visible) return
         if (fiche.state==="FeatureForm" && fiche.selection.focusedItem>=0) {
             const l=fiche.selection.focusedLayer
@@ -714,6 +716,9 @@ Item {
     }
     Connections {
         target:missionTerrain.panneau.featureForm
+        function onCreated() {
+            missionTerrain.patrimoineCree()
+        }
         function onConfirmed() {
             if (missionTerrain.prise) missionTerrain.prise.sauvee=true
         }
@@ -729,7 +734,9 @@ Item {
         contentItem:ColumnLayout {
             Action {
                 text:"Prendre une autre photo"
+                enabled:encore.opened && !!missionTerrain.prise && !missionTerrain.panneau.visible && missionTerrain.tableau.allowActiveLayerChange
                 onClicked:{
+                    if (!enabled) return
                     encore.close()
                     const obj=missionTerrain.prise.objet
                     const precedent=missionTerrain.prise
@@ -738,10 +745,13 @@ Item {
                     if (missionTerrain.prise) {
                         missionTerrain.prise.ancienne=precedent.ancienne
                         missionTerrain.prise.mode=precedent.mode
+                    } else {
+                        missionTerrain.prise=precedent
+                        missionTerrain.retourPhoto()
                     }
                 }
             }
-            Button {Layout.fillWidth:true;text:"Revenir à la fiche";onClicked:{encore.close();missionTerrain.retourPhoto()}}
+            Button {Layout.fillWidth:true;text:"Revenir à la fiche";enabled:encore.opened && !!missionTerrain.prise;onClicked:{encore.close();missionTerrain.retourPhoto()}}
         }
     }
     Dialog {
@@ -795,6 +805,25 @@ Item {
         }
     }
     function requestedGeometryReceived(g) {
+        if (ajout && ajout.trace) {
+            const modele=panneau.featureModel
+            if (modele.currentLayer!==ajout.couche) return
+            modele.feature=QfFeatureUtils.createFeature(ajout.couche)
+            modele.geometry=g
+            modele.applyGeometry()
+            expressions.layer=ajout.couche
+            expressions.feature=modele.feature
+            const d=(contrat.tables[familleDe(ajout.couche)][roleDe(ajout.couche)]-1)%3
+            const test=expressions.evaluate("is_valid($geometry) AND NOT is_empty($geometry)"+
+                (d===1?" AND length($geometry)>0":d===2?" AND area($geometry)>0":""))
+            if (Number(test)!==1) {
+                message("Forme invalide. Reprenez le tracé du patrimoine.")
+                return
+            }
+            modele.resetAttributes(true)
+            ajout.traceValide=true
+            return
+        }
         if (!demande || demande.correction || demande.couche!==barre.geometryRequestedLayer ||
                 demande.id!==donnees.id || demande.couche!==tableau.activeLayer) return
         const d=demande.dimension
@@ -837,10 +866,12 @@ Item {
     Connections {
         target:missionTerrain.barre
         function onGeometryRequestedChanged() {
-            if (missionTerrain.demande && !missionTerrain.demande.correction && !missionTerrain.barre.geometryRequested)
+            if (missionTerrain.barre.geometryRequested) return
+            if (missionTerrain.ajout && missionTerrain.ajout.trace)
+                Qt.callLater(missionTerrain.finTracePatrimoine)
+            else if (missionTerrain.demande && !missionTerrain.demande.correction)
                 Qt.callLater(missionTerrain.terminer)
         }
-        function onCancel() { missionTerrain.ajout=null }
     }
     Connections {
         target:missionTerrain.tableau
@@ -848,50 +879,175 @@ Item {
             if (missionTerrain.demande && missionTerrain.demande.correction && missionTerrain.tableau.allowActiveLayerChange)
                 Qt.callLater(missionTerrain.terminer)
         }
-        function onActiveLayerChanged() {
-            if (missionTerrain.ajout && missionTerrain.ajout.couche!==missionTerrain.tableau.activeLayer)
-                missionTerrain.ajout=null
-        }
     }
-    Connections {
-        target:missionTerrain.mode
-        function onStateChanged() {if (missionTerrain.mode.state!=="digitize") missionTerrain.ajout=null}
+    function rolesPatrimoine(fam) {
+        return Object.keys(contrat.tables[fam] || {}).filter(role=>role.startsWith("p_") &&
+            !["desordres","observations"].includes(fam) && couche(role) && !couche(role).readOnly)
+    }
+    function famillesCreation(parent) {
+        return Object.keys(contrat.tables).filter(fam=>rolesPatrimoine(fam).length && (!parent || admissible(fam,parent)))
+    }
+    function libelleDimension(fam,role) {
+        return ["Point","Ligne","Polygone"][(contrat.tables[fam][role]-1)%3]
+    }
+    function choisirPatrimoine(fam,parent) {
+        const roles=rolesPatrimoine(fam)
+        if (!roles.length) return
+        menu.close()
+        if (roles.length===1) ajouterPatrimoine(roles[0],parent)
+        else {
+            creationPatrimoine.famille=fam
+            creationPatrimoine.rattachement=parent
+            creationPatrimoine.roles=roles
+            creationPatrimoine.open()
+        }
     }
     function ajouterPatrimoine(role,parent) {
         const l=couche(role)
-        if (!l || l.readOnly || !tableau.allowActiveLayerChange || panneau.opened) return
+        if (!l || l.readOnly || !tableau.allowActiveLayerChange || panneau.opened || demande || ajout ||
+            barre.geometryRequested || barre.isDigitizing) return
+        ajout={couche:l,objet:parent,ancienne:tableau.activeLayer,mode:mode.state,trace:contrat.tables[familleDe(l)][role]!==100}
         fiche.state="Hidden"
         menu.close()
         iface.mainWindow().changeMode("digitize")
         tableau.activeLayer=l
-        ajout=parent ? {couche:l,objet:parent} : null
-        if (role==="p_ah_100") {
+        if (!ajout.trace) {
             panneau.featureModel.feature=QfFeatureUtils.createFeature(l)
             panneau.featureModel.resetAttributes(true)
-            panneau.state="Add"
-            panneau.open()
-        } else message("Dessinez sur la carte · "+l.name)
+            ouvrirCreationPatrimoine()
+        } else {
+            barre.geometryRequestedItem=missionTerrain
+            barre.geometryRequestedLayer=l
+            barre.geometryRequested=true
+        }
+    }
+    function finTracePatrimoine() {
+        if (!ajout || !ajout.trace) return
+        barre.rubberbandModel.reset()
+        barre.geometryRequestedItem=null
+        barre.geometryRequestedLayer=null
+        if (ajout.traceValide) {
+            ajout=Object.assign({},ajout,{trace:false})
+            ouvrirCreationPatrimoine()
+        } else {
+            barre.digitizingLogger.clearCoordinates()
+            terminerPatrimoine()
+        }
+    }
+    function ouvrirCreationPatrimoine() {
+        if (ajout.objet) {
+            const f=panneau.featureModel.feature
+            f.setAttribute("famille",ajout.objet.famille)
+            f.setAttribute("parent_id",ajout.objet.id)
+            panneau.featureModel.feature=f
+        }
+        panneau.state="Add"
+        panneau.open()
+    }
+    property bool suitePatrimoine:false
+    property var patrimoineEnregistre:null
+    readonly property string familleAjout:panneau ? familleDe(panneau.featureModel.currentLayer) || "" : ""
+    readonly property bool actionsPatrimoineDisponibles:!!panneau && panneau.state==="Add" && !prise &&
+        (contrat.parents.observations || []).includes(familleAjout) &&
+        rolesPatrimoine(familleAjout).includes(roleDe(panneau.featureModel.currentLayer))
+    function validerPatrimoine(avecObservation) {
+        const formulaire=panneau.featureForm
+        if (!actionsPatrimoineDisponibles || !formulaire.model.constraintsHardValid ||
+                formulaire.model.featureModel.featureAdditionLocked) return
+        suitePatrimoine=avecObservation
+        formulaire.confirm()
+        suitePatrimoine=false
+    }
+    function patrimoineCree() {
+        if (prise || !rolesPatrimoine(familleAjout).length || (!ajout && !actionsPatrimoineDisponibles)) return
+        const id=panneau.featureModel.feature.attribute("id")
+        if (identifiant(id)) patrimoineEnregistre={famille:familleAjout,id:id,observation:suitePatrimoine}
+    }
+    function terminerPatrimoine() {
+        const contexte=ajout, resultat=patrimoineEnregistre
+        ajout=null
+        patrimoineEnregistre=null
+        if (contexte) {
+            tableau.activeLayer=contexte.ancienne
+            iface.mainWindow().changeMode(contexte.mode==="digitize"?"digitize":"browse")
+        }
+        if (!resultat) {
+            if (contexte && contexte.objet) ouvrir(contexte.objet)
+            return
+        }
+        actualiser()
+        const obj=retrouver(resultat.famille,resultat.id)
+        if (!obj) {message("Fiche enregistrée. Rouvrez la mission pour la consulter.");return}
+        if (resultat.observation && admissible("observations",obj)) {
+            consultations=consultations.concat([{racine:{famille:obj.famille,id:obj.id},onglet:0,
+                ongletNatif:0,position:0,dernier:"",enfant:{id:null,onglet:0}}])
+            modifier("observations",obj)
+        } else ouvrir(obj)
     }
     Connections {
         target:missionTerrain.panneau
         function onOpened() {
             if (missionTerrain.prise) {camera.essais=0;camera.restart();return}
-            const a=missionTerrain.ajout
-            missionTerrain.ajout=null
-            if (a && missionTerrain.panneau.state==="Add" && missionTerrain.panneau.featureModel.currentLayer===a.couche) {
-                const f=missionTerrain.panneau.featureModel.feature
-                f.setAttribute("famille",a.objet.famille)
-                f.setAttribute("parent_id",a.objet.id)
-                missionTerrain.panneau.featureModel.feature=f
-            }
         }
         function onClosed() {
-            if (!missionTerrain.prise) return
             Qt.callLater(()=>{
-                if (missionTerrain.prise.sauvee) encore.open()
-                else missionTerrain.retourPhoto()
+                if (missionTerrain.prise) {
+                    if (missionTerrain.prise.sauvee) encore.open()
+                    else missionTerrain.retourPhoto()
+                } else if (missionTerrain.ajout || missionTerrain.patrimoineEnregistre)
+                    missionTerrain.terminerPatrimoine()
             })
         }
+    }
+    // Le Page natif réserve la place du pied de formulaire, même sur smartphone.
+    Binding {
+        target:missionTerrain.panneau.featureForm
+        property:"footer"
+        value:validationPatrimoine
+        when:missionTerrain.actionsPatrimoineDisponibles
+    }
+    ColumnLayout {
+        id:validationPatrimoine
+        visible:missionTerrain.actionsPatrimoineDisponibles
+        spacing:4
+        Action {
+            highlighted:true
+            text:"Enregistrer"
+            enabled:missionTerrain.panneau.featureForm.model.constraintsHardValid
+            onClicked:missionTerrain.validerPatrimoine(false)
+        }
+        Action {
+            text:"Enregistrer et ajouter une observation"
+            enabled:missionTerrain.panneau.featureForm.model.constraintsHardValid
+            onClicked:missionTerrain.validerPatrimoine(true)
+        }
+        Item {Layout.preferredHeight:iface.mainWindow().sceneBottomMargin}
+    }
+    Dialog {
+        id:creationPatrimoine
+        parent:iface.mainWindow().contentItem
+        anchors.centerIn:parent
+        width:Math.min(390,parent.width-22)
+        modal:true
+        property string famille:""
+        property var rattachement:null
+        property var roles:[]
+        title:missionTerrain.etiquette(famille)
+        contentItem:ColumnLayout {
+            Information {
+                visible:!!creationPatrimoine.rattachement
+                text:missionTerrain.nom(creationPatrimoine.rattachement)
+            }
+            Information {text:"Localisation";font.bold:true}
+            Repeater {
+                model:creationPatrimoine.roles
+                Action {
+                    text:missionTerrain.libelleDimension(creationPatrimoine.famille,modelData)
+                    onClicked:{creationPatrimoine.close();missionTerrain.ajouterPatrimoine(modelData,creationPatrimoine.rattachement)}
+                }
+            }
+        }
+        standardButtons:Dialog.Cancel
     }
     Timer {id:rafraichir; interval:250; onTriggered:missionTerrain.actualiser()}
     Instantiator {
@@ -905,7 +1061,7 @@ Item {
     Label {
         parent:iface.mainWindow().contentItem
         z:100
-        visible:!!missionTerrain.demande
+        visible:!!missionTerrain.demande || !!(missionTerrain.ajout && missionTerrain.ajout.trace)
         x:6
         anchors.bottom:parent.bottom
         anchors.bottomMargin:iface.mainWindow().sceneBottomMargin+2
@@ -914,7 +1070,7 @@ Item {
         padding:8
         elide:Text.ElideRight
         verticalAlignment:Text.AlignVCenter
-        text:visible?missionTerrain.etiquette(missionTerrain.famille)+" · "+missionTerrain.formes[missionTerrain.dimensions.indexOf(missionTerrain.demande.dimension)]:""
+        text:missionTerrain.demande?missionTerrain.etiquette(missionTerrain.famille)+" · "+missionTerrain.formes[missionTerrain.dimensions.indexOf(missionTerrain.demande.dimension)]:missionTerrain.ajout?missionTerrain.ajout.couche.name:""
         color:"white"
         background:Rectangle {color:"#245c48";radius:6}
     }
@@ -954,16 +1110,15 @@ Item {
         anchors.horizontalCenter:parent.horizontalCenter
         y:(iface.mainWindow().sceneTopMargin || 0)+4
         z:90
-        visible:!!missionTerrain.contrat.mission && !missionTerrain.navigationEnCours && !missionTerrain.demande && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
+        visible:!!missionTerrain.contrat.mission && !missionTerrain.navigationEnCours && !missionTerrain.demande && !missionTerrain.ajout && !creationPatrimoine.visible && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
             !edition.visible && !recherche.visible && !historique.visible && !missionTerrain.barre.isDigitizing &&
             (missionTerrain.objet!==null || !missionTerrain.fiche.visible)
         spacing:6
         Button {
-            text:missionTerrain.ajout?"Annuler le rattachement":missionTerrain.objet?"Depuis cet objet":"Ajouter · Rechercher"
+            text:missionTerrain.objet?"Depuis cet objet":"Ajouter · Rechercher"
             highlighted:true
             Material.accent:"#245c48"
             onClicked:{
-                if (missionTerrain.ajout) {missionTerrain.ajout=null;iface.mainWindow().changeMode("browse");return}
                 menu.cible=missionTerrain.objet
                 menu.patrimoine=false
                 menu.open()
@@ -1056,13 +1211,11 @@ Item {
                 }
                 Repeater {
                     id:options
-                    model:Object.keys(missionTerrain.contrat.roles).filter(k=>k.startsWith("p_") &&
-                        !missionTerrain.couche(k).readOnly && (!menu.cible || missionTerrain.admissible(
-                            missionTerrain.familleDe(missionTerrain.couche(k)),menu.cible)))
+                    model:missionTerrain.famillesCreation(menu.cible)
                     Action {
                         visible:menu.patrimoine
-                        text:missionTerrain.couche(modelData).name
-                        onClicked:missionTerrain.ajouterPatrimoine(modelData,menu.cible)
+                        text:missionTerrain.etiquette(modelData)
+                        onClicked:missionTerrain.choisirPatrimoine(modelData,menu.cible)
                     }
                 }
             }

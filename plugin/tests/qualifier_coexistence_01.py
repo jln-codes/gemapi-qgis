@@ -12,6 +12,7 @@ import tarfile
 import time
 import traceback
 from unittest.mock import patch
+from uuid import uuid4
 from zipfile import ZipFile
 
 EDITIONS = ("gemapi", "seah-suivi")
@@ -57,12 +58,12 @@ def qualify():
     from pyplugin_installer import instance
     from qgis import utils
     from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsProject, QgsSettings,
-                           QgsVectorLayer)
-    from qgis.gui import QgsGui, QgsMessageBarItem
+                           QgsVectorLayer, QgsVectorLayerUtils)
+    from qgis.gui import QgsAttributeEditorContext, QgsGui, QgsMessageBarItem
     from qgis.PyQt import sip
     from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
     from qgis.PyQt.QtGui import QImage
-    from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QMessageBox, QToolBar
+    from qgis.PyQt.QtWidgets import QApplication, QCheckBox, QFileDialog, QMessageBox, QToolBar
     from qgis.utils import iface
 
     output = Path(os.environ["GEMAPI_COEXISTENCE"])
@@ -98,7 +99,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.59"
+        assert utils.pluginMetadata(key, "version") == "0.9.60"
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):
@@ -211,6 +212,37 @@ def qualify():
             photos = db.execute("SELECT storage_key FROM photos WHERE storage_key IS NOT NULL")
             assert any((path.parent / photo).is_file() for photo, in photos)
             assert sum(1 for path in path.parent.rglob("*.jpg")) == 90
+            # Une intention de visite ne doit rien valider à la place du technicien.
+            digue = layer_for('digues')
+            assert digue.startEditing()
+            sample = next(digue.getFeatures())
+            fresh = str(uuid4())
+            attributes = {i: sample[i] for i, field in enumerate(digue.fields())
+                          if field.name() not in ('id', 'designation', 'cree_le', 'cree_par', 'modifie_par',
+                                                  'date_modification', 'version', 'valid', 'date_validation', 'valide_par')
+                          and not field.name().startswith('geom')}
+            attributes[digue.fields().indexOf('id')] = fresh
+            attributes[digue.fields().indexOf('designation')] = 'Digue de recette annulée'
+            draft = QgsVectorLayerUtils.createFeature(digue, sample.geometry(), attributes)
+            dialog = iface.getFeatureForm(digue, draft)
+            dialog.setMode(QgsAttributeEditorContext.AddFeatureMode)
+            dialog.show()
+            settle()
+            form = dialog.attributeForm()
+            choice = form.findChild(QCheckBox, 'gemapi_observation_after_create')
+            assert choice is not None and choice.isVisible()
+            choice.setChecked(True)
+            assert form.save()
+            presentation = utils.plugins[DESKTOP[edition]]._forms_presentation
+            assert (digue.id(), fresh) in presentation._observations
+            assert digue.isEditable() and presentation._observation_dialog is None
+            assert not db.execute('SELECT 1 FROM digues WHERE id=?', (fresh,)).fetchone()
+            dialog.close()
+            dialog.deleteLater()
+            assert digue.rollBack()
+            settle(lambda: not presentation._observations)
+            assert presentation._observation_dialog is None
+            assert not db.execute('SELECT 1 FROM digues WHERE id=?', (fresh,)).fetchone()
         return actor
 
     def check_gallery(edition, path):
