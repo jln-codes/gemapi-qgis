@@ -1,6 +1,6 @@
 # GEMAPI-QGIS — Feuille de route active
 
-**État au 21 décembre 2026 — premières releases publiques 0.9.61, modèle SQLite 923 et format terrain 16.**
+**État au 21 décembre 2026 — releases publiques 0.9.62, modèle SQLite 923 et format terrain 16.**
 
 Ce fichier est l'unique feuille de route du dépôt. Il décrit les travaux restants, les anomalies ouvertes, les dépendances et les arbitrages en attente. Il n'est ni un journal de développement, ni une archive de chantiers. Les règles permanentes relèvent d'[AGENTS.md](AGENTS.md), les décisions durables des contrats spécialisés et l'historique de Git.
 
@@ -23,7 +23,7 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 | Sujet | Statut | Travail restant / critères de clôture |
 |---|---|---|
 | GEMAPI-CRASH-01A — Diagnostic des fiches de désordres | Clôturé le 21 décembre 2026 | Diagnostic validé. La vue spatiale transmet une identité physique inconnue au sélecteur de rattachement, puis QGIS déréférence le widget nul. Preuves locales sous audits/crash-01a/. |
-| GEMAPI-CRASH-01B — Correctif des fiches cartographiques | En cours | Résoudre la famille métier, sécuriser le widget et qualifier les trois dimensions dans les deux éditions avant livraison 0.9.62. Modèle 923 et format 16 conservés. |
+| GEMAPI-CRASH-01B — Correctif des fiches cartographiques | Clôturé le 21 décembre 2026 | Les trois dimensions, les accès cartographiques et attributaires, les rattachements, historiques et galeries sont qualifiés dans les deux éditions. Recette humaine confirmée. Releases [GEMAPI-QGIS 0.9.62](https://github.com/jln-codes/gemapi-qgis/releases/tag/gemapi-923-0.9.62) et [SEAH-Suivi 0.9.62](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-923-0.9.62), commit `5b362c461bbf281840d9ab592eec7a949179e706`, [CI réussie](https://github.com/jln-codes/gemapi-qgis/actions/runs/50915664803). Modèle 923, format 16 et QGZ existants conservés. Réserve de fermeture QGIS antérieure distincte. |
 | GEMAPI-QFIELD-ERGONOMIE-01B — Parcours terrain 16 | Clôturé le 21 décembre 2026 | Parcours métier et format terrain 16 qualifiés. Recette humaine validée par l’utilisateur lors de la première publication 0.9.61. Les avertissements OGR restent une réserve technique distincte. |
 | GEMAPI-QFIELD-ERGONOMIE-01C — Consultation et historique patrimonial | Clôturé le 21 décembre 2026 | Accès aux fiches, historiques illustrés et retours contextuels qualifiés. Recette humaine validée par l’utilisateur lors de la première publication 0.9.61. |
 | GEMAPI-QFIELD-ERGONOMIE-01D — Simplification des parcours patrimoniaux | Clôturé le 21 décembre 2026 | Création unifiée par famille, choix des dimensions, numérisation native, observation et photographies facultatives dans les deux environnements, attribution OSM. Recette humaine validée par l’utilisateur lors de la première publication 0.9.61. |
@@ -43,7 +43,7 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 
 ## 3. Suite des travaux
 
-La première release publique 0.9.61 est livrée et la recette humaine est validée. Les évolutions restantes gardent les statuts et conditions indiqués ci-dessus. GEMAPI-PERENNITE-PROJETS-01 est différé jusqu’à l’approche de la mise en production effective des projets professionnels, à l’échéance que l’utilisateur précisera. Tout lancement reste soumis à autorisation.
+Les premières releases publiques ont été livrées en 0.9.61. Le correctif 0.9.62 est publié et vérifié dans les deux éditions, avec la recette humaine confirmée. Les évolutions restantes gardent les statuts et conditions indiqués ci-dessus. GEMAPI-PERENNITE-PROJETS-01 est différé jusqu’à l’approche de la mise en production effective des projets professionnels, à l’échéance que l’utilisateur précisera. Tout lancement reste soumis à autorisation.
 
 ## 4. Réserves techniques ouvertes
 
