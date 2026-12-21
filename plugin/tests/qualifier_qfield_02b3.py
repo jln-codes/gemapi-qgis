@@ -68,7 +68,7 @@ def copies(desktop, terrain):
     with closing(connect(database, readonly=True)) as db:
         assert db.execute('SELECT designation FROM milieux_naturels WHERE id=?', (uid,)).fetchone() == (
             'Site fictif modifié avant copie',)
-    assert len(list((destination / 'photos').glob('*.jpg'))) == 90
+    assert len(list((destination / 'photos').glob('*.jpg'))) == 123
     (destination / MARKER).unlink()
     mission = prepare_mission(database, destination, author, 'Mission à préserver')
     before = mission.read_bytes()
@@ -216,7 +216,7 @@ def run():
     try:
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
-        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.60')
+        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.61')
         desktop = utils.plugins['gemapi_qgis']
         database = copies(desktop, desktop.terrain)
         forms(desktop, database)

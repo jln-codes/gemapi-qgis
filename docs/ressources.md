@@ -6,7 +6,7 @@ Le fichier [ressources-publiables.sha256](../scripts/ressources-publiables.sha25
 | --- | --- |
 | Trois GeoPackage de communes et contours | Extrait OpenStreetMap 2022 et contours dérivés. Attribution ODbL 1.0, entrées et empreintes décrites dans les [sources de Montagny](../demo/data/SOURCES.md). |
 | GeoPackage de cours d’eau | Sélection publique de la BD TOPAGE, IGN et OFB. 105 entités, identifiants canoniques et provenance dans les [sources de Montagny](../demo/data/SOURCES.md). |
-| Cinq JPEG | Illustrations fictives générées par IA pour Montagny. Le constructeur matérialise 90 copies d’après le manifeste. Les vingt fichiers volontairement absents servent à la recette PDF. |
+| 36 JPEG | Illustrations fictives générées par IA pour Montagny. Le constructeur matérialise 123 copies d’après le manifeste. Les vingt fichiers volontairement absents servent à la recette PDF. |
 | Quatre captures de la notice QField | Parcours sur le scénario fictif de Montagny. Les libellés de qualification figurant dans ces captures datent de la version utilisée pour la notice. |
 | Icônes, styles, visuel générique des rapports et diagrammes | Ressources du projet. Le diagramme est généré depuis le catalogue. |
 

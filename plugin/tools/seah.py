@@ -298,8 +298,8 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 6266880", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "53f5ea25dc50dc3bb0db482deaa67b42a126960768f8c714bbc689a5f858c67f"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10362880", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "490acdb7d986f364f94e6c90cd7675b0414078ea51b839ab55641dcd773f0c2e"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

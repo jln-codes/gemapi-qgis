@@ -16,8 +16,8 @@ import tarfile
 
 # Empreinte du TAR canonique de Montagny, indépendante de liblzma.
 REFERENCE_NAME = "montagny.tar.xz"
-TAR_SIZE = 6451200
-TAR_SHA256 = "f3fc73ba627c8933aa9e0366b48b699f868721e30904f4545cee2f19c0382f15"
+TAR_SIZE = 10547200
+TAR_SHA256 = "715b9f694fec6521fffc7c3566b91839d01e933b8a0735e21c00a89b8cd19347"
 DEMO_FILES = ("montagny.sqlite", "prestations_demo.qgz")
 PHOTO_MANIFEST = "photos_montagny.json"
 PHOTO_SOURCES = "sources-photos"
@@ -48,7 +48,7 @@ def extract_payload(payload, folder):
     with tarfile.open(fileobj=BytesIO(verified_tar(payload)), mode="r:") as archive:
         members = archive.getmembers()
         names = {member.name for member in members}
-        if (len(members) != 8 or len(names) != 8 or not all(member.isfile() for member in members)
+        if (len(members) != len(names) or not all(member.isfile() for member in members)
                 or not names.issuperset((*DEMO_FILES, PHOTO_MANIFEST))):
             raise ValueError("Entrées de démonstration invalides.")
         with archive.extractfile(PHOTO_MANIFEST) as source:
@@ -64,11 +64,11 @@ def extract_payload(payload, folder):
 
 def photo_manifest(content):
     manifest = json.loads(content)
-    if (not isinstance(manifest, dict) or len(manifest) != 90
+    if (not isinstance(manifest, dict) or len(manifest) != 123
             or not all(re.fullmatch(r"photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg", reference)
-                       and isinstance(name, str) and re.fullmatch(r"photo_[a-zA-Z0-9_-]+\.jpg", name)
+                       and isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_-]+\.jpg", name)
                        for reference, name in manifest.items())
-            or len(set(manifest.values())) != 5):
+            or len(set(manifest.values())) != 36):
         raise ValueError("Manifeste photographique de démonstration invalide.")
     return manifest
 

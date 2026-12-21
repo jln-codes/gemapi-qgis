@@ -4,7 +4,7 @@ Cliquer sur l’icône de la barre d’outils. Dans un projet vide ou personnel,
 
 - **Créer une base** construit un dossier de projet vierge. Saisir un nom, cliquer sur **Parcourir…** pour choisir un dossier de travail existant, puis sélectionner un SCR de stockage (Lambert-93 ou CC42 à CC50). Le projet sera créé dans un nouveau sous-dossier portant son nom. Les autres projets du dossier de travail restent en place. QGIS ouvre le QGZ une fois la construction vérifiée.
 - **Ouvrir une base** accepte un QGZ ou un fichier SQLite GEMAPI. Choisir le projet associé si plusieurs conviennent. Pour une base seule, confirmer la création du QGZ dans le même dossier que la base et sa photothèque.
-- **Ouvrir la démo** ouvre une nouvelle copie de Montagny et recrée ses 90 fichiers photographiques à partir des cinq originaux embarqués. Vingt références restent volontairement indisponibles pour la recette PDF. Cette copie est temporaire.
+- **Ouvrir la démo** ouvre une nouvelle copie de Montagny et recrée ses 123 fichiers photographiques à partir des 36 originaux embarqués. Vingt références restent volontairement indisponibles pour la recette PDF. Cette copie est temporaire.
 
 QGIS demande quoi faire des modifications du projet courant avant son remplacement. Annuler conserve le projet ouvert. Avec une base compatible, le panneau affiche les prestations, les rapports, l’assistant et l’aide. Une base en lecture seule permet de consulter les fiches et les rapports. Si plusieurs bases GEMAPI sont présentes, retirer du projet les couches des bases secondaires pour retrouver les commandes métier.
 

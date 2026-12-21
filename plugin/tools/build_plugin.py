@@ -100,6 +100,11 @@ def canonical_demo_tar(directory):
     photos = DEMO_STORAGE["photo_manifest"](PHOTO_MANIFEST.read_bytes())
     if set(photos) != photo_names(directory / "montagny.sqlite"):
         raise ValueError("Le manifeste photographique diffère de la base Montagny.")
+    originals = set(photos.values())
+    if originals != {path.name for path in PHOTO_SOURCES.glob("*.jpg")}:
+        raise ValueError("La bibliothèque photographique diffère du manifeste Montagny.")
+    if sum((PHOTO_SOURCES / name).stat().st_size for name in originals) > 8_000_000:
+        raise ValueError("La bibliothèque des originaux JPEG dépasse le plafond global de 8 Mo.")
     sources = {f"{DEMO_STORAGE['PHOTO_SOURCES']}/{name}": PHOTO_SOURCES / name
                for name in set(photos.values())}
     for reference, name in photos.items():

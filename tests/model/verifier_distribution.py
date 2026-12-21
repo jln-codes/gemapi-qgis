@@ -215,11 +215,11 @@ def verify_qfield(missions):
                 photo_count, = db.execute('SELECT count(*) FROM collecte_photos').fetchone()
                 photos = sum(path.is_file() for root in ('photos', 'medias') for path in (folder / root).rglob('*'))
             if scoped:
-                assert (photo_count, photos) == (5, 2)
+                assert (photo_count, photos) == (8, 5)
                 assert photo_count < baseline[0] and photos < baseline[1]
             else:
                 baseline = photo_count, photos
-                assert baseline == (110, 90)
+                assert baseline == (143, 123)
             print(f'{name} · format {exchange} · {photo_count} fiches photo · {photos} fichiers')
 
 
@@ -268,7 +268,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     with tarfile.open(fileobj=BytesIO(lzma.decompress(payload))) as archive:
         names = archive.getnames()
         media = [name for name in names if name.endswith('.jpg')]
-        assert len(names) == 8 and len(media) == 5
+        assert len(names) == 39 and len(media) == 36
         mapping = DEMO_STORAGE["photo_manifest"](archive.extractfile(PHOTO_MANIFEST.name).read())
         assert all(archive.extractfile(name).read() == (ROOT / 'demo/photos' / Path(name).name).read_bytes()
                    for name in media)
@@ -388,13 +388,13 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         assert urgency[3:5] == (1, "'RefUrgence:99'")
         assert db.execute("SELECT COUNT(*) FROM prestations__ah").fetchone() == (36 if FULL else 51,)
         assert db.execute("SELECT CheckSpatialMetaData()").fetchone() == (3,)
-        originals = {p.name: p for p in (ROOT / "demo/photos").glob("photo_*.jpg")}
-        assert len(originals) == 5
-        assert db.execute("SELECT count(*), count(DISTINCT storage_key) FROM photos").fetchone() == (110, 110)
+        originals = {p.name: p for p in (ROOT / "demo/photos").glob("*.jpg")}
+        assert len(originals) == 36
+        assert db.execute("SELECT count(*), count(DISTINCT storage_key) FROM photos").fetchone() == (143, 143)
         counts = db.execute("""SELECT n,COUNT(*) FROM (
             SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
             GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
-        assert counts == [(0, 158), (1, 1), (2, 2)]
+        assert counts == [(0, 139), (1, 16), (2, 4), (3, 2)]
         missing, present = {}, set()
         for photo, uid, path in db.execute("SELECT id,prestation_id,storage_key FROM photos"):
             if path not in mapping:
@@ -406,13 +406,13 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
                 assert path == f"photos/{photo}.jpg"
                 present.add(path)
         assert list(missing.values()).count(1) == list(missing.values()).count(2) == 10
-        assert len(present) == 90 and present == set(mapping)
+        assert len(present) == 123 and present == set(mapping)
         if not desktop_candidate:
             for name, source in NOTICES.items():
                 assert (distribution / name).read_bytes() == source.read_bytes(), name
         assert {file.relative_to(demo).as_posix() for file in (demo / "photos").iterdir()} == present
         files = [demo / path for path in present]
-        assert len({path.stat().st_ino for path in files}) == 90
+        assert len({path.stat().st_ino for path in files}) == 123
         for path, name in mapping.items():
             file = demo / path
             assert not file.is_symlink() and file.stat().st_nlink == 1

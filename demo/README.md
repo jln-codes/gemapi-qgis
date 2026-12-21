@@ -1,12 +1,12 @@
 # Jeu de données de démonstration GEMAPI
 
-La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 100 désordres, 161 observations et 110 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
+La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 100 désordres, 161 observations et 143 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
 
 Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 923, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
-Pour essayer le modèle 923, installer le ZIP candidat Desktop 0.9.60 du [lot de recette](../docs/construction.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les cinq JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
+Pour essayer le modèle 923, installer le ZIP candidat Desktop 0.9.61 du [lot de recette](../docs/construction.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les 36 JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
 
 Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
@@ -14,10 +14,10 @@ Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable 
 /usr/bin/python3 plugin/tools/build_plugin.py --distribution audits/essai-gemapi
 ```
 
-La commande installe les neuf lots SQL dans une base neuve, assemble le projet et embarque les cinq JPEG dans le ZIP. Les missions complète et sélective sont générées séparément sous `audits/` lors de la qualification ; seul le ZIP installable de l’édition est livré avec les documents d’accompagnement. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
+La commande installe les neuf lots SQL dans une base neuve, assemble le projet et embarque les 36 JPEG dans le ZIP. Les missions complète et sélective sont générées séparément sous `audits/` lors de la qualification ; seul le ZIP installable de l’édition est livré avec les documents d’accompagnement. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.60.zip --sortie audits/Montagny
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.61.zip --sortie audits/Montagny
 /usr/bin/python3 plugin/tools/build_plugin.py --demo audits/Montagny-reconstruit
 ```
 
@@ -31,7 +31,7 @@ Pour transmettre la démonstration sous la forme d’un téléchargement unique,
 /usr/bin/python3 plugin/tools/build_plugin.py --archiver dist/gemapi --sortie audits/montagny.zip
 ```
 
-Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les cinq JPEG sources sont dans `photos/`. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
+Le générateur installe dans une transaction le modèle, les référentiels, les 64 communes, les deux contours, 105 cours d’eau dont dix supports qualifiés, le patrimoine et son suivi. Les 36 JPEG sources sont dans `photos/`. Le plugin attribue les modifications à un auteur déclaré sur le poste. [Installation et édition locale](../plugin/README.md)
 
 Le générateur de chaque lot géographique utilise les GeoPackages de `demo/gpkg/`. Pour contrôler les exports distribués avec Python et les bindings GDAL installés, exécuter les trois commandes ci-dessous. L’option omise, chaque outil réécrit uniquement les exports qu’il produit.
 
@@ -58,7 +58,7 @@ Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq amén
 
 ## Photographies et cas de recette PDF
 
-Les cinq JPEG originaux correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. À l’ouverture et lors d’une extraction autonome, le [manifeste](data/photos_montagny.json) produit 90 copies indépendantes nommées par UUID, dont 85 pour les prestations et cinq pour les observations. Le ZIP ne contient que les cinq JPEG sources. Sur 161 observations, 158 sont sans photo, une en possède une et deux en possèdent deux.
+Les cinq JPEG historiques optimisés correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. À l’ouverture et lors d’une extraction autonome, le [manifeste](data/photos_montagny.json) produit 123 copies indépendantes nommées par UUID, dont 93 pour les prestations et 30 pour les observations. Le ZIP ne contient que les 36 JPEG sources. Sur 161 observations, 139 sont sans photo, 16 en possèdent une, quatre en possèdent deux et deux en possèdent trois.
 
 **Vingt prestations comportent volontairement un fichier introuvable.** Dix ont uniquement une photo 1 introuvable. Dix ont une photo 1 disponible et une photo 2 introuvable. Le rapport détaillé affiche « Photographie indisponible » et le nom du fichier à l’emplacement concerné. Dans le second cas, le mode deux dernières conserve aussi la photo disponible. Les numéros des chemins sont historiques et ne déterminent plus le tri. Une case vide représente une absence de saisie.
 
@@ -77,4 +77,4 @@ La digue des Saules porte un candélabre, un câble et un regard fictifs pour v�
 
 Les opérations fictives portant sur les habitats utilisent Étude environnementale et celles sur les berges restaurées Confortement de berge. Le piétinement animal relève de Faune. Ces choix propres au scénario ne valent pas correspondance générale.
 
-`sql/18_cartographie.sql` requalifie trois prestations fictives en Cartographie de terrain : Yzeron (point, lignes et surface, quatre composants de trois familles), Merdanson (point et ligne) et secteur amont (ligne et surface). Un repère fictif est ajouté à l’Yzeron au début du cheminement. Les 100 UUID de prestations, leurs parents principaux et les 110 références photographiques sont conservés. Les vingt fichiers de recette PDF restent absents. Les onze liens de démonstration contribuent explicitement à leur emprise.
+`sql/18_cartographie.sql` requalifie trois prestations fictives en Cartographie de terrain : Yzeron (point, lignes et surface, quatre composants de trois familles), Merdanson (point et ligne) et secteur amont (ligne et surface). Un repère fictif est ajouté à l’Yzeron au début du cheminement. Les 100 UUID de prestations, leurs parents principaux et les 143 références photographiques sont conservés. Les vingt fichiers de recette PDF restent absents. Les onze liens de démonstration contribuent explicitement à leur emprise.

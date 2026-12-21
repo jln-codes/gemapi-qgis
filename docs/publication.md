@@ -26,16 +26,16 @@ Conserver les lots courants et leurs rapports dans `dist/gemapi/` et `dist/seah-
 
 ## Préparer la page de téléchargement
 
-- Après autorisation, créer un tag nommé pour l’édition et la livraison, en y associant le SHA qualifié. Utiliser un tag distinct pour chaque candidat publié. Vérifier côté GitHub que le tag pointe bien sur ce SHA. Par exemple, `gemapi-923-0.9.60-rc.1` identifie une première préversion.
+- Après autorisation, créer un tag nommé pour l’édition et la livraison, en y associant le SHA qualifié. Utiliser un tag distinct pour chaque candidat publié. Vérifier côté GitHub que le tag pointe bien sur ce SHA. Par exemple, `gemapi-923-0.9.61-rc.1` identifie une première préversion.
 - Créer manuellement un brouillon GitHub Release sur ce tag. Joindre uniquement le ZIP installable de l’édition comme actif, puis joindre le manifeste et les quatre fichiers d’accompagnement et le rapport. Les notes donnent l’édition, la version de l’extension, le modèle, le format terrain, le SHA, l’exécution CI et le statut de la recette.
 - Utiliser le statut de préversion tant que la recette requise reste ouverte. Après sa validation, conserver les octets qualifiés pour la publication stable. Tout changement aux actifs requiert une nouvelle qualification du lot avec une identification distincte.
 - Contrôler chaque téléchargement depuis la page de la Release dans les conditions d’accès des destinataires. Le chemin durable d’un actif est `/releases/download/<tag>/<nom-du-fichier>`. [Documentation GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 
 Actifs du lot GEMAPI 923 actuel
 
-- `gemapi-qgis-0.9.60.zip`
+- `gemapi-qgis-0.9.61.zip`
 - `manifeste-923.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md`, `QUALIFICATION.md`
 
 Après mise en page de la Release, contrôler ses actifs, puis vérifier les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié.
 
-Pour SEAH-Suivi, l’extension est `seah-suivi-qgis-0.9.60.zip`. Aucune mission de démonstration n’est distribuée séparément. Garder les dossiers, les tags et les actifs séparés.
+Pour SEAH-Suivi, l’extension est `seah-suivi-qgis-0.9.61.zip`. Aucune mission de démonstration n’est distribuée séparément. Garder les dossiers, les tags et les actifs séparés.

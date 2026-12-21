@@ -99,7 +99,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.60"
+        assert utils.pluginMetadata(key, "version") == "0.9.61"
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):
@@ -211,7 +211,7 @@ def qualify():
             assert saved == (1 - original[0], original[1] + 1, actor), saved
             photos = db.execute("SELECT storage_key FROM photos WHERE storage_key IS NOT NULL")
             assert any((path.parent / photo).is_file() for photo, in photos)
-            assert sum(1 for path in path.parent.rglob("*.jpg")) == 90
+            assert sum(1 for path in path.parent.rglob("*.jpg")) == 123
             # Une intention de visite ne doit rien valider à la place du technicien.
             digue = layer_for('digues')
             assert digue.startEditing()

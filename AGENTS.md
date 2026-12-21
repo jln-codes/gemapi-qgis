@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 923, l’extension unifiée 0.9.60 de chaque édition et le format terrain 16 forment le socle courant. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 923, l’extension unifiée 0.9.61 de chaque édition et le format terrain 16 forment le socle courant. Le modèle se construit à neuf.
 
 ## Rétrocompatibilité
 
@@ -43,4 +43,4 @@ Respecter l’ordre et le périmètre du chantier autorisé. Une inscription dan
 
 Construire sous Linux depuis un clone propre. Tester l’installation des ZIP en profil QGIS vierge, le déplacement du projet, les photos, les transactions et les rendus PDF. Indiquer les versions réellement testées et distinguer tests automatisés, parcours graphiques automatisés et recette utilisateur. Publier après validation de la recette.
 
-Montagny comprend cinq JPEG fictifs qui servent à matérialiser 90 copies indépendantes. Les vingt fichiers du [scénario PDF](demo/README.md#photographies-et-cas-de-recette-pdf) restent volontairement absents. Vérifier le message « Photographie indisponible » et contrôler toute autre référence manquante.
+La bibliothèque des originaux JPEG embarqués a un objectif global de 6 Mo et un plafond de 8 000 000 octets, sauf validation explicite de l’utilisateur. Le budget inclut tous les originaux historiques et nouveaux, sans plafond individuel. Contrôler le poids cumulé à la construction et refuser tout dépassement non autorisé. Préserver la qualité visuelle pour les galeries et rapports PDF. Générer les copies indépendantes à la construction ou à l’ouverture de Montagny ; embarquer uniquement les originaux. Les vingt fichiers du [scénario PDF](demo/README.md#photographies-et-cas-de-recette-pdf) restent volontairement absents. Vérifier le message « Photographie indisponible » et contrôler toute autre référence manquante.
