@@ -418,6 +418,8 @@ Item {
         historique.suspendu=false
         ongletsHistorique.currentIndex=contexte.onglet
         historique.elements=lignesHistorique(racine,contexte.onglet)
+        historique.actualisationPhotos++
+        historique.dernier=contexte.dernier
         historique.open()
         Qt.callLater(()=>{
             if (historique.visible) {
@@ -1071,9 +1073,16 @@ Item {
     Fenetre {
         id:historique
         objectName:"gemapiHistoriqueDialogue"
+        margins:0
+        // Le redimensionnement animé du Dialog Material décale son ancrage
+        // lors des réouvertures depuis le formulaire natif de QField.
+        enter:Transition {}
+        exit:Transition {}
         property var racine:null
         property var elements:[]
         property bool suspendu:false
+        property int actualisationPhotos:0
+        property string dernier:""
         title:racine?missionTerrain.nom(racine):"Historique"
         closePolicy:Popup.CloseOnEscape
         onClosed:if (!suspendu) missionTerrain.quitterHistorique()
@@ -1126,12 +1135,14 @@ Item {
                     width:listeHistorique.width
                     readonly property var ligne:modelData
                     readonly property bool observation:ligne.famille==="observations"
-                    readonly property var photos:observation?missionTerrain.photosObservation(ligne.id):[]
+                    // Une ligne peut garder le même UUID et être réutilisée par
+                    // ListView après l'ajout ou le retrait d'une photographie.
+                    readonly property var photos:observation && historique.actualisationPhotos>0?
+                        missionTerrain.photosObservation(ligne.id):[]
                     readonly property bool disponible:ligne.disponible!==false
                     background:Rectangle {
                         radius:6
-                        color:missionTerrain.contexteConsultation &&
-                            missionTerrain.contexteConsultation.dernier===carteHistorique.ligne.id?"#e4f0e9":"white"
+                        color:historique.dernier===carteHistorique.ligne.id?"#e4f0e9":"white"
                         border.color:"#dce5df"
                     }
                     ColumnLayout {
@@ -1252,6 +1263,9 @@ Item {
     Dialog {
         id:apercuHistorique
         parent:iface.mainWindow().contentItem
+        margins:0
+        enter:Transition {}
+        exit:Transition {}
         anchors.centerIn:parent
         width:parent.width
         height:parent.height
