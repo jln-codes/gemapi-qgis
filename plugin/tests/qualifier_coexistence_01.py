@@ -259,6 +259,8 @@ def qualify():
         tool = utils.plugins[DESKTOP[edition]]
         expected = "Cette opération est gérée par l’extension. Terminez la session d’édition QGIS avant de poursuivre."
         assert native.EDIT_SESSION_MESSAGE == expected
+        # QGIS peut dédupliquer un avertissement encore présent dans la barre.
+        iface.messageBar().clearWidgets()
         digue = layer_for("digues")
         feature = next(digue.getFeatures())
         with closing(database.connect(path, readonly=True)) as db:
@@ -267,11 +269,15 @@ def qualify():
             index = digue.fields().indexOf("commentaire")
             assert digue.changeAttributeValue(feature.id(), index, "Modification de recette en attente")
             assert sectors.ouvrir(iface, digue.id(), feature["id"]) is None
-            assert iface.messageBar().currentItem().text() == expected
+            assert iface.messageBar().currentItem().text() == expected, (
+                edition, module(edition, "project_context").current(project), tool.context,
+                iface.messageBar().currentItem().text())
             assert forbidden_messages.pop() == expected
+            iface.messageBar().clearWidgets()
             assert tool.start_surveillance("desordres") is None
             assert iface.messageBar().currentItem().text() == expected
             assert forbidden_messages.pop() == expected
+            iface.messageBar().clearWidgets()
             assert digue.isEditable() and digue.isModified()
             assert digue.getFeature(feature.id())["commentaire"] == "Modification de recette en attente"
             assert db.execute("SELECT commentaire FROM digues WHERE id=?", (feature["id"],)).fetchone() == (original,)
