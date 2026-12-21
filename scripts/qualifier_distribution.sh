@@ -90,6 +90,7 @@ case "$phase" in
         GEMAPI_RECETTE_TABLES=hors-statuts qualifier_qgis "$output/tables" --script plugin/tests/qualifier_tables_913.py
         GEMAPI_RECETTE_TABLES=statuts qualifier_qgis "$output/statuts" --script plugin/tests/qualifier_tables_913.py
         qualifier_qgis "$output/galeries" --script plugin/tests/qualifier_galeries_01.py
+        qualifier_qgis "$output/desordres-cartographiques" --script plugin/tests/qualifier_desordres_cartographiques.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
         qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
         qualifier_qgis "$output/cartographie-native" --delai 1200 --script plugin/tests/qualifier_cartographie_native_01.py

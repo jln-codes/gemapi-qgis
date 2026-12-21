@@ -46,6 +46,9 @@ def report(edition, evidence, lot, revision):
     projects = json.loads((evidence / "projets/resultat.json").read_text())
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
     galleries = json.loads((evidence / "galeries/resultat.json").read_text())
+    disorders = json.loads((evidence / "desordres-cartographiques/resultat.json").read_text())
+    if disorders["dimensions"] != ["points", "lignes", "polygones"] or not disorders["repli"]:
+        raise ValueError("Recette des fiches cartographiques incomplète")
     maps = json.loads((evidence / "cartographie/resultat.json").read_text())
     native_maps = json.loads((evidence / "cartographie-native/resultat.json").read_text())
     pdf = json.loads((evidence / "rapports-02/resultat.json").read_text())
@@ -100,6 +103,8 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 QGIS Desktop en profil vierge, création et réouverture des dix projets, démonstration déplacée avec {desktop['couches']} couches locales, formulaires, référentiels et réinstallation de l’extension en session. Le contour administratif et la configuration OpenStreetMap sont vérifiés hors ligne.{fonts}
 
 Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
+
+Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop.
 
 Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny. Rendus, légendes filtrées, création groupée, emprises modifiées, transfert, suppression, désordres hérités, copie personnelle et restauration vérifiés dans QGIS Desktop.
 

@@ -22,6 +22,8 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 
 | Sujet | Statut | Travail restant / critères de clôture |
 |---|---|---|
+| GEMAPI-CRASH-01A — Diagnostic des fiches de désordres | Clôturé le 21 décembre 2026 | Diagnostic validé. La vue spatiale transmet une identité physique inconnue au sélecteur de rattachement, puis QGIS déréférence le widget nul. Preuves locales sous audits/crash-01a/. |
+| GEMAPI-CRASH-01B — Correctif des fiches cartographiques | En cours | Résoudre la famille métier, sécuriser le widget et qualifier les trois dimensions dans les deux éditions avant livraison 0.9.62. Modèle 923 et format 16 conservés. |
 | GEMAPI-QFIELD-ERGONOMIE-01B — Parcours terrain 16 | Clôturé le 21 décembre 2026 | Parcours métier et format terrain 16 qualifiés. Recette humaine validée par l’utilisateur lors de la première publication 0.9.61. Les avertissements OGR restent une réserve technique distincte. |
 | GEMAPI-QFIELD-ERGONOMIE-01C — Consultation et historique patrimonial | Clôturé le 21 décembre 2026 | Accès aux fiches, historiques illustrés et retours contextuels qualifiés. Recette humaine validée par l’utilisateur lors de la première publication 0.9.61. |
 | GEMAPI-QFIELD-ERGONOMIE-01D — Simplification des parcours patrimoniaux | Clôturé le 21 décembre 2026 | Création unifiée par famille, choix des dimensions, numérisation native, observation et photographies facultatives dans les deux environnements, attribution OSM. Recette humaine validée par l’utilisateur lors de la première publication 0.9.61. |

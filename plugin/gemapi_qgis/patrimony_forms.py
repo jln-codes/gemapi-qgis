@@ -9,7 +9,7 @@ from qgis.PyQt.QtCore import Qt, QTimer, QObject, QEvent, QSignalBlocker
 from qgis.PyQt.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
                                 QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QWidget, QSplitter)
 from qgis.core import (NULL, QgsAction, QgsFieldConstraints, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
-                       Qgis, QgsFeatureRequest, QgsEditorWidgetSetup, QgsAttributeEditorContainer,
+                       Qgis, QgsMessageLog, QgsFeatureRequest, QgsEditorWidgetSetup, QgsAttributeEditorContainer,
                        QgsAttributeEditorField, QgsAttributeEditorTextElement)
 from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsAttributeFormInterface, QgsAttributeEditorContext,
                       QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
@@ -19,6 +19,7 @@ from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TI
 from .cartography import SECTOR_VIEW
 from .project_context import owns_layer
 from .spatialite import EDITION
+from .session_data import business_table
 from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
                           PRESENTATION_WIDGET, STRUCTURAL, TRACE, field_label,
                           VALIDATION_CHECKBOX, VALIDATION_VALUES)
@@ -317,8 +318,18 @@ class ParentWrapper(QgsEditorWidgetWrapper):
     """One primary FK and its alternatives, saved atomically by QgsAttributeForm."""
     def __init__(self, layer, field, editor, parent, enabled=True):
         super().__init__(layer, field, editor, parent)
-        self.table = QgsDataSourceUri(layer.source()).table()
+        uri = QgsDataSourceUri(layer.source())
+        self.table = business_table(uri)
         self.fields_owned = [TARGETS[t].fk for t in SUPPORTS.get(self.table, ())]
+        self.configuration_valid = bool(self.fields_owned and
+                                        layer.fields().at(field).name() == self.fields_owned[0] and
+                                        all(name in layer.fields().names() for name in self.fields_owned))
+        if not self.configuration_valid:
+            # Preserve the actual field value if QGIS requests it from the fallback.
+            self.fields_owned = [layer.fields().at(field).name()]
+            QgsMessageLog.logMessage(
+                f'Rattachement indisponible : {layer.name()} / {uri.table()} / {self.fields_owned[0]}',
+                'GEMAPI', Qgis.Warning)
         self.owned_values = [NULL] * len(self.fields_owned)
         self.selector = None
         self.available = enabled
@@ -333,9 +344,14 @@ class ParentWrapper(QgsEditorWidgetWrapper):
         return self.owned_values[0] if self.owned_values else NULL
 
     def valid(self):
-        return bool(self.fields_owned) and self.field().name() == self.fields_owned[0]
+        return self.configuration_valid
 
     def createWidget(self, parent):
+        if not self.configuration_valid:
+            label = QLabel('Rattachement indisponible : configuration non prise en charge.', parent)
+            label.setWordWrap(True)
+            label.setEnabled(False)
+            return label
         form = parent
         while form is not None and not form.inherits('QgsAttributeForm'):
             form = form.parentWidget()
@@ -722,7 +738,8 @@ class FormsPresentation(QObject):
         if sip.isdeleted(self) or sip.isdeleted(form) or not active() or not form.layer():
             return
         from . import form_relations
-        table = QgsDataSourceUri(form.layer().source()).table()
+        uri = QgsDataSourceUri(form.layer().source())
+        table = 'desordres' if business_table(uri) == 'desordres' else uri.table()
         form_relations.install(form, table)
         if table in ('systemes', 'ah'):
             from . import admin_dashboard

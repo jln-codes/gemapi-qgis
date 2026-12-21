@@ -74,6 +74,7 @@ jobs:
             audits/qualification-*/*/*/echec.txt
             audits/qualification-*/*/*/etapes.txt
             audits/qualification-*/*/galeries/*.png
+            audits/qualification-*/*/desordres-cartographiques/*.png
             audits/qualification-*/*/referentiels/*.png
             audits/qualification-*/*/cartographie/*.png
             audits/qualification-*/*/cartographie-native/*.png
