@@ -68,7 +68,7 @@ Le banc des rapports rend les cinq modèles PDF avec le logo générique et cinq
 
 Sur une machine sans variable `DISPLAY`, les bancs QGIS Desktop utilisent `xvfb-run`. Installer `xvfb` et `xauth` sur cet environnement. Le banc des tables ouvre un profil distinct pour les statuts. Le scénario des projets vierges vérifie par défaut les dix SCR. Après une interruption locale, la variable `GEMAPI_RECETTE_SCR` permet de reprendre des codes EPSG précis séparés par des espaces. Relever les SCR effectivement vérifiés.
 
-La CI conserve temporairement les preuves pendant 14 jours et les candidats pendant 30 jours. Attendre la recette utilisateur et SEAH-01C avant [publication](publication.md).
+La CI conserve temporairement les preuves pendant 14 jours et les candidats pendant 30 jours. La publication exige la qualification technique de la révision exacte, la validation de la recette utilisateur et une autorisation explicite ([procédure](publication.md)).
 
 Le passage de SQLite 921 à 922 porte sur les trois domaines du contrat canonique et le numéro de modèle. Les projets fictifs 921 ouverts avec une base 922 qualifiée et l’extension 0.9.57 conservent leurs couches, relations et mises en page. Leur reconstruction est inutile pour cette évolution seule. La reprise de la base professionnelle relève d’une procédure externe explicitement autorisée et qualifiée. Le widget DateTime natif peut ajuster le jour affiché lors d’un changement de mois ou d’année. La date affichée avant enregistrement reste éditable, et le catalogue refuse les dates civiles invalides.
 

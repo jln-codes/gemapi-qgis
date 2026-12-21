@@ -193,6 +193,10 @@ tests/fixtures/real/
 !/demo/photos/P18-enrochement-confortement.jpg
 !/demo/photos/P19-gabions-bassin.jpg
 !/demo/projet/styles.db
+!/docs/images/publication/carte.png
+!/docs/images/publication/collecte-qfield.png
+!/docs/images/publication/fiche.png
+!/docs/images/publication/historique-qfield.png
 !/docs/images/qfield-ergonomie-02/choix-emprise.png
 !/docs/images/qfield-ergonomie-02/depuis-un-desordre.png
 !/docs/images/qfield-ergonomie-02/dessin-apres-validation.png

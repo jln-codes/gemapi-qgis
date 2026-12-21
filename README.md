@@ -1,21 +1,59 @@
-# GEMAPI-QGIS
+# GEMAPI-QGIS et SEAH-Suivi
 
-Deux éditions partagent le modèle 923 et la [construction Linux](docs/construction.md). GEMAPI-QGIS conserve l’assistant, les milieux naturels et le bassin hydrographique. SEAH-Suivi conserve le contour administratif et les familles patrimoniales communes. Les deux extensions peuvent coexister dans un profil QGIS. Les missions identifiées de format 16 ne sont échangeables qu’au sein de leur édition. Réintégrer les missions 923/16 sur la base de départ avec leur bordereau.
+GEMAPI-QGIS est une extension de QGIS pour les techniciens chargés de la gestion des milieux aquatiques et de la prévention des inondations (GEMAPI). Elle permet de cartographier le patrimoine, de suivre son état lors des visites, de documenter les désordres et de gérer les interventions, études et travaux. Les données et photographies sont conservées dans un dossier de projet local.
 
-GEMAPI-QGIS réunit la gestion patrimoniale, les prestations, le suivi du patrimoine et les rapports dans QGIS Desktop. La même extension prépare et réintègre les missions hors connexion.
+![Carte du patrimoine fictif de Montagny dans QGIS](docs/images/publication/carte.png)
 
-| Modèle SQLite | Extension unifiée | Format terrain |
+## Choisir son édition
+
+Les deux extensions sont autonomes, partagent les mêmes outils de suivi et peuvent coexister dans un même profil QGIS.
+
+| Édition | Périmètre | Télécharger la version 0.9.61 |
 | --- | --- | --- |
-| 923 | 0.9.61 | 16 |
+| **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-923-0.9.61/gemapi-qgis-0.9.61.zip) |
+| **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-923-0.9.61/seah-suivi-qgis-0.9.61.zip) |
 
-- [Installer et utiliser Desktop](plugin/README.md)
-- [Préparer et réintégrer une mission](plugin/gemapi_qgis/terrain/README.md)
-- [Créer une prestation dans QField](docs/NOTICE-QFIELD-PRESTATIONS.md)
-- [Contrat métier](docs/CONTRAT-METIER-CANONIQUE.md) et [architecture](docs/architecture-ecosysteme.md)
-- [Construction et qualification](docs/construction.md) et [publication des distributions](docs/publication.md)
-- [Ressources officielles du modèle 923](model/README.md#ressources-officielles-du-modèle-923)
-- [Feuille de route](ROADMAP.md) et [références historiques](docs/historique.md)
+Les liens de téléchargement deviennent actifs à la publication des releases 0.9.61. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
 
-La démo de Montagny utilise des données fictives et des ressources géographiques attribuées. La construction Linux produit les candidats sous `dist/gemapi/` et `dist/seah-suivi/`. Les preuves détaillées restent sous `audits/`. Elles contiennent leurs notices, licences et attributions.
+## Essayer en quelques minutes
 
-Les extensions sont sous GPL-2.0-or-later. Le code amont conserve ses attributions et sa licence. Voir [LICENSE](LICENSE), [NOTICE](NOTICE) et les [sources de Montagny](demo/data/SOURCES.md).
+1. Installer QGIS 3.44 (version minimale déclarée par l’extension). La suite de référence qualifiée est QGIS 3.44.15 sous Linux, SQLite 3.45.1 et SpatiaLite 5.1.0. Le fournisseur SpatiaLite et le module `mod_spatialite` doivent être disponibles (`libsqlite3-mod-spatialite` sous Ubuntu 24.04).
+2. Télécharger le ZIP de l’édition choisie et le conserver tel quel.
+3. Dans QGIS, ouvrir **Extensions → Installer/Gérer les extensions → Installer depuis un ZIP**. Sélectionner le ZIP et activer l’extension.
+4. Cliquer sur son icône dans la barre d’outils, puis sur **Ouvrir la démo**. Une nouvelle copie fictive de Montagny est créée avec le projet, sa base et les photographies.
+5. Explorer les objets sur la carte, ouvrir leurs fiches et parcourir les relations, observations, désordres, photographies et prestations. Le menu **Technicien actif…** permet de choisir un auteur avant les essais de saisie.
+
+La démonstration est locale et temporaire. Pour conserver un travail ou effectuer un aller-retour terrain, utiliser une copie permanente. L’aide embarquée et le [guide Desktop](plugin/README.md) détaillent le démarrage, les sauvegardes et la création d'une base personnelle.
+
+## Travailler dans QGIS
+
+- Consulter, créer et modifier les patrimoines et leurs composants, selon les règles de chaque famille.
+- Signaler un désordre et suivre son évolution au fil des observations et des photographies.
+- Programmer et documenter les prestations, leurs emprises et objets associés.
+- Produire des synthèses et rapports PDF, et utiliser les cartes patrimoniales A3 éditables dans le gestionnaire de mises en page de QGIS.
+
+![Fiche de désordre et filiation dans QGIS](docs/images/publication/fiche.png)
+
+## Collecter sur le terrain avec QField
+
+Depuis QGIS, choisir **Extensions → gemapi-qgis / seah-suivi-qgis → Préparer un projet terrain…**. Sélectionner un périmètre complet ou ciblé, conserver la base et le bordereau de départ et transférer le ZIP de mission dans QField. À l’ouverture, autoriser l’extension QML de projet après vérification de sa provenance.
+
+Sur le terrain, consulter les fiches et leurs historiques, numériser avec les outils natifs de QField, saisir les observations et prendre des photographies. De retour au bureau, utiliser **Réintégrer une collecte…** sur la base de départ pour contrôler et intégrer les modifications. Les missions fonctionnent hors connexion ; le fond OpenStreetMap nécessite une connexion lorsqu’il est activé. Chaque mission est propre à son édition.
+
+| Consulter un historique illustré | Consigner une observation |
+| --- | --- |
+| ![Historique des observations et miniatures dans QField](docs/images/publication/historique-qfield.png) | ![Formulaire de collecte dans QField](docs/images/publication/collecte-qfield.png) |
+
+Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide de saisie des prestations](docs/NOTICE-QFIELD-PRESTATIONS.md). Les parcours Linux ont été exercés dans QField 4.4.0. La recette humaine sur les environnements cibles reste requise avant publication.
+
+## Versions, prérequis et licences
+
+Les deux éditions 0.9.61 utilisent le modèle SQLite 923 et le format terrain 16. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La recette Windows et Android est suivie dans la [feuille de route](ROADMAP.md).
+
+Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier fictives, des illustrations photographiques synthétiques et des ressources géographiques attribuées. Les licences et attributions sont détaillées dans [LICENSE](LICENSE), [NOTICE](NOTICE) et les [sources de Montagny](demo/data/SOURCES.md). Les captures montrent la démonstration fictive.
+
+## Développement et constructeurs externes
+
+- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources officielles du modèle 923](model/README.md#ressources-officielles-du-modèle-923).
+- [Construction et qualification](docs/construction.md), [publication](docs/publication.md) et [démonstration](demo/README.md).
+- [Feuille de route](ROADMAP.md), [historique](docs/historique.md) et [signalement d’une anomalie](https://github.com/jln-codes/gemapi-qgis/issues).
