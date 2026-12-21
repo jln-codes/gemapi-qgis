@@ -59,7 +59,7 @@ def existing_demo(destination):
         raise ValueError('Ce dossier existe déjà. Choisissez un dossier neuf ou une copie permanente de Montagny.')
     try:
         if inspect_source(database, find_projects=False).kind != 'database':
-            raise ValueError('Le catalogue GEMAPI 921 est requis.')
+            raise ValueError('Le catalogue GEMAPI 922 est requis.')
         if inspect_source(project).databases != (database,):
             raise ValueError('Le projet utilise une autre base.')
         with ZipFile(project) as archive:

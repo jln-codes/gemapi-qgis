@@ -30,7 +30,7 @@ def domain(table, field, typ, geo, generated):
     if field == "urgence_id":
         return "RefUrgence:99 obligatoire hors désordre"
     if field=="storage_key" or field in ("photo_1","photo_2"):
-        return "Clé ou chemin photographique relatif, texte"
+        return "Clé ou chemin photographique relatif, texte non vide et non exclusivement Unicode White_Space"
     if field=="revision_validation":
         return "1 à l’insertion, +1 par revalidation explicite"
     if (table, field) == ("_ecriture", "emprises_a_controler"):
@@ -38,7 +38,7 @@ def domain(table, field, typ, geo, generated):
     if (table, field) == ("prestations", "origine_mesures"):
         return "Prestation, Patrimoine de rattachement, ou Objets associés"
     if (table, field) == ("prestations", "capture_le"):
-        return "Instant d’acquisition de la géométrie propre"
+        return "Instant d’acquisition de la géométrie propre, UTC ISO 8601, années 0001 à 9999, jusqu’à six décimales de seconde"
     if field == "contribue_emprise":
         return "0 lien informatif, 1 contributeur en mode ASSOCIATIONS. Composants et désordres peuvent contribuer ensemble"
     if field=="version":
@@ -48,7 +48,7 @@ def domain(table, field, typ, geo, generated):
     if field=="valide_par" or field=="modifie_par":
         return "Auteur fourni par la connexion locale"
     if field in ("date_debut","date_fin","date_observation","date_photo"):
-        return "Date ISO AAAA-MM-JJ"
+        return "Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999"
     return typ
 
 

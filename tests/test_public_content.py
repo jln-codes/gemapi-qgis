@@ -34,7 +34,7 @@ class PublicContentTests(unittest.TestCase):
     def test_generated_sources(self):
         for name in ("audits/local.py", "dist/lot.zip", "build/result.txt",
                      "docs/archive.TAR.XZ", "tests/__pycache__/test.pyc",
-                     "foo.sqlite-wal", "manifeste-921.sha256", "profil.qgs~"):
+                     "foo.sqlite-wal", "manifeste-922.sha256", "profil.qgs~"):
             with self.subTest(name=name):
                 self.assertTrue(self.checker["generated_source"](name))
         for name in ("model/catalogue.sha256", "docs/construction.md", "demo/projet/styles.db"):

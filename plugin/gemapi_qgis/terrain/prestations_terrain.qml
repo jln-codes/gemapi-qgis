@@ -380,7 +380,7 @@ Item {
     function verifier() {
         const v=donnees
         function jour(t) {
-            if (!/^\d{4}-\d\d-\d\d$/.test(t)) return false
+            if (!/^\d{4}-\d\d-\d\d$/.test(t) || t < "0001-01-01") return false
             const d=new Date(t+"T00:00:00Z")
             return !isNaN(d.getTime()) && d.toISOString().slice(0,10)===t
         }

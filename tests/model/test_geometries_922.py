@@ -1,4 +1,4 @@
-"""Qualification SQL des géométries effectives du modèle 921."""
+"""Qualification SQL des géométries effectives du modèle 922."""
 from pathlib import Path
 import unittest
 from contextlib import closing

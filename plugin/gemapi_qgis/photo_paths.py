@@ -148,7 +148,7 @@ def resolve_reference(root, reference, *, legacy_root=None):
     if not reference:
         return None
     try:
-        normalized = str(reference).strip().replace('\\', '/')
+        normalized = str(reference).replace('\\', '/')
         path = PurePosixPath(normalized)
         drive = PureWindowsPath(normalized).drive
         if drive and os.name != 'nt':

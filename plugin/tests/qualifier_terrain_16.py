@@ -1,4 +1,4 @@
-"""Contrat des commandes QField et de leur retour sur une base 921 neuve."""
+"""Contrat des commandes QField et de leur retour sur une base 922 neuve."""
 from contextlib import closing
 import json
 import re
@@ -81,6 +81,37 @@ def cycle(root):
            revision=template['instant'], formes={}, initial=[], selection=own))
     submit(folder, 'prestations', dict(fiche=read(folder, edited), revision=template['instant'],
            formes=dict(polygones='POLYGON ((0 0,20 0,20 10,0 0))'), initial=[], selection=own))
+    # Le refus porte sur la commande entière, y compris les brouillons de dessin.
+    for day, stamp in (('0000-01-01', CAPTURE), ('1900-02-29', CAPTURE),
+                       ('2026-12-20', '2026-12-20T14:32:19.6543217Z')):
+        invalid = uid()
+        operation = dict(fiche=dict(template, id=invalid, date_debut=day, date_fin=day),
+                         formes=dict(points='POINT (1 1)'), initial=[], selection=own)
+        try:
+            submit(folder, 'prestations', operation, stamp)
+        except RuntimeError as err:
+            assert 'invalide' in str(err), err
+        else:
+            raise AssertionError('Une valeur hors domaine a été acceptée.')
+        with exchange_db(folder/STORE) as db:
+            assert not db.execute('SELECT 1 FROM collecte_prestations WHERE id=?',(invalid,)).fetchone()
+            assert not db.execute('SELECT 1 FROM dessin_points WHERE prestation_id=?',(invalid,)).fetchone()
+    with ogr.Open(str(folder / STORE), 1) as store:
+        layer = store.GetLayerByName('collecte_photos')
+        with exchange_db(folder/STORE) as db:
+            actor = db.execute('SELECT auteur_id FROM collecte_info').fetchone()[0]
+        for date_photo, key in (('2026-02-29','photos/fictive.jpg'),
+                                ('2000-02-29','\u00a0\u2003\u3000')):
+            item = ogr.Feature(layer.GetLayerDefn())
+            for field,value in dict(id=uid(),prestation_id=historical,date_photo=date_photo,
+                                    storage_key=key,instant=CAPTURE,auteur_id=actor,valid=0).items():
+                item.SetField(field,value)
+            try:
+                layer.CreateFeature(item)
+            except RuntimeError as err:
+                assert 'invalide' in str(err), err
+            else:
+                raise AssertionError('Une photographie hors domaine a été acceptée.')
     new = uid()
     shapes = dict(points='POINT (1 1)', lignes='LINESTRING (0 0,2 2)', polygones='POLYGON ((0 0,3 0,3 3,0 0))')
     submit(folder, 'prestations', dict(fiche=dict(template, id=new), formes=shapes, initial=[], selection=own))

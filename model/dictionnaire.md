@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 921
+# Dictionnaire SpatiaLite GEMAPI · modèle 922
 
 Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -35,8 +35,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `categorie` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
@@ -50,8 +50,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
@@ -63,8 +63,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
 | --- | --- | --- | --- | --- |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `geom_reference` | BLOB | oui | — | LineString XY, EPSG:2154 |
@@ -84,8 +84,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `ah_id` | TEXT | oui | — | TEXT → ah.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `surface_m2` | REAL | non | — | Aire plane virtuelle en m², dans le SCR métrique de stockage |
 | `surface_ha` | REAL | non | — | Aire plane virtuelle en ha, dans le SCR métrique de stockage |
 | `surface_km2` | REAL | non | — | Aire plane virtuelle en km², dans le SCR métrique de stockage |
@@ -139,8 +139,8 @@ Valeurs distribuées
 | `designation` | TEXT | non | — | TEXT |
 | `type_cheminement_id` | TEXT | oui | — | TEXT → types_cheminement.id (RESTRICT) |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `multi_explicite` | INTEGER | oui | 0 | INTEGER |
 | `geometry` | BLOB | oui | — | Colonne calculée par la base |
@@ -237,8 +237,8 @@ Valeurs distribuées
 | `commentaire` | TEXT | non | — | TEXT |
 | `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
@@ -262,8 +262,8 @@ Valeurs distribuées
 | `systeme_endiguement_id` | TEXT | oui | — | TEXT → systemes.id (RESTRICT) |
 | `cours_eau_id` | TEXT | non | — | TEXT → cours_eau.id (RESTRICT) |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `commentaire` | TEXT | non | — | TEXT |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
@@ -280,8 +280,8 @@ Valeurs distribuées
 | `type_id` | TEXT | oui | — | TEXT → types_equipement_mesure.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `cote_id` | TEXT | oui | 'RefCote:99' | TEXT → cotes.id (RESTRICT) |
 | `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
@@ -403,8 +403,8 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom` | BLOB | oui | — | MULTIPOLYGON ; valide, non vide, EPSG:2154 XY |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
@@ -451,7 +451,7 @@ Valeurs distribuées
 | `reseau_equipement_id` | TEXT | non | — | TEXT → reseaux_equipements.id (RESTRICT) |
 | `urgence_id` | TEXT | oui | 'RefUrgence:99' | RefUrgence:99 obligatoire hors désordre → urgences.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
-| `date_observation` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
+| `date_observation` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `commentaire` | TEXT | non | — | TEXT |
 | `suite_apporter_id` | TEXT | non | — | TEXT → suites_apporter.id (RESTRICT) |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
@@ -482,8 +482,8 @@ Valeurs distribuées
 | `type_id` | TEXT | non | — | TEXT → types_ouvrage_hydraulique.id (RESTRICT) |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
@@ -508,8 +508,8 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
@@ -535,8 +535,8 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `type_partie_id` | TEXT | oui | — | TEXT → types_partie_physique.id (RESTRICT) |
 | `digue_id` | TEXT | non | — | TEXT → digues.id (RESTRICT) |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `commentaire` | TEXT | non | — | TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
@@ -560,12 +560,12 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `observation_id` | TEXT | non | — | TEXT → observations.id (RESTRICT) |
 | `prestation_id` | TEXT | non | — | TEXT → prestations.id (RESTRICT) |
-| `date_photo` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_photo` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
 | `valid` | INTEGER | oui | false | INTEGER |
 | `version` | INTEGER | oui | 1 | Révision entière de 1 à 9 007 199 254 740 991 |
-| `storage_key` | TEXT | non | — | Clé ou chemin photographique relatif, texte |
+| `storage_key` | TEXT | non | — | Clé ou chemin photographique relatif, texte non vide et non exclusivement Unicode White_Space |
 | `cree_le` | TEXT | oui | strftime('%Y-%m-%dT%H:%M:%f000+00:00','now') | Horodatage avec décalage UTC |
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
@@ -608,13 +608,7 @@ Valeurs distribuées
 
 Valeurs distribuées
 
-- `105ef01b-f14d-558e-b1a9-f6e485b82821` — Écologie Terrain
-- `1298d81f-9032-56c4-9190-e18451901145` — Paysages et Milieux
-- `4af6bff4-6d57-5dd4-bc7e-e056c3b4424d` — Atelier des Eaux
 - `aebba0c1-bc1e-54f1-96e6-04fdb65983e0` — Indéfini
-- `b864047f-285e-579d-b11e-1b1d6f83ce9a` — Entreprise Rivage Nord
-- `ead882ea-af61-56c7-8f07-2c1ad85a98c2` — Régie technique des milieux
-- `fc0f12f2-ff8c-54ac-a505-ce3617b8098d` — Travaux hydrauliques du bassin
 
 ### `prestations`
 
@@ -636,8 +630,8 @@ Valeurs distribuées
 | `type_prestation_id` | TEXT | oui | — | TEXT → types_prestations.id (RESTRICT) |
 | `prestataire_id` | TEXT | oui | — | TEXT → prestataires.id (RESTRICT) |
 | `statut_id` | TEXT | oui | — | TEXT → statuts_prestations.id (RESTRICT) |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `quantite` | TEXT | non | — | TEXT |
 | `unite` | TEXT | non | — | TEXT |
 | `description` | TEXT | non | — | TEXT |
@@ -662,7 +656,7 @@ Valeurs distribuées
 | `reseau_equipement_id` | TEXT | non | — | TEXT → reseaux_equipements.id (RESTRICT) |
 | `ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
 | `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
-| `capture_le` | TEXT | non | — | Instant d’acquisition de la géométrie propre |
+| `capture_le` | TEXT | non | — | Instant d’acquisition de la géométrie propre, UTC ISO 8601, années 0001 à 9999, jusqu’à six décimales de seconde |
 
 ### `prestations_categorie`
 
@@ -714,8 +708,8 @@ Unicité supplémentaire sur (`cheminement_id, prestation_id`) et (`desordre_id,
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
@@ -805,8 +799,8 @@ Valeurs distribuées
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | non | — | TEXT |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `fonction_id` | TEXT | non | — | TEXT → fonctions_structure.id (RESTRICT) |
 | `materiau_id` | TEXT | non | — | TEXT → materiaux_structure.id (RESTRICT) |
 | `position_id` | TEXT | oui | 'RefPosition:99' | TEXT → positions.id (RESTRICT) |
@@ -850,8 +844,8 @@ Valeurs distribuées
 | --- | --- | --- | --- | --- |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `designation` | TEXT | oui | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `commentaire` | TEXT | non | — | TEXT |
 | `population_protegee` | INTEGER | non | — | INTEGER |
 | `classement` | TEXT | non | — | TEXT |
@@ -886,8 +880,8 @@ Valeurs distribuées
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
-| `date_debut` | TEXT | non | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `id` | TEXT | oui | lower(CreateUUID()) | Clé primaire, TEXT |
 | `digue_id` | TEXT | oui | — | TEXT → digues.id (RESTRICT) |
 | `debut_m` | REAL | oui | — | Début métrique sur la digue orientée. Fin calculée dans v_bornes_troncons |
@@ -1230,8 +1224,8 @@ Valeurs distribuées
 | `famille_vegetation` | TEXT | oui | — | TEXT → familles_vegetation.id (RESTRICT) |
 | `invasive` | INTEGER | oui | 0 | INTEGER |
 | `commentaire` | TEXT | non | — | TEXT |
-| `date_debut` | TEXT | oui | — | Date ISO AAAA-MM-JJ |
-| `date_fin` | TEXT | non | — | Date ISO AAAA-MM-JJ |
+| `date_debut` | TEXT | oui | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
+| `date_fin` | TEXT | non | — | Date civile valide ISO AAAA-MM-JJ, années 0001 à 9999 |
 | `geom_points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `geom_lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `geom_polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |

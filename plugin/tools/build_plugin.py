@@ -88,8 +88,8 @@ DEMO_STORAGE = runpy.run_path(str(PLUGIN_DIR / "demo_storage.py"))
 DEMO_MEMBER = "resources/" + DEMO_STORAGE["REFERENCE_NAME"]
 PHOTO_MANIFEST = PROJECT_DIR.parent / "demo/data" / DEMO_STORAGE["PHOTO_MANIFEST"]
 PHOTO_SOURCES = PROJECT_DIR.parent / "demo/photos"
-REQUIRED_FILES.add("native_layouts.py")
-ALLOWED_IMPORTS.add("native_layouts")
+REQUIRED_FILES.update(("native_layouts.py", "domains.py"))
+ALLOWED_IMPORTS.update(("native_layouts", "domains"))
 REQUIRED_FILES.update(("project_context.py", "project_open.py", "demo_storage.py", "demo_lifetime.py", DEMO_MEMBER))
 ALLOWED_IMPORTS.update(("project_service", "project_context", "project_open", "demo_lifetime",
                         "demo_storage", "subprocess", "fcntl", "signal", "stat", "lzma", "tarfile"))
@@ -409,8 +409,8 @@ def build_demo(stage):
 
 
 def build_distribution(destination, version, *, reference=None, revision=None):
-    if MODEL != 921:
-        raise ValueError("Le format terrain 16 exige le modèle 921.")
+    if MODEL != 922:
+        raise ValueError("Le format terrain 16 exige le modèle 922.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
         demo = reference

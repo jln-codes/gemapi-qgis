@@ -12,15 +12,15 @@ from model.profils import GEMAPI, SEAH, identify, profile_sql, read_catalogue, s
 from plugin.gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
 from plugin.gemapi_qgis.database_builder import SCHEMA, statements
 from plugin.gemapi_qgis.spatialite import connect
-from tests.model.test_referentiels_921 import COUNTS
+from tests.model.test_referentiels_922 import COUNTS
 
 
 RESOURCES = {
-    "schema.sql": "99be688e8b8f8c611970ce3afd37dd17821bc9423461abfa4b63581e5a187f61",
-    "referentiels_921.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
-    "correspondances_916_921.csv": "bc668c2d7eaba1adda81f701fa1c328d37ffd1a803953fee1652b65492e86ffe",
-    "correspondances_sirs_v2_921.csv": "90d9e17add8bc7b9109a7632c93bbfe5642b767c3da988f79ecd206da453210c",
-    "catalogue.sha256": "0a3d85c92c1b7a3ed4c7dffdd7bf5992eaeb563390a7fb85067947fe53260074",
+    "schema.sql": "23e9d78f6e43ccf33f035df022a2f4dffa3e0146dfd6f389304bbbd724d816ad",
+    "referentiels_922.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
+    "correspondances_916_922.csv": "ba25b4d6a2901d22ee44e061f4f8afb40f138736d0bbc84efb3adfaf5f1ab471",
+    "correspondances_sirs_v2_922.csv": "eb97699243350d80a891875d068f5743793f5a2a762095d5bf7d18c172f08750",
+    "catalogue.sha256": "91247728b2e3d8b030bec63b169713e94f36e36a19a50a3d9b92deb05dd8cfd0",
 }
 FORBIDDEN = re.compile("milieux[ _]naturels|milieu[ _]naturel|bassin_hydrographique", re.I)
 CHILDREN = {"cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements", "prestations", "observations", "desordres"}

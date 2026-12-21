@@ -1,6 +1,7 @@
 """Représentations mobiles typées, catalogue et protections locales."""
 from osgeo import ogr
 
+from ..domains import civil_date
 from ..suivi import UNDEFINED_DISORDER_TYPE
 
 from . import disorder_names
@@ -174,12 +175,11 @@ def install(db, source, specs, prest_tables, *, selective=False):
                 checks.append(f"""SELECT RAISE(ABORT,'Observation antérieure au désordre')
                     WHERE NEW.famille='desordres' AND NEW.date_observation <
                     (SELECT date_metier FROM catalogue WHERE famille='desordres' AND id=NEW.parent_id);""")
-                checks.append("SELECT RAISE(ABORT,'Date invalide') WHERE date(NEW.date_observation,'+0 days') IS NOT NEW.date_observation;")
+                checks.append(f"SELECT RAISE(ABORT,'Date invalide') WHERE NOT ({civil_date('NEW.date_observation')});")
             if 'date_debut' in spec.names:
-                checks.append("SELECT RAISE(ABORT,'Début obligatoire ou invalide') WHERE NEW.date_debut IS NULL "
-                              "OR length(NEW.date_debut)<>10 OR date(NEW.date_debut,'+0 days') IS NOT NEW.date_debut;")
-                checks.append("SELECT RAISE(ABORT,'Fin invalide') WHERE NEW.date_fin IS NOT NULL AND "
-                              "(length(NEW.date_fin)<>10 OR date(NEW.date_fin,'+0 days') IS NOT NEW.date_fin);")
+                checks.append(f"SELECT RAISE(ABORT,'Début obligatoire ou invalide') WHERE NOT ({civil_date('NEW.date_debut')});")
+                checks.append(f"SELECT RAISE(ABORT,'Fin invalide') WHERE NEW.date_fin IS NOT NULL "
+                              f"AND NOT ({civil_date('NEW.date_fin')});")
             if name == 'desordres':
                 visits, _ = next(specs['observations'].layers())
                 db.execute(f"""CREATE TRIGGER {table}_debut BEFORE UPDATE OF date_debut ON {table}

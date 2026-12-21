@@ -11,6 +11,7 @@ from osgeo import ogr, osr
 from qgis.core import QgsGeometry, QgsWkbTypes
 
 from ..spatialite import EDITION
+from ..domains import civil_date, photo_reference, capture_instant
 from ..photo_paths import resolve_reference
 from ..photo_records import METADATA, PARENT_FIELDS
 from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS
@@ -319,9 +320,11 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
                 if event == 'UPDATE':
                     checks.append("SELECT RAISE(ABORT,'Catégorie obligatoire') WHERE NEW.categorie_prestation_id IS NULL "
                                   "AND OLD.categorie_prestation_id IS NOT NULL;")
-                checks += ["SELECT RAISE(ABORT,'Dates de prestation invalides') WHERE "
-                           "date(NEW.date_debut,'+0 days') IS NOT NEW.date_debut OR "
-                           "date(NEW.date_fin,'+0 days') IS NOT NEW.date_fin OR NEW.date_fin < NEW.date_debut;"]
+                checks.append(f"""SELECT RAISE(ABORT,'Dates de prestation invalides') WHERE
+                    NOT ({civil_date('NEW.date_debut')}) OR NOT ({civil_date('NEW.date_fin')})
+                    OR NEW.date_fin < NEW.date_debut;""")
+                checks.append(f"""SELECT RAISE(ABORT,'Instant de capture invalide')
+                    WHERE NEW.capture_terrain IS NOT NULL AND NOT ({capture_instant('NEW.capture_terrain')});""")
                 checks += ["SELECT RAISE(ABORT,'Choisissez l’emprise de la prestation') WHERE "
                            "coalesce(NEW.origine,'') NOT IN ('À dessiner','Prestation','Patrimoine de rattachement',"
                            "'Objets associés');"]
@@ -343,6 +346,10 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
                      OR (NEW.observation_id IS NOT NULL AND NOT EXISTS
                          (SELECT 1 FROM {observation_table} WHERE id=NEW.observation_id))
                 BEGIN SELECT RAISE(ABORT,'Choisissez une prestation ou une observation enregistrée'); END""")
+            db.execute(f"""CREATE TRIGGER collecte_photos_domaines_{event} BEFORE {event} ON collecte_photos
+                WHEN (NEW.date_photo IS NOT NULL AND NOT ({civil_date('NEW.date_photo')}))
+                  OR (NEW.storage_key IS NOT NULL AND NOT ({photo_reference('NEW.storage_key')}))
+                BEGIN SELECT RAISE(ABORT,'Date ou référence photographique invalide'); END""")
         db.execute("""CREATE TRIGGER photo_renseignee BEFORE INSERT ON collecte_photos
                    WHEN coalesce(NEW.storage_key,'')='' AND trim(coalesce(NEW.commentaire,''))=''
                    BEGIN SELECT RAISE(ABORT,'Ajoutez un fichier ou un commentaire à la photographie'); END""")
@@ -433,6 +440,12 @@ def mobile_state(db, collection, srid, author_id, *, specs):
         raise ValueError('Le GeoPackage ne correspond pas au départ enregistré.')
     if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
         raise ValueError('Le GeoPackage terrain est incomplet ou endommagé.')
+    if db.execute(f'''SELECT 1 FROM {association_store.OWNER} WHERE capture_terrain IS NOT NULL
+                      AND NOT ({capture_instant('capture_terrain')}) LIMIT 1''').fetchone():
+        raise ValueError('Instant de capture terrain hors domaine.')
+    if db.execute(f'''SELECT 1 FROM collecte_photos WHERE storage_key IS NOT NULL
+                      AND NOT ({photo_reference('storage_key')}) LIMIT 1''').fetchone():
+        raise ValueError('Référence photographique terrain hors domaine.')
     parts = {}
     prestations = {}
     for raw in db.execute(f'SELECT {",".join(PREST_FIELDS)} FROM {association_store.OWNER} ORDER BY id'):

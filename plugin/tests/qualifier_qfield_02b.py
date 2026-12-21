@@ -1,4 +1,4 @@
-"""Recette indépendante du retour et des contrats canoniques GEMAPI 921."""
+"""Recette indépendante du retour et des contrats canoniques GEMAPI 922."""
 import argparse
 import json
 from contextlib import closing
@@ -314,7 +314,7 @@ def qualify(fixture, out):
             assert parent.featureCount() == 1 and parent.crs().authid() == 'EPSG:3948'
         assert not preview(dbpath, blank, terrain, receipt_blank).steps
         project.clear()
-    print('Retour atomique et reprise · invariants 921 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
+    print('Retour atomique et reprise · invariants 922 · deux collectes · projets vierges EPSG:2154 et EPSG:3948', flush=True)
 
 
 def verify_missions(source, office, out, actor):
