@@ -403,11 +403,14 @@ def mapping(folder, project, group, family):
         layer = add_layer(project, group, gpkg(folder, view + '_' + dim, title + ' — ' + dim.capitalize()))
         if family == 'observations':
             group.findLayer(layer.id()).setItemVisibilityChecked(False)
+        # L’identification ouvre la fiche métier par famille et UUID dans QField.
+        # Une vue ne possède donc aucun formulaire d’attributs concurrent. En
+        # particulier, les fournisseurs OGR peuvent exposer le FID d’une vue
+        # différemment selon leur version, ce qui décale les indices enregistrés.
         config, root = form(layer)
-        add_fields(layer, tab(root, title), ('designation', 'date_observation', 'date_debut', 'date_fin',
-                                            'description', 'commentaire', 'verrou'))
-        for field in ('OGC_FID', 'id'):
-            widget(layer, field, 'Hidden')
+        tab(root, title)
+        for field in layer.fields():
+            widget(layer, field.name(), 'Hidden')
         layer.setEditFormConfig(config)
         layer.setDisplayExpression(f"""coalesce(nullif(trim("designation"), ''), {literal(title)})""")
         if family == 'prestations':

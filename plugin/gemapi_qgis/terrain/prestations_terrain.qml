@@ -169,13 +169,94 @@ Item {
         ouvrir(forme)
         fiche.extentController.zoomToSelected()
     }
-    function ouvrir(obj) {
+    // Les vues cartographiques servent à identifier la fiche, le formulaire
+    // natif s’ouvre toujours sur la couche métier correspondante.
+    property bool navigationEnCours:false
+    function formulaireNatif(item=fiche) {
+        if (item.currentTab!==undefined && typeof item.confirm==="function") return item
+        for (const enfant of item.children || []) {
+            const resultat=formulaireNatif(enfant)
+            if (resultat) return resultat
+        }
+        return null
+    }
+    function ongletNatif() {
+        const formulaire=formulaireNatif()
+        return formulaire?formulaire.currentTab:0
+    }
+    function ongletPhotos(obj) { return obj.famille==="prestations"?2:1 }
+    function ouvrir(obj, onglet=null) {
         if (!obj) return
+        const parcours=contexteConsultation
+        if (parcours && parcours.enfant && obj.famille) {
+            if (onglet===null && parcours.enfant.id===obj.id) onglet=parcours.enfant.onglet
+            parcours.enfant={famille:obj.famille,id:obj.id,onglet:onglet===null?0:onglet}
+            parcours.dernier=obj.id
+        }
+        navigationEnCours=true
         menu.close()
+        // Fermer l’ancien formulaire avant de changer de fournisseur. Le
+        // modèle natif et ses widgets se reconstruisent à l’événement suivant.
+        fiche.state="Hidden"
         fiche.selection.clear()
         fiche.selection.model.setFeatures(obj.couche,filtreId(obj.id))
         fiche.selection.focusedItem=0
-        fiche.state="FeatureForm"
+        Qt.callLater(()=>{
+            fiche.state="FeatureForm"
+            if (onglet===null) {
+                navigationEnCours=false
+                controleFiche.restart()
+            } else {
+                synchroniserOnglet.cible=obj
+                synchroniserOnglet.onglet=onglet
+                synchroniserOnglet.essais=0
+                synchroniserOnglet.restart()
+            }
+        })
+    }
+    Timer {
+        id:synchroniserOnglet
+        interval:80
+        property var cible:null
+        property int onglet:0
+        property int essais:0
+        onTriggered:{
+            const formulaire=missionTerrain.formulaireNatif()
+            if (formulaire && formulaire.model.featureModel.currentLayer===cible.couche &&
+                    formulaire.model.featureModel.feature.attribute("id")===cible.id) {
+                formulaire.currentTab=onglet
+                missionTerrain.navigationEnCours=false
+                controleFiche.restart()
+            } else if (++essais<12 && missionTerrain.fiche.state==="FeatureForm") restart()
+            else {missionTerrain.navigationEnCours=false;controleFiche.restart()}
+        }
+    }
+    function controleConsultation() {
+        if (navigationEnCours || !fiche || demande || prise || edition.visible ||
+                recherche.visible || panneau.visible || historique.visible) return
+        if (fiche.state==="FeatureForm" && fiche.selection.focusedItem>=0) {
+            const l=fiche.selection.focusedLayer
+            const famille=projections[roleDe(l).split("_")[0]]
+            if (famille) {
+                const f=fiche.selection.focusedFeature
+                const cible=retrouver(famille,f.attribute("id"))
+                if (cible) ouvrir(cible)
+                else message("Fiche métier indisponible. Rouvrez la mission si le problème persiste.")
+            }
+            return
+        }
+        if (contexteConsultation && contexteConsultation.enfant &&
+                ["Hidden","FeatureList"].includes(fiche.state))
+            revenirHistorique()
+    }
+    Timer {id:controleFiche;interval:0;onTriggered:missionTerrain.controleConsultation()}
+    Connections {
+        target:missionTerrain.fiche
+        function onStateChanged() {controleFiche.restart()}
+    }
+    Connections {
+        target:missionTerrain.fiche ? missionTerrain.fiche.selection : null
+        function onFocusedItemChanged() {controleFiche.restart()}
     }
     readonly property var objet: {
         if (!fiche || fiche.state!=="FeatureForm" || fiche.selection.focusedItem<0 || !fiche.selection.focusedLayer) return null
@@ -220,6 +301,20 @@ Item {
         }
         return rows
     }
+    function objetsLies(familles,parent) {
+        const liste=indexMission(familles,parent)
+        if (parent && familles.includes("prestations") && (parent.famille==="desordres" || contrat.composants.includes(parent.famille))) {
+            const connus=new Set(liste.filter(o=>o.famille==="prestations").map(o=>o.id))
+            const filtre=filtreId(parent.id,"objet_id")+' AND "famille" = '+ "'"+parent.famille+"'"
+            for (const id of lire(couche("collecte_liens_prestation"),filtre,f=>f.attribute("prestation_id"))) {
+                if (connus.has(id)) continue
+                const obj=retrouver("prestations",id)
+                if (obj) liste.push({famille:"prestations",id:id,titre:nom(obj),date:valeur(obj.feature,"date_debut"),
+                    parent:valeur(obj.feature,"famille"),parentId:valeur(obj.feature,"parent_id")})
+            }
+        }
+        return liste
+    }
     function repertoire(familles, action, parent=null) {
         recherche.action=action
         recherche.texte=""
@@ -228,17 +323,7 @@ Item {
         recherche.open()
         Qt.callLater(()=>{
             if (!recherche.visible) return
-            const liste=indexMission(familles,parent)
-            if (parent && familles.includes("prestations") && (parent.famille==="desordres" || contrat.composants.includes(parent.famille))) {
-                const connus=new Set(liste.filter(o=>o.famille==="prestations").map(o=>o.id))
-                const filtre=filtreId(parent.id,"objet_id")+' AND "famille" = '+ "'"+parent.famille+"'"
-                for (const id of lire(couche("collecte_liens_prestation"),filtre,f=>f.attribute("prestation_id"))) {
-                    if (connus.has(id)) continue
-                    const obj=retrouver("prestations",id)
-                    if (obj) liste.push({famille:"prestations",id:id,titre:nom(obj),date:valeur(obj.feature,"date_debut"),
-                        parent:valeur(obj.feature,"famille"),parentId:valeur(obj.feature,"parent_id")})
-                }
-            }
+            const liste=objetsLies(familles,parent)
             const annuaire={}
             for (const ligne of liste) {
                 ligne.cle=ligne.famille+"/"+ligne.id
@@ -266,6 +351,115 @@ Item {
             cle=item.support
         }
         return suite.join(" › ")
+    }
+
+    // Les seuls états conservés sont les consultations ouvertes pendant la
+    // session : identité de la fiche, onglet et position de la liste.
+    property var consultations:[]
+    readonly property var contexteConsultation:consultations.length?consultations[consultations.length-1]:null
+    function historiqueDisponible(obj) {
+        return obj && (obj.famille==="prestations" || admissible("observations",obj))
+    }
+    function dateLisible(date) {
+        return date ? String(date).split("-").reverse().join("/") : ""
+    }
+    function libelleReference(champ,id) {
+        if (!id) return ""
+        const resultat=choix(champ).find(o=>o.id===id)
+        return resultat?resultat.libelle:""
+    }
+    function photosObservation(id) {
+        return lire(couche("collecte_photos"),filtreId(id,"observation_id"),f=>({
+            chemin:valeur(f,"storage_key"),date:valeur(f,"date_photo"),id:f.attribute("id")
+        })).sort((a,b)=>(b.date || "").localeCompare(a.date || "") || a.id.localeCompare(b.id))
+    }
+    function miniature(chemin) {
+        if (!chemin || !/^(photos|medias)\//.test(chemin) ||
+                chemin.split("/").some(part=>part===".." || part==="") || chemin.includes("\\"))
+            return ""
+        return Qt.resolvedUrl(chemin.split("/").map(encodeURIComponent).join("/"))
+    }
+    function lignesHistorique(racine,onglet) {
+        if (racine.famille==="prestations") {
+            return lire(couche("collecte_liens_prestation"),filtreId(racine.id,"prestation_id"),f=>{
+                const famille=f.attribute("famille"),id=f.attribute("objet_id")
+                const obj=retrouver(famille,id)
+                return {famille:famille,id:id,titre:obj?nom(obj):etiquette(famille),
+                        role:Number(f.attribute("contribue_emprise"))?"Pour l’emprise":"Informatif",
+                        disponible:!!obj}
+            }).sort((a,b)=>a.titre.localeCompare(b.titre))
+        }
+        if (onglet===1)
+            return objetsLies(Object.keys(contrat.tables).filter(k=>k!=="observations"),racine)
+                .sort((a,b)=>etiquette(a.famille).localeCompare(etiquette(b.famille)) ||
+                             (b.date || "").localeCompare(a.date || "") || a.titre.localeCompare(b.titre))
+        const l=couche("p_observations_100")
+        const filtre=filtreId(racine.id,"parent_id")+' AND "famille" = \''+racine.famille+"'"
+        return lire(l,filtre,f=>({
+            famille:"observations",id:f.attribute("id"),titre:valeur(f,"designation"),
+            date:valeur(f,"date_observation"),commentaire:valeur(f,"commentaire"),
+            urgence:racine.famille==="desordres"?libelleReference("urgence_id",valeur(f,"urgence_id")):"",
+            suite:libelleReference("suite_apporter_id",valeur(f,"suite_apporter_id"))
+        })).sort((a,b)=>(b.date || "").localeCompare(a.date || "") || a.id.localeCompare(b.id))
+    }
+    function ouvrirHistorique(obj) {
+        if (!historiqueDisponible(obj)) return
+        menu.close()
+        consultations=consultations.concat([{racine:{famille:obj.famille,id:obj.id},onglet:0,
+            ongletNatif:ongletNatif(),position:0,dernier:"",enfant:null}])
+        afficherHistorique()
+    }
+    function afficherHistorique() {
+        const contexte=contexteConsultation
+        if (!contexte) return
+        const racine=retrouver(contexte.racine.famille,contexte.racine.id)
+        if (!racine) {quitterHistorique();return}
+        historique.racine=racine
+        historique.suspendu=false
+        ongletsHistorique.currentIndex=contexte.onglet
+        historique.elements=lignesHistorique(racine,contexte.onglet)
+        historique.open()
+        Qt.callLater(()=>{
+            if (historique.visible) {
+                listeHistorique.forceLayout()
+                listeHistorique.contentY=Math.max(0,Math.min(contexte.position,
+                    listeHistorique.contentHeight-listeHistorique.height))
+            }
+        })
+    }
+    function suspendreHistorique(obj,onglet=0,ouvrirFiche=true) {
+        const contexte=contexteConsultation
+        if (!contexte) return
+        contexte.position=listeHistorique.contentY
+        contexte.enfant=obj?{famille:obj.famille,id:obj.id,onglet:onglet}:{id:null,onglet:0}
+        if (obj) contexte.dernier=obj.id
+        historique.suspendu=true
+        historique.close()
+        if (obj && ouvrirFiche) ouvrir(obj,onglet)
+    }
+    function revenirHistorique() {
+        const contexte=contexteConsultation
+        if (!contexte) return
+        contexte.enfant=null
+        afficherHistorique()
+    }
+    function quitterHistorique() {
+        const contexte=contexteConsultation
+        if (!contexte) return
+        consultations=consultations.slice(0,-1)
+        const obj=retrouver(contexte.racine.famille,contexte.racine.id)
+        if (obj) ouvrir(obj,contexte.ongletNatif)
+        else if (contexteConsultation) revenirHistorique()
+    }
+    function retenirOngletEnfant() {
+        const contexte=contexteConsultation
+        if (contexte && contexte.enfant && objet && contexte.enfant.id===objet.id)
+            contexte.enfant.onglet=ongletNatif()
+    }
+    function annulerEdition() {
+        edition.close()
+        if (contexteConsultation && contexteConsultation.enfant)
+            Qt.callLater(()=>revenirHistorique())
     }
 
     property string famille: ""
@@ -315,6 +509,7 @@ Item {
     }
     function modifier(fam,parent,obj=null,lien=null) {
         if (!admissible(fam,parent)) {message("Choisissez le patrimoine de rattachement.");return}
+        retenirOngletEnfant()
         menu.close()
         famille=fam
         erreur=""
@@ -438,15 +633,21 @@ Item {
             if (!!obj===suppression) {erreur="Écriture non confirmée. Rouvrez la mission.";return}
             edition.close()
             if (obj) Qt.callLater(()=>photo ? photographier(obj) : ouvrir(obj))
+            else if (contexteConsultation && contexteConsultation.enfant)
+                Qt.callLater(()=>revenirHistorique())
             message(suppression?"Suppression enregistrée.":"Fiche enregistrée.")
         } finally {occupe=false}
     }
     function actualiser() {
-        // Les vues lisent les tables courantes. Ne pas rouvrir les fournisseurs
-        // pendant la fermeture d’un formulaire ou la lecture d’une sélection.
+        // GDAL identifie la clé OGC_FID d’une vue seulement lorsqu’elle
+        // contient une ligne. Recharger aussi les champs du fournisseur après
+        // les écritures, notamment lors du passage de zéro à une géométrie.
         for (const prefixe of Object.keys(projections)) for (const d of dimensions) {
             const l=couche(prefixe+"_"+d)
-            if (l) l.triggerRepaint()
+            if (l) {
+                l.reload()
+                l.triggerRepaint()
+            }
         }
         iface.mapCanvas().refresh(true)
     }
@@ -461,6 +662,7 @@ Item {
             message("Terminez la saisie en cours puis choisissez Prendre une photo depuis la fiche.")
             return
         }
+        retenirOngletEnfant()
         menu.close()
         fiche.state="Hidden"
         prise={objet:obj,ancienne:tableau.activeLayer,mode:mode.state}
@@ -745,24 +947,36 @@ Item {
         color:"#244c3e"
         textFormat:Text.PlainText
     }
-    Button {
+    Row {
         parent:iface.mainWindow().contentItem
         anchors.horizontalCenter:parent.horizontalCenter
         y:(iface.mainWindow().sceneTopMargin || 0)+4
         z:90
-        visible:!!missionTerrain.contrat.mission && !missionTerrain.demande && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
-            !edition.visible && !recherche.visible && !missionTerrain.barre.isDigitizing &&
+        visible:!!missionTerrain.contrat.mission && !missionTerrain.navigationEnCours && !missionTerrain.demande && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
+            !edition.visible && !recherche.visible && !historique.visible && !missionTerrain.barre.isDigitizing &&
             (missionTerrain.objet!==null || !missionTerrain.fiche.visible)
-        text:missionTerrain.ajout?"Annuler le rattachement":missionTerrain.objet?"Depuis cet objet":"Ajouter · Rechercher"
-        highlighted:true
-        Material.accent:"#245c48"
-        onClicked:{
-            if (missionTerrain.ajout) {missionTerrain.ajout=null;iface.mainWindow().changeMode("browse");return}
-            menu.cible=missionTerrain.objet
-            menu.patrimoine=false
-            menu.open()
+        spacing:6
+        Button {
+            text:missionTerrain.ajout?"Annuler le rattachement":missionTerrain.objet?"Depuis cet objet":"Ajouter · Rechercher"
+            highlighted:true
+            Material.accent:"#245c48"
+            onClicked:{
+                if (missionTerrain.ajout) {missionTerrain.ajout=null;iface.mainWindow().changeMode("browse");return}
+                menu.cible=missionTerrain.objet
+                menu.patrimoine=false
+                menu.open()
+            }
+        }
+        Button {
+            objectName:"gemapiHistorique"
+            visible:!missionTerrain.ajout && missionTerrain.historiqueDisponible(missionTerrain.objet)
+            text:missionTerrain.objet && missionTerrain.objet.famille==="prestations"?"Objets associés":"Historique"
+            highlighted:true
+            Material.accent:"#245c48"
+            onClicked:missionTerrain.ouvrirHistorique(missionTerrain.objet)
         }
     }
+
     Fenetre {
         id:menu
         property var cible:null
@@ -780,11 +994,6 @@ Item {
                     text:"Modifier la fiche et sa localisation"
                     highlighted:true
                     onClicked:missionTerrain.modifier(menu.typeObjet,missionTerrain.ficheParent(menu.cible),menu.cible)
-                }
-                Action {
-                    visible:!!menu.cible && !!missionTerrain.champs[menu.typeObjet]
-                    text:menu.typeObjet==="desordres"?"Consulter le désordre":"Fiche et galerie · Photographies"
-                    onClicked:missionTerrain.ouvrir(menu.cible)
                 }
                 Action {
                     visible:["prestations","observations"].includes(menu.typeObjet) && !missionTerrain.couche("collecte_photos").readOnly
@@ -829,8 +1038,8 @@ Item {
                     })
                 }
                 Action {
-                    visible:!!menu.cible && !["prestations","observations"].includes(menu.typeObjet)
-                    text:"Objets liés et observations"
+                    visible:!!menu.cible && !missionTerrain.historiqueDisponible(menu.cible) && menu.typeObjet!=="observations"
+                    text:"Objets liés"
                     onClicked:missionTerrain.repertoire(Object.keys(missionTerrain.contrat.tables),o=>missionTerrain.ouvrir(o),menu.cible)
                 }
                 Action {
@@ -857,6 +1066,227 @@ Item {
             }
         }
         footer:Button {text:"Retour à la carte";onClicked:menu.close()}
+    }
+
+    Fenetre {
+        id:historique
+        objectName:"gemapiHistoriqueDialogue"
+        property var racine:null
+        property var elements:[]
+        property bool suspendu:false
+        title:racine?missionTerrain.nom(racine):"Historique"
+        closePolicy:Popup.CloseOnEscape
+        onClosed:if (!suspendu) missionTerrain.quitterHistorique()
+        contentItem:ColumnLayout {
+            Information {
+                text:historique.racine?missionTerrain.etiquette(historique.racine.famille):""
+                font.bold:true
+            }
+            TabBar {
+                id:ongletsHistorique
+                Layout.fillWidth:true
+                visible:historique.racine && historique.racine.famille!=="prestations"
+                TabButton {text:"Observations directes"}
+                TabButton {text:"Objets liés"}
+                onCurrentIndexChanged:{
+                    const contexte=missionTerrain.contexteConsultation
+                    if (!historique.visible || !contexte || !historique.racine ||
+                            contexte.onglet===currentIndex) return
+                    contexte.onglet=currentIndex
+                    contexte.position=0
+                    historique.elements=missionTerrain.lignesHistorique(historique.racine,currentIndex)
+                    listeHistorique.positionViewAtBeginning()
+                }
+            }
+            Information {
+                visible:!!historique.racine && historique.racine.famille==="prestations"
+                text:"Objets associés à la prestation"
+            }
+            Information {
+                visible:!!historique.racine && historique.racine.famille==="prestations" &&
+                    !!missionTerrain.valeur(historique.racine.feature,"verrou")
+                text:visible?missionTerrain.valeur(historique.racine.feature,"verrou"):""
+            }
+            Information {
+                visible:historique.elements.length===0
+                text:ongletsHistorique.currentIndex===0 && historique.racine &&
+                    historique.racine.famille!=="prestations"?"Aucune observation directe.":"Aucun objet lié disponible."
+            }
+            ListView {
+                id:listeHistorique
+                objectName:"gemapiListeHistorique"
+                clip:true
+                Layout.fillWidth:true
+                Layout.fillHeight:true
+                spacing:8
+                model:historique.elements
+                ScrollBar.vertical:ScrollBar {}
+                delegate:Frame {
+                    id:carteHistorique
+                    width:listeHistorique.width
+                    readonly property var ligne:modelData
+                    readonly property bool observation:ligne.famille==="observations"
+                    readonly property var photos:observation?missionTerrain.photosObservation(ligne.id):[]
+                    readonly property bool disponible:ligne.disponible!==false
+                    background:Rectangle {
+                        radius:6
+                        color:missionTerrain.contexteConsultation &&
+                            missionTerrain.contexteConsultation.dernier===carteHistorique.ligne.id?"#e4f0e9":"white"
+                        border.color:"#dce5df"
+                    }
+                    ColumnLayout {
+                        width:parent.width
+                        spacing:5
+                        ItemDelegate {
+                            Layout.fillWidth:true
+                            enabled:carteHistorique.disponible
+                            contentItem:ColumnLayout {
+                                Information {
+                                    font.bold:true
+                                    text:carteHistorique.observation?missionTerrain.dateLisible(carteHistorique.ligne.date):
+                                        missionTerrain.etiquette(carteHistorique.ligne.famille)+" · "+carteHistorique.ligne.titre
+                                }
+                                Information {
+                                    visible:carteHistorique.observation && !!carteHistorique.ligne.titre
+                                    font.bold:true;text:carteHistorique.ligne.titre || ""
+                                }
+                                Information {
+                                    visible:!!carteHistorique.ligne.commentaire
+                                    text:carteHistorique.ligne.commentaire || ""
+                                }
+                                Information {
+                                    visible:!!carteHistorique.ligne.urgence
+                                    text:"Urgence · "+(carteHistorique.ligne.urgence || "")
+                                }
+                                Information {
+                                    visible:!!carteHistorique.ligne.suite && carteHistorique.ligne.suite!=="Indéfini"
+                                    text:"Suite à apporter · "+(carteHistorique.ligne.suite || "")
+                                }
+                                Information {
+                                    visible:!!carteHistorique.ligne.role
+                                    text:carteHistorique.ligne.role || ""
+                                }
+                                Information {
+                                    visible:!carteHistorique.disponible
+                                    text:"Objet conservé au bureau"
+                                }
+                            }
+                            onClicked:{
+                                const obj=missionTerrain.retrouver(carteHistorique.ligne.famille,carteHistorique.ligne.id)
+                                if (obj) missionTerrain.suspendreHistorique(obj)
+                            }
+                        }
+                        RowLayout {
+                            visible:carteHistorique.observation && carteHistorique.photos.length>0
+                            Repeater {
+                                model:carteHistorique.photos.filter(p=>!!p.chemin).slice(0,3)
+                                ToolButton {
+                                    id:vignettePhoto
+                                    Layout.preferredWidth:Math.min(120,(carteHistorique.availableWidth-12)/3)
+                                    Layout.preferredHeight:90
+                                    readonly property string chemin:missionTerrain.miniature(modelData.chemin)
+                                    contentItem:Item {
+                                        Image {
+                                            id:apercuPhoto
+                                            anchors.fill:parent
+                                            source:vignettePhoto.chemin
+                                            sourceSize.width:320
+                                            sourceSize.height:240
+                                            fillMode:Image.PreserveAspectFit
+                                            asynchronous:true
+                                            cache:false
+                                        }
+                                        Label {
+                                            anchors.centerIn:parent
+                                            visible:apercuPhoto.status===Image.Error || !apercuPhoto.source.toString()
+                                            text:"Indisponible"
+                                        }
+                                    }
+                                    onClicked:{
+                                        apercuHistorique.chemin=chemin
+                                        apercuHistorique.date=missionTerrain.dateLisible(carteHistorique.ligne.date)
+                                        apercuHistorique.open()
+                                    }
+                                }
+                            }
+                            Item {Layout.fillWidth:true}
+                        }
+                        RowLayout {
+                            visible:carteHistorique.observation
+                            Action {
+                                objectName:"gemapiGalerieHistorique"
+                                text:"Photographies ("+carteHistorique.photos.length+")"
+                                onClicked:{
+                                    const obj=missionTerrain.retrouver("observations",carteHistorique.ligne.id)
+                                    if (obj) missionTerrain.suspendreHistorique(obj,missionTerrain.ongletPhotos(obj))
+                                }
+                            }
+                            Action {
+                                text:"Modifier"
+                                onClicked:{
+                                    const obj=missionTerrain.retrouver("observations",carteHistorique.ligne.id)
+                                    if (obj) {
+                                        missionTerrain.suspendreHistorique(obj,0,false)
+                                        missionTerrain.modifier("observations",missionTerrain.ficheParent(obj),obj)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        footer:ColumnLayout {
+            Action {
+                visible:historique.racine && missionTerrain.admissible("observations",historique.racine)
+                text:"Consigner une observation"
+                onClicked:{
+                    missionTerrain.suspendreHistorique(null)
+                    missionTerrain.commencer("observations",historique.racine)
+                }
+            }
+            Button {Layout.fillWidth:true;text:"Retour à la fiche";onClicked:historique.close()}
+        }
+    }
+
+    Dialog {
+        id:apercuHistorique
+        parent:iface.mainWindow().contentItem
+        anchors.centerIn:parent
+        width:parent.width
+        height:parent.height
+        padding:0
+        modal:true
+        focus:true
+        closePolicy:Popup.CloseOnEscape
+        property string chemin:""
+        property string date:""
+        readonly property bool chargee:photoAgrandie.status===Image.Ready
+        title:"Photographie · "+date
+        contentItem:Item {
+            Image {
+                id:photoAgrandie
+                anchors.fill:parent
+                source:apercuHistorique.visible?apercuHistorique.chemin:""
+                sourceSize.width:Math.max(1,width*Screen.devicePixelRatio)
+                sourceSize.height:Math.max(1,height*Screen.devicePixelRatio)
+                fillMode:Image.PreserveAspectFit
+                asynchronous:true
+                cache:false
+            }
+            BusyIndicator {
+                anchors.centerIn:parent
+                running:photoAgrandie.status===Image.Loading
+                visible:running
+            }
+            Label {
+                anchors.centerIn:parent
+                visible:photoAgrandie.status===Image.Error || !apercuHistorique.chemin
+                text:"Photographie indisponible"
+            }
+        }
+        footer:Button {text:"Revenir à l’observation";onClicked:apercuHistorique.close()}
+        onClosed:chemin=""
     }
 
     Fenetre {
@@ -1130,7 +1560,7 @@ Item {
                 Button {
                     Layout.fillWidth:true
                     text:"Annuler"
-                    onClicked:confirmation.ouvrir("Abandonner la saisie et les tracés en attente ?",()=>edition.close())
+                    onClicked:confirmation.ouvrir("Abandonner la saisie et les tracés en attente ?",()=>missionTerrain.annulerEdition())
                 }
                 Action {
                     highlighted:true

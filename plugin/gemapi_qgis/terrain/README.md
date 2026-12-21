@@ -1,4 +1,4 @@
-# Recette coordonnée 922 • gemapi-qgis 0.9.57
+# Recette coordonnée 922 • gemapi-qgis 0.9.58
 
 Préparer et réintégrer les missions au format 16 avec une base SQLite 922. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -14,7 +14,7 @@ Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de 
 
 ### Depuis la carte ou une fiche
 
-- Toucher **Ajouter · Rechercher** pour commencer depuis la carte. **Rechercher une fiche** accepte une désignation, une famille ou une date. Sur une fiche identifiée, ouvrir **Depuis cet objet** pour retrouver son suivi, créer une fiche liée ou modifier la localisation. Le rattachement se vérifie avant la saisie.
+- Toucher **Ajouter · Rechercher** pour commencer depuis la carte. **Rechercher une fiche** accepte une désignation, une famille ou une date. Sur une fiche identifiée, ouvrir **Historique** pour consulter les observations et les objets liés, ou **Depuis cet objet** pour créer une fiche liée ou modifier la localisation. Le rattachement se vérifie avant la saisie.
 - Choisir **Signaler un désordre**. Suivre la forme du patrimoine ou **Dessiner sur la carte** avec les outils natifs. Cocher **Première observation** si nécessaire. Une seule validation enregistre le signalement, la forme et cette observation. Annuler la création abandonne l’ensemble.
 - Choisir **Consigner une observation** pour ajouter une visite ultérieure ou observer directement le patrimoine. Seule une observation patrimoniale peut avoir sa propre localisation. Une visite de désordre suit le désordre. Activer les observations localisées dans la légende pour voir les formes propres.
 - Pour une prestation, choisir **Créer une prestation** et vérifier le patrimoine principal. Depuis un désordre, son lien est informatif au départ. Choisir **Suivre le patrimoine principal**, **Dessiner sur la carte** ou **Suivre les objets liés**. Les objets associés peuvent mêler désordres et composants. Cocher **Pour l’emprise** pour sélectionner les contributions. Les filtres de période et de patrimoine préservent les liens.
@@ -26,6 +26,14 @@ Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de 
 - Pour une prestation ou un désordre, choisissez la catégorie puis le type. Si vous changez de catégorie, vérifiez le nouveau type avant d’enregistrer.
 - Sur une fiche de végétation, cochez **Végétation invasive** pour signaler ce caractère. Cette case est décochée à la création. Elle ne crée aucun désordre et reste indépendante du désordre « Végétation invasive ».
 - À la création d’un désordre ou d’un composant secondaire, laisser la désignation vide pour la numéroter à l’enregistrement. La série dépend de la famille et du type sur la digue, l’aménagement hydraulique ou le milieu naturel. Le choix unique « Indéfini » est disponible dans toutes les catégories de désordres. Une absence de type et ce choix partagent la même série IND-1, IND-2, etc. Vous pouvez personnaliser la désignation. Un transfert ou un changement de type ultérieur ne renumérote rien.
+
+### Consulter le suivi et les photographies
+
+Toucher une représentation cartographique d’un désordre, d’une observation localisée ou d’une prestation ouvre sa fiche métier unique après identification. Sur la fiche d’un patrimoine ou d’un désordre, **Historique** présente les observations directes de la plus récente à la plus ancienne. Les désordres rattachés, les composants et les prestations sont distingués dans **Objets liés**. Chaque observation résume sa date, son commentaire, son urgence et les suites renseignées.
+
+Toucher une miniature pour agrandir une photographie existante, puis revenir à la même observation dans la liste. **Photographies** ouvre directement la galerie native de la fiche. Les ajouts, consultations complètes et retraits de références photographiques restent pilotés par QField. **Modifier** ouvre la saisie habituelle. Le retour depuis la fiche, la galerie ou une saisie retrouve l’historique, y compris sa position de défilement. **Retour à la fiche** retrouve le patrimoine ou le désordre de départ.
+
+Sur une prestation, **Objets associés** présente les liens informatifs et les contributions à l’emprise. Toucher un objet pour consulter sa fiche ; le retour retrouve la liste des associations. Les objets restés au bureau restent signalés par le verrou de la prestation. Les photographies sont dans l’onglet natif **Photographies**.
 
 ## Identifier sur la carte
 

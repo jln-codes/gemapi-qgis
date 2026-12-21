@@ -8,7 +8,7 @@ import sys
 from uuid import uuid4
 
 from osgeo import ogr
-from qgis.core import QgsApplication, QgsMapLayer, QgsProject
+from qgis.core import QgsApplication, QgsMapLayer, QgsProject, QgsVectorLayer
 
 from gemapi_qgis.spatialite import transaction
 from gemapi_qgis.terrain import transfer
@@ -57,6 +57,8 @@ def check_project(folder, historical):
             assert table not in ('p_desordres_100','p_observations_100')
             if table.startswith(('suivi_', 'visites_', 'interventions_')):
                 assert layer.readOnly() and layer.isValid()
+                # Les neuf représentations n’exposent aucune fiche concurrente.
+                assert all(layer.editorWidgetSetup(i).type() == 'Hidden' for i in range(len(layer.fields())))
                 public.add(table)
         if table == 'collecte_prestations':
             assert next(f for f in layer.getFeatures() if f['id'] == historical)['capture_terrain'] == HISTORY
@@ -129,9 +131,13 @@ def cycle(root):
     parent = uid()
     submit(folder, 'prestations', dict(fiche=dict(template, id=parent), formes={}, initial=[],
            selection=dict(mode='patrimoine', liens=[], sources=[])))
+    # Le fournisseur OGR découvre le FID lors de la première ligne d'une vue.
+    # Conserver le même objet QGIS pendant la transition, comme dans QField.
+    projection = QgsVectorLayer(str(folder / STORE) + '|layername=suivi_lignes', 'Suivi', 'ogr')
+    assert projection.isValid() and not list(projection.getFeatures())
     fault, first = uid(), uid()
     signal = dict(fiche=dict(id=fault, famille='digues', parent_id=f.digue, cote_id='RefCote:99',
-                  position_id='RefPosition:99', date_debut='2026-12-20'), formes={},
+                  position_id='RefPosition:99', date_debut='2026-12-20', commentaire='Signalement fictif'), formes={},
                   visite=dict(id=first, famille='desordres', parent_id=fault,
                               urgence_id='RefUrgence:99', date_observation='2026-12-19'))
     try:
@@ -156,6 +162,19 @@ def cycle(root):
             assert db.execute('SELECT count(geom) FROM interventions_'+d+' WHERE id=?', (new,)).fetchone()[0] == 1
         assert db.execute('SELECT ST_Length(GeomFromGPB(geom)) FROM interventions_lignes WHERE id=?',
                           (linked,)).fetchone()[0] == 10
+        # Le formulaire métier par UUID doit retrouver la date et la désignation
+        # automatique exactes, indépendamment du FID exposé par le fournisseur.
+        row = tuple(db.execute('SELECT id,designation,date_debut,commentaire FROM p_desordres_100 WHERE id=?',
+                               (fault,)).fetchone())
+        assert row[0] == fault and row[1] and row[2] == '2026-12-20'
+        assert tuple(db.execute('SELECT id,designation,date_debut,commentaire FROM suivi_lignes WHERE id=?',
+                                (fault,)).fetchone()) == row
+        assert db.execute('SELECT date_observation FROM p_observations_100 WHERE id=?',
+                          (first,)).fetchone()[0] == '2026-12-20'
+    projection.reload()
+    feature = next(projection.getFeatures())
+    assert tuple(feature[name] for name in ('id', 'designation', 'date_debut', 'commentaire')) == row
+    del projection
     check_project(folder, historical)
     expected = {historical:HISTORY, edited:CAPTURE, new:CAPTURE, native:stamp, linked:None, parent:None}
     assert {k: read(folder,k)['capture_terrain'] for k in expected} == expected
