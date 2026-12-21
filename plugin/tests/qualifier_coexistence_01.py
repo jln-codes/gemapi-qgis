@@ -99,7 +99,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.62"
+        assert utils.pluginMetadata(key, "version") == "0.9.63"
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):
@@ -148,6 +148,7 @@ def qualify():
             active = edition == expected
             assert desktop.author_action.isEnabled() == active, (edition, expected, desktop.context)
             assert desktop.layouts_action.isEnabled() == active
+            assert desktop.logo_action.isEnabled() == active
             assert desktop.browser_action.isEnabled() == active, (edition, expected, desktop.context)
             assert bool(desktop.native_editing._callbacks) == active
             assert bool(desktop._forms_presentation._operational) == active
@@ -160,6 +161,8 @@ def qualify():
     def ordinary():
         project.setDirty(False)
         assert iface.newProject(False)
+        settle()
+        check_context(None)
         # Reuse a métier-looking table name on an unrelated QGIS layer.
         project.addMapLayer(QgsVectorLayer("Point?crs=epsg:2154&field=id:string", "observations", "memory"))
         settle(lambda: all(tool.context is not None for key in DESKTOP.values()
@@ -245,6 +248,91 @@ def qualify():
             assert not db.execute('SELECT 1 FROM digues WHERE id=?', (fresh,)).fetchone()
         return actor
 
+    def ergonomics(edition, path, actor):
+        from qgis.PyQt.QtWidgets import QFrame
+        native = module(edition, "native_edit")
+        sectors = module(edition, "secteurs")
+        patrimony = module(edition, "patrimoine")
+        catalog = module(edition, "surveillance_data")
+        features = module(edition, "feature_details")
+        database = module(edition, "spatialite")
+        tool = utils.plugins[DESKTOP[edition]]
+        expected = "Cette opération est gérée par l’extension. Terminez la session d’édition QGIS avant de poursuivre."
+        assert native.EDIT_SESSION_MESSAGE == expected
+        digue = layer_for("digues")
+        feature = next(digue.getFeatures())
+        with closing(database.connect(path, readonly=True)) as db:
+            original, = db.execute("SELECT commentaire FROM digues WHERE id=?", (feature["id"],)).fetchone()
+            assert digue.startEditing()
+            index = digue.fields().indexOf("commentaire")
+            assert digue.changeAttributeValue(feature.id(), index, "Modification de recette en attente")
+            assert sectors.ouvrir(iface, digue.id(), feature["id"]) is None
+            assert iface.messageBar().currentItem().text() == expected
+            assert forbidden_messages.pop() == expected
+            assert tool.start_surveillance("desordres") is None
+            assert iface.messageBar().currentItem().text() == expected
+            assert forbidden_messages.pop() == expected
+            assert digue.isEditable() and digue.isModified()
+            assert digue.getFeature(feature.id())["commentaire"] == "Modification de recette en attente"
+            assert db.execute("SELECT commentaire FROM digues WHERE id=?", (feature["id"],)).fetchone() == (original,)
+            assert digue.rollBack()
+            settle()
+            dialog = sectors.ouvrir(iface, digue.id(), feature["id"])
+            assert dialog is not None
+            dialog.reject()
+            settle()
+            before, = db.execute("SELECT count(*) FROM desordres").fetchone()
+            form = tool.start_surveillance("desordres")
+            assert form is not None
+            settle()
+            form.resize(1100, 800)
+            settle()
+            selector = form.parent_selector
+            assert selector.context.frameShape() == QFrame.NoFrame
+            assert selector.context.toPlainText().startswith("Filiation patrimoniale")
+            for family in catalog.PARENTS:
+                uid, = db.execute(f"SELECT id FROM {family} ORDER BY id LIMIT 1").fetchone()
+                parent = (family, uid)
+                selector.set_parent(parent)
+                settle()
+                chain = [row[:2] for row in reversed(patrimony.ancetres(db, parent))] + [parent]
+                blocks = selector.context.toPlainText().splitlines()
+                assert len(blocks) == len(chain) + 1, blocks
+                assert selector.value() == parent
+                for item, line in zip(chain, blocks[1:]):
+                    assert features.designation(db, item) in line, (item, line)
+                assert selector.context.document().size().height() <= selector.context.viewport().height() + 1
+                if family in ("digues", "ah_ouvrage", "reseaux_equipements", "milieux_naturels"):
+                    assert form.grab().save(str(output / f"filiation-{edition}-{family}.png"))
+            long_name = "Digue de recette " + "désignation patrimoniale détaillée " * 12
+            saved_name, = db.execute("SELECT designation FROM digues WHERE id=?", (feature["id"],)).fetchone()
+            with closing(database.connect(path, actor)) as writer, database.transaction(writer):
+                writer.execute("UPDATE digues SET designation=? WHERE id=?", (long_name, feature["id"]))
+            selector.set_parent(("digues", feature["id"]))
+            settle()
+            assert long_name.strip() in selector.context.toPlainText()
+            assert selector.context.document().size().height() <= selector.context.viewport().height() + 1
+            assert form.grab().save(str(output / f"filiation-{edition}-longue.png"))
+            with closing(database.connect(path, actor)) as writer, database.transaction(writer):
+                writer.execute("UPDATE digues SET designation=? WHERE id=?", (saved_name, feature["id"]))
+            with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+                form.reject()
+            settle()
+            assert db.execute("SELECT count(*) FROM desordres").fetchone() == (before,)
+            form = tool.start_surveillance("desordres")
+            assert form is not None
+            parent = ("digues", feature["id"])
+            form.parent_selector.set_parent(parent)
+            form.attributes.fields["designation"].setText("Signalement fictif ergonomie 01")
+            form.save()
+            assert form.committed, form.message.text()
+            assert patrimony.parent(db, ("desordres", form.uid)) == parent
+            form.reject()
+            settle()
+            assert db.execute("SELECT count(*) FROM desordres").fetchone() == (before + 1,)
+        evidence.setdefault("ergonomie", {})[edition] = {"message": expected, "filiations": list(catalog.PARENTS),
+                                                        "signalement": True, "annulation": True}
+
     def check_gallery(edition, path):
         db_api = module(edition, "spatialite")
         with closing(db_api.connect(path, readonly=True)) as db:
@@ -275,6 +363,7 @@ def qualify():
         target = logo_api.profile_logo()
         png = output / (edition + ".png")
         if not verify_only:
+            assert utils.plugins[DESKTOP[edition]].logo_action.isEnabled()
             width, height, color = LOGOS[edition]
             image = QImage(width, height, QImage.Format_RGB32)
             image.fill(color)
@@ -416,20 +505,23 @@ def qualify():
                     paths[edition].parent.mkdir()
                     module(edition, "demo_storage").extract_reference(paths[edition].parent)
                 ordinary()
-                evidence["logos"] = {edition: logo(edition) for edition in order}
-                assert len(set(evidence["logos"].values())) == 2
+                evidence["logos"] = {}
                 returns = {}
                 for edition in order:
                     note("Démo, formulaire, écriture native et rapport " + edition)
                     layer = open_demo(edition, paths[edition])
+                    evidence["logos"][edition] = logo(edition)
                     note("Formulaire et traçabilité " + edition)
                     actor = form_and_trace(edition, paths[edition].with_name("montagny.sqlite"), layer)
+                    note("Ergonomie du signalement et des protections " + edition)
+                    ergonomics(edition, paths[edition].with_name("montagny.sqlite"), actor)
                     note("Galerie et chemins photographiques " + edition)
                     check_gallery(edition, paths[edition].with_name("montagny.sqlite"))
                     note("Processus PDF " + edition)
                     pdf(edition)
                     note("Missions complète, sélective et rejeu " + edition)
                     returns[edition] = mission(edition, actor, [p for lot in returns.values() for p in lot])
+                assert len(set(evidence["logos"].values())) == 2
                 package = module(first, "terrain.package")
                 for path in returns[order[-1]]:
                     with package.open_return(path) as returned:

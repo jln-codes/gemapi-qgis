@@ -69,6 +69,9 @@ jobs:
             audits/qualification-*/coexistence.log
             audits/qualification-*/coexistence/*/installation.log
             audits/qualification-*/coexistence/*/redemarrage.log
+            audits/qualification-*/coexistence/*/filiation-*.png
+            audits/qualification-*/coexistence/*/installation.json
+            audits/qualification-*/coexistence/*/resultat.json
             audits/qualification-*/*/recette-desktop/qualification.json
             audits/qualification-*/*/*/resultat.json
             audits/qualification-*/*/*/echec.txt

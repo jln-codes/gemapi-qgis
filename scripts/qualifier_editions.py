@@ -35,6 +35,8 @@ def verify_coexistence(work, revision):
         evidence = json.loads((root / (first + "-en-premier") / "resultat.json").read_text())
         if evidence["ordre"][0] != first:
             raise ValueError("Ordre d’installation incorrect dans la preuve de coexistence")
+        if set(evidence["installation"]["ergonomie"]) != set(EDITIONS):
+            raise ValueError("Recette ergonomique des deux éditions incomplète")
         for edition, digest in evidence["installation"]["archives"].items():
             lot = work / "dist" / edition
             installed, = lot.glob(f"{edition}-qgis-*.zip")
@@ -107,6 +109,8 @@ Reclassement individuel, réouverture de la galerie cible et conservation de sa 
 Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop.
 
 Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny. Rendus, légendes filtrées, création groupée, emprises modifiées, transfert, suppression, désordres hérités, copie personnelle et restauration vérifiés dans QGIS Desktop.
+
+Avertissement harmonisé sur session d’édition incompatible, conservation du tampon et relance après annulation explicite, filiation intégrale du signalement et confirmation du rattachement vérifiés dans les deux éditions. Disponibilité contextuelle du logo et persistance séparée vérifiées en coexistence.
 
 Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et six commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 

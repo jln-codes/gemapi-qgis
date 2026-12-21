@@ -8,6 +8,8 @@ from .session_data import _connection_info, business_table, local_author, source
 from .spatialite import utc_now
 
 
+EDIT_SESSION_MESSAGE = "Cette opération est gérée par l’extension. Terminez la session d’édition QGIS avant de poursuivre."
+
 def ensure_saved(anchor, source=None):
     """Garde commune aux services spécialisés, sans terminer l'édition native."""
     project = QgsProject.instance()
@@ -18,7 +20,7 @@ def ensure_saved(anchor, source=None):
         raise ValueError('La base active a changé. Rouvrez la fiche.')
     if any(layer.providerType()=='spatialite' and layer.isEditable() and
            source_path(QgsDataSourceUri(layer.source()))==path for layer in project.mapLayers().values()):
-        raise ValueError('Terminez ou annulez les éditions QGIS avant cette opération.')
+        raise ValueError(EDIT_SESSION_MESSAGE)
 
 
 def check_linked_write(session, db):
@@ -29,7 +31,7 @@ def check_linked_write(session, db):
     for layer in session.project.mapLayers().values():
         if layer.providerType()=='spatialite' and layer.isEditable():
             if source_path(QgsDataSourceUri(layer.source()),session.project)==db.path:
-                raise ValueError('Terminez ou annulez l’édition native en cours dans cette base.')
+                raise ValueError(EDIT_SESSION_MESSAGE)
 
 
 class NativeEditing:

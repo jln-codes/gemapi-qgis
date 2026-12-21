@@ -3,13 +3,15 @@ from datetime import datetime
 from pathlib import Path
 from sqlite3 import Error as SqlError
 from collections import Counter
+from math import ceil
 from qgis.PyQt.QtCore import QDate, QSize, Qt, pyqtSignal
-from qgis.PyQt.QtGui import QPixmap
+from qgis.PyQt.QtGui import QPixmap, QTextOption
 from qgis.PyQt.QtWidgets import (QWidget, QFormLayout, QHBoxLayout, QVBoxLayout, QGridLayout,
     QComboBox, QLineEdit, QPlainTextEdit, QDateEdit, QCheckBox, QLabel, QPushButton,
-    QListWidget, QListWidgetItem, QFileDialog, QTextBrowser, QDialog, QDialogButtonBox, QSpinBox)
+    QListWidget, QListWidgetItem, QFileDialog, QTextBrowser, QDialog, QDialogButtonBox, QSpinBox, QFrame, QSizePolicy)
 from .suivi import FIELDS, REFS, LABELS, UNDEFINED_DISORDER_TYPE
 from .record import TARGETS
+from . import patrimoine
 from .feature_details import context, link
 from .photo_gallery import open_image, thumbnail
 from .photo_records import METADATA, load_photos
@@ -133,9 +135,10 @@ class Attributes(QWidget):
 class ParentSelector(QWidget):
     changed = pyqtSignal()
 
-    def __init__(self, db, *, disorders=False):
+    def __init__(self, db, *, disorders=False, lineage=False):
         super().__init__()
         self.db = db; self.limit = 100
+        self.lineage = lineage
         form = QFormLayout(self)
         self.family, self.object = QComboBox(), QComboBox()
         self.family.addItem('Choisir une famille…', None)
@@ -146,7 +149,24 @@ class ParentSelector(QWidget):
         bar = QHBoxLayout(); bar.addWidget(self.search); bar.addWidget(self.more)
         form.addRow('Famille du patrimoine', self.family)
         form.addRow('Recherche', bar); form.addRow('Patrimoine de rattachement *', self.object)
-        self.context = QTextBrowser(); self.context.setMaximumHeight(85); self.context.setOpenLinks(False)
+        self.context = QTextBrowser()
+        self.context.setOpenLinks(False)
+        if self.lineage:
+            # La liste de choix ne doit pas élargir le formulaire au-delà de
+            # l'espace disponible lorsque les désignations sont longues.
+            self.object.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            self.object.setMinimumContentsLength(20)
+            self.object.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            self.context.setFrameShape(QFrame.NoFrame)
+            self.context.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            self.context.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            self.context.setWordWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+            self.context.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            self.context.setStyleSheet("QTextBrowser { background: transparent; }")
+            self.context.document().documentLayout().documentSizeChanged.connect(
+                self.resize_lineage)
+        else:
+            self.context.setMaximumHeight(85)
         form.addRow(self.context)
         self.family.currentIndexChanged.connect(self.family_changed)
         self.search.returnPressed.connect(self.load)
@@ -192,9 +212,27 @@ class ParentSelector(QWidget):
             self.search.clear()
             self.load(keep=parent[1])
 
+    def resize_lineage(self, size):
+        self.context.setFixedHeight(ceil(size.height()) + 2 * self.context.frameWidth())
+
     def selected(self):
         parent = self.value()
-        self.context.setHtml(context(self.db,parent)+'<br>'+link(self.db,parent) if parent else 'Choisissez le véritable patrimoine concerné.')
+        if self.lineage:
+            rows = ['<p style="margin:0"><b>Filiation patrimoniale</b></p>']
+            if parent:
+                ancestors = patrimoine.ancetres(self.db, parent)
+                chain = [row[:2] for row in reversed(ancestors)] + [parent]
+                for depth, item in enumerate(chain):
+                    label = link(self.db, item)
+                    if item == parent:
+                        label = f'<b>{label}</b>'
+                    rows.append(f'<p style="margin:0; margin-left:{12 * depth}px">{label}</p>')
+            else:
+                rows.append('<p style="margin:0">Choisissez le véritable patrimoine concerné.</p>')
+            self.context.setHtml(''.join(rows))
+            self.resize_lineage(self.context.document().size())
+        else:
+            self.context.setHtml(context(self.db,parent)+'<br>'+link(self.db,parent) if parent else 'Choisissez le véritable patrimoine concerné.')
         self.changed.emit()
 
     def value(self):

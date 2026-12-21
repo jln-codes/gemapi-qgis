@@ -121,7 +121,7 @@ class SurveillanceDialog(QDialog):
         layout = QVBoxLayout(self)
         self.tabs = QTabWidget(); layout.addWidget(self.tabs)
         page = QWidget(); body = QVBoxLayout(page)
-        self.parent_selector = ParentSelector(self.db, disorders=self.table=='observations')
+        self.parent_selector = ParentSelector(self.db, disorders=self.table=='observations', lineage=self.table=='desordres')
         self.parent_selector.context.anchorClicked.connect(self.navigate)
         self.parent_selector.set_parent(parent); body.addWidget(self.parent_selector)
         self.pick_parent = QPushButton('Choisir le patrimoine sur la carte…')

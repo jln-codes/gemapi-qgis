@@ -1,4 +1,6 @@
-# gemapi-qgis 0.9.62 pour QGIS Desktop
+# gemapi-qgis 0.9.63 pour QGIS Desktop
+
+**0.9.63** — Harmonisation des avertissements d’édition native, disponibilité contextuelle du logo des rapports et présentation hiérarchique de la filiation des désordres. Modèle 923 et format 16 conservés.
 
 **0.9.62** — Correction du plantage à l’ouverture des fiches cartographiques de désordres, avec rattachement, historique et galerie accessibles. Modèle SQLite 923 et format terrain 16 conservés.
 Chaque édition fournit un ZIP installable unique pour le modèle 923. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
@@ -22,7 +24,7 @@ Télécharger le ZIP installable de l’édition choisie depuis le [guide d’ac
 
 Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.62 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.63 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
@@ -84,7 +86,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.62.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.63.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 
@@ -96,9 +98,9 @@ La commande suivante compare les réglages sur deux copies compatibles. L’opti
 
 ## Digues et tronçons
 
-Les digues et cours d’eau AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique.
+Les digues et cours d’eau AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique. Les opérations spécialisées refusent une session d’édition native incompatible sur la même base et demandent de la terminer explicitement.
 
-Dans le menu natif **Extensions**, ouvrir **gemapi-qgis** ou **seah-suivi-qgis**, puis **Choisir le logo des rapports…**. Sélectionner une image PNG, JPEG ou WebP. Le fichier est copié dans le profil QGIS actif et reste disponible après une mise à jour de l’extension. Un format horizontal de **1 200 × 600 px** est conseillé. Les rapports conservent les proportions de l’image, y compris pour un logo vertical. Le visuel **Votre logo** s’affiche en l’absence de personnalisation.
+Dans le menu natif **Extensions**, ouvrir **gemapi-qgis** ou **seah-suivi-qgis**, puis **Choisir le logo des rapports…**. La commande est disponible dans un projet contenant une base compatible avec cette édition. Sélectionner une image PNG, JPEG ou WebP. Le fichier est copié dans le profil QGIS actif et reste disponible après une mise à jour de l’extension. Un format horizontal de **1 200 × 600 px** est conseillé. Les rapports conservent les proportions de l’image, y compris pour un logo vertical. Le visuel **Votre logo** s’affiche en l’absence de personnalisation.
 
 ## Licence du plugin
 
@@ -110,4 +112,4 @@ Pour contrôler une relation, rapprocher les identifiants des couches et les cou
 
 Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Le site peut porter des ouvrages particuliers, des cheminements et de la végétation. Les styles et les formulaires sont embarqués dans le projet.
 
-Dans le formulaire natif de création d’un patrimoine autorisant une observation directe, cocher **Ajouter une observation après l’enregistrement des modifications QGIS**. Enregistrer la fiche puis terminer explicitement la session d’édition native. L’extension ouvre la visite pré-rattachée au patrimoine enregistré. Les fichiers photographiques peuvent être ajoutés dans l’onglet Photographies de cette visite. Annuler la visite conserve le patrimoine.
+Dans le formulaire natif de création d’un patrimoine autorisant une observation directe, cocher **Ajouter une observation après l’enregistrement des modifications QGIS**. Enregistrer la fiche puis terminer explicitement la session d’édition native. L’extension ouvre la visite pré-rattachée au patrimoine enregistré. Les fichiers photographiques peuvent être ajoutés dans l’onglet Photographies de cette visite. Annuler la visite conserve le patrimoine. Lors du signalement d’un désordre, la rubrique **Filiation patrimoniale** affiche les ascendants puis le patrimoine choisi en gras, avec un niveau par ligne.

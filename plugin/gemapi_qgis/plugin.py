@@ -21,7 +21,7 @@ from .perf import profiled
 from .session_data import SessionData
 from .session_data import ANCHORS, _connection_info, business_table, local_author, set_local_author, source_path, writable_database
 from .permissions import prestation_permissions
-from .native_edit import NativeEditing
+from .native_edit import NativeEditing, EDIT_SESSION_MESSAGE
 from .native_layouts import TRIGGERS, refresh_content, synchronize
 from .spatialite import connect, create_technician, technician_name
 
@@ -300,6 +300,7 @@ class SigMilieuxUX(QObject):
                 pass
         self.author_action.setEnabled(active)
         self.layouts_action.setEnabled(active)
+        self.logo_action.setEnabled(active)
         for action in self.terrain_actions:
             action.setEnabled(active)
         self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
@@ -487,7 +488,7 @@ class SigMilieuxUX(QObject):
             if any(layer.providerType() == 'spatialite' and layer.isEditable()
                    and source_path(QgsDataSourceUri(layer.source()), project) == path
                    for layer in project.mapLayers().values()):
-                raise ValueError("Terminez ou annulez l’édition native avant de changer de technicien.")
+                raise ValueError(EDIT_SESSION_MESSAGE)
             with closing(connect(path, local_author(path), readonly=not writable_database(path))) as db:
                 rows = db.execute(
                     "SELECT id, trim(coalesce(prenom || ' ', '') || nom) "
