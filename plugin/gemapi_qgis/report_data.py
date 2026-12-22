@@ -622,12 +622,12 @@ def editorial_measures(record, include_quantity=True):
     lines = []
     if include_quantity and record.get("quantite") is not None:
         lines.append("Quantité déclarée : " + declared_quantity(record))
+    if record.get("own_points"):
+        lines.append(f"Nombre de points cartographiés : {record['own_points']}")
     for field, label, unit in (("own_length", "Longueur cartographiée", "m"),
                                ("own_area", "Surface cartographiée", "m²")):
         if record.get(field) is not None:
             lines.append(f"{label} : {format_measure(record[field])} {unit}")
-    if record.get("own_points"):
-        lines.append(f"Points cartographiés : {record['own_points']}")
     return lines
 
 
