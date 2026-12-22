@@ -161,7 +161,10 @@ def qualify():
     def ordinary():
         project.setDirty(False)
         assert iface.newProject(False)
-        settle()
+        # Le cycle de fermeture remet d'abord context à None, puis le
+        # rafraîchissement différé recalcule les états des commandes.
+        settle(lambda: all(tool.context is not None and tool.context.path is None
+                           for key in DESKTOP.values() if (tool := utils.plugins.get(key))))
         check_context(None)
         # Reuse a métier-looking table name on an unrelated QGIS layer.
         project.addMapLayer(QgsVectorLayer("Point?crs=epsg:2154&field=id:string", "observations", "memory"))
