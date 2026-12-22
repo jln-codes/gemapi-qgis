@@ -9,6 +9,7 @@ from .crs import EPSG_2154, qualified_business_crs
 from .record import TARGETS
 from .cartography import FAMILIES, GROUPS, GEOMETRY_ORDER, polygon_fill
 from .report_data import business_label
+from .report_orientation import optimize
 
 from qgis.PyQt.QtGui import QColor
 from qgis.core import (
@@ -243,3 +244,79 @@ def location_layers(record, map_ratio=MAP_WIDTH_MM / MAP_HEIGHT_MM, *, sources=N
     extent_data.grow(MARGIN_METERS)
     layers.sort(key=layer_order)
     return layers, fit_extent(extent_data, map_ratio), "; ".join(label for _, _, label, _ in sources)
+
+
+def target_points(records, *, disorder=False):
+    """Sommets des emprises métier, indépendamment des couches de référence."""
+    for record in records:
+        if record.get("own_wkt"):
+            shapes = [record["own_wkt"]]
+        elif disorder:
+            shapes = [record.get("parent_wkt")]
+        else:
+            shapes = [wkt for wkt, _, _, _ in location(record)]
+        for wkt in shapes:
+            if wkt:
+                geometry = QgsGeometry.fromWkt(wkt)
+                yield from ((point.x(), point.y()) for point in geometry.vertices())
+
+
+def orient_map(item, records, *, disorder=False):
+    """Configurer le seul cadre final, en appliquant les marges et le seuil 02A."""
+    points = list(target_points(records, disorder=disorder))
+    if not points:
+        return None
+    size = item.sizeWithUnits()
+    north, fit, diagnostic = optimize(points, size.width(), size.height(),
+                                      minimum_scale=MIN_REPORT_MAP_SCALE_DENOMINATOR)
+    cx, cy = fit.center_x, fit.center_y
+    item.zoomToExtent(QgsRectangle(cx-fit.width/2, cy-fit.height/2,
+                                   cx+fit.width/2, cy+fit.height/2))
+    item.setMapRotation(fit.angle)
+    return dict(angle=fit.angle, north_scale=north.denominator,
+                gain=north.denominator/fit.denominator, **diagnostic)
+
+
+def map_decorations(layout, item, x, y, width, source):
+    """Échelle et nord vrai liés au cadre, dans la bande hors carte."""
+    from pathlib import Path
+    from math import floor, log10
+    from qgis.core import (QgsApplication, QgsLayoutItemPicture, QgsLayoutItemScaleBar,
+                           QgsLayoutPoint, QgsLayoutSize, QgsBasicNumericFormat, Qgis)
+    from qgis.PyQt.QtGui import QFont
+    from .report_pdf import _label, GRAY
+    bar = QgsLayoutItemScaleBar(layout)
+    bar.setStyle("Single Box")
+    bar.setLinkedMap(item)
+    bar.setUnits(Qgis.DistanceUnit.Meters)
+    target = max(item.extent().width()/6, 1)
+    factor = 10 ** floor(log10(target))
+    distance = max(k * factor for k in (1, 2, 5) if k * factor <= target)
+    bar.setUnitsPerSegment(distance)
+    bar.setNumberOfSegments(1)
+    bar.setNumberOfSegmentsLeft(0)
+    bar.setUnitLabel("m")
+    bar.setHeight(1.5)
+    bar.setFont(QFont("Liberation Sans", 7))
+    fmt = QgsBasicNumericFormat()
+    fmt.setShowThousandsSeparator(True)
+    fmt.setThousandsSeparator(" ")
+    fmt.setDecimalSeparator(",")
+    fmt.setNumberDecimalPlaces(0)
+    bar.setNumericFormat(fmt)
+    layout.addLayoutItem(bar)
+    bar.attemptMove(QgsLayoutPoint(x, y))
+    _label(layout, source, x+width/3, y+1, 2*width/3-14, 6, 7, GRAY)
+    path = next((Path(p)/"arrows/NorthArrow_04.svg" for p in QgsApplication.svgPaths()
+                 if (Path(p)/"arrows/NorthArrow_04.svg").is_file()), None)
+    if path:
+        arrow = QgsLayoutItemPicture(layout)
+        layout.addLayoutItem(arrow)
+        arrow.attemptMove(QgsLayoutPoint(x+width-14, y))
+        arrow.attemptResize(QgsLayoutSize(8, 8))
+        arrow.setPicturePath(str(path))
+        arrow.setResizeMode(QgsLayoutItemPicture.Zoom)
+        arrow.setLinkedMap(item)
+        arrow.setNorthMode(QgsLayoutItemPicture.TrueNorth)
+        _label(layout, "N", x+width-5, y+1, 5, 6, 8, GRAY, True)
+    return y+9

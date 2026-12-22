@@ -7,12 +7,14 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from qgis.PyQt.QtCore import QPointF, Qt
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsLayoutSize,
                        QgsPrintLayout, QgsProject, QgsRectangle, QgsWkbTypes)
 from gemapi_qgis.report_maps import (MAP_WIDTH_MM, MAP_HEIGHT_MM,
                                         MIN_REPORT_MAP_SCALE_DENOMINATOR,
                                         apply_minimum_report_scale, background,
-                                        fit_extent, location, location_layers)
+                                        fit_extent, location, location_layers, orient_map)
+from gemapi_qgis.report_orientation import optimize
 from gemapi_qgis.report_pdf import _map
 from gemapi_qgis.report_synthetic_portrait import group_layers_and_extent
 
@@ -30,6 +32,41 @@ class ReportMapTests(unittest.TestCase):
     def tearDownClass(cls):
         if cls.owns_app:
             cls.app.exitQgis()
+
+    def test_orientation_threshold_and_context_independence(self):
+        for points, rotates in (
+            ([(700000, 6600000)], False),
+            ([(700000, 6600000), (715000, 6600000)], False),
+            ([(700000, 6600000), (700000, 6615000)], True),
+            ([(700000, 6600000), (706000, 6612000), (706050, 6612000)], True),
+        ):
+            with self.subTest(points=points):
+                north, fitted, diagnostic = optimize(points, 190, 79)
+                self.assertEqual(fitted.angle != 0, rotates)
+                if rotates:
+                    self.assertGreaterEqual(north.denominator / fitted.denominator, 1.10)
+                for x, y in points:
+                    u, v = fitted.project(x, y)
+                    self.assertLessEqual(abs(u), fitted.width / 2)
+                    self.assertLessEqual(abs(v), fitted.height / 2)
+        layout = QgsPrintLayout(QgsProject.instance())
+        layout.initializeDefaults()
+        item = QgsLayoutItemMap(layout)
+        layout.addLayoutItem(item)
+        item.attemptResize(QgsLayoutSize(190, 79))
+        item.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
+        record = {"own_wkt": "LINESTRING(700000 6600000,700000 6615000)",
+                  "reference_geometries": [{"wkt": "POINT(100000 100000)",
+                                           "direct": True, "famille": "digues"}]}
+        result = orient_map(item, [record])
+        self.assertEqual(item.mapRotation(), result["angle"])
+        self.assertGreaterEqual(result["gain"], 1.10)
+        self.assertAlmostEqual(item.extent().width() / item.extent().height(), 190/79, places=5)
+        for endpoint in QgsGeometry.fromWkt(record["own_wkt"]).vertices():
+            self.assertTrue(item.visibleExtentPolygon().containsPoint(
+                QPointF(endpoint.x(), endpoint.y()), Qt.OddEvenFill))
+        record["reference_geometries"] = []
+        self.assertEqual(orient_map(item, [record])["angle"], result["angle"])
 
     def test_own_precedence_point_line_polygon_and_long_axis(self):
         for wkt in ("POINT(700000 6600000)",

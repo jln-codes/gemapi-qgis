@@ -174,6 +174,7 @@ class ReportDialog(QDialog):
         self.mapBackgroundCombo.addItem("IGN Orthophotographies", "ortho")
         self.mapBackgroundCombo.addItem("Sans fond (hors ligne)", "sans")
         self.mapBackgroundCombo.currentIndexChanged.connect(self._invalidate)
+        self.includeMapsCheck.toggled.connect(self._map_option_changed)
         self.mapBackgroundCombo.setCurrentIndex(0)
         self.exportButton.clicked.connect(self.export)
         self.backButton.clicked.connect(self.reject)
@@ -261,16 +262,10 @@ class ReportDialog(QDialog):
         self.reportKindCombo.blockSignals(False)
         self.photoLabel.setText("Par désordre" if self.surveillance else "Par prestation")
         self.photoModeCombo.clear()
-        if self.surveillance:
-            self.photoModeCombo.addItem("Aucune photographie", "none")
-            self.photoModeCombo.addItem("N dernières photographies", "recent")
-            self.photoModeCombo.addItem("Première et dernière photographie", "ends")
-            self.photoModeCombo.addItem("Toutes les photographies", "all")
-        else:
-            self.photoModeCombo.addItem("Aucune photographie", 0)
-            self.photoModeCombo.addItem("Dernière photographie", 1)
-            self.photoModeCombo.addItem("Deux dernières photographies", 2)
-        self.photoModeCombo.setCurrentIndex(self.photoModeCombo.count() - 1)
+        self.photoModeCombo.addItem("Deux photographies", 2)
+        self.photoModeCombo.addItem("Nombre personnalisé (pair)", "custom")
+        self.photoModeCombo.addItem("Toutes les photographies admissibles", "all")
+        self.photoModeCombo.setCurrentIndex(0)
         self._update_scope()
         self._report_kind_changed()
         self._load_options()
@@ -318,7 +313,8 @@ class ReportDialog(QDialog):
                 combo.setCurrentIndex(0)
                 combo.blockSignals(False)
         self._photo_mode_changed()
-        self.mapBackgroundCombo.setEnabled(not self.surveillance or not synthetic)
+        self.includeMapsCheck.setVisible(synthetic)
+        self._map_option_changed()
         self._refresh_group_controls()
         self._invalidate()
 
@@ -327,7 +323,21 @@ class ReportDialog(QDialog):
         self.associationListCheck.setVisible(detailed and not self.surveillance)
         self.photoLabel.setVisible(detailed)
         self.photoModeCombo.setVisible(detailed)
-        self.photoCountSpin.setVisible(detailed and self.photoModeCombo.currentData() == "recent")
+        self.photoCountSpin.setVisible(detailed and self.photoModeCombo.currentData() == "custom")
+        self.photoWarning.setVisible(detailed and self.photoModeCombo.currentData() in ("custom","all"))
+
+    def _map_option_changed(self, *_):
+        self.mapBackgroundCombo.setEnabled(self.reportKindCombo.currentData() == "detailed" or self.includeMapsCheck.isChecked())
+        self._invalidate()
+
+    def _photo_limit(self):
+        value=self.photoModeCombo.currentData()
+        if value=="custom":
+            count=self.photoCountSpin.value()
+            if count%2:
+                raise ValueError("Indiquez un nombre pair de photographies.")
+            return count
+        return None if value=="all" else 2
 
     def _refresh_group_controls(self):
         synthetic = self.reportKindCombo.currentData() == "synthetic"
@@ -478,8 +488,7 @@ class ReportDialog(QDialog):
         groups = [self.groups[value] for value in self.filters()["groups"]]
         parts.append("Regroupements : " + " > ".join(groups) if groups else
                      "Regroupements : aucun")
-        if not self.surveillance or self.reportKindCombo.currentData() == "detailed":
-            parts.append("Cartes : " + self.mapBackgroundCombo.currentText())
+        parts.append("Cartes : " + (self.mapBackgroundCombo.currentText() if self.reportKindCombo.currentData()=="detailed" or self.includeMapsCheck.isChecked() else "sans carte"))
         return "; ".join(parts) if parts else "Aucun filtre"
 
     @profiled("report.count")
@@ -549,7 +558,7 @@ class ReportDialog(QDialog):
         self._filters = self.filters() if self.surveillance else normalized_filters(self.filters())
         self._summary = self.filter_summary()
         self._report_kind = "disorders_" + report_kind if self.surveillance else report_kind
-        self._include_maps = True
+        self._include_maps = report_kind=="detailed" or self.includeMapsCheck.isChecked()
         self._map_background = self.mapBackgroundCombo.currentData()
         self._busy = True
         self._set_controls_enabled(False)
@@ -562,11 +571,11 @@ class ReportDialog(QDialog):
     def _set_controls_enabled(self, enabled):
         for widget in (self.filterScroll, self.completionCombo, self.reportKindCombo,
                        self.mapBackgroundCombo, self.familyCombo, self.photoModeCombo,
-                       self.photoCountSpin, self.clearScopeButton, self.associationListCheck,
+                       self.photoCountSpin, self.clearScopeButton, self.associationListCheck, self.includeMapsCheck,
                        self.exportButton, self.backButton):
             widget.setEnabled(enabled)
-        if enabled and self.surveillance:
-            self.mapBackgroundCombo.setEnabled(self.reportKindCombo.currentData() == "detailed")
+        if enabled:
+            self.mapBackgroundCombo.setEnabled(self.reportKindCombo.currentData()=="detailed" or self.includeMapsCheck.isChecked())
         self._refresh_group_controls()
 
     @profiled("report.load_and_start")
@@ -580,7 +589,8 @@ class ReportDialog(QDialog):
                     raise ValueError("La base GEMAPI a changé ; rouvrez le rapport.")
                 records = surveillance.prepare(
                     self.connection, self._filters, detailed=self._report_kind == "disorders_detailed",
-                    photo_mode=self.photoModeCombo.currentData(), photo_count=self.photoCountSpin.value())
+                    photo_mode="all" if self._photo_limit() is None else "balanced",
+                    photo_count=self._photo_limit() or 2, include_maps=self._include_maps)
                 if not records:
                     raise ValueError("Aucun désordre ne correspond plus aux filtres choisis.")
                 self.match_count = len(records)
@@ -593,16 +603,14 @@ class ReportDialog(QDialog):
                 if self._loaded_scope != self.session.scope_generation:
                     raise ValueError("La connexion SpatiaLite a changé ; rouvrez le rapport.")
             with measure("report.sql.fetch"):
-                photo_count = self.photoModeCombo.currentData() if self._report_kind == "detailed" else 0
+                photo_count = self._photo_limit() if self._report_kind == "detailed" else 0
                 query = build_report_query(
                     self._filters, include_geometry=self._include_maps, photo_count=photo_count,
                     include_associations=self._report_kind == "detailed" and self.associationListCheck.isChecked())
                 raw_rows = self.connection.executeSql(query)
             with measure("report.python.prepare_rows"):
                 records = prepare_rows(raw_rows)
-                if self._report_kind == "detailed" and not photo_count:
-                    for record in records:
-                        record["photos_omitted"] = True
+
             if not records:
                 raise ValueError("Aucune prestation ne correspond plus aux filtres choisis.")
             self.match_count = len(records)
@@ -631,7 +639,7 @@ class ReportDialog(QDialog):
             "include_maps": self._include_maps, "map_background": self._map_background,
             "report_kind": self._report_kind,
             "editor_name": self._editor_name,
-            "albums": self._report_kind == "disorders_detailed" and self.photoModeCombo.currentData() != "none",
+            "albums": self._report_kind == "disorders_detailed" and True,
         }, ensure_ascii=False), encoding="utf-8")
         self._partial = self._destination.with_name(
             self._destination.stem + ".part-" + uuid4().hex + ".pdf")

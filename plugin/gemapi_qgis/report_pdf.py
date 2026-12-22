@@ -667,276 +667,100 @@ def export_detailed_report(records, destination, include_photos=False,
             records, destination, include_photos, editor_name, progress, export_dpi, map_background)
     configure_report_font()
     layout_started = perf_counter() if ENABLED else None
-    layout = QgsPrintLayout(QgsProject.instance())
-    layout.initializeDefaults()
+    from .report_composition import (Pages, record_photos, photo_entries, available_count,
+                                     photos as compose_photos, map_block)
+    from .report_data import editorial_measures, declared_quantity, association_counts
+    from .record import TARGETS
+
+    pages = Pages("Fiche de prestation", editor=editor_name,
+                  generated_on=_generated_on, dpi=export_dpi)
+    layout = pages.layout
     layout.setName("Rapport détaillé de prestations")
+    # Les images orientées restent disponibles jusqu'à l'export, y compris
+    # pour les scènes assemblées par lots.
+    scratch = TemporaryDirectory(prefix="gemapi-rapport-photos-")
+    layout._report_scratch = scratch
     if progress and _shared_basemap is _UNSET_BASEMAP:
         progress("Préparation du fond cartographique", 0, len(records))
     with measure("pdf.detailed.background"):
         basemap = (background(map_background) if _shared_basemap is _UNSET_BASEMAP
                    else _shared_basemap)
-    retained = [basemap] if basemap else []
-    generated_on = _generated_on or date.today().strftime("%d/%m/%Y")
-    editor = editor_name or "Identité non renseignée"
-    width, height = 190, 73
-
-    def line(value, x, y, w=190, size=8, bold=False, color=None):
-        return _label(layout, value if value not in (None, "") else "—",
-                      x, y, w, 5, size, color, bold)
-
-    page_bases = []
-    map_build_ms = 0.0
+    retained = pages.overlays
+    if basemap is not None:
+        retained.append(basemap)
     map_count = 0
-
-    def new_page():
-        number = len(page_bases)
-        if number:
-            page = QgsLayoutItemPage(layout)
-            page.setPageSize(QgsLayoutSize(210, 297))
-            layout.pageCollection().addPage(page)
-        else:
-            layout.pageCollection().pages()[0].setPageSize(QgsLayoutSize(210, 297))
-        base = number * 307
-        page_bases.append(base)
-        return base
 
     for index, record in enumerate(records):
         if progress:
-            progress("Mise en page des prestations", index + 1, len(records))
-        base = new_page()  # QGIS adds a 10 mm scene gap between pages.
-        continuation = []
-        portrait_header(layout, base, "Fiche de prestation", f"Édité par {editor} le {generated_on}")
-
-        card = _label(layout, "", 10, base + 33, 190, 75, background=QColor("#f5f8fb"))
-        line("IDENTIFICATION", 14, base + 35, 175, 9, True, BLUE)
-        title = _attachment_lines(record.get("designation") or "—", 177, 10, bold=True)
-        if len(title) > 1:
-            continuation.append(("Désignation complète", title, 1))
-            title = [title[0] + " …"]
-        line(title[0], 14, base + 42, 182, 10, True, DARK_BLUE)
-        line("Type", 14, base + 51, 20, 7, True, GRAY)
-        prestation_type = str(record.get("type") or "")
-        if record.get("cote") and record["cote"] != "Indéfini":
-            prestation_type += " — Côté : " + str(record["cote"])
-        if record.get("position") and record["position"] != "Indéfini":
-            prestation_type += " — Position : " + str(record["position"])
-        if record.get("rive") and record["rive"] != "Indéfini":
-            prestation_type += " — Rive : " + str(record["rive"])
-        line(prestation_type, 34, base + 51, 105)
-        line("Statut", 140, base + 51, 19, 7, True, GRAY)
-        line(record.get("statut"), 159, base + 51, 37)
-        line("Prestataire", 14, base + 58, 29, 7, True, GRAY)
-        line(record.get("provider"), 43, base + 58, 95)
-        line("Technicien", 140, base + 58, 25, 7, True, GRAY)
-        line(record.get("technician"), 165, base + 58, 31)
-        line("Dates", 14, base + 65, 20, 7, True, GRAY)
-        line(f"{display_date(record.get('date_debut')) or '—'}  →  {display_date(record.get('date_fin')) or '—'}",
-             34, base + 65, 94)
-        if record.get("quantite") is not None:
-            line("Quantité déclarée", 129, base + 65, 39, 7, True, GRAY)
-            quantity = str(record["quantite"])
-            line(quantity + (" " + str(record.get("unite")) if record.get("unite") else ""),
-                 169, base + 65, 31)
-        line("Communes", 14, base + 72, 29, 7, True, GRAY)
-        line(record.get("communes"), 43, base + 72, 153)
-        line("Mesures", 14, base + 79, 29, 7, True, GRAY)
-        measures = " ; ".join(measure_lines(record, include_quantity=False))
-        measure_parts = _attachment_lines(measures, width=153, size=7)
-        for n, part in enumerate(measure_parts):
-            line(part, 43, base + 79 + n * 4, 153, 7)
-        description_y = 86 + 4 * (len(measure_parts) - 1)
-        line("Description", 14, base + description_y, 40, 7, True, GRAY)
-        description = _attachment_lines(
-            record.get("description") or "—", width=182, size=8, first_width=142)
-        description_limit = 3 if record.get("objects") else 4
-        if len(description) > description_limit:
-            continuation.append(("Description", description[description_limit:], 1))
-            description = description[:description_limit]
-        for n, part in enumerate(description):
-            line(part, 54 if n == 0 else 14, base + description_y + n * 5,
-                 142 if n == 0 else 182, 8)
-        attachments = (["Rattachement : " + direct_attachment_label(record)]
-                       if record.get("objects") else [])
-        attachments.extend(ah_recognition_lines(record, explain=True))
-        attachment_lines = [part for text in attachments for part in _attachment_lines(text)]
-        from .record import TARGETS
+            progress("Mise en page des prestations", index+1, len(records))
+        pages.new(subject=record.get("designation") or "Sans désignation")
+        prestation_type = " · ".join(filter(None, (record.get("type"),
+            *[label+" : "+str(record[key]) for label,key in
+              (("Côté","cote"),("Position","position"),("Rive","rive"))
+              if record.get(key) and record[key]!="Indéfini"])))
+        quantity = declared_quantity(record)
+        attachment = direct_attachment_label(record) if record.get("objects") else ""
+        details = [("Rattachement",attachment),
+                   ("Filiation"," · ".join(ah_recognition_lines(record,explain=True))),
+                   ("Description",record.get("description"))]
         families = {}
-        for family, items in (("desordres", record.get("desordres_associes", ())),
-                              (None, record.get("composants_associes", ()))):
+        for family,items in (("desordres",record.get("desordres_associes",())),
+                             (None,record.get("composants_associes",()))):
             for item in items:
-                key = family or item["famille"]
-                label = item["designation"]
-                if business_label(label) != label:
-                    label = " · ".join(filter(None, (business_label(label),
-                        item.get("parent"), display_date(item.get("date")))))
+                key=family or item["famille"]
+                label=item["designation"]
+                if business_label(label)!=label:
+                    label=" · ".join(filter(None,(business_label(label),item.get("parent"),
+                                                   display_date(item.get("date")))))
                 if item.get("statut"):
-                    label += " (" + item["statut"].lower() + ")"
-                families.setdefault((key, bool(item["contribue_emprise"])), []).append(label)
-        for (family, contributes), labels in sorted(families.items()):
-            heading = ("Désordres" if family == "desordres" else TARGETS[family].label)
-            if contributes:
-                heading += (" — objets définissant l’emprise" if record.get("mode") == "ASSOCIATIONS"
-                            else " — objets à rôle contributif")
-            else:
-                heading += " — autres objets associés"
-            continuation.append((heading, ["• " + label for label in labels], 2))
-        attachment_y = description_y + 7 + 5 * (len(description) - 1)
-        available = max(0, (138 - attachment_y) // 4)
-        if len(attachment_lines) > available:
-            continuation.append(("Rattachement", attachment_lines, 1))
-            attachment_lines = ["Rattachement complet en annexe"]
-        body_offset = max(0, attachment_y + 4 * len(attachment_lines) - 108)
-        # Keep map dimensions, scale and extent. Only its vertical position may
-        # move; photos retain their aspect ratio within the remaining space.
-        if body_offset > 40:
-            raise ValueError("Les noms des rattachements dépassent l’espace disponible "
-                             "sur une fiche A4 ; aucun texte n’a été tronqué.")
-        card.attemptResize(QgsLayoutSize(190, 75 + body_offset))
-        for n, text in enumerate(attachment_lines):
-            _label(layout, text, 14, base + attachment_y + n * 4, 182, 4, 7, GRAY)
+                    label+=" ("+item["statut"].lower()+")"
+                families.setdefault((key,bool(item["contribue_emprise"])),[]).append(label)
+        annex=[]
+        inline=[]
+        for (family,contributes),labels in sorted(families.items()):
+            heading="Désordres" if family=="desordres" else TARGETS[family].label
+            heading+=(" — objets définissant l’emprise" if record.get("mode")=="ASSOCIATIONS" else
+                      " — objets à rôle contributif") if contributes else " — autres objets associés"
+            annex.append((heading,labels))
+        if sum(len(_attachment_lines(heading+" : "+" · ".join(labels),152,9)) for heading,labels in annex)<=5:
+            inline=[("Objets associés",heading+" : "+" · ".join(labels)) for heading,labels in annex]
+            annex=[]
+        if not inline and not annex:
+            details.append(("Objets associés", association_counts(record)))
+        pages.card(record.get("designation"),[
+            ("Type",prestation_type,"Statut",record.get("statut")),
+            ("Prestataire",record.get("provider"),"Technicien",record.get("technician")),
+            ("Dates"," → ".join(filter(None,(display_date(record.get("date_debut")),
+                            display_date(record.get("date_fin"))))),"Quantité déclarée",quantity),
+            ("Commune(s)",record.get("communes"),"","")],
+            [("Mesures"," · ".join(editorial_measures(record,include_quantity=False))),*details,*inline])
 
-        line("LOCALISATION", 10, base + 110 + body_offset, 190, 9, True, BLUE)
-        map_started = perf_counter() if ENABLED else None
-        overlays, extent, _ = location_layers(record, width / height)
-        retained.extend(overlays)
-        if extent is not None:
-            map_item = QgsLayoutItemMap(layout)
-            layout.addLayoutItem(map_item)
-            map_item.attemptMove(QgsLayoutPoint(10, base + 117 + body_offset))
-            map_item.attemptResize(QgsLayoutSize(width, height))
-            map_item.setCrs(overlays[0].crs())
-            map_item.setLayers(overlays + ([basemap] if basemap else []))
-            map_item.setKeepLayerSet(True)
-            map_item.setFrameEnabled(True)
-            map_item.zoomToExtent(extent)
-            apply_minimum_report_scale(map_item)
-            map_count += 1
-        else:
-            _label(layout, "", 10, base + 117 + body_offset, width, height,
-                   background=QColor("#edf1f4"))
-            line("Aucune géométrie localisable", 25, base + 151 + body_offset, 160, 9)
-        if ENABLED:
-            elapsed = (perf_counter() - map_started) * 1000
-            map_build_ms += elapsed
-            _log(f"pdf.detailed.map_build index={index + 1} total_ms={elapsed:.2f} "
-                 f"overlays={len(overlays)}")
-        copyright_text = ("© IGN - Géoplateforme (Plan Épuré)" if map_background == "epure"
-                          else "© IGN - Géoplateforme (Orthophotographies)")
-        line("Sans fond cartographique" if map_background == "sans" else
-             (copyright_text if basemap else "Fond IGN indisponible"),
-             10, base + 192 + body_offset, 190, 7, False, GRAY)
+        entries = photo_entries(record_photos(record),scratch.name)
+        count = available_count(entries)
+        # Avec une paire le document conservé dispose d'une carte généreuse ;
+        # avec quatre images, la carte libère la place des deux rangées.
+        nominal = 73 if count <= 2 else 45
+        if not count:
+            nominal = min(150, max(73, pages.remaining-35))
+        elif count <= 2:
+            nominal = min(nominal,max(38,pages.remaining-72))
+        overlays, extent, _ = location_layers(record,190/nominal)
+        map_block(pages,[record],overlays,extent,basemap,map_background,nominal)
+        map_count += bool(overlays)
+        compose_photos(pages,entries,heading="Photographies")
 
-        draw_map_legend(layout, overlays, 10, base + 196 + body_offset, 190)
+        for heading,labels in annex:
+            pages.section(heading)
+            for label in labels:
+                pages.text("• "+label,height=4.5)
 
-        line("PHOTOGRAPHIES", 10, base + 201 + body_offset,
-             190, 9, True, BLUE)
-        photos = photo_slots(record)
-        if any(state != "absent" for state, _, _, _, _ in photos):
-            for n, (state, path, comment, reference, dimensions) in enumerate(photos):
-                if state == "absent":
-                    continue
-                x = 10 + n * 97
-                slot_y = base + 208 + body_offset
-                slot_height = 70 - body_offset
-                if state == "available":
-                    pixel_width, pixel_height = dimensions
-                    millimeters_per_pixel = min(
-                        93 / pixel_width, slot_height / pixel_height, 25.4 / export_dpi)
-                    image_width = pixel_width * millimeters_per_pixel
-                    image_height = pixel_height * millimeters_per_pixel
-                    image_x = x + (93 - image_width) / 2
-                    image_y = slot_y + (slot_height - image_height) / 2
-                    picture = QgsLayoutItemPicture(layout)
-                    picture.setPicturePath(str(path))
-                    picture.setResizeMode(QgsLayoutItemPicture.Zoom)
-                    picture.setFrameEnabled(False)
-                    layout.addLayoutItem(picture)
-                    picture.attemptMove(QgsLayoutPoint(image_x, image_y))
-                    picture.attemptResize(QgsLayoutSize(image_width, image_height))
-                    image_bottom = image_y + image_height
-                else:
-                    _label(layout, "", x, slot_y, 93, slot_height,
-                           background=QColor("#f3f7fa"))
-                    photo_file = PureWindowsPath(reference)
-                    filename = photo_file.name
-                    if re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
-                                    photo_file.stem, re.IGNORECASE):
-                        filename = f"Fichier {photo_file.suffix[1:].upper()}".strip()
-                    name_lines = wrap(filename, width=43, break_long_words=True,
-                                      break_on_hyphens=False) or ["—"]
-                    if len(name_lines) > 2:
-                        name_lines = [name_lines[0], name_lines[1][:42].rstrip() + "…"]
-                    block_y = slot_y + (slot_height - (7 + 5 * len(name_lines))) / 2
-                    missing = _label(layout, "Photographie indisponible", x + 3,
-                                     block_y, 87, 6, 8, GRAY, True)
-                    missing.setHAlign(Qt.AlignHCenter)
-                    name_label = _label(layout, "\n".join(name_lines), x + 3,
-                                        block_y + 7, 87, 5 * len(name_lines), 7, GRAY)
-                    name_label.setHAlign(Qt.AlignHCenter)
-                    name_label.setVAlign(Qt.AlignTop)
-                    image_bottom = slot_y + slot_height
-                caption = comment or f"Photographie {n + 1}"
-                shooting_date = display_date(record.get(f"photo_{n + 1}_date"))
-                if shooting_date:
-                    caption = f"{shooting_date} · {caption}"
-                caption_lines = _lines(caption, 48)
-                if len(caption_lines) > 2:
-                    continuation.append((f"Légende photographie {n + 1}",
-                                         _lines(caption, 100), 1))
-                    caption_lines = ["Légende complète en page suivante"]
-                caption_label = _label(layout, "\n".join(caption_lines), x,
-                                       image_bottom + 1, 93, 8, 7, GRAY)
-                caption_label.setHAlign(Qt.AlignHCenter)
-                caption_label.setVAlign(Qt.AlignTop)
-        else:
-            message = "Photographies non demandées" if record.get("photos_omitted") else "Aucune photographie associée"
-            line(message, 10, base + 210 + body_offset,
-                 190, 8, False, GRAY)
-        line("Fiche de prestation", 10, base + 288, 150, 7, False, GRAY)
-        if continuation:
-            def annex_page():
-                new_base = new_page()
-                portrait_header(layout, new_base, "Fiche de prestation", f"Édité le {generated_on}")
-                subject = _attachment_lines(record.get("designation") or "—", 165, 9, bold=True)
-                _label(layout, "Annexe · " + subject[0], 10, new_base + 34,
-                       190, 6, 9, DARK_BLUE, True)
-                line("Fiche de prestation · Annexe", 10, new_base + 288, 150, 7, False, GRAY)
-                return new_base
-            base, y = annex_page(), 44
-            for heading, entries, columns in continuation:
-                if y + 13 > 282:
-                    base, y = annex_page(), 44
-                line(heading, 10, base + y, 190, 9, True, DARK_BLUE)
-                y += 8
-                column_width = 190 if columns == 1 else 92
-                for offset in range(0, len(entries), columns):
-                    cells = [_attachment_lines(entry, column_width, 8)
-                             for entry in entries[offset:offset + columns]]
-                    height = 5 * max(map(len, cells))
-                    if y + height > 282 and height <= 230:
-                        base, y = annex_page(), 44
-                        line(heading + " (suite)", 10, base + y, 190, 9, True, DARK_BLUE)
-                        y += 8
-                    for row_index in range(max(map(len, cells))):
-                        if y + 5 > 282:
-                            base, y = annex_page(), 44
-                            line(heading + " (suite)", 10, base + y, 190, 9, True, DARK_BLUE)
-                            y += 8
-                        for column, cell in enumerate(cells):
-                            if row_index < len(cell):
-                                line(cell[row_index], 10 + column * 98,
-                                     base + y, column_width, 8)
-                        y += 5
-                y += 4
-
-    page_labels = []
-    for number, base in enumerate(page_bases, 1):
-        page_labels.append(line(f"Page {number} / {len(page_bases)}", 164, base + 288,
-                                36, 7, False, GRAY))
+    page_bases = list(range(pages.pages))
+    page_labels = pages.page_labels
+    for number,label in enumerate(page_labels,1):
+        label.setText(f"Page {number} / {len(page_labels)}")
     if ENABLED:
-        _log(f"pdf.detailed.layout total_ms={(perf_counter() - layout_started) * 1000:.2f} "
-             f"map_build_ms={map_build_ms:.2f} pages={len(page_bases)} "
-             f"maps={map_count} items={len(layout.items())} retained_layers={len(retained)}")
+        _log(f"pdf.detailed.layout total_ms={(perf_counter()-layout_started)*1000:.2f} "
+             f"pages={len(page_bases)} maps={map_count} items={len(layout.items())}")
     if _layout_sink is not None:
         _layout_sink(layout, retained, page_labels)
         return len(page_bases)

@@ -76,9 +76,15 @@ class Reports916(unittest.TestCase):
             self.assertEqual(dialog.photoModeCombo.currentData(), 2)
             self.assertTrue(dialog.photoCountSpin.isHidden())
             dialog.configure_family("surveillance")
-            self.assertEqual(dialog.photoModeCombo.currentData(), "all")
-            dialog.photoModeCombo.setCurrentIndex(dialog.photoModeCombo.findData("recent"))
+            self.assertEqual(dialog.photoModeCombo.currentData(), 2)
+            dialog.photoModeCombo.setCurrentIndex(dialog.photoModeCombo.findData("custom"))
             self.assertFalse(dialog.photoCountSpin.isHidden())
+            self.assertEqual(dialog.photoCountSpin.singleStep(), 2)
+            dialog.photoCountSpin.setValue(5)
+            with self.assertRaises(ValueError):
+                dialog._photo_limit()
+            dialog.photoCountSpin.setValue(4)
+            self.assertEqual(dialog._photo_limit(), 4)
             dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData("synthetic"))
             self.assertTrue(dialog.photoCountSpin.isHidden())
             self.assertTrue(dialog.photoModeCombo.isHidden())
@@ -106,7 +112,7 @@ class Reports916(unittest.TestCase):
                 self.assertEqual("Repli intervention" in text, n == 2)
                 self.assertEqual(text.count("Photographie indisponible"), int(n > 0))
                 self.assertNotIn("Ex aequo écartée", text)
-        for mode, keys in (("none", []), ("recent", [5, 6]), ("ends", [4, 6]), ("all", [5, 4, 6])):
+        for mode, keys in (("none", []), ("recent", [5, 6]), ("ends", [4, 6]), ("balanced", [5, 6]), ("all", [5, 4, 6])):
             rows = prepare(path, {}, detailed=True, photo_mode=mode, photo_count=2)
             history = {row["id"]: row["observations"] for row in rows}
             self.assertEqual(len(history[a]), 2)

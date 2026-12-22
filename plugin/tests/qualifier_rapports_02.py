@@ -160,7 +160,7 @@ def main():
     long_prestation = dict(records[0],
                            designation="Désignation de prestation détaillée " * 7 + "FIN-DESIGNATION",
                            description="Commentaire relatif à la prestation " * 30 + "FIN-COMMENTAIRE",
-                           photo_1_commentaire="Légende photographique documentée " * 10 + "FIN-LEGENDE")
+                           photos=[dict(records[0]["photos"][0], commentaire="Légende photographique documentée " * 10 + "FIN-LEGENDE"), *records[0]["photos"][1:]])
     long_path = output / "prestation-longue.pdf"
     export_detailed_report([long_prestation], long_path, map_background="sans")
     content = text(long_path)

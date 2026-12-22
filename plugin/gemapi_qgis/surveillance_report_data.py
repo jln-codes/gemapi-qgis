@@ -108,13 +108,13 @@ def count(path, filters):
         return db.execute("SELECT count(*) " + source, args).fetchone()[0]
 
 
-def _snapshot(db, filters, detailed, photo_mode, photo_count):
+def _snapshot(db, filters, detailed, photo_mode, photo_count, include_maps=False):
     source, args = _selection(filters)
     geometry = """, AsText(g.geometry) AS own_wkt, ST_SRID(g.geometry) AS storage_srid,
         GeometryType(g.geometry) AS geometry_type, ST_NumGeometries(g.geometry) AS parts,
         ST_Length(g.geometry) AS length_m, ST_Area(g.geometry) AS area_m2,
         CASE WHEN GeometryType(g.geometry)='POINT' THEN ST_X(g.geometry) END AS x,
-        CASE WHEN GeometryType(g.geometry)='POINT' THEN ST_Y(g.geometry) END AS y""" if detailed else ""
+        CASE WHEN GeometryType(g.geometry)='POINT' THEN ST_Y(g.geometry) END AS y""" if detailed or include_maps else ""
     rows = db.execute(f"""WITH selected AS (SELECT d.id {source})
         SELECT d.id,v.designation,d.date_debut,d.date_fin,d.commentaire,
           d.categorie_desordre_id AS category_id, cat.libelle AS category,
@@ -123,14 +123,18 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
           trim(coalesce(a.prenom || ' ','') || a.nom) AS author,
           trim(coalesce(m.prenom || ' ','') || m.nom) AS editor,
           coalesce(o.urgence_id,'{NEVER_OBSERVED}') AS urgency_id,
-          u.libelle AS urgency,o.date_observation AS latest_date {geometry}
+          u.libelle AS urgency,o.date_observation AS latest_date,
+          ov.designation AS latest_designation,o.commentaire AS latest_commentaire,
+          sa.libelle AS latest_action {geometry}
         FROM selected r JOIN desordres d ON d.id=r.id JOIN v_desordres_geometrie g ON g.id=d.id
         JOIN v_objets_patrimoine v ON v.famille='desordres' AND v.objet_id=d.id
         LEFT JOIN categories_desordre cat ON cat.id=d.categorie_desordre_id
         LEFT JOIN types_desordre t ON t.id={DISORDER_TYPE}
         LEFT JOIN cotes c ON c.id=d.cote_id LEFT JOIN positions pos ON pos.id=d.position_id
         LEFT JOIN techniciens a ON a.id=d.cree_par LEFT JOIN techniciens m ON m.id=d.modifie_par
-        {LATEST} LEFT JOIN urgences u ON u.id=o.urgence_id""", args).fetchall()
+        {LATEST} LEFT JOIN urgences u ON u.id=o.urgence_id
+        LEFT JOIN suites_apporter sa ON sa.id=o.suite_apporter_id
+        LEFT JOIN v_objets_patrimoine ov ON ov.famille='observations' AND ov.objet_id=o.id""", args).fetchall()
     ids = json.dumps([row["id"] for row in rows])
     parents = db.execute("""WITH RECURSIVE a(id,famille,objet_id,depth) AS (
         SELECT l.objet_id,l.parent_famille,l.parent_id,1 FROM v_liens_patrimoine l
@@ -142,7 +146,7 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
       ORDER BY a.id,a.depth""", (ids,)).fetchall()
     communes = db.execute(f"""SELECT d.id AS disorder,c.id,c.nom FROM desordres d JOIN v_desordres_geometrie g ON g.id=d.id JOIN communes c
         ON {COMMUNES} WHERE d.id IN (SELECT value FROM json_each(?)) ORDER BY c.nom,c.id""",
-        (ids,)).fetchall() if detailed or "communes" in filters.get("groups", ()) else ()
+        (ids,)).fetchall()
     observations, photos = (), ()
     if detailed:
         observations = db.execute(f"""SELECT o.id,o.desordre_id,o.date_observation,v.designation,
@@ -171,11 +175,11 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
                 WHERE o.desordre_id IN (SELECT value FROM json_each(:ids)))
                 SELECT id,observation_id,designation,date_photo,commentaire,storage_key,author,editor
                 FROM ranked
-                WHERE :mode='all' OR (:mode='recent' AND rang<=:n)
+                WHERE :mode IN ('all','balanced') OR (:mode='recent' AND rang<=:n)
                     OR (:mode='ends' AND rang IN (1,effectif))
                 ORDER BY observation_id,rang""", {"ids": ids, "mode": photo_mode, "n": photo_count}).fetchall()
     parent_shapes = {}
-    if detailed:
+    if detailed or include_maps:
         by_family = defaultdict(set)
         for parent in parents:
             if parent["depth"] == 1 and parent["famille"] in TARGETS:
@@ -188,19 +192,25 @@ def _snapshot(db, filters, detailed, photo_mode, photo_count):
     return rows, parents, communes, observations, photos, parent_shapes
 
 
-def prepare(path, filters, *, detailed, albums=False, photo_mode=None, photo_count=2):
+def prepare(path, filters, *, detailed, albums=False, photo_mode=None, photo_count=2, include_maps=False):
     if photo_mode is None:
         photo_mode = "all" if albums else "none"
-    if photo_mode not in ("all", "none", "recent", "ends"):
+    if photo_mode not in ("all", "none", "recent", "ends", "balanced"):
         raise ValueError("Sélection photographique inconnue.")
     if photo_mode == "recent" and (type(photo_count) is not int or photo_count < 1):
         raise ValueError("Indiquez un nombre positif de photographies par désordre.")
+    if photo_mode == "balanced" and (type(photo_count) is not int or photo_count < 2 or photo_count % 2):
+        raise ValueError("Indiquez un nombre pair positif de photographies.")
     with measure("surveillance_pdf.snapshot"), closing(connect(path, readonly=True, timeout=2)) as db:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
-        snapshot = _snapshot(db, filters, detailed, photo_mode, photo_count)
+        snapshot = _snapshot(db, filters, detailed, photo_mode, photo_count, include_maps)
     with measure("surveillance_pdf.prepare"):
-        return _assemble(*snapshot)
+        records = _assemble(*snapshot)
+        if photo_mode == "balanced":
+            for record in records:
+                select_illustrated_visits(record["observations"], photo_count)
+        return records
 
 
 def _assemble(rows, parents, communes, observations, photos, parent_shapes):
@@ -230,3 +240,26 @@ def _assemble(rows, parents, communes, observations, photos, parent_shapes):
     return sorted(records.values(), key=lambda row: (
         tuple(p["designation"].casefold() for p in reversed(row["parents"])),
         row["designation"].casefold(), row["id"]))
+
+
+def select_illustrated_visits(observations, count):
+    """Choisir les visites extrêmes et intermédiaires, puis compléter par tours."""
+    visits = sorted((o for o in observations if o["photos"]),
+                    key=lambda o: (o["date_observation"], o["id"]))
+    selected = defaultdict(list)
+    if len(visits) > count:
+        indexes = [(2*i*(len(visits)-1)+(count-1))//(2*(count-1)) for i in range(count)]
+        for index in indexes:
+            visit = visits[index]
+            selected[visit["id"]].append(visit["photos"][0])
+    else:
+        remaining = count
+        for offset in range(max((len(v["photos"]) for v in visits), default=0)):
+            for visit in sorted(visits, key=lambda o: (-int(o["date_observation"].replace("-", "")), o["id"])):
+                if remaining and offset < len(visit["photos"]):
+                    selected[visit["id"]].append(visit["photos"][offset])
+                    remaining -= 1
+            if not remaining:
+                break
+    for observation in observations:
+        observation["photos"] = selected[observation["id"]]

@@ -112,9 +112,9 @@ def run():
         dialog.familyCombo.setCurrentIndex(dialog.familyCombo.findData("surveillance"))
         wait(lambda: dialog.match_count is not None)
         assert dialog.match_count == count(path, {}) and dialog.photoModeCombo.isVisible()
-        assert dialog.photoModeCombo.currentData() == "all"
-        dialog.photoModeCombo.setCurrentIndex(dialog.photoModeCombo.findData("recent"))
-        dialog.photoCountSpin.setValue(3)
+        assert dialog.photoModeCombo.currentData() == 2
+        dialog.photoModeCombo.setCurrentIndex(dialog.photoModeCombo.findData("custom"))
+        dialog.photoCountSpin.setValue(4)
         assert dialog.photoCountSpin.isVisible()
         grab(dialog, "choix-photos-desordres")
         dialog.reportKindCombo.setCurrentIndex(dialog.reportKindCombo.findData("synthetic"))

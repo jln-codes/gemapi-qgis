@@ -1,35 +1,30 @@
 """Fiches et registre de suivi composés avec le moteur PDF de QGIS."""
 
 from contextlib import nullcontext
-from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor
 from qgis.core import (
-    Qgis, QgsAbstractLayoutIterator, QgsGeometry, QgsLayoutExporter, QgsLayoutItemMap,
-    QgsLayoutItemPage, QgsLayoutItemPicture, QgsLayoutPoint, QgsLayoutSize,
-    QgsPrintLayout, QgsProject,
+    Qgis, QgsAbstractLayoutIterator, QgsGeometry, QgsLayoutExporter, QgsRectangle,
 )
 
 from .date_display import display_date as _date
 from .perf import ENABLED, measure
-from .photo_gallery import thumbnail
 from .report_data import business_label
-from .report_maps import IgnNetworkProbe, background, location_layers
-from .report_pdf import (_attachment_lines, _label, configure_report_font, portrait_header, draw_map_legend,
+from .report_maps import (IgnNetworkProbe, background, location_layers, dimensional_sources,
+                          overlay_layer, layer_order, record_srid, fit_extent)
+from .report_pdf import (_attachment_lines, _label, configure_report_font,
                          BLUE, DARK_BLUE, GRAY, PALE, TABLE_HEADER_TEXT)
 from .surveillance_report_data import GROUPS, group_compatibility
+from .report_composition import Pages, photo_entries, available_count, photos, map_block, album_requirements
 
-WHITE = QColor("#ffffff")
 WIDTH, HEIGHT, LEFT, CONTENT, BOTTOM = 210, 297, 10, 190, 282
-MAP_HEIGHT = 53
-ROW_HEIGHT = 5
 TABLE = (
-    ("Désordre et rattachement", 72), ("Catégorie et type", 48),
-    ("État", 22), ("Observation et urgence", 48),
+    ("Désordre et patrimoine", 59), ("Type", 33),
+    ("Date de dernière\nobservation et urgence", 42), ("Observation et suite", 56),
 )
+
 
 
 def _lines(value, width=CONTENT, size=9, *, bold=False):
@@ -82,226 +77,215 @@ def grouped(records, groups, depth=0):
         yield from grouped(members, remaining, depth + 1)
 
 
-class _Pages:
-    def __init__(self, title, *, first_number=1):
-        self.layout = QgsPrintLayout(QgsProject.instance())
-        self.layout.initializeDefaults()
-        self.title = title
-        self.number = first_number - 1
-        self.pages = 0
-        self.overlays = []
-        self.subject = None
-        self.table = False
-        self.new()
-
-    def new(self):
-        if self.pages:
-            page = QgsLayoutItemPage(self.layout)
-            self.layout.pageCollection().addPage(page)
-        else:
-            page = self.layout.pageCollection().page(0)
-        page.setPageSize(QgsLayoutSize(WIDTH, HEIGHT))
-        self.base = self.pages * (HEIGHT + 10)
-        self.pages += 1
-        self.number += 1
-        portrait_header(self.layout, self.base, self.title,
-                        f"Édité le {_date(date.today().isoformat())}")
-        _label(self.layout, self.title, LEFT, self.base + 288, CONTENT - 35, 7, 7, GRAY)
-        _label(self.layout, f"Page {self.number}", WIDTH - LEFT - 35, self.base + 288,
-               35, 7, 7, GRAY)
-        self.y = 34
-        if self.subject:
-            line = _lines(self.subject, CONTENT - 25, 9, bold=True)[0]
-            self.mark(f"Suite · {line}", 7, 9, BLUE, bold=True, background=PALE)
-        if self.table:
-            self.headings()
-
-    def need(self, height):
-        if self.y + height > BOTTOM:
-            self.new()
-
-    def mark(self, text, height, size, color=None, bold=False, background=None, x=LEFT, width=CONTENT):
-        _label(self.layout, text, x, self.base + self.y, width, height, size,
-               color, bold, background)
-        self.y += height
-
-    def text(self, value, *, size=9, color=None, bold=False, height=ROW_HEIGHT, indent=0):
-        if value is None or value == "":
-            return
-        for line in _lines(value, CONTENT - indent, size, bold=bold):
-            self.need(height)
-            self.mark(line, height, size, color, bold, x=LEFT + indent, width=CONTENT - indent)
-
-    def section(self, text, *, keep=8):
-        self.need(8 + keep)
-        self.mark(text.upper(), 7, 9, BLUE, bold=True)
-        self.y += 1
-
-    def headings(self):
-        self.need(7)
-        x = LEFT
-        for title, width in TABLE:
-            _label(self.layout, title, x, self.base + self.y, width, 7, 8, TABLE_HEADER_TEXT, True, PALE)
-            x += width
-        self.y += 8
-
-    def row(self, record, alternate):
-        identity = record["designation"] + "\n" + record["parent"]
-        values = (
-            identity,
-            (record["category"] or "—") + "\n" + (record["type"] or "—"),
-            record["state"], (_date(record["latest_date"]) or "Jamais observé") +
-            ("\n" + record["urgency"] if record["latest_date"] else ""),
-        )
-        cells = [_lines(value, width, 8) for value, (_, width) in zip(values, TABLE)]
-        for index in range(max(map(len, cells))):
-            self.need(4.5)
-            x = LEFT
-            for cell, (_, width) in zip(cells, TABLE):
-                _label(self.layout, cell[index] if index < len(cell) else "", x, self.base + self.y,
-                       width, 4.5, 8, background=PALE if alternate else None)
-                x += width
-            self.y += 4.5
-        self.y += 1.5
+def _sources(row):
+    result = []
+    if row.get("own_wkt"):
+        result.append((row["own_wkt"],"propre","Désordres","desordres"))
+    if row.get("parent_wkt") and row["parents"]:
+        result.append((row["parent_wkt"],"reference","Patrimoine de rattachement",
+                       row["parents"][0]["famille"]))
+    return result
 
 
-def _map(pages, row, basemap, kind):
-    with measure("surveillance_pdf.cartographic_layout"):
-        sources = [(row["own_wkt"], "propre", "Désordre", "desordres")]
-        if row.get("parent_wkt"):
-            sources.append((row["parent_wkt"], "reference", "Patrimoine de rattachement",
-                            row["parents"][0]["famille"]))
-        layers, extent, _provenance = location_layers(
-            row, CONTENT / MAP_HEIGHT, sources=sources, frame_own_geometry=True)
-        if not layers:
-            pages.text("Géométrie indisponible.", color=GRAY)
-            return
-        if len(layers) > 1 and not QgsGeometry.fromWkt(row["parent_wkt"]).intersects(
-                QgsGeometry.fromRect(extent)):
-            layers = layers[:1]
-        pages.section("Localisation", keep=MAP_HEIGHT + 12)
-        pages.overlays.extend(layers)
-        item = QgsLayoutItemMap(pages.layout)
-        pages.layout.addLayoutItem(item)
-        item.attemptMove(QgsLayoutPoint(LEFT, pages.base + pages.y))
-        item.attemptResize(QgsLayoutSize(CONTENT, MAP_HEIGHT))
-        item.setCrs(layers[0].crs())
-        item.setLayers(layers + ([basemap] if basemap else []))
-        item.setKeepLayerSet(True)
-        item.setFrameEnabled(True)
-        item.zoomToExtent(extent)
-        pages.y += MAP_HEIGHT + 1
-        source = ("Sans fond cartographique" if kind == "sans" else
-                  "© IGN – Géoplateforme" if basemap else "Fond IGN indisponible")
-        pages.text(f"{source}  ·  1 : {round(item.scale()):,}".replace(",", " "), size=8, color=GRAY)
-        pages.y = draw_map_legend(pages.layout, layers, LEFT, pages.base + pages.y, CONTENT) - pages.base + 2
-
-
-def _photos(pages, photos, scratch):
-    for offset in range(0, len(photos), 2):
-        pair = photos[offset:offset + 2]
-        width = (CONTENT - 6) / 2 if len(pair) == 2 else CONTENT
-        images, captions = [], []
-        for photo in pair:
-            with measure("surveillance_pdf.photo_decode"):
-                image, reason = thumbnail(photo["storage_key"], QSize(1150, 500))
-                path = Path(scratch) / f"{photo['id']}.png"
-                if image is not None and not image.save(str(path)):
-                    raise OSError("Impossible de préparer une miniature pour le PDF.")
-                images.append((path if image is not None else None, image, reason))
-            caption = " · ".join(filter(None, (business_label(photo["designation"] or ""),
-                         _date(photo["date_photo"]), photo["commentaire"])))
-            captions.append(_lines(caption, width, 8) if caption else [])
-        image_height = 50 if any(image is not None for _, image, _ in images) else 12
-        caption_height = 4.5 * max(map(len, captions))
-        pages.need(min(image_height + 1 + caption_height + 3, 210))
-        for column, (path, image, reason) in enumerate(images):
-            x = LEFT + column * (width + 6)
-            y = pages.base + pages.y
-            if image is None:
-                _label(pages.layout, reason, x, y, width, image_height, 8, GRAY, background=PALE)
+def group_disorder_layers(rows):
+    grouped_shapes = {}
+    seen = set()
+    extent = None
+    srid = record_srid(rows[0])
+    for row in rows:
+        for wkt,kind,label,family in dimensional_sources(_sources(row)):
+            geometry=QgsGeometry.fromWkt(wkt)
+            if geometry.isEmpty():
                 continue
-            ratio = min(width / image.width(), image_height / image.height())
-            w, h = ratio * image.width(), ratio * image.height()
-            picture = QgsLayoutItemPicture(pages.layout)
-            pages.layout.addLayoutItem(picture)
-            picture.attemptMove(QgsLayoutPoint(x + (width - w) / 2, y + image_height - h))
-            picture.attemptResize(QgsLayoutSize(w, h))
-            picture.setResizeMode(QgsLayoutItemPicture.Zoom)
-            picture.setPicturePath(str(path))
-        pages.y += image_height + 1
-        for index in range(max(map(len, captions))):
-            pages.need(4.5)
-            for column, lines in enumerate(captions):
-                if index < len(lines):
-                    _label(pages.layout, lines[index], LEFT + column * (width + 6),
-                           pages.base + pages.y, width, 4.5, 8, GRAY)
-            pages.y += 4.5
-        pages.y += 3
+            if kind=="propre":
+                if extent is None:
+                    extent=QgsRectangle(geometry.boundingBox())
+                else:
+                    extent.combineExtentWith(geometry.boundingBox())
+            key=(wkt,kind,family)
+            if kind=="reference" and key in seen:
+                continue
+            seen.add(key)
+            grouped_shapes.setdefault((geometry.wkbType(),family,kind=="propre"),[]).append(geometry)
+    if extent is None:
+        return [],None
+    layers=[overlay_layer(shapes,family,own,srid,"Désordres" if own else "Patrimoine de rattachement")
+            for (_,family,own),shapes in grouped_shapes.items()]
+    layers.sort(key=layer_order)
+    extent.grow(75)
+    return layers,fit_extent(extent,CONTENT/79)
 
 
-def _observation(pages, row, scratch):
+def _observation(pages,row,entries=None,row_limit=None):
     heading = _date(row["date_observation"]) + "  ·  " + (row["urgency"] or "Indéfini")
-    pages.need(14)
-    pages.text(heading, color=BLUE, bold=True)
+    pages.need(14 if not entries else 52)
+    pages.text(heading,color=BLUE,bold=True)
     pages.text(row["designation"])
-    for label, key in (("Suite à apporter", "action"), ("Commentaire", "commentaire")):
-        if row[key] is not None and row[key] != "":
-            pages.text(f"{label} : {row[key]}")
-    if row["photos"]:
-        _photos(pages, row["photos"], scratch)
-    pages.y += 3
+    if row["commentaire"]:
+        pages.text(row["commentaire"])
+    if row["action"]:
+        pages.text("Suite à apporter : "+row["action"],color=GRAY)
+    if entries:
+        photos(pages,entries,row_limit=row_limit)
+    pages.y+=3
 
 
-def _sheet(row, first_number, basemap, kind, scratch):
-    pages = _Pages("Fiche de désordre", first_number=first_number)
-    pages.subject = row["designation"]
-    pages.section("Identification du désordre")
-    pages.text(row["designation"], size=12, color=DARK_BLUE, bold=True, height=7)
-    pages.text(_items(("État", row["state"]), ("Catégorie", row["category"]),
-                      ("Type", row["type"])), color=BLUE)
-    pages.text(_items(("Début", _date(row["date_debut"])), ("Fin", _date(row["date_fin"])),
-                      ("Urgence actuelle", row["urgency"])))
-    pages.text(row["parent"], bold=True)
-    if len(row["parents"]) > 1:
-        pages.text(_path(row), size=8, color=GRAY)
-    pages.text(_items(("Côté", row["cote"]), ("Position", row["position"])))
-    pages.text(_items(("Communes", ", ".join(label for _, label in row["communes"]))))
-    pages.text(row["commentaire"])
-    pages.y += 3
-    _map(pages, row, basemap, kind)
-    pages.section("Observations")
-    if row["observations"]:
-        for observation in row["observations"]:
-            _observation(pages, observation, scratch)
+def _sheet(row,first_number,basemap,kind,scratch):
+    pages=Pages("Fiche de désordre",first_number=first_number)
+    pages.new(subject=row["designation"])
+    pages.card(row["designation"],[
+        ("Type",row["type"],"État",row["state"]),
+        ("Catégorie",row["category"],"Urgence",row["urgency"]),
+        ("Suivi"," → ".join(filter(None,(_date(row["date_debut"]),_date(row["date_fin"])))),
+         "Commune(s)",", ".join(label for _,label in row["communes"]))],
+        [("Rattachement",_path(row) or row["parent"]),
+         ("Localisation",_items(("Côté",row["cote"] if row["cote"]!="Indéfini" else ""),
+                                  ("Position",row["position"] if row["position"]!="Indéfini" else ""))),
+         ("Commentaire",row["commentaire"])])
+    observations=row["observations"]
+    date_counts = {}
+    for observation in observations:
+        day = observation["date_observation"]
+        date_counts[day] = date_counts.get(day, 0) + 1
+    entries = [photo_entries(o["photos"], scratch, o["date_observation"],
+                             o["designation"] if date_counts[o["date_observation"]] > 1 else None)
+               for o in observations]
+    count=sum(available_count(e) for e in entries)
+    text_size=sum(len(str(o.get("commentaire") or ""))+len(str(o.get("designation") or "")) for o in observations)
+    short=len(observations)<=3 and text_size<650 and count<=4
+    if short:
+        pages.section("Historique des observations")
+        if not observations:
+            pages.text("Ce désordre n’a encore fait l’objet d’aucune observation.")
+        for o in observations:
+            _observation(pages,o)
+    height=(min(135,max(53,pages.remaining-27-(len(observations)*14 if not short else 0)))
+            if count==0 else 53 if count<=2 else 40)
+    layers,extent=location_layers(row,CONTENT/height,sources=_sources(row),frame_own_geometry=True)[:2]
+    map_block(pages,[row],layers,extent,basemap,kind,height,disorder=True)
+    if short:
+        photos(pages,[e for group in reversed(entries) for e in group],heading="Suivi photographique")
     else:
-        pages.text("Ce désordre n’a encore fait l’objet d’aucune observation.")
+        pages.section("Historique des observations")
+        if not observations:
+            pages.text("Ce désordre n’a encore fait l’objet d’aucune observation.")
+        # Mesurer les blocs consécutifs qui peuvent partager une page ; partager
+        # l'espace restant entre les rangées, sans un nombre fixe par page.
+        def requirements(o,album):
+            h=4.5*(1+len(_attachment_lines(o.get("designation") or "",CONTENT,9))
+                     +len(_attachment_lines(o.get("commentaire") or "",CONTENT,9))
+                     +len(_attachment_lines("Suite à apporter : "+o["action"],CONTENT,9)) if o.get("action")
+                     else 1+len(_attachment_lines(o.get("designation") or "",CONTENT,9))
+                     +len(_attachment_lines(o.get("commentaire") or "",CONTENT,9)))+3
+            album_h,rows=album_requirements(album)
+            return h+album_h,rows
+        pending=list(zip(observations,entries))
+        while pending:
+            total=rows=count=0
+            for o,album in pending:
+                required,nrows=requirements(o,album)
+                if total+required>pages.remaining:
+                    break
+                total+=required;rows+=nrows;count+=1
+            if count==0:
+                if pages.remaining<220:
+                    pages.new(continued=True)
+                    continue
+                count=1
+            row_limit=40+max(0,pages.remaining-total)/max(1,rows) if rows else None
+            for _ in range(count):
+                o,album=pending.pop(0)
+                _observation(pages,o,album,row_limit)
+            if pending:
+                pages.new(continued=True)
     return pages
 
 
-def _registry(records, filters, summary):
-    pages = _Pages("Rapport synthétique des désordres")
-    groups = tuple(filters.get("groups", ()))
-    if not group_compatibility(groups) or len(set(groups)) != len(groups):
+def terminal_groups(records,groups):
+    if not groups:
+        return [((),records)]
+    result=[]
+    path=[]
+    for depth,title,count,rows in grouped(records,groups):
+        path=path[:depth]+[(title,count)]
+        if rows is not None:
+            result.append((tuple(path),rows))
+    return result
+
+
+class _RegistryPages(Pages):
+    def __init__(self):
+        super().__init__("Rapport synthétique des désordres")
+        self.table=False
+        self.new()
+
+    def new(self,**kwargs):
+        super().new(**kwargs)
+        if self.table:
+            self.headings()
+
+    def headings(self):
+        x=LEFT
+        for title,width in TABLE:
+            _label(self.layout,title,x+1,self.base+self.y,width-1,11,8,TABLE_HEADER_TEXT,True,PALE)
+            x+=width
+        self.y+=12
+
+    def row(self,record,alternate,groups,path):
+        identity=[record["designation"],record["parent"]+(" · "+record["state"] if "states" not in groups else "")]
+        communes=[label for _,label in record["communes"]]
+        if not ("communes" in groups and len(communes)==1):
+            identity.append(", ".join(communes))
+        values=("\n".join(filter(None,identity)),
+                "\n".join(filter(None,(record["type"],record["category"] if "categories" not in groups and (not record["type"] or record["type"]=="Indéfini") else ""))),
+                ((_date(record["latest_date"])+"\n"+record["urgency"]) if record["latest_date"] else "Jamais observé"),
+                "\n".join(filter(None,(record.get("latest_designation"),record.get("latest_commentaire"),("Suite : "+record["latest_action"]) if record.get("latest_action") else ""))))
+        cells=[_lines(value,width,8) for value,(_,width) in zip(values,TABLE)]
+        height=3.8*max(map(len,cells))+2
+        if height<=220:
+            self.need(height)
+        for i in range(max(map(len,cells))):
+            self.need(3.8)
+            x=LEFT
+            for cell,(_,width) in zip(cells,TABLE):
+                _label(self.layout,cell[i] if i<len(cell) else "",x+1,self.base+self.y,
+                       width-1,3.8,8,background=PALE if alternate else None)
+                x+=width
+            self.y+=3.8
+        self.y+=2
+
+
+def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans"):
+    pages=_RegistryPages()
+    groups=tuple(filters.get("groups",()))
+    if not group_compatibility(groups) or len(set(groups))!=len(groups):
         raise ValueError("Regroupements patrimoniaux incompatibles.")
-    active = sum(row["state_id"] == "actif" for row in records)
-    pages.text(f"{len(records)} désordres distincts  ·  {active} actifs  ·  {len(records) - active} archivés",
-               size=11, color=BLUE, bold=True, height=6)
-    pages.text(summary, size=8, color=GRAY)
+    active=sum(row["state_id"]=="actif" for row in records)
+    pages.text(f"{len(records)} désordres distincts  ·  {active} actifs  ·  {len(records)-active} archivés",
+               size=11,color=BLUE,bold=True,height=6)
+    pages.text(summary,size=8,color=GRAY)
     if "communes" in groups:
         pages.text("Un désordre peut concerner plusieurs communes. Les effectifs de groupes ne s’additionnent pas.",
-                   size=8, color=GRAY)
-    pages.y += 4
-    pages.headings()
-    pages.table = True
-    sections = grouped(records, groups) if groups else ((0, None, len(records), records),)
-    for depth, title, count, rows in sections:
-        if title:
-            pages.need(20)
-            pages.text(f"{title}  ·  {count}", color=BLUE, bold=True, indent=depth * 4)
-        if rows:
-            for index, row in enumerate(rows):
-                pages.row(row, index % 2 == 0)
+                   size=8,color=GRAY)
+    for path,rows in terminal_groups(records,groups):
+        pages.table=False
+        pages.subject=None
+        bands=path or (("Sélection complète",len(rows)),)
+        height=sum(5*len(_lines(title,CONTENT-4,9,bold=True))+5 for title,_ in bands)
+        pages.need(height+26+(105 if include_maps else 0))
+        for title,count in bands:
+            for line in _lines(title+" · "+str(count),CONTENT-4,9,bold=True):
+                pages.mark(line,5,9,QColor("#ffffff"),True,DARK_BLUE)
+            pages.y+=3
+        pages.subject=" › ".join(title for title,_ in bands)+f" · {len(rows)} désordres"
+        if include_maps:
+            layers,extent=group_disorder_layers(rows)
+            map_block(pages,rows,layers,extent,basemap,kind,79,disorder=True)
+        pages.headings()
+        pages.table=True
+        for i,row in enumerate(rows):
+            pages.row(row,i%2==0,groups,path)
+        pages.y+=4
     return pages
 
 
@@ -353,7 +337,7 @@ class _Catalogue(QgsAbstractLayoutIterator):
 
 
 def export_disorders(records, filters, summary, destination, *, detailed, albums,
-                     map_background, progress=None, temporary_root=None):
+                     map_background, progress=None, temporary_root=None, include_maps=False):
     if not records:
         raise ValueError("Aucun désordre ne correspond aux filtres choisis.")
     configure_report_font()
@@ -375,7 +359,8 @@ def export_disorders(records, filters, summary, destination, *, detailed, albums
             pages = iterator.pages
     else:
         with measure("surveillance_pdf.registry_layout"):
-            registry = _registry(records, filters, summary)
+            basemap = background(map_background) if include_maps else None
+            registry = _registry(records, filters, summary, include_maps, basemap, map_background)
         with measure("surveillance_pdf.export"):
             result = QgsLayoutExporter(registry.layout).exportToPdf(str(destination), settings)
         pages, error = registry.pages, None

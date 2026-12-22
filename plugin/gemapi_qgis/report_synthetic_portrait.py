@@ -14,21 +14,21 @@ from qgis.core import (
     QgsProject, QgsRectangle, QgsSingleSymbolRenderer, QgsVectorLayer, QgsWkbTypes,
 )
 
-from .report_logo import add_logo
+from .report_composition import demo_report
 from .date_display import display_date
 from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
-                          distinct_records, format_measure, measure_lines,
+                          distinct_records, format_measure, editorial_measures, association_counts,
                           group_label,
                           grouped_entries, normalized_filters,
                           own_totals, report_context, report_warnings)
-from .report_maps import (record_srid, apply_minimum_report_scale,
+from .report_maps import (record_srid,
                           background, fit_extent, IgnNetworkProbe, location, dimensional_sources,
-                          overlay_layer, layer_order)
+                          overlay_layer, layer_order, orient_map, map_decorations)
 from .perf import ENABLED, _log, measure
 from .report_pdf import (BLUE, DARK_BLUE, GRAY, GROUP_BAND_GAP_MM,
                          GROUP_LEVEL_2, GROUP_LEVEL_3,
                          PALE, TABLE_HEADER_TEXT, _ReportLayoutIterator, _label, _lines,
-                         configure_report_font, portrait_header, draw_map_legend)
+                         configure_report_font, portrait_header, draw_map_legend, _attachment_lines)
 
 
 PAGE_WIDTH_MM = 210
@@ -37,7 +37,7 @@ LEFT_MM = 10
 CONTENT_WIDTH_MM = 190
 CONTENT_BOTTOM_MM = 282
 MAP_WIDTH_MM = 190
-MAP_HEIGHT_MM = 92
+MAP_HEIGHT_MM = 79
 MAP_MARGIN_METERS = 75
 ALLOWED_GROUPS = frozenset(GROUPS)
 TABLE_COLUMNS = (("Dates", 28, 16), ("Prestation", 52, 29),
@@ -121,7 +121,7 @@ def _group_bands(layout, path, records, y):
         criterion, name, count, length, area = node
         title = (f"{GROUPS[criterion]} : {group_label(criterion, name)}" if criterion else name)
         lines = _lines(title, 85)
-        height = 6 * len(lines) + 11
+        height = 6 * len(lines) + 6
         fill = (DARK_BLUE if level == 0 else
                 GROUP_LEVEL_2 if level == 1 else GROUP_LEVEL_3)
         color = QColor("#ffffff") if level == 0 else DARK_BLUE
@@ -131,12 +131,9 @@ def _group_bands(layout, path, records, y):
             _label(layout, line, LEFT_MM + 2, y + 1 + 6 * index,
                    CONTENT_WIDTH_MM - 4, 5, 9 if level == 0 else 8,
                    color, True)
-        _label(layout, f"{count} prestation(s) distincte(s)",
-               LEFT_MM + 2, y + 1 + 6 * len(lines),
-               CONTENT_WIDTH_MM - 4, 4, 7, color)
-        summary = (f"Somme des longueurs cartographiées : {format_measure(length)} m  |  "
-                   f"Somme des surfaces cartographiées : {format_measure(area)} m²")
-        _label(layout, summary, LEFT_MM + 2, y + 6 + 6 * len(lines),
+        summary = (f"{count} prestation(s) · Longueurs cartographiées : {format_measure(length)} m  |  "
+                   f"Surfaces cartographiées : {format_measure(area)} m²")
+        _label(layout, summary, LEFT_MM + 2, y + 1 + 6 * len(lines),
                CONTENT_WIDTH_MM - 4, 4, 7, color)
         y += height
     return y
@@ -153,23 +150,23 @@ def _table_header(layout, y):
 
 def _cell_lines(record, grouped):
     def pieces(parts, width):
-        return [line for part in parts if part for line in _lines(part, width)] or ["—"]
+        return [line for part in parts if part for line in _attachment_lines(part,width-2,8)] or ["—"]
 
     prestation = [record.get("designation") or "Sans désignation"]
     if "type" not in grouped:
-        prestation.append("Type : " + str(record.get("type") or "—"))
+        prestation.append(str(record.get("type") or "—"))
     if "status" not in grouped:
-        prestation.append("Statut : " + str(record.get("statut") or "—"))
+        prestation.append(str(record.get("statut") or "—"))
     intervenants = []
     if "provider" not in grouped:
-        intervenants.append("Prestataire : " + str(record.get("provider") or "—"))
+        intervenants.append(str(record.get("provider") or "—"))
     if "technician" not in grouped:
-        intervenants.append("Technicien : " + str(record.get("technician") or "—"))
+        intervenants.append(str(record.get("technician") or "—"))
     territory = []
-    if "commune" not in grouped:
-        territory.append("Commune(s) : " + str(record.get("communes") or "Non déterminées"))
+    if "commune" not in grouped or "; " in str(record.get("communes") or ""):
+        territory.append(str(record.get("communes") or "Non déterminées"))
     if record.get("objects"):
-        territory.append("Rattachement : " + direct_attachment_label(record))
+        territory.append(direct_attachment_label(record))
     recognition = ah_recognition_lines(record)
     if "ah" in grouped and recognition:
         # The enclosing AH heading already names the concerned parent. Avoid
@@ -183,16 +180,18 @@ def _cell_lines(record, grouped):
         territory.append("Position : " + str(record["position"]))
     if record.get("rive") and record["rive"] != "Indéfini":
         territory.append("Rive : " + str(record["rive"]))
-    territory.extend(measure_lines(record))
+    territory.extend(editorial_measures(record))
+    if association_counts(record):
+        territory.append(association_counts(record))
     if 'troncons_virtuels' in grouped:
         for contact in record.get('sectors', []):
             territory.append('Intersection avec ' + contact['nom'] + ' : ' +
                              format_measure(contact['longueur']) + ' m · ' + str(contact['points']) + ' contact(s) ponctuel(s)')
     dates = [display_date(record.get(key)) or "—" for key in ("date_debut", "date_fin")]
-    return (pieces(dates, TABLE_COLUMNS[0][2]),
-            pieces(prestation, TABLE_COLUMNS[1][2]),
-            pieces(intervenants, TABLE_COLUMNS[2][2]),
-            pieces(territory, TABLE_COLUMNS[3][2]))
+    return (pieces(dates, TABLE_COLUMNS[0][1]),
+            pieces(prestation, TABLE_COLUMNS[1][1]),
+            pieces(intervenants, TABLE_COLUMNS[2][1]),
+            pieces(territory, TABLE_COLUMNS[3][1]))
 
 
 def _load_basemap(kind, supplied):
@@ -205,7 +204,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
                                      diagnostics=None, basemap_layer=None,
                                      _terminal_override=None, _start_group_index=0,
                                      _layout_sink=None, _shared_basemap=_UNSET_BASEMAP,
-                                     map_background="epure"):
+                                     map_background="epure", include_maps=True):
     """Export the cartographic A4 portrait register without changing V04."""
     records = distinct_records(records)
     if not records:
@@ -216,12 +215,12 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     groups = normalized["groups"]
     terminal = (_terminal_override if _terminal_override is not None else
                 terminal_groups(records, normalized))
-    if _terminal_override is None and len(terminal) > _SYNTHETIC_BATCH_SIZE:
+    if include_maps and _terminal_override is None and len(terminal) > _SYNTHETIC_BATCH_SIZE:
         return _export_synthetic_batched(records, normalized, terminal,
                                          destination, progress, diagnostics,
                                          basemap_layer, map_background)
     basemap = (_load_basemap(map_background, basemap_layer)
-               if _shared_basemap is _UNSET_BASEMAP else _shared_basemap)
+               if _shared_basemap is _UNSET_BASEMAP else _shared_basemap) if include_maps else None
     layout = QgsPrintLayout(QgsProject.instance())
     layout.initializeDefaults()
     layout.setName("Rapport synthétique des prestations")
@@ -264,7 +263,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
 
     def continuation_title(path):
         if path:
-            title = "Suite : " + " > ".join(group_label(node[0], node[1]) for node in path)
+            title = "Suite : " + " > ".join(group_label(node[0], node[1]) for node in path) + f" · {path[-1][2]} prestations"
         else:
             title = "Suite : toutes les prestations"
         return _lines(title, 95)
@@ -285,69 +284,76 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     for group_index, (path, members) in enumerate(terminal):
         if progress:
             progress("Mise en page des groupes", group_index + 1, len(terminal))
+        # Mesurer le bandeau, la carte entière et les premières lignes avant
+        # de décider d'un report. Les pages de suite ne redessinent pas la carte.
+        nodes = path or ((None,"Toutes les prestations sélectionnées",len(members),*own_totals(members)),)
+        bands_height = sum(6*len(_lines(f"{GROUPS[n[0]]} : {group_label(n[0],n[1])}" if n[0] else n[1],85))+6
+                           for n in nodes) + GROUP_BAND_GAP_MM*max(0,len(nodes)-1)
+        first_row = min(45,max(8,max(map(len,_cell_lines(members[0],groups)))*3.8+2))
+        required=bands_height+8+first_row+(MAP_HEIGHT_MM+26 if include_maps else 0)
         if group_index:
-            page_number += 1
-            base = _page(layout, page_number)
+            y+=5
+        if y+required>base+CONTENT_BOTTOM_MM:
+            page_number+=1
+            base=_page(layout,page_number)
             pages.append(base)
-            y = base + 37
+            y=base+37
         y = _group_bands(layout, path, members, y)
-        map_started = perf_counter() if ENABLED else None
-        overlays, extent = group_layers_and_extent(members)
-        retained.extend(overlays)
-        y += 3
-        map_item = QgsLayoutItemMap(layout)
-        layout.addLayoutItem(map_item)
-        map_item.attemptMove(QgsLayoutPoint(LEFT_MM, y))
-        map_item.attemptResize(QgsLayoutSize(MAP_WIDTH_MM, MAP_HEIGHT_MM))
-        map_item.setCrs(overlays[0].crs())
-        map_item.setLayers(overlays + ([basemap] if basemap is not None else []))
-        map_item.setKeepLayerSet(True)
-        map_item.setFrameEnabled(True)
-        map_item.zoomToExtent(extent)
-        apply_minimum_report_scale(map_item)
-        if diagnostics is not None:
-            diagnostics.append({"path": [node[1] for node in path],
-                                "prestations": len(members),
-                                "scale": map_item.scale(),
-                                "extent_width_m": extent.width(),
-                                "extent_height_m": extent.height()})
-        map_items.append(map_item)
-        if ENABLED:
-            _log(f"pdf.synthetic.map_build index={group_index + 1} "
-                 f"total_ms={(perf_counter() - map_started) * 1000:.2f} "
-                 f"records={len(members)} overlays={len(overlays)}")
-        y += MAP_HEIGHT_MM + 1
-        if map_background == "sans":
-            copyright_text = "Emprises enregistrées · sans fond cartographique"
-        elif basemap is None:
-            copyright_text = "Emprises enregistrées · fond IGN indisponible"
-        else:
-            name = "Plan Épuré" if map_background == "epure" else "Orthophotographies"
-            copyright_text = f"© IGN - Géoplateforme ({name})"
-        _label(layout, copyright_text, LEFT_MM,
-               y, CONTENT_WIDTH_MM, 5, 7, GRAY)
-        y = draw_map_legend(layout, overlays, LEFT_MM, y + 5, CONTENT_WIDTH_MM) + 2
-        if y + 20 > base + CONTENT_BOTTOM_MM:
+        if include_maps:
+            map_started=perf_counter() if ENABLED else None
+            overlays,extent=group_layers_and_extent(members)
+            retained.extend(overlays)
+            y+=3
+            map_item=QgsLayoutItemMap(layout)
+            layout.addLayoutItem(map_item)
+            map_item.attemptMove(QgsLayoutPoint(LEFT_MM,y))
+            map_item.attemptResize(QgsLayoutSize(MAP_WIDTH_MM,MAP_HEIGHT_MM))
+            map_item.setCrs(overlays[0].crs())
+            map_item.setLayers(overlays+([basemap] if basemap is not None else []))
+            map_item.setKeepLayerSet(True)
+            map_item.setFrameEnabled(True)
+            map_item.zoomToExtent(extent)
+            orientation=orient_map(map_item,members)
+            if diagnostics is not None:
+                diagnostics.append({"path":[node[1] for node in path],
+                                    "prestations":len(members),"scale":map_item.scale(),
+                                    "extent_width_m":map_item.extent().width(),
+                                    "extent_height_m":map_item.extent().height(),
+                                    "orientation":orientation})
+            map_items.append(map_item)
+            if ENABLED:
+                _log(f"pdf.synthetic.map_build index={group_index+1} total_ms={(perf_counter()-map_started)*1000:.2f} records={len(members)}")
+            y+=MAP_HEIGHT_MM
+            if map_background=="sans":
+                copyright_text="Emprises enregistrées · sans fond cartographique"
+            elif basemap is None:
+                copyright_text="Emprises enregistrées · fond IGN indisponible"
+            else:
+                name="Plan Épuré" if map_background=="epure" else "Orthophotographies"
+                copyright_text=f"© IGN - Géoplateforme ({name})"
+            y=map_decorations(layout,map_item,LEFT_MM,y,CONTENT_WIDTH_MM,copyright_text)
+            y=draw_map_legend(layout,overlays,LEFT_MM,y,CONTENT_WIDTH_MM)+2
+        if y+20>base+CONTENT_BOTTOM_MM:
             next_page(path)
         else:
-            y = _table_header(layout, y)
+            y=_table_header(layout,y)
         continuation_space = CONTENT_BOTTOM_MM - 37 - 5 * len(continuation_title(path)) - 2 - 8
         for row_index, record in enumerate(members):
             remaining = [list(lines) for lines in _cell_lines(record, groups)]
             # Garder le détail de l’emprise avec sa prestation lorsque la ligne
             # peut tenir entière sur la page suivante.
-            required = max(12, max(map(len, remaining)) * 4.7 + 2)
+            required = max(8, max(map(len, remaining)) * 3.8 + 2)
             if base + CONTENT_BOTTOM_MM - y < required <= continuation_space:
                 next_page(path)
             first_piece = True
             while any(remaining):
                 available = base + CONTENT_BOTTOM_MM - y
-                capacity = int((available - 2) / 4.7)
-                if available < 12 or capacity < 2:
+                capacity = int((available - 2) / 3.8)
+                if available < 8 or capacity < 2:
                     next_page(path)
                     continue
                 pieces = [lines[:capacity] for lines in remaining]
-                row_height = max(12, max(len(part) for part in pieces) * 4.7 + 2)
+                row_height = max(8, max(len(part) for part in pieces) * 3.8 + 2)
                 x = LEFT_MM
                 for index, (part, (_, width, _)) in enumerate(zip(pieces, TABLE_COLUMNS)):
                     value = "\n".join(part)
@@ -363,7 +369,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
 
     page_labels = []
     for index, page_base in enumerate(pages, 1):
-        _label(layout, "Rapport synthétique des prestations", LEFT_MM,
+        _label(layout, "Montagny · Données de démonstration" if demo_report() else "Rapport synthétique des prestations", LEFT_MM,
                page_base + 287, 150, 5, 7, GRAY)
         page_labels.append(_label(layout, f"Page {index} / {len(pages)}", 165,
                                   page_base + 287, 35, 5, 7, GRAY))
@@ -373,7 +379,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
              f"retained_layers={len(retained)}")
     if _layout_sink is not None:
         _layout_sink(layout, retained, page_labels, map_items)
-        return len(pages), len(terminal)
+        return len(pages), len(map_items)
     settings = QgsLayoutExporter.PdfExportSettings()
     settings.dpi = 150
     settings.textRenderFormat = Qgis.TextRenderFormat.AlwaysText
@@ -397,7 +403,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
                      f"{len(terminal)} groupe{'s' if len(terminal) != 1 else ''}", 1, 1)
     if progress:
         progress("Finalisation du document", 0, 0)
-    return len(pages), len(terminal)
+    return len(pages), len(map_items)
 
 
 def _rasterize_synthetic_maps(layout, map_items, directory, offset, total, progress):

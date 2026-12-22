@@ -40,7 +40,7 @@ class DetailedReportTests(unittest.TestCase):
             db.execute("UPDATE techniciens SET actif=0")
             self.assertIsNone(resolve_report_editor(db))
 
-    def test_photo_section_is_always_built(self):
+    def test_photo_section_depends_on_available_images(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             project = root / "autre_projet.qgz"
@@ -56,7 +56,7 @@ class DetailedReportTests(unittest.TestCase):
                     "technician": "Technicien", "provider": "Prestataire",
                     "communes": "Commune", "reference_geometries": [],
                     "own_wkt": None, "photo_1": None, "photo_2": ""}
-            cases = ((None, "", 0, "Aucune photographie associée"),
+            cases = ((None, "", 0, ""),
                      ("photos/2026/Vue été 1.png", "", 1, "Vue 1"),
                      ("photos/2026/Vue été 1.png", "photos\\2026\\Vue été 2.png", 2, "Vue 2"),
                      ("photos/2026/introuvable.png", "", 0, "Photographie indisponible"))
@@ -77,8 +77,9 @@ class DetailedReportTests(unittest.TestCase):
                         pictures = [item for item in layouts[0].items()
                                     if isinstance(item, QgsLayoutItemPicture)
                                     and Path(item.picturePath()).name.startswith("Vue été")]
-                        self.assertIn("PHOTOGRAPHIES", labels)
-                        self.assertIn(expected_text, labels)
+                        self.assertEqual("PHOTOGRAPHIES" in labels, bool(expected_images))
+                        if expected_text:
+                            self.assertIn(expected_text, " ".join(labels))
                         self.assertNotIn("Photographies non demandées", labels)
                         self.assertEqual(len(pictures), expected_images)
                         if first:
@@ -94,8 +95,8 @@ class DetailedReportTests(unittest.TestCase):
                 self.assertEqual(pages, 2)
                 labels = [item.text() for item in layouts[0].items()
                           if isinstance(item, QgsLayoutItemLabel)]
-                self.assertEqual(labels.count("PHOTOGRAPHIES"), 2)
-                self.assertEqual(labels.count("Aucune photographie associée"), 1)
+                self.assertEqual(labels.count("PHOTOGRAPHIES"), 1)
+                self.assertEqual(labels.count("Aucune photographie associée"), 0)
 
     def test_parent_measure_and_description_share_existing_card_space(self):
         record = {
@@ -129,11 +130,10 @@ class DetailedReportTests(unittest.TestCase):
                     self.assertEqual(by_text["Description"].pos().y(),
                                      by_text[record["description"]].pos().y())
                     attachment = next(item for item in labels
-                                      if item.text().startswith("Rattachement :"))
-                    self.assertGreater(attachment.pos().y(),
+                                      if item.text() == "Rattachement")
+                    self.assertLess(attachment.pos().y(),
                                        by_text["Description"].pos().y())
-                    self.assertIn(label, " ".join(by_text))
-                    self.assertIn("15/03/2026 à", " ".join(by_text))
+                    self.assertNotIn("15/03/2026 à", " ".join(by_text))
 
     def test_zero_one_two_photos_and_long_text(self):
         if not shutil.which("pdfinfo") or not shutil.which("pdftotext"):
@@ -180,8 +180,8 @@ class DetailedReportTests(unittest.TestCase):
                     self.assertIn("Position : Talus", text)
                     self.assertIn("Côté : Côté eau", text)
                     self.assertNotIn("Photo 1", text)
-                    self.assertEqual("Aucune photographie associée" in text, count == 0)
-                    self.assertIn("PHOTOGRAPHIES", text)
+                    self.assertNotIn("Aucune photographie associée", text)
+                    self.assertEqual("PHOTOGRAPHIES" in text, bool(count))
                     self.assertNotIn("Photographies non demandées", text)
                     if count:
                         images = subprocess.check_output(
@@ -231,7 +231,7 @@ class DetailedReportTests(unittest.TestCase):
                     ["pdftotext", "-layout", str(root / "long.pdf"), "-"], text=True)
                 self.assertIn("Description étendue", long_text)
                 self.assertNotIn("Description complète en page suivante", long_text)
-                self.assertIn("Légende photographie 1", long_text)
+                self.assertIn("Légende longue", long_text)
 
     def test_photo_slots_center_images_and_follow_with_captions(self):
         photos = Path(__file__).resolve().parents[2] / "demo/photos"
@@ -268,12 +268,12 @@ class DetailedReportTests(unittest.TestCase):
                     position = picture.positionWithUnits()
                     size = picture.sizeWithUnits()
                     pixels = QImageReader(str(path)).size()
-                    self.assertAlmostEqual(position.x() + size.width() / 2, 56.5, places=2)
-                    self.assertAlmostEqual(position.y() + size.height() / 2, 243, places=2)
+                    self.assertAlmostEqual(position.x() + size.width() / 2, 105, places=2)
+                    self.assertLessEqual(position.y() + size.height(), 282)
                     self.assertAlmostEqual(size.width() / size.height(),
                                            pixels.width() / pixels.height(), places=2)
-                    self.assertLessEqual(size.width(), 93.01)
-                    self.assertLessEqual(size.height(), 70.01)
+                    self.assertLessEqual(size.width(), 190.01)
+                    self.assertLessEqual(size.height(), 249.01)
                     self.assertLessEqual(size.width(), pixels.width() * 25.4 / 150 + .01)
                     self.assertFalse(picture.frameEnabled())
                     caption = next(item for item in layout.items()
@@ -317,7 +317,7 @@ class DetailedReportTests(unittest.TestCase):
                 pages = export_detailed_report(
                     records, path, include_photos=True, editor_name="Alice Dupont",
                     progress=lambda stage, current, total: stages.append((stage, current, total)))
-            self.assertGreater(pages, 12)
+            self.assertGreaterEqual(pages, 12)
             info = subprocess.check_output(["pdfinfo", str(path)], text=True)
             self.assertIn(f"Pages:           {pages}", info)
             _restore_qgis_pdf_metadata(path)
@@ -334,6 +334,7 @@ class DetailedReportTests(unittest.TestCase):
             for number in range(1, 13):
                 self.assertIn(f"Intervention {number:02d}", text)
             self.assertIn("Vue 1", text)
+            self.assertEqual(" ".join(text.split()).count("Description étendue"), 80)
             self.assertIn("Vue 2", text)
             batches = [(stage, current, total) for stage, current, total in stages
                        if stage.startswith("Rendu cartographique et export PDF")]

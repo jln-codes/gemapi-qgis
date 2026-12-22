@@ -40,7 +40,7 @@ ROW_FIELDS = (
     "id", "designation", "date_debut", "date_fin", "type", "technician",
     "provider", "statut", "description", "quantite", "unite", "own_length",
     "own_area", "has_geometry", "objects", "communes", "parents",
-    "photo_1", "photo_1_commentaire", "photo_1_date", "photo_2", "photo_2_commentaire", "photo_2_date",
+    "photos",
     "own_wkt", "reference_geometries", "cote", "position", "rive", "own_points", "storage_srid", "origine_mesures", "capture_le", "geometry_parts", "sectors",
     "nb_desordres", "nb_composants", "nb_sources_associees", "mode",
 )
@@ -376,15 +376,23 @@ def _effective_geometry_sql():
 
 
 def _report_photos_sql(photo_count):
-    if photo_count not in (0, 1, 2):
-        raise ValueError("Une fiche accepte au plus deux photographies.")
-    # Distinguer une fiche sans fichier ('') d'un emplacement sans fiche (NULL).
-    return ",".join(
-        f"(SELECT {column} FROM photos f JOIN prestations owner ON owner.id=f.prestation_id "
-        "WHERE f.prestation_id=p.id ORDER BY coalesce(f.date_photo,owner.date_fin) DESC,"
-        f"f.id LIMIT 1 OFFSET {offset})" if offset < photo_count else "NULL"
-        for offset in (0, 1) for column in ("coalesce(f.storage_key,'')", "f.commentaire", "f.date_photo")
-    )
+    # Le plafond porte sur les références, y compris les fichiers indisponibles.
+    # None signifie toutes les références admissibles, 0 aucun chargement.
+    if photo_count is None:
+        limit = ""
+    elif type(photo_count) is int and photo_count >= 0:
+        limit = f" LIMIT {photo_count}"
+    else:
+        raise ValueError("Nombre de photographies invalide.")
+    if photo_count == 0:
+        return "'[]'"
+    return ("(SELECT coalesce(json_group_array(json_object("
+            "'id',id,'storage_key',storage_key,'designation',designation,"
+            "'commentaire',commentaire,'date_photo',date_photo)), '[]') FROM "
+            "(SELECT f.id,f.storage_key,f.designation,f.commentaire,f.date_photo "
+            "FROM photos f JOIN prestations owner ON owner.id=f.prestation_id "
+            "WHERE f.prestation_id=p.id ORDER BY coalesce(f.date_photo,owner.date_fin) DESC,f.id"
+            + limit + "))")
 
 
 def build_report_query(filters, include_geometry=False, count_only=False, *, include_associations=False, photo_count=2):
@@ -476,8 +484,16 @@ def prepare_rows(raw_rows):
             record["desordres_associes"] = json.loads(record["desordres_associes"] or "[]")
         if "composants_associes" in record:
             record["composants_associes"] = json.loads(record["composants_associes"] or "[]")
-        for key in ("photo_1", "photo_2"):
-            if record[key] == "":
+        record["photos"] = json.loads(record["photos"] or "[]")
+        # Les bancs de rapports et contrôles d'absence utilisent aussi les
+        # deux premiers emplacements; ils sont dérivés de l'album sélectionné.
+        for index in (1, 2):
+            photo = record["photos"][index-1] if index <= len(record["photos"]) else {}
+            key = f"photo_{index}"
+            record[key] = (photo.get("storage_key") or "") if photo else None
+            record[key + "_commentaire"] = photo.get("commentaire")
+            record[key + "_date"] = photo.get("date_photo")
+            if photo and not photo.get("storage_key"):
                 record[key + "_missing"] = True
         key = str(UUID(str(record["id"])))
         if key in records:
@@ -593,6 +609,32 @@ def measure_lines(record, include_quantity=True):
                      (" " + str(record["unite"]) if record.get("unite") else ""))
     return lines or ["Aucune mesure"]
 
+
+def declared_quantity(record):
+    value = record.get("quantite")
+    if value is None:
+        return ""
+    return str(value).replace(".", ",") + (" " + str(record["unite"]) if record.get("unite") else "")
+
+
+def editorial_measures(record, include_quantity=True):
+    """Mesures métier utiles, sans métadonnées de création ou de stockage."""
+    lines = []
+    if include_quantity and record.get("quantite") is not None:
+        lines.append("Quantité déclarée : " + declared_quantity(record))
+    for field, label, unit in (("own_length", "Longueur cartographiée", "m"),
+                               ("own_area", "Surface cartographiée", "m²")):
+        if record.get(field) is not None:
+            lines.append(f"{label} : {format_measure(record[field])} {unit}")
+    if record.get("own_points"):
+        lines.append(f"Points cartographiés : {record['own_points']}")
+    return lines
+
+
+def association_counts(record):
+    return ", ".join(_count_label(record[key], label)
+                     for key, label in (("nb_desordres", "désordre"), ("nb_composants", "composant"))
+                     if record.get(key))
 
 def report_warnings(records, filters, other_statuses=()):
     warnings = []

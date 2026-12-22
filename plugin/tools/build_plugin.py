@@ -32,7 +32,7 @@ PACKAGE_NAME = "gemapi_qgis"
 ARCHIVE_NAME = "gemapi-qgis"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/votre_logo.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('permissions.py', 'prestation_focus.py'))
-REQUIRED_FILES.add('sqlite_uri.py')
+REQUIRED_FILES.update(('sqlite_uri.py', 'report_orientation.py', 'report_composition.py'))
 # BEGIN GEMAPI
 REQUIRED_FILES.update(('assistant.py', 'assistant_dialog.py', 'voice.py'))
 # END GEMAPI
@@ -62,7 +62,7 @@ ALLOWED_IMPORTS.update(("suivi", "html", "report_analytics", "secteurs", "crs", 
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 ALLOWED_IMPORTS.update(('form_layout', 'patrimony_forms', 'admin_dashboard', 'form_catalog', 'form_relations', 'weakref'))
 ALLOWED_IMPORTS.add('patrimoine')
-ALLOWED_IMPORTS.add('sqlite_uri')
+ALLOWED_IMPORTS.update(('sqlite_uri', 'report_orientation', 'report_composition'))
 ALLOWED_IMPORTS.add('report_scope')
 ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widgets', 'surveillance_media'))
 ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))

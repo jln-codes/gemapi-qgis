@@ -101,9 +101,13 @@ class Reports914(unittest.TestCase):
         text, totals = pdf_text(detail), pdf_text(summary)
         for label in ("Géométrie propre", "provenance Prestation",
                       "provenance Patrimoine de rattachement", "provenance Objets associés"):
-            self.assertIn(label, text)
-            self.assertIn(label, totals)
+            self.assertNotIn(label, text)
+            self.assertNotIn(label, totals)
         self.assertEqual(text.count("objets à rôle contributif"), 3)
+        self.assertIn("Longueur cartographiée : 160,0 m", text)
+        self.assertIn("Surface cartographiée : 100,0 m", text)
+        self.assertIn("1,25", text)
+        self.assertNotIn("Capture :", text)
         self.assertNotIn("Lien simple", text)
         self.assertNotIn("Affaissement", totals)
         self.assertEqual(totals.count("2 désordres, 2 composants"), 4)
