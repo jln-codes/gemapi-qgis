@@ -53,6 +53,9 @@ jobs:
               END { exit (mismatch || !found) }
             '
 
+      - name: Vérifier les URI SQLite et les connexions protégées
+        run: /usr/bin/python3 -m unittest -v plugin.tests.test_sqlite_uri plugin.tests.test_connection_diagnostics tests.model.test_windows_integrity
+
       - name: Construire et qualifier GEMAPI-QGIS et SEAH-Suivi
         run: /usr/bin/python3 scripts/qualifier_editions.py
 

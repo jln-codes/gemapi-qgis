@@ -48,7 +48,7 @@ Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide
 
 ## Versions, prérequis et licences
 
-Les deux éditions 0.9.63 utilisent le modèle SQLite 923 et le format terrain 16. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La recette Windows et Android est suivie dans la [feuille de route](ROADMAP.md).
+Les deux éditions 0.9.63 utilisent le modèle SQLite 923 et le format terrain 16. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves et la recette des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
 
 Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier fictives, des illustrations photographiques synthétiques et des ressources géographiques attribuées. Les licences et attributions sont détaillées dans [LICENSE](LICENSE), [NOTICE](NOTICE) et les [sources de Montagny](demo/data/SOURCES.md). Les captures montrent la démonstration fictive.
 

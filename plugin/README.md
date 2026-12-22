@@ -28,7 +28,7 @@ Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.63 enregistre 
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
-Les contrôles natifs utilisent QGIS 3.44.15 sous Linux. La recette interactive Windows reste à effectuer. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
+Les contrôles natifs utilisent QGIS 3.44.15 sous Linux. Le correctif des URI SQLite pour lecteurs réseau mappés et chemins UNC a été qualifié sous Windows 11 / QGIS 3.44.13 dans les deux éditions ([qualification ciblée](../docs/GEMAPI-WINDOWS-01B.md)). Les réserves SQLite 3.53.4 et chemins très longs restent ouvertes. L’application fonctionne avec les fichiers extraits. La base et les photographies sont gérées localement.
 
 La procédure de construction embarque le projet, la base et les photographies dans le ZIP installable. Le lot courant est produit sous `dist/gemapi/`. [Construction et extraction](../demo/README.md).
 
