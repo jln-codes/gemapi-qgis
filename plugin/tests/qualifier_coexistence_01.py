@@ -218,6 +218,11 @@ def qualify():
             photos = db.execute("SELECT storage_key FROM photos WHERE storage_key IS NOT NULL")
             assert any((path.parent / photo).is_file() for photo, in photos)
             assert sum(1 for path in path.parent.rglob("*.jpg")) == 123
+            # Le commit précédent programme un rafraîchissement cartographique
+            # différé. Attendre sa fin avant de démarrer la session suivante.
+            desktop = utils.plugins[DESKTOP[edition]]
+            settle(lambda: not desktop.layouts_timer.isActive() and
+                   not desktop._layout_changes and not desktop._layouts_pending)
             # Une intention de visite ne doit rien valider à la place du technicien.
             digue = layer_for('digues')
             assert digue.startEditing()
@@ -264,6 +269,8 @@ def qualify():
         assert native.EDIT_SESSION_MESSAGE == expected
         # QGIS peut dédupliquer un avertissement encore présent dans la barre.
         iface.messageBar().clearWidgets()
+        settle(lambda: not tool.layouts_timer.isActive() and
+               not tool._layout_changes and not tool._layouts_pending)
         digue = layer_for("digues")
         feature = next(digue.getFeatures())
         with closing(database.connect(path, readonly=True)) as db:
@@ -339,6 +346,8 @@ def qualify():
             form.reject()
             settle()
             assert db.execute("SELECT count(*) FROM desordres").fetchone() == (before + 1,)
+            settle(lambda: not tool.layouts_timer.isActive() and
+                   not tool._layout_changes and not tool._layouts_pending)
         evidence.setdefault("ergonomie", {})[edition] = {"message": expected, "filiations": list(catalog.PARENTS),
                                                         "signalement": True, "annulation": True}
 
