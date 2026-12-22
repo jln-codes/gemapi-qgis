@@ -13,7 +13,7 @@ from .date_display import display_date as _date
 from .perf import ENABLED, measure
 from .report_data import business_label
 from .report_maps import (IgnNetworkProbe, background, location_layers, dimensional_sources,
-                          overlay_layer, layer_order, record_srid, fit_extent)
+                          overlay_layer, layer_order, record_srid, fit_extent, rasterize_report_maps)
 from .report_pdf import (_attachment_lines, _label, configure_report_font,
                          BLUE, DARK_BLUE, GRAY, PALE, TABLE_HEADER_TEXT)
 from .surveillance_report_data import GROUPS, group_compatibility
@@ -118,7 +118,9 @@ def group_disorder_layers(rows):
 
 def _observation(pages,row,entries=None,row_limit=None):
     heading = _date(row["date_observation"]) + "  ·  " + (row["urgency"] or "Indéfini")
-    pages.need(14 if not entries else 52)
+    subject = pages.subject
+    pages.subject = _date(row["date_observation"]) + " · " + (subject or "")
+    pages.need(14)
     pages.text(heading,color=BLUE,bold=True)
     pages.text(row["designation"])
     if row["commentaire"]:
@@ -128,6 +130,7 @@ def _observation(pages,row,entries=None,row_limit=None):
     if entries:
         photos(pages,entries,row_limit=row_limit)
     pages.y+=3
+    pages.subject = subject
 
 
 def _sheet(row,first_number,basemap,kind,scratch,editor_name=None):
@@ -154,7 +157,7 @@ def _sheet(row,first_number,basemap,kind,scratch,editor_name=None):
     text_size=sum(len(str(o.get("commentaire") or ""))+len(str(o.get("designation") or "")) for o in observations)
     short=len(observations)<=3 and text_size<650 and count<=4
     if short:
-        pages.section("Historique des observations")
+        pages.section("Historique des observations", keep=14)
         if not observations:
             pages.text("Ce désordre n’a encore fait l’objet d’aucune observation.")
         for o in observations:
@@ -167,20 +170,25 @@ def _sheet(row,first_number,basemap,kind,scratch,editor_name=None):
         visits = sorted(zip(observations, entries), key=lambda pair: (pair[0]["date_observation"], pair[0]["id"]))
         photos(pages, [entry for _, album in visits for entry in album], heading="Suivi photographique")
     else:
-        pages.section("Historique des observations")
-        if not observations:
-            pages.text("Ce désordre n’a encore fait l’objet d’aucune observation.")
         # Mesurer les blocs consécutifs qui peuvent partager une page ; partager
         # l'espace restant entre les rangées, sans un nombre fixe par page.
-        def requirements(o,album):
-            h=4.5*(1+len(_attachment_lines(o.get("designation") or "",CONTENT,9))
-                     +len(_attachment_lines(o.get("commentaire") or "",CONTENT,9))
-                     +len(_attachment_lines("Suite à apporter : "+o["action"],CONTENT,9)) if o.get("action")
-                     else 1+len(_attachment_lines(o.get("designation") or "",CONTENT,9))
-                     +len(_attachment_lines(o.get("commentaire") or "",CONTENT,9)))+3
-            album_h,rows=album_requirements(album)
-            return h+album_h,rows
-        pending=list(zip(observations,entries))
+        def requirements(observation, album):
+            fields = [
+                _date(observation["date_observation"]) + " · " + (observation["urgency"] or "Indéfini"),
+                observation.get("designation"), observation.get("commentaire"),
+                "Suite à apporter : " + observation["action"] if observation.get("action") else "",
+            ]
+            height = 4.5 * sum(len(_attachment_lines(field, CONTENT, 9))
+                               for field in fields if field) + 3
+            album_height, rows = album_requirements(album)
+            return height + album_height, rows
+
+        pending = list(zip(observations, entries))
+        # Un titre d'historique reste avec le début de la première visite.
+        # Si la visite dépasse une page, réserver une page presque entière
+        # pour commencer son texte et ses photographies.
+        first_height, _ = requirements(*pending[0])
+        pages.section("Historique des observations", keep=max(14, min(220, first_height)))
         while pending:
             total=rows=count=0
             for o,album in pending:
@@ -378,11 +386,10 @@ def export_disorders(records, filters, summary, destination, *, detailed, albums
             if basemap is not None and registry.maps:
                 # Comme le registre de prestations, rendre chaque cadre IGN
                 # exactement une fois avant l'assemblage du PDF.
-                from .report_synthetic_portrait import _rasterize_synthetic_maps
                 if progress:
                     progress("Rendu cartographique", 0, len(registry.maps))
                 with (IgnNetworkProbe() if ENABLED else nullcontext()):
-                    _rasterize_synthetic_maps(registry.layout, registry.maps, scratch,
+                    rasterize_report_maps(registry.layout, registry.maps, scratch,
                                               0, len(registry.maps), progress)
             with measure("surveillance_pdf.export"):
                 result = QgsLayoutExporter(registry.layout).exportToPdf(str(destination), settings)

@@ -2,14 +2,13 @@
 
 from contextlib import nullcontext
 from datetime import date
-from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from qgis.PyQt.QtGui import QColor, QImageWriter
+from qgis.PyQt.QtGui import QColor
 from qgis.core import (
     Qgis, QgsFeature, QgsFillSymbol, QgsGeometry,
-    QgsLayoutExporter, QgsLayoutItemMap, QgsLayoutItemPage, QgsLayoutItemPicture,
+    QgsLayoutExporter, QgsLayoutItemMap, QgsLayoutItemPage,
     QgsLayoutPoint, QgsLayoutSize, QgsLineSymbol, QgsMarkerSymbol, QgsPrintLayout,
     QgsProject, QgsRectangle, QgsSingleSymbolRenderer, QgsVectorLayer, QgsWkbTypes,
 )
@@ -23,7 +22,7 @@ from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
                           own_totals, report_context, report_warnings)
 from .report_maps import (record_srid,
                           background, fit_extent, IgnNetworkProbe, location, dimensional_sources,
-                          overlay_layer, layer_order, orient_map, map_decorations)
+                          overlay_layer, layer_order, orient_map, map_decorations, rasterize_report_maps)
 from .perf import ENABLED, _log, measure
 from .report_pdf import (BLUE, DARK_BLUE, GRAY, GROUP_BAND_GAP_MM,
                          GROUP_LEVEL_2, GROUP_LEVEL_3,
@@ -389,7 +388,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
         if progress:
             progress("Rendu cartographique", 0, len(map_items))
         with (IgnNetworkProbe() if ENABLED and basemap_layer is None else nullcontext()):
-            _rasterize_synthetic_maps(layout, map_items, directory, 0,
+            rasterize_report_maps(layout, map_items, directory, 0,
                                       len(map_items), progress)
         if progress:
             progress(f"Rendu cartographique et export PDF — lot 1/1, "
@@ -405,33 +404,6 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     if progress:
         progress("Finalisation du document", 0, 0)
     return len(pages), len(map_items)
-
-
-def _rasterize_synthetic_maps(layout, map_items, directory, offset, total, progress):
-    exporter = QgsLayoutExporter(layout)
-    for index, map_item in enumerate(map_items):
-        started = perf_counter() if ENABLED else None
-        image = exporter.renderRegionToImage(map_item.sceneBoundingRect(), dpi=150)
-        if image.isNull():
-            raise RuntimeError("Rendu de la carte IGN impossible.")
-        path = Path(directory) / f"carte-{offset + index:03d}.jpg"
-        writer = QImageWriter(str(path), b"jpg")
-        writer.setQuality(85)
-        if not writer.write(image):
-            raise RuntimeError("Écriture de la carte IGN impossible.")
-        picture = QgsLayoutItemPicture(layout)
-        picture.setPicturePath(str(path))
-        picture.setResizeMode(QgsLayoutItemPicture.Stretch)
-        layout.addLayoutItem(picture)
-        picture.attemptMove(map_item.positionWithUnits())
-        picture.attemptResize(map_item.sizeWithUnits())
-        map_item.setVisible(False)
-        if ENABLED:
-            _log(f"pdf.synthetic.map_render index={offset + index + 1} "
-                 f"total_ms={(perf_counter() - started) * 1000:.2f} "
-                 f"jpeg_bytes={path.stat().st_size}")
-        if progress:
-            progress("Rendu cartographique", offset + index + 1, total)
 
 
 def _export_synthetic_batched(records, normalized, terminal, destination,
@@ -475,7 +447,7 @@ def _export_synthetic_batched(records, normalized, terminal, destination,
             progress("Rendu cartographique", 0, len(terminal))
         with (IgnNetworkProbe() if ENABLED and basemap_layer is None else nullcontext()):
             for offset, layout, map_items in map_groups:
-                _rasterize_synthetic_maps(layout, map_items, directory,
+                rasterize_report_maps(layout, map_items, directory,
                                           offset, len(terminal), progress)
         def report_batch(completed):
             if not progress:

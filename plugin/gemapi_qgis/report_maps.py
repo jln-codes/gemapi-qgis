@@ -320,3 +320,35 @@ def map_decorations(layout, item, x, y, width, source):
         arrow.setNorthMode(QgsLayoutItemPicture.TrueNorth)
         _label(layout, "N", x+width-5, y+1, 5, 6, 8, GRAY, True)
     return y+9
+
+def rasterize_report_maps(layout, map_items, directory, offset, total, progress):
+    """Rendre chaque cadre final une fois, maintenir les objets liés au cadre."""
+    from pathlib import Path
+    from qgis.PyQt.QtGui import QImageWriter
+    from qgis.core import QgsLayoutExporter, QgsLayoutItemPicture
+    from .perf import ENABLED, _log
+
+    exporter = QgsLayoutExporter(layout)
+    for index, map_item in enumerate(map_items):
+        started = perf_counter() if ENABLED else None
+        image = exporter.renderRegionToImage(map_item.sceneBoundingRect(), dpi=150)
+        if image.isNull():
+            raise RuntimeError("Rendu de la carte IGN impossible.")
+        path = Path(directory) / f"carte-{offset + index:03d}.jpg"
+        writer = QImageWriter(str(path), b"jpg")
+        writer.setQuality(85)
+        if not writer.write(image):
+            raise RuntimeError("Écriture de la carte IGN impossible.")
+        picture = QgsLayoutItemPicture(layout)
+        picture.setPicturePath(str(path))
+        picture.setResizeMode(QgsLayoutItemPicture.Stretch)
+        layout.addLayoutItem(picture)
+        picture.attemptMove(map_item.positionWithUnits())
+        picture.attemptResize(map_item.sizeWithUnits())
+        map_item.setVisible(False)
+        if ENABLED:
+            _log(f"pdf.synthetic.map_render index={offset + index + 1} "
+                 f"total_ms={(perf_counter() - started) * 1000:.2f} "
+                 f"jpeg_bytes={path.stat().st_size}")
+        if progress:
+            progress("Rendu cartographique", offset + index + 1, total)

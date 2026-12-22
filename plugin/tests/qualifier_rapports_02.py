@@ -150,6 +150,11 @@ def main():
                 content = text(path)
                 assert not re.search(r"\[[0-9a-f]{8}\]", content, re.I)
                 assert "gemapi-qgis" not in content.casefold() and "seah-suivi" not in content.casefold()
+                if name == "desordre":
+                    for page in content.split("\f"):
+                        if "HISTORIQUE DES OBSERVATIONS" in page:
+                            history = page.split("HISTORIQUE DES OBSERVATIONS", 1)[1]
+                            assert re.search(r"\d{2}/\d{2}/\d{4}\s+·", history), history
                 dimensions = list(map(str, size or (1200, 600)))
                 images = subprocess.check_output(["pdfimages", "-list", str(path)], text=True)
                 logos = [line.split() for line in images.splitlines()
