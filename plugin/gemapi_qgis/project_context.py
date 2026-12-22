@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 
 from .project_service import inspect_source, local_database_path
+from .spatialite import SpatialiteLoadError
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def owns_layer(layer, project, *, include_sectors=False):
 
 def qualify(paths, *, project=False):
     candidates = {}
-    unavailable = False
+    failure = ""
     other_edition = False
     for path in sorted(set(paths)):
         try:
@@ -59,15 +60,25 @@ def qualify(paths, *, project=False):
                 continue
             if result.kind in ("database", "incompatible"):
                 candidates[identity] = Context(path, identity) if result.kind == "database" else Context(reason=result.reason)
-        except (OSError, sqlite3.Error, ValueError):
-            unavailable = True
+        except SpatialiteLoadError:
+            failure = "Chargement SpatiaLite impossible."
+        except OSError:
+            failure = "Source absente ou inaccessible."
+        except sqlite3.Error:
+            failure = "Connexion SQLite impossible."
+        except ValueError:
+            failure = "Qualification du modèle impossible."
     if len(candidates) > 1 or (candidates and other_edition):
         return Context(reason="Plusieurs bases métier dans le projet.")
     if candidates:
         return next(iter(candidates.values()))
-    return Context(reason="Source locale indisponible." if unavailable and not project else "")
+    return Context(reason=failure)
 
 
 def current(project):
-    return qualify((path for layer in project.mapLayers().values()
-                    if (path := layer_path(layer, project)) is not None), project=True)
+    try:
+        paths = [path for layer in project.mapLayers().values()
+                 if (path := layer_path(layer, project)) is not None]
+    except (OSError, ValueError):
+        return Context(reason="Source absente ou inaccessible.")
+    return qualify(paths, project=True)

@@ -32,6 +32,7 @@ PACKAGE_NAME = "gemapi_qgis"
 ARCHIVE_NAME = "gemapi-qgis"
 REQUIRED_FILES = {"__init__.py", "plugin.py", "creation.py", "management.py", "filter_picker.py", "type_picker.py", "digitize.py", "record.py", "hydro_groups.py", "watercourse_labels.py", "patrimony_spatial.py", "report_data.py", "report_dialog.py", "report_worker.py", "report_pdf.py", "report_synthetic_portrait.py", "pdf_runtime.py", "photo_paths.py", "report_maps.py", "window_geometry.py", "perf.py", "session_data.py", "form.ui", "home.ui", "create.ui", "report.ui", "icons/icon.png", "icons/icon.svg", "assets/votre_logo.webp", "metadata.txt", "help.md", "LICENSE", "COPYING"}
 REQUIRED_FILES.update(('permissions.py', 'prestation_focus.py'))
+REQUIRED_FILES.add('sqlite_uri.py')
 # BEGIN GEMAPI
 REQUIRED_FILES.update(('assistant.py', 'assistant_dialog.py', 'voice.py'))
 # END GEMAPI
@@ -61,6 +62,7 @@ ALLOWED_IMPORTS.update(("suivi", "html", "report_analytics", "secteurs", "crs", 
 ALLOWED_IMPORTS.update(('base64', 'binascii'))
 ALLOWED_IMPORTS.update(('form_layout', 'patrimony_forms', 'admin_dashboard', 'form_catalog', 'form_relations', 'weakref'))
 ALLOWED_IMPORTS.add('patrimoine')
+ALLOWED_IMPORTS.add('sqlite_uri')
 ALLOWED_IMPORTS.add('report_scope')
 ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widgets', 'surveillance_media'))
 ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
@@ -248,6 +250,7 @@ ROOT = PROJECT_DIR.parent
 if not __package__:
     sys.path.insert(0, str(ROOT))
 from plugin.gemapi_qgis.spatialite import VERSION as MODEL
+from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
 
 
 def mobile_names():
@@ -323,7 +326,7 @@ NOTICES = {"LISEZ-MOI.md": PLUGIN_DIR / "terrain/README.md", "LICENSE": ROOT / "
 
 
 def photo_names(database):
-    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+    with closing(sqlite3.connect(sqlite_uri(database.resolve()), uri=True)) as db:
         names = {path for uid, path in db.execute("SELECT prestation_id,storage_key FROM photos")
                  if path and (uid is None or path not in {f"photos/absente-test-pdf-{uid}-{n}.jpg" for n in (1, 2)})}
     if any(not re.fullmatch(r"photos/[a-zA-Z0-9_-]+[.]jpg", name) for name in names):

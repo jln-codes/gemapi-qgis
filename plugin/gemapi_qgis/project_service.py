@@ -21,7 +21,8 @@ from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
 from .project_template import complete_template, generate, project_bytes
-from .spatialite import APPLICATION_ID, EDITION, VERSION, connect, installed_srid
+from .spatialite import APPLICATION_ID, EDITION, VERSION, connect, installed_srid, load_spatialite
+from .sqlite_uri import sqlite_uri
 
 
 @dataclass(frozen=True)
@@ -47,11 +48,7 @@ def _spatial_metadata(db):
 def _model_contract(srid):
     # Laisser SQLite et la version locale de SpatiaLite interpréter le DDL canonique.
     with closing(sqlite3.connect(":memory:")) as db:
-        db.enable_load_extension(True)
-        try:
-            db.load_extension("mod_spatialite")
-        finally:
-            db.enable_load_extension(False)
+        load_spatialite(db)
         install_schema(db, srid)
         ddl = schema_sql(srid)
         tables = set(re.findall(r"^CREATE TABLE (\w+)", ddl, re.M))
@@ -147,7 +144,7 @@ def inspect_source(path, *, find_projects=True):
         raise ValueError("Sélectionnez un fichier SQLite ou QGZ.")
     if path.suffix.lower() == ".qgz":
         return ProjectSource("qgz", path, databases=_database_paths(_read_qgz(path), path))
-    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+    with closing(sqlite3.connect(sqlite_uri(path), uri=True)) as db:
         identity, = db.execute("PRAGMA application_id").fetchone()
         version, = db.execute("PRAGMA user_version").fetchone()
     if identity != APPLICATION_ID and identity in (1195724097, 1397047624):

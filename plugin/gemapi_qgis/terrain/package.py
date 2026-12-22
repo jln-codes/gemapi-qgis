@@ -15,6 +15,7 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 
 from ..spatialite import VERSION, connect, installed_srid, require_actor
+from ..sqlite_uri import sqlite_uri
 from ..surveillance_media import fingerprint
 from ..photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
                            PHOTO_PATTERN, managed_photo, media_archive_directory)
@@ -249,7 +250,7 @@ def mobile_header(folder):
     for suffix in ('-wal', '-shm', '-journal'):
         if (folder / (STORE + suffix)).is_symlink():
             raise ValueError('Fichier SQLite compagnon extérieur au dossier.')
-    with closing(sqlite3.connect(store.as_uri() + '?mode=ro', uri=True)) as db:
+    with closing(sqlite3.connect(sqlite_uri(store), uri=True)) as db:
         rows = db.execute('SELECT format,identifiant,srid,auteur_id FROM collecte_info').fetchall()
         if len(rows) == 1 and rows[0][0] == FORMAT:
             check_edition(db)

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT/'plugin'))
 from plugin.tools.demo_reference import demo_directory
 from gemapi_qgis.watercourse_labels import label_sql, labels_query_sql, location_label, QGIS_LABEL
 from gemapi_qgis.report_data import filter_option_queries, build_report_query
+from gemapi_qgis.sqlite_uri import sqlite_uri
 
 
 class WatercourseLabels(unittest.TestCase):
@@ -26,7 +27,7 @@ class WatercourseLabels(unittest.TestCase):
 
     def test_sources_only_contain_named_watercourses(self):
         path=ROOT/'demo'/'gpkg/cours_eau.gpkg'
-        with sqlite3.connect(path.resolve().as_uri()+'?mode=ro&immutable=1',uri=True) as db:
+        with sqlite3.connect(sqlite_uri(path.resolve())+'&immutable=1',uri=True) as db:
             rows=db.execute('SELECT id,nom FROM cours_eau').fetchall()
         self.assertEqual(len(rows),105)
         self.assertTrue(all(name and name.strip() for _,name in rows))

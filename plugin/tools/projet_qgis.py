@@ -27,6 +27,7 @@ from plugin.gemapi_qgis.cartography import charter_archive
 from plugin.gemapi_qgis.project_service import local_database_path
 from plugin.gemapi_qgis.project_template import construction_application, generate
 from plugin.gemapi_qgis.spatialite import VERSION
+from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
 
 ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
               'Annotations', 'mapViewDocks', 'mapcanvas/extent', 'mapcanvas/destinationsrs',
@@ -379,7 +380,7 @@ def check_charter_source(path):
         database = local_database_path("spatialite", layer.findtext("datasource", ""), path)
         if database is None or not database.is_file():
             continue
-        with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+        with closing(sqlite3.connect(sqlite_uri(database), uri=True)) as connection:
             identity, = connection.execute("PRAGMA application_id").fetchone()
             version, = connection.execute("PRAGMA user_version").fetchone()
         if identity in (1195724097, 1397047624) and version == VERSION:

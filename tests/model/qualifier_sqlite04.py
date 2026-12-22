@@ -27,6 +27,7 @@ from gemapi_qgis.patrimony_spatial import candidate_query
 from gemapi_qgis.report_data import build_report_query
 from gemapi_qgis.session_data import local_author
 from gemapi_qgis.spatialite import EDITION, connect, transaction
+from gemapi_qgis.sqlite_uri import sqlite_uri
 from model.generer import build
 
 
@@ -55,7 +56,7 @@ def compare_fixture(path, distributed):
         db.load_extension('mod_spatialite')
         db.enable_load_extension(False)
         for alias, file in [('generated', path), ('distributed', distributed)]:
-            db.execute(f'ATTACH ? AS {alias}', (file.resolve().as_uri() + '?mode=ro',))
+            db.execute(f'ATTACH ? AS {alias}', (sqlite_uri(file.resolve()),))
         for table in [*tables, 'sqlite_schema']:
             fields = 'type,name,tbl_name,sql' if table == 'sqlite_schema' else '*'
             queries = [f'SELECT {fields} FROM {alias}.{table}' for alias in ('generated', 'distributed')]
