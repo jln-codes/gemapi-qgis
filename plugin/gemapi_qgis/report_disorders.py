@@ -130,8 +130,8 @@ def _observation(pages,row,entries=None,row_limit=None):
     pages.y+=3
 
 
-def _sheet(row,first_number,basemap,kind,scratch):
-    pages=Pages("Fiche de désordre",first_number=first_number)
+def _sheet(row,first_number,basemap,kind,scratch,editor_name=None):
+    pages=Pages("Fiche de désordre",first_number=first_number,editor=editor_name)
     pages.new(subject=row["designation"])
     pages.card(row["designation"],[
         ("Type",row["type"],"État",row["state"]),
@@ -164,7 +164,8 @@ def _sheet(row,first_number,basemap,kind,scratch):
     layers,extent=location_layers(row,CONTENT/height,sources=_sources(row),frame_own_geometry=True)[:2]
     map_block(pages,[row],layers,extent,basemap,kind,height,disorder=True)
     if short:
-        photos(pages,[e for group in reversed(entries) for e in group],heading="Suivi photographique")
+        visits = sorted(zip(observations, entries), key=lambda pair: (pair[0]["date_observation"], pair[0]["id"]))
+        photos(pages, [entry for _, album in visits for entry in album], heading="Suivi photographique")
     else:
         pages.section("Historique des observations")
         if not observations:
@@ -214,8 +215,8 @@ def terminal_groups(records,groups):
 
 
 class _RegistryPages(Pages):
-    def __init__(self):
-        super().__init__("Rapport synthétique des désordres")
+    def __init__(self, editor_name=None):
+        super().__init__("Rapport synthétique des désordres", editor=editor_name)
         self.table=False
         self.new()
 
@@ -245,7 +246,11 @@ class _RegistryPages(Pages):
         if height<=220:
             self.need(height)
         for i in range(max(map(len,cells))):
+            previous_page = self.pages
             self.need(3.8)
+            if i and previous_page != self.pages:
+                self.text("Suite · "+record["designation"], size=8, bold=True)
+                self.need(3.8)
             x=LEFT
             for cell,(_,width) in zip(cells,TABLE):
                 _label(self.layout,cell[i] if i<len(cell) else "",x+1,self.base+self.y,
@@ -255,8 +260,8 @@ class _RegistryPages(Pages):
         self.y+=2
 
 
-def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans"):
-    pages=_RegistryPages()
+def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans",editor_name=None):
+    pages=_RegistryPages(editor_name)
     groups=tuple(filters.get("groups",()))
     if not group_compatibility(groups) or len(set(groups))!=len(groups):
         raise ValueError("Regroupements patrimoniaux incompatibles.")
@@ -292,10 +297,11 @@ def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans
 class _Catalogue(QgsAbstractLayoutIterator):
     """Construit et libère une fiche à la fois, dans un seul PDF QGIS."""
 
-    def __init__(self, records, basemap, kind, scratch, progress):
+    def __init__(self, records, basemap, kind, scratch, progress, editor_name=None):
         super().__init__()
         self.records, self.basemap, self.kind = records, basemap, kind
         self.scratch, self.progress = scratch, progress
+        self.editor_name = editor_name
         self.index, self.pages, self.current = 0, 0, None
         self.error = None
 
@@ -321,7 +327,7 @@ class _Catalogue(QgsAbstractLayoutIterator):
                           self.index, self.count())
         try:
             self.current = _sheet(self.records[self.index], self.pages + 1, self.basemap,
-                                  self.kind, self.scratch)
+                                  self.kind, self.scratch, self.editor_name)
         except Exception as error:
             self.error = error
             return False
@@ -337,7 +343,7 @@ class _Catalogue(QgsAbstractLayoutIterator):
 
 
 def export_disorders(records, filters, summary, destination, *, detailed, albums,
-                     map_background, progress=None, temporary_root=None, include_maps=False):
+                     map_background, progress=None, temporary_root=None, include_maps=False, editor_name=None):
     if not records:
         raise ValueError("Aucun désordre ne correspond aux filtres choisis.")
     configure_report_font()
@@ -350,7 +356,7 @@ def export_disorders(records, filters, summary, destination, *, detailed, albums
         with measure("surveillance_pdf.background"):
             basemap = background(map_background)
         with TemporaryDirectory(prefix="gemapi-rapport-photos-", dir=temporary_root) as scratch:
-            iterator = _Catalogue(records, basemap, map_background, scratch, progress)
+            iterator = _Catalogue(records, basemap, map_background, scratch, progress, editor_name)
             with (IgnNetworkProbe() if ENABLED and basemap else nullcontext()):
                 with measure("surveillance_pdf.cartography_and_export"):
                     result, error = QgsLayoutExporter.exportToPdf(iterator, str(destination), settings)
@@ -360,7 +366,7 @@ def export_disorders(records, filters, summary, destination, *, detailed, albums
     else:
         with measure("surveillance_pdf.registry_layout"):
             basemap = background(map_background) if include_maps else None
-            registry = _registry(records, filters, summary, include_maps, basemap, map_background)
+            registry = _registry(records, filters, summary, include_maps, basemap, map_background, editor_name)
         with measure("surveillance_pdf.export"):
             result = QgsLayoutExporter(registry.layout).exportToPdf(str(destination), settings)
         pages, error = registry.pages, None

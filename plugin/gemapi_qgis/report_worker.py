@@ -60,14 +60,14 @@ def main(input_path, output_path, profile=""):
                 payload["records"], payload["filters"], output_path,
                 progress=progress,
                 map_background=payload.get("map_background", "epure"),
-                include_maps=payload.get("include_maps", True))
+                include_maps=payload.get("include_maps", True), editor_name=payload.get("editor_name"))
         elif payload.get("report_kind") in ("disorders_detailed", "disorders_synthetic"):
             from gemapi_qgis.report_disorders import export_disorders
             pages = export_disorders(
                 payload["records"], payload["filters"], payload["summary"], output_path,
                 detailed=payload["report_kind"] == "disorders_detailed", albums=payload["albums"],
                 map_background=payload.get("map_background", "epure"), progress=progress,
-                temporary_root=Path(input_path).parent, include_maps=payload.get("include_maps", True))
+                temporary_root=Path(input_path).parent, include_maps=payload.get("include_maps", True), editor_name=payload.get("editor_name"))
         elif payload.get("report_kind") in ("visits", "sectors"):
             from gemapi_qgis.report_analytics import analytics_pdf
             pages = analytics_pdf(payload["report_kind"], payload["records"], output_path)

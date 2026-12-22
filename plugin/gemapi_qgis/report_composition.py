@@ -62,9 +62,9 @@ class Pages:
         self.page_labels.append(_label(self.layout,f"Page {self.number}",164,self.base+288,36,6,7,GRAY))
         self.y = TOP
         if continued and self.subject:
-            # La désignation complète figure dans l'identification.
-            short = _attachment_lines(self.subject,170,9,bold=True)[0]
-            self.mark("Suite · "+short,7,9,DARK_BLUE,True,PALE)
+            lines = _attachment_lines("Suite · "+self.subject, WIDTH, 9, bold=True)
+            for line in lines[:3]:
+                self.mark(line, 5, 9, DARK_BLUE, True, PALE)
 
     def need(self,h):
         if h > self.remaining and self.y > TOP:
@@ -95,7 +95,7 @@ class Pages:
         def fields(cells):
             # Mesurer indépendamment chaque valeur, conserver les lignes entières.
             widths = [w for _,_,w in cells]
-            prepared = [(_attachment_lines(k,34,8,bold=True),
+            prepared = [(_attachment_lines(k if v else "",34,8,bold=True),
                          _attachment_lines(str(v),w-37,9)) for k,v,w in cells]
             count = max(max(len(k),len(v)) for k,v in prepared)
             for i in range(count):

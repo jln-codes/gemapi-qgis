@@ -98,7 +98,7 @@ def group_layers_and_extent(records):
     return layers, fit_extent(extent, MAP_WIDTH_MM / MAP_HEIGHT_MM)
 
 
-def _page(layout, number):
+def _page(layout, number, editor_name=None):
     if number:
         page = QgsLayoutItemPage(layout)
         page.setPageSize(QgsLayoutSize(PAGE_WIDTH_MM, PAGE_HEIGHT_MM))
@@ -107,8 +107,9 @@ def _page(layout, number):
         page = layout.pageCollection().pages()[0]
         page.setPageSize(QgsLayoutSize(PAGE_WIDTH_MM, PAGE_HEIGHT_MM))
     base = number * (PAGE_HEIGHT_MM + 10)
-    portrait_header(layout, base, "Rapport synthétique des prestations",
-                    "Édité le " + date.today().strftime("%d/%m/%Y"))
+    edited_on = date.today().strftime("%d/%m/%Y")
+    subtitle = f"Édité par {editor_name} le {edited_on}" if editor_name else f"Édité le {edited_on}"
+    portrait_header(layout, base, "Rapport synthétique des prestations", subtitle)
     return base
 
 
@@ -204,7 +205,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
                                      diagnostics=None, basemap_layer=None,
                                      _terminal_override=None, _start_group_index=0,
                                      _layout_sink=None, _shared_basemap=_UNSET_BASEMAP,
-                                     map_background="epure", include_maps=True):
+                                     map_background="epure", include_maps=True, editor_name=None):
     """Export the cartographic A4 portrait register without changing V04."""
     records = distinct_records(records)
     if not records:
@@ -218,14 +219,14 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     if include_maps and _terminal_override is None and len(terminal) > _SYNTHETIC_BATCH_SIZE:
         return _export_synthetic_batched(records, normalized, terminal,
                                          destination, progress, diagnostics,
-                                         basemap_layer, map_background)
+                                         basemap_layer, map_background, editor_name)
     basemap = (_load_basemap(map_background, basemap_layer)
                if _shared_basemap is _UNSET_BASEMAP else _shared_basemap) if include_maps else None
     layout = QgsPrintLayout(QgsProject.instance())
     layout.initializeDefaults()
     layout.setName("Rapport synthétique des prestations")
     page_number = 0
-    base = _page(layout, page_number)
+    base = _page(layout, page_number, editor_name)
     pages = [base]
     retained = [basemap] if basemap is not None else []
     map_items = []
@@ -271,7 +272,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
     def next_page(path):
         nonlocal page_number, base, y
         page_number += 1
-        base = _page(layout, page_number)
+        base = _page(layout, page_number, editor_name)
         pages.append(base)
         y = base + 37
         for line in continuation_title(path):
@@ -295,7 +296,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
             y+=5
         if y+required>base+CONTENT_BOTTOM_MM:
             page_number+=1
-            base=_page(layout,page_number)
+            base=_page(layout,page_number,editor_name)
             pages.append(base)
             y=base+37
         y = _group_bands(layout, path, members, y)
@@ -434,7 +435,7 @@ def _rasterize_synthetic_maps(layout, map_items, directory, offset, total, progr
 
 
 def _export_synthetic_batched(records, normalized, terminal, destination,
-                              progress, diagnostics, basemap_layer, map_background):
+                              progress, diagnostics, basemap_layer, map_background, editor_name=None):
     """Export large group trees through small QGIS scenes and one native PDF."""
     basemap = _load_basemap(map_background, basemap_layer)
     layouts = []
@@ -461,7 +462,7 @@ def _export_synthetic_batched(records, normalized, terminal, destination,
             diagnostics=diagnostics, basemap_layer=basemap,
             _terminal_override=chunk, _start_group_index=offset,
             _layout_sink=collect, _shared_basemap=basemap,
-            map_background=map_background)
+            map_background=map_background, editor_name=editor_name)
         total_pages += pages
         batch_groups.append(len(chunk))
     for number, label in enumerate(page_labels, 1):

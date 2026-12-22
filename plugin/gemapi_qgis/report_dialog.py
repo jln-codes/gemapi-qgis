@@ -1,5 +1,6 @@
 """Direct PDF export with read-only count and an isolated QGIS renderer."""
 
+from contextlib import closing
 import json
 import os
 import tempfile
@@ -587,15 +588,20 @@ class ReportDialog(QDialog):
                 from .project_context import current
                 if current(QgsProject.instance()).path != self.connection:
                     raise ValueError("La base GEMAPI a changé ; rouvrez le rapport.")
+                detailed = self._report_kind == "disorders_detailed"
+                photo_limit = self._photo_limit() if detailed else None
                 records = surveillance.prepare(
-                    self.connection, self._filters, detailed=self._report_kind == "disorders_detailed",
-                    photo_mode="all" if self._photo_limit() is None else "balanced",
-                    photo_count=self._photo_limit() or 2, include_maps=self._include_maps)
+                    self.connection, self._filters, detailed=detailed,
+                    photo_mode="all" if photo_limit is None else "balanced",
+                    photo_count=photo_limit or 2, include_maps=self._include_maps)
                 if not records:
                     raise ValueError("Aucun désordre ne correspond plus aux filtres choisis.")
                 self.match_count = len(records)
                 self.summaryLabel.setText(f"{len(records)} désordre(s) distinct(s).")
-                self._editor_name = None
+                from .session_data import local_author
+                from .spatialite import connect
+                with closing(connect(self.connection, local_author(self.connection), readonly=True)) as db:
+                    self._editor_name = resolve_report_editor(db)
                 self._start_worker(records, [])
                 return
             if self.session is not None:
