@@ -282,6 +282,7 @@ def map_block(pages,records,layers,extent,basemap,kind,height,*,disorder=False,h
     pages.y+=height
     pages.y=map_decorations(pages.layout,item,LEFT,pages.base+pages.y,WIDTH,map_source(kind,basemap))-pages.base
     pages.y=draw_map_legend(pages.layout,layers,LEFT,pages.base+pages.y,WIDTH)-pages.base+2
+    return item
 
 
 def album_requirements(entries,dpi=150):

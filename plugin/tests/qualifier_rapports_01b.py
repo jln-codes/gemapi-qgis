@@ -122,8 +122,19 @@ def run():
         dialog.group2Combo.setCurrentIndex(dialog.group2Combo.findData("states"))
         wait(lambda: dialog.match_count is not None)
         assert not dialog.photoModeCombo.isVisible() and not dialog.photoCountSpin.isVisible()
+        assert dialog.includeMapsCheck.isVisible()
+        dialog.includeMapsCheck.setChecked(False)
+        assert not dialog.mapBackgroundCombo.isEnabled()
+        dialog.includeMapsCheck.setChecked(True)
+        assert dialog.mapBackgroundCombo.isEnabled()
+        # Le banc d'interface contrôle les cartes et leurs groupes sans dépendre
+        # du débit du service IGN ; les rendus IGN sont qualifiés séparément.
+        dialog.mapBackgroundCombo.setCurrentIndex(dialog.mapBackgroundCombo.findData("sans"))
+        wait(lambda: dialog.match_count is not None)
         grab(dialog, "registre-selection")
         export(dialog, out / "registre-interface.pdf", open_pdf=True)
+        content = subprocess.check_output(["pdftotext", str(out / "registre-interface.pdf"), "-"], text=True)
+        assert "Sans fond cartographique" in content
         dialog.reject()
         settle()
 

@@ -218,6 +218,7 @@ class _RegistryPages(Pages):
     def __init__(self, editor_name=None):
         super().__init__("Rapport synthétique des désordres", editor=editor_name)
         self.table=False
+        self.maps = []
         self.new()
 
     def new(self,**kwargs):
@@ -260,7 +261,7 @@ class _RegistryPages(Pages):
         self.y+=2
 
 
-def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans",editor_name=None):
+def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans",editor_name=None,progress=None):
     pages=_RegistryPages(editor_name)
     groups=tuple(filters.get("groups",()))
     if not group_compatibility(groups) or len(set(groups))!=len(groups):
@@ -272,7 +273,10 @@ def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans
     if "communes" in groups:
         pages.text("Un désordre peut concerner plusieurs communes. Les effectifs de groupes ne s’additionnent pas.",
                    size=8,color=GRAY)
-    for path,rows in terminal_groups(records,groups):
+    terminal = terminal_groups(records, groups)
+    for index, (path, rows) in enumerate(terminal, 1):
+        if progress:
+            progress("Mise en page des groupes", index, len(terminal))
         pages.table=False
         pages.subject=None
         bands=path or (("Sélection complète",len(rows)),)
@@ -285,7 +289,9 @@ def _registry(records,filters,summary,include_maps=False,basemap=None,kind="sans
         pages.subject=" › ".join(title for title,_ in bands)+f" · {len(rows)} désordres"
         if include_maps:
             layers,extent=group_disorder_layers(rows)
-            map_block(pages,rows,layers,extent,basemap,kind,79,disorder=True)
+            item = map_block(pages,rows,layers,extent,basemap,kind,79,disorder=True)
+            if item is not None:
+                pages.maps.append(item)
         pages.headings()
         pages.table=True
         for i,row in enumerate(rows):
@@ -366,9 +372,20 @@ def export_disorders(records, filters, summary, destination, *, detailed, albums
     else:
         with measure("surveillance_pdf.registry_layout"):
             basemap = background(map_background) if include_maps else None
-            registry = _registry(records, filters, summary, include_maps, basemap, map_background, editor_name)
-        with measure("surveillance_pdf.export"):
-            result = QgsLayoutExporter(registry.layout).exportToPdf(str(destination), settings)
+            registry = _registry(records, filters, summary, include_maps, basemap, map_background,
+                                 editor_name, progress)
+        with TemporaryDirectory(prefix="gemapi-registre-cartes-", dir=temporary_root) as scratch:
+            if basemap is not None and registry.maps:
+                # Comme le registre de prestations, rendre chaque cadre IGN
+                # exactement une fois avant l'assemblage du PDF.
+                from .report_synthetic_portrait import _rasterize_synthetic_maps
+                if progress:
+                    progress("Rendu cartographique", 0, len(registry.maps))
+                with (IgnNetworkProbe() if ENABLED else nullcontext()):
+                    _rasterize_synthetic_maps(registry.layout, registry.maps, scratch,
+                                              0, len(registry.maps), progress)
+            with measure("surveillance_pdf.export"):
+                result = QgsLayoutExporter(registry.layout).exportToPdf(str(destination), settings)
         pages, error = registry.pages, None
     if result != QgsLayoutExporter.Success:
         raise RuntimeError(error or "QGIS n’a pas pu exporter le rapport des désordres.")
