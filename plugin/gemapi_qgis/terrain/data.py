@@ -11,6 +11,7 @@ from osgeo import ogr, osr
 from qgis.core import QgsGeometry, QgsWkbTypes
 
 from ..spatialite import EDITION
+from ..sqlite_uri import sqlite_uri
 from ..domains import civil_date, photo_reference, capture_instant
 from ..photo_paths import resolve_reference
 from ..photo_records import METADATA, PARENT_FIELDS
@@ -63,7 +64,7 @@ def identity(path):
 
 @contextmanager
 def exchange_db(path):
-    with closing(sqlite3.connect(path.resolve(strict=True).as_uri() + '?mode=ro', uri=True)) as db:
+    with closing(sqlite3.connect(sqlite_uri(path.resolve(strict=True)), uri=True)) as db:
         db.enable_load_extension(True)
         db.load_extension('mod_spatialite')
         db.enable_load_extension(False)

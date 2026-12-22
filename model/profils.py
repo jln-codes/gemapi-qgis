@@ -8,6 +8,7 @@ import sqlite3
 from plugin.gemapi_qgis.crs import qualified_business_crs
 from plugin.gemapi_qgis.database_builder import SCHEMA, schema_sql, statements
 from plugin.gemapi_qgis.spatialite import APPLICATION_ID, VERSION
+from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
 
 GEMAPI = "gemapi"
 SEAH = "seah-suivi"
@@ -128,7 +129,7 @@ def identify(db):
 
 def read_catalogue(path):
     """Ouvrir en lecture seule un des deux catalogues pour la documentation."""
-    db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+    db = sqlite3.connect(sqlite_uri(Path(path).resolve()), uri=True)
     try:
         identify(db)
         db.enable_load_extension(True)

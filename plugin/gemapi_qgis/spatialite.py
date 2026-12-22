@@ -6,6 +6,7 @@ import sqlite3
 from uuid import uuid4
 
 from .crs import qualified_business_crs
+from .sqlite_uri import sqlite_uri
 
 EDITION = "gemapi"
 APPLICATION_ID = 1195724097
@@ -42,17 +43,28 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
-def connect(path, actor=None, *, create=False, readonly=False, clock=utc_now, timeout=5.0):
-    path = Path(path).resolve()
-    mode = "rwc" if create else ("ro" if readonly else "rw")
-    uri = path.as_uri() + f"?mode={mode}"
-    db = sqlite3.connect(uri, uri=True, isolation_level=None, timeout=timeout, factory=GemapiConnection)
+class SpatialiteLoadError(sqlite3.OperationalError):
+    """Extension loading failed after SQLite opened the database."""
+
+
+def load_spatialite(db):
     try:
         db.enable_load_extension(True)
         try:
             db.load_extension("mod_spatialite")
         finally:
             db.enable_load_extension(False)
+    except sqlite3.Error as error:
+        raise SpatialiteLoadError("Chargement SpatiaLite impossible.") from error
+
+
+def connect(path, actor=None, *, create=False, readonly=False, clock=utc_now, timeout=5.0):
+    path = Path(path).resolve()
+    mode = "rwc" if create else ("ro" if readonly else "rw")
+    uri = sqlite_uri(path, mode)
+    db = sqlite3.connect(uri, uri=True, isolation_level=None, timeout=timeout, factory=GemapiConnection)
+    try:
+        load_spatialite(db)
         for pragma, value in (("foreign_keys", 1), ("recursive_triggers", 1), ("ignore_check_constraints", 0)):
             db.execute(f"PRAGMA {pragma}={value}")
             if db.execute(f"PRAGMA {pragma}").fetchone() != (value,):

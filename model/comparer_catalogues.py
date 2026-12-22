@@ -1,9 +1,14 @@
 """Comparer deux catalogues installés sans modifier les bases."""
 import argparse,re,sqlite3
 from pathlib import Path
+import sys
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
 
 def catalogue(path):
-    with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as db:
+    with sqlite3.connect(sqlite_uri(path.resolve()),uri=True) as db:
         objects={(kind,name):(table,sql or '') for kind,name,table,sql in db.execute('SELECT type,name,tbl_name,sql FROM sqlite_schema')}
         tables={name for kind,name in objects if kind=='table' and 'STRICT' in objects[kind,name][1]}
         columns={(table,col[1]) for table in tables for col in db.execute('PRAGMA table_xinfo('+table+')')}
