@@ -13,7 +13,7 @@ Les deux extensions sont autonomes, partagent les mêmes outils de suivi et peuv
 | **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-924-0.9.65/gemapi-qgis-0.9.65.zip) |
 | **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-924-0.9.65/seah-suivi-qgis-0.9.65.zip) |
 
-Les liens de téléchargement deviennent actifs à la publication des releases 0.9.65. Les releases publiques actuelles 0.9.62 restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
+Les releases stables 0.9.65 sont publiées. Les releases précédentes restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
 
 ## Essayer en quelques minutes
 
@@ -44,11 +44,11 @@ Sur le terrain, consulter les fiches et leurs historiques, numériser avec les o
 | --- | --- |
 | ![Historique des observations et miniatures dans QField](docs/images/publication/historique-qfield.png) | ![Formulaire de collecte dans QField](docs/images/publication/collecte-qfield.png) |
 
-Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide de saisie des prestations](docs/NOTICE-QFIELD-PRESTATIONS.md). Les parcours Linux ont été exercés dans QField 4.4.0. La recette humaine sur les environnements cibles reste requise avant publication.
+Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide de saisie des prestations](docs/NOTICE-QFIELD-PRESTATIONS.md). Les parcours Linux ont été exercés dans QField 4.4.0. La recette humaine consolidée 0.9.65 est validée. Les réserves propres aux environnements restent indiquées dans la feuille de route.
 
 ## Versions, prérequis et licences
 
-Les deux éditions 0.9.65 utilisent le modèle SQLite 924 et le format terrain 16. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves et la recette des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
+Les deux éditions 0.9.65 utilisent le modèle SQLite 924 et le format terrain 16. Le passage de 923 à 924 exige une reprise explicite de la base et une actualisation ciblée des couches SE et AH du QGZ existant selon la [procédure documentée](docs/construction.md). Terminer les missions sur leur modèle SQLite de départ. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves et la recette des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
 
 Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier fictives, des illustrations photographiques synthétiques et des ressources géographiques attribuées. Les licences et attributions sont détaillées dans [LICENSE](LICENSE), [NOTICE](NOTICE) et les [sources de Montagny](demo/data/SOURCES.md). Les captures montrent la démonstration fictive.
 
