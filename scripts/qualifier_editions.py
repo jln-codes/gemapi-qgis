@@ -79,20 +79,20 @@ def report(edition, evidence, lot, revision):
              "La démonstration emploie cinq stockages fictifs supplémentaires.")
     fonts = (" Le téléchargement de la police Open Sans a échoué pendant la réinstallation."
              if "Open Sans a échoué" in str(reload) else "")
-    text = f"""# {identity} · candidat 923
+    text = f"""# {identity} · candidat 924
 
-Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. La version de l’extension et les empreintes des fichiers figurent dans `manifeste-923.sha256`.
+Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. La version de l’extension et les empreintes des fichiers figurent dans `manifeste-924.sha256`.
 
 ## Tests automatisés réussis
 
 - Les modes géométriques propres et hérités, les unions mixtes et la fermeture transactionnelle ont été exercés dans les dix SCR. Les désordres et observations à dessin facultatif conservent leur identité. La longueur des digues est calculée sur le tracé.
 - Dates civiles de 0001 à 9999, contrôle des 25 caractères Unicode White_Space, instants UTC à la microseconde, refus et conservation des valeurs sur insertions et mises à jour SQL.
-- Modèle 923 à {51 if full else 49} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
+- Modèle 924 à {51 if full else 49} tables, 22 nomenclatures et 324 entrées, transactions et annulations. Partition des digues, partage à parts égales, urgence des observations et réseaux et équipements dans les trois dimensions.
 - Reconstruction de Montagny, 100 prestations, 123 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 143 fiches photo et 123 fichiers, la sélective 8 fiches et 5 fichiers.
 - Commande composite et refus atomique, couches privées, réouverture, correction géométrique native via OGR, retour des collections mixtes, microsecondes et NULL vérifiés.
 - Format 16 identifié, missions complètes et sélectives, refus croisés, géométries propres et héritages dynamiques, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
 - Validation des créations au bureau par défaut, choix explicite, conservation des valeurs lors des corrections, y compris NULL, et conservation des règles terrain. Les commandes de gestion des tronçons et de modification du tracé sont distinctes. Les tests comparent la géométrie binaire avant et après segmentation et vérifient les destinations neutres du reclassement.
-- Observations patrimoniales avec ou sans dessin, identification et rendu des trois dimensions, ajout, modification, retrait et rejeu. Contrôles de chronologie sur les observations, les désordres et les {15 if full else 14} familles patrimoniales à début obligatoire. Construction à neuf au modèle 923 et missions au format 16.
+- Observations patrimoniales avec ou sans dessin, identification et rendu des trois dimensions, ajout, modification, retrait et rejeu. Contrôles de chronologie sur les observations, les désordres et les {15 if full else 14} familles patrimoniales à début obligatoire. Construction à neuf au modèle 924 et missions au format 16.
 - Deux missions sur deux digues, conservation des saisies indépendantes, conflits sur modification, suppression, transfert et reclassement. Photo sur observation conservée, confirmation de la reprise d’une observation compatible et de sa photo, refus d’une urgence incompatible et d’un lien vers l’ancienne famille. Bilan revérifié sous transaction et rejeu sans doublon.
 - Contrôle dans les projets livrés de l’option OGR qui maintient les verrous SQLite en lecture. Les essais dans l’application QField réelle sont distincts de cette CI.
 - Logo générique et logo personnalisé. Réinstallation et relecture dans un nouveau processus QGIS. Rendus des cinq modèles avec cinq formats de logo, contrôle des fiches de désordres et des listes de 0, 1, 20 et 300 associations, avec comparaison du texte extrait. {sum(pdf['pages'].values())} pages de la matrice des logos ont été rendues sous Linux.
@@ -120,7 +120,7 @@ Valider sur poste et appareil QField, notamment les gestes de collecte et la pri
 """
     path = lot / "QUALIFICATION.md"
     path.write_text(text)
-    with (lot / "manifeste-923.sha256").open("a", encoding="ascii") as output:
+    with (lot / "manifeste-924.sha256").open("a", encoding="ascii") as output:
         print(sha256(path.read_bytes()).hexdigest(), path.name, sep="  ", file=output)
 
 

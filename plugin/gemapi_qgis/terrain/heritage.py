@@ -5,6 +5,7 @@ import json
 from osgeo import ogr
 
 from ..record import TARGETS
+from ..cartography import ROOT_EXTENTS
 from ..spatialite_operations import GEOMETRY_COLUMNS
 from ..suivi import TITLES
 
@@ -63,7 +64,7 @@ def contracts(db, *, surveillance=False):
         geoms = geometry_types.get(table, {})
         main_geom = 'geometry' if table in GEOMETRY_COLUMNS else TARGETS[table].geometry if table in TARGETS else None
         # Une fiche ordinaire, les dessins éventuels sont des enfants sans attribut métier.
-        variants = () if table in ('observations','desordres') else tuple(sorted(geoms.values()))
+        variants = () if table in (*ROOT_EXTENTS, 'observations', 'desordres') else tuple(sorted(geoms.values()))
         fields = []
         columns = list(db.execute(f'PRAGMA table_xinfo({table})'))
         for _, name, kind, required, default, _, hidden in columns:

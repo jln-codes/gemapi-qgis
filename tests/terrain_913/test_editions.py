@@ -35,12 +35,12 @@ class Missions(unittest.TestCase):
                              + edition + "</edition></Patrimoine></properties></qgis>")
 
     def test_modele_incompatible(self):
-        with patch.object(package, "VERSION", 918), self.assertRaisesRegex(ValueError, "réservé au modèle 923"):
+        with patch.object(package, "VERSION", 918), self.assertRaisesRegex(ValueError, "réservé au modèle 924"):
             package.require_exchange_model()
 
     def test_base(self):
         db = sqlite3.connect(self.path)
-        db.execute("PRAGMA user_version=923")
+        db.execute("PRAGMA user_version=924")
         db.execute("PRAGMA application_id=" + ("1195724097" if self.other == "gemapi" else "1397047624"))
         db.close()
         with self.assertRaisesRegex(ValueError, "édition incompatible"):
@@ -75,3 +75,11 @@ class Missions(unittest.TestCase):
     def test_bordereau_meme_avec_empreinte_correcte(self):
         with self.assertRaisesRegex(ValueError, "Édition du bordereau"):
             package.read_reference(self.folder, self.receipt, self.path)
+
+    def test_mission_923(self):
+        token = {'edition': EDITION, 'modele': 923, 'surveillance': True}
+        content = payload(token)
+        self.receipt.write_bytes(content)
+        with patch.object(package, 'mobile_header', return_value=(None, 2154, None, digest(content), FORMAT, True, False)):
+            with self.assertRaisesRegex(ValueError, "autre modèle"):
+                package.read_reference(self.folder, self.receipt, self.path)

@@ -12,6 +12,7 @@ from qgis.core import QgsGeometry, QgsWkbTypes
 
 from ..spatialite import EDITION
 from ..sqlite_uri import sqlite_uri
+from ..cartography import ROOT_EXTENTS
 from ..domains import civil_date, photo_reference, capture_instant
 from ..photo_paths import resolve_reference
 from ..photo_records import METADATA, PARENT_FIELDS
@@ -283,6 +284,12 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     store = None
 
     with closing(sqlite3.connect(path)) as db, db:
+        for family in ROOT_EXTENTS:
+            table = f"carte_{family}"
+            if db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?", (table,)).fetchone():
+                for event in ("INSERT", "UPDATE", "DELETE"):
+                    db.execute(f"CREATE TRIGGER {table}_lecture_{event} BEFORE {event} ON {table} "
+                               "BEGIN SELECT RAISE(ABORT, 'Emprise patrimoniale consultative'); END")
         db.execute('''CREATE TABLE collecte_info(edition TEXT NOT NULL, format INTEGER NOT NULL, identifiant TEXT NOT NULL,
                    srid INTEGER NOT NULL, auteur_id TEXT NOT NULL, bordereau_sha256 TEXT,
                    bordereau_surveillance_sha256 TEXT)''')
@@ -423,6 +430,8 @@ def context_layers(store, source, crs, scope):
         fields = tuple(field for _, field, *_ in source.execute(f'PRAGMA table_info({table})')
                        if field in CONTEXT_FIELDS)
         clause, args = heritage.id_filter(scope.ids.get(family) if scope else None)
+        if family in ROOT_EXTENTS:
+            clause += " AND geom IS NOT NULL"
         rows = source.execute(
             f'SELECT {",".join(fields)},AsBinary(geom) FROM {table} WHERE {clause} ORDER BY id', args).fetchall()
         if not rows:

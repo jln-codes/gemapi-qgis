@@ -1,6 +1,6 @@
-# Contrat métier canonique GEMAPI — modèle 923
+# Contrat métier canonique GEMAPI — modèle 924
 
-Ce document consolide les règles métier validées au modèle 923 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 923](../model/README.md#ressources-officielles-du-modèle-923)
+Ce document consolide les règles métier validées au modèle 924 pour l’édition complète. Il s’applique indépendamment du moteur de stockage. Le schéma SQLite et le dictionnaire décrivent l’implémentation vérifiable. [Schéma](../model/schema.sql) · [Dictionnaire des champs, contraintes et valeurs](../model/dictionnaire.md) · [Référentiels et ressources 924](../model/README.md#ressources-officielles-du-modèle-924)
 
 Les éditions et bancs s’appuient sur les règles du modèle courant.
 
@@ -20,14 +20,16 @@ Le catalogue canonique compte **51 tables**, réparties entre **49 tables métie
 
 Les cours d’eau possèdent un texte libre facultatif **source** pour l’origine de la donnée dans Traçabilité. Les dates de suivi ne leur sont pas applicables.
 
-Les quatre racines sont les systèmes d’endiguement, les aménagements hydrauliques (AH), les cours d’eau et les milieux naturels. Les systèmes et AH sont des unités sans géométrie propre. La catégorie d’AH, facultative, est portée par l’AH. Les sections, ouvrages et stockages sont des composants structurants de l’AH. Dans le tableau, « principaux structurants » désigne les **cinq** familles suivantes : digues, cours d’eau AH, ouvrages AH, zones de stockage AH et milieux naturels. Les **huit** familles secondaires sont détaillées dans les lignes allant des parties physiques à la végétation.
+Les quatre racines sont les systèmes d’endiguement, les aménagements hydrauliques (AH), les cours d’eau et les milieux naturels. Les systèmes et AH peuvent disposer d’une emprise géographique propre, facultative, de type MultiPolygon XY. La catégorie d’AH, facultative, est portée par l’AH. Les sections, ouvrages et stockages sont des composants structurants de l’AH. Dans le tableau, « principaux structurants » désigne les **cinq** familles suivantes : digues, cours d’eau AH, ouvrages AH, zones de stockage AH et milieux naturels. Les **huit** familles secondaires sont détaillées dans les lignes allant des parties physiques à la végétation.
+
+Une emprise SE ou AH renseignée est valide, non vide et dans le SCR de stockage. Elle peut comprendre plusieurs parties disjointes. Elle est définie indépendamment des enfants et des zones protégées, sans calcul automatique, contrainte de containment, égalité ni obligation de renseignement. Les familles admissibles aux rattachements des désordres, observations et prestations demeurent inchangées.
 
 Chaque objet hors racine a exactement un parent dans l’ensemble admissible. Tout parent peut exister sans enfant. Un cours d’eau renseigné sur un AH ou une digue est une référence descriptive. Les périmètres et communes fournissent un contexte territorial. Les relations spatiales et les associations secondaires ne créent aucune filiation.
 
 | Famille | Parent direct autorisé | Géométrie métier |
 | --- | --- | --- |
-| Système d’endiguement (`systemes`) | Racine | Sans géométrie |
-| Aménagement hydraulique (`ah`) | Racine | Sans géométrie |
+| Système d’endiguement (`systemes`) | Racine | MultiPolygon facultatif |
+| Aménagement hydraulique (`ah`) | Racine | MultiPolygon facultatif |
 | Cours d’eau (`cours_eau`) | Racine | Multiligne |
 | Milieu naturel (`milieux_naturels`) | Racine | Multipolygone |
 | Digue (`digues`) | Système d’endiguement | Ligne de longueur strictement positive |
@@ -75,7 +77,7 @@ Les deux éditions autorisent la digue, le cours d’eau AH, l’ouvrage AH et l
 - **Instant d’acquisition géométrique.** `prestations.capture_le` représente un instant absolu valide et fini entre `0001-01-01T00:00:00Z` et `9999-12-31T23:59:59.999999Z`, bornes incluses. Conserver la précision à la microseconde sans perte, troncature ni arrondi. Stocker en texte ISO 8601 en UTC sous SQLite et en `timestamptz` sous PostgreSQL. Vérifier les bornes en UTC. La valeur est obligatoire en mode `PROPRE` et doit être NULL en modes `PARENT` et `ASSOCIATIONS`. Cette décision ne s’étend pas aux autres horodatages.
 - **Garantie en base.** Garantir ces domaines directement en base pour toute écriture autorisée, y compris les insertions, mises à jour et imports, indépendamment des validations applicatives. Conserver NULL lorsque le contrat l’autorise et maintenir les règles de présence, chronologie, unicité et rattachement. Inventorier et soumettre à arbitrage toute valeur historique incompatible. Toute correction silencieuse est interdite.
 
-SQLite 923 met en œuvre ces domaines. Les dates civiles sont stockées sous la forme AAAA-MM-JJ. Pour `capture_le`, SQLite accepte les formes UTC `AAAA-MM-JJThh:mm:ss[.ffffff]Z` et leur équivalent avec suffixe `+00:00`, de zéro à six chiffres fractionnaires. Convertir explicitement les représentations avec décalage non nul en UTC avant chargement, en conservant exactement l'instant et en contrôlant les bornes UTC. La validation SQL de l'heure et de la fraction ne fait intervenir ni jour julien ni arrondi. Les instants UTC historiques conformes restent textuellement identiques. Les références photographiques sont du texte Unicode représentable dans PostgreSQL (sans U+0000), sans modification des espaces significatifs.
+SQLite 924 met en œuvre ces domaines. Les dates civiles sont stockées sous la forme AAAA-MM-JJ. Pour `capture_le`, SQLite accepte les formes UTC `AAAA-MM-JJThh:mm:ss[.ffffff]Z` et leur équivalent avec suffixe `+00:00`, de zéro à six chiffres fractionnaires. Convertir explicitement les représentations avec décalage non nul en UTC avant chargement, en conservant exactement l'instant et en contrôlant les bornes UTC. La validation SQL de l'heure et de la fraction ne fait intervenir ni jour julien ni arrondi. Les instants UTC historiques conformes restent textuellement identiques. Les références photographiques sont du texte Unicode représentable dans PostgreSQL (sans U+0000), sans modification des espaces significatifs.
 
 La référence de convergence des trois domaines de valeurs est PostgreSQL 909, GEMAPI-App 0.9.9, révision `54627fe083e24d373da6cefadb0690bb93886fff`, catalogue `929931bbcd272a04ea21ea10cefd490f`, [CI 50683974129](https://github.com/jln-codes/gemapi-app/actions/runs/50683974129). La suppression des dates de suivi des tronçons est arbitrée conjointement avec le chantier PostgreSQL 910.
 
@@ -111,9 +113,9 @@ La partie physique porte le côté. Les sept autres familles secondaires, les d�
 
 La nature d’une partie physique relève de son type, distinct du vocabulaire de position. Les anciennes catégories supprimées et les valeurs composites ou ambiguës se traitent sur preuve lors d’une reprise.
 
-## Référentiels 923
+## Référentiels 924
 
-Le [catalogue initial](../model/referentiels_923.csv) décrit les 324 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
+Le [catalogue initial](../model/referentiels_924.csv) décrit les 324 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
 
 Pied de talus, Sommet de talus et Corps de digue sont des positions. Les parties physiques conservent leurs sept types. La couverture végétale se décrit dans le patrimoine végétal. L’attribut obligatoire `vegetation.invasive` signifie « signalée comme invasive » quand il vaut 1. La valeur initiale 0 signifie « non signalée ». Le désordre VEI et cet attribut peuvent exister indépendamment. Aucun des deux ne crée ni ne renseigne automatiquement l’autre. La suite « Archivé » d’une observation ne clôt pas le désordre.
 

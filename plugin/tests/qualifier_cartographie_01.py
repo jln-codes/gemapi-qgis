@@ -16,7 +16,7 @@ from qgis.gui import QgsLayerTreeView
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor
 
-from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, SINGLE_LAYERS, layer_family
+from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, ROOT_EXTENTS, SINGLE_LAYERS, layer_family
 from gemapi_qgis.form_catalog import TITLES
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.terrain.preparation import qgis_selection
@@ -32,19 +32,20 @@ def check(path, output, label, terrain=False):
     assert not tree.hasCustomLayerOrder()
     assert all(layer.isValid() for layer in project.mapLayers().values())
     ah_group = tree.findGroup('Aménagements hydrauliques')
-    expected = ('Cours d’eau AH', 'Ouvrages AH', 'Zones de stockage AH', 'Aménagements hydrauliques')
+    expected = ('Cours d’eau AH', 'Ouvrages AH', 'Zones de stockage AH',
+                'Aménagements hydrauliques — Emprises' if terrain else 'Aménagements hydrauliques')
     if ah_group is not None:
         names = tuple(node.name() for node in ah_group.findLayers())
         assert names == tuple(name for name in expected if name in names), names
         if not terrain:
             assert names == expected, names
         elif label == 'terrain-complet':
-            assert names == expected[:-1], names
+            assert names == expected, names
             assert project.mapLayersByName('Aménagements hydrauliques')
     digues = tree.findGroup('Digues et tronçons')
     if digues is not None:
         names = tuple(node.name() for node in digues.findLayers())
-        expected = ('Digues', 'Tronçons', 'Systèmes d’endiguement')
+        expected = ('Digues', 'Tronçons', 'Systèmes d’endiguement — Emprises' if terrain else 'Systèmes d’endiguement')
         assert names == tuple(name for name in expected if name in names), names
         if not terrain:
             assert names == expected, names
@@ -106,7 +107,7 @@ def check(path, output, label, terrain=False):
                 rgba = tuple(map(int, properties[property_name].split(",")[:4]))
                 assert rgba == (*wanted, 255), (layer.name(), rgba, wanted)
             if kind == "SimpleFill":
-                assert properties["style"] == "solid", layer.name()
+                assert properties["style"] == ("no" if family in ROOT_EXTENTS else "solid"), layer.name()
                 assert tuple(map(int, properties["color"].split(",")[:4])) == (*wanted, 128)
                 assert layer.opacity() == 1
                 assert all(float(symbol.get("alpha", "1")) == 1
@@ -314,8 +315,8 @@ def main():
     check_observations(demo, output)
     records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
-        ("terrain-complet", "montagny-terrain-923.zip"),
-        ("terrain-selectif", "montagny-terrain-923-selectif.zip"),
+        ("terrain-complet", "montagny-terrain-924.zip"),
+        ("terrain-selectif", "montagny-terrain-924-selectif.zip"),
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)

@@ -63,6 +63,8 @@ def qualify(fixture, out):
     source = office / 'montagny.sqlite'
     with closing(connect(source, readonly=True)) as db:
         author, importer = [uid for uid, in db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY nom LIMIT 2')]
+        initial_extents = {family: dict(db.execute(f'SELECT id,geom FROM {family}'))
+                           for family in ('ah', 'systemes')}
         specs = contracts(db)
         rows = {field.reference: db.execute(f'SELECT id FROM {field.reference} ORDER BY id LIMIT 1').fetchone()[0]
                 for spec in specs.values() for field in spec.fields if field.required and field.reference}
@@ -168,7 +170,10 @@ def qualify(fixture, out):
         assert not db.execute('SELECT 1 FROM ah WHERE id=?', (parents['ah'],)).fetchone()
     integrate(source, office, folder, receipt, importer, plan)
     with closing(connect(source, readonly=True)) as db:
-        assert db.execute('SELECT designation,cree_par FROM ah WHERE id=?', (parents['ah'],)).fetchone() == (renamed, author)
+        assert db.execute('SELECT designation,cree_par,geom FROM ah WHERE id=?', (parents['ah'],)).fetchone() == (renamed, author, None)
+        for family, extents in initial_extents.items():
+            assert all(db.execute(f'SELECT geom FROM {family} WHERE id=?', (uid,)).fetchone() == (geom,)
+                       for uid, geom in extents.items())
         assert db.execute('SELECT ah_id FROM ah_stockage WHERE id=?', (parents['ah_stockage'],)).fetchone() == (parents['ah'],)
         assert db.execute('SELECT ah_ouvrage_id,ah_stockage_id,valid FROM equipements_mesure WHERE id=?',
                           (parents['equipements_mesure'],)).fetchone() == (parents['ah_ouvrage'], None, 0)

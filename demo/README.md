@@ -2,11 +2,11 @@
 
 La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 100 désordres, 161 observations et 143 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
 
-Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 923, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
+Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 924, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
 ## Ouvrir et reconstruire Montagny
 
-Pour essayer le modèle 923, installer le ZIP candidat Desktop 0.9.63 du [lot de recette](../docs/construction.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les 36 JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
+Pour essayer le modèle 924, installer le ZIP candidat Desktop 0.9.64 du [lot de recette](../docs/construction.md) dans QGIS 3.44, puis choisir **Ouvrir la démo** dans le panneau gemapi-qgis. Le QGZ, la base et les 36 JPEG sont contenus dans le ZIP et extraits dans un dossier temporaire à chaque nouvelle ouverture. Le fond OSM utilise un service distant.
 
 Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable SpatiaLite 5, lancer la construction. Fermer les projets utilisant le dossier de sortie avant sa reconstruction et conserver les éditions personnelles dans une copie.
 
@@ -17,7 +17,7 @@ Depuis la racine du clone, avec le Python de QGIS, GDAL et le module chargeable 
 La commande installe les neuf lots SQL dans une base neuve, assemble le projet et embarque les 36 JPEG dans le ZIP. Les missions complète et sélective sont générées séparément sous `audits/` lors de la qualification ; seul le ZIP installable de l’édition est livré avec les documents d’accompagnement. Pour une copie autonome à qualifier ou à déplacer, extraire le contenu du ZIP dans un dossier neuf. Le constructeur peut également reproduire la démonstration depuis les sources.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.63.zip --sortie audits/Montagny
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.64.zip --sortie audits/Montagny
 /usr/bin/python3 plugin/tools/build_plugin.py --demo audits/Montagny-reconstruit
 ```
 
@@ -78,3 +78,7 @@ La digue des Saules porte un candélabre, un câble et un regard fictifs pour v�
 Les opérations fictives portant sur les habitats utilisent Étude environnementale et celles sur les berges restaurées Confortement de berge. Le piétinement animal relève de Faune. Ces choix propres au scénario ne valent pas correspondance générale.
 
 `sql/18_cartographie.sql` requalifie trois prestations fictives en Cartographie de terrain : Yzeron (point, lignes et surface, quatre composants de trois familles), Merdanson (point et ligne) et secteur amont (ligne et surface). Un repère fictif est ajouté à l’Yzeron au début du cheminement. Les 100 UUID de prestations, leurs parents principaux et les 143 références photographiques sont conservés. Les vingt fichiers de recette PDF restent absents. Les onze liens de démonstration contribuent explicitement à leur emprise.
+
+### Emprises des systèmes et aménagements hydrauliques
+
+Montagny comprend trois systèmes avec des emprises fictives définies séparément des digues, dont une emprise multipartie, et un système sans emprise. Quatre AH ont une emprise issue de l’union initiale des zones de stockage correspondantes, normalisée en MultiPolygon. Un AH reste sans emprise. Les cinq AH supplémentaires de SEAH-Suivi suivent la même convention de peuplement. Les UUID et WKB EPSG:2154 sont fixés dans `data/14_patrimoine.json` et les sources SQL. Cette convention de démonstration est commune à SQLite et PostgreSQL. Chaque emprise demeure indépendante de ses enfants et peut être modifiée ou effacée librement selon le contrat canonique.

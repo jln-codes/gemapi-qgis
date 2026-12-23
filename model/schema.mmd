@@ -28,6 +28,7 @@ erDiagram
         TEXT cree_par FK
         TEXT modifie_par FK
         TEXT date_modification
+        BLOB geom
     }
     cours_eau |o--o{ ah : "cours_eau_id"
     techniciens |o--o{ ah : "cree_par"
@@ -723,6 +724,7 @@ erDiagram
         TEXT cree_par FK
         TEXT modifie_par FK
         TEXT date_modification
+        BLOB geom
     }
     techniciens |o--o{ systemes : "cree_par"
     techniciens |o--o{ systemes : "modifie_par"

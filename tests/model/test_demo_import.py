@@ -49,6 +49,10 @@ def check_database(cursor):
         count = "+".join(f"({col} IS NOT NULL)" for col in columns)
         assert rows(f"SELECT count(*) FROM {table} WHERE {count}<>1") == [(0,)], table
 
+    assert rows("SELECT count(geom),count(*)-count(geom),max(ST_NumGeometries(geom)) FROM systemes") == [(3, 1, 2)]
+    assert rows("SELECT count(geom),count(*)-count(geom) FROM ah") == [(4 if FULL else 9, 1)]
+    assert rows("SELECT count(*) FROM ah a WHERE geom IS NOT NULL AND "
+                "ST_Equals(a.geom,(SELECT ST_Union(s.geom) FROM ah_stockage s WHERE s.ah_id=a.id)) IS NOT 1") == [(0,)]
     assert rows("SELECT count(*) FROM desordres WHERE date_fin IS NULL") == [(25,)]
     count = "+".join(f"({name}_id IS NOT NULL)" for name in PATRIMOINE)
     assert rows(f"SELECT count(*) FROM desordres WHERE {count}<>1") == [(0,)]

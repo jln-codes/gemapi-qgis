@@ -16,7 +16,7 @@ from zipfile import BadZipFile, ZipFile
 
 from qgis.core import QgsDataSourceUri
 
-from .cartography import SECTOR_VIEW, sector_database
+from .cartography import ROOT_EXTENTS, SECTOR_VIEW, sector_database
 from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
@@ -203,6 +203,8 @@ def _validate_pair(project, database, *, published_path=None, blank=False):
             if provider == "spatialite":
                 uri = QgsDataSourceUri(source)
                 table, geometry = uri.table(), uri.geometryColumn()
+                if table in ROOT_EXTENTS and geometry != "geom":
+                    raise ValueError(f"Couche racine non spatialisée : {table}")
             elif provider == "virtual" and sector_database(source):
                 table, geometry = SECTOR_VIEW, "geom"
             else:

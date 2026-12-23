@@ -22,7 +22,7 @@ class TerrainCommands:
         project = QgsProject.instance()
         context = current(project)
         if not context.path:
-            raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 923.')
+            raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 924.')
         anchor = next(layer for layer in project.mapLayers().values()
                       if layer.providerType() == 'spatialite' and layer_path(layer, project) == context.path)
         ensure_saved(anchor)

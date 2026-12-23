@@ -209,7 +209,7 @@ CREATE TABLE ah (
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     modifie_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
-    date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
+    date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))), geom BLOB CONSTRAINT ah_geom_924 CHECK (geom IS NULL OR (ST_IsValid(geom) IS 1 AND ST_IsEmpty(geom) IS 0 AND ST_SRID(geom) IS /*storage_srid*/2154 AND CoordDimension(geom) IS 'XY' AND GeometryType(geom) IS 'MULTIPOLYGON')),
     CHECK (date_fin >= date_debut)
 ) STRICT;
 
@@ -302,7 +302,7 @@ CREATE TABLE systemes (
     cree_le TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00','now')) CHECK(cree_le IS NULL OR (julianday(cree_le) IS NOT NULL AND (substr(cree_le,-1)='Z' OR substr(cree_le,-6,1) IN ('+','-')))),
     cree_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
     modifie_par TEXT REFERENCES techniciens(id) ON DELETE RESTRICT,
-    date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))),
+    date_modification TEXT  CHECK(date_modification IS NULL OR (typeof(julianday(date_modification))='real' AND (substr(date_modification,-1)='Z' OR substr(date_modification,-6,1) IN ('+','-')))), geom BLOB CONSTRAINT systemes_geom_924 CHECK (geom IS NULL OR (ST_IsValid(geom) IS 1 AND ST_IsEmpty(geom) IS 0 AND ST_SRID(geom) IS /*storage_srid*/2154 AND CoordDimension(geom) IS 'XY' AND GeometryType(geom) IS 'MULTIPOLYGON')),
     CHECK (date_fin >= date_debut)
 ) STRICT;
 
@@ -883,6 +883,7 @@ CREATE TABLE troncons_virtuels (
 
 -- Typmods, SRID et index R-tree.
 
+SELECT RecoverGeometryColumn('ah','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 SELECT RecoverGeometryColumn('ah_ouvrage','geom',/*storage_srid*/2154,'LINESTRING','XY');
 SELECT RecoverGeometryColumn('ah_sections','geom_reference',/*storage_srid*/2154,'LINESTRING','XY');
 SELECT RecoverGeometryColumn('ah_stockage','geom',/*storage_srid*/2154,'POLYGON','XY');
@@ -912,12 +913,14 @@ SELECT RecoverGeometryColumn('parties_physiques','geom_lignes',/*storage_srid*/2
 SELECT RecoverGeometryColumn('parties_physiques','geom_polygones',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 SELECT RecoverGeometryColumn('prestations','geom',/*storage_srid*/2154,'GEOMETRY','XY');
 SELECT RecoverGeometryColumn('milieux_naturels','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
+SELECT RecoverGeometryColumn('systemes','geom',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 SELECT RecoverGeometryColumn('structures_constitutives','geom_lignes',/*storage_srid*/2154,'MULTILINESTRING','XY');
 SELECT RecoverGeometryColumn('structures_constitutives','geom_polygones',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 SELECT RecoverGeometryColumn('vegetation','geom_points',/*storage_srid*/2154,'MULTIPOINT','XY');
 SELECT RecoverGeometryColumn('vegetation','geom_lignes',/*storage_srid*/2154,'MULTILINESTRING','XY');
 SELECT RecoverGeometryColumn('vegetation','geom_polygones',/*storage_srid*/2154,'MULTIPOLYGON','XY');
 
+SELECT CreateSpatialIndex('ah','geom');
 SELECT CreateSpatialIndex('ah_ouvrage','geom');
 SELECT CreateSpatialIndex('ah_sections','geom_reference');
 SELECT CreateSpatialIndex('ah_stockage','geom');
@@ -945,6 +948,7 @@ SELECT CreateSpatialIndex('parties_physiques','geom_lignes');
 SELECT CreateSpatialIndex('parties_physiques','geom_polygones');
 SELECT CreateSpatialIndex('prestations','geom');
 SELECT CreateSpatialIndex('milieux_naturels','geom');
+SELECT CreateSpatialIndex('systemes','geom');
 SELECT CreateSpatialIndex('structures_constitutives','geom_lignes');
 SELECT CreateSpatialIndex('structures_constitutives','geom_polygones');
 SELECT CreateSpatialIndex('vegetation','geom_points');
@@ -3014,7 +3018,7 @@ UPDATE ah SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT auteur
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE _ecriture SET creation_table=NULL,creation_id=NULL WHERE id=1;
 END;
-CREATE TRIGGER auteur_ah_UPDATE AFTER UPDATE OF cours_eau_id,id,designation,categorie,cree_le,date_debut,date_fin ON ah BEGIN
+CREATE TRIGGER auteur_ah_UPDATE AFTER UPDATE OF cours_eau_id,id,designation,categorie,cree_le,date_debut,date_fin,geom ON ah BEGIN
 UPDATE ah SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -3265,7 +3269,7 @@ UPDATE systemes SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT 
     date_modification=(SELECT instant FROM _ecriture) WHERE id=NEW.id;
 UPDATE _ecriture SET creation_table=NULL,creation_id=NULL WHERE id=1;
 END;
-CREATE TRIGGER auteur_systemes_UPDATE AFTER UPDATE OF id,commentaire,designation,population_protegee,classement,niveau_protection,valid,cree_le,date_debut,date_fin ON systemes BEGIN
+CREATE TRIGGER auteur_systemes_UPDATE AFTER UPDATE OF id,commentaire,designation,population_protegee,classement,niveau_protection,valid,cree_le,date_debut,date_fin,geom ON systemes BEGIN
 UPDATE systemes SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
         WHEN substr(OLD.date_modification,21,6)='999999' THEN
             strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
@@ -4799,5 +4803,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=923;
+PRAGMA user_version=924;
 COMMIT;

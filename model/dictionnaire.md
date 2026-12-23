@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 923
+# Dictionnaire SpatiaLite GEMAPI · modèle 924
 
 Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
@@ -42,6 +42,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `geom` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
 
 ### `ah_ouvrage`
 
@@ -608,7 +609,13 @@ Valeurs distribuées
 
 Valeurs distribuées
 
+- `105ef01b-f14d-558e-b1a9-f6e485b82821` — Écologie Terrain
+- `1298d81f-9032-56c4-9190-e18451901145` — Paysages et Milieux
+- `4af6bff4-6d57-5dd4-bc7e-e056c3b4424d` — Atelier des Eaux
 - `aebba0c1-bc1e-54f1-96e6-04fdb65983e0` — Indéfini
+- `b864047f-285e-579d-b11e-1b1d6f83ce9a` — Entreprise Rivage Nord
+- `ead882ea-af61-56c7-8f07-2c1ad85a98c2` — Régie technique des milieux
+- `fc0f12f2-ff8c-54ac-a505-ce3617b8098d` — Travaux hydrauliques du bassin
 
 ### `prestations`
 
@@ -856,6 +863,7 @@ Valeurs distribuées
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `geom` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
 
 ### `techniciens`
 

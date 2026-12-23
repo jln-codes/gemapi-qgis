@@ -394,6 +394,7 @@ def main():
     parser.add_argument('--source', type=Path)
     parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--emprises', action='store_true', help='Spatialiser les couches SE et AH dans une copie du QGZ existant.')
     mode.add_argument('--charte', action='store_true', help='Appliquer la charte à une copie du QGZ source.')
     mode.add_argument('--generer', action='store_true', help='Assembler le projet sur --base, ou reproduire la présentation de Montagny.')
     mode.add_argument('--simuler', action='store_true', help='Comparer sans écrire (mode par défaut).')
@@ -403,16 +404,16 @@ def main():
     parser.add_argument('--rapport', type=Path, help='Écrire explicitement le bilan JSON, sans secrets.')
     args = parser.parse_args()
     try:
-        if args.charte:
+        if args.charte or args.emprises:
             if args.source is None or args.base or args.rapport:
-                parser.error("--charte attend --source et une destination QGZ neuve.")
+                parser.error("--charte et --emprises attendent --source et une destination QGZ neuve.")
             source, destination = args.source.resolve(), args.destination.resolve()
             if source.suffix.lower() != ".qgz" or destination.suffix.lower() != ".qgz":
                 parser.error("La source et la destination doivent être des fichiers QGZ.")
             if source.parent != destination.parent:
                 parser.error("Créer la copie dans le dossier du QGZ source pour conserver les chemins relatifs.")
             check_charter_source(source)
-            charter_archive(source, destination)
+            charter_archive(source, destination, roots_only=args.emprises)
             print(destination)
             return
         if args.generer:

@@ -18,7 +18,7 @@ from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCo
                        QgsCoordinateTransformContext, QgsDataSourceUri, QgsPathResolver,
                        QgsProject, QgsReadWriteContext, QgsRectangle)
 
-from .cartography import apply_charter, sector_database, sector_map_source, sector_source
+from .cartography import apply_charter, sector_database, sector_map_source, sector_source, spatialize_roots
 from .crs import EPSG_2154
 from .project_resources import resource_path
 from .form_layout import configure
@@ -254,6 +254,7 @@ def project_bytes(destination, database=None):
     xml = resource_path("project.qgs.in").read_bytes()
     root = ET.fromstring(xml)
     complete_template(root)
+    spatialize_roots(root)
     apply_charter(root)
     properties = ET.SubElement(root.find("properties"), "Patrimoine")
     ET.SubElement(properties, "edition", type="QString").text = EDITION

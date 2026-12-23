@@ -8,12 +8,12 @@ GEMAPI-QGIS est une extension de QGIS pour les techniciens chargés de la gestio
 
 Les deux extensions sont autonomes, partagent les mêmes outils de suivi et peuvent coexister dans un même profil QGIS.
 
-| Édition | Périmètre | Télécharger la version 0.9.63 |
+| Édition | Périmètre | Télécharger la version 0.9.64 |
 | --- | --- | --- |
-| **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-923-0.9.63/gemapi-qgis-0.9.63.zip) |
-| **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-923-0.9.63/seah-suivi-qgis-0.9.63.zip) |
+| **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-924-0.9.64/gemapi-qgis-0.9.64.zip) |
+| **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-924-0.9.64/seah-suivi-qgis-0.9.64.zip) |
 
-Les liens de téléchargement deviennent actifs à la publication des releases 0.9.63. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
+Les liens de téléchargement deviennent actifs à la publication des releases 0.9.64. Les releases publiques actuelles 0.9.62 restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
 
 ## Essayer en quelques minutes
 
@@ -48,12 +48,12 @@ Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide
 
 ## Versions, prérequis et licences
 
-Les deux éditions 0.9.63 utilisent le modèle SQLite 923 et le format terrain 16. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves et la recette des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
+Les deux éditions 0.9.64 utilisent le modèle SQLite 924 et le format terrain 16. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves et la recette des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
 
 Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier fictives, des illustrations photographiques synthétiques et des ressources géographiques attribuées. Les licences et attributions sont détaillées dans [LICENSE](LICENSE), [NOTICE](NOTICE) et les [sources de Montagny](demo/data/SOURCES.md). Les captures montrent la démonstration fictive.
 
 ## Développement et constructeurs externes
 
-- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources officielles du modèle 923](model/README.md#ressources-officielles-du-modèle-923).
+- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources officielles du modèle 924](model/README.md#ressources-officielles-du-modèle-924).
 - [Construction et qualification](docs/construction.md), [publication](docs/publication.md) et [démonstration](demo/README.md).
 - [Feuille de route](ROADMAP.md), [historique](docs/historique.md) et [signalement d’une anomalie](https://github.com/jln-codes/gemapi-qgis/issues).

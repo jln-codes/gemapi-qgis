@@ -182,11 +182,11 @@ def exercise():
         key = group if group in wanted else next(key for key in wanted if key.startswith(group + '/'))
         render(layouts()[key], 'montagny-' + group.replace('/', '-'))
     note('Démonstration A3 et légendes natives rendues')
-    legacy = demo.with_name('Projet 923 existant.qgz')
+    legacy = demo.with_name('Projet 924 existant.qgz')
     legacy_copy(demo, legacy)
     read(legacy)
     check_layouts(db_path)
-    note('Projet 923 existant activé sans reconstruction')
+    note('Projet 924 existant activé sans reconstruction')
     # Reconstituer les métadonnées des cartes individuelles 0.9.54,
     # y compris celles héritées par une copie personnelle renommée.
     obsolete = {}

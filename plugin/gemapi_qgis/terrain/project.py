@@ -21,7 +21,7 @@ from .operations import ACTION
 from .data import DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TARGETS
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
-from ..cartography import COMPONENTS, charter_archive, component_title
+from ..cartography import COMPONENTS, ROOT_EXTENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
 from ..photo_paths import MEDIA_ROOTS
 from ..record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
@@ -574,7 +574,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     observation_layer, = [layer for layer, family in parents if family == 'observations']
     photo_form(photos, author_id, prestations, observation_layer, catalog)
     for table, geom, kind in rows:
-        if table in specs or table not in (*TARGETS, 'communes', 'contour_administratif', 'bassin_hydrographique', 'troncons_virtuels'):
+        if (table in specs and table not in ROOT_EXTENTS) or table not in (*ROOT_EXTENTS, *TARGETS, 'communes', 'contour_administratif', 'bassin_hydrographique', 'troncons_virtuels'):
             continue
         subset = f'{geom} IS NOT NULL' if geom.startswith('geom_') and geom != 'geom_reference' else ''
         if table not in context:
@@ -582,7 +582,10 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         if progress:
             progress('Construction des couches de consultation')
         target = TARGETS.get(table)
-        title = target.label if target else {'communes': 'Communes', 'contour_administratif': 'Contour administratif',
+        if table in ROOT_EXTENTS:
+            title = LABELS.get(table, 'Systèmes d’endiguement') + ' — Emprises'
+        else:
+            title = target.label if target else {'communes': 'Communes', 'contour_administratif': 'Contour administratif',
                                               # BEGIN GEMAPI
                                               'bassin_hydrographique': 'Bassin versant',
                                               # END GEMAPI
@@ -590,7 +593,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         if subset:
             title += ' · ' + ('point', 'ligne', 'surface')[(kind-1) % 3]
         layer = gpkg(folder, 'carte_' + table, title)
-        add_layer(project, heritage if target or scope and table == 'troncons_virtuels' else territory, layer,
+        add_layer(project, heritage if target or table in ROOT_EXTENTS or scope and table == 'troncons_virtuels' else territory, layer,
                   identifiable=table not in ('communes', 'contour_administratif', 'bassin_hydrographique'))
         if not scope or any(family == table for family, _ in scope.selected):
             extent.combineExtentWith(layer.extent())
@@ -609,10 +612,10 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             layer.renderer().setSymbol(QgsFillSymbol.createSimple({
                 'style': 'no', 'outline_color': '#145d91', 'outline_width': '0.7'}))
         # END GEMAPI
-        if table not in ('communes', 'bassin_hydrographique') and not target:
+        if table not in (*ROOT_EXTENTS, 'communes', 'bassin_hydrographique') and not target:
             tree.findLayer(layer.id()).setItemVisibilityChecked(False)
         config, root = form(layer)
-        summary = tab(root, 'Patrimoine' if target else 'Territoire')
+        summary = tab(root, 'Patrimoine' if target or table in ROOT_EXTENTS else 'Territoire')
         if table == 'troncons_virtuels':
             add_fields(layer, summary, ('designation', 'debut_m', 'fin_m'))
         else:
@@ -624,7 +627,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             layer.setDisplayExpression("""coalesce(nullif(trim("designation"), ''), concat(
                 'Tronçon ', format_number("debut_m",2), ' – ', format_number("fin_m",2), ' m'))""")
         else:
-            layer.setDisplayExpression('"designation"' if target else '"nom"')
+            layer.setDisplayExpression('"designation"' if target or table in ROOT_EXTENTS else '"nom"')
         if target:
             parents.append((layer, table))
         layer.setEditFormConfig(config)

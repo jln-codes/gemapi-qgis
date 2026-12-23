@@ -100,7 +100,7 @@ class PatrimonyLayout(unittest.TestCase):
 
     def test_canonical_data_and_repeatable_project(self):
         with closing(sqlite3.connect(DIST/'montagny.sqlite')) as db:
-            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],923)
+            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],924)
             self.assertFalse(db.execute('SELECT id FROM observations WHERE urgence_id IS NULL').fetchall())
         expected=project_bytes(DIST/'prestations_demo.qgz')
         self.assertEqual(expected,project_bytes(DIST/'prestations_demo.qgz'))

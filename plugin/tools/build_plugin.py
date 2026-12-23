@@ -417,8 +417,8 @@ def build_demo(stage):
 
 
 def build_distribution(destination, version, *, reference=None, revision=None):
-    if MODEL != 923:
-        raise ValueError("Le format terrain 16 exige le modèle 923.")
+    if MODEL != 924:
+        raise ValueError("Le format terrain 16 exige le modèle 924.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent, prefix=".montagny-construction-") as temp:
         demo = reference

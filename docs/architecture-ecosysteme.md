@@ -4,7 +4,7 @@ Gemapi-qgis constitue un écosystème autonome associant QGIS Desktop, l’exten
 
 ## Contrat métier commun, implémentations adaptées
 
-Le contrat métier commun couvre identités, nomenclatures, filiations, associations, intégrité et captures historiques. Le catalogue canonique 923 compte 49 tables métier et référentiels applicatifs et deux tables techniques, pour 51 tables au total. [Contrat métier canonique](CONTRAT-METIER-CANONIQUE.md)
+Le contrat métier commun couvre identités, nomenclatures, filiations, associations, intégrité et captures historiques. Le catalogue canonique 924 compte 49 tables métier et référentiels applicatifs et deux tables techniques, pour 51 tables au total. [Contrat métier canonique](CONTRAT-METIER-CANONIQUE.md)
 
 Gemapi-qgis et gemapi-app disposent d’architectures techniques indépendantes. La WebApp et sa PWA peuvent devenir les interfaces principales de gemapi-app, QGIS jouant un rôle complémentaire de cartographie et d’analyse. Chaque implémentation choisit ses moyens de respecter le contrat commun.
 
@@ -26,7 +26,7 @@ Dans les projets Desktop, le patrimoine demeure éditable nativement, y compris 
 
 Les missions complètes ou sélectives emportent un périmètre de travail hors connexion. Le retour compare la mission, le bordereau privé de départ et la base canonique. Le candidat garde une fiche de prestation par UUID, distingue les liens informatifs des sources d’emprise et verrouille les emprises partiellement exportées. Le retour exige la base et le bordereau de départ au format courant. [Qualification du candidat](GEMAPI-REFERENTIELS-01.md)
 
-GEMAPI-QGIS reste le dépôt unique de développement et de distribution, avec une seule chaîne de construction et une CI. SEAH-Suivi est une distribution spécialisée. Le profil SQL 923 exclut les milieux naturels et le bassin hydrographique, tout en conservant le contour administratif. Le constructeur sélectionne les modules et les éléments de catalogue avant assemblage. Les modules Python ont des noms propres à chaque édition et coexistent dans un même profil QGIS. Le projet, le GeoPackage et le bordereau déclarent l’édition. Les retours d’une autre édition ou sans identification sont refusés avant écriture. Les archives spécialisées sont contrôlées récursivement.
+GEMAPI-QGIS reste le dépôt unique de développement et de distribution, avec une seule chaîne de construction et une CI. SEAH-Suivi est une distribution spécialisée. Le profil SQL 924 exclut les milieux naturels et le bassin hydrographique, tout en conservant le contour administratif. Le constructeur sélectionne les modules et les éléments de catalogue avant assemblage. Les modules Python ont des noms propres à chaque édition et coexistent dans un même profil QGIS. Le projet, le GeoPackage et le bordereau déclarent l’édition. Les retours d’une autre édition ou sans identification sont refusés avant écriture. Les archives spécialisées sont contrôlées récursivement.
 
 Les bases personnelles et médias restent locaux. Les données institutionnelles et configurations privées restent hors du dépôt public ; les recettes utilisent uniquement les données fictives et géographiques publiques documentées. Les rapports distinguent automatisation, parcours graphiques et validations humaines.
 

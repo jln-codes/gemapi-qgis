@@ -64,7 +64,8 @@ def montagny(root):
                 ref = UUID(record["id"])
                 ah = str(uuid5(ref, "aménagement fictif"))
                 result.append(("ah", dict(id=ah, designation="ZEC · " + record["designation"],
-                                          categorie="ZEC", date_debut=record["date_debut"], cree_le=record["cree_le"])))
+                                          categorie="ZEC", date_debut=record["date_debut"], cree_le=record["cree_le"],
+                                          geom={"wkb_hex": shape.ExportToWkb(ogr.wkbNDR).hex()})))
                 record.update(id=str(uuid5(ref, "stockage fictif")), ah_id=ah,
                               geom={"wkb_hex": shape.GetGeometryRef(0).ExportToWkb(ogr.wkbNDR).hex()})
                 table = "ah_stockage"
@@ -298,8 +299,8 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10362880", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "490acdb7d986f364f94e6c90cd7675b0414078ea51b839ab55641dcd773f0c2e"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10424320", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "8cd900fabe43237fbb5fc0c7c0a243ca2a2ef168e25161cd1155b68c8eb489b7"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

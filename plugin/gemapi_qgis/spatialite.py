@@ -10,7 +10,7 @@ from .sqlite_uri import sqlite_uri
 
 EDITION = "gemapi"
 APPLICATION_ID = 1195724097
-VERSION = 923
+VERSION = 924
 MEASURES = ("nombre_points", "longueur_m", "surface_m2", "type_geometrie",
             "type_geometrie_postgis")
 

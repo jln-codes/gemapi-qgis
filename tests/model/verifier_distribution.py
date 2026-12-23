@@ -102,7 +102,7 @@ def verify_qfield(missions):
     from gemapi_qgis.terrain.data import DIMENSIONS, FORMAT, PROJECT, STORE
     from gemapi_qgis.terrain.package import mobile_header, open_return
 
-    assert (VERSION, FORMAT) == (923, 16)
+    assert (VERSION, FORMAT) == (924, 16)
     check_files(missions, set(mobile_names()))
     baseline = None
     full_shapes = {}
@@ -162,6 +162,21 @@ def verify_qfield(missions):
             assert all((folder / item).is_file() for item in ('NOTICE', 'LICENSE', 'SOURCES.md'))
             with closing(sqlite3.connect(folder / STORE)) as db:
                 assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+                assert not db.execute("SELECT 1 FROM gpkg_geometry_columns WHERE table_name='p_ah_100'").fetchone()
+                for family in ('systemes', 'ah'):
+                    name = f'carte_{family}'
+                    if name not in roles:
+                        assert scoped
+                        continue
+                    assert roles[name].get('readOnly') == '1'
+                    assert db.execute('SELECT geometry_type_name FROM gpkg_geometry_columns WHERE table_name=?', (name,)).fetchone() == ('MULTIPOLYGON',)
+                    assert db.execute(f'SELECT count(*) FROM {name} WHERE geom IS NULL').fetchone() == (0,)
+                    try:
+                        db.execute(f'UPDATE {name} SET designation=designation')
+                    except sqlite3.IntegrityError as e:
+                        assert 'Emprise patrimoniale consultative' in str(e)
+                    else:
+                        raise AssertionError(name)
                 check_mobile_choices(layers, owner, db)
                 assert db.execute('SELECT format FROM collecte_info').fetchall() == [(FORMAT,)]
                 assert db.execute(f'SELECT count(*), count(DISTINCT id), count(verrou) FROM {OWNER}').fetchone() == (
@@ -356,7 +371,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
         payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
                           for row in catalogue).encode("utf-8")
-        with (ROOT / "model/catalogues_923.csv").open(encoding="ascii") as stream:
+        with (ROOT / "model/catalogues_924.csv").open(encoding="ascii") as stream:
             expected, = [r["sha256"] for r in csv.DictReader(stream) if r["profil"] == EDITION and r["srid"] == "2154"]
         assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
         for table in TERRITORIES:
@@ -423,7 +438,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         for name in views:
             assert db.execute("SELECT 1 FROM sqlite_schema WHERE name=? AND type='view'", (name,)).fetchone()
         geometry = db.execute("SELECT f_table_name,f_geometry_column,srid,coord_dimension,spatial_index_enabled FROM geometry_columns").fetchall()
-        assert (len(geometry), sum(row[4] for row in geometry)) == ((37, 32) if FULL else (35, 31))
+        assert (len(geometry), sum(row[4] for row in geometry)) == ((39, 34) if FULL else (37, 33))
         for table, field, srid, dimension, _ in geometry:
             assert srid == 2154 and dimension == 2
             assert not db.execute(f'SELECT 1 FROM "{table}" WHERE "{field}" IS NOT NULL AND '

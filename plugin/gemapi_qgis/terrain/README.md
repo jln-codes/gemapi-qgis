@@ -1,10 +1,10 @@
-# Recette coordonnée 923 • gemapi-qgis 0.9.63
+# Recette coordonnée 924 • gemapi-qgis 0.9.64
 
-Préparer et réintégrer les missions au format 16 avec une base SQLite 923. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 16 avec une base SQLite 924. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 
-1. Dans QGIS 3.44, installer le ZIP gemapi-qgis. Pour une mise à jour, désinstaller d’abord l’ancienne extension QField indépendante puis mettre à jour l’extension Desktop. Vérifier les deux commandes terrain dans **Extensions → gemapi-qgis**. Ouvrir la démonstration ou une base 923, enregistrer les modifications en cours et choisir le technicien actif.
+1. Dans QGIS 3.44, installer le ZIP gemapi-qgis. Pour une mise à jour, désinstaller d’abord l’ancienne extension QField indépendante puis mettre à jour l’extension Desktop. Vérifier les deux commandes terrain dans **Extensions → gemapi-qgis**. Ouvrir la démonstration ou une base 924, enregistrer les modifications en cours et choisir le technicien actif.
 2. Choisir **Extensions → gemapi-qgis → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Pour essayer la collecte et le retour, préparer sa propre mission depuis la démo permanente. Les missions de test Montagny générées pendant la qualification ne sont pas distribuées.
 
@@ -54,3 +54,5 @@ Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. L
 
 
 Sur la carte, le bouton **Toutes** de la barre des extensions utilise les couches métier identifiables du projet. Basculer sur **Couche active** pour limiter l’identification à la couche choisie dans la légende ou la barre native de numérisation. Le mode **Toutes** rétablit les drapeaux initiaux. Les couches de contexte restent exclues.
+
+Les emprises éventuelles des systèmes d’endiguement et aménagements hydrauliques sont des contours consultatifs, propres au périmètre de la mission. Les champs et droits d’édition des fiches AH sont conservés. Les emprises restent éditables uniquement sur Desktop. Une mission 923 doit être terminée sur son socle d’origine avant reprise de la base vers 924.

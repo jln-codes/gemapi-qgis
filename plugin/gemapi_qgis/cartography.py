@@ -1,4 +1,5 @@
 """Charte des couches spatiales dans les projets Desktop et terrain."""
+from copy import deepcopy
 from pathlib import Path
 import re
 from xml.etree import ElementTree as ET
@@ -23,9 +24,9 @@ GROUPS = (
         ("equipements_mesure", "#C9529E"),
         ("cheminements", "#6E7078"),
     )),
-    ("Digues et tronçons", (("digues", "#AF621F"), ("troncons_virtuels", "#AF621F"))),
+    ("Digues et tronçons", (("digues", "#AF621F"), ("troncons_virtuels", "#AF621F"), ("systemes", "#995D26"))),
     ("Aménagements hydrauliques", (
-        ("ah_sections", "#718BB6"), ("ah_ouvrage", "#344D85"), ("ah_stockage", "#169DA5"),
+        ("ah_sections", "#718BB6"), ("ah_ouvrage", "#344D85"), ("ah_stockage", "#169DA5"), ("ah", "#345886"),
     )),
     # BEGIN GEMAPI
     ("Milieux naturels", (("milieux_naturels", "#B2DF8A"),)),
@@ -43,6 +44,7 @@ FAMILIES = {family: (group, index, color) for group, members in GROUPS
             for index, (family, color) in enumerate(members)}
 COMPONENTS = dict(GROUPS[2][1])
 SINGLE_LAYERS = {"equipements_mesure", "cheminements"}
+ROOT_EXTENTS = ("systemes", "ah")
 GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
 GROUP_NAMES = {"Digues et tronçons": "Digues", "Prestations": "Prestations terrain"}
 STATUS_PATTERNS = ("solid", "dash", "dot", "dash dot")
@@ -213,6 +215,8 @@ def _restyle(layer, family, color, terrain):
                     values["line_style"] = STATUS_PATTERNS[(index if categorized else number) % len(STATUS_PATTERNS)]
             elif part.get("class") == "SimpleFill":
                 values = polygon_fill(color)
+                if family in ROOT_EXTENTS:
+                    values.update(style="no", outline_width="0.5", outline_style="dash")
                 if terrain:
                     values["outline_width"] = "0.45"
                 if categorized:
@@ -221,6 +225,48 @@ def _restyle(layer, family, color, terrain):
                 continue
             _properties(part, values)
         symbol.set("alpha", "1")
+
+
+def spatialize_roots(root):
+    """Spatialiser les deux couches racines en conservant leurs identifiants."""
+    layers = root.findall("./projectlayers/maplayer")
+    sources = {}
+    for layer in layers:
+        if layer.findtext("provider") != "spatialite":
+            continue
+        uri = QgsDataSourceUri(layer.findtext("datasource"))
+        if uri.table() not in ROOT_EXTENTS or uri.geometryColumn():
+            continue
+        spatial = next((candidate for candidate in layers
+                        if candidate.findtext("provider") == "spatialite"
+                        and QgsDataSourceUri(candidate.findtext("datasource")).database() == uri.database()
+                        and QgsDataSourceUri(candidate.findtext("datasource")).geometryColumn()), None)
+        if spatial is None:
+            raise ValueError("SCR de stockage introuvable pour la couche racine.")
+        layer.set("geometry", "Polygon")
+        layer.set("wkbType", "MultiPolygon")
+        previous_srs = layer.find("srs")
+        if previous_srs is not None:
+            layer.remove(previous_srs)
+        layer.insert(3, deepcopy(spatial.find("srs")))
+        source = re.sub(r'(\btable="(?:systemes|ah)")(?=\s|$)', r'\1 (geom)',
+                        layer.findtext("datasource"), count=1)
+        if QgsDataSourceUri(source).geometryColumn() != "geom":
+            raise ValueError("Source de couche racine inattendue.")
+        layer.find("datasource").text = source
+        sources[layer.findtext("id")] = source
+        old = layer.find("renderer-v2")
+        if old is not None:
+            layer.remove(old)
+        renderer = ET.SubElement(layer, "renderer-v2", type="singleSymbol", symbollevels="0")
+        symbol = ET.SubElement(ET.SubElement(renderer, "symbols"), "symbol",
+                               alpha="1", name="0", type="fill", clip_to_extent="1")
+        part = ET.SubElement(symbol, "layer", {"class": "SimpleFill", "enabled": "1"})
+        ET.SubElement(part, "Option", type="Map")
+        _restyle(layer, uri.table(), FAMILIES[uri.table()][2], False)
+    for node in root.iter("layer-tree-layer"):
+        if node.get("id") in sources:
+            node.set("source", sources[node.get("id")])
 
 
 def apply_charter(root, *, terrain=False):
@@ -345,16 +391,19 @@ def apply_charter(root, *, terrain=False):
                 ET.SubElement(settings, "initialActiveLayer", type="QString").text = active
 
 
-def charter_archive(source, destination, *, terrain=False):
+def charter_archive(source, destination, *, terrain=False, roots_only=False):
     """Écrire un nouveau QGZ en conservant tous les membres autres que le QGS."""
     with ZipFile(source) as archive:
         members = archive.infolist()
         document, = [info for info in members if Path(info.filename).suffix == ".qgs"]
         xml = archive.read(document)
         root = ET.fromstring(xml)
-        apply_charter(root, terrain=terrain)
-        if not terrain:
-            sector_map_source(root)
+        if roots_only:
+            spatialize_roots(root)
+        else:
+            apply_charter(root, terrain=terrain)
+            if not terrain:
+                sector_map_source(root)
         with destination.open("xb") as stream, ZipFile(stream, "w") as output:
             output.comment = archive.comment
             for info in members:

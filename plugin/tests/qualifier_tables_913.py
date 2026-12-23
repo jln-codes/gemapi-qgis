@@ -279,7 +279,7 @@ def run():
         assert Path(plugin.__file__).resolve().is_relative_to((out/'profiles').resolve())
         step('Projet')
         folder = out/'Montagny de recette'
-        # Simuler un QGZ 923 enregistré avant la nouvelle politique.
+        # Simuler un QGZ 924 enregistré avant la nouvelle politique.
         from zipfile import ZipFile
         from xml.etree import ElementTree as ET
         qgz = folder / 'prestations_demo.qgz'

@@ -17,7 +17,7 @@ lot="audits/recette-$revision"
 gh run view "$execution" --repo "$depot" --json headSha,status,conclusion,event,headBranch
 gh run download "$execution" --repo "$depot" --name gemapi-recette --dir "$lot"
 for edition in gemapi seah-suivi; do
-    (cd "$lot/$edition" && grep -Fx "# Source $revision" manifeste-923.sha256 && sha256sum -c manifeste-923.sha256)
+    (cd "$lot/$edition" && grep -Fx "# Source $revision" manifeste-924.sha256 && sha256sum -c manifeste-924.sha256)
 done
 python3 scripts/check_public_content.py "$lot"
 ```
@@ -34,13 +34,13 @@ L’étape A se termine avec les lots vérifiés et les réserves de recette pr�
 - Publier les deux releases après vérification des brouillons. Contrôler chaque téléchargement depuis la page de la Release dans les conditions d’accès des destinataires. Le chemin durable d’un actif est `/releases/download/<tag>/<nom-du-fichier>`. [Documentation GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 - Vérifier les liens du README et les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié. Clôturer GEMAPI-PUBLICATION-01 après vérification.
 
-## Release corrective 0.9.63
+## Release corrective 0.9.64
 
 | Édition | Tag prévu | Actif installable |
 | --- | --- | --- |
-| GEMAPI-QGIS | `gemapi-923-0.9.63` | `gemapi-qgis-0.9.63.zip` |
-| SEAH-Suivi | `seah-suivi-923-0.9.63` | `seah-suivi-qgis-0.9.63.zip` |
+| GEMAPI-QGIS | `gemapi-924-0.9.64` | `gemapi-qgis-0.9.64.zip` |
+| SEAH-Suivi | `seah-suivi-924-0.9.64` | `seah-suivi-qgis-0.9.64.zip` |
 
-Chaque release comprend aussi `manifeste-923.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md` et `QUALIFICATION.md` de son édition. Les deux ZIP de missions de qualification ne font pas partie des actifs.
+Chaque release comprend aussi `manifeste-924.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md` et `QUALIFICATION.md` de son édition. Les deux ZIP de missions de qualification ne font pas partie des actifs.
 
-Les notes de version précisent l’édition, les usages, les versions compatibles effectivement testées, le modèle SQLite 923, le format terrain 16, le SHA complet, l’exécution CI, les conditions de recette, les réserves applicables et le lien vers la [procédure d’installation](../README.md#essayer-en-quelques-minutes). La [réserve SQLite 3.53.4](GEMAPI-SQLITE-INTEGRITE-01.md) reste applicable.
+Les notes de version précisent l’édition, les usages, les versions compatibles effectivement testées, le modèle SQLite 924, le format terrain 16, le SHA complet, l’exécution CI, les conditions de recette, les réserves applicables et le lien vers la [procédure d’installation](../README.md#essayer-en-quelques-minutes). La [réserve SQLite 3.53.4](GEMAPI-SQLITE-INTEGRITE-01.md) reste applicable.

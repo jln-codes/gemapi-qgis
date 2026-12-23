@@ -1,4 +1,4 @@
-"""Qualification SQL des géométries effectives du modèle 923."""
+"""Qualification SQL des géométries effectives du modèle 924."""
 from pathlib import Path
 import unittest
 from contextlib import closing
@@ -39,6 +39,30 @@ def bench(path,profile,srid):
                 assert expected in str(e),(label,e)
                 refused.append(label)
             else: raise AssertionError(label)
+        # Les emprises racines sont indépendantes des géométries et rattachements des enfants.
+        se, = one('SELECT id FROM systemes')
+        ah = uid()
+        polygon = 'MULTIPOLYGON(((0 0,10 0,10 10,0 10,0 0)),((20 20,30 20,30 30,20 30,20 20)))'
+        with transaction(db):
+            q("INSERT INTO ah(id,designation,date_debut) VALUES(?,'AH fictif','2024-01-01')", (ah,))
+        for table, root in (('systemes', se), ('ah', ah)):
+            assert one(f'SELECT geom FROM {table} WHERE id=?', root) == (None,)
+            before = one(f'SELECT date_modification FROM {table} WHERE id=?', root)
+            child = one('SELECT geom FROM digues WHERE id=?', f.digue)
+            with transaction(db):
+                q(f'UPDATE {table} SET geom=GeomFromText(?,?) WHERE id=?', (polygon, srid, root))
+            assert one(f'SELECT GeometryType(geom), ST_NumGeometries(geom), ST_SRID(geom), modifie_par FROM {table} WHERE id=?', root) == ('MULTIPOLYGON', 2, srid, f.actor)
+            assert one(f'SELECT date_modification FROM {table} WHERE id=?', root) != before
+            assert one('SELECT geom FROM digues WHERE id=?', f.digue) == child
+            saved = one(f'SELECT geom FROM {table} WHERE id=?', root)
+            for label, expr in (('type', f"GeomFromText('POLYGON((0 0,10 0,10 10,0 0))',{srid})"),
+                                ('invalide', f"GeomFromText('MULTIPOLYGON(((0 0,10 10,0 10,10 0,0 0)))',{srid})"),
+                                ('SCR', f"GeomFromText('{polygon}',4326)"), ('BLOB', "X'010203'")):
+                reject(f'emprise {table} {label}', lambda: q(f'UPDATE {table} SET geom={expr} WHERE id=?', (root,)))
+                assert one(f'SELECT geom FROM {table} WHERE id=?', root) == saved
+            with transaction(db):
+                q(f'UPDATE {table} SET geom=NULL WHERE id=?', (root,))
+            assert one(f'SELECT geom FROM {table} WHERE id=?', root) == (None,)
         def service(mode,blob=None,origin=None):
             k=uid()
             q("""INSERT INTO prestations(id,digue_id,type_prestation_id,prestataire_id,statut_id,
