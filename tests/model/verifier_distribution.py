@@ -162,6 +162,9 @@ def verify_qfield(missions):
             assert all((folder / item).is_file() for item in ('NOTICE', 'LICENSE', 'SOURCES.md'))
             with closing(sqlite3.connect(folder / STORE)) as db:
                 assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+                db.enable_load_extension(True)
+                db.load_extension('mod_spatialite')
+                db.enable_load_extension(False)
                 assert not db.execute("SELECT 1 FROM gpkg_geometry_columns WHERE table_name='p_ah_100'").fetchone()
                 for family in ('systemes', 'ah'):
                     name = f'carte_{family}'
@@ -195,9 +198,6 @@ def verify_qfield(missions):
                     [(1, 1), (4, 3)] if scoped else [(2, 2), (2, 2), (4, 3)])
                 if scoped:
                     assert db.execute(f'SELECT id FROM {OWNER} WHERE verrou IS NOT NULL').fetchall() == [(components[0][0],)]
-                db.enable_load_extension(True)
-                db.load_extension('mod_spatialite')
-                db.enable_load_extension(False)
                 representations = {}
                 for prefix in ('dessin', 'carte'):
                     for suffix in DIMENSIONS:
