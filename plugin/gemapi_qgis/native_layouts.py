@@ -11,7 +11,7 @@ from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
     Qgis, QgsCoordinateReferenceSystem, QgsDataSourceUri,
-    QgsLayoutItemLabel, QgsLayoutItemLegend, QgsLayoutItemMap, QgsLayoutItemPicture,
+    QgsLayoutItem, QgsLayoutItemLabel, QgsLayoutItemLegend, QgsLayoutItemMap, QgsLayoutItemPage, QgsLayoutItemPicture,
     QgsLayoutItemScaleBar, QgsLayoutMeasurement, QgsLayoutPoint, QgsLayoutSize,
     QgsMapLayer, QgsMapLayerLegendUtils, QgsPathResolver, QgsPrintLayout, QgsReadWriteContext, QgsRectangle, QgsSymbolLayerUtils, QgsVectorLayer,
 )
@@ -304,8 +304,11 @@ def update_layout(layout, scope, name, signature):
                 and (identifier == 'Légende' or w is None or abs(size.width() - w) < .1)
                 and (identifier == 'Légende' or h is None or abs(size.height() - h) < .1))
 
+    items = [item.id() for item in layout.items() if isinstance(item, QgsLayoutItem)
+             and not isinstance(item, QgsLayoutItemPage)]
     standard = (layout.pageCollection().pageCount() == 1
                 and (old_width, old_height) in ((277, 400), (400, 277))
+                and len(items) == len(set(items)) and set(items) <= old_positions.keys()
                 and all(standard_frame(key, dimensions) for key, dimensions in old_positions.items()))
     if standard and (old_width, old_height) != (width, height):
         page.setPageSize(QgsLayoutSize(width + 20, height + 20))

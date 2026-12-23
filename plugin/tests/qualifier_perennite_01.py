@@ -14,7 +14,7 @@ from qgis.PyQt.QtCore import QTimer, QVariant
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
 from qgis.core import (Qgis, QgsApplication, QgsBookmark, QgsDataSourceUri, QgsFeature,
-                       QgsField, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsPrintLayout, QgsProject,
+                       QgsField, QgsGeometry, QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutPoint, QgsPrintLayout, QgsProject,
                        QgsRasterLayer, QgsReferencedRectangle, QgsRelation, QgsVectorFileWriter,
                        QgsVectorLayer, QgsVectorLayerJoinInfo)
 from qgis.utils import iface
@@ -163,18 +163,24 @@ def exercise():
 
     # Le cadre standard se réoriente ; un cadre déplacé par l'utilisateur
     # conserve sa page et sa position tout en couvrant le nouveau périmètre.
-    for customized in (False, True):
+    for customized in ('standard', 'cadre', 'annotation'):
         sample = make_layout(project, Scope('test','Essai',(0,0,500,40),()),
                              project.crs(), [], 'Essai', 'avant', {})
         sample_frame = sample.itemById('Carte')
-        if customized:
+        if customized == 'cadre':
             sample_frame.attemptMove(QgsLayoutPoint(20,35))
+        if customized == 'annotation':
+            annotation = QgsLayoutItemLabel(sample)
+            annotation.setText('Annotation personnelle')
+            sample.addLayoutItem(annotation)
+            annotation.attemptMove(QgsLayoutPoint(180, 17))
         update_layout(sample, Scope('test','Essai',(0,0,40,500),()), 'Essai', 'après')
         page = sample.pageCollection().pages()[0].pageSize()
-        assert (page.width(),page.height()) == ((420,297) if customized else (297,420))
-        if customized:
+        assert (page.width(),page.height()) == ((297,420) if customized == 'standard' else (420,297))
+        if customized == 'cadre':
             assert (sample_frame.positionWithUnits().x(),sample_frame.positionWithUnits().y()) == (20,35)
-        sample.deleteLater()
+        if customized == 'annotation':
+            assert (annotation.positionWithUnits().x(), annotation.positionWithUnits().y()) == (180,17)
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
     layout.setName('Plan personnalisé')
@@ -190,7 +196,9 @@ def exercise():
     bookmark.setName('Secteur personnel')
     bookmark.setExtent(QgsReferencedRectangle(digue.extent(), digue.crs()))
     project.bookmarkManager().addBookmark(bookmark)
-    attached = Path(project.createAttachedFile('personnel.txt'))
+    attachment = project.createAttachedFile('personnel.txt')
+    assert attachment, "QGIS n’a pas pu créer la ressource embarquée de qualification."
+    attached = Path(attachment)
     attached.write_text('ressource fictive')
     custom = demo / 'Projet personnalisé.qgz'
     project.setFileName(str(custom))
