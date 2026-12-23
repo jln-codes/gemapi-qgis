@@ -99,7 +99,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.65"
+        assert utils.pluginMetadata(key, "version") == "0.9.66"
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):
@@ -112,7 +112,7 @@ def qualify():
                  if a.menu() and tool.author_action in a.menu().actions()]
         assert menu.title().replace("&", "") == f"{edition}-qgis"
         assert set(menu.actions()) == {tool.author_action, tool.browser_action,
-                                       tool.logo_action, tool.layouts_action, *tool.terrain_actions}
+                                       tool.logo_action, tool.layouts_action, tool.maintenance_action, *tool.terrain_actions}
         assert all(a.icon().isNull() for a in menu.actions())
         assert all(a.icon().isNull() and a.objectName().startswith(key + "_") for a in tool.terrain_actions)
         return tool

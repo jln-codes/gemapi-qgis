@@ -246,7 +246,7 @@ def _native_layouts(root, destination, database, xml):
             project.clear()
 
 
-def project_bytes(destination, database=None):
+def project_bytes(destination, database=None, *, include_layouts=True):
     """Assembler le QGZ sur la base indiquée ; sans argument, reproduire Montagny."""
     destination = Path(destination)
     demo_profile = database is None
@@ -280,7 +280,8 @@ def project_bytes(destination, database=None):
     # Relire le XML dont les URI sont résolues, puis incorporer seulement les
     # objets graphiques produits par QGIS en conservant le gabarit contrôlé.
     root = ET.fromstring(xml)
-    _native_layouts(root, destination, database, xml)
+    if include_layouts:
+        _native_layouts(root, destination, database, xml)
     xml = xml.split(b"<qgis", 1)[0] + ET.tostring(root, encoding="utf-8")
     # Métadonnées ZIP fixes de la présentation validée. Les horodatages du clone
     # et la plateforme de construction ne doivent pas changer le projet.

@@ -3,17 +3,12 @@
 import argparse
 from contextlib import closing
 from copy import deepcopy
-from dataclasses import dataclass
 from io import BytesIO
 import json
-import os
 from pathlib import Path
-import hashlib
 import re
-import shutil
 import sqlite3
 import sys
-import tempfile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
@@ -24,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 from plugin.gemapi_qgis.cartography import charter_archive
+from plugin.gemapi_qgis.project_maintenance import archive, canonical, digest, SyncPlan, analyse
 from plugin.gemapi_qgis.project_service import local_database_path
 from plugin.gemapi_qgis.project_template import construction_application, generate
 from plugin.gemapi_qgis.spatialite import VERSION
@@ -44,42 +40,6 @@ GROUPS = {
         'reuseLastValue', 'editform', 'editforminitcode', 'widgets', 'attributetableconfig'),
     'actions': ('attributeactions',),
 }
-
-
-def digest(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
-def archive(path):
-    path = Path(path)
-    contents = path.read_bytes()
-    with ZipFile(BytesIO(contents)) as source:
-        members = [(entry, source.read(entry.filename)) for entry in source.infolist()]
-        comment = source.comment
-    names = [entry.filename for entry, _ in members if entry.filename.endswith('.qgs')]
-    if len(names) != 1:
-        raise ValueError('Le projet doit contenir exactement un document .qgs.')
-    xml = next(data for entry, data in members if entry.filename == names[0])
-    return {'path': path, 'hash': hashlib.sha256(contents).hexdigest(), 'members': members, 'comment': comment,
-            'name': names[0], 'xml': xml, 'root': ET.fromstring(xml)}
-
-
-def canonical(node):
-    """Ignore les indentations, l'ordre des attributs et les maps non ordonnées."""
-    if node is None:
-        return None
-    children = list(node)
-    if node.tag in ('projectlayers', 'relations'):
-        children.sort(key=lambda n: n.findtext('id', n.get('id', '')))
-    elif node.tag in ('qgis','maplayer','mapcanvas','ProjectViewSettings','resourceMetadata') or (
-            node.tag == 'LayoutItem' and node.get('type') == '65639'):
-        # Ces sections sont lues par leur nom. L'ordre de l'arbre des couches,
-        # des widgets, des règles et des symboles reste significatif.
-        children.sort(key=lambda n: n.tag)
-    elif node.tag == 'Option' and node.get('type') == 'Map':
-        children.sort(key=lambda n: n.get('name', ''))
-    return (node.tag, tuple(sorted(node.attrib.items())), (node.text or '').strip(),
-            tuple(canonical(child) for child in children))
 
 
 def layers(root):
@@ -184,46 +144,6 @@ def connection_summary(root):
     return list(result.values())
 
 
-@dataclass
-class SyncPlan:
-    source: dict
-    destination: dict
-    root: ET.Element
-    payload: bytes
-    report: dict
-    pending: bool
-
-    def apply(self, backup_dir):
-        if not self.pending:
-            return None
-        def unchanged():
-            if any(digest(p['path']) != p['hash'] for p in (self.source, self.destination)):
-                raise ValueError('Un projet a changé depuis la comparaison ; recommencer avant toute écriture.')
-        unchanged()
-        backup_dir = Path(backup_dir)
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        target = self.destination['path']
-        backup = backup_dir/(target.stem+'-'+self.destination['hash'][:16]+'.qgz')
-        if backup.exists():
-            if digest(backup) != self.destination['hash']:
-                raise ValueError('Une sauvegarde différente porte déjà ce nom.')
-        else:
-            shutil.copy2(target, backup)
-        unchanged()
-        if digest(backup) != self.destination['hash']:
-            raise ValueError('Sauvegarde incohérente ; destination inchangée.')
-        fd, temporary = tempfile.mkstemp(prefix='.'+target.stem+'-', suffix='.qgz', dir=target.parent)
-        try:
-            with os.fdopen(fd, 'wb') as stream:
-                stream.write(self.payload)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.chmod(temporary, target.stat().st_mode & 0o777)
-            unchanged()
-            os.replace(temporary, target)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
-        return backup
 
 
 def compare(source, destination):
@@ -392,6 +312,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path)
+    parser.add_argument('--cible', action='store_true', help='Analyser les seules adaptations métier du projet destination (avec --simuler ou --appliquer).')
     parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--emprises', action='store_true', help='Spatialiser les couches SE et AH dans une copie du QGZ existant.')
@@ -426,23 +347,30 @@ def main():
             return
         if args.base:
             parser.error("--base accompagne --generer")
-        if args.source is None:
-            from plugin.tools.demo_reference import demo_directory
-            args.source = demo_directory() / 'prestations_demo.qgz'
-        plan = compare(args.source, args.destination)
+        if args.cible:
+            if args.source is not None:
+                parser.error("--cible utilise le contrat de l'édition et la base associée.")
+            plan = analyse(args.destination.resolve())
+        else:
+            if args.source is None:
+                from plugin.tools.demo_reference import demo_directory
+                args.source = demo_directory() / 'prestations_demo.qgz'
+            plan = compare(args.source, args.destination)
         if args.rapport and (args.rapport.suffix.lower() != '.json' or args.rapport.resolve()
-                            in {args.source.resolve(),args.destination.resolve()}):
+                            in {p.resolve() for p in (args.source,args.destination) if p is not None}):
             raise ValueError('Le rapport doit être un fichier .json distinct des projets.')
         print(json.dumps(plan.report,ensure_ascii=False,indent=2))
         if args.rapport:
             args.rapport.parent.mkdir(parents=True,exist_ok=True)
             args.rapport.write_text(json.dumps(plan.report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        if plan.report.get('conflits'):
+            parser.exit(2, 'Conflits à examiner avant actualisation.\n')
         if args.verifier:
             if plan.pending:
                 parser.exit(1,'Des modifications de configuration restent à reporter.\n')
-            print('Configurations synchronisées ; connexions et emprises propres conservées.')
+            print('Configuration métier contrôlée.' if args.cible else 'Configurations synchronisées ; connexions et emprises propres conservées.')
         elif args.appliquer:
-            backup = plan.apply(args.sauvegardes)
+            backup = plan.apply(args.destination.parent, backup_suffix='.qgz.bak') if args.cible else plan.apply(args.sauvegardes)
             print('Sauvegarde : '+str(backup) if backup else 'Aucune écriture nécessaire.')
             if backup:
                 print('Destination synchronisée ; source inchangée.')

@@ -2,11 +2,11 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 924, l’extension unifiée 0.9.65 de chaque édition et le format terrain 16 forment le socle courant. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 924, l’extension unifiée 0.9.66 de chaque édition et le format terrain 16 forment le socle courant. Le modèle se construit à neuf.
 
 ## Rétrocompatibilité
 
-**Aucune rétrocompatibilité n’est nécessaire à ce stade du développement.**
+**Une seule implémentation active du modèle et du format terrain courants.**
 
 Maintenir une seule implémentation active du modèle courant et remplacer les versions candidates obsolètes. Ne pas introduire de mécanismes de compatibilité avec les versions antérieures, notamment de conversion entre versions intermédiaires ou de maintenance d’anciens formats, sans autorisation explicite de l’utilisateur.
 
@@ -15,6 +15,13 @@ Les mécanismes existants devenus inutiles doivent être identifiés et supprim�
 Lorsque la rétrocompatibilité deviendra nécessaire, cette règle sera remplacée par une exigence explicite définissant son périmètre et les versions et formats à prendre en charge.
 
 Cette règle ne concerne pas la conservation de l’historique Git ni les migrations de données expressément autorisées.
+
+### Pérennité des projets QGIS
+
+Un QGZ est un document de l’utilisateur. À modèle SQLite inchangé, les projets existants doivent rester utilisables lors des évolutions logicielles des deux éditions. Préserver leurs couches et relations personnelles, identifiants, styles, organisation, formulaires, mises en page, ressources embarquées et chemins relatifs. Identifier les couches canoniques par leurs identifiants stables et leurs sources qualifiées, indépendamment des noms affichés. Les protections d’intégrité et d’édition restent applicables à toutes les couches de la base métier.
+
+Éviter toute régénération systématique ou écriture silencieuse à l’ouverture. Les corrections nécessaires à l’intégrité restent ciblées. Les autres adaptations indispensables font l’objet d’un aperçu, d’une confirmation et d’une sauvegarde du QGZ, avec détection des conflits et respect des sessions d’édition. Les améliorations graphiques restent facultatives. Conserver les identifiants de couches et relations lorsque leurs sources restent compatibles. La récupération d’un projet perdu utilise la base existante, et la restauration des personnalisations nécessite une sauvegarde du QGZ. Les reprises de modèles SQL demeurent explicites et distinctes. Maintenir des contrôles de non-régression sur des QGZ personnalisés du modèle courant.
+
 
 ## Intégrité et parcours
 

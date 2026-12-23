@@ -2,7 +2,7 @@
 
 Utiliser Linux et le Python de QGIS. La référence de qualification est QGIS 3.44.15 avec SQLite 3.45.1 et SpatiaLite 5.1.0. La [CI](../.github/workflows/qualification.yml) épingle la suite de paquets QGIS LTR et contrôle les versions installées.
 
-Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 924, la version unifiée 0.9.65 et le format terrain 16. Le constructeur GEMAPI-QGIS conserve les 51 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 49 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
+Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 924, la version unifiée 0.9.66 et le format terrain 16. Le constructeur GEMAPI-QGIS conserve les 51 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 49 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
 
 Le ZIP GEMAPI installe `gemapi_qgis`. La composition SEAH-Suivi produit `seah_suivi_qgis` et applique la palette verte aux icônes PNG et SVG. Chaque extension intègre le sous-module `terrain` avec la préparation, le retour et la ressource QML des missions. Vérifier les [cinq ressources du modèle 924](../model/README.md#ressources-officielles-du-modèle-924) à la révision qualifiée. Construire le projet à neuf et préparer les missions au format 16. Les deux extensions partagent le registre QGIS des types de widgets patrimoniaux. Chaque widget est fourni par l’édition de la base chargée. Les logos personnalisés sont conservés dans les dossiers `gemapi` et `seah-suivi` du profil QGIS, transmis également aux processus PDF.
 
@@ -89,3 +89,22 @@ Dans une copie isolée du dossier du projet, placer la base reprise sous le nom 
 ```
 
 Les emprises sont facultatives et éditables au bureau. Les missions 924/16 embarquent leurs contours en couches consultatives, filtrés par les identités patrimoniales retenues par la mission. Les fiches AH et leur contrat d’écriture terrain restent non spatiaux. Toute mission 923 doit être réintégrée avec son socle de départ. Le futur chantier raster peut récupérer les géométries de `systemes.geom` et `ah.geom` à partir des UUID sélectionnés. Une absence d’emprise demeure une valeur NULL à traiter explicitement selon le futur contrat raster.
+
+## Pérennité d’un QGZ utilisateur au modèle courant
+
+Les QGZ personnalisés sont des documents de travail. À modèle SQLite inchangé, la mise à jour de l’extension conserve les couches, leurs identifiants, les relations, les styles, les groupes, les configurations et les ressources propres au projet. Les protections transactionnelles s’appliquent à toutes les couches utilisant la base métier. Les corrections de présentation ne sont plus réappliquées automatiquement aux QGZ enregistrés.
+
+Le menu **Actualiser ou restaurer un projet…** permet d’analyser un QGZ enregistré. Terminer ses sessions d’édition et enregistrer les modifications en cours. L’aperçu indique les adaptations métier proposées et les conflits à résoudre. L’actualisation agit depuis le document destination, avec une sauvegarde à côté de l’original, suffixe `.qgz.bak`. Une nouvelle analyse identique conserve le fichier. Les styles, groupes, noms, jointures, champs virtuels personnels, relations personnelles, mises en page et ressources embarquées restent dans le QGZ. Une contradiction de source, de relation ou de contrainte personnalisée demande une résolution explicite. Les formulaires UI externes et les sources dont les pragmas indispensables ont été modifiés demandent un examen du projet. Les améliorations graphiques restent accessibles avec QGIS.
+
+Le même mode est disponible dans les sources, avec QGIS fermé et une sauvegarde de travail :
+
+```sh
+/usr/bin/python3 plugin/tools/projet_qgis.py --cible --simuler /chemin/projet.qgz
+/usr/bin/python3 plugin/tools/projet_qgis.py --cible --appliquer /chemin/projet.qgz
+```
+
+Le mode historique de comparaison et synchronisation entre deux projets de configuration conserve ses contrôles stricts. La commande de restauration crée un nouveau QGZ à partir d’une sauvegarde située dans le même dossier que le projet. Les opérations portent sur le projet, avec la base existante. Pour un QGZ perdu, ouvrir la base compatible depuis l’extension ou choisir **Recréer un projet standard depuis une base**. Le nouveau fichier reprend les identifiants canoniques des couches et relations. Les éléments personnels perdus nécessitent une sauvegarde. Aucun fichier existant n’est écrasé par la reconstruction.
+
+Un projet dérivé peut intégrer les groupes du maître au moyen des fonctions natives QGIS. Conserver les noms des groupes référencés et la disponibilité du maître, ainsi que l’emplacement du QGZ dérivé dans le dossier métier pour les références photographiques relatives. Les relations QGIS de la sélection intégrée peuvent nécessiter l’actualisation ciblée du projet dérivé, de même que son mode transactionnel. Actualiser le maître pour les configurations de ses couches intégrées. Les groupes partiels n’offrent que les relations dont les deux couches sont présentes. Les intégrations imbriquées et les identifiants ambigus demandent un examen du maître. Les rasters locaux du projet actif sont proposés dans la préparation terrain, y compris les VRT ajoutés au dérivé.
+
+Les mises en page automatiques gardent leur identité et suivent le périmètre patrimonial. Une copie renommée ou une création personnelle conserve son indépendance. Les cadres automatiques personnalisés gardent leur composition lors des recalages ; le cadre de carte suit toujours l’emprise métier. Renommer une copie pour figer sa composition et son cadrage, notamment avant une suppression de patrimoine ou une restauration volontaire des cartes automatiques.

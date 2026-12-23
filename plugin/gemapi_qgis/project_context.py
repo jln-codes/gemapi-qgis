@@ -5,6 +5,11 @@ from pathlib import Path
 import sqlite3
 
 from .project_service import inspect_source, local_database_path
+from .cartography import SECTOR_VIEW, sector_database, spatialize_roots, sector_map_source
+from .project_resources import resource_path
+from .project_template import complete_template
+from xml.etree import ElementTree as ET
+from qgis.core import QgsDataSourceUri
 from .spatialite import SpatialiteLoadError
 
 
@@ -82,3 +87,34 @@ def current(project):
     except (OSError, ValueError):
         return Context(reason="Source absente ou inaccessible.")
     return qualify(paths, project=True)
+
+
+def source_signature(provider, source):
+    """Identité physique indépendante du nom affiché, du filtre et du chemin."""
+    if provider == "virtual" and sector_database(source):
+        return ("virtual", SECTOR_VIEW)
+    if provider == "spatialite":
+        uri = QgsDataSourceUri(source)
+        return (provider, uri.table(), uri.geometryColumn(), uri.keyColumn())
+    return (provider, source)
+
+
+@lru_cache(maxsize=1)
+def canonical_sources():
+    root = ET.parse(resource_path("project.qgs.in")).getroot()
+    complete_template(root)
+    spatialize_roots(root)
+    sector_map_source(root)
+    return {layer.findtext("id"): source_signature(layer.findtext("provider"), layer.findtext("datasource"))
+            for layer in root.findall("projectlayers/maplayer")}
+
+
+def canonical_layer(layer, project, path=None):
+    """Une copie QGIS garde la même base mais reçoit un autre identifiant."""
+    if layer.id() not in canonical_sources():
+        return False
+    if source_signature(layer.providerType(), layer.source()) != canonical_sources()[layer.id()]:
+        return False
+    if layer.providerType() == "wms":
+        return True
+    return layer_path(layer, project) == path if path is not None else owns_layer(layer, project, include_sectors=True)

@@ -8,21 +8,19 @@ from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QTimer, QObject, QEvent, QSignalBlocker
 from qgis.PyQt.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
                                 QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QWidget, QSplitter)
-from qgis.core import (NULL, QgsAction, QgsFieldConstraints, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
-                       Qgis, QgsMessageLog, QgsFeatureRequest, QgsEditorWidgetSetup, QgsAttributeEditorContainer,
-                       QgsAttributeEditorField, QgsAttributeEditorTextElement)
+from qgis.core import (NULL, QgsDataSourceUri, QgsDefaultValue, QgsProject, QgsVectorLayer, QgsFeature,
+                       Qgis, QgsMessageLog, QgsFeatureRequest, QgsAttributeEditorTextElement)
 from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsAttributeFormInterface, QgsAttributeEditorContext,
                       QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
 
 from .linked_objects import SUPPORTS as LINKED_SUPPORTS
-from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES, CANONICAL_LAYER_TITLES
+from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
 from .cartography import SECTOR_VIEW
 from .project_context import owns_layer
 from .spatialite import EDITION
 from .session_data import business_table
-from .form_layout import (ACTIVE_CHECKBOX, ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
-                          PRESENTATION_WIDGET, STRUCTURAL, TRACE, field_label,
-                          VALIDATION_CHECKBOX, VALIDATION_VALUES)
+from .form_layout import (ACTIVE_REFERENCES, NOTICE, PARENT_WIDGET,
+                          PRESENTATION_WIDGET, STRUCTURAL, TRACE)
 
 _selectors = WeakSet()
 
@@ -41,10 +39,14 @@ def matching_layers(layer, table):
     """Lire les couches du même fichier, avec leur tampon/transaction QGIS."""
     if sip.isdeleted(layer): return []
     database = Path(QgsDataSourceUri(layer.source()).database()).resolve()
-    return [candidate for candidate in QgsProject.instance().mapLayers().values()
+    project = QgsProject.instance()
+    candidates = [candidate for candidate in project.mapLayers().values()
             if isinstance(candidate, QgsVectorLayer) and candidate.providerType() == 'spatialite'
             and QgsDataSourceUri(candidate.source()).table() == table
             and Path(QgsDataSourceUri(candidate.source()).database()).resolve() == database]
+    from .project_context import canonical_layer
+    standard = [candidate for candidate in candidates if canonical_layer(candidate, project, database)]
+    return standard or candidates
 
 
 def parent_rows(layer, table):
@@ -566,7 +568,8 @@ class FormsPresentation(QObject):
         for layer in self._operational.values():
             if (not sip.isdeleted(layer) and self.project.mapLayer(layer.id()) is layer and not layer.isEditable()
                     and business_table(QgsDataSourceUri(layer.source())) in ('prestations','prestations_fiches','prestations_carte','desordres','observations','photos')):
-                layer.setReadOnly(True)
+                if not layer.readOnly():
+                    layer.setReadOnly(True)
 
     def release_operations(self,identifiers):
         for key in identifiers:
@@ -587,7 +590,9 @@ class FormsPresentation(QObject):
             if layer.id() not in self._operational:
                 self._operational[layer.id()]=layer
                 layer.editingStopped.connect(self._operation_stopped)
-            if not layer.isEditable():layer.setReadOnly(True)
+            if not layer.isEditable():
+                if not layer.readOnly():
+                    layer.setReadOnly(True)
             else:
                 from qgis.utils import iface
                 if iface is not None:
@@ -600,123 +605,20 @@ class FormsPresentation(QObject):
         role = self.project.readEntry('gemapi', 'interface', '')[0]
         if role and role != 'desktop':
             return
-        desktop = role == 'desktop'
+        from .project_context import canonical_layer
         for layer in layers:
-            if not isinstance(layer, QgsVectorLayer):
+            if not isinstance(layer, QgsVectorLayer) or layer.isEditable() or not canonical_layer(layer, self.project):
                 continue
+            # Seuls les défauts métier indispensables à la création sont
+            # rétablis automatiquement. Les formulaires graphiques appartiennent au projet.
             table = SECTOR_VIEW if layer.providerType() == 'virtual' else QgsDataSourceUri(layer.source()).table()
-            # Adapter les couches métier du projet chargé, y compris les QGZ 921
-            # déjà enregistrés. Cette définition ne s'applique qu'à l'insertion.
-            valid = layer.fields().indexOf('valid')
-            if valid >= 0:
-                default = layer.defaultValueDefinition(valid)
-                if default.expression() != '1' or default.applyOnUpdate():
-                    layer.setDefaultValueDefinition(valid, QgsDefaultValue('1', False))
-                nullable = not bool(layer.fields().at(valid).constraints().constraints()
-                                    & QgsFieldConstraints.ConstraintNotNull)
-                widget_type, options = ('ValueMap', VALIDATION_VALUES) if nullable else ('CheckBox', VALIDATION_CHECKBOX)
-                setup = layer.editorWidgetSetup(valid)
-                if setup.type() != widget_type or setup.config() != options:
-                    layer.setEditorWidgetSetup(valid, QgsEditorWidgetSetup(widget_type, options))
-            title = CANONICAL_LAYER_TITLES.get(table)
-            if title and layer.name() != title:
-                layer.setName(title)
-            for name in ('ah_id', 'ah_ouvrage_id', 'ah_section_id', 'ah_stockage_id'):
+            defaults = ('valid', 'actif') if table in ACTIVE_REFERENCES else ('valid',)
+            for name in defaults:
                 index = layer.fields().indexOf(name)
-                if index >= 0 and layer.attributeAlias(index) != field_label(name, table):
-                    layer.setFieldAlias(index, field_label(name, table))
-            # Les champs calculés enregistrés dans les QGZ 921 portent aussi
-            # les libellés de famille. Conserver intégralement leurs expressions
-            # et leurs identifiants, en actualisant les seules chaînes de présentation.
-            for field in ('gemapi_parent', 'gemapi_parent_family'):
-                index = layer.fields().indexOf(field)
-                if index < 0:
-                    continue
-                expression = layer.expressionField(index)
-                updated = expression
-                for old, family in (('Digue', 'digues'), ('Section AH', 'ah_sections'),
-                                    ('Stockage AH', 'ah_stockage'), ('Zone de stockage AH', 'ah_stockage'),
-                                    ('Ouvrage AH', 'ah_ouvrage'), ('Aménagement hydraulique', 'ah'),
-                                    ('Ouvrage hydraulique', 'ouvrages_hydrauliques')):
-                    updated = updated.replace(f"'{old}'", f"'{TITLES[family]}'")
-                if updated != expression:
-                    layer.updateExpressionField(index, updated)
-            if table in ('digues', 'qgis_troncons_virtuels_carte'):
-                self.rename_sector_actions(layer)
-            config = layer.editFormConfig()
-            if desktop and table in ACTIVE_REFERENCES and not layer.isEditable():
-                self.upgrade_active_reference(layer, table, config)
-    @staticmethod
-    def rename_sector_actions(layer):
-        manager = layer.actions()
-        for action in manager.actions():
-            if '.secteurs import ouvrir' not in action.command():
-                continue
-            name = short = 'Gestion des tronçons…'
-            if name == action.name() and short == action.shortTitle():
-                continue
-            defaults = [scope for scope in action.actionScopes()
-                        if manager.defaultAction(scope).id() == action.id()]
-            updated = QgsAction(action.id(), action.type(), name, action.command(),
-                                action.iconPath(), action.capture(), short,
-                                action.actionScopes(), action.notificationMessage())
-            updated.setEnabledOnlyWhenEditable(action.isEnabledOnlyWhenEditable())
-            updated.setExpressionContextScope(action.expressionContextScope())
-            manager.removeAction(action.id())
-            manager.addAction(updated)
-            for scope in defaults:
-                manager.setDefaultAction(scope, action.id())
-
-    def configure_group_titles(self):
-        tree = self.project.layerTreeRoot()
-        group = tree.findGroup('Digues et tronçons virtuels')
-        if group is not None:
-            group.setName('Digues et tronçons')
-        manager = self.project.relationManager()
-        for relation in manager.relations().values():
-            name = relation.name()
-            for old, new in (('Tronçons virtuels', 'Tronçons'), ('Sections AH', 'Cours d’eau AH'),
-                             ('Section AH', 'Cours d’eau AH'), ('Stockages hydrauliques', 'Zones de stockage AH'),
-                             ('Stockage AH', 'Zone de stockage AH')):
-                name = name.replace(old, new)
-            for layer, side in ((relation.referencingLayer(), 'source'),
-                                (relation.referencedLayer(), 'cible')):
-                if layer is None:
-                    continue
-                family = QgsDataSourceUri(layer.source()).table()
-                if family == 'ah_ouvrage':
-                    if side == 'source':
-                        name = name.replace('Ouvrages hydrauliques →', 'Ouvrages AH →')
-                    else:
-                        name = name.replace('→ Ouvrages hydrauliques', '→ Ouvrages AH')
-            if name != relation.name():
-                relation.setName(name)
-                manager.addRelation(relation)
-
-    def upgrade_active_reference(self, layer, table, config):
-        names = layer.fields().names()
-        if not {'id', *ACTIVE_REFERENCES[table]}.issubset(names):
-            return
-        active = names.index('actif')
-        if (layer.defaultValueDefinition(active).expression() == '1'
-                and layer.editorWidgetSetup(active).type() == 'CheckBox'):
-            return
-        layer.setDefaultValueDefinition(active, QgsDefaultValue('1'))
-        layer.setEditorWidgetSetup(active, QgsEditorWidgetSetup('CheckBox', ACTIVE_CHECKBOX))
-        layer.setEditorWidgetSetup(names.index('id'), QgsEditorWidgetSetup('Hidden', {}))
-        config.clearTabs()
-        config.setLayout(Qgis.AttributeFormLayout.DragAndDrop)
-        for title, fields in (('Fiche', ACTIVE_REFERENCES[table]), ('Traçabilité', TRACE[1:])):
-            page = QgsAttributeEditorContainer(title, config.invisibleRootContainer())
-            for name in (name for name in fields if name in names):
-                index = names.index(name)
-                page.addChildElement(QgsAttributeEditorField(name, index, page))
-                if not layer.attributeAlias(index):
-                    layer.setFieldAlias(index, field_label(name))
-                if name in TRACE:
-                    config.setReadOnly(index, True)
-            config.addTab(page)
-        layer.setEditFormConfig(config)
+                if index >= 0:
+                    default = layer.defaultValueDefinition(index)
+                    if default.expression() != '1' or default.applyOnUpdate():
+                        layer.setDefaultValueDefinition(index, QgsDefaultValue('1', False))
 
     def attach(self, form):
         key = sip.unwrapinstance(form)

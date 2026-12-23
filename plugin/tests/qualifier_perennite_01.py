@@ -1,0 +1,390 @@
+"""Recette QGIS Desktop du QGZ utilisateur, depuis le ZIP de chaque édition."""
+from contextlib import closing
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import traceback
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from qgis.PyQt.QtCore import QTimer, QVariant
+from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtTest import QTest
+from qgis.core import (Qgis, QgsApplication, QgsBookmark, QgsDataSourceUri, QgsFeature,
+                       QgsField, QgsGeometry, QgsLayoutItemMap, QgsLayoutPoint, QgsPrintLayout, QgsProject,
+                       QgsRasterLayer, QgsReferencedRectangle, QgsRelation, QgsVectorFileWriter,
+                       QgsVectorLayer, QgsVectorLayerJoinInfo)
+from qgis.utils import iface
+
+out = Path(os.environ["GEMAPI_FORM02"])
+project = QgsProject.instance()
+
+
+def settle():
+    for _ in range(10):
+        QgsApplication.processEvents()
+        QTest.qWait(50)
+
+
+def open_project(path, *, via_extension=False):
+    from gemapi_qgis.project_open import open_in_qgis
+    project.setDirty(False)
+    if via_extension:
+        assert open_in_qgis(iface, path)
+    else:
+        assert iface.newProject(True)
+        assert iface.addProject(str(path))
+    settle()
+
+
+def layer_for(table):
+    from gemapi_qgis.project_context import canonical_layer
+    return next(layer for layer in project.mapLayers().values()
+                if layer.providerType() == 'spatialite' and QgsDataSourceUri(layer.source()).table() == table
+                and canonical_layer(layer, project))
+
+
+def rewrite(path, callback):
+    from gemapi_qgis.project_maintenance import archive
+    doc = archive(path)
+    callback(doc['root'])
+    with ZipFile(path, 'w') as destination:
+        destination.comment = doc['comment']
+        for info, data in doc['members']:
+            destination.writestr(info, ET.tostring(doc['root'], encoding='utf-8')
+                                 if info.filename == doc['name'] else data)
+
+
+def exercise():
+    from gemapi_qgis.project_context import current, canonical_layer
+    from gemapi_qgis.project_maintenance import analyse, archive, canonical, digest, restore_copy
+    from gemapi_qgis.project_service import create_associated_project, inspect_source, project_layers
+    from gemapi_qgis.photo_paths import resolve_photo
+    from gemapi_qgis.session_data import set_local_author
+    from gemapi_qgis.spatialite import connect, EDITION
+    from gemapi_qgis.native_layouts import managed, map_layers, Scope, make_layout, update_layout
+    from gemapi_qgis.terrain import rasters, transfer
+    from gemapi_qgis.terrain.data import STORE, historical_file
+    from gemapi_qgis.terrain.package import prepare, archive as pack, open_return
+    from gemapi_qgis.terrain.scope import Selection, calculate
+    from tests.terrain_913.test_rasters import create_tile, mosaic
+
+    demo = out / 'Montagny de recette'
+    master = demo / 'prestations_demo.qgz'
+    dbpath = demo / 'montagny.sqlite'
+    print('Projet standard et analyse initiale', flush=True)
+    before = digest(master)
+    initial_plan = analyse(master)
+    assert not initial_plan.pending and not initial_plan.report['conflits']
+    open_project(master, via_extension=True)
+    assert current(project).path == dbpath and digest(master) == before
+    digue = layer_for('digues')
+    original_ids = set(project.mapLayers())
+    original_relations = set(project.relationManager().relations())
+    feature = next(digue.getFeatures())
+    uid = feature['id']
+    with closing(connect(dbpath, readonly=True)) as db:
+        actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1').fetchone()
+        photo, = db.execute("SELECT storage_key FROM photos WHERE storage_key LIKE 'photos/%' AND storage_key NOT LIKE '%absente%' LIMIT 1").fetchone()
+        se, = db.execute('SELECT id FROM systemes WHERE ST_Intersects(geom,BuildMbr(849000,6499600,849500,6500100,2154))=1 ORDER BY id LIMIT 1').fetchone()
+        ah, = db.execute('SELECT id FROM ah ORDER BY id LIMIT 1').fetchone()
+    assert resolve_photo(photo).is_file()
+    set_local_author(dbpath, actor)
+
+    # Créer un vrai GeoPackage externe et une relation/jointure vers la digue.
+    memory = QgsVectorLayer('Point?crs=EPSG:2154&field=parent:string&field=note:string', 'Analyse', 'memory')
+    point = QgsFeature(memory.fields())
+    point.setAttributes([uid, 'fictif'])
+    point.setGeometry(QgsGeometry.fromWkt('POINT(849100 6499800)'))
+    assert memory.dataProvider().addFeatures([point])[0]
+    vector = demo / 'analyse.gpkg'
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName = 'GPKG'
+    options.layerName = 'analyse'
+    assert QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(vector), project.transformContext(), options)[0] == QgsVectorFileWriter.NoError
+    extra = QgsVectorLayer(str(vector)+'|layername=analyse', 'Analyse personnelle', 'ogr')
+    assert extra.isValid()
+    group = project.layerTreeRoot().insertGroup(0, 'Analyses personnelles')
+    project.addMapLayer(extra, False)
+    group.addLayer(extra)
+    relation = QgsRelation()
+    relation.setId('personnelle')
+    relation.setName('Association personnelle')
+    relation.setReferencingLayer(extra.id())
+    relation.setReferencedLayer(digue.id())
+    relation.addFieldPair('parent', 'id')
+    assert relation.isValid()
+    project.relationManager().addRelation(relation)
+    join = QgsVectorLayerJoinInfo()
+    join.setJoinLayer(extra)
+    join.setJoinFieldName('parent')
+    join.setTargetFieldName('id')
+    join.setPrefix('perso_')
+    digue.addJoin(join)
+    digue.addExpressionField("'personnelle'", QgsField('valeur_perso', QVariant.String))
+    digue.setName('Mes digues')
+    digue.setFieldAlias(digue.fields().indexOf('designation'), 'Ma désignation')
+    digue.renderer().symbol().setColor(QColor('#623F98'))
+    if digue.labeling():
+        labeling = digue.labeling().clone()
+        settings = labeling.settings()
+        settings.fieldName = 'designation'
+        settings.isExpression = False
+        labeling.setSettings(settings)
+        digue.setLabeling(labeling)
+    tree = project.layerTreeRoot()
+    node = tree.findLayer(digue.id())
+    moved = node.clone()
+    group.insertChildNode(0, moved)
+    node.parent().removeChildNode(node)
+    moved.setItemVisibilityChecked(False)
+    duplicate = digue.clone()
+    duplicate.setName('Une digue sélectionnée')
+    duplicate.setSubsetString(f"id='{uid}'")
+    project.addMapLayer(duplicate, False)
+    group.addLayer(duplicate)
+    assert not canonical_layer(duplicate, project)
+    assert duplicate.id() not in {layer.id() for _, layer in map_layers(project, dbpath)}
+    fault = layer_for('desordres').clone()
+    fault.setReadOnly(False)
+    project.addMapLayer(fault, False)
+    group.addLayer(fault)
+    assert fault.readOnly(), "Une copie opérationnelle doit rester consultative."
+    tile = create_tile(demo / 'Raster fictif.tif', 849000, 6499900, 120)
+    vrt = mosaic(demo / 'MNT portable.vrt', [tile])
+    for path in (tile, vrt):
+        raster = QgsRasterLayer(str(path), path.stem, 'gdal')
+        assert raster.isValid()
+        project.addMapLayer(raster, False)
+        group.addLayer(raster)
+
+    # Le cadre standard se réoriente ; un cadre déplacé par l'utilisateur
+    # conserve sa page et sa position tout en couvrant le nouveau périmètre.
+    for customized in (False, True):
+        sample = make_layout(project, Scope('test','Essai',(0,0,500,40),()),
+                             project.crs(), [], 'Essai', 'avant', {})
+        sample_frame = sample.itemById('Carte')
+        if customized:
+            sample_frame.attemptMove(QgsLayoutPoint(20,35))
+        update_layout(sample, Scope('test','Essai',(0,0,40,500),()), 'Essai', 'après')
+        page = sample.pageCollection().pages()[0].pageSize()
+        assert (page.width(),page.height()) == ((420,297) if customized else (297,420))
+        if customized:
+            assert (sample_frame.positionWithUnits().x(),sample_frame.positionWithUnits().y()) == (20,35)
+        sample.deleteLater()
+    layout = QgsPrintLayout(project)
+    layout.initializeDefaults()
+    layout.setName('Plan personnalisé')
+    frame = QgsLayoutItemMap(layout)
+    layout.addLayoutItem(frame)
+    frame.setLayers([digue, extra])
+    frame.setKeepLayerSet(True)
+    assert project.layoutManager().addLayout(layout)
+    standard = next(item for item in project.layoutManager().printLayouts() if managed(item))
+    copied = project.layoutManager().duplicateLayout(standard, 'Copie personnelle')
+    assert copied is not None and not managed(copied)
+    bookmark = QgsBookmark()
+    bookmark.setName('Secteur personnel')
+    bookmark.setExtent(QgsReferencedRectangle(digue.extent(), digue.crs()))
+    project.bookmarkManager().addBookmark(bookmark)
+    attached = Path(project.createAttachedFile('personnel.txt'))
+    attached.write_text('ressource fictive')
+    custom = demo / 'Projet personnalisé.qgz'
+    project.setFileName(str(custom))
+    assert project.write()
+    settle()
+    ids = set(project.mapLayers())
+    personal_id = duplicate.id()
+    original_hash = digest(custom)
+    clean_plan = analyse(custom)
+    assert not clean_plan.pending and not clean_plan.report["conflits"], clean_plan.report
+    print('Réouverture du projet personnalisé', flush=True)
+    open_project(custom)
+    assert digest(custom) == original_hash
+    assert set(project.mapLayers()) == ids
+    assert original_ids <= ids
+    live = layer_for('digues')
+    assert live.name() == 'Mes digues'
+    assert live.attributeAlias(live.fields().indexOf('designation')) == 'Ma désignation'
+    assert live.renderer().symbol().color() == QColor('#623F98')
+    assert live.fields().indexOf('valeur_perso') >= 0 and live.vectorJoins()
+    assert not project.layerTreeRoot().findLayer(live.id()).isVisible()
+    assert project.mapLayer(personal_id).subsetString() == f"id='{uid}'"
+    assert project.mapLayer(personal_id).name() == 'Une digue sélectionnée'
+    assert set(project.relationManager().relations()) == original_relations | {'personnelle'}
+    assert project.layoutManager().layoutByName('Plan personnalisé')
+    assert project.layoutManager().layoutByName('Copie personnelle')
+    assert [b.name() for b in project.bookmarkManager().bookmarks()] == ['Secteur personnel']
+    assert resolve_photo(photo).is_file()
+    iface.mainWindow().grab().save(str(out/'projet-personnalise.png'))
+    active_layer = layer_for('desordres')
+    dialog = iface.getFeatureForm(active_layer, next(active_layer.getFeatures()))
+    dialog.show()
+    settle()
+    dialog.close()
+    dialog.deleteLater()
+
+    # Retirer une relation et une commande canoniques, altérer un widget.
+    # Tous les autres membres ZIP et éléments personnels sont conservés.
+    relation_id = next(iter(original_relations))
+    digue_id = live.id()
+    project.setDirty(False)
+    assert iface.newProject(True)
+    def damage(root):
+        relation = root.find(f'./relations/relation[@id="{relation_id}"]')
+        root.find('relations').remove(relation)
+        layer = root.find(f'./projectlayers/maplayer/id[.="{digue_id}"]/..')
+        action = layer.find('attributeactions/actionsetting')
+        layer.find('attributeactions').remove(action)
+        layer.find('./fieldConfiguration/field[@name="id"]/editWidget').set('type','TextEdit')
+    rewrite(custom, damage)
+    damaged = archive(custom)
+    db_before = digest(dbpath)
+    print('Analyse et réparation ciblées', flush=True)
+    plan = analyse(custom)
+    assert plan.pending and not plan.report['conflits'], plan.report
+    assert digest(custom) == damaged['hash']
+    backup = plan.apply(demo, backup_suffix='.qgz.bak')
+    assert digest(backup) == damaged['hash']
+    assert digest(dbpath) == db_before
+    result = archive(custom)
+    assert {e.filename:d for e,d in damaged['members'] if e.filename!=damaged['name']} == {
+        e.filename:d for e,d in result['members'] if e.filename!=result['name']}
+    for tag in ('layer-tree-group','Layouts','Bookmarks','projectCrs','mapcanvas'):
+        assert canonical(damaged['root'].find(tag)) == canonical(result['root'].find(tag)), tag
+    for layer in damaged['root'].findall('projectlayers/maplayer'):
+        key = layer.findtext('id')
+        actual = result['root'].find(f'./projectlayers/maplayer/id[.="{key}"]/..')
+        if key not in original_ids:
+            assert canonical(actual) == canonical(layer)
+        elif key == digue_id:
+            for tag in ('renderer-v2','labeling','aliases','expressionfields','vectorjoins','attributeEditorForm'):
+                assert canonical(actual.find(tag)) == canonical(layer.find(tag)), tag
+    second = analyse(custom)
+    assert not second.pending and not second.report['conflits'], second.report
+    assert second.apply(demo) is None
+    restored = restore_copy(backup, demo/'Restaure.qgz')
+    assert digest(restored) == damaged['hash'] and digest(dbpath) == db_before
+    conflict = demo/'Conflit.qgz'
+    shutil.copyfile(custom, conflict)
+    rewrite(conflict, lambda root: root.find(f'./relations/relation[@id="{relation_id}"]').set('referencedLayer', personal_id))
+    conflict_hash = digest(conflict)
+    disputed = analyse(conflict)
+    assert disputed.report['conflits']
+    try:
+        disputed.apply(demo)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Conflit non refusé.")
+    assert digest(conflict) == conflict_hash
+
+    # Reconstituer un projet à côté de la même base sans écraser un autre QGZ.
+    print('Reconstruction du projet perdu', flush=True)
+    recovered = create_associated_project(dbpath, demo/'Maitre retrouve.qgz')
+    assert digest(dbpath) == db_before
+    assert set(project_layers(archive(recovered)['root'], recovered)) == original_ids
+    open_project(recovered)
+    assert resolve_photo(photo).is_file()
+    project.setDirty(False)
+    assert iface.newProject(True)
+    # Projet dérivé, groupes intégrés nativement avec identités du maître.
+    master_groups = archive(master)['root'].findall('./layer-tree-group/layer-tree-group')
+    for holder in master_groups:
+        embedded = project.createEmbeddedGroup(holder.get('name'), str(master), [])
+        assert embedded is not None, holder.get('name')
+        project.layerTreeRoot().addChildNode(embedded)
+    raster = QgsRasterLayer(str(vrt), 'VRT uniquement dans le dérivé', 'gdal')
+    project.addMapLayer(raster)
+    derived = demo/'Derive.qgz'
+    project.setFileName(str(derived))
+    assert project.write()
+    settle()
+    assert dbpath in inspect_source(derived).databases
+    project.setDirty(False)
+    assert iface.newProject(True)
+    print('Analyse du projet dérivé', flush=True)
+    deriv_plan = analyse(derived)
+    assert not deriv_plan.report['conflits'], deriv_plan.report
+    assert deriv_plan.report['projet_derive']
+    deriv_plan.apply(demo, backup_suffix='.qgz.bak')
+    # Le maître reconstitué retrouve la même adresse et les identifiants
+    # canoniques. Garder la copie source pour la preuve de récupération.
+    saved_master = demo/'Maitre original.qgz.bak'
+    master.rename(saved_master)
+    recovered.rename(master)
+    assert set(project_layers(archive(master)['root'], master)) == original_ids
+    def rename_master(root):
+        root.find(f'./projectlayers/maplayer/id[.="{digue_id}"]/../layername').text = 'Digue du maître actualisé'
+        root.find(f'./layer-tree-group//layer-tree-layer[@id="{digue_id}"]').set('name','Digue du maître actualisé')
+    rewrite(master, rename_master)
+    open_project(derived, via_extension=True)
+    assert current(project).path == dbpath
+    assert original_ids - {'patrimoine_digues_impression'} <= set(project.mapLayers())
+    assert original_relations <= set(project.relationManager().relations())
+    assert resolve_photo(photo).is_file()
+    assert project.layerIsEmbedded(digue_id)
+    layer = layer_for('digues')
+    assert layer.name() == 'Digue du maître actualisé'
+    assert not layer.readOnly()
+    set_local_author(dbpath, actor)
+    feature = next(layer.getFeatures())
+    comment = feature['commentaire']
+    assert layer.startEditing()
+    assert layer.changeAttributeValue(feature.id(),layer.fields().indexOf('commentaire'),'annulation fictive')
+    assert layer.rollBack()
+    assert next(f for f in layer.getFeatures() if f['id']==feature['id'])['commentaire'] == comment
+
+    requests = tuple(rasters.snapshot(candidate) for candidate in rasters.candidates(project))
+    assert len(requests)==1 and requests[0].name == 'VRT uniquement dans le dérivé'
+    selection = Selection(objects=(('systemes',se),('ah',ah)), photos='all')
+    with closing(connect(dbpath,readonly=True)) as db:
+        scope = calculate(db,demo,selection,2154,historical_file)
+        raster_plan = rasters.analyse(db,selection,scope,2154,requests,25)
+    # Si le premier système n'intersecte pas la tuile fictive, sélectionner
+    # l'emprise de la vue explicitement pour le départ raster.
+    if not raster_plan.layers:
+        selection = Selection(extent=(849000,6499600,849500,6500100),photos='all')
+        with closing(connect(dbpath,readonly=True)) as db:
+            scope = calculate(db,demo,selection,2154,historical_file)
+            raster_plan = rasters.analyse(db,selection,scope,2154,requests,25)
+    assert raster_plan.layers
+    print('Mission raster et retour', flush=True)
+    folder, receipt = prepare(dbpath,demo,out/'Mission',actor,selection=selection,confirmed=scope,
+                              raster_requests=requests,raster_plan=raster_plan)
+    with closing(sqlite3.connect(folder/STORE)) as db, db:
+        row=db.execute('SELECT id FROM p_ah_100 LIMIT 1').fetchone()
+        if row:
+            db.execute("UPDATE p_ah_100 SET designation='AH qualification QGZ',instant='2026-12-23T09:00:00.123456Z' WHERE id=?",row)
+        else:
+            raise AssertionError("AH absent de la mission")
+    returned_zip=out/'Retour.zip'
+    pack(folder,returned_zip)
+    with open_return(returned_zip) as returned:
+        preview=transfer.preview(dbpath,demo,returned,receipt)
+        assert not preview.errors and not preview.conflicts and preview.steps,preview.summary()
+        transfer.integrate(dbpath,demo,returned,receipt,actor,preview)
+        replay=transfer.preview(dbpath,demo,returned,receipt)
+        assert not replay.steps and not replay.errors and not replay.conflicts
+    return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=924,format=16,couches=len(ids),
+                relations=len(original_relations)+1,ressources='identiques',actualisation=plan.report['changements'],
+                annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True)
+
+
+def run():
+    try:
+        iface.mapCanvas().freeze(True)
+        record=exercise()
+        (out/'resultat.json').write_text(json.dumps(record,ensure_ascii=False,indent=2))
+    except BaseException:
+        (out/'echec.txt').write_text(traceback.format_exc())
+        traceback.print_exc()
+    finally:
+        project.setDirty(False)
+        QgsApplication.exit(0 if (out/'resultat.json').exists() else 1)
+
+
+QTimer.singleShot(500,run)

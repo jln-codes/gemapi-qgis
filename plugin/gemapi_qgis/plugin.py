@@ -79,6 +79,7 @@ class SigMilieuxUX(QObject):
         self.logo_action = None
         self.author_action = None
         self.layouts_action = None
+        self.maintenance_action = None
         self.layouts_timer = None
         self._layout_changes = set()
         self._layouts_pending = False
@@ -171,6 +172,10 @@ class SigMilieuxUX(QObject):
         self.layouts_action.setObjectName("gemapi_qgis_layouts_action")
         self.layouts_action.triggered.connect(self._restore_layouts)
         self.iface.addPluginToMenu(self.menu_name, self.layouts_action)
+        self.maintenance_action = QAction("Actualiser ou restaurer un projet…", self.iface.mainWindow())
+        self.maintenance_action.setObjectName("gemapi_qgis_maintenance_action")
+        self.maintenance_action.triggered.connect(self._maintain_project)
+        self.iface.addPluginToMenu(self.menu_name, self.maintenance_action)
         from .terrain.desktop import TerrainCommands
         self.terrain = TerrainCommands(self)
         for label, callback in (
@@ -288,8 +293,6 @@ class SigMilieuxUX(QObject):
             if context.path is not None and not self._temporary_database():
                 self._register_browser_connections()
         active = context.path is not None
-        if active and self._forms_presentation is not None:
-            self._forms_presentation.configure_group_titles()
         writable = active and writable_database(context.path)
         author_name = None
         if active:
@@ -360,6 +363,20 @@ class SigMilieuxUX(QObject):
             self._discard_confirmed = False
             if command == "demo" and path:
                 self.demo.finish(path)
+
+    def _maintain_project(self):
+        from .project_open import maintain_project
+
+        def confirm():
+            if self.creation is not None and not self.creation._confirm_abandon():
+                return False
+            self._discard_confirmed = self.creation is not None
+            return True
+
+        try:
+            maintain_project(self.iface, before_switch=confirm)
+        finally:
+            self._discard_confirmed = False
 
     def _register_browser_connections(self, reveal=False):
         try:
@@ -445,6 +462,10 @@ class SigMilieuxUX(QObject):
             self.layouts_timer.stop()
             self.layouts_timer.deleteLater()
             self.layouts_timer = None
+        if self.maintenance_action is not None:
+            self.iface.removePluginMenu(self.menu_name, self.maintenance_action)
+            self.maintenance_action.deleteLater()
+            self.maintenance_action = None
         if self.layouts_action is not None:
             self.iface.removePluginMenu(self.menu_name, self.layouts_action)
             self.layouts_action.deleteLater()

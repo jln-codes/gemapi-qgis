@@ -106,8 +106,9 @@ def map_layers(project, path):
     """Figer la liste et l'ordre, conserver les sources et les styles vivants."""
     order = {title: rank for rank, (title, _) in enumerate(GROUPS)}
     layers = []
+    from .project_context import canonical_layer
     for layer in project.layerTreeRoot().layerOrder():
-        if not layer.isValid():
+        if not layer.isValid() or not canonical_layer(layer, project, path):
             continue
         family = family_of(layer, project, path)
         if family in FAMILIES and family != 'prestations':
@@ -269,6 +270,10 @@ def framed_extent(scope):
 
 def official_items(scope):
     portrait, width, height, map_height, footer = page_geometry(scope)
+    return official_positions(width, map_height, footer)
+
+
+def official_positions(width, map_height, footer):
     return {
         'Titre': (10.5, 10.5, width - 25, 20),
         'Carte': (10.5, 32, width - 1, map_height),
@@ -284,7 +289,25 @@ def update_layout(layout, scope, name, signature):
     portrait, width, height, _, _ = page_geometry(scope)
     page = layout.pageCollection().pages()[0]
     old_size = page.pageSize()
-    if (old_size.width(), old_size.height()) != (width + 20, height + 20):
+    old_width, old_height = old_size.width() - 20, old_size.height() - 20
+    # Une réorientation automatique ne doit pas repositionner un cadre
+    # personnalisé, ni convertir une composition personnelle multipage.
+    old_footer = 91 if old_height > old_width else 83
+    old_positions = official_positions(old_width, old_height - 23 - old_footer, old_footer)
+    def standard_frame(identifier, dimensions):
+        item = layout.itemById(identifier)
+        if item is None:
+            return identifier == 'Attribution'
+        x, y, w, h = dimensions
+        position, size = item.positionWithUnits(), item.sizeWithUnits()
+        return (abs(position.x() - x) < .1 and abs(position.y() - y) < .1
+                and (identifier == 'Légende' or w is None or abs(size.width() - w) < .1)
+                and (identifier == 'Légende' or h is None or abs(size.height() - h) < .1))
+
+    standard = (layout.pageCollection().pageCount() == 1
+                and (old_width, old_height) in ((277, 400), (400, 277))
+                and all(standard_frame(key, dimensions) for key, dimensions in old_positions.items()))
+    if standard and (old_width, old_height) != (width, height):
         page.setPageSize(QgsLayoutSize(width + 20, height + 20))
         for identifier, (x, y, w, h) in official_items(scope).items():
             item = layout.itemById(identifier)
@@ -400,12 +423,14 @@ def synchronize(project, path, *, restore=False):
         wanted = scopes(db)
         srid = installed_srid(db)
     layers = map_layers(project, path)
-    if wanted:
-        layers = printing_layers(project, path, layers)
     crs = QgsCoordinateReferenceSystem.fromEpsgId(srid)
     manager = project.layoutManager()
     existing = {layout.customProperty(PREFIX + 'key'): layout
                 for layout in manager.printLayouts() if managed(layout)}
+    if not restore and not existing and any(project.layerIsEmbedded(layer.id()) for _, layer in layers):
+        return
+    if wanted:
+        layers = printing_layers(project, path, layers)
     keys = {scope.key for scope in wanted}
     for key in existing.keys() - keys:
         manager.removeLayout(existing[key])

@@ -22,6 +22,10 @@ Pour les acquisitions photographiques, les projets Desktop et QField utilisent l
 
 Dans les projets Desktop, le patrimoine demeure éditable nativement, y compris ses catalogues physiques. Prestations, désordres, observations et photographies sont consultatifs ; les modules métier réalisent leurs écritures. Cette politique de couches concerne le projet Desktop. Les missions QField utilisent leurs propres couches éditables et un retour contrôlé.
 
+## Pérennité des documents QGIS
+
+Le QGZ est un document utilisateur qui conserve les identifiants de ses couches et relations et toutes ses personnalisations au modèle SQLite courant. Les identifiants canoniques et les sources qualifiées distinguent les couches métier des copies et analyses personnelles. L’extension applique les protections d’écriture à toutes les couches de la base métier, y compris les copies et intégrations. Les adaptations fonctionnelles nécessaires sont ciblées, analysées et sauvegardées. Les réglages graphiques restent éditables dans QGIS. La récupération d’un projet standard utilise la base existante et les identifiants du gabarit. Les migrations de modèles et la restauration des personnalisations sont des opérations distinctes.
+
 ## Produits et branches
 
 Les missions complètes ou sélectives emportent un périmètre de travail hors connexion. Le retour compare la mission, le bordereau privé de départ et la base canonique. Le candidat garde une fiche de prestation par UUID, distingue les liens informatifs des sources d’emprise et verrouille les emprises partiellement exportées. Le retour exige la base et le bordereau de départ au format courant. [Qualification du candidat](GEMAPI-REFERENTIELS-01.md)

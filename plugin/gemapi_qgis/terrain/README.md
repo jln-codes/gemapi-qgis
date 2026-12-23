@@ -1,4 +1,4 @@
-# Recette coordonnée 924 • gemapi-qgis 0.9.65
+# Recette coordonnée 924 • gemapi-qgis 0.9.66
 
 Préparer et réintégrer les missions au format 16 avec une base SQLite 924. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 

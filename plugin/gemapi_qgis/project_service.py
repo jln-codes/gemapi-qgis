@@ -118,9 +118,60 @@ def local_database_path(provider, source, project):
         return (Path(project).parent / value).resolve()
 
 
+def project_layers(root, project, ancestors=()):
+    """Résoudre les intégrations natives en suivant le QGZ maître et le groupe choisi."""
+    project = Path(project).resolve()
+    if project in ancestors:
+        raise ValueError("Référence circulaire entre projets QGIS.")
+    ancestors = (*ancestors, project)
+    result = {}
+    masters = {}
+
+    def master(value):
+        if not value:
+            raise ValueError("Projet maître non renseigné.")
+        path = (project.parent / value).resolve()
+        if path not in masters:
+            document = _read_qgz(path)
+            masters[path] = document, project_layers(document, path, ancestors)
+        return masters[path]
+
+    def add(identifier, layer):
+        if not identifier or identifier in result and result[identifier] != layer:
+            raise ValueError("Identifiant de couche absent ou ambigu dans les projets intégrés.")
+        result[identifier] = layer
+
+    for layer in root.findall("projectlayers/maplayer"):
+        if layer.get("embedded") == "1":
+            _, sources = master(layer.get("project"))
+            identifier = layer.get("id") or layer.findtext("id")
+            if identifier not in sources:
+                raise ValueError("Couche intégrée absente du projet maître.")
+            add(identifier, sources[identifier])
+        else:
+            add(layer.findtext("id"), (layer, project))
+    for group in root.findall("./layer-tree-group//layer-tree-group"):
+        embedded = group.find("./customproperties/Option/Option[@name='embedded_project']")
+        if embedded is None:
+            continue
+        document, sources = master(embedded.get("value"))
+        matches = [node for node in document.findall("./layer-tree-group//layer-tree-group")
+                   if node.get("name") == group.get("name")]
+        if len(matches) != 1:
+            raise ValueError("Groupe intégré absent ou ambigu dans le projet maître.")
+        for node in matches[0].iter("layer-tree-layer"):
+            identifier = node.get("id")
+            if identifier not in sources:
+                raise ValueError("Couche intégrée absente du projet maître.")
+            add(identifier, sources[identifier])
+        if matches[0].find(".//Option[@name='embedded_project']") is not None:
+            raise ValueError("Groupes intégrés imbriqués : ouvrir le projet maître.")
+    return result
+
+
 def _database_paths(root, project):
-    paths = {local_database_path(layer.findtext("provider"), layer.findtext("datasource") or "", project)
-             for layer in root.findall("projectlayers/maplayer")}
+    paths = {local_database_path(layer.findtext("provider"), layer.findtext("datasource") or "", owner)
+             for layer, owner in project_layers(root, project).values()}
     return tuple(sorted(paths - {None}))
 
 
@@ -275,7 +326,7 @@ def create_associated_project(database, destination=None):
     selection = inspect_source(database)
     if selection.kind != "database":
         raise ValueError(selection.reason or "Base GEMAPI conforme requise.")
-    if selection.projects:
+    if selection.projects and destination is None:
         raise FileExistsError(f"Un projet référence déjà cette base : {selection.projects[0]}")
     database = selection.path
     project = database.with_suffix(".qgz") if destination is None else Path(destination).absolute()

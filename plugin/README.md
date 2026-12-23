@@ -1,4 +1,6 @@
-# gemapi-qgis 0.9.65 pour QGIS Desktop
+# gemapi-qgis 0.9.66 pour QGIS Desktop
+
+**0.9.66** — Pérennité des QGZ personnalisés, actualisation ciblée et récupération. Modèle 924 et format 16 conservés.
 
 **0.9.65** — Rasters locaux facultatifs dans les missions, sélection des tuiles VRT et portabilité hors ligne. Modèle 924 et format 16 conservés.
 
@@ -28,7 +30,7 @@ Télécharger le ZIP installable de l’édition choisie depuis le [guide d’ac
 
 Une fois Montagny extrait pour le travail autonome, le QGZ et **Explorateur → Dossier du projet → montagny.sqlite** donnent accès aux données. Une connexion persistante peut être créée par **SpatiaLite → Nouvelle connexion…**.
 
-Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.65 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
+Dans le panneau **Explorateur → SpatiaLite**, l’extension 0.9.66 enregistre la base locale lors de son activation et à l’ouverture d’un projet. Le menu **Extensions → gemapi-qgis → Afficher la base dans l’explorateur** ouvre le panneau et développe SpatiaLite. Elle qualifie la structure de la base effectivement référencée. Une base temporaire de démonstration reste accessible par ses couches dans le projet courant. Une connexion existante au même fichier est réutilisée. Si un nom est occupé, un suffixe identifie la nouvelle connexion. Les connexions sont propres au profil utilisateur. Après déplacement du projet, la nouvelle adresse s’ajoute au profil et l’ancienne reste disponible pour son propriétaire.
 
 Le QGZ conserve les chemins relatifs des couches et utilise son répertoire comme dossier du projet. Dans **Explorateur → Dossier du projet**, on accède aussi aux photos et aux projets voisins. Pour ajouter une table, développer la connexion SpatiaLite et double-cliquer sur son nom. Cette intégration utilise les fournisseurs natifs de QGIS et fonctionne indépendamment des macros.
 
@@ -90,7 +92,7 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.65.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.66.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
 
@@ -117,3 +119,9 @@ Pour contrôler une relation, rapprocher les identifiants des couches et les cou
 Les identifiants internes sont aussi utilisés par les éléments `attributeEditorRelation`, les options `RelationReference` et les widgets. Les étiquettes visibles peuvent évoluer indépendamment. Le site peut porter des ouvrages particuliers, des cheminements et de la végétation. Les styles et les formulaires sont embarqués dans le projet.
 
 Dans le formulaire natif de création d’un patrimoine autorisant une observation directe, cocher **Ajouter une observation après l’enregistrement des modifications QGIS**. Enregistrer la fiche puis terminer explicitement la session d’édition native. L’extension ouvre la visite pré-rattachée au patrimoine enregistré. Les fichiers photographiques peuvent être ajoutés dans l’onglet Photographies de cette visite. Annuler la visite conserve le patrimoine. Lors du signalement d’un désordre, la rubrique **Filiation patrimoniale** affiche les ascendants puis le patrimoine choisi en gras, avec un niveau par ligne.
+
+### Conserver un projet personnalisé
+
+Le projet QGZ peut accueillir directement vos couches, groupes, styles, analyses, jointures, signets et compositions. La mise à jour de l’extension au même modèle conserve le projet. Pour corriger sa configuration métier, utiliser **Extensions → gemapi-qgis → Actualiser ou restaurer un projet…** après enregistrement et fermeture des éditions. L’aperçu et la sauvegarde précèdent l’actualisation. La restauration produit une copie distincte à partir d’une sauvegarde. Si le QGZ est perdu, la commande de recréation utilise la base SQLite existante et produit un nouveau projet standard. Les références relatives aux photographies sont conservées en travaillant dans le dossier métier.
+
+Les projets dérivés utilisant les groupes intégrés de QGIS restent possibles. Actualiser leur configuration de relations si nécessaire et conserver le maître accessible. Voir les [procédures et limites](../docs/construction.md#pérennité-dun-qgz-utilisateur-au-modèle-courant).

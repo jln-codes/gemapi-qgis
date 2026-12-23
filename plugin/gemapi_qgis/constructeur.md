@@ -17,7 +17,7 @@ print(projet)
 
 Le résultat est le chemin du QGZ. Le nouveau dossier `Rivière du Nord` contient `Rivière du Nord.qgz`, `Rivière du Nord.sqlite` et un dossier `medias/` vide. Choisir **Projet → Ouvrir…** pour ouvrir le QGZ. QGIS gère alors les modifications en cours dans le projet précédent. À l’ouverture, l’extension inscrit la base auprès de l’explorateur SpatiaLite du profil. Les chemins relatifs permettent de déplacer ensemble les trois éléments après fermeture du projet et de ses accès à la base.
 
-Desktop 0.9.65 construit une base 924 neuve et ses référentiels. Réintégrer chaque mission sur sa base et son modèle de départ avec son bordereau. La reprise explicite 923 vers 924 et la spatialisation ciblée des QGZ relèvent de la procédure documentée dans les sources.
+Desktop 0.9.66 construit une base 924 neuve et ses référentiels. Réintégrer chaque mission sur sa base et son modèle de départ avec son bordereau. La reprise explicite 923 vers 924 et la spatialisation ciblée des QGZ relèvent de la procédure documentée dans les sources.
 
 ## Examiner un fichier existant
 

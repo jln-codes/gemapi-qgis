@@ -1,5 +1,8 @@
 """Commandes du panneau compact, commune aux ouvertures de fichiers et de démos."""
 from pathlib import Path
+import sqlite3
+from xml.etree import ElementTree as ET
+from zipfile import BadZipFile
 
 from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                  QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox,
@@ -9,7 +12,7 @@ from qgis.core import Qgis, QgsProject
 from .crs import QUALIFIED_BUSINESS_CRS
 from .cartography import sector_database
 from .project_context import qualify
-from .project_service import _read_qgz, create_associated_project, create_project, inspect_source, project_target
+from .project_service import _read_qgz, create_associated_project, create_project, inspect_source, project_target, project_layers
 
 
 class NewProjectDialog(QDialog):
@@ -94,14 +97,16 @@ def choose_project(parent):
     if not source.projects:
         if QMessageBox.question(parent, "Projet GEMAPI", "Construire le projet QGIS à côté de cette base ?",
                                 QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes:
-            return create_associated_project(source.path)
+            return choose_recreation(parent, source.path) if source.path.with_suffix(".qgz").exists() else create_associated_project(source.path)
         return None
     project = source.projects[0]
     if len(source.projects) > 1:
-        names = [p.name for p in source.projects]
+        names = [p.name for p in source.projects] + ["Recréer un projet standard dans un nouveau QGZ…"]
         choice, accepted = QInputDialog.getItem(parent, "Ouvrir une base", "Projet associé", names, 0, False)
         if not accepted:
             return None
+        if choice == names[-1]:
+            return choose_recreation(parent, source.path)
         project = source.path.parent / choice
     context = qualify(inspect_source(project).databases)
     if context.path != source.path:
@@ -109,12 +114,24 @@ def choose_project(parent):
     return project
 
 
+def choose_recreation(parent, database):
+    name, _ = QFileDialog.getSaveFileName(parent, "Recréer un projet standard",
+                                        str(database.with_name(database.stem + "-standard.qgz")), "Projet QGIS (*.qgz)")
+    if not name:
+        return None
+    if QMessageBox.question(parent, "Recréer un projet",
+            "Construire un QGZ standard à partir de la base existante ? Les personnalisations d’un QGZ perdu "
+            "nécessitent sa sauvegarde.", QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+        return None
+    return create_associated_project(database, name)
+
+
 def open_in_qgis(iface, path):
     # newProject(True) protège les buffers d’édition, les tâches et le projet
     # modifié. addProject() seul ne demande pas l’accord de les abandonner.
     # Une lecture sans résolution peut réussir même si des couches locales sont inutilisables.
     expected = {layer.findtext("id"): layer.findtext("layername")
-                for layer in _read_qgz(path).findall("projectlayers/maplayer")
+                for layer, _ in project_layers(_read_qgz(path), path).values()
                 if layer.findtext("provider") == "spatialite" or (
                     layer.findtext("provider") == "virtual" and sector_database(layer.findtext("datasource", "")))}
     check = QgsProject()
@@ -138,3 +155,102 @@ def open_in_qgis(iface, path):
             iface.addProject(previous)
         raise ValueError(f"QGIS n’a pas pu ouvrir le projet {Path(path).name}.")
     return Path(QgsProject.instance().fileName()).resolve() == path.resolve()
+
+
+def _maintenance_ready(project):
+    if project.isDirty() or any(layer.isEditable() for layer in project.mapLayers().values()
+                                if hasattr(layer, 'isEditable')):
+        raise ValueError("Enregistrez le projet et terminez les sessions d’édition avant son actualisation.")
+    if not project.fileName() or not Path(project.fileName()).is_file():
+        raise ValueError("Ouvrez d’abord le QGZ à actualiser.")
+
+
+def maintain_project(iface, *, before_switch=lambda: True):
+    """Deux opérations explicites sur les QGZ ; les bases restent en place."""
+    from .project_maintenance import analyse, restore_copy, digest
+    from tempfile import NamedTemporaryFile
+    import os
+    parent = iface.mainWindow()
+    project = QgsProject.instance()
+    operation, accepted = QInputDialog.getItem(parent, "Maintenance du projet",
+        "Opération", ["Actualiser le projet enregistré", "Restaurer une sauvegarde dans un nouveau QGZ",
+                      "Recréer un projet standard depuis une base"], 0, False)
+    if not accepted:
+        return
+    try:
+        if operation.startswith("Recréer"):
+            name, _ = QFileDialog.getOpenFileName(parent, "Base GEMAPI existante", "",
+                                                 "Base SQLite (*.sqlite *.sqlite3 *.db)")
+            if name:
+                source = inspect_source(name)
+                if source.kind != "database":
+                    raise ValueError(source.reason or "Base GEMAPI compatible requise.")
+                rebuilt = choose_recreation(parent, source.path)
+                if rebuilt is not None and before_switch():
+                    open_in_qgis(iface, rebuilt)
+            return
+        if operation.startswith("Restaurer"):
+            backup, _ = QFileDialog.getOpenFileName(parent, "Sauvegarde du projet", "",
+                                                  "Sauvegarde QGIS (*.qgz.bak *.qgz *.qgz~)")
+            if not backup:
+                return
+            path = Path(backup).resolve()
+            destination, _ = QFileDialog.getSaveFileName(parent, "Nouveau projet restauré",
+                str(path.with_name(path.name.partition('.qgz')[0] + '-restaure.qgz')), "Projet QGIS (*.qgz)")
+            if not destination:
+                return
+            if QMessageBox.question(parent, "Restaurer le projet",
+                    "Restaurer la sauvegarde dans le nouveau fichier choisi ?",
+                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes:
+                restored = restore_copy(path, destination)
+                if before_switch():
+                    open_in_qgis(iface, restored)
+            return
+
+        _maintenance_ready(project)
+        path = Path(project.fileName()).resolve()
+        plan = analyse(path)
+        if plan.report['conflits']:
+            box = QMessageBox(QMessageBox.Warning, "Actualisation du projet",
+                "Des configurations sont à examiner avant toute modification.", parent=parent)
+            box.setDetailedText("\n".join(plan.report['conflits']))
+            box.exec()
+            return
+        if not plan.pending:
+            QMessageBox.information(parent, "Actualisation du projet",
+                "La configuration métier contrôlée est déjà conforme. Le QGZ est conservé.")
+            return
+        box = QMessageBox(QMessageBox.Question, "Actualisation du projet",
+            f"{len(plan.report['changements'])} adaptations métier sont proposées. "
+            "Les réglages graphiques et éléments personnels sont conservés. Une sauvegarde du QGZ "
+            "sera créée à côté de l’original. Examiner le détail avant confirmation.",
+            QMessageBox.Yes | QMessageBox.Cancel, parent)
+        box.setDetailedText("\n".join(plan.report['changements']))
+        box.setDefaultButton(QMessageBox.Cancel)
+        if box.exec() != QMessageBox.Yes:
+            return
+        _maintenance_ready(project)
+        if Path(project.fileName()).resolve() != path or digest(path) != plan.destination['hash']:
+            raise ValueError("Le projet a changé depuis l’aperçu. Recommencez.")
+        if not before_switch() or not iface.newProject(True):
+            return
+        backup = None
+        try:
+            backup = plan.apply(path.parent, backup_suffix='.qgz.bak')
+            if not open_in_qgis(iface, path):
+                raise ValueError("La réouverture du projet actualisé a échoué.")
+        except (ValueError, OSError, RuntimeError):
+            if backup is not None:
+                # Remettre les octets sauvegardés, sans consommer la sauvegarde.
+                with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
+                    staged = Path(temporary.name)
+                    temporary.write(backup.read_bytes())
+                try:
+                    os.replace(staged, path)
+                finally:
+                    staged.unlink(missing_ok=True)
+            iface.addProject(str(path))
+            raise
+        QMessageBox.information(parent, "Actualisation du projet", f"Projet actualisé. Sauvegarde : {backup.name}")
+    except (ValueError, OSError, RuntimeError, BadZipFile, ET.ParseError, sqlite3.Error) as error:
+        QMessageBox.warning(parent, "Maintenance du projet", str(error))
