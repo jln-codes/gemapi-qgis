@@ -83,6 +83,14 @@ def add_fields(layer, group, names):
             group.addChildElement(QgsAttributeEditorField(name, idx, group))
 
 
+def add_length_display(layer, config, group, name, expression, label):
+    index = layer.addExpressionField(length_expression(expression), QgsField(name, QVariant.String))
+    layer.setFieldAlias(index, label)
+    config.setReadOnly(index, True)
+    widget(layer, name, 'TextEdit')
+    group.addChildElement(QgsAttributeEditorField(name, index, group))
+
+
 def form(layer):
     config = layer.editFormConfig()
     config.setLayout(QgsEditFormConfig.TabLayout)
@@ -276,6 +284,8 @@ def heritage_form(layer, catalog, references, spec, author, photographs=None):
     else:
         add_fields(layer, page, (field.name for field in sorted(spec.fields, key=lambda field: (
             field.name != 'designation', field.name.startswith('date_') or field.name == 'commentaire'))))
+        if layer.geometryType() == Qgis.GeometryType.Line:
+            add_length_display(layer, config, page, 'longueur_m_affichage', 'length($geometry)', 'Longueur géométrique (m)')
     for field in spec.fields:
         index = layer.fields().indexFromName(field.name)
         if field.reference:
@@ -623,19 +633,13 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         if table == 'troncons_virtuels':
             add_fields(layer, summary, ('designation',))
             for name in ('debut_m', 'fin_m'):
-                index = layer.addExpressionField(length_expression(f'"{name}"'), QgsField(name + '_affichage', QVariant.String))
-                layer.setFieldAlias(index, ALIASES[name])
-                config.setReadOnly(index, True)
-                summary.addChildElement(QgsAttributeEditorField(name + '_affichage', index, summary))
+                add_length_display(layer, config, summary, name + '_affichage', f'"{name}"', ALIASES[name])
         else:
             add_fields(layer, summary, ('nom', 'designation', 'commentaire', 'categorie',
                                         'date_debut', 'date_fin', 'type_ecoulement', 'insee'))
         if layer.geometryType() == Qgis.GeometryType.Line and (target or table == 'troncons_virtuels'):
             expression = '"fin_m" - "debut_m"' if table == 'troncons_virtuels' else 'length($geometry)'
-            index = layer.addExpressionField(length_expression(expression), QgsField('longueur_m_affichage', QVariant.String))
-            layer.setFieldAlias(index, 'Longueur géométrique (m)')
-            config.setReadOnly(index, True)
-            summary.addChildElement(QgsAttributeEditorField('longueur_m_affichage', index, summary))
+            add_length_display(layer, config, summary, 'longueur_m_affichage', expression, 'Longueur géométrique (m)')
         tracking_dates(layer)
         trace_tab(layer, config, watercourse=table == 'cours_eau')
         if table == 'troncons_virtuels':
