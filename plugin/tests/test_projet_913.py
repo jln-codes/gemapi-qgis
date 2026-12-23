@@ -1,5 +1,7 @@
 """Chemin annoncé et publication exclusive d’un projet Desktop."""
+from copy import deepcopy
 from pathlib import Path
+from xml.etree import ElementTree as ET
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -7,6 +9,9 @@ from unittest.mock import patch
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QLabel, QPlainTextEdit, QPushButton
 
 from plugin.gemapi_qgis import project_service
+from plugin.gemapi_qgis.cartography import spatialize_roots
+from plugin.gemapi_qgis.project_resources import resource_path
+from qgis.core import QgsDataSourceUri
 from plugin.gemapi_qgis.project_open import NewProjectDialog
 
 
@@ -71,3 +76,23 @@ class ProjectDialog(unittest.TestCase):
         self.assertTrue((self.root / "Essai").is_dir())
         self.assertFalse(list((self.root / "Essai").iterdir()))
         self.assertFalse(list(self.root.glob(".gemapi-*")))
+
+    def test_spatialize_roots_preserves_custom_layer_and_relations(self):
+        root = ET.parse(resource_path("project.qgs.in")).getroot()
+        layers = root.find("projectlayers")
+        roots = [layer for layer in layers if layer.findtext("provider") == "spatialite"
+                 and QgsDataSourceUri(layer.findtext("datasource")).table() in ("systemes", "ah")]
+        self.assertEqual(len(roots), 2)
+        custom = deepcopy(roots[0])
+        custom.find("id").text = "copie_personnelle"
+        layers.append(custom)
+        expected = ET.tostring(custom)
+        relations = ET.tostring(root.find("relations"))
+        spatialize_roots(root)
+        self.assertEqual(ET.tostring(custom), expected)
+        self.assertEqual(ET.tostring(root.find("relations")), relations)
+        for layer in roots:
+            self.assertEqual(QgsDataSourceUri(layer.findtext("datasource")).geometryColumn(), "geom")
+        after = ET.tostring(root)
+        spatialize_roots(root)
+        self.assertEqual(ET.tostring(root), after)

@@ -9,6 +9,7 @@ from qgis.PyQt.QtCore import QUrl
 from qgis.core import Qgis, QgsDataSourceUri, QgsVirtualLayerDefinition
 
 from .form_catalog import TITLES
+from .project_resources import resource_path
 
 
 GROUPS = (
@@ -230,15 +231,28 @@ def _restyle(layer, family, color, terrain):
 def spatialize_roots(root):
     """Spatialiser les deux couches racines en conservant leurs identifiants."""
     layers = root.findall("./projectlayers/maplayer")
+    template = ET.parse(resource_path("project.qgs.in")).getroot()
+    canonical = {layer.findtext("id"): QgsDataSourceUri(layer.findtext("datasource")).table()
+                 for layer in template.findall("./projectlayers/maplayer")
+                 if layer.findtext("provider") == "spatialite"}
+    expected = {key: family for key, family in canonical.items() if family in ROOT_EXTENTS}
+    if len(expected) != len(ROOT_EXTENTS) or not set(expected).issubset({layer.findtext("id") for layer in layers}):
+        raise ValueError("Couches racines du projet de référence introuvables.")
     sources = {}
     for layer in layers:
-        if layer.findtext("provider") != "spatialite":
+        identifier = layer.findtext("id")
+        if identifier not in expected:
             continue
         uri = QgsDataSourceUri(layer.findtext("datasource"))
-        if uri.table() not in ROOT_EXTENTS or uri.geometryColumn():
+        if layer.findtext("provider") != "spatialite" or uri.table() != expected[identifier]:
+            raise ValueError("Source de couche racine du projet inattendue.")
+        if uri.geometryColumn() == "geom":
             continue
+        if uri.geometryColumn():
+            raise ValueError("Colonne géométrique de la couche racine inattendue.")
         spatial = next((candidate for candidate in layers
-                        if candidate.findtext("provider") == "spatialite"
+                        if candidate.findtext("id") in canonical
+                        and candidate.findtext("provider") == "spatialite"
                         and QgsDataSourceUri(candidate.findtext("datasource")).database() == uri.database()
                         and QgsDataSourceUri(candidate.findtext("datasource")).geometryColumn()), None)
         if spatial is None:
