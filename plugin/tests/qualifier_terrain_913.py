@@ -14,6 +14,7 @@ from osgeo import ogr
 from qgis.core import Qgis, QgsApplication, QgsExpressionContextUtils, QgsMapLayer, QgsProject
 
 from gemapi_qgis.crs import QUALIFIED_BUSINESS_CRS
+from gemapi_qgis.measure_display import format_length
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.terrain import transfer
 from gemapi_qgis.terrain.association_store import COMMAND, FAMILY, OWNER, TABLE
@@ -168,8 +169,22 @@ def check_troncons(folder, count):
     assert layer.isValid() and layer.readOnly() and layer.flags() & QgsMapLayer.Identifiable
     assert not {'date_debut', 'date_fin'}.intersection(layer.fields().names())
     fields = layer.editFormConfig().invisibleRootContainer().children()[0].children()
-    assert [field.name() for field in fields] == ['designation', 'debut_m', 'fin_m']
-    assert layer.featureCount() == count and all(f.hasGeometry() for f in layer.getFeatures())
+    displays = ('debut_m_affichage', 'fin_m_affichage', 'longueur_m_affichage')
+    assert [field.name() for field in fields] == ['designation', *displays]
+    assert not set(displays).intersection(layer.dataProvider().fields().names())
+    assert {'debut_m', 'fin_m'} <= set(layer.dataProvider().fields().names())
+    for name in displays:
+        assert layer.editFormConfig().readOnly(layer.fields().indexFromName(name))
+    with closing(sqlite3.connect(folder / STORE)) as db:
+        bounds = {uid: (start, end) for uid, start, end in db.execute(
+            'SELECT id, debut_m, fin_m FROM carte_troncons_virtuels')}
+    assert layer.featureCount() == count == len(bounds)
+    for feature in layer.getFeatures():
+        assert feature.hasGeometry()
+        start, end = bounds[feature['id']]
+        assert (feature['debut_m'], feature['fin_m']) == (start, end)
+        for field, value in zip(displays, (start, end, float(end) - float(start))):
+            assert ''.join(feature[field].split()) == ''.join(format_length(value).split())
     project.clear()
 
 
