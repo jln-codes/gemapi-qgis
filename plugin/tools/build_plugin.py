@@ -46,7 +46,7 @@ REQUIRED_FILES.update(('reparent_dialog.py', 'reclassification.py', 'reorganizat
 TERRAIN_MODULES = (
     "__init__", "association_store", "association_transfer", "data", "desktop", "disorder_names",
     "heritage", "heritage_store", "heritage_transfer", "observation_shapes", "package", "permanent", "preparation",
-    "operations", "projections", "project", "scope", "transfer",
+    "operations", "projections", "project", "rasters", "scope", "transfer",
 )
 REQUIRED_FILES.update(f"terrain/{name}.py" for name in TERRAIN_MODULES)
 REQUIRED_FILES.update(("terrain/prestations_terrain.qml", "terrain/README.md"))

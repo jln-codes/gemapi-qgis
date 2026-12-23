@@ -1,4 +1,4 @@
-# Recette coordonnée 924 • gemapi-qgis 0.9.64
+# Recette coordonnée 924 • gemapi-qgis 0.9.65
 
 Préparer et réintégrer les missions au format 16 avec une base SQLite 924. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -56,3 +56,13 @@ Les nouvelles acquisitions utilisent les dossiers patrimoniaux sous `medias/`. L
 Sur la carte, le bouton **Toutes** de la barre des extensions utilise les couches métier identifiables du projet. Basculer sur **Couche active** pour limiter l’identification à la couche choisie dans la légende ou la barre native de numérisation. Le mode **Toutes** rétablit les drapeaux initiaux. Les couches de contexte restent exclues.
 
 Les emprises éventuelles des systèmes d’endiguement et aménagements hydrauliques sont des contours consultatifs, propres au périmètre de la mission. Les champs et droits d’édition des fiches AH sont conservés. Les emprises restent éditables uniquement sur Desktop. Une mission 923 doit être terminée sur son socle d’origine avant reprise de la base vers 924.
+
+## Embarquer des rasters locaux (facultatif)
+
+Dans la préparation terrain, cocher **Rasters complémentaires hors connexion**, choisir les couches locales du projet et le tampon (25 m par défaut, de 0 à 100 m). L’aperçu indique les fichiers distincts, le poids hors compression et les éventuelles lacunes de couverture. Les services distants ne sont pas proposés.
+
+Pour un projet complet, le périmètre raster est l’union des emprises SE/AH renseignées et, selon l’édition, des autres patrimoines principaux géométriques. Une sélection d’objets utilise les emprises des racines explicitement choisies, ainsi que les géométries des autres objets choisis et de leurs descendants lorsque demandés. Une sélection de descendants ne remonte pas aux emprises de leurs parents. Pour les communes ou la vue cartographique, utiliser respectivement leur union ou l’emprise choisie. Les emprises absentes sont signalées ; aucune emprise de remplacement n’est calculée. Le tampon est appliqué dans le SCR métrique de stockage.
+
+Les mosaïques VRT déclaratives à fenêtres explicites et tuiles GeoTIFF autonomes sont prises en charge. Le constructeur copie intégralement les seules tuiles utiles, mutualise les fichiers et conserve la grille, les bandes, les fenêtres et les valeurs NoData du VRT. Une source GeoTIFF autonome peut être copiée intégralement. Les VRT imbriqués, sources distantes, fonctions de pixels, fichiers annexes indispensables et configurations incompatibles sont signalés et omis. Les fenêtres disponibles déterminent la couverture géométrique ; le diagnostic ne garantit pas la validité de chaque pixel.
+
+Dans QField, les rasters complémentaires se trouvent sous toutes les couches métier et au-dessus d’OpenStreetMap. Chaque couche peut être activée séparément. Les zones NoData conservent leur transparence et OpenStreetMap demeure accessible si activé et connecté. Les rasters ne sont jamais réintégrés dans la base métier. Aucun téléchargement ni dépendance envers une extension LiDAR n’est introduit.

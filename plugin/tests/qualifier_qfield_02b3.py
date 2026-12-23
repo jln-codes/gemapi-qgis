@@ -216,7 +216,7 @@ def run():
     try:
         assert QgsApplication.instance().maxConcurrentConnectionsPerPool() == 4
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded', Qgis.PythonEmbeddedMode.Ask) == Qgis.PythonEmbeddedMode.Ask
-        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.64')
+        assert utils.pluginMetadata('gemapi_qgis', 'version') == os.getenv('GEMAPI_TEST_DESKTOP', '0.9.65')
         desktop = utils.plugins['gemapi_qgis']
         database = copies(desktop, desktop.terrain)
         forms(desktop, database)

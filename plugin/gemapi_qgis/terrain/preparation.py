@@ -3,10 +3,11 @@ from contextlib import closing
 import sqlite3
 
 from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsDataSourceUri,
-                       QgsFeatureRequest, QgsProject)
+                       QgsApplication, QgsFeatureRequest, QgsProject)
 from qgis.PyQt.QtCore import QDate, QSignalBlocker, Qt
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox,
-    QFormLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QVBoxLayout, QWidget)
+    QFormLayout, QGroupBox, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+    QProgressDialog, QSpinBox, QVBoxLayout, QWidget)
 
 from ..project_context import layer_path
 from ..session_data import business_table
@@ -14,6 +15,7 @@ from ..spatialite import connect, installed_srid
 from .data import historical_file
 from .heritage import LABELS
 from .scope import PATRIMONY, Selection, calculate
+from . import rasters
 
 TITLES = {**LABELS, 'systemes': 'Système d’endiguement', 'troncons_virtuels': 'Tronçons'}
 
@@ -93,6 +95,29 @@ class DepartureDialog(QDialog):
         text = QLabel('Les fiches photo des prestations et observations emportées gardent leurs métadonnées.')
         text.setWordWrap(True)
         self.parameters.addRow(text)
+        self.raster_group = QGroupBox('Rasters complémentaires hors connexion')
+        self.raster_group.setCheckable(True)
+        self.raster_group.setChecked(False)
+        main.addWidget(self.raster_group)
+        raster_layout = QVBoxLayout(self.raster_group)
+        self.raster_options = QWidget()
+        raster_form = QFormLayout(self.raster_options)
+        self.raster_list = QListWidget()
+        self.raster_list.setMaximumHeight(110)
+        for layer in rasters.candidates(QgsProject.instance()):
+            item = QListWidgetItem(layer.name(), self.raster_list)
+            item.setData(Qt.UserRole, layer.id())
+            item.setCheckState(Qt.Unchecked)
+        raster_form.addRow(self.raster_list)
+        self.raster_buffer = QSpinBox()
+        self.raster_buffer.setRange(0, 100)
+        self.raster_buffer.setValue(25)
+        self.raster_buffer.setSuffix(' m')
+        raster_form.addRow('Tampon', self.raster_buffer)
+        raster_layout.addWidget(self.raster_options)
+        self.raster_options.hide()
+        self.raster_group.setVisible(self.raster_list.count() > 0)
+        self.raster_group.toggled.connect(self.change_rasters)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         self.next = buttons.button(QDialogButtonBox.Ok)
         buttons.accepted.connect(self.review)
@@ -116,11 +141,34 @@ class DepartureDialog(QDialog):
     def change_mode(self):
         selective = self.mode.currentData()
         self.selective.setVisible(selective)
-        self.next.setText('Voir l’aperçu…' if selective else 'Préparer')
+        self.next.setText('Voir l’aperçu…' if selective or self.raster_group.isChecked() else 'Préparer')
         if selective and self.list_basis is None:
             self.selection_cache['objects'] = qgis_selection(QgsProject.instance(), self.source)
             self.change_list()
         self.adjustSize()
+
+    def change_rasters(self, enabled):
+        self.raster_options.setVisible(enabled)
+        self.change_mode()
+
+    def raster_requests(self):
+        if not self.raster_group.isChecked():
+            return (), ()
+        selected = [self.raster_list.item(index).data(Qt.UserRole) for index in range(self.raster_list.count())
+                    if self.raster_list.item(index).checkState() == Qt.Checked]
+        if not selected:
+            raise ValueError('Cochez les rasters à embarquer ou désactivez cette option.')
+        requests, warnings = [], []
+        for identifier in selected:
+            layer = QgsProject.instance().mapLayer(identifier)
+            if layer is None:
+                warnings.append('Une couche raster sélectionnée a été retirée du projet.')
+                continue
+            try:
+                requests.append(rasters.snapshot(layer))
+            except (ValueError, RuntimeError, OSError) as exc:
+                warnings.append(str(exc))
+        return tuple(requests), tuple(warnings)
 
     def checked(self):
         return {self.objects.item(index).data(Qt.UserRole) for index in range(self.objects.count())
@@ -171,13 +219,14 @@ class DepartureDialog(QDialog):
         if not self.title.text().strip():
             QMessageBox.warning(self, self.windowTitle(), 'Saisissez un intitulé de mission.')
             return
-        if not self.mode.currentData():
+        selective = self.mode.currentData()
+        if not selective and not self.raster_group.isChecked():
             self.accept()
             return
-        kind = self.basis.currentData()
+        kind = self.basis.currentData() if selective else None
         try:
             checked = tuple(sorted(self.checked()))
-            if kind != 'extent' and not checked:
+            if selective and kind != 'extent' and not checked:
                 raise ValueError('Cochez au moins un objet ou une commune.')
             with closing(connect(self.source, readonly=True)) as db:
                 db.execute('BEGIN')
@@ -194,16 +243,43 @@ class DepartureDialog(QDialog):
                     extent=extent, descendants=self.descendants.isChecked(), prestations=self.prestations.isChecked(),
                     desordres=self.desordres.isChecked(), observations=self.observations.isChecked(),
                     since=(self.since.date().toString(Qt.ISODate) if self.filter_date.isChecked() else None),
-                    photos=self.photos.currentData())
-                confirmed = calculate(db, self.root, selection, srid, historical_file)
+                    photos=self.photos.currentData()) if selective else None
+                confirmed = calculate(db, self.root, selection, srid, historical_file) if selective else None
+                requests, warnings = self.raster_requests()
+                plan = None
+                if requests:
+                    progress = QProgressDialog('Analyse des rasters', 'Annuler', 0, 0, self)
+                    progress.setWindowModality(Qt.WindowModal)
+                    progress.setMinimumDuration(0)
+                    progress.show()
+
+                    def checkpoint(label):
+                        progress.setLabelText(label)
+                        QgsApplication.processEvents()
+                        if progress.wasCanceled():
+                            raise PreparationCancelled()
+
+                    try:
+                        plan = rasters.analyse(db, selection, confirmed, srid, requests, self.raster_buffer.value(), checkpoint)
+                    finally:
+                        progress.close()
+        except PreparationCancelled:
+            return
         except (ValueError, RuntimeError, OSError, sqlite3.Error) as exc:
             QMessageBox.warning(self, self.windowTitle(), str(exc))
             return
-        box = QMessageBox(QMessageBox.Question, 'Aperçu de la mission', confirmed.summary(), parent=self)
+        summary = confirmed.summary() if confirmed else 'Projet métier complet.'
+        if plan is not None:
+            summary += '\n\n' + plan.summary()
+        if warnings:
+            summary += '\n' + '\n'.join(warnings)
+        box = QMessageBox(QMessageBox.Question, 'Aperçu de la mission', summary, parent=self)
         prepare = box.addButton('Préparer la mission', QMessageBox.AcceptRole)
         back = box.addButton('Revenir aux paramètres', QMessageBox.RejectRole)
         box.setDefaultButton(back)
         box.exec()
         if box.clickedButton() == prepare:
             self.options = {'selection': selection, 'confirmed': confirmed}
+            if requests:
+                self.options.update(raster_requests=requests, raster_plan=plan, raster_buffer=self.raster_buffer.value())
             self.accept()

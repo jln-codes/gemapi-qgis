@@ -21,6 +21,7 @@ from .operations import ACTION
 from .data import DIMENSIONS, PROJECT, REFERENCES, REQUIRED, STORE, TARGETS
 from .heritage import FOLLOW_UP, LABELS, UNSET
 from .heritage_store import reference_tables
+from .rasters import add_to_project as add_rasters
 from ..cartography import COMPONENTS, ROOT_EXTENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
 from ..photo_paths import MEDIA_ROOTS
@@ -502,7 +503,7 @@ def photo_form(layer, author_id, prestations, observations, catalog):
     layer.setEditFormConfig(config)
 
 
-def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, specs, scope=None, progress=None):
+def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, specs, scope=None, progress=None, raster_layers=()):
     project = QgsProject(None, Qgis.ProjectCapabilities())
     qgz = folder / (PROJECT + '.qgz')
     project.setFileName(str(qgz))
@@ -650,6 +651,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
                ('designation', 'classement', 'population_protegee', 'niveau_protection', 'date_debut', 'date_fin'))
     tracking_dates(systemes)
     systemes.setEditFormConfig(config)
+    add_rasters(project, tree, folder, raster_layers)
     background(project, tree)
     roles = {layer.source().split('|layername=')[1].split('|')[0]: layer.id()
              for layer in project.mapLayers().values() if '|layername=' in layer.source()}

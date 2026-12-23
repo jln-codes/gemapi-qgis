@@ -26,6 +26,7 @@ from .data import (EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, cre
 from .heritage import contracts
 from .project import build_project
 from .scope import calculate
+from . import rasters
 
 
 def write_exclusive(path, content):
@@ -88,7 +89,12 @@ def archive(folder, destination, progress=None):
                     info.compress_type = ZIP_DEFLATED
                     info.file_size = path.stat().st_size
                     with path.open('rb') as reader, package.open(info, 'w') as writer:
-                        shutil.copyfileobj(reader, writer)
+                        if progress and path.relative_to(folder).parts[0] == 'rasters':
+                            while block := reader.read(4 << 20):
+                                progress('Compression des rasters')
+                                writer.write(block)
+                        else:
+                            shutil.copyfileobj(reader, writer)
     except BaseException:
         destination.unlink()
         raise
@@ -101,7 +107,7 @@ def require_exchange_model():
 
 
 def build_departure(source, root, folder, author_id, collection, title, *, selection=None,
-                    confirmed=None, progress=None, timings=None):
+                    confirmed=None, progress=None, timings=None, raster_requests=(), raster_buffer=25, raster_plan=None):
     require_exchange_model()
     folder.mkdir()
     timings = {} if timings is None else timings
@@ -125,6 +131,14 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
         if confirmed is not None and confirmed != scope:
             raise ValueError('Le périmètre a changé depuis l’aperçu. Vérifiez à nouveau la mission.')
         measure('perimetre', 'Calcul de l’état de référence')
+        raster_layers = ()
+        if raster_requests:
+            plan = rasters.analyse(db, selection, scope, srid, raster_requests, raster_buffer, progress, timings)
+            if raster_plan is not None and raster_plan != plan:
+                raise ValueError('Les sources ou le périmètre raster ont changé. Vérifiez à nouveau l’aperçu.')
+            measure('analyse_rasters', 'Copie des rasters locaux')
+            raster_layers = rasters.materialize(folder, plan, progress, timings)
+            measure('copie_rasters', 'Calcul de l’état de référence')
         ids = scope.ids if scope else None
         state = office_state(db, root, specs, ids=ids, retained=scope.retained if scope else None)
         all_links = association_store.office_rows(db)
@@ -137,7 +151,7 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
         measure('photographies', 'Construction du GeoPackage')
         create_store(folder, db, state, paths, srid, collection, author_id, specs, scope)
         measure('geopackage', 'Construction du projet QField')
-        build_project(folder, db, srid, author_id, title, specs=specs, scope=scope, progress=progress)
+        build_project(folder, db, srid, author_id, title, specs=specs, scope=scope, progress=progress, raster_layers=raster_layers)
     measure('projet', 'Vérification du départ')
     with exchange_db(folder / STORE) as mobile:
         terrain = mobile_state(mobile, collection, srid, author_id, specs=specs)
@@ -340,11 +354,12 @@ def entries(package):
         relative = path.relative_to(root)
         path_text = relative.as_posix()
         if entry.is_dir():
-            if (path_text in ('photos', 'medias')
+            if (path_text in rasters.RASTER_DIRS or path_text in ('photos', 'medias')
                     or relative.parent.as_posix() == 'photos' and relative.name in PHOTO_FAMILIES
                     or media_archive_directory(relative)):
                 continue
-        elif path_text in ignored:
+        elif path_text in ignored or rasters.RASTER_FILE.fullmatch(path_text):
+            # Cartographie complémentaire : aucun raster ni VRT n'est extrait ou lu au retour.
             continue
         elif path_text in project_files or ATTACHMENT_PATTERN.fullmatch(path_text):
             yield relative, entry

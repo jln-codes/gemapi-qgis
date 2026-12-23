@@ -383,6 +383,12 @@ def apply_charter(root, *, terrain=False):
         for group in parent.findall("layer-tree-group"):
             if not group.findall(".//layer-tree-layer"):
                 parent.remove(group)
+    if terrain:
+        raster_group = tree.find("layer-tree-group[@name='Rasters complémentaires']")
+        background_group = tree.find("layer-tree-group[@name='Fonds de carte']")
+        if raster_group is not None and background_group is not None:
+            tree.remove(raster_group)
+            tree.insert(list(tree).index(background_group), raster_group)
     order = tree.find("custom-order")
     if order is None:
         order = ET.SubElement(tree, "custom-order")
