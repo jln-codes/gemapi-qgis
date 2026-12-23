@@ -31,7 +31,9 @@ class FeatureDetails(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.database = self.root/'montagny.sqlite'
         shutil.copyfile(demo_directory()/'montagny.sqlite', self.database)
-        self.db = connect(self.database, 'Qualification')
+        with closing(connect(self.database, readonly=True)) as reader:
+            actor, = reader.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1').fetchone()
+        self.db = connect(self.database, actor)
 
     def tearDown(self):
         self.db.close()
@@ -133,7 +135,7 @@ class FeatureDetails(unittest.TestCase):
         form=layer.find('attributeEditorForm')
         self.assertEqual(form[0].text,PRESTATION_NOTICE)
         names={f.get('name') for f in form.findall('.//attributeEditorField')}
-        self.assertTrue({'gemapi_parent_family','gemapi_parent_name','quantite','longueur_m','capture_le'}<=names)
+        self.assertTrue({'gemapi_parent_family','gemapi_parent_name','quantite','longueur_m','capture_le_affichage'}<=names)
         self.assertFalse(names & {t.fk for t in details.FORM_TARGETS.values()})
         self.assertEqual(layer.findtext('readOnly'),'1')
         self.assertFalse(layer.findtext('editforminit'))

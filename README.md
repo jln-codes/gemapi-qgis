@@ -13,7 +13,7 @@ Les deux extensions sont autonomes, partagent les mêmes outils de suivi et peuv
 | **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-924-0.9.65/gemapi-qgis-0.9.65.zip) |
 | **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-924-0.9.65/seah-suivi-qgis-0.9.65.zip) |
 
-Les releases stables 0.9.65 sont publiées. Le candidat 0.9.66 en développement conserve le modèle 924 et le format terrain 16. Les releases précédentes restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
+Les releases stables 0.9.65 sont publiées. Le candidat 0.9.67 en développement conserve le modèle 924 et le format terrain 16. Les releases précédentes restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
 
 ## Essayer en quelques minutes
 

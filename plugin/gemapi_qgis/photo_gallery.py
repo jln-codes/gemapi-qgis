@@ -241,17 +241,17 @@ class Gallery(QWidget):
             parts.append(f'<td width="{100 // columns}%" valign="top" align="center" bgcolor="#edf3f5">{visual}<br>'
                          f'<b>{escape(name or "Photographie")}</b>{date_line}'
                          f'<p>{escape(comment or "")}</p>')
-            if key:
-                parts.append(f'<a href="photos/{key}">Ouvrir la fiche photographique</a>')
             if observation and self.family not in ('observations', 'prestations'):
                 if disorder and self.family != 'desordres':
                     label = f' · {escape(disorder_name)}' if disorder_name else ''
-                    parts.append(f'<br><a href="desordres/{disorder}">Ouvrir le désordre{label}</a>')
+                    parts.append(f'<a href="desordres/{disorder}">Ouvrir le désordre{label}</a><br>')
                 label = f' · {escape(observation_name)}' if observation_name else ''
-                parts.append(f'<br><small><a href="observations/{observation}">Observation d’origine · {date_label(observed_on)}{label}</a></small>')
+                parts.append(f'<a href="observations/{observation}">Observation d’origine · {date_label(observed_on)}{label}</a><br>')
             if prestation and self.family != 'prestations':
                 label = f' · {escape(prestation_name)}' if prestation_name else ''
-                parts.append(f'<br><a href="prestations/{prestation}">Ouvrir la prestation{label}</a>')
+                parts.append(f'<a href="prestations/{prestation}">Ouvrir la prestation{label}</a><br>')
+            if key:
+                parts.append(f'<small><a href="photos/{key}">Ouvrir la fiche photographique</a></small>')
             parts.append('</td>')
             if index % columns == columns - 1: parts.append('</tr>')
         if len(self.rows) % columns: parts.append('<td></td></tr>')

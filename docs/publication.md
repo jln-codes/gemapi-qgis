@@ -34,12 +34,12 @@ L’étape A se termine avec les lots vérifiés et les réserves de recette pr�
 - Publier les deux releases après vérification des brouillons. Contrôler chaque téléchargement depuis la page de la Release dans les conditions d’accès des destinataires. Le chemin durable d’un actif est `/releases/download/<tag>/<nom-du-fichier>`. [Documentation GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 - Vérifier les liens du README et les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié. Clôturer GEMAPI-PUBLICATION-01 après vérification.
 
-## Release corrective 0.9.66
+## Release corrective 0.9.67
 
 | Édition | Tag prévu | Actif installable |
 | --- | --- | --- |
-| GEMAPI-QGIS | `gemapi-924-0.9.66` | `gemapi-qgis-0.9.66.zip` |
-| SEAH-Suivi | `seah-suivi-924-0.9.66` | `seah-suivi-qgis-0.9.66.zip` |
+| GEMAPI-QGIS | `gemapi-924-0.9.67` | `gemapi-qgis-0.9.67.zip` |
+| SEAH-Suivi | `seah-suivi-924-0.9.67` | `seah-suivi-qgis-0.9.67.zip` |
 
 Chaque release comprend aussi `manifeste-924.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md` et `QUALIFICATION.md` de son édition. Les deux ZIP de missions de qualification ne font pas partie des actifs.
 
