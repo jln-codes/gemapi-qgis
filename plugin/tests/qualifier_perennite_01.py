@@ -1,5 +1,6 @@
 """Recette QGIS Desktop du QGZ utilisateur, depuis le ZIP de chaque édition."""
 from contextlib import closing
+from collections import Counter
 from io import BytesIO
 import json
 import os
@@ -58,6 +59,24 @@ def rewrite(path, callback):
         for info, data in doc['members']:
             destination.writestr(info, ET.tostring(doc['root'], encoding='utf-8')
                                  if info.filename == doc['name'] else data)
+
+
+def database_contents(path):
+    """Comparer les données et le schéma malgré les caches du fournisseur QGIS."""
+    from gemapi_qgis.spatialite import connect
+    # QGIS peut recalculer ces métadonnées SpatiaLite à l'ouverture des couches.
+    caches = {'geometry_columns_statistics', 'views_geometry_columns_statistics',
+              'geometry_columns_field_infos', 'views_geometry_columns_field_infos',
+              'views_geometry_columns_auth'}
+    with closing(connect(path, readonly=True)) as db:
+        result = {'schema': db.execute('SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name').fetchall()}
+        for schema, name, kind, _, without_rowid, _ in db.execute('PRAGMA table_list'):
+            if schema != 'main' or kind not in ('table', 'shadow') or name in caches or name == 'sqlite_schema':
+                continue
+            fields = '*' if without_rowid else 'rowid,*'
+            table = '"' + name.replace('"', '""') + '"'
+            result[name] = Counter(db.execute(f'SELECT {fields} FROM {table}'))
+        return result
 
 
 def exercise():
@@ -277,6 +296,7 @@ def exercise():
     second = analyse(custom)
     assert not second.pending and not second.report['conflits'], second.report
     assert second.apply(demo) is None
+    db_contents = database_contents(dbpath)
     # L'actualisation ordinaire des mesures d'un QGZ antérieur conserve
     # les expressions personnelles et les autres éléments du document.
     lengths = demo/'Longueurs anciennes.qgz'
@@ -309,13 +329,15 @@ def exercise():
     assert digest(lengths) == old['hash']
     with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Yes), \
             patch.object(QMessageBox, 'warning') as warning, \
-            patch.object(project_open, 'open_in_qgis', return_value=False):
+            patch.object(project_open, 'open_in_qgis', return_value=False) as failed_open:
         plugin.maintenance_action.trigger()
+    failed_open.assert_called_once()
     warning.assert_called_once()
     settle()
     assert digest(lengths) == old['hash'] and Path(project.fileName()) == lengths
     saved = next(demo.glob(f'{lengths.stem}-{old["hash"][:16]}.qgz.bak'))
-    assert digest(saved) == old['hash'] and digest(dbpath) == db_before
+    assert digest(saved) == old['hash']
+    assert database_contents(dbpath) == db_contents
     project.setDirty(False)
     with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Yes), \
             patch.object(QMessageBox, 'information') as done, \
@@ -329,17 +351,18 @@ def exercise():
     assert any(field.get('expression') == 'length($geometry)*2' for field in revised['root'].findall('.//expressionfields/field'))
     assert not analyse(lengths).pending
     once = digest(lengths)
+    db_once = digest(dbpath)
     project.setDirty(False)
     with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Ok), \
             patch.object(QMessageBox, 'information') as done:
         plugin.maintenance_action.trigger()
     done.assert_not_called()
     assert digest(lengths) == once
-    assert digest(dbpath) == db_before
+    assert digest(dbpath) == db_once and database_contents(dbpath) == db_contents
     # Procédure documentée de récupération, par copie de la sauvegarde.
     restored = demo/'Restaure.qgz'
     shutil.copyfile(backup, restored)
-    assert digest(restored) == damaged['hash'] and digest(dbpath) == db_before
+    assert digest(restored) == damaged['hash'] and digest(dbpath) == db_once
     conflict = demo/'Conflit.qgz'
     shutil.copyfile(custom, conflict)
     rewrite(conflict, lambda root: root.find(f'./relations/relation[@id="{relation_id}"]').set('referencedLayer', personal_id))
@@ -358,15 +381,22 @@ def exercise():
     print('Reconstruction du projet perdu', flush=True)
     recovered = demo/'Maitre retrouve.qgz'
     assert plugin.recreation_action.text() == 'Créer un projet depuis une base existante…'
+    project.setDirty(False)
+    before_recovery = digest(dbpath)
+    open_in_qgis = project_open.open_in_qgis
+    def open_recovered(interface, path):
+        assert digest(dbpath) == before_recovery
+        return open_in_qgis(interface, path)
     with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(dbpath), '')), \
             patch.object(QFileDialog, 'getSaveFileName', return_value=(str(recovered), '')), \
             patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes), \
+            patch.object(project_open, 'open_in_qgis', side_effect=open_recovered), \
             patch.object(QMessageBox, 'warning') as warning:
         plugin.recreation_action.trigger()
     warning.assert_not_called()
     settle()
     assert Path(project.fileName()) == recovered
-    assert digest(dbpath) == db_before
+    assert database_contents(dbpath) == db_contents
     assert set(project_layers(archive(recovered)['root'], recovered)) == original_ids
     assert resolve_photo(photo).is_file()
     project.setDirty(False)
