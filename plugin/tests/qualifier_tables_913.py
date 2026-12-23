@@ -178,7 +178,9 @@ def test_table(db, selection):
 
 def test_project():
     from gemapi_qgis.project_open import NewProjectDialog
-    layer, = project.mapLayersByName('Tronçons')
+    from gemapi_qgis.cartography import sector_database
+    layer, = (layer for layer in project.mapLayers().values()
+              if layer.providerType() == 'virtual' and sector_database(layer.source()))
     assert layer.providerType() == 'virtual' and layer.readOnly()
     dialog = iface.getFeatureForm(layer, next(layer.getFeatures()))
     dialog.show()
@@ -300,12 +302,16 @@ def run():
         for default in xml.findall(".//defaults/default[@field='valid']"):
             default.set('expression', '0')
         xml_text = ET.tostring(xml, encoding='unicode')
-        # Seuls les libellés de présentation du même modèle sont concernés.
+        # Des libellés personnalisés du même modèle doivent rester tels quels.
         xml_text = (xml_text.replace('Digues et tronçons"', 'Digues et tronçons virtuels"')
                     .replace('name="Tronçons"', 'name="Tronçons virtuels"')
                     .replace('>Tronçons</layername>', '>Tronçons virtuels</layername>')
                     .replace('Gestion des tronçons…', 'Éditer le tracé et les tronçons virtuels…'))
         xml_text = xml_text.replace("'Cours d’eau AH'", "'Section AH'").replace("'Zones de stockage AH'", "'Stockage AH'")
+        expressions = {(layer.findtext('id'), field.get('name')): field.get('expression')
+                       for layer in ET.fromstring(xml_text).findall('projectlayers/maplayer')
+                       for field in layer.findall('expressionfields/field')
+                       if field.get('name') in ('gemapi_parent', 'gemapi_parent_family')}
         members['prestations_demo.qgs'] = xml_text.encode('utf-8')
         with ZipFile(qgz, 'w') as archive:
             for name, content in members.items():
@@ -320,12 +326,11 @@ def run():
             QTest.qWait(20)
         assert tool.context is not None and tool.context.path == (folder / 'montagny.sqlite').resolve()
         assert validation_rows() == original
-        assert project.mapLayersByName('Tronçons')
-        assert not project.mapLayersByName('Tronçons virtuels')
-        assert not any('tronçons virtuels' in group.name() for group in project.layerTreeRoot().findGroups())
-        assert not any('tronçons virtuels' in action.name().lower()
-                       for layer in project.mapLayers().values() if hasattr(layer, 'actions')
-                       for action in layer.actions().actions())
+        assert project.mapLayersByName('Tronçons virtuels')
+        assert project.layerTreeRoot().findGroup('Digues et tronçons virtuels')
+        assert any('tronçons virtuels' in action.name().lower()
+                   for layer in project.mapLayers().values() if hasattr(layer, 'actions')
+                   for action in layer.actions().actions())
         for layer in project.mapLayers().values():
             if not hasattr(layer, 'fields'):
                 continue
@@ -333,7 +338,7 @@ def run():
                 index = layer.fields().indexOf(field)
                 if index >= 0:
                     expression = layer.expressionField(index)
-                    assert "'Section AH'" not in expression and "'Stockage AH'" not in expression
+                    assert expression == expressions[layer.id(), field], (layer.name(), field)
             if layer.fields().indexOf('valid') >= 0:
                 index = layer.fields().indexOf('valid')
                 default = layer.defaultValueDefinition(index)
