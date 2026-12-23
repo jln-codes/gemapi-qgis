@@ -225,3 +225,52 @@ class Medias(unittest.TestCase):
         _, end = records(self.reader, 'prestations', parent, 2496)
         self.assertEqual((total, len(first), len(end)), (2500, PAGE_SIZE, 4))
         self.assertFalse({row[0] for row in first} & {row[0] for row in end})
+
+    def test_gallery_scopes_and_secondary_associations(self):
+        from tests.model.test_prestations_objets_912 import Fixture
+        from gemapi_qgis.photo_gallery import categories
+        fixture = Fixture(self.root / 'galeries.sqlite')
+        self.addCleanup(fixture.db.close)
+        db = fixture.db
+        def photo(field, owner):
+            return db.execute(f'INSERT INTO photos({field}) VALUES(?) RETURNING id', (owner,)).fetchone()[0]
+        def observation(field, owner):
+            return db.execute(f"INSERT INTO observations({field},date_observation) VALUES(?,'2026-03-15') RETURNING id", (owner,)).fetchone()[0]
+        with transaction(db):
+            component = fixture.objet('equipements_mesure', 'POINT(1 1)')
+            disorder = fixture.objet('desordres', 'POINT(1 1)')
+            child_disorder = fixture.objet('desordres', 'POINT(1 1)', parent=component, parent_fk='equipement_mesure_id')
+            direct = observation('digue_id', fixture.digue)
+            child = observation('equipement_mesure_id', component)
+            visit = observation('desordre_id', disorder)
+            child_visit = observation('desordre_id', child_disorder)
+            p_direct = fixture.prestation()
+            p_component = fixture.prestation(parent=component, fk='equipement_mesure_id')
+            fixture.link(p_direct, component, contribute=0)
+            direct_photo = photo('observation_id', direct)
+            child_photo = photo('observation_id', child)
+            disorder_photo = photo('observation_id', visit)
+            child_disorder_photo = photo('observation_id', child_visit)
+            direct_job_photo = photo('prestation_id', p_direct)
+            child_job_photo = photo('prestation_id', p_component)
+            db.executemany('INSERT INTO photos(observation_id) VALUES(?)', ((visit,) for _ in range(2500)))
+        with closing(fixture.reader()) as reader:
+            def ids(family, key, category=None):
+                total, page = records(reader, family, key, 0, category)
+                return total, {r[0] for r in page}
+            self.assertEqual(ids('digues', fixture.digue, 'observations'), (1, {direct_photo}))
+            self.assertEqual(ids('digues', fixture.digue, 'prestations'), (1, {direct_job_photo}))
+            self.assertEqual(ids('equipements_mesure', component, 'observations'), (1, {child_photo}))
+            self.assertEqual(ids('equipements_mesure', component, 'desordres'), (1, {child_disorder_photo}))
+            self.assertEqual(ids('equipements_mesure', component, 'prestations'), (2, {direct_job_photo, child_job_photo}))
+            self.assertEqual(ids('prestations', p_direct), (1, {direct_job_photo}))
+            self.assertEqual(ids('observations', child_visit), (1, {child_disorder_photo}))
+            total, first = records(reader, 'digues', fixture.digue, 0, 'desordres')
+            _, last = records(reader, 'digues', fixture.digue, 2496, 'desordres')
+            self.assertEqual((total, len(first), len(last)), (2501, 12, 5))
+            self.assertTrue(all(row[5] == visit and row[7] == disorder for row in first + last))
+            self.assertEqual(records(reader, 'desordres', disorder, 0), (total, first))
+            self.assertFalse({row[0] for row in first} & {row[0] for row in last})
+            self.assertFalse(categories('systemes'))
+            self.assertFalse(categories('ah'))
+            self.assertEqual([key for key, _ in categories('cours_eau')], ['prestations'])

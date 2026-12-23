@@ -133,7 +133,8 @@ def run():
             controller, page = gallery(form, expected)
             assert page.rows[0][0] == photo
             assert 'Observation d’origine' in page.browser.toPlainText()
-            assert '18/12/2026' not in page.browser.toPlainText()
+            assert page.rows[0][2] is None
+            assert 'Observation d’origine · 18/12/2026' in page.browser.toPlainText()
             assert 'Détail fictif' in page.browser.toPlainText()
             if family == 'digues':
                 assert all(row[5] == observation for row in page.rows)
@@ -180,6 +181,29 @@ def run():
                 tool._refresh_saved_forms(root / 'montagny.sqlite')
                 settle()
                 assert 'Commentaire actualisé' in page.browser.toPlainText()
+                # Les autres catégories gardent leurs propres propriétaires.
+                page.choice.setCurrentIndex(page.choice.findData('desordres'))
+                settle()
+                assert page.total >= 27 and 'Ouvrir le désordre' in page.browser.toPlainText()
+                disorder_id = page.rows[0][7]
+                page.navigate(QUrl('desordres/' + disorder_id))
+                settle()
+                child = next(w for w in page.dialogs if w.objectName() == 'gemapi_context_dialog')
+                assert str(child.attributeForm().feature()['id']) == disorder_id
+                close(child)
+                assert page.choice.currentData() == 'desordres'
+                grab(dialog, 'digue-photos-desordres')
+                page.choice.setCurrentIndex(page.choice.findData('prestations'))
+                settle()
+                assert page.total == 1 and page.rows[0][6] == prestation
+                page.navigate(QUrl('prestations/' + prestation))
+                settle()
+                child = next(w for w in page.dialogs if w.objectName() == 'gemapi_context_dialog')
+                assert str(child.attributeForm().feature()['id']) == prestation
+                close(child)
+                grab(dialog, 'digue-photos-prestations')
+                page.choice.setCurrentIndex(page.choice.findData('observations'))
+                settle()
                 page.navigate(QUrl('page/24'))
                 form.setFeature(feature_for('digues', empty)[1])
                 settle()

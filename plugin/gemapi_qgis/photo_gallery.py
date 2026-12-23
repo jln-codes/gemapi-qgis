@@ -2,10 +2,10 @@
 from html import escape
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import Qt, QSize, QTimer, QUrl
+from qgis.PyQt.QtCore import Qt, QSize, QTimer, QUrl, QSignalBlocker
 from qgis.PyQt.QtGui import QImageIOHandler, QImageReader, QPixmap, QTextDocument
 from qgis.PyQt.QtWidgets import (QTextBrowser, QVBoxLayout, QWidget, QDialog, QLabel,
-                                 QScrollArea, QPushButton, QHBoxLayout, QSizePolicy)
+                                 QScrollArea, QPushButton, QHBoxLayout, QSizePolicy, QComboBox)
 from .photo_paths import photo_root, project_root, resolve_photo, resolve_reference
 
 PAGE_SIZE = 12
@@ -29,21 +29,55 @@ def thumbnail(reference, size=QSize(250, 150), *, resolve=resolve_photo):
     return (result, '') if not result.isNull() else (None, 'Fichier image illisible')
 
 
-def records(db, family, uid, offset):
+def categories(family):
+    from .form_catalog import FORM_SUPPORTS
+    from .record import TARGETS
+    if family in ('observations', 'prestations', 'desordres'):
+        return (('propres', 'Photographies'),)
+    choices = []
+    if family in FORM_SUPPORTS['observations']:
+        choices.append(('observations', 'Observations directes'))
+    if family in FORM_SUPPORTS['desordres']:
+        choices.append(('desordres', 'Désordres'))
+    if family in TARGETS:
+        choices.append(('prestations', 'Prestations'))
+    return tuple(choices)
+
+
+def records(db, family, uid, offset, category=None):
     """Page de consultation. Les clés d'écriture des photos restent inchangées."""
-    from .form_catalog import FORM_SUPPORTS, FORM_TARGETS
+    from .form_catalog import FORM_TARGETS
     from .photo_records import PARENT_FIELDS, PHOTO_ORDER
+    from .feature_details import PRESTATION_LINKS
+    choices = dict(categories(family))
+    category = category or next(iter(choices), None)
+    if category not in choices:
+        raise ValueError("Famille ou catégorie sans galerie photographique.")
+    params = (uid,)
     if family in PARENT_FIELDS:
         scope = f"{PARENT_FIELDS[family]}=?"
-    elif family in FORM_SUPPORTS['observations']:
+    elif family == 'desordres' or category == 'observations':
         field = FORM_TARGETS[family].fk
         scope = f"observation_id IN (SELECT id FROM observations WHERE {field}=?)"
+    elif category == 'desordres':
+        field = FORM_TARGETS[family].fk
+        scope = f"observation_id IN (SELECT id FROM observations WHERE desordre_id IN (SELECT id FROM desordres WHERE {field}=?))"
+    elif category == 'prestations':
+        # IN déduplique la même prestation trouvée par ses deux types de lien.
+        queries = ' UNION ALL '.join(query for _, query in PRESTATION_LINKS)
+        scope = f"prestation_id IN (SELECT prestation_id FROM ({queries}))"
+        params = (family, uid, family, uid)
     else:
         raise ValueError("Famille sans galerie photographique.")
-    total, = db.execute(f'SELECT count(*) FROM photos WHERE {scope}', (uid,)).fetchone()
-    rows = db.execute(f"""SELECT id,designation,date_photo,commentaire,storage_key,observation_id
+    total, = db.execute(f'SELECT count(*) FROM photos WHERE {scope}', params).fetchone()
+    rows = db.execute(f"""SELECT id,designation,date_photo,commentaire,storage_key,observation_id,prestation_id,
+                          (SELECT desordre_id FROM observations WHERE id=photos.observation_id),
+                          (SELECT date_observation FROM observations WHERE id=photos.observation_id),
+                          (SELECT designation FROM observations WHERE id=photos.observation_id),
+                          (SELECT designation FROM desordres WHERE id=(SELECT desordre_id FROM observations WHERE id=photos.observation_id)),
+                          (SELECT designation FROM prestations WHERE id=photos.prestation_id)
                           FROM photos WHERE {scope} ORDER BY {PHOTO_ORDER} LIMIT ? OFFSET ?""",
-                      (uid, PAGE_SIZE, offset)).fetchall()
+                      (*params, PAGE_SIZE, offset)).fetchall()
     return total, rows
 
 
@@ -121,6 +155,13 @@ class Gallery(QWidget):
         self.browser.anchorClicked.connect(self.navigate)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8,8,8,8);layout.setSpacing(8)
+        self.choice = QComboBox(self)
+        self.choice.setObjectName('gemapi_photo_category')
+        for key, label in categories(family):
+            self.choice.addItem(label, key)
+        self.choice.setVisible(self.choice.count() > 1)
+        self.choice.currentIndexChanged.connect(self.change_category)
+        layout.addWidget(self.choice)
         layout.addWidget(self.browser)
         self.resize_timer = QTimer(self)
         self.resize_timer.setSingleShot(True)
@@ -133,7 +174,14 @@ class Gallery(QWidget):
 
     def reset(self):
         self.offset = 0
+        with QSignalBlocker(self.choice):
+            self.choice.setCurrentIndex(0)
         self.clear()
+
+    def change_category(self, _):
+        self.offset = 0
+        self.browser.verticalScrollBar().setValue(0)
+        self.form._gemapi_details.refresh()
 
     def clear_document(self):
         # QTextDocument conserve ses ressources image lors des changements de HTML.
@@ -153,10 +201,10 @@ class Gallery(QWidget):
 
     def read_page(self, db, uid):
         self.root, self.legacy_root = project_root(), photo_root()
-        self.total, self.rows = records(db, self.family, uid, self.offset)
+        self.total, self.rows = records(db, self.family, uid, self.offset, self.choice.currentData())
         if self.offset >= self.total and self.offset:
             self.offset = 0
-            self.total, self.rows = records(db, self.family, uid, 0)
+            self.total, self.rows = records(db, self.family, uid, 0, self.choice.currentData())
 
     def load(self, db, uid):
         self.read_page(db, uid)
@@ -165,6 +213,7 @@ class Gallery(QWidget):
     def render(self):
         from .feature_details import date_label
         total = self.total
+        position = self.browser.verticalScrollBar().value()
         self.resize_timer.stop()
         self.clear_document()
         parts = [f'<h3>Photographies ({total})</h3>']
@@ -176,7 +225,8 @@ class Gallery(QWidget):
         width = min(390, max(120, self.browser.viewport().width() // columns - 42))
         size = QSize(width, 265)
         thumbnails = {}
-        for index, (key, name, date, comment, path, observation) in enumerate(self.rows):
+        for index, (key, name, date, comment, path, observation, prestation, disorder,
+                    observed_on, observation_name, disorder_name, prestation_name) in enumerate(self.rows):
             if index % columns == 0: parts.append('<tr>')
             if path not in thumbnails:
                 thumbnails[path] = thumbnail(path, size, resolve=self.resolve)
@@ -194,7 +244,14 @@ class Gallery(QWidget):
             if key:
                 parts.append(f'<a href="photos/{key}">Ouvrir la fiche photographique</a>')
             if observation and self.family not in ('observations', 'prestations'):
-                parts.append(f'<br><small><a href="observations/{observation}">Observation d’origine</a></small>')
+                if disorder and self.family != 'desordres':
+                    label = f' · {escape(disorder_name)}' if disorder_name else ''
+                    parts.append(f'<br><a href="desordres/{disorder}">Ouvrir le désordre{label}</a>')
+                label = f' · {escape(observation_name)}' if observation_name else ''
+                parts.append(f'<br><small><a href="observations/{observation}">Observation d’origine · {date_label(observed_on)}{label}</a></small>')
+            if prestation and self.family != 'prestations':
+                label = f' · {escape(prestation_name)}' if prestation_name else ''
+                parts.append(f'<br><a href="prestations/{prestation}">Ouvrir la prestation{label}</a>')
             parts.append('</td>')
             if index % columns == columns - 1: parts.append('</tr>')
         if len(self.rows) % columns: parts.append('<td></td></tr>')
@@ -202,6 +259,7 @@ class Gallery(QWidget):
         if self.offset: parts.append(f'<a href="page/{max(0,self.offset-PAGE_SIZE)}">← Précédentes</a> &nbsp; ')
         if self.offset + PAGE_SIZE < total: parts.append(f'<a href="page/{self.offset+PAGE_SIZE}">Suivantes →</a>')
         self.browser.setHtml(''.join(parts))
+        self.browser.verticalScrollBar().setValue(position)
 
     def navigate(self, url):
         from .feature_details import open_object
@@ -211,14 +269,15 @@ class Gallery(QWidget):
         family, key = parts
         if family == 'page' and key.isdigit():
             self.offset = int(key)
+            self.browser.verticalScrollBar().setValue(0)
             self.form._gemapi_details.refresh()
-        elif family in ('photos', 'observations'):
+        elif family in ('photos', 'observations', 'desordres', 'prestations'):
             open_object(self.form, family, key, self.dialogs)
         elif family == 'image' and key.isdigit() and int(key) < len(self.rows):
             self.view_image(self.rows[int(key)])
 
     def view_image(self, record):
-        _, name, _, _, reference, _ = record
+        _, name, _, _, reference, *_ = record
         image, message = thumbnail(reference, QSize(2000, 1600), resolve=self.resolve)
         if image is None:
             from qgis.PyQt.QtWidgets import QMessageBox

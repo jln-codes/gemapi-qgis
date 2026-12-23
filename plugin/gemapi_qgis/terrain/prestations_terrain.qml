@@ -298,6 +298,7 @@ Item {
             rows.push(...lire(l,filtre,f=>({
                 famille:famille,id:f.attribute("id"),titre:valeur(f,"designation") || etiquette(famille),
                 date:valeur(f,famille==="observations"?"date_observation":"date_debut"),
+                datePhoto:famille==="prestations"?valeur(f,"date_fin"):null,
                 parent:famille==="systemes"?null:valeur(f,"famille"),parentId:famille==="systemes"?null:valeur(f,"parent_id")
             })))
         }
@@ -311,8 +312,11 @@ Item {
             for (const id of lire(couche("collecte_liens_prestation"),filtre,f=>f.attribute("prestation_id"))) {
                 if (connus.has(id)) continue
                 const obj=retrouver("prestations",id)
-                if (obj) liste.push({famille:"prestations",id:id,titre:nom(obj),date:valeur(obj.feature,"date_debut"),
-                    parent:valeur(obj.feature,"famille"),parentId:valeur(obj.feature,"parent_id")})
+                if (obj) {
+                    connus.add(id)
+                    liste.push({famille:"prestations",id:id,titre:nom(obj),date:valeur(obj.feature,"date_debut"),
+                        datePhoto:valeur(obj.feature,"date_fin"),parent:valeur(obj.feature,"famille"),parentId:valeur(obj.feature,"parent_id")})
+                }
             }
         }
         return liste
@@ -360,7 +364,7 @@ Item {
     property var consultations:[]
     readonly property var contexteConsultation:consultations.length?consultations[consultations.length-1]:null
     function historiqueDisponible(obj) {
-        return obj && (obj.famille==="prestations" || admissible("observations",obj))
+        return obj && (obj.famille==="prestations" || admissible("observations",obj) || admissible("prestations",obj))
     }
     function dateLisible(date) {
         return date ? String(date).split("-").reverse().join("/") : ""
@@ -375,6 +379,46 @@ Item {
             chemin:valeur(f,"storage_key"),date:valeur(f,"date_photo"),id:f.attribute("id")
         })).sort((a,b)=>(b.date || "").localeCompare(a.date || "") || a.id.localeCompare(b.id))
     }
+    function categoriesPhotos(obj) {
+        if (!obj || ["observations","prestations"].includes(obj.famille)) return []
+        if (obj.famille==="desordres") return [{cle:"observations",libelle:"Photographies des observations"}]
+        const categories=[]
+        if (admissible("observations",obj)) categories.push({cle:"observations",libelle:"Observations directes"})
+        if (admissible("desordres",obj)) categories.push({cle:"desordres",libelle:"Désordres"})
+        if (admissible("prestations",obj)) categories.push({cle:"prestations",libelle:"Prestations"})
+        return categories
+    }
+    // Employer des filtres bornés par les UUID de la mission. Les lots limitent
+    // la taille des expressions et les miniatures restent propres aux délégués visibles.
+    function lireParIds(layer, champ, ids, convert, suffixe="") {
+        const uniques=[...new Set(ids.filter(identifiant))]
+        const resultat=[]
+        for (let debut=0;debut<uniques.length;debut+=200) {
+            const lot=uniques.slice(debut,debut+200)
+            const filtre='"'+champ+'" IN (\''+lot.join("','")+"')"+suffixe
+            resultat.push(...lire(layer,filtre,convert))
+        }
+        return resultat
+    }
+    function galeriePhotos(racine, categorie) {
+        const proprietaires=categorie==="desordres"?
+            lireParIds(couche("p_observations_100"),"parent_id",indexMission(["desordres"],racine).map(o=>o.id),f=>({
+                id:f.attribute("id"),titre:valeur(f,"designation"),date:valeur(f,"date_observation"),parent:valeur(f,"famille"),parentId:valeur(f,"parent_id")
+            }), ' AND "famille" = \'desordres\''):
+            objetsLies([categorie],racine)
+        const famille=categorie==="prestations"?"prestations":"observations"
+        const champ=famille==="prestations"?"prestation_id":"observation_id"
+        const parId=new Map(proprietaires.map(o=>[o.id,o]))
+        return lireParIds(couche("collecte_photos"),champ,[...parId.keys()],f=>{
+            const parent=parId.get(f.attribute(champ))
+            return {famille:"photos",id:f.attribute("id"),proprietaire:parent.id,typeProprietaire:famille,
+                desordre:parent.parent==="desordres"?parent.parentId:null,
+                chemin:valeur(f,"storage_key"),date:valeur(f,"date_photo"),
+                ordre:valeur(f,"date_photo") || (famille==="prestations"?parent.datePhoto:parent.date) || "",
+                titre:valeur(f,"designation"),commentaire:valeur(f,"commentaire"),
+                titreProprietaire:parent.titre,dateProprietaire:parent.date}
+        }).sort((a,b)=>b.ordre.localeCompare(a.ordre) || a.id.localeCompare(b.id))
+    }
     function miniature(chemin) {
         if (!chemin || !/^(photos|medias)\//.test(chemin) ||
                 chemin.split("/").some(part=>part===".." || part==="") || chemin.includes("\\"))
@@ -382,6 +426,11 @@ Item {
         return Qt.resolvedUrl(chemin.split("/").map(encodeURIComponent).join("/"))
     }
     function lignesHistorique(racine,onglet) {
+        if (onglet===2) {
+            const categories=categoriesPhotos(racine)
+            const choix=categories[contexteConsultation.categorie]
+            return choix?galeriePhotos(racine,choix.cle):[]
+        }
         if (racine.famille==="prestations") {
             return lire(couche("collecte_liens_prestation"),filtreId(racine.id,"prestation_id"),f=>{
                 const famille=f.attribute("famille"),id=f.attribute("objet_id")
@@ -404,10 +453,10 @@ Item {
             suite:libelleReference("suite_apporter_id",valeur(f,"suite_apporter_id"))
         })).sort((a,b)=>(b.date || "").localeCompare(a.date || "") || a.id.localeCompare(b.id))
     }
-    function ouvrirHistorique(obj) {
+    function ouvrirHistorique(obj,onglet=0) {
         if (!historiqueDisponible(obj)) return
         menu.close()
-        consultations=consultations.concat([{racine:{famille:obj.famille,id:obj.id},onglet:0,
+        consultations=consultations.concat([{racine:{famille:obj.famille,id:obj.id},onglet:onglet,categorie:0,
             ongletNatif:ongletNatif(),position:0,dernier:"",enfant:null}])
         afficherHistorique()
     }
@@ -418,6 +467,7 @@ Item {
         if (!racine) {quitterHistorique();return}
         historique.racine=racine
         historique.suspendu=false
+        categoriesGalerie.currentIndex=contexte.categorie
         ongletsHistorique.currentIndex=contexte.onglet
         historique.elements=lignesHistorique(racine,contexte.onglet)
         historique.actualisationPhotos++
@@ -1132,6 +1182,19 @@ Item {
             Material.accent:"#245c48"
             onClicked:missionTerrain.ouvrirHistorique(missionTerrain.objet)
         }
+        Button {
+            objectName:"gemapiPhotographies"
+            visible:!missionTerrain.ajout && missionTerrain.objet &&
+                (["observations","prestations"].includes(missionTerrain.objet.famille) ||
+                 missionTerrain.categoriesPhotos(missionTerrain.objet).length>0)
+            text:parent.parent.width<400?"Photos":"Photographies"
+            onClicked:{
+                const obj=missionTerrain.objet
+                if (["observations","prestations"].includes(obj.famille))
+                    missionTerrain.ouvrir(obj,missionTerrain.ongletPhotos(obj))
+                else missionTerrain.ouvrirHistorique(obj,2)
+            }
+        }
     }
 
     Fenetre {
@@ -1250,6 +1313,7 @@ Item {
                 visible:historique.racine && historique.racine.famille!=="prestations"
                 TabButton {text:"Observations directes"}
                 TabButton {text:"Objets liés"}
+                TabButton {text:"Photographies"}
                 onCurrentIndexChanged:{
                     const contexte=missionTerrain.contexteConsultation
                     if (!historique.visible || !contexte || !historique.racine ||
@@ -1257,6 +1321,22 @@ Item {
                     contexte.onglet=currentIndex
                     contexte.position=0
                     historique.elements=missionTerrain.lignesHistorique(historique.racine,currentIndex)
+                    listeHistorique.positionViewAtBeginning()
+                }
+            }
+            ComboBox {
+                id:categoriesGalerie
+                objectName:"gemapiCategoriePhotos"
+                Layout.fillWidth:true
+                model:missionTerrain.categoriesPhotos(historique.racine)
+                textRole:"libelle"
+                visible:ongletsHistorique.currentIndex===2 && count>1
+                onActivated:{
+                    const contexte=missionTerrain.contexteConsultation
+                    if (!contexte) return
+                    contexte.categorie=currentIndex
+                    contexte.position=0
+                    historique.elements=missionTerrain.lignesHistorique(historique.racine,2)
                     listeHistorique.positionViewAtBeginning()
                 }
             }
@@ -1271,7 +1351,8 @@ Item {
             }
             Information {
                 visible:historique.elements.length===0
-                text:ongletsHistorique.currentIndex===0 && historique.racine &&
+                text:ongletsHistorique.currentIndex===2?"Aucune photographie associée.":
+                    ongletsHistorique.currentIndex===0 && historique.racine &&
                     historique.racine.famille!=="prestations"?"Aucune observation directe.":"Aucun objet lié disponible."
             }
             ListView {
@@ -1288,6 +1369,7 @@ Item {
                     width:listeHistorique.width
                     readonly property var ligne:modelData
                     readonly property bool observation:ligne.famille==="observations"
+                    readonly property bool photographie:ligne.famille==="photos"
                     // Une ligne peut garder le même UUID et être réutilisée par
                     // ListView après l'ajout ou le retrait d'une photographie.
                     readonly property var photos:observation && historique.actualisationPhotos>0?
@@ -1301,7 +1383,62 @@ Item {
                     ColumnLayout {
                         width:parent.width
                         spacing:5
+                        RowLayout {
+                            visible:carteHistorique.photographie
+                            Layout.fillWidth:true
+                            ToolButton {
+                                id:photoGalerie
+                                Layout.preferredWidth:144
+                                Layout.preferredHeight:110
+                                readonly property string chemin:carteHistorique.photographie?missionTerrain.miniature(carteHistorique.ligne.chemin):""
+                                contentItem:Item {
+                                    Image {
+                                        id:imageGalerie
+                                        anchors.fill:parent
+                                        source:photoGalerie.chemin
+                                        sourceSize.width:320;sourceSize.height:240
+                                        fillMode:Image.PreserveAspectFit
+                                        asynchronous:true;cache:false
+                                    }
+                                    Label {
+                                        anchors.centerIn:parent
+                                        visible:imageGalerie.status===Image.Error || !photoGalerie.chemin
+                                        text:"Indisponible"
+                                    }
+                                }
+                                onClicked:{
+                                    apercuHistorique.chemin=chemin
+                                    apercuHistorique.date=missionTerrain.dateLisible(carteHistorique.ligne.date)
+                                    apercuHistorique.open()
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth:true
+                                Information {font.bold:true;text:carteHistorique.ligne.titre || "Photographie"}
+                                Information {text:missionTerrain.dateLisible(carteHistorique.ligne.date)}
+                                Information {text:missionTerrain.etiquette(carteHistorique.ligne.typeProprietaire)+" · "+
+                                    (carteHistorique.ligne.titreProprietaire || missionTerrain.dateLisible(carteHistorique.ligne.dateProprietaire))}
+                                Information {visible:!!carteHistorique.ligne.commentaire;text:carteHistorique.ligne.commentaire || ""}
+                            }
+                        }
+                        Action {
+                            visible:carteHistorique.photographie && !!carteHistorique.ligne.desordre && historique.racine.famille!=="desordres"
+                            text:"Ouvrir le désordre"
+                            onClicked:{
+                                const obj=missionTerrain.retrouver("desordres",carteHistorique.ligne.desordre)
+                                if (obj) missionTerrain.suspendreHistorique(obj)
+                            }
+                        }
+                        Action {
+                            visible:carteHistorique.photographie
+                            text:carteHistorique.ligne.typeProprietaire==="prestations"?"Ouvrir la prestation":"Observation d’origine"
+                            onClicked:{
+                                const obj=missionTerrain.retrouver(carteHistorique.ligne.typeProprietaire,carteHistorique.ligne.proprietaire)
+                                if (obj) missionTerrain.suspendreHistorique(obj,missionTerrain.ongletPhotos(obj))
+                            }
+                        }
                         ItemDelegate {
+                            visible:!carteHistorique.photographie
                             Layout.fillWidth:true
                             enabled:carteHistorique.disponible
                             contentItem:ColumnLayout {
@@ -1452,7 +1589,7 @@ Item {
                 text:"Photographie indisponible"
             }
         }
-        footer:Button {text:"Revenir à l’observation";onClicked:apercuHistorique.close()}
+        footer:Button {text:"Revenir aux photographies";onClicked:apercuHistorique.close()}
         onClosed:chemin=""
     }
 

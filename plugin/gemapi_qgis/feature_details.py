@@ -26,7 +26,7 @@ from .spatialite import connect
 from .suivi import OBSERVATION_ORDER
 
 STRUCTURES = ('digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'milieux_naturels')
-FAMILIES = (*STRUCTURES, *SUPPORTS, 'desordres', 'observations', 'photos', 'prestations')
+FAMILIES = (*STRUCTURES, *SUPPORTS, 'cours_eau', 'desordres', 'observations', 'photos', 'prestations')
 PAGE_SIZE = 25
 
 
@@ -214,7 +214,7 @@ def association_role(contributes, mode):
 
 
 def associated_html(db, family, uid):
-    if family in SUPPORTS:
+    if family in SUPPORTS or family == 'cours_eau':
         return component_prestations(db, family, uid)
     parts = []
     if family == 'prestations':
@@ -243,15 +243,18 @@ def associated_html(db, family, uid):
     return ''.join(parts) + f"<h4>{text(TITLES[target])} ({len(records)})</h4><ul>{''.join(items)}</ul>"
 
 
-def component_prestations(db, family, uid):
-    entries = []
-    for title, query in (
+PRESTATION_LINKS = (
         ("Rattachement direct", "SELECT objet_id AS prestation_id,NULL AS contribue_emprise "
                                 "FROM v_liens_patrimoine WHERE famille='prestations' "
                                 "AND parent_famille=? AND parent_id=?"),
         ("Composant secondaire", "SELECT prestation_id,contribue_emprise FROM v_prestations_objets "
                                  "WHERE famille=? AND objet_id=?"),
-    ):
+    )
+
+
+def component_prestations(db, family, uid):
+    entries = []
+    for title, query in PRESTATION_LINKS:
         rows = db.execute(f"SELECT p.id,v.designation,p.date_debut,a.contribue_emprise,p.mode FROM prestations p JOIN v_objets_patrimoine v ON v.famille='prestations' AND v.objet_id=p.id "
                           f"JOIN ({query}) a ON a.prestation_id=p.id ORDER BY p.date_debut DESC,p.id",
                           (family, uid)).fetchall()
@@ -319,7 +322,7 @@ class Details(QgsAttributeFormInterface):
             tabs.removeTab(index)
             fallback.hide()
         tabs.insertTab(index, self.page, 'Photographie' if family == 'photos' else 'Photographies')
-        if family in ('prestations', 'desordres') or family in SUPPORTS:
+        if family in ('prestations', 'desordres', 'cours_eau') or family in SUPPORTS:
             self.associated = QTextBrowser(tabs)
             self.associated.setObjectName('gemapi_associations')
             self.associated.setOpenLinks(False)
