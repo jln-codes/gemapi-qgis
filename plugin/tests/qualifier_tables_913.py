@@ -163,6 +163,8 @@ def test_table(db, selection):
         if fields:
             conditions = ' AND '.join(f'{key}=?' for key in fields)
             assert db.execute(f'SELECT count(*) FROM {name} WHERE {conditions}', tuple(fields.values())).fetchone()[0] == expected - before - int(name == 'systemes')
+            if name in ('systemes', 'ah'):
+                assert db.execute(f'SELECT geom FROM {name} WHERE designation=?', (fields['designation'],)).fetchall() == [(None,)]
             if name == 'systemes':
                 assert db.execute('SELECT valid FROM systemes WHERE designation=?', (fields['designation'],)).fetchall() == [(1,)]
                 assert db.execute('SELECT valid FROM systemes WHERE designation=?', ('Système à vérifier',)).fetchall() == [(0,)]

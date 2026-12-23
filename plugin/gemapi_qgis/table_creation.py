@@ -5,6 +5,7 @@ from qgis.PyQt.QtWidgets import QAction, QApplication, QDockWidget, QToolBar, QW
 from qgis.core import Qgis, QgsDataSourceUri, QgsVectorLayerUtils
 from qgis.gui import QgsAttributeEditorContext, QgsDualView
 
+from .cartography import ROOT_EXTENTS
 from .form_layout import ACTIVE_REFERENCES, STRUCTURAL
 from .linked_objects import SUPPORTS
 from .session_data import _connection_info, source_path
@@ -32,8 +33,9 @@ def create(project, layer):
     if sip.isdeleted(layer) or not eligible(project, layer) or not layer.isEditable():
         iface.messageBar().pushWarning("Création", "Vérifiez la couche et sa session d’édition.")
         return
-    if layer.isSpatial():
-        # Une ligne vide créée depuis la table n'aurait aucune géométrie.
+    family = QgsDataSourceUri(layer.source()).table()
+    if layer.isSpatial() and family not in ROOT_EXTENTS:
+        # Les autres couches géographiques exigent une géométrie.
         iface.setActiveLayer(layer)
         action = iface.actionAddFeature()
         if iface.activeLayer() != layer or not action.isEnabled():
@@ -43,7 +45,7 @@ def create(project, layer):
         action.trigger()
         iface.messageBar().pushInfo("Création", "Dessinez la géométrie sur la carte puis renseignez la fiche.")
         return
-    if QgsDataSourceUri(layer.source()).table() in SUPPORTS:
+    if family in SUPPORTS:
         iface.messageBar().pushInfo("Création", "Pour créer un composant, utilisez sa couche de points, "
                                     "de lignes ou de polygones, ou la fiche de son parent.")
         return
@@ -114,9 +116,12 @@ class TableCreation(QObject):
         if not eligible(self.project, layer):
             return
         title = "Ajouter une entité par formulaire…"
-        if layer.isSpatial():
+        family = QgsDataSourceUri(layer.source()).table()
+        if family in ROOT_EXTENTS:
+            title = "Ajouter une fiche sans emprise…"
+        elif layer.isSpatial():
             title = "Dessiner une entité sur la carte…"
-        elif QgsDataSourceUri(layer.source()).table() in SUPPORTS:
+        elif family in SUPPORTS:
             title = "Comment créer un composant géographique ?"
         action = QAction(original.icon(), title, bar)
         action.setObjectName('gemapi_table_add')
