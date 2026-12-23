@@ -600,11 +600,13 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             extent.combineExtentWith(layer.extent())
         if table == 'communes':
             layer.renderer().setSymbol(QgsFillSymbol.createSimple({
-                'color': '#f2eee3', 'outline_color': QColor('#f2eee3').darker(125).name(),
+                'color': '#f2eee3', 'style': 'no' if raster_layers else 'solid',
+                'outline_color': QColor('#f2eee3').darker(125).name(),
                 'outline_width': '0.25'}))
         elif table == 'contour_administratif':
             symbol = QgsFillSymbol.createSimple({
-                'color': '#637865', 'outline_color': QColor('#637865').darker(125).name(),
+                'color': '#637865', 'style': 'no' if raster_layers else 'solid',
+                'outline_color': QColor('#637865').darker(125).name(),
                 'outline_width': '0.25'})
             symbol.setOpacity(0.55)
             layer.renderer().setSymbol(symbol)

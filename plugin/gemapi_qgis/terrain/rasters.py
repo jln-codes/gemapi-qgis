@@ -78,6 +78,8 @@ def candidates(project):
 
 
 def snapshot(layer):
+    if not layer.isValid() or layer.dataProvider() is None:
+        raise ValueError(f'{layer.name()} · source raster invalide.')
     doc = QDomDocument()
     error = layer.exportNamedStyle(doc, categories=STYLE)
     if error:

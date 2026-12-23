@@ -9,7 +9,7 @@ from time import perf_counter
 
 from osgeo import gdal
 from qgis.core import (QgsApplication, QgsProject, QgsRasterLayer,
-                       QgsMapSettings, QgsMapRendererParallelJob, QgsRectangle)
+                       QgsMapSettings, QgsMapRendererParallelJob, QgsRectangle, QgsPointXY)
 from qgis.PyQt.QtCore import QSize
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.terrain import rasters, transfer
@@ -143,7 +143,20 @@ def main(demo, out):
     job = QgsMapRendererParallelJob(settings)
     job.start()
     job.waitForFinished()
-    assert job.renderedImage().save(str(out/'carte-portable.png'))
+    with_image = job.renderedImage()
+    assert with_image.save(str(out/'carte-portable.png'))
+    # Les polygones de contexte ne doivent pas recouvrir les rasters.
+    settings.setLayers([layer for layer in settings.layers() if layer.id() not in {n.layerId() for n in nodes}])
+    job = QgsMapRendererParallelJob(settings)
+    job.start()
+    job.waitForFinished()
+    without_image = job.renderedImage()
+    assert without_image.save(str(out/'carte-sans-raster.png'))
+    def pixel(image, x, y):
+        point = settings.mapToPixel().transform(QgsPointXY(x,y))
+        return image.pixelColor(round(point.x()),round(point.y()))
+    assert pixel(with_image,X+128,Y-80) != pixel(without_image,X+128,Y-80)
+    assert pixel(with_image,X+650,Y-80) == pixel(without_image,X+650,Y-80)
     # Un départ préparé normalement doit s'ouvrir directement sur le secteur utile.
     project.clear()
     with closing(sqlite3.connect(moved/STORE)) as db, db:
