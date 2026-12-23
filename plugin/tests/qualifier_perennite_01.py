@@ -377,6 +377,12 @@ def exercise():
         transfer.integrate(dbpath,demo,returned,receipt,actor,preview)
         replay=transfer.preview(dbpath,demo,returned,receipt)
         assert not replay.steps and not replay.errors and not replay.conflicts
+    # Fermer le projet par la commande native et vérifier la libération des
+    # couches. Le pilote de recette a figé le canevas et doit arrêter ses tâches.
+    project.setDirty(False)
+    assert iface.newProject(True)
+    settle()
+    assert not project.mapLayers()
     return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=924,format=16,couches=len(ids),
                 relations=len(original_relations)+1,ressources='identiques',actualisation=plan.report['changements'],
                 annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True)
@@ -391,8 +397,17 @@ def run():
         (out/'echec.txt').write_text(traceback.format_exc())
         traceback.print_exc()
     finally:
+        iface.mapCanvas().stopRendering()
+        QgsApplication.taskManager().cancelAll()
+        QTimer.singleShot(500, finish)
+
+
+def finish():
+    if QgsApplication.taskManager().countActiveTasks():
+        QTimer.singleShot(500, finish)
+    else:
         project.setDirty(False)
-        QgsApplication.exit(0 if (out/'resultat.json').exists() else 1)
+        iface.actionExit().trigger()
 
 
 QTimer.singleShot(500,run)
