@@ -1,4 +1,5 @@
 """Périmètres de rapport : filiation 904 et intersections historiques qualifiées."""
+from .measure_display import sql_length
 from .record import literal
 
 STRUCTURAL = {'cours_eau':"Cours d’eau", 'systemes':"Systèmes d’endiguement", 'digues':'Digues',
@@ -96,4 +97,4 @@ def parents_sql():
 
 def sectors_json_sql(ids=()):
     scope='s.id IN ('+','.join(literal(uid) for uid in ids)+')' if ids else 'true'
-    return "(SELECT coalesce(json_group_array(json_object('kind','troncons_virtuels','id',x.id,'nom',coalesce(nullif(trim(x.designation),''),d.designation || ' — ' || x.debut_m || ' à ' || x.fin_m || ' m'),'in_scope',json('true'),'points',x.points,'longueur',x.longueur)),'[]') FROM ("+sector_contacts_sql(scope)+") x JOIN digues d ON d.id=x.digue_id WHERE x.points>0 OR x.longueur>0)"
+    return f"(SELECT coalesce(json_group_array(json_object('kind','troncons_virtuels','id',x.id,'nom',coalesce(nullif(trim(x.designation),''),d.designation || ' — ' || {sql_length('x.debut_m')} || ' à ' || {sql_length('x.fin_m')} || ' m'),'in_scope',json('true'),'points',x.points,'longueur',x.longueur)),'[]') FROM ("+sector_contacts_sql(scope)+") x JOIN digues d ON d.id=x.digue_id WHERE x.points>0 OR x.longueur>0)"

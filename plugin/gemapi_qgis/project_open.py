@@ -173,7 +173,7 @@ def maintain_project(iface, *, before_switch=lambda: True):
     parent = iface.mainWindow()
     project = QgsProject.instance()
     operation, accepted = QInputDialog.getItem(parent, "Maintenance du projet",
-        "Opération", ["Actualiser le projet enregistré", "Restaurer une sauvegarde dans un nouveau QGZ",
+        "Opération", ["Actualiser le projet enregistré", "Actualiser le projet et harmoniser les longueurs", "Restaurer une sauvegarde dans un nouveau QGZ",
                       "Recréer un projet standard depuis une base"], 0, False)
     if not accepted:
         return
@@ -209,7 +209,7 @@ def maintain_project(iface, *, before_switch=lambda: True):
 
         _maintenance_ready(project)
         path = Path(project.fileName()).resolve()
-        plan = analyse(path)
+        plan = analyse(path, longueurs=operation == "Actualiser le projet et harmoniser les longueurs")
         if plan.report['conflits']:
             box = QMessageBox(QMessageBox.Warning, "Actualisation du projet",
                 "Des configurations sont à examiner avant toute modification.", parent=parent)
@@ -217,15 +217,20 @@ def maintain_project(iface, *, before_switch=lambda: True):
             box.exec()
             return
         if not plan.pending:
-            QMessageBox.information(parent, "Actualisation du projet",
-                "La configuration métier contrôlée est déjà conforme. Le QGZ est conservé.")
+            box = QMessageBox(QMessageBox.Information, "Actualisation du projet",
+                "Aucune modification de configuration proposée. Le QGZ est conservé.", parent=parent)
+            if plan.report['personnalisations_conservees']:
+                box.setDetailedText("\n".join(plan.report['personnalisations_conservees']))
+            box.exec()
             return
+        optional = plan.report['longueurs_facultatives']
+        warnings = plan.report['personnalisations_conservees']
         box = QMessageBox(QMessageBox.Question, "Actualisation du projet",
-            f"{len(plan.report['changements'])} adaptations métier sont proposées. "
+            f"{len(plan.report['changements'])} adaptations métier et {len(optional)} adaptations facultatives de présentation sont proposées. "
             "Les réglages graphiques et éléments personnels sont conservés. Une sauvegarde du QGZ "
             "sera créée à côté de l’original. Examiner le détail avant confirmation.",
             QMessageBox.Yes | QMessageBox.Cancel, parent)
-        box.setDetailedText("\n".join(plan.report['changements']))
+        box.setDetailedText("\n".join(plan.report['changements'] + optional + warnings))
         box.setDefaultButton(QMessageBox.Cancel)
         if box.exec() != QMessageBox.Yes:
             return

@@ -71,7 +71,7 @@ class FeatureDetails(unittest.TestCase):
             if family in ('ah_stockage','milieux_naturels'): self.assertNotIn('Parties physiques',markup)
             if family=='digues':
                 length, = self.db.execute('SELECT ST_Length(geom) FROM digues WHERE id=?',(uid,)).fetchone()
-                expected=details.number(length/1000)+' km' if length>=1000 else details.number(length)+' m'
+                expected=details.format_length(length)+' m'
                 self.assertIn(expected,markup)
             if family=='ah_stockage':
                 areas=self.db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?',(uid,)).fetchone()

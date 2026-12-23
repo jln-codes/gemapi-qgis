@@ -104,7 +104,7 @@ class Reports914(unittest.TestCase):
             self.assertNotIn(label, text)
             self.assertNotIn(label, totals)
         self.assertEqual(text.count("objets à rôle contributif"), 3)
-        self.assertIn("Longueur cartographiée : 160,0 m", text)
+        self.assertIn("Longueur cartographiée : 160 m", text)
         self.assertIn("Surface cartographiée : 100,0 m", text)
         self.assertIn("1,25", text)
         self.assertNotIn("Capture :", text)

@@ -274,6 +274,32 @@ def exercise():
     second = analyse(custom)
     assert not second.pending and not second.report['conflits'], second.report
     assert second.apply(demo) is None
+    # Une actualisation facultative des mesures d'un QGZ antérieur conserve
+    # les expressions personnelles et les autres éléments du document.
+    lengths = demo/'Longueurs anciennes.qgz'
+    shutil.copyfile(custom, lengths)
+    def old_lengths(root):
+        layer = root.find(f'./projectlayers/maplayer/id[.="{digue_id}"]/..')
+        field = layer.find('expressionfields/field[@name="longueur_m_numerique"]')
+        field.set('expression', 'round(length($geometry),0)')
+        field.set('precision', '2')
+        widget = layer.find('fieldConfiguration/field[@name="longueur_m_numerique"]/editWidget')
+        widget.clear()
+        widget.set('type', 'TextEdit')
+        section = next(node for node in root.findall('projectlayers/maplayer')
+                       if 'table="ah_sections"' in node.findtext('datasource', ''))
+        section.find('expressionfields/field[@name="longueur_m_numerique"]').set('expression','length($geometry)*2')
+    rewrite(lengths, old_lengths)
+    old = archive(lengths)
+    optional = analyse(lengths, longueurs=True)
+    assert optional.report['longueurs_facultatives'] and optional.report['personnalisations_conservees']
+    assert not optional.report['conflits'] and digest(lengths) == old['hash']
+    optional.apply(demo, backup_suffix='.qgz.bak')
+    revised = archive(lengths)
+    assert canonical(old['root'].find('layer-tree-group')) == canonical(revised['root'].find('layer-tree-group'))
+    assert any(field.get('expression') == 'length($geometry)*2' for field in revised['root'].findall('.//expressionfields/field'))
+    assert not analyse(lengths, longueurs=True).pending
+    assert digest(dbpath) == db_before
     restored = restore_copy(backup, demo/'Restaure.qgz')
     assert digest(restored) == damaged['hash'] and digest(dbpath) == db_before
     conflict = demo/'Conflit.qgz'

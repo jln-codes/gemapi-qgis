@@ -2,6 +2,7 @@
 from decimal import Decimal, Inexact, MAX_EMAX, MIN_EMIN, localcontext
 from html import escape
 
+from .measure_display import format_length
 from .linked_objects import SUPPORTS
 from .record import TARGETS
 from .report_data import format_measure, business_label
@@ -137,14 +138,14 @@ def analytics_pdf(kind, records, destination):
             quantities = ", ".join(value + " " + unit for unit, value in r["quantites"].items()) or "—"
             content += ("<h2>" + escape(business_label(r["nom"] or "Sans désignation")) + "</h2><p>"
                         + f"{r['count']} fiche(s) · {r['parties']} partie(s) géométrique(s) · {r['points']} point(s) · "
-                        + format_measure(r["longueur"]) + " m · " + format_measure(r["surface"])
+                        + format_length(r["longueur"]) + " m · " + format_measure(r["surface"])
                         + " m²<br/>Quantités déclarées · " + escape(quantities) + "</p>")
             if r["quantites_non_finies"]:
                 content += "<p>Quantités non sommables · " + escape(", ".join(r["quantites_non_finies"])) + "</p>"
             if r["secteurs"]:
                 content += table(("Début (m)", "Fin (m)", "Prestations", "Points", "Intersection (m)"),
-                                 ((format_measure(s["debut"]), format_measure(s["fin"]), s["count"],
-                                   s["points"], format_measure(s["longueur"])) for s in r["secteurs"]))
+                                 ((format_length(s["debut"]), format_length(s["fin"]), s["count"],
+                                   s["points"], format_length(s["longueur"])) for s in r["secteurs"]))
             else:
                 content += "<p>Aucun tronçon défini.</p>"
     writer = QPdfWriter(str(destination))

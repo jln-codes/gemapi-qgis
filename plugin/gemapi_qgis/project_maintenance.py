@@ -14,6 +14,8 @@ from zipfile import ZipFile
 from .project_context import qualify, source_signature
 from .project_service import _database_paths, project_layers
 from .project_template import project_bytes
+from .cartography import SECTOR_VIEW
+from .measure_display import length_fields
 from .spatialite import EDITION, connect
 from qgis.core import QgsDataSourceUri
 
@@ -229,6 +231,8 @@ def _repair_layer(layer, expected, changes, conflicts, columns):
             change(f"valeur initiale de {name}")
 
     for field in expected.findall('editable/field[@editable="0"]'):
+        if expected.findtext('provider') == 'virtual' and field.get('name') in length_fields(SECTOR_VIEW):
+            continue
         parent = _child(layer, 'editable')
         old = _keyed(parent, 'field', 'name', field.get('name'))
         if old is None or old.get('editable') != '0':
@@ -262,6 +266,9 @@ def _repair_layer(layer, expected, changes, conflicts, columns):
 
     for field in expected.findall('expressionfields/field'):
         name = field.get('name')
+        if name == 'longueur_m_numerique' and expected.findtext('provider') == 'virtual':
+            # La nouvelle mesure de tronçon est une amélioration facultative.
+            continue
         parent = _child(layer, 'expressionfields')
         old = _keyed(parent, 'field', 'name', name)
         if old is None:
@@ -287,7 +294,82 @@ def _repair_layer(layer, expected, changes, conflicts, columns):
         change("protection en lecture seule")
 
 
-def analyse(path):
+def _length_configuration(layer, expected, changes, warnings):
+    table = (SECTOR_VIEW if expected.findtext('provider') == 'virtual'
+             else QgsDataSourceUri(expected.findtext('datasource')).table())
+    title = layer.findtext('layername')
+    for name in length_fields(table):
+        actual = layer.find(f"fieldConfiguration/field[@name='{name}']/editWidget")
+        options = _options(actual)
+        rounded_widget = (actual is not None and actual.get('type') == 'Range'
+                          and options.get('Precision') is not None and options['Precision'].get('value') == '0')
+        if actual is not None and not rounded_widget and (actual.get('type') not in ('', 'TextEdit', None) or options):
+            warnings.append(f"{title} · éditeur personnalisé {name} conservé.")
+            continue
+        expected_field = expected.find(f"expressionfields/field[@name='{name}']")
+        actual_field = layer.find(f"expressionfields/field[@name='{name}']")
+        if expected_field is not None:
+            if actual_field is None:
+                # Ajouter la mesure dans la composition existante, près de la
+                # borne de fin. Ne pas recréer les onglets ni réordonner les colonnes.
+                if layer.find(f"fieldConfiguration/field[@name='{name}']") is not None:
+                    warnings.append(f"{title} · champ personnel {name} conservé.")
+                    continue
+                _child(layer, 'expressionfields').append(deepcopy(expected_field))
+                alias = expected.find(f"aliases/alias[@field='{name}']")
+                if alias is not None and layer.find(f"aliases/alias[@field='{name}']") is None:
+                    _child(layer, 'aliases').append(deepcopy(alias))
+                form_item = expected.find(f".//attributeEditorField[@name='{name}']")
+                for group in layer.findall('.//attributeEditorContainer'):
+                    anchor = group.find("attributeEditorField[@name='fin_m']")
+                    if anchor is not None and form_item is not None:
+                        group.insert(list(group).index(anchor)+1, deepcopy(form_item))
+                        break
+                columns = layer.find('attributetableconfig/columns')
+                column = expected.find(f"attributetableconfig/columns/column[@name='{name}']")
+                anchor = columns.find("column[@name='fin_m'][@hidden='0']") if columns is not None else None
+                if anchor is not None and column is not None:
+                    columns.insert(list(columns).index(anchor)+1, deepcopy(column))
+                changes.append(f"{title} · mesure numérique {name}")
+            else:
+                expression = actual_field.get('expression')
+                previous = ('round(length($geometry),0)',) if table == 'digues' else ()
+                if expression not in (expected_field.get('expression'), *previous):
+                    warnings.append(f"{title} · expression personnalisée {name} conservée.")
+                    continue
+                if expression != expected_field.get('expression') or actual_field.get('precision') in ('2', '6'):
+                    actual_field.set('expression', expected_field.get('expression'))
+                    actual_field.set('precision', '0')
+                    changes.append(f"{title} · longueur numérique exacte {name}")
+
+        wanted = expected.find(f"fieldConfiguration/field[@name='{name}']/editWidget")
+        fields = _child(layer, 'fieldConfiguration')
+        field = _keyed(fields, 'field', 'name', name)
+        actual = field.find('editWidget') if field is not None else None
+        if rounded_widget:
+            continue
+        if field is None:
+            field = ET.SubElement(fields, 'field', name=name)
+        _put(field, wanted, actual)
+        editable = _child(layer, 'editable')
+        lock = _keyed(editable, 'field', 'name', name)
+        if lock is None:
+            lock = ET.SubElement(editable, 'field', name=name)
+        lock.set('editable', '0')
+        changes.append(f"{title} · présentation au mètre de {name}")
+
+    if table == SECTOR_VIEW:
+        old = layer.find('previewExpression')
+        wanted = expected.find('previewExpression')
+        previous = '''coalesce(nullif(trim("designation"),''),concat('Tronçon ',format_number("debut_m",2),' – ',format_number("fin_m",2),' m'))'''
+        if old is not None and old.text == previous:
+            old.text = wanted.text
+            changes.append(f"{title} · désignation métrique automatique")
+        elif old is not None and old.text != wanted.text:
+            warnings.append(f"{title} · désignation automatique personnalisée conservée.")
+
+
+def analyse(path, *, longueurs=False):
     """Planifier les réparations du projet destination, sans écrire ni charger de rasters."""
     path = Path(path).resolve(strict=True)
     document = archive(path)
@@ -302,7 +384,7 @@ def analyse(path):
     with closing(connect(database, readonly=True)) as db:
         table_columns = {table: {row[1] for row in db.execute('SELECT * FROM pragma_table_xinfo(?)', (table,))}
                          for table in tables}
-    changes, conflicts = [], []
+    changes, conflicts, optional, warnings = [], [], [], []
     integrated = any(owner != path for _, owner in actual.values())
     missing = expected.keys() - actual.keys()
     if missing and not integrated:
@@ -326,11 +408,18 @@ def analyse(path):
                 conflicts.append(f"{layer.findtext('layername')} · rétablir les pragmas de protection de la source selon le projet standard.")
         if owner == path:
             _repair_layer(layer, standard, changes, conflicts, columns)
+            if longueurs:
+                _length_configuration(layer, standard, optional, warnings)
         else:
             master_changes = []
             _repair_layer(deepcopy(layer), standard, master_changes, conflicts, columns)
             if master_changes:
                 conflicts.append(f"Actualiser le projet maître {owner.name} : {layer.findtext('layername')}.")
+            if longueurs:
+                master_lengths = []
+                _length_configuration(deepcopy(layer), standard, master_lengths, warnings)
+                if master_lengths:
+                    warnings.append(f"Harmoniser les longueurs dans le projet maître {owner.name} : {layer.findtext('layername')}.")
 
     relations = _child(root, 'relations')
     for relation in reference.findall('relations/relation'):
@@ -357,10 +446,11 @@ def analyse(path):
 
     report = {'destination': str(path), 'destination_sha256': document['hash'],
               'modifications_necessaires': bool(changes), 'changements': changes,
+              'longueurs_facultatives': optional, 'personnalisations_conservees': warnings,
               'conflits': conflicts, 'projet_derive': integrated,
               'couches_non_integrees': [expected[key].findtext('layername') for key in sorted(missing)] if integrated else [],
               'ameliorations_facultatives': "Styles, noms, groupes, formulaires graphiques et compositions personnalisables dans QGIS."}
-    return SyncPlan(None, document, root, _payload(document, root), report, bool(changes))
+    return SyncPlan(None, document, root, _payload(document, root), report, bool(changes or optional))
 
 
 def restore_copy(backup, destination):

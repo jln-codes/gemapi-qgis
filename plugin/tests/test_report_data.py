@@ -196,21 +196,39 @@ class ReportDataTests(unittest.TestCase):
         self.assertTrue(any("Envisagée" in item for item in
                             report_warnings(records, {}, ("Envisagée",))))
 
+    def test_length_formatting_preserves_other_measures(self):
+        import sqlite3
+        from gemapi_qgis.measure_display import format_length, sql_length
+        from gemapi_qgis.report_data import editorial_measures
+        cases = ((0, '0'), (0.49, '0'), (0.5, '1'), (0.74, '1'), (1.5, '2'),
+                 (2.5, '3'), (325.82, '326'), (1254.37, '1 254'))
+        with sqlite3.connect(':memory:') as db:
+            for value, text in cases:
+                self.assertEqual(format_length(value), text)
+                self.assertEqual(db.execute('SELECT '+sql_length('?'), (value,)).fetchone()[0], text)
+                record = {'own_length': value, 'own_area': 1254.37, 'quantite': '2.345', 'unite': 'm'}
+                self.assertIn(f'Longueur cartographiée : {text} m', editorial_measures(record))
+                self.assertIn('Surface cartographiée : 1 254,4 m²', editorial_measures(record))
+                self.assertIn('Quantité déclarée : 2,345 m', editorial_measures(record))
+                self.assertEqual(record['own_length'], value)
+        self.assertEqual(format_length(None), '—')
+        self.assertNotIn('Longueur cartographiée', ' '.join(editorial_measures({'own_length': None})))
+
     def test_declared_quantities_and_cartographed_measures_are_distinct(self):
         cases = (
             ({"has_geometry": True, "quantite": 10, "unite": "arbres"},
              ["Géométrie ponctuelle", "Quantité déclarée : 10 arbres"]),
             ({"own_length": 209.4, "quantite": 4, "unite": "interventions"},
-             ["Longueur cartographiée : 209,4 m", "Quantité déclarée : 4 interventions"]),
+             ["Longueur cartographiée : 209 m", "Quantité déclarée : 4 interventions"]),
             ({"own_length": 209.4, "quantite": 10, "unite": "m"},
-             ["Longueur cartographiée : 209,4 m", "Quantité déclarée : 10 m"]),
+             ["Longueur cartographiée : 209 m", "Quantité déclarée : 10 m"]),
             ({"own_area": 375.2, "quantite": 2, "unite": "ha"},
              ["Surface cartographiée : 375,2 m²", "Quantité déclarée : 2 ha"]),
-            ({"own_length": 209.4}, ["Longueur cartographiée : 209,4 m"]),
+            ({"own_length": 209.4}, ["Longueur cartographiée : 209 m"]),
             ({"own_area": 1250, "origine_mesures": "Patrimoine de rattachement", "quantite": 7, "unite": "arbres"},
              ["Surface cartographiée : 1 250,0 m²", "Emprise : Ensemble du patrimoine principal", "Quantité déclarée : 7 arbres"]),
             ({"own_length": 209.45, "capture_le": "2026-10-04"},
-             ["Longueur cartographiée : 209,4 m", "Capture : 04/10/2026"]),
+             ["Longueur cartographiée : 209 m", "Capture : 04/10/2026"]),
         )
         for record, expected in cases:
             with self.subTest(record=record):

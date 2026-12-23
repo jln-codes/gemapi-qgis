@@ -3,6 +3,7 @@ from xml.etree import ElementTree as ET
 from qgis.core import QgsDataSourceUri, QgsValueMapFieldFormatter
 
 from .date_display import DATE_FORMAT, timestamp_expression
+from .measure_display import LENGTH_WIDGET, length_fields
 from .linked_objects import SUPPORTS, CLASSIFICATION, OPTIONAL_TYPE
 from .form_catalog import (FORM_SUPPORTS, FORM_TARGETS, PRESTATION_VIEWS, RELATION_TABS, business_expression,
                            parent_expression, reference_layer_ids, section_expression, SURVEILLANCE_TABLES)
@@ -189,7 +190,7 @@ def configure(root, db):
                 form = node(layer, 'attributeEditorForm')
             form.clear()
             names = (('nom','surface_km2_numerique') if table in TERRITORIAL else
-                     ('designation','digue_id','debut_m','fin_m'))
+                     ('designation','digue_id','debut_m','fin_m','longueur_m_numerique'))
             for title, items in (('Fiche', names), ('Traçabilité', TRACE[1:])):
                 page = container(form, title, tab=True)
                 if title == 'Fiche' and table in TERRITORIAL:
@@ -412,6 +413,35 @@ def configure(root, db):
         table = QgsDataSourceUri(layer.findtext('datasource')).table()
         if table and layer.find('attributeEditorForm') is not None:
             present_timestamps(layer, len(list(db.execute(f'PRAGMA table_xinfo("{table}")'))))
+        if table:
+            configure_length_widgets(layer, table)
+
+
+def configure_length_widgets(layer, table):
+    for name in length_fields(table):
+        configs = layer.find('fieldConfiguration')
+        if configs is None:
+            configs = node(layer, 'fieldConfiguration')
+        cfg = configs.find(f"field[@name='{name}']")
+        if cfg is None:
+            cfg = node(configs, 'field', name=name)
+        previous = cfg.find('editWidget')
+        if previous is not None:
+            cfg.remove(previous)
+        widget = node(cfg, 'editWidget', type='Range')
+        options = node(node(widget, 'config'), 'Option', type='Map')
+        for key, value in LENGTH_WIDGET.items():
+            kind = ('bool' if isinstance(value, bool) else 'int' if isinstance(value, int)
+                    else 'double' if isinstance(value, float) else 'QString')
+            node(options, 'Option', name=key, type=kind,
+                 value=str(value).lower() if isinstance(value, bool) else value)
+        editable = layer.find('editable')
+        if editable is None:
+            editable = node(layer, 'editable')
+        lock = editable.find(f"field[@name='{name}']")
+        if lock is None:
+            lock = node(editable, 'field', name=name)
+        lock.set('editable', '0')
 
 
 def present_timestamps(layer, field_count):
@@ -548,11 +578,12 @@ def configure_table(layer, table, db, ids):
                  length=0,precision=0,subType=0,comment='Indicateur calculé ; modèle physique 906 inchangé')
             fields.add(name)
         fields.difference_update(('section','valide'))
-    if table in ('ah_sections','digues'):
+    if table in ('ah_sections','digues','qgis_troncons_virtuels_carte'):
         for field in list(expressions):
             if field.get('name') in ('gemapi_section','longueur_m_numerique'):expressions.remove(field)
-        node(expressions,'field',name='longueur_m_numerique',expression='round(length($geometry),0)' if table == 'digues' else 'length($geometry)',
-             type=6,typeName='double',length=0,precision=2,subType=0,comment='Mesure de présentation, SCR métrique de stockage')
+        expression = '"fin_m" - "debut_m"' if table == 'qgis_troncons_virtuels_carte' else 'length($geometry)'
+        node(expressions,'field',name='longueur_m_numerique',expression=expression,
+             type=6,typeName='double',length=0,precision=0,subType=0,comment='Mesure numérique, SCR métrique de stockage')
         fields.discard('longueur_m');fields.add('longueur_m_numerique')
     if table == 'qgis_prestations_fiches':
         for expression_field in list(expressions):

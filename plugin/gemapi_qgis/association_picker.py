@@ -10,6 +10,7 @@ from qgis.PyQt.QtWidgets import (
     QComboBox, QLineEdit, QMessageBox, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
 )
 
+from .measure_display import format_length
 from .associations import candidates, component_choices
 from .form_catalog import TITLES
 from . import patrimoine
@@ -340,7 +341,7 @@ class AssociationPanel(QGroupBox):
         if points is not None:
             labels.append(f"{points} point" + ("s" if points > 1 else ""))
         if length is not None:
-            labels.append(f"{length:,.2f} m".replace(",", " ").replace(".", ","))
+            labels.append(format_length(length) + " m")
         if area is not None:
             labels.append(f"{area:,.2f} m²".replace(",", " ").replace(".", ","))
         self.measures.setText("  ·  ".join(labels))

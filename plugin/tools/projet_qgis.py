@@ -313,6 +313,7 @@ def main():
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path)
     parser.add_argument('--cible', action='store_true', help='Analyser les seules adaptations métier du projet destination (avec --simuler ou --appliquer).')
+    parser.add_argument('--longueurs', action='store_true', help='Avec --cible, proposer aussi le formatage facultatif des longueurs.')
     parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--emprises', action='store_true', help='Spatialiser les couches SE et AH dans une copie du QGZ existant.')
@@ -324,6 +325,8 @@ def main():
     parser.add_argument('--sauvegardes', type=Path, default=ROOT/'audits/synchronisation_qgis')
     parser.add_argument('--rapport', type=Path, help='Écrire explicitement le bilan JSON, sans secrets.')
     args = parser.parse_args()
+    if args.longueurs and not args.cible:
+        parser.error('--longueurs accompagne --cible')
     try:
         if args.charte or args.emprises:
             if args.source is None or args.base or args.rapport:
@@ -350,7 +353,7 @@ def main():
         if args.cible:
             if args.source is not None:
                 parser.error("--cible utilise le contrat de l'édition et la base associée.")
-            plan = analyse(args.destination.resolve())
+            plan = analyse(args.destination.resolve(), longueurs=args.longueurs)
         else:
             if args.source is None:
                 from plugin.tools.demo_reference import demo_directory

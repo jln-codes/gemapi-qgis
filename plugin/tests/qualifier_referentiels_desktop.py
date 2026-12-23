@@ -12,7 +12,7 @@ from qgis.core import QgsApplication, QgsDataSourceUri, QgsGeometry, QgsVectorLa
 from qgis.gui import QgsAttributeEditorContext
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox
+from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox, QLineEdit
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, layer_for, monitor, out,
                                       project, report, settle, step, utils)
 
@@ -325,7 +325,7 @@ def sections(reader):
     dialog.remove_sector()
     assert table.rowCount() == 2 and dialog.start_at(1) == 875
     click(dialog, 376.123456)
-    assert abs(dialog.start_at(1) - 376.123456) < 1e-7 and table.item(1, 0).text() == '376.12'
+    assert abs(dialog.start_at(1) - 376.123456) < 1e-7 and table.item(1, 0).text() == '376'
     click(dialog, 875)
     assert table.rowCount() == 3 and dialog.status.text()
     click(dialog, 980, move=True)
@@ -347,6 +347,29 @@ def sections(reader):
     dialog = opened()
     click(dialog, 376.123456)
     exact = dialog.start_at(1)
+    save(dialog)
+    assert bounds()[1][0] == exact
+    # La valeur arrondie affichée ne doit jamais être rescannée à l’ouverture.
+    dialog = opened()
+    assert dialog.start_at(1) == exact
+    table = dialog.table
+    idx = table.model().index(1, 0)
+    editor = QLineEdit(table)
+    delegate = table.itemDelegateForColumn(0)
+    delegate.setEditorData(editor, idx)
+    assert float(editor.text().replace(',', '.')) == exact
+    delegate.setModelData(editor, table.model(), idx)
+    assert dialog.start_at(1) == exact
+    editor.setText('376')
+    delegate.setModelData(editor, table.model(), idx)
+    assert dialog.start_at(1) == 376
+    editor.setText('376,1234567')
+    delegate.setModelData(editor, table.model(), idx)
+    assert dialog.start_at(1) == 376.1234567
+    dialog.reject()
+    settle()
+    assert bounds()[1][0] == exact
+    dialog = opened()
     save(dialog)
     assert bounds()[1][0] == exact
     dialog = opened()

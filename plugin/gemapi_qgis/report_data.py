@@ -8,6 +8,7 @@ import json
 import re
 from uuid import UUID
 
+from .measure_display import format_length, sql_length
 from .date_display import display_date, display_timestamp
 from .report_scope import STRUCTURAL, compatible_groups, selection_sql, parents_sql, sectors_json_sql
 from .watercourse_labels import label_sql, labels_query_sql, section_label_sql
@@ -280,7 +281,7 @@ def filter_option_queries(include_statuses=False, include_providers=False):
             queries[key] = (f"SELECT id,COALESCE({TARGETS[key].name},'Sans désignation') "
                             f"FROM {table} ORDER BY 2,1")
     queries['systemes']="SELECT id,designation FROM systemes ORDER BY designation,id"
-    queries['troncons_virtuels']="SELECT t.id,coalesce(nullif(trim(t.designation),''),d.designation || ' — ' || t.debut_m || ' à ' || t.fin_m || ' m') FROM v_bornes_troncons t JOIN digues d ON d.id=t.digue_id ORDER BY d.designation,t.debut_m,t.id"
+    queries['troncons_virtuels'] = f"SELECT t.id,coalesce(nullif(trim(t.designation),''),d.designation || ' — ' || {sql_length('t.debut_m')} || ' à ' || {sql_length('t.fin_m')} || ' m') FROM v_bornes_troncons t JOIN digues d ON d.id=t.digue_id ORDER BY d.designation,t.debut_m,t.id"
     return queries
 
 
@@ -588,7 +589,7 @@ def measure_lines(record, include_quantity=True):
     if record.get("geometry_parts") is not None:
         lines.append(f"Parties géométriques : {record['geometry_parts']}")
     if record.get("own_length") is not None:
-        lines.append("Longueur cartographiée : " + format_measure(record["own_length"]) + " m")
+        lines.append("Longueur cartographiée : " + format_length(record["own_length"]) + " m")
     if record.get("own_area") is not None:
         lines.append("Surface cartographiée : " + format_measure(record["own_area"]) + " m²")
     if record.get("own_points") is not None:
@@ -627,7 +628,8 @@ def editorial_measures(record, include_quantity=True):
     for field, label, unit in (("own_length", "Longueur cartographiée", "m"),
                                ("own_area", "Surface cartographiée", "m²")):
         if record.get(field) is not None:
-            lines.append(f"{label} : {format_measure(record[field])} {unit}")
+            formatter = format_length if field == "own_length" else format_measure
+            lines.append(f"{label} : {formatter(record[field])} {unit}")
     return lines
 
 

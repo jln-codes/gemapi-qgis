@@ -10,6 +10,7 @@ from qgis.core import QgsDataSourceUri, QgsProject, NULL
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 
 from .spatialite import connect
+from .measure_display import format_length
 from .patrimoine import descendants
 
 COMPONENTS = {'digues': 'Digues', 'ah_sections': 'Cours d’eau AH', 'ah_ouvrage': 'Ouvrages AH',
@@ -73,7 +74,7 @@ def component_table(family, rows, counts):
              ''.join(f'<th>{heading}</th>' for heading in headings), '</tr>']
     for index, (_, uid, designation, size) in enumerate(members):
         children = counts[(family, uid)]
-        values = [number(size)]
+        values = [number(size) if family == 'ah_stockage' else format_length(size)]
         if is_digue:
             values.append(children.get('troncons_virtuels', 0))
         values.extend(children.get(key, 0) for key in ('desordres', 'prestations'))
@@ -90,9 +91,9 @@ def render(db, table, feature):
     families = ('digues',) if se else ('ah_sections', 'ah_ouvrage', 'ah_stockage')
     structure = [(COMPONENTS[key], total[key]) for key in families]
     if se:
-        length = sum(row[3] for row in rows)
+        length = sum(row[3] or 0 for row in rows)
         structure.extend((('Tronçons', total['troncons_virtuels']),
-                          ('Linéaire des digues', number(length / 1000) + ' km')))
+                          ('Linéaire des digues', format_length(length) + ' m')))
         details = [(label, feature[field]) for label, field in (
             ('Classement', 'classement'), ('Population protégée', 'population_protegee'),
             ('Niveau de protection', 'niveau_protection'))]

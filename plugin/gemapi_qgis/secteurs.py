@@ -7,7 +7,7 @@ from qgis.PyQt.QtCore import Qt, QSignalBlocker
 from qgis.PyQt.QtGui import QColor, QCursor
 from qgis.gui import QgsMapTool, QgsRubberBand, QgsVertexMarker
 from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout,
-                                QLabel, QPushButton, QTableWidget, QTableWidgetItem,
+                                QLabel, QPushButton, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
                                 QVBoxLayout)
 from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsDataSourceUri, QgsGeometry, QgsProject, QgsWkbTypes
 
@@ -16,12 +16,43 @@ from .project_context import layer_path
 from .digitize import GeometryCapture, map_reference, restore_map_tool
 from .native_edit import ensure_saved
 from .linked_objects import checked_geometry
+from .measure_display import format_length
 from .session_data import business_table, connection_for_layer, installed_srid
 from .spatialite import transaction
 from .spatialite_operations import Conflit
 
 
 _dialogs = set()
+
+
+def parse_distance(text):
+    value = float(''.join(text.split()).replace(',', '.'))
+    if not isfinite(value):
+        raise ValueError('Distance non finie.')
+    return value
+
+
+class DistanceDelegate(QStyledItemDelegate):
+    """Montrer la borne exacte dans l'éditeur et conserver sa valeur au retour."""
+    def __init__(self, dialog):
+        super().__init__(dialog.table)
+        self.dialog = dialog
+
+    def setEditorData(self, editor, index):
+        value = index.data(Qt.UserRole + 1)
+        editor.setText(str(value).replace('.', ',') if value is not None else index.data(Qt.EditRole))
+        editor.selectAll()
+
+    def setModelData(self, editor, model, index):
+        cell = self.dialog.table.item(index.row(), index.column())
+        with QSignalBlocker(self.dialog.table):
+            try:
+                value = parse_distance(editor.text())
+            except ValueError:
+                cell.setText(editor.text())
+            else:
+                self.dialog.set_distance(cell, value)
+        self.dialog.refresh_bounds()
 
 
 def read_sectors(db, digue):
@@ -154,6 +185,7 @@ class SectorDialog(QDialog):
         self.length = QLabel()
         layout.addWidget(self.length)
         self.table = QTableWidget(0, 3)
+        self.table.setItemDelegateForColumn(0, DistanceDelegate(self))
         self.table.setHorizontalHeaderLabels(("Début (m)", "Fin (m)", "Désignation"))
         self.table.horizontalHeader().setStretchLastSection(True)
         for uid, a, b, label, _ in sectors:
@@ -218,16 +250,17 @@ class SectorDialog(QDialog):
     def set_distance(cell, value):
         # La valeur binaire ne doit jamais être relue depuis son arrondi.
         cell.setData(Qt.UserRole + 1, value)
-        cell.setText(f"{value:.2f}")
+        cell.setText(format_length(value))
+        cell.setToolTip(f"Valeur exacte : {value} m")
 
     def start_at(self, row):
         if row == self.table.rowCount():
             return self.shape.length()
         cell = self.table.item(row, 0)
         value = cell.data(Qt.UserRole + 1)
-        if value is not None and cell.text() == f"{value:.2f}":
+        if value is not None and cell.text() == format_length(value):
             return value
-        return float(cell.text().strip().replace(",", "."))
+        return parse_distance(cell.text())
 
     def refresh_bounds(self, *_):
         blocker = QSignalBlocker(self.table)
@@ -315,7 +348,7 @@ class SectorDialog(QDialog):
         self.shape = QgsGeometry()
         if self.wkb:
             self.shape.fromWkb(self.wkb)
-            self.length.setText(f"Longueur du tracé orienté : {self.shape.length():.2f} m")
+            self.length.setText(f"Longueur du tracé orienté : {format_length(self.shape.length())} m")
         else:
             self.length.setText("Digue sans tracé propre")
         self.refresh_bounds()

@@ -19,6 +19,7 @@ from qgis.core import (
     QgsProject,
 )
 
+from .measure_display import format_length
 from .report_data import (GROUPS, ah_recognition_lines, business_label, direct_attachment_label,
                           distinct_records, format_measure,
                           group_label,
@@ -292,7 +293,7 @@ def _group_heading(layout, node, level, y):
     title_lines = _lines(f"{GROUPS[criterion]} : {group_label(criterion, name)}", 105)
     height = _heading_height(node)
     summary = (f"{count} prestation(s) distincte(s)  |  "
-               f"Somme des longueurs cartographiées : {format_measure(length)} m  |  "
+               f"Somme des longueurs cartographiées : {format_length(length)} m  |  "
                f"Somme des surfaces cartographiées : {format_measure(area)} m²")
     if level == 0:
         _label(layout, "", LEFT, y, 277, height, background=DARK_BLUE)
@@ -498,7 +499,7 @@ def export_report(records, filters, filter_summary, warnings, destination, inclu
     y += 7
     length, area = own_totals(records)
     _label(layout, f"{len(records)} prestations distinctes  |  "
-           f"Somme des longueurs cartographiées : {format_measure(length)} m  |  "
+           f"Somme des longueurs cartographiées : {format_length(length)} m  |  "
            f"Somme des surfaces cartographiées : {format_measure(area)} m²",
            LEFT, y + 1, 277, 6, 9, BLUE, True)
     y += 8

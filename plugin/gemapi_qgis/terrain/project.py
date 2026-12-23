@@ -24,6 +24,7 @@ from .heritage_store import reference_tables
 from .rasters import add_to_project as add_rasters
 from ..cartography import COMPONENTS, ROOT_EXTENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
+from ..measure_display import length_expression, trunk_expression
 from ..photo_paths import MEDIA_ROOTS
 from ..record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
 from ..suivi import FIELDS as FOLLOW_UP_FIELDS, LABELS as FOLLOW_UP_LABELS, UNDEFINED_DISORDER_TYPE
@@ -620,15 +621,25 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         config, root = form(layer)
         summary = tab(root, 'Patrimoine' if target or table in ROOT_EXTENTS else 'Territoire')
         if table == 'troncons_virtuels':
-            add_fields(layer, summary, ('designation', 'debut_m', 'fin_m'))
+            add_fields(layer, summary, ('designation',))
+            for name in ('debut_m', 'fin_m'):
+                index = layer.addExpressionField(length_expression(f'"{name}"'), QgsField(name + '_affichage', QVariant.String))
+                layer.setFieldAlias(index, ALIASES[name])
+                config.setReadOnly(index, True)
+                summary.addChildElement(QgsAttributeEditorField(name + '_affichage', index, summary))
         else:
             add_fields(layer, summary, ('nom', 'designation', 'commentaire', 'categorie',
                                         'date_debut', 'date_fin', 'type_ecoulement', 'insee'))
+        if layer.geometryType() == Qgis.GeometryType.Line and (target or table == 'troncons_virtuels'):
+            expression = '"fin_m" - "debut_m"' if table == 'troncons_virtuels' else 'length($geometry)'
+            index = layer.addExpressionField(length_expression(expression), QgsField('longueur_m_affichage', QVariant.String))
+            layer.setFieldAlias(index, 'Longueur géométrique (m)')
+            config.setReadOnly(index, True)
+            summary.addChildElement(QgsAttributeEditorField('longueur_m_affichage', index, summary))
         tracking_dates(layer)
         trace_tab(layer, config, watercourse=table == 'cours_eau')
         if table == 'troncons_virtuels':
-            layer.setDisplayExpression("""coalesce(nullif(trim("designation"), ''), concat(
-                'Tronçon ', format_number("debut_m",2), ' – ', format_number("fin_m",2), ' m'))""")
+            layer.setDisplayExpression(trunk_expression())
         else:
             layer.setDisplayExpression('"designation"' if target or table in ROOT_EXTENTS else '"nom"')
         if target:

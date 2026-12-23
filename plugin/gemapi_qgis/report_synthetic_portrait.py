@@ -13,6 +13,7 @@ from qgis.core import (
     QgsProject, QgsRectangle, QgsSingleSymbolRenderer, QgsVectorLayer, QgsWkbTypes,
 )
 
+from .measure_display import format_length
 from .report_composition import demo_report
 from .date_display import display_date
 from .report_data import (GROUPS, ah_recognition_lines, direct_attachment_label,
@@ -131,7 +132,7 @@ def _group_bands(layout, path, records, y):
             _label(layout, line, LEFT_MM + 2, y + 1 + 6 * index,
                    CONTENT_WIDTH_MM - 4, 5, 9 if level == 0 else 8,
                    color, True)
-        summary = (f"{count} prestation(s) · Longueurs cartographiées : {format_measure(length)} m  |  "
+        summary = (f"{count} prestation(s) · Longueurs cartographiées : {format_length(length)} m  |  "
                    f"Surfaces cartographiées : {format_measure(area)} m²")
         _label(layout, summary, LEFT_MM + 2, y + 1 + 6 * len(lines),
                CONTENT_WIDTH_MM - 4, 4, 7, color)
@@ -186,7 +187,7 @@ def _cell_lines(record, grouped):
     if 'troncons_virtuels' in grouped:
         for contact in record.get('sectors', []):
             territory.append('Intersection avec ' + contact['nom'] + ' : ' +
-                             format_measure(contact['longueur']) + ' m · ' + str(contact['points']) + ' contact(s) ponctuel(s)')
+                             format_length(contact['longueur']) + ' m · ' + str(contact['points']) + ' contact(s) ponctuel(s)')
     dates = [display_date(record.get(key)) or "—" for key in ("date_debut", "date_fin")]
     return (pieces(dates, TABLE_COLUMNS[0][1]),
             pieces(prestation, TABLE_COLUMNS[1][1]),
@@ -248,7 +249,7 @@ def export_synthetic_portrait_report(records, filters, destination, progress=Non
         _label(layout, f"Nombre de points cartographiés : {points}",
                LEFT_MM, y, CONTENT_WIDTH_MM, 5, 7, BLUE)
         y += 6
-        _label(layout, f"Somme des longueurs cartographiées : {format_measure(length)} m  |  "
+        _label(layout, f"Somme des longueurs cartographiées : {format_length(length)} m  |  "
                f"Somme des surfaces cartographiées : {format_measure(area)} m²",
                LEFT_MM, y, CONTENT_WIDTH_MM, 5, 7, BLUE)
         y += 6

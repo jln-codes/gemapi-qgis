@@ -16,6 +16,7 @@ from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
 
 from .date_display import display_date
+from .measure_display import format_length
 from . import patrimoine
 from .associations import rows_by_owner
 from .admin_dashboard import number, indicator_card, INVENTORY, FOLLOW
@@ -104,9 +105,7 @@ def geometry_details(db, objet):
     family, uid = objet
     if family in ('ah_sections','digues'):
         row=db.execute(f'SELECT longueur_m FROM {family} WHERE id=?',(uid,)).fetchone()
-        if family == 'digues':
-            return [('Longueur géométrique', f'{row[0]:.0f} m')] if row else []
-        return [('Longueur géométrique', number(row[0])+' m')] if row else []
+        return [('Longueur géométrique', format_length(row[0])+' m')] if row and row[0] is not None else []
     if family == 'ah_stockage':
         row = db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?', (uid,)).fetchone()
         return [('Surface', f'{number(row[0])} ha · {number(row[1])} m² · {number(row[2])} km²')] if row else []
@@ -129,7 +128,7 @@ def geometry_details(db, objet):
         return []
     dimension, length, area, parts = row
     if dimension == 1:
-        measure = number(length / 1000) + ' km' if length >= 1000 else number(length) + ' m'
+        measure = format_length(length) + ' m'
         return location + [('Tracé propre' if family == 'digues' else 'Longueur géométrique', measure)]
     if dimension == 2:
         return location + [('Surface géométrique', f'{number(area / 10000)} ha · {number(area)} m²')]
