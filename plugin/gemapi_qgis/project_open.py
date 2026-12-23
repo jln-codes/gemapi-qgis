@@ -165,51 +165,35 @@ def _maintenance_ready(project):
         raise ValueError("Ouvrez d’abord le QGZ à actualiser.")
 
 
+def recreate_project(iface, *, before_switch=lambda: True):
+    """Construire un QGZ standard à partir d'une base compatible existante."""
+    parent = iface.mainWindow()
+    try:
+        name, _ = QFileDialog.getOpenFileName(parent, "Base GEMAPI existante", "",
+                                             "Base SQLite (*.sqlite *.sqlite3 *.db)")
+        if not name:
+            return
+        source = inspect_source(name)
+        if source.kind != "database":
+            raise ValueError(source.reason or "Base GEMAPI compatible requise.")
+        rebuilt = choose_recreation(parent, source.path)
+        if rebuilt is not None and before_switch():
+            open_in_qgis(iface, rebuilt)
+    except (ValueError, OSError, RuntimeError, BadZipFile, ET.ParseError, sqlite3.Error) as error:
+        QMessageBox.warning(parent, "Créer un projet depuis une base existante", str(error))
+
+
 def maintain_project(iface, *, before_switch=lambda: True):
-    """Deux opérations explicites sur les QGZ ; les bases restent en place."""
-    from .project_maintenance import analyse, restore_copy, digest
+    """Actualiser explicitement le QGZ actuel en préservant la base."""
+    from .project_maintenance import analyse, digest
     from tempfile import NamedTemporaryFile
     import os
     parent = iface.mainWindow()
     project = QgsProject.instance()
-    operation, accepted = QInputDialog.getItem(parent, "Maintenance du projet",
-        "Opération", ["Actualiser le projet enregistré", "Actualiser le projet et harmoniser les longueurs", "Restaurer une sauvegarde dans un nouveau QGZ",
-                      "Recréer un projet standard depuis une base"], 0, False)
-    if not accepted:
-        return
     try:
-        if operation.startswith("Recréer"):
-            name, _ = QFileDialog.getOpenFileName(parent, "Base GEMAPI existante", "",
-                                                 "Base SQLite (*.sqlite *.sqlite3 *.db)")
-            if name:
-                source = inspect_source(name)
-                if source.kind != "database":
-                    raise ValueError(source.reason or "Base GEMAPI compatible requise.")
-                rebuilt = choose_recreation(parent, source.path)
-                if rebuilt is not None and before_switch():
-                    open_in_qgis(iface, rebuilt)
-            return
-        if operation.startswith("Restaurer"):
-            backup, _ = QFileDialog.getOpenFileName(parent, "Sauvegarde du projet", "",
-                                                  "Sauvegarde QGIS (*.qgz.bak *.qgz *.qgz~)")
-            if not backup:
-                return
-            path = Path(backup).resolve()
-            destination, _ = QFileDialog.getSaveFileName(parent, "Nouveau projet restauré",
-                str(path.with_name(path.name.partition('.qgz')[0] + '-restaure.qgz')), "Projet QGIS (*.qgz)")
-            if not destination:
-                return
-            if QMessageBox.question(parent, "Restaurer le projet",
-                    "Restaurer la sauvegarde dans le nouveau fichier choisi ?",
-                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes:
-                restored = restore_copy(path, destination)
-                if before_switch():
-                    open_in_qgis(iface, restored)
-            return
-
         _maintenance_ready(project)
         path = Path(project.fileName()).resolve()
-        plan = analyse(path, longueurs=operation == "Actualiser le projet et harmoniser les longueurs")
+        plan = analyse(path)
         if plan.report['conflits']:
             box = QMessageBox(QMessageBox.Warning, "Actualisation du projet",
                 "Des configurations sont à examiner avant toute modification.", parent=parent)
@@ -223,14 +207,13 @@ def maintain_project(iface, *, before_switch=lambda: True):
                 box.setDetailedText("\n".join(plan.report['personnalisations_conservees']))
             box.exec()
             return
-        optional = plan.report['longueurs_facultatives']
         warnings = plan.report['personnalisations_conservees']
         box = QMessageBox(QMessageBox.Question, "Actualisation du projet",
-            f"{len(plan.report['changements'])} adaptations métier et {len(optional)} adaptations facultatives de présentation sont proposées. "
+            f"{len(plan.report['changements'])} adaptations du projet sont proposées. "
             "Les réglages graphiques et éléments personnels sont conservés. Une sauvegarde du QGZ "
             "sera créée à côté de l’original. Examiner le détail avant confirmation.",
             QMessageBox.Yes | QMessageBox.Cancel, parent)
-        box.setDetailedText("\n".join(plan.report['changements'] + optional + warnings))
+        box.setDetailedText("\n".join(plan.report['changements'] + warnings))
         box.setDefaultButton(QMessageBox.Cancel)
         if box.exec() != QMessageBox.Yes:
             return
@@ -251,6 +234,7 @@ def maintain_project(iface, *, before_switch=lambda: True):
                     staged = Path(temporary.name)
                     temporary.write(backup.read_bytes())
                 try:
+                    os.chmod(staged, backup.stat().st_mode & 0o777)
                     os.replace(staged, path)
                 finally:
                     staged.unlink(missing_ok=True)

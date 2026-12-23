@@ -7,17 +7,19 @@ from pathlib import Path
 import shutil
 import sqlite3
 import traceback
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from qgis.PyQt.QtCore import QTimer, QVariant
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox, QInputDialog
 from qgis.core import (Qgis, QgsApplication, QgsBookmark, QgsDataSourceUri, QgsFeature,
                        QgsField, QgsGeometry, QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutPoint, QgsPrintLayout, QgsProject,
                        QgsRasterLayer, QgsReferencedRectangle, QgsRelation, QgsVectorFileWriter,
                        QgsVectorLayer, QgsVectorLayerJoinInfo)
-from qgis.utils import iface
+from qgis.utils import iface, plugins
 
 out = Path(os.environ["GEMAPI_FORM02"])
 project = QgsProject.instance()
@@ -60,8 +62,9 @@ def rewrite(path, callback):
 
 def exercise():
     from gemapi_qgis.project_context import current, canonical_layer
-    from gemapi_qgis.project_maintenance import analyse, archive, canonical, digest, restore_copy
-    from gemapi_qgis.project_service import create_associated_project, inspect_source, project_layers
+    from gemapi_qgis.project_maintenance import analyse, archive, canonical, digest
+    from gemapi_qgis import project_open
+    from gemapi_qgis.project_service import inspect_source, project_layers
     from gemapi_qgis.photo_paths import resolve_photo
     from gemapi_qgis.session_data import set_local_author
     from gemapi_qgis.spatialite import connect, EDITION
@@ -274,7 +277,7 @@ def exercise():
     second = analyse(custom)
     assert not second.pending and not second.report['conflits'], second.report
     assert second.apply(demo) is None
-    # Une actualisation facultative des mesures d'un QGZ antérieur conserve
+    # L'actualisation ordinaire des mesures d'un QGZ antérieur conserve
     # les expressions personnelles et les autres éléments du document.
     lengths = demo/'Longueurs anciennes.qgz'
     shutil.copyfile(custom, lengths)
@@ -291,16 +294,51 @@ def exercise():
         section.find('expressionfields/field[@name="longueur_m_numerique"]').set('expression','length($geometry)*2')
     rewrite(lengths, old_lengths)
     old = archive(lengths)
-    optional = analyse(lengths, longueurs=True)
-    assert optional.report['longueurs_facultatives'] and optional.report['personnalisations_conservees']
-    assert not optional.report['conflits'] and digest(lengths) == old['hash']
-    optional.apply(demo, backup_suffix='.qgz.bak')
+    lengths_plan = analyse(lengths)
+    assert any('longueur numérique exacte' in change for change in lengths_plan.report['changements'])
+    assert lengths_plan.report['personnalisations_conservees']
+    assert not lengths_plan.report['conflits'] and digest(lengths) == old['hash']
+    open_project(lengths)
+    plugin = plugins['gemapi_qgis']
+    assert plugin.maintenance_action.text() == 'Actualiser le projet actuel…'
+    project.setDirty(False)
+    # Exercer la commande réelle : aperçu, annulation puis échec de réouverture.
+    with patch.object(QInputDialog, 'getItem', side_effect=AssertionError('Menu intermédiaire')), \
+            patch.object(QMessageBox, 'exec', return_value=QMessageBox.Cancel):
+        plugin.maintenance_action.trigger()
+    assert digest(lengths) == old['hash']
+    with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Yes), \
+            patch.object(QMessageBox, 'warning') as warning, \
+            patch.object(project_open, 'open_in_qgis', return_value=False):
+        plugin.maintenance_action.trigger()
+    warning.assert_called_once()
+    settle()
+    assert digest(lengths) == old['hash'] and Path(project.fileName()) == lengths
+    saved = next(demo.glob(f'{lengths.stem}-{old["hash"][:16]}.qgz.bak'))
+    assert digest(saved) == old['hash'] and digest(dbpath) == db_before
+    project.setDirty(False)
+    with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Yes), \
+            patch.object(QMessageBox, 'information') as done, \
+            patch.object(QMessageBox, 'warning') as warning:
+        plugin.maintenance_action.trigger()
+    done.assert_called_once()
+    warning.assert_not_called()
+    settle()
     revised = archive(lengths)
     assert canonical(old['root'].find('layer-tree-group')) == canonical(revised['root'].find('layer-tree-group'))
     assert any(field.get('expression') == 'length($geometry)*2' for field in revised['root'].findall('.//expressionfields/field'))
-    assert not analyse(lengths, longueurs=True).pending
+    assert not analyse(lengths).pending
+    once = digest(lengths)
+    project.setDirty(False)
+    with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Ok), \
+            patch.object(QMessageBox, 'information') as done:
+        plugin.maintenance_action.trigger()
+    done.assert_not_called()
+    assert digest(lengths) == once
     assert digest(dbpath) == db_before
-    restored = restore_copy(backup, demo/'Restaure.qgz')
+    # Procédure documentée de récupération, par copie de la sauvegarde.
+    restored = demo/'Restaure.qgz'
+    shutil.copyfile(backup, restored)
     assert digest(restored) == damaged['hash'] and digest(dbpath) == db_before
     conflict = demo/'Conflit.qgz'
     shutil.copyfile(custom, conflict)
@@ -318,10 +356,18 @@ def exercise():
 
     # Reconstituer un projet à côté de la même base sans écraser un autre QGZ.
     print('Reconstruction du projet perdu', flush=True)
-    recovered = create_associated_project(dbpath, demo/'Maitre retrouve.qgz')
+    recovered = demo/'Maitre retrouve.qgz'
+    assert plugin.recreation_action.text() == 'Créer un projet depuis une base existante…'
+    with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(dbpath), '')), \
+            patch.object(QFileDialog, 'getSaveFileName', return_value=(str(recovered), '')), \
+            patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes), \
+            patch.object(QMessageBox, 'warning') as warning:
+        plugin.recreation_action.trigger()
+    warning.assert_not_called()
+    settle()
+    assert Path(project.fileName()) == recovered
     assert digest(dbpath) == db_before
     assert set(project_layers(archive(recovered)['root'], recovered)) == original_ids
-    open_project(recovered)
     assert resolve_photo(photo).is_file()
     project.setDirty(False)
     assert iface.newProject(True)
@@ -411,7 +457,8 @@ def exercise():
     assert not project.mapLayers()
     return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=924,format=16,couches=len(ids),
                 relations=len(original_relations)+1,ressources='identiques',actualisation=plan.report['changements'],
-                annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True)
+                annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True,
+                harmonisation_longueurs=True,retour_arriere=True,commandes_directes=True)
 
 
 def run():

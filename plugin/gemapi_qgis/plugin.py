@@ -80,6 +80,7 @@ class SigMilieuxUX(QObject):
         self.author_action = None
         self.layouts_action = None
         self.maintenance_action = None
+        self.recreation_action = None
         self.layouts_timer = None
         self._layout_changes = set()
         self._layouts_pending = False
@@ -172,10 +173,14 @@ class SigMilieuxUX(QObject):
         self.layouts_action.setObjectName("gemapi_qgis_layouts_action")
         self.layouts_action.triggered.connect(self._restore_layouts)
         self.iface.addPluginToMenu(self.menu_name, self.layouts_action)
-        self.maintenance_action = QAction("Actualiser ou restaurer un projet…", self.iface.mainWindow())
+        self.maintenance_action = QAction("Actualiser le projet actuel…", self.iface.mainWindow())
         self.maintenance_action.setObjectName("gemapi_qgis_maintenance_action")
         self.maintenance_action.triggered.connect(self._maintain_project)
         self.iface.addPluginToMenu(self.menu_name, self.maintenance_action)
+        self.recreation_action = QAction("Créer un projet depuis une base existante…", self.iface.mainWindow())
+        self.recreation_action.setObjectName("gemapi_qgis_recreation_action")
+        self.recreation_action.triggered.connect(lambda: self._maintain_project(recreate=True))
+        self.iface.addPluginToMenu(self.menu_name, self.recreation_action)
         from .terrain.desktop import TerrainCommands
         self.terrain = TerrainCommands(self)
         for label, callback in (
@@ -304,6 +309,7 @@ class SigMilieuxUX(QObject):
         self.author_action.setEnabled(active)
         self.layouts_action.setEnabled(active)
         self.logo_action.setEnabled(active)
+        self.maintenance_action.setEnabled(active)
         for action in self.terrain_actions:
             action.setEnabled(active)
         self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
@@ -364,8 +370,8 @@ class SigMilieuxUX(QObject):
             if command == "demo" and path:
                 self.demo.finish(path)
 
-    def _maintain_project(self):
-        from .project_open import maintain_project
+    def _maintain_project(self, *, recreate=False):
+        from .project_open import maintain_project, recreate_project
 
         def confirm():
             if self.creation is not None and not self.creation._confirm_abandon():
@@ -374,7 +380,8 @@ class SigMilieuxUX(QObject):
             return True
 
         try:
-            maintain_project(self.iface, before_switch=confirm)
+            operation = recreate_project if recreate else maintain_project
+            operation(self.iface, before_switch=confirm)
         finally:
             self._discard_confirmed = False
 
@@ -466,6 +473,10 @@ class SigMilieuxUX(QObject):
             self.iface.removePluginMenu(self.menu_name, self.maintenance_action)
             self.maintenance_action.deleteLater()
             self.maintenance_action = None
+        if self.recreation_action is not None:
+            self.iface.removePluginMenu(self.menu_name, self.recreation_action)
+            self.recreation_action.deleteLater()
+            self.recreation_action = None
         if self.layouts_action is not None:
             self.iface.removePluginMenu(self.menu_name, self.layouts_action)
             self.layouts_action.deleteLater()

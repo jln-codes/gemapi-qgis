@@ -47,7 +47,8 @@ def verify_coexistence(work, revision):
 def report(edition, evidence, lot, revision):
     projects = json.loads((evidence / "projets/resultat.json").read_text())
     perennite = json.loads((evidence / "perennite/resultat.json").read_text())
-    if not all(perennite[key] for key in ("annulation", "rejeu", "projet_derive", "recuperation", "sauvegarde")):
+    if not all(perennite[key] for key in ("annulation", "rejeu", "projet_derive", "recuperation", "sauvegarde",
+                                          "harmonisation_longueurs", "retour_arriere", "commandes_directes")):
         raise ValueError("Recette des projets personnalisés incomplète")
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
     galleries = json.loads((evidence / "galeries/resultat.json").read_text())
@@ -115,9 +116,9 @@ Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny.
 
 Avertissement harmonisé sur session d’édition incompatible, conservation du tampon et relance après annulation explicite, filiation intégrale du signalement et confirmation du rattachement vérifiés dans les deux éditions. Disponibilité contextuelle du logo et persistance séparée vérifiées en coexistence.
 
-Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et sept commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
+Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et huit commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
-QGZ personnalisé sur le modèle courant : {perennite["couches"]} couches et {perennite["relations"]} relations conservées, styles, ressources embarquées, sauvegarde et actualisation idempotente, récupération du projet standard et retour d’une mission avec raster du projet dérivé vérifiés.
+QGZ personnalisé sur le modèle courant : {perennite["couches"]} couches et {perennite["relations"]} relations conservées, styles et ressources embarquées, actualisation directe avec harmonisation des longueurs, sauvegarde, retour arrière automatique et idempotence vérifiés. Création directe d’un projet standard depuis la base existante et retour d’une mission avec raster du projet dérivé vérifiés.
 
 ## Recette humaine en attente
 

@@ -267,7 +267,7 @@ def _repair_layer(layer, expected, changes, conflicts, columns):
     for field in expected.findall('expressionfields/field'):
         name = field.get('name')
         if name == 'longueur_m_numerique' and expected.findtext('provider') == 'virtual':
-            # La nouvelle mesure de tronçon est une amélioration facultative.
+            # La présentation métrique insère aussi la mesure dans le formulaire.
             continue
         parent = _child(layer, 'expressionfields')
         old = _keyed(parent, 'field', 'name', name)
@@ -369,7 +369,7 @@ def _length_configuration(layer, expected, changes, warnings):
             warnings.append(f"{title} · désignation automatique personnalisée conservée.")
 
 
-def analyse(path, *, longueurs=False):
+def analyse(path):
     """Planifier les réparations du projet destination, sans écrire ni charger de rasters."""
     path = Path(path).resolve(strict=True)
     document = archive(path)
@@ -384,7 +384,7 @@ def analyse(path, *, longueurs=False):
     with closing(connect(database, readonly=True)) as db:
         table_columns = {table: {row[1] for row in db.execute('SELECT * FROM pragma_table_xinfo(?)', (table,))}
                          for table in tables}
-    changes, conflicts, optional, warnings = [], [], [], []
+    changes, conflicts, warnings = [], [], []
     integrated = any(owner != path for _, owner in actual.values())
     missing = expected.keys() - actual.keys()
     if missing and not integrated:
@@ -408,18 +408,16 @@ def analyse(path, *, longueurs=False):
                 conflicts.append(f"{layer.findtext('layername')} · rétablir les pragmas de protection de la source selon le projet standard.")
         if owner == path:
             _repair_layer(layer, standard, changes, conflicts, columns)
-            if longueurs:
-                _length_configuration(layer, standard, optional, warnings)
+            _length_configuration(layer, standard, changes, warnings)
         else:
             master_changes = []
             _repair_layer(deepcopy(layer), standard, master_changes, conflicts, columns)
             if master_changes:
                 conflicts.append(f"Actualiser le projet maître {owner.name} : {layer.findtext('layername')}.")
-            if longueurs:
-                master_lengths = []
-                _length_configuration(deepcopy(layer), standard, master_lengths, warnings)
-                if master_lengths:
-                    warnings.append(f"Harmoniser les longueurs dans le projet maître {owner.name} : {layer.findtext('layername')}.")
+            master_lengths = []
+            _length_configuration(deepcopy(layer), standard, master_lengths, warnings)
+            if master_lengths:
+                warnings.append(f"Harmoniser les longueurs dans le projet maître {owner.name} : {layer.findtext('layername')}.")
 
     relations = _child(root, 'relations')
     for relation in reference.findall('relations/relation'):
@@ -446,28 +444,8 @@ def analyse(path, *, longueurs=False):
 
     report = {'destination': str(path), 'destination_sha256': document['hash'],
               'modifications_necessaires': bool(changes), 'changements': changes,
-              'longueurs_facultatives': optional, 'personnalisations_conservees': warnings,
+              'personnalisations_conservees': warnings,
               'conflits': conflicts, 'projet_derive': integrated,
               'couches_non_integrees': [expected[key].findtext('layername') for key in sorted(missing)] if integrated else [],
               'ameliorations_facultatives': "Styles, noms, groupes, formulaires graphiques et compositions personnalisables dans QGIS."}
-    return SyncPlan(None, document, root, _payload(document, root), report, bool(changes or optional))
-
-
-def restore_copy(backup, destination):
-    """Récupérer une sauvegarde dans un nouveau QGZ à côté de la sauvegarde."""
-    backup, destination = Path(backup).resolve(strict=True), Path(destination).absolute()
-    if destination.suffix.lower() != '.qgz' or destination.parent.resolve() != backup.parent:
-        raise ValueError("Restaurer dans un nouveau QGZ à côté de la sauvegarde pour préserver les chemins relatifs.")
-    document = archive(backup)
-    _project_contract(destination, document)
-    payload = backup.read_bytes()
-    if hashlib.sha256(payload).hexdigest() != document['hash']:
-        raise ValueError("La sauvegarde a changé pendant le contrôle.")
-    with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".gemapi-restauration-") as directory:
-        staged = Path(directory) / destination.name
-        staged.write_bytes(payload)
-        if os.name == "nt":
-            staged.rename(destination)
-        else:
-            os.link(staged, destination)
-    return destination
+    return SyncPlan(None, document, root, _payload(document, root), report, bool(changes))
