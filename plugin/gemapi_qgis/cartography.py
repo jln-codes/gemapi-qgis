@@ -262,6 +262,10 @@ def _renderer(family, geometry, *, dark=False, urgency_expression=None, status_e
     for category in xml.findall("categories/category"):
         key = f"gemapi-cartography/{family}/{geometry}/{dark}/{category.get('value')}"
         category.set("uuid", "{" + str(uuid5(NAMESPACE_URL, key)) + "}")
+    # Qt ordonne les attributs des QDomElement par hachage : stabiliser leur
+    # sérialisation pour que les deux constructions produisent le même TAR.
+    for node in xml.iter():
+        node.attrib = dict(sorted(node.attrib.items()))
     return xml
 
 

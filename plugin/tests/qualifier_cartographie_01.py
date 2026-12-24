@@ -222,6 +222,58 @@ def named_sectors(db):
     return road
 
 
+def check_urgency_dimensions(demo, output):
+    """Les observations de même date sont départagées par UUID croissant."""
+    from uuid import UUID, uuid5
+    states = [state['id'] for state in CHARTER['urgency']['states']]
+    with TemporaryDirectory(dir=output) as temp:
+        folder = Path(temp)
+        path = folder / 'prestations_demo.qgz'
+        copyfile(demo / path.name, path)
+        database = folder / 'montagny.sqlite'
+        copyfile(demo / database.name, database)
+        expected = {}
+        with closing(connect(database)) as db:
+            db.actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 LIMIT 1').fetchone()
+            dike, x, y = db.execute('SELECT id,ST_X(ST_StartPoint(geom)),ST_Y(ST_StartPoint(geom)) FROM digues LIMIT 1').fetchone()
+            with transaction(db):
+                for dimension in ('points', 'lignes', 'polygones'):
+                    for index, state in enumerate(states):
+                        xx, yy = x + index * 40, y + 100
+                        shape = {'points': f'MULTIPOINT({xx} {yy})',
+                                 'lignes': f'MULTILINESTRING(({xx} {yy},{xx+10} {yy+10}))',
+                                 'polygones': f'MULTIPOLYGON((({xx} {yy},{xx+10} {yy},{xx+10} {yy+10},{xx} {yy})))'}[dimension]
+                        uid, = db.execute(f'INSERT INTO desordres(digue_id,designation,date_debut,geom_{dimension}) '
+                            'VALUES(?,?,?,GeomFromText(?,2154)) RETURNING id',
+                            (dike, f'Recette {dimension} {index}', '2026-01-01', shape)).fetchone()
+                        expected[uid] = state
+                        if state == 'sans-observation':
+                            continue
+                        ids = sorted(str(uuid5(UUID(uid), f'recette {j}')) for j in range(2))
+                        other = 'RefUrgence:4' if state != 'RefUrgence:4' else 'RefUrgence:1'
+                        for identifier, urgency in zip(ids, (state, other)):
+                            db.execute('INSERT INTO observations(id,desordre_id,date_observation,urgence_id) VALUES(?,?,?,?)',
+                                       (identifier, uid, '2026-01-03', urgency))
+                        db.execute('INSERT INTO observations(desordre_id,date_observation,urgence_id) VALUES(?,?,?)',
+                                   (uid, '2026-01-02', other))
+        project = QgsProject.instance()
+        assert project.read(str(path))
+        seen = set()
+        for dimension in ('points', 'lignes', 'polygones'):
+            layer, = project.mapLayersByName(f'Désordres ({dimension})')
+            assert layer.readOnly() and layer.styleManager().setCurrentStyle('Par urgence')
+            for feature in layer.getFeatures():
+                identifier = feature['id']
+                if identifier in expected:
+                    assert evaluate_expression(project, layer, layer.renderer().classAttribute(), feature) == expected[identifier]
+                    seen.add(identifier)
+            assert layer.styleManager().setCurrentStyle('Par urgence — carte sombre')
+            assert layer.readOnly() and layer.styleManager().setCurrentStyle('Standard')
+        assert seen == set(expected)
+        project.clear()
+    return len(seen)
+
+
 def check_sector_labels(demo, output):
     # La table attributaire seule ne détecte pas un filtrage erroné par le
     # RTree des digues. Exercer le fournisseur du projet et le moteur PAL.
@@ -359,6 +411,7 @@ def main():
     app.initQgis()
     records = {"qgis": Qgis.QGIS_VERSION, "desktop": check(demo / "prestations_demo.qgz", output, "desktop")}
     check_observations(demo, output)
+    records["urgences_trois_dimensions"] = check_urgency_dimensions(demo, output)
     records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
         ("terrain-complet", "montagny-terrain-924.zip"),
