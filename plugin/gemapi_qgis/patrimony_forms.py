@@ -246,9 +246,13 @@ class ParentInterface(QgsAttributeFormInterface):
         self.selector = selector
 
     def featureChanged(self):
-        self.selector.restore(self.feature())
+        # QGIS peut reconstruire les champs du formulaire après un changement de style.
+        if not sip.isdeleted(self.selector) and not sip.isdeleted(self.selector.family):
+            self.selector.restore(self.feature())
 
     def acceptChanges(self, feature):
+        if sip.isdeleted(self.selector) or sip.isdeleted(self.selector.family):
+            return super().acceptChanges(feature)
         return self.selector.validate(feature)
 
 

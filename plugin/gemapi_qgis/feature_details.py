@@ -399,15 +399,18 @@ class Details(QgsAttributeFormInterface):
         self.featureChanged()
 
     def tab_changed(self, *_):
-        if self.closed:
+        if not self.widgets_available():
             return
         if self.tabs.currentWidget() != self.page:
             self.page.clear()
         self.schedule()
 
     def schedule(self, *_):
-        if not self.closed:
+        if self.widgets_available():
             self.timer.start(0)
+
+    def widgets_available(self):
+        return not self.closed and not any(sip.isdeleted(widget) for widget in (self.form, self.tabs, self.timer))
 
     def reclass_button(self, form):
         action = QPushButton('Reclasser…', form)
@@ -474,6 +477,8 @@ class Details(QgsAttributeFormInterface):
             dialog.saved.connect(reload_feature)
 
     def featureChanged(self):
+        if not self.widgets_available():
+            return
         self.offset = 0
         if self.history_page is not None:
             self.history_page.clear()
@@ -482,7 +487,7 @@ class Details(QgsAttributeFormInterface):
         self.schedule()
 
     def refresh(self, *_):
-        if self.closed or sip.isdeleted(self.form):
+        if not self.widgets_available():
             return
         from .photo_gallery import Gallery
         from .session_data import source_path
@@ -570,11 +575,16 @@ class Details(QgsAttributeFormInterface):
                 iface.messageBar().pushWarning("Associations", "Fiche indisponible dans les couches du projet.")
 
     def close(self):
+        available = self.widgets_available()
         self.closed = True
-        self.timer.stop()
-        if self.connections and not sip.isdeleted(self.form.layer()):
+        layer = None if sip.isdeleted(self.form) else self.form.layer()
+        if self.connections and layer is not None and not sip.isdeleted(layer):
             for signal in self.connections:
                 signal.disconnect(self.schedule)
+        self.connections.clear()
+        if not available:
+            return
+        self.timer.stop()
         if self.page is not None:
             self.page.clear()
         for widget in (self.browser, self.page, self.history_page, self.associated):
@@ -590,8 +600,13 @@ class Details(QgsAttributeFormInterface):
 
 def install(form, table):
     family = 'prestations' if table in PRESTATION_VIEWS else table
-    if family not in FAMILIES or hasattr(form, '_gemapi_details'):
+    if family not in FAMILIES:
         return
+    previous = getattr(form, '_gemapi_details', None)
+    if previous is not None:
+        if previous.widgets_available() or previous.closed:
+            return
+        previous.close()
     tabs = next((w for w in form.findChildren(QTabWidget) if w.tabText(0) == 'Fiche'), None)
     if tabs is not None:
         interface = Details(form, tabs, family)
