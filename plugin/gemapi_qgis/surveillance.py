@@ -12,7 +12,7 @@ from qgis.gui import QgsMapLayerAction
 from . import patrimoine
 from .digitize import (GeometryCapture, KINDS, PatrimonyPointTool, append_geometry_part,
                        geometry_part_count, geometry_from_vertices, map_reference, restore_map_tool)
-from .native_edit import ensure_saved
+from .native_edit import ensure_saved, reload_saved_layer
 from .session_data import business_table, source_path, connection_for_layer, installed_srid
 from .surveillance_data import PARENTS, read_record, save, save_photo, delete_record
 from .surveillance_widgets import ParentSelector, Attributes, MapParentChoice, PendingPhotos
@@ -64,7 +64,7 @@ def refresh(db, tables):
         if layer.providerType() == 'spatialite':
             uri = QgsDataSourceUri(layer.source())
             if source_path(uri) == db.path and business_table(uri) in tables:
-                layer.reload(); layer.updateExtents(True); layer.triggerRepaint()
+                reload_saved_layer(layer, update_extents=True)
     from .plugin import _active_plugin
     if _active_plugin is not None:
         _active_plugin._refresh_saved_forms(db.path)
@@ -445,11 +445,12 @@ class SurveillanceDialog(QDialog):
                 selected=self.registered_photo.currentData()
                 self.registered_photo.clear()
                 from .photo_records import PHOTO_ORDER
-                for key, name, count in self.db.execute(f'''
-                        SELECT id,v.designation,count(*) OVER (PARTITION BY v.designation)
+                for key, name, captured in self.db.execute(f'''
+                        SELECT id,v.designation,date_photo
                         FROM photos JOIN v_objets_patrimoine v ON v.famille='photos' AND v.objet_id=photos.id
                         WHERE observation_id=? ORDER BY {PHOTO_ORDER}''', (uid,)):
-                    self.registered_photo.addItem(name + (' · ' + key[:8] if count > 1 else ''), key)
+                    label = patrimoine.libelle_metier(name) or 'Photographie'
+                    self.registered_photo.addItem(label + (f' · {date_label(captured)}' if captured else ''), key)
                 if selected:self.registered_photo.setCurrentIndex(max(0,self.registered_photo.findData(selected)))
                 available=self.registered_photo.count()>0 and not self.db.readonly
                 self.edit_photo.setEnabled(available);self.delete_photo.setEnabled(available)
@@ -659,9 +660,19 @@ class SurveillanceHome(QDialog):
         total=self.db.execute(f'SELECT count(*) FROM {source} WHERE '+where,args).fetchone()[0]
         order='date_observation DESC,' if family=='observations' else ''
         rows=self.db.execute(f'SELECT id,v.designation,count(*) OVER (PARTITION BY v.designation) FROM {source} WHERE '+where+f' ORDER BY {order}v.designation,id LIMIT 100 OFFSET ?',(*args,self.offset)).fetchall()
+        current = self.list.currentItem()
+        selected = current.data(Qt.UserRole) if current else None
+        scroll = self.list.verticalScrollBar().value()
         self.list.clear()
-        for uid,name,count in rows:
-            item=QListWidgetItem(name + (' · réf. '+uid[:8] if count > 1 else ''));item.setData(Qt.UserRole,uid);self.list.addItem(item)
+        for uid, name, count in rows:
+            label = patrimoine.libelle_metier(name) or 'Sans désignation'
+            context = patrimoine.contexte_designation(self.db, (family, uid)) if count > 1 else ''
+            item = QListWidgetItem(f'{label} · {context}' if context else label)
+            item.setData(Qt.UserRole, uid)
+            self.list.addItem(item)
+            if uid == selected:
+                self.list.setCurrentItem(item)
+        self.list.verticalScrollBar().setValue(scroll)
         self.count.setText(f'{total} fiche(s)'+(' directement rattachée(s) au patrimoine choisi' if parent else '')+f' · affichage {self.offset+1 if rows else 0} à {self.offset+len(rows)}')
         self.prev.setEnabled(self.offset>0);self.next.setEnabled(self.offset+len(rows)<total)
         self.observe.setEnabled(family=='desordres')

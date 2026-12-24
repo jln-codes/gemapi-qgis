@@ -194,29 +194,31 @@ def maintain_project(iface, *, before_switch=lambda: True):
         _maintenance_ready(project)
         path = Path(project.fileName()).resolve()
         plan = analyse(path)
-        if plan.report['conflits']:
-            box = QMessageBox(QMessageBox.Warning, "Actualisation du projet",
-                "Des configurations sont à examiner avant toute modification.", parent=parent)
-            box.setDetailedText("\n".join(plan.report['conflits']))
-            box.exec()
-            return
-        if not plan.pending:
-            box = QMessageBox(QMessageBox.Information, "Actualisation du projet",
-                "Aucune modification de configuration proposée. Le QGZ est conservé.", parent=parent)
-            if plan.report['personnalisations_conservees']:
-                box.setDetailedText("\n".join(plan.report['personnalisations_conservees']))
-            box.exec()
-            return
-        warnings = plan.report['personnalisations_conservees']
-        box = QMessageBox(QMessageBox.Question, "Actualisation du projet",
-            f"{len(plan.report['changements'])} adaptations du projet sont proposées. "
-            "Les styles standard reconnus peuvent être actualisés ; les personnalisations sont conservées. Une sauvegarde du QGZ "
-            "sera créée à côté de l’original. Examiner le détail avant confirmation.",
-            QMessageBox.Yes | QMessageBox.Cancel, parent)
-        box.setDetailedText("\n".join(plan.report['changements'] + warnings))
-        box.setDefaultButton(QMessageBox.Cancel)
-        if box.exec() != QMessageBox.Yes:
-            return
+        restoring = False
+        while True:
+            conflicts = plan.report['conflits']
+            pending = plan.pending and not conflicts
+            summary = ("Des configurations sont à examiner avant toute modification." if conflicts else
+                       f"{len(plan.report['changements'])} adaptations sont proposées. Une sauvegarde sera créée avant écriture."
+                       if pending else "Aucune modification de configuration proposée.")
+            if pending and restoring:
+                summary += " Les styles et cartes automatiques gérés par GEMAPI reprendront leurs paramètres standard."
+            box = QMessageBox(QMessageBox.Question if pending else QMessageBox.Information,
+                              "Actualisation du projet", summary,
+                              QMessageBox.Yes | QMessageBox.Cancel if pending else QMessageBox.Cancel, parent)
+            restore = None
+            if not restoring and not conflicts:
+                restore = box.addButton("Restaurer la configuration standard…", QMessageBox.ActionRole)
+            box.setDetailedText("\n".join(conflicts + plan.report['changements'] + plan.report['personnalisations_conservees']))
+            box.setDefaultButton(QMessageBox.Cancel)
+            decision = box.exec()
+            if restore is not None and box.clickedButton() is restore:
+                plan = analyse(path, restore_standard=True)
+                restoring = True
+                continue
+            if decision != QMessageBox.Yes or not pending:
+                return
+            break
         _maintenance_ready(project)
         if Path(project.fileName()).resolve() != path or digest(path) != plan.destination['hash']:
             raise ValueError("Le projet a changé depuis l’aperçu. Recommencez.")

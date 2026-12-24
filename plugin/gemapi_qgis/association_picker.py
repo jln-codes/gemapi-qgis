@@ -17,7 +17,7 @@ from . import patrimoine
 from .record import LINKED_OBJECTS
 
 
-def grouped(tree, choices, checked=None):
+def grouped(tree, choices, checked=None, *, column=0, eligible=None):
     tree.clear()
     families = {}
     for key, label in sorted(choices.items(), key=lambda pair: (TITLES[pair[0][0]], pair[1].casefold())):
@@ -31,9 +31,9 @@ def grouped(tree, choices, checked=None):
             families[family] = group
         item = QTreeWidgetItem(families[family], [label])
         item.setData(0, Qt.UserRole, key)
-        item.setToolTip(0, f"{label} · {uid}")
-        if checked is not None:
-            item.setCheckState(0, Qt.Checked if key in checked else Qt.Unchecked)
+        item.setToolTip(0, label)
+        if checked is not None and (eligible is None or key in eligible):
+            item.setCheckState(column, Qt.Checked if key in checked else Qt.Unchecked)
     tree.expandAll()
 
 
@@ -71,15 +71,19 @@ class ObjectPicker(QDialog):
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText("Rechercher par famille, désignation ou identifiant…")
-        self.all_assets = QCheckBox("Tous les patrimoines")
+        self.search.setPlaceholderText("Rechercher par famille ou désignation…")
+        self.all_assets = QCheckBox("Désordres de tous les patrimoines")
         self.all_assets.setChecked(parent is None)
         self.all_assets.setEnabled(parent is not None)
         self.archived = QCheckBox("Désordres archivés inclus")
-        filters = QHBoxLayout()
-        for widget in (self.search, self.all_assets, self.archived):
+        layout.addWidget(self.search)
+        perimeter = QGroupBox("Périmètre patrimonial")
+        filters = QHBoxLayout(perimeter)
+        for widget in (self.all_assets, self.archived):
             filters.addWidget(widget)
-        layout.addLayout(filters)
+        layout.addWidget(perimeter)
+        chronology = QGroupBox("Filtre chronologique")
+        period_layout = QVBoxLayout(chronology)
         period = QHBoxLayout()
         self.start, self.end = QDateEdit(), QDateEdit()
         dates = [d.date() for d in (owner.form.debutDate, owner.form.finDate)
@@ -89,13 +93,18 @@ class ObjectPicker(QDialog):
             edit.setDisplayFormat("dd/MM/yyyy")
             edit.setDate(value)
         self.all_dates = QCheckBox("Toutes les dates")
-        self.undated = QCheckBox("Sans date")
+        self.undated = QCheckBox("Inclure les objets sans date")
         self.undated.setChecked(True)
-        self.components = QCheckBox("Composants aussi")
+        self.components = QCheckBox("Appliquer aussi la période aux composants")
         for widget in (QLabel("Début de l’objet du"), self.start, QLabel("au"), self.end,
-                       self.all_dates, self.undated, self.components):
+                       self.all_dates):
             period.addWidget(widget)
-        layout.addLayout(period)
+        period_layout.addLayout(period)
+        options = QHBoxLayout()
+        options.addWidget(self.undated)
+        options.addWidget(self.components)
+        period_layout.addLayout(options)
+        layout.addWidget(chronology)
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels(["Objet lié", "Début", "Utiliser pour l’emprise"])
         self.tree.header().setStretchLastSection(False)
@@ -208,7 +217,10 @@ class AssociationPanel(QGroupBox):
         self.hint.setWordWrap(True)
         self.tree = QTreeWidget()
         self.tree.setMaximumHeight(155)
-        self.tree.setHeaderHidden(True)
+        self.tree.setHeaderLabels(["Objet lié", "Utiliser pour l’emprise"])
+        self.tree.header().setStretchLastSection(False)
+        self.tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.direct = QPushButton("Rattacher directement à cet unique composant")
         for widget in (self.hint, self.tree, self.direct):
             layout.addWidget(widget)
@@ -228,6 +240,7 @@ class AssociationPanel(QGroupBox):
         self.direct.clicked.connect(self.make_direct)
         self.tree.itemSelectionChanged.connect(self.update_remove)
         self.tree.itemDoubleClicked.connect(self.open_source)
+        self.tree.itemChanged.connect(self.change_contribution)
         self.preview.clicked.connect(form.preview_capture)
         self.refresh()
 
@@ -278,10 +291,48 @@ class AssociationPanel(QGroupBox):
         self.contributors = self.remembered.copy() if mode != self.PARENT else set()
         with QSignalBlocker(self.combo):
             self.combo.setCurrentIndex(mode)
-        grouped(self.tree, {key: ("Contributeur · " if key in self.contributors else
-                                 "Lien informatif · ") + name for key, name in self.selected.items()})
+        show_checks = self.editable and mode == self.LINKED
+        eligible = set()
+        if show_checks:
+            eligible = {key for key in selected if key[0] == 'desordres'}
+            parents = self.form._associations()
+            if len(parents) == 1 and self.components:
+                eligible.update(patrimoine.enfants(self.form._connection(), parents[0]))
+            if self.form.draft:
+                eligible.update(self.form.draft.initial_contributors)
+        current = self.tree.currentItem()
+        current_key = current.data(0, Qt.UserRole) if current else None
+        scroll = self.tree.verticalScrollBar().value()
+        with QSignalBlocker(self.tree):
+            self.tree.setHeaderHidden(not show_checks)
+            self.tree.setColumnHidden(1, not show_checks)
+            grouped(self.tree, self.selected, self.contributors if show_checks else None,
+                    column=1, eligible=eligible)
+            for group_index in range(self.tree.topLevelItemCount()):
+                group = self.tree.topLevelItem(group_index)
+                for index in range(group.childCount()):
+                    item = group.child(index)
+                    key = item.data(0, Qt.UserRole)
+                    if show_checks and key not in eligible:
+                        item.setText(1, "Lien informatif")
+                    if key == current_key:
+                        self.tree.setCurrentItem(item)
+            self.tree.verticalScrollBar().setValue(scroll)
         self.clear_preview()
         self.refresh()
+
+    def change_contribution(self, item, column):
+        key = item.data(0, Qt.UserRole)
+        if column != 1 or not key or not self.editable or self.mode != self.LINKED:
+            return
+        if item.checkState(1) == Qt.Checked:
+            self.remembered.add(key)
+        else:
+            self.remembered.discard(key)
+        self.contributors = self.remembered.copy()
+        self.clear_preview()
+        self.refresh()
+        self.form.links_changed(self.mode)
 
     def clear_preview(self):
         self.measures.clear()

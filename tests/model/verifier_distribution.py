@@ -304,7 +304,16 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")
     from plugin.gemapi_qgis.project_template import complete_template
     complete_template(template.getroot())
-    assert {layer.findtext("id") for layer in layers if layer.findtext("id") != "patrimoine_digues_impression"} == {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
+    expected_ids = {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
+    ign = {"plan_ign_epure", "plan_ign_raster", "orthophotographies_ign"}
+    assert {layer.findtext("id") for layer in layers if layer.findtext("id") != "patrimoine_digues_impression"} == expected_ids | ign
+    backgrounds = xml.find("layer-tree-group/layer-tree-group[@name='Fonds cartographiques']")
+    assert backgrounds.get("mutually-exclusive") == '1'
+    assert {layer.get("id") for layer in backgrounds.findall("layer-tree-layer")} - ign == {
+        key for key in expected_ids if key.startswith("OSM_Standard")}
+    assert len(backgrounds.findall("layer-tree-layer")) == 4
+    epure = next(layer for layer in layers if layer.findtext("id") == "plan_ign_epure")
+    assert epure.findtext("provider") == "xyzvectortiles" and epure.find("renderer") is not None
     assert {r.get("id") for r in xml.findall("relations/relation")} == {r.get("id") for r in template.findall("relations/relation")}
     for shape in ('points', 'lignes', 'polygones'):
         check_invasive(next(layer for layer in vectors if layer.findtext("id") == f"vegetation_{shape}_gemapi"))

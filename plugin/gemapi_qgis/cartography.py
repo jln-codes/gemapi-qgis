@@ -276,7 +276,7 @@ def _replace(layer, element):
     layer.append(element)
 
 
-def _style_variant(manager, layer, name, renderer, *, dark=False):
+def _style_variant(manager, layer, name, renderer, *, dark=False, label_color=None):
     entry = ET.SubElement(manager, "map-layer-style", name=name)
     style = ET.SubElement(entry, "qgis", styleCategories="Symbology|Labeling", labelsEnabled=layer.get("labelsEnabled", "0"))
     style.append(renderer)
@@ -284,10 +284,13 @@ def _style_variant(manager, layer, name, renderer, *, dark=False):
     if labels is not None:
         labels = deepcopy(labels)
         if dark:
-            for text in labels.iter("text-style"):
-                text.set("textColor", "255,255,255,255")
+            if label_color is None:
+                for text in labels.iter("text-style"):
+                    text.set("textColor", "255,255,255,255")
+            channels = [int(label_color[index:index + 2], 16) for index in (1, 3, 5)] if label_color else []
+            dark_label = channels and sum(channel * weight for channel, weight in zip(channels, (.21, .72, .07))) < 92
             for buffer in labels.iter("text-buffer"):
-                buffer.set("bufferColor", "38,50,56,255")
+                buffer.set("bufferColor", "255,255,255,255" if dark_label else "38,50,56,255")
         style.append(labels)
 
 
@@ -308,6 +311,8 @@ def _labels(layer, spec):
         text = ET.SubElement(settings, "text-style")
     text.attrib.update(fieldName=spec["field_or_expression"], isExpression=str(int(spec["expression"])),
                        fontSize=spec["font_size"], fontSizeUnit=spec["font_unit"])
+    if "color" in spec:
+        text.set("textColor", _rgba(dict(rgb=spec["color"], alpha=1)))
     buffer = text.find("text-buffer")
     if buffer is None:
         buffer = ET.SubElement(text, "text-buffer")
@@ -316,6 +321,13 @@ def _labels(layer, spec):
     if rendering is None:
         rendering = ET.SubElement(settings, "rendering")
     rendering.attrib.update(spec["scale_visibility"])
+    if "placement" in spec:
+        placement = settings.find("placement")
+        if placement is None:
+            placement = ET.SubElement(settings, "placement")
+        values = {"around_point": Qgis.LabelPlacement.OrderedPositionsAroundPoint,
+                  "line": Qgis.LabelPlacement.Line, "polygon": Qgis.LabelPlacement.Horizontal}
+        placement.set("placement", str(int(values[spec["placement"]])))
 
 
 def _restyle(layer, family, color, terrain, *, urgency_expression=None, status_expression=None):
@@ -346,7 +358,8 @@ def _restyle(layer, family, color, terrain, *, urgency_expression=None, status_e
     manager = ET.Element("map-layer-style-manager", current=default_name)
     ET.SubElement(manager, "map-layer-style", name=default_name)
     _style_variant(manager, layer, "Carte sombre", _renderer(family, geometry, dark=True,
-                   status_expression=status_expression, terrain=terrain), dark=True)
+                   status_expression=status_expression, terrain=terrain), dark=True,
+                   label_color=style["labels"].get("color"))
     if thematic_default:
         _style_variant(manager, layer, "Standard", generic)
     if urgency_expression:

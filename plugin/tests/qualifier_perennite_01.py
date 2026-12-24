@@ -297,6 +297,26 @@ def exercise():
     assert not second.pending and not second.report['conflits'], second.report
     assert second.apply(demo) is None
     db_contents = database_contents(dbpath)
+
+    standard = demo / 'Restauration standard.qgz'
+    standard.write_bytes(custom.read_bytes())
+    plan = analyse(standard, restore_standard=True)
+    assert plan.pending and not plan.report['conflits'], plan.report
+    before_standard = archive(standard)
+    restored_backup = plan.apply(demo, backup_suffix='.qgz.bak')
+    assert digest(restored_backup) == before_standard['hash']
+    restored = archive(standard)['root']
+    previous = before_standard['root']
+    for tag in ('Bookmarks', 'projectCrs', 'mapcanvas'):
+        assert canonical(restored.find(tag)) == canonical(previous.find(tag)), tag
+    for name in ('Plan personnalisé', 'Copie personnelle'):
+        xpath = f'Layouts/Layout[@name="{name}"]'
+        assert canonical(restored.find(xpath)) == canonical(previous.find(xpath))
+    for key in ids - original_ids:
+        xpath = f'./projectlayers/maplayer/id[.="{key}"]/..'
+        assert canonical(restored.find(xpath)) == canonical(previous.find(xpath))
+    assert not analyse(standard, restore_standard=True).pending
+    assert database_contents(dbpath) == db_contents
     # L'actualisation ordinaire des mesures d'un QGZ antérieur conserve
     # les expressions personnelles et les autres éléments du document.
     lengths = demo/'Longueurs anciennes.qgz'

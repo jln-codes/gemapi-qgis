@@ -15,7 +15,7 @@ from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessage
                        QgsProject, QgsVectorLayer, QgsWkbTypes, Qgis)
 from .association_picker import AssociationPanel
 from .associations import ConflitAssociations, LinkDraft, candidates, component_choices
-from .native_edit import check_linked_write
+from .native_edit import check_linked_write, reload_saved_layer
 from .record import CapturePreview
 from .session_data import installed_srid, source_path, _connection_info, business_table, DIMENSIONS
 from qgis.core import QgsCoordinateReferenceSystem
@@ -1574,7 +1574,8 @@ class CreationDialog(QDialog):
         self.statusLabel.setText(message + warning)
         self.hide()
         self.saved.emit(uid)
-        focus_prestation(self.iface, connection, uid)
+        if self.mode == 'create':
+            focus_prestation(self.iface, connection, uid)
 
     @profiled("form.qgis.refresh_layers")
     def _refresh_layers(self, associations=None):
@@ -1597,8 +1598,7 @@ class CreationDialog(QDialog):
                     source_path(uri) != connection_info):
                 continue
             try:
-                layer.reload()
-                layer.triggerRepaint()
+                refreshed = reload_saved_layer(layer) and refreshed
             except Exception:
                 refreshed = False
         return refreshed

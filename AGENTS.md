@@ -33,6 +33,14 @@ Le pivot prestations_objets admet les contributions simultanées de désordres e
 
 Le SQL natif dans `model/schema.sql` définit le modèle. Régénérer dictionnaire et diagrammes depuis le catalogue installé. Conserver les désignations enregistrées des composants et désordres lors des transferts ou changements de type. Le signalement patrimonial de végétation invasive et le désordre VEI sont indépendants. Classer les nouvelles acquisitions sous `medias/` par filiation et conserver les références relatives existantes.
 
+## Présentation et édition QGIS
+
+- Réserver les UUID complets et leurs fragments aux sections Traçabilité. Dans l’interface métier, utiliser les désignations, dates, filiations et autres éléments de contexte. Les UUID restent les identités internes.
+- Après modification, conserver la sélection par identité métier, la fiche et l’onglet actifs, les filtres, la position de consultation et l’emprise cartographique lorsqu’ils restent pertinents. Respecter les changements de contexte volontaires. Actualiser les fiches masquées au moment sûr, en préservant les saisies natives non enregistrées.
+- Conserver les brouillons non enregistrés et ramener au premier plan tout formulaire réellement bloquant. Désactiver l’écriture lorsque son contexte est devenu invalide.
+- Préserver le collage natif dans les couches métier. Toute nouvelle entité reçoit une identité et une traçabilité propres. Les rattachements restent soumis aux contrôles canoniques, y compris lors de la correction d’un collage.
+- Utiliser la charte cartographique commune versionnée et vérifiée par empreinte. Les distributions et leur construction restent autonomes.
+
 ## Discipline du dépôt
 
 Le dépôt n’est ni un espace de travail temporaire ni une archive des chantiers. Les anomalies et demandes d’amélioration peuvent être suivies dans [GitHub Issues](https://github.com/jln-codes/gemapi-qgis/issues). [ROADMAP.md](ROADMAP.md) est l’unique feuille de route du dépôt. Actualiser les documents de référence existants. Ajouter un document Markdown seulement sur demande explicite de l’utilisateur ou pour remplacer un document canonique existant dans le cadre d’une tâche autorisée.

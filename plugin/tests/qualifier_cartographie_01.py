@@ -29,8 +29,8 @@ from gemapi_qgis.terrain.preparation import qgis_selection
 def check_contract():
     jsonschema.validate(CHARTER, json.loads(resource_path("charter.schema.json").read_text()))
     if EDITION == "gemapi":
-        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "1c470c48abc43939565bb8a8cf154aaa59cff86f836d223d7832c047f7cce14b"
-    assert CHARTER["version"] == "0.1.0" and CHARTER["status"] == "validee"
+        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "02400ad096191da016d1505f68b99e0f4eb8e8409e92a8c1a6410977085a2416"
+    assert CHARTER["version"] == "0.1.1" and CHARTER["status"] == "validee"
 
 
 def evaluate_expression(project, layer, expression, feature):
@@ -129,6 +129,13 @@ def check(path, output, label, terrain=False):
             rendered.append(layer)
         if color is None:
             continue
+        if family in COMPONENTS and layer.isSpatial():
+            assert layer.labelsEnabled(), layer.name()
+            settings = layer.labeling().settings()
+            text = settings.format()
+            assert settings.fieldName == 'designation' and not settings.isExpression
+            assert text.size() == 8 and text.color().name().upper() == color
+            assert text.buffer().enabled() and text.buffer().size() == 1
         initial = check_classification(project, layer, family, terrain, label)
         renderer = layers[layer.id()].find("renderer-v2")
         if family == "desordres" and initial == "Par urgence":
@@ -152,8 +159,8 @@ def check(path, output, label, terrain=False):
                 rgba = tuple(map(int, properties[property_name].split(",")[:4]))
                 assert rgba[:3] in (wanted, (255, 255, 255)), (layer.name(), rgba, wanted)
             if kind == "SimpleFill":
-                assert properties["style"] == ("no" if family in ROOT_EXTENTS else "solid"), layer.name()
                 fill = first_part(family, "Polygon").get("fill")
+                assert properties["style"] == ("solid" if fill else "no"), layer.name()
                 assert tuple(map(int, properties["color"].split(",")[:4]))[3] == (round(fill["alpha"] * 255) if fill else 0)
                 assert layer.opacity() == 1
                 assert all(float(symbol.get("alpha", "1")) == 1

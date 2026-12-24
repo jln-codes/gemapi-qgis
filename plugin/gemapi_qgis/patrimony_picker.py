@@ -5,21 +5,30 @@ from sqlite3 import Error as SqlError
 from qgis.PyQt.QtCore import QEvent, QSignalBlocker, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractItemView, QComboBox
 from qgis.core import Qgis, QgsMessageLog
+from .patrimoine import contexte_designation, libelle_metier
 
 PAGE_SIZE = 100
 MORE_ROLE = Qt.UserRole + 1
 
 
 def catalog_rows(db, family, text, limit):
-    return db.execute('SELECT objet_id,designation FROM v_objets_patrimoine WHERE famille=? '
+    rows = db.execute('SELECT objet_id,designation FROM v_objets_patrimoine WHERE famille=? '
                       "AND instr(casefold(coalesce(designation,'')),casefold(?)) > 0 "
                       'ORDER BY designation,objet_id LIMIT ?', (family, text, limit)).fetchall()
+    counts = Counter(libelle_metier(name) for _, name in rows)
+    result = []
+    for uid, name in rows:
+        name = libelle_metier(name)
+        if counts[name] > 1 and (context := contexte_designation(db, (family, uid))):
+            name = f'{name} · {context}'
+        result.append((uid, name))
+    return result
 
 
 def catalog_label(db, family, uid):
     row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?',
                      (family, uid)).fetchone()
-    return row[0] if row else None
+    return libelle_metier(row[0]) if row else None
 
 
 class PatrimonyResults(QComboBox):
@@ -78,19 +87,16 @@ class PatrimonyResults(QComboBox):
             QgsMessageLog.logMessage(f'Recherche du catalogue · {self.family} · {error}', 'gemapi-qgis', Qgis.Warning)
             unavailable = True
             rows = []
-        names = Counter(label for _, label in rows)
         with QSignalBlocker(self):
             self.clear()
             placeholder = 'Aucun résultat' if not rows and self.family else 'Choisir explicitement un objet…'
             self.addItem('Recherche indisponible' if unavailable else placeholder, None)
             self.model().item(0).setEnabled(False)
             for uid, name in rows[:self.limit]:
-                label = name or 'Sans désignation'
-                if names[name] > 1:
-                    label += ' · réf. ' + str(uid)[:8]
+                label = libelle_metier(name) or 'Sans désignation'
                 self.addItem(label, str(uid))
             if self.selected and self.findData(self.selected) < 0:
-                label = self.selected_label or 'Rattachement à vérifier'
+                label = libelle_metier(self.selected_label) or 'Rattachement à vérifier'
                 self.addItem(f'{label} · choix conservé', self.selected)
             if len(rows) > self.limit:
                 self.insertSeparator(self.count())

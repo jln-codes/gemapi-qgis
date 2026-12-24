@@ -4,14 +4,13 @@ import json
 import os
 from pathlib import Path
 import traceback
-from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QMessageBox, QDialog
+from qgis.PyQt.QtWidgets import QApplication, QDialog
 from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsGeometry, QgsLayoutExporter,
                        QgsLayoutItem, QgsLayoutItemPage, QgsLegendRenderer, QgsProject,
                        QgsRectangle, QgsVectorLayerUtils)
@@ -63,7 +62,7 @@ def read(path):
     note("QGZ lu")
     settle(lambda: plugin.context is not None and plugin.context.path == path.with_suffix('.sqlite')
            or plugin.context is not None and plugin.context.path == path.parent / 'montagny.sqlite')
-    assert plugin.layouts_action.isEnabled()
+    assert plugin.maintenance_action.isEnabled()
     QTest.qWait(300)
 
 
@@ -353,9 +352,7 @@ def exercise():
     old_copy.itemById('Titre').setText('Ancienne digue personnalisée')
     auto.itemById('Titre').setText('Titre endommagé')
     manager.removeLayout(layouts()['territoire/ensemble'])
-    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes) as confirm:
-        plugin.layouts_action.trigger()
-        assert confirm.call_count == 1
+    plugin._sync_layouts(restore=True)
     check_layouts(path)
     assert manager.layoutByName('Ancienne carte de digue') is None
     assert manager.layoutByName('Copie ancienne digue') is old_copy

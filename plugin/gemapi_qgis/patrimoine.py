@@ -1,6 +1,26 @@
 """Parcours en lecture des identités (famille, UUID) et des liens métier."""
 from collections import defaultdict
 from dataclasses import dataclass
+import re
+
+
+_TECHNICAL_ID = re.compile(
+    r" \[[0-9a-f]{8}\]|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", re.IGNORECASE)
+
+
+def libelle_metier(value):
+    """Masquer les identifiants techniques dans une désignation présentée."""
+    return _TECHNICAL_ID.sub('', str(value) if value is not None else '').strip()
+
+
+def contexte_designation(db, objet):
+    names = []
+    for family, uid, _ in reversed(ancetres(db, objet)):
+        row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?',
+                         (family, uid)).fetchone()
+        if row and (name := libelle_metier(row[0])):
+            names.append(name)
+    return ' › '.join(names)
 
 
 @dataclass(frozen=True)

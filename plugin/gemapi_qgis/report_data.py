@@ -8,6 +8,7 @@ import json
 import re
 from uuid import UUID
 
+from .patrimoine import libelle_metier
 from .measure_display import format_length, sql_length
 from .date_display import display_date, display_timestamp
 from .report_scope import STRUCTURAL, compatible_groups, selection_sql, parents_sql, sectors_json_sql
@@ -49,7 +50,7 @@ ROW_FIELDS = (
 
 def business_label(value):
     """Retirer les suffixes techniques produits par v_objets_patrimoine."""
-    label = re.sub(r" \[[0-9a-f]{8}\]", "", str(value), flags=re.IGNORECASE)
+    label = libelle_metier(value)
     return re.sub(r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])",
                   lambda match: display_date(match.group()), label)
 

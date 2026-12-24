@@ -53,6 +53,9 @@ def report(edition, evidence, lot, revision):
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
     galleries = json.loads((evidence / "galeries/resultat.json").read_text())
     disorders = json.loads((evidence / "desordres-cartographiques/resultat.json").read_text())
+    consolidation = json.loads((evidence / "consolidation-02/resultat.json").read_text())
+    if not all(consolidation.get(key) for key in ('fiche_masquee', 'collages', 'emprise_prestation')):
+        raise ValueError("Recette de consolidation 0.9.68 incomplète")
     if (disorders["dimensions"] != ["points", "lignes", "polygones"] or not disorders["repli"]
             or not disorders["observation_desordre_vegetation"] or not disorders["cycle_fenetres"]):
         raise ValueError("Recette des fiches cartographiques incomplète")
@@ -74,7 +77,10 @@ def report(edition, evidence, lot, revision):
     if not all(marker in terrain for marker in ('Terrain 16 · commande atomique', 'Concurrence · deux digues', 'Reclassement · reprise confirmée', 'Héritages · dessins facultatifs')):
         raise ValueError("Contrôles des retours concurrents incomplets")
     plugin, = lot.glob(f"{edition}-qgis-*.zip")
-    if reload["sha256_apres"] != sha256(plugin.read_bytes()).hexdigest():
+    digest = sha256(plugin.read_bytes()).hexdigest()
+    if consolidation['archive_sha256'] != digest:
+        raise ValueError("Les contrôles de consolidation portent sur une autre extension")
+    if reload["sha256_apres"] != digest:
         raise ValueError("La réinstallation porte sur une autre extension")
     if not reload.get("logo_profil_sha256"):
         raise ValueError("Le logo personnalisé n’a pas été vérifié après réinstallation et redémarrage")
@@ -116,13 +122,15 @@ Reclassement individuel, réouverture de la galerie cible et conservation de sa 
 
 Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop. Depuis la galerie native, choix cartographique de la végétation, confirmation de la remise de l’urgence à Indéfini, aller-retour et annulation vérifiés. UUID, données métier et photographie conservés. Depuis les tables attributaires, transfert et reclassement accessibles par leurs actions directes.
 
+Consolidation 0.9.68 sous QGIS Desktop. {consolidation['fiche_masquee']}. Collages natifs {consolidation['collages'].lower()}. {consolidation['emprise_prestation']}.
+
 Cycle des fenêtres : masquage et restauration, retour du brouillon au premier plan, annulation et erreur de sélection cartographique, passage entre les prestations, le suivi et les rapports, ouverture après enregistrement et fermeture de projet. La révocation du contexte conserve les saisies utiles en consultation, avec fermeture des connexions SQLite.{assistant_draft}
 
 Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny. Rendus, légendes filtrées, création groupée, emprises modifiées, transfert, suppression, désordres hérités, copie personnelle et restauration vérifiés dans QGIS Desktop.
 
 Avertissement harmonisé sur session d’édition incompatible, conservation du tampon et relance après annulation explicite, filiation intégrale du signalement et confirmation du rattachement vérifiés dans les deux éditions. Disponibilité contextuelle du logo et persistance séparée vérifiées en coexistence.
 
-Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et huit commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
+Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et sept commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
 QGZ personnalisé sur le modèle courant : {perennite["couches"]} couches et {perennite["relations"]} relations conservées, styles et ressources embarquées, actualisation directe avec harmonisation des longueurs, sauvegarde, retour arrière automatique et idempotence vérifiés. Création directe d’un projet standard depuis la base existante et retour d’une mission avec raster du projet dérivé vérifiés.
 

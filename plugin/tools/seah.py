@@ -250,6 +250,18 @@ def inspect_member(name, content):
     else:
         if name.endswith((".py", ".md", ".txt", ".ui", ".qml", ".qgs", ".sql")):
             wording = layout_designations(content) if name.endswith(".qgs") else content.decode("utf-8")
+            if name.endswith(".qgs"):
+                root = ET.fromstring(wording)
+                for layer in root.findall('projectlayers/maplayer'):
+                    if (layer.findtext('id') == 'plan_ign_epure'
+                            and layer.findtext('provider') == 'xyzvectortiles'
+                            and 'https://data.geopf.fr/tms/1.0.0/PLAN.IGN/' in layer.findtext('datasource', '')):
+                        # Les catégories du fond IGN ne sont pas des familles GEMAPI.
+                        for tag in ('renderer', 'labeling'):
+                            node = layer.find(tag)
+                            if node is not None:
+                                layer.remove(node)
+                wording = ET.tostring(root, encoding="unicode")
             if re.search(r"\b(?:sites?|bassin)\b", wording, re.I):
                 raise ValueError(f"Famille inattendue dans SEAH-Suivi · {name}")
         if name.endswith((".pyc", ".pyo")) or forbidden(name.encode()) or forbidden(content):
@@ -322,8 +334,8 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10434560", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "2e9a749490284682665666032b62582c249cabb08a8b8ac08df05bfd171fb7f0"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10536960", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "272a0f7dbc4c2e4e19993ecfbbf4ee4fcde22bdcdf5028c67983eaefffcffcc9"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))

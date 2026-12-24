@@ -1431,7 +1431,7 @@ Item {
                         }
                         Action {
                             visible:carteHistorique.photographie
-                            text:carteHistorique.ligne.typeProprietaire==="prestations"?"Ouvrir la prestation":"Observation d’origine"
+                            text:carteHistorique.ligne.typeProprietaire==="prestations"?"Ouvrir la prestation":"Observation"
                             onClicked:{
                                 const obj=missionTerrain.retrouver(carteHistorique.ligne.typeProprietaire,carteHistorique.ligne.proprietaire)
                                 if (obj) missionTerrain.suspendreHistorique(obj,missionTerrain.ongletPhotos(obj))

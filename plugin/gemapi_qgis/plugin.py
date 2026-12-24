@@ -21,7 +21,7 @@ from .perf import profiled
 from .session_data import SessionData
 from .session_data import ANCHORS, _connection_info, business_table, local_author, set_local_author, source_path, writable_database
 from .permissions import prestation_permissions
-from .native_edit import NativeEditing, EDIT_SESSION_MESSAGE
+from .native_edit import NativeEditing, EDIT_SESSION_MESSAGE, reload_saved_layer
 from .native_layouts import TRIGGERS, refresh_content, synchronize
 from .spatialite import connect, create_technician, technician_name
 
@@ -78,7 +78,6 @@ class SigMilieuxUX(QObject):
         self.browser_action = None
         self.logo_action = None
         self.author_action = None
-        self.layouts_action = None
         self.maintenance_action = None
         self.recreation_action = None
         self.layouts_timer = None
@@ -172,10 +171,6 @@ class SigMilieuxUX(QObject):
         self.logo_action.setObjectName("gemapi_qgis_logo_action")
         self.logo_action.triggered.connect(lambda: choose_logo(self.iface.mainWindow()))
         self.iface.addPluginToMenu(self.menu_name, self.logo_action)
-        self.layouts_action = QAction("Restaurer les mises en page…", self.iface.mainWindow())
-        self.layouts_action.setObjectName("gemapi_qgis_layouts_action")
-        self.layouts_action.triggered.connect(self._restore_layouts)
-        self.iface.addPluginToMenu(self.menu_name, self.layouts_action)
         self.maintenance_action = QAction("Actualiser le projet actuel…", self.iface.mainWindow())
         self.maintenance_action.setObjectName("gemapi_qgis_maintenance_action")
         self.maintenance_action.triggered.connect(self._maintain_project)
@@ -325,7 +320,6 @@ class SigMilieuxUX(QObject):
             except (OSError, SqlError, ValueError):
                 pass
         self.author_action.setEnabled(active)
-        self.layouts_action.setEnabled(active)
         self.logo_action.setEnabled(active)
         self.maintenance_action.setEnabled(active)
         for action in self.terrain_actions:
@@ -473,10 +467,6 @@ class SigMilieuxUX(QObject):
             self.iface.removePluginMenu(self.menu_name, self.recreation_action)
             self.recreation_action.deleteLater()
             self.recreation_action = None
-        if self.layouts_action is not None:
-            self.iface.removePluginMenu(self.menu_name, self.layouts_action)
-            self.layouts_action.deleteLater()
-            self.layouts_action = None
         if self.logo_action:
             self.iface.removePluginMenu(self.menu_name, self.logo_action)
             self.logo_action.deleteLater()
@@ -519,7 +509,7 @@ class SigMilieuxUX(QObject):
                 raise ValueError(EDIT_SESSION_MESSAGE)
             with closing(connect(path, local_author(path), readonly=not writable_database(path))) as db:
                 rows = db.execute(
-                    "SELECT id, trim(coalesce(prenom || ' ', '') || nom) "
+                    "SELECT id, trim(coalesce(prenom || ' ', '') || nom), cree_le "
                     "FROM techniciens WHERE actif=1 ORDER BY nom, prenom, id"
                 ).fetchall()
                 if not rows:
@@ -535,9 +525,11 @@ class SigMilieuxUX(QObject):
                         return
                     uid = create_technician(db, nom, prenom)
                 else:
-                    names = [name for _, name in rows]
-                    labels = [f"{name} · {key[:8]}" if names.count(name) > 1 else name for key, name in rows]
-                    selected = next((i for i, (key, _) in enumerate(rows) if key == db.actor), 0)
+                    from .date_display import display_timestamp
+                    names = [name for _, name, _ in rows]
+                    labels = [f"{name} · inscrit le {display_timestamp(created)}"
+                              if names.count(name) > 1 else name for _, name, created in rows]
+                    selected = next((i for i, (key, _, _) in enumerate(rows) if key == db.actor), 0)
                     choice, ok = QInputDialog.getItem(window, title, "Technicien pour cette base", labels, selected, False)
                     if not ok:
                         return
@@ -633,15 +625,6 @@ class SigMilieuxUX(QObject):
             QgsMessageLog.logMessage(traceback.format_exc(), self.menu_name, Qgis.Warning)
             self.iface.messageBar().pushWarning(self.menu_name, f"Mises en page : {error}")
 
-    def _restore_layouts(self, *_):
-        if self.context is None or self.context.path is None:
-            return
-        if QMessageBox.question(self.iface.mainWindow(), "Restaurer les mises en page",
-                                "Restaurer les cartes automatiques selon les emprises courantes ? "
-                                "Les mises en page personnelles seront conservées.",
-                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
-            self._sync_layouts(restore=True)
-
     def _native_saved(self):
         self.session.invalidate_native()
         from .session_data import _connection_info
@@ -660,11 +643,7 @@ class SigMilieuxUX(QObject):
                     continue
                 uri = QgsDataSourceUri(layer.source())
                 if (previous or business_table(uri) in ANCHORS or business_table(uri) == table) and source_path(uri) == db.path:
-                    if previous and business_table(uri) in (previous, table):
-                        layer.removeSelection()
-                    layer.reload()
-                    layer.updateExtents(True)
-                    layer.triggerRepaint()
+                    reload_saved_layer(layer, update_extents=True)
             if self.creation is not None:
                 if previous:
                     self.creation.refresh_linked_objects(previous)

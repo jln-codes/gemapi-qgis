@@ -112,7 +112,7 @@ def qualify():
                  if a.menu() and tool.author_action in a.menu().actions()]
         assert menu.title().replace("&", "") == f"{edition}-qgis"
         assert set(menu.actions()) == {tool.author_action, tool.browser_action,
-                                       tool.logo_action, tool.layouts_action, tool.maintenance_action,
+                                       tool.logo_action, tool.maintenance_action,
                                        tool.recreation_action, *tool.terrain_actions}
         assert tool.maintenance_action.text() == "Actualiser le projet actuel…"
         assert tool.recreation_action.text() == "Créer un projet depuis une base existante…"
@@ -150,7 +150,6 @@ def qualify():
                 continue
             active = edition == expected
             assert desktop.author_action.isEnabled() == active, (edition, expected, desktop.context)
-            assert desktop.layouts_action.isEnabled() == active
             assert desktop.logo_action.isEnabled() == active
             assert desktop.maintenance_action.isEnabled() == active
             assert desktop.recreation_action.isEnabled()

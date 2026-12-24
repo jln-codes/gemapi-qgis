@@ -67,10 +67,11 @@ def related(layer, table, uid, family):
 
 
 def display(layer, feature):
+    from .patrimoine import libelle_metier
     context = layer.createExpressionContext()
     context.setFeature(feature)
     label = QgsExpression(layer.displayExpression()).evaluate(context)
-    return str(label or 'Sans désignation')
+    return libelle_metier(label) or 'Sans désignation'
 
 
 class RelationEvents(QgsAttributeFormInterface):
@@ -134,6 +135,11 @@ class Relations(QWidget):
             return
         family = self.family.currentData()
         uid = self.uid()
+        item = self.listing.item(self.listing.currentRow(), 0)
+        same_list = getattr(self, '_shown_relation', None) == (family, uid)
+        selected = item.data(Qt.UserRole) if item is not None and same_list else None
+        scroll = self.listing.verticalScrollBar().value() if same_list else 0
+        self._shown_relation = family, uid
         self.create.setText('Gestion des tronçons…' if family == 'troncons_virtuels'
                             else 'Créer depuis cette fiche…')
         self.create.setVisible(family in CREATABLE_CHILDREN)
@@ -143,6 +149,7 @@ class Relations(QWidget):
         rows = related(self.form.layer(), self.table, uid, family) if uid else []
         self.rows = {str(f['id']): (layer, f) for layer, f in rows}
         self.listing.setRowCount(0)
+        selected_row = None
         for label, key in sorted((display(layer, f), str(f['id'])) for layer, f in rows):
             _, feature = self.rows[key]
             row = self.listing.rowCount()
@@ -164,10 +171,15 @@ class Relations(QWidget):
             cell.setData(Qt.UserRole, key)
             self.listing.setItem(row,0,cell)
             self.listing.setItem(row,1,QTableWidgetItem(str(detail or '')))
+            if key == selected:
+                selected_row = row
         self.count.setText(f'{len(rows)} objet' + ('s' if len(rows)>1 else '') if uid else
                            'Enregistrez le parent pour lui ajouter des objets.')
-        if rows:
+        if selected_row is not None:
+            self.listing.selectRow(selected_row)
+        elif rows and not same_list:
             self.listing.selectRow(0)
+        self.listing.verticalScrollBar().setValue(scroll)
         self.selection_changed()
 
     def selection_changed(self):

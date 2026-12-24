@@ -270,10 +270,12 @@ class MapParentChoice(QDialog):
                                      'gemapi-qgis', Qgis.Warning)
             self.message.setText('Recherche indisponible. Vérifiez le projet et réessayez.')
             return
-        names = Counter((family, name) for family, _, name, _ in rows)
+        names = Counter((family, patrimoine.libelle_metier(name)) for family, _, name, _ in rows)
         for family, uid, name, distance in rows:
             label = TARGETS[family].label if family in TARGETS else 'Désordre'
-            suffix = ' · réf. ' + uid[:8] if names[family, name] > 1 else ''
+            name = patrimoine.libelle_metier(name)
+            context = patrimoine.contexte_designation(self.db, (family, uid)) if names[family, name] > 1 else ''
+            suffix = f' · {context}' if context else ''
             name = name or 'Sans désignation'
             item = QListWidgetItem(f'{label} — {name} · {distance:.1f} m{suffix}')
             item.setData(Qt.UserRole, (family, uid))

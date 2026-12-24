@@ -16,7 +16,7 @@ from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
                        QgsCoordinateTransformContext, QgsDataSourceUri, QgsPathResolver,
-                       QgsProject, QgsReadWriteContext, QgsRectangle)
+                       QgsProject, QgsReadWriteContext, QgsRectangle, QgsVectorTileLayer)
 
 from .cartography import apply_charter, sector_database, sector_map_source, sector_source, spatialize_roots
 from .crs import EPSG_2154
@@ -171,6 +171,74 @@ def _stable_graphics(element, key):
         node.attrib = dict(sorted(node.attrib.items()))
 
 
+def ign_backgrounds(root):
+    """Construire les sources en ligne de QGIS sans télécharger de tuiles."""
+    layer_list = root.find('projectlayers')
+    tree = root.find('layer-tree-group')
+    group = tree.find("layer-tree-group[@name='Fonds cartographiques']")
+    osm_node = group.find('layer-tree-layer')
+    osm = next(layer for layer in layer_list if layer.findtext('id') == osm_node.get('id'))
+    sources = []
+    uri = QgsDataSourceUri()
+    uri.setParam('type', 'xyz')
+    uri.setParam('zmin', '0')
+    uri.setParam('zmax', '20')
+    uri.setParam('url', 'https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf')
+    uri.setParam('styleUrl', 'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/epure.json')
+    epure = QgsVectorTileLayer(bytes(uri.encodedUri()).decode(), 'Plan IGN Épuré')
+    doc = QDomDocument()
+    node = doc.createElement('maplayer')
+    doc.appendChild(node)
+    if not epure.isValid() or not epure.writeLayerXml(node, doc, QgsReadWriteContext()):
+        raise ValueError('Impossible de préparer la source du Plan IGN Épuré.')
+    standard = ET.fromstring(doc.toString())
+    for element in ET.parse(resource_path('plan-ign-epure.xml')).getroot():
+        old = standard.find(element.tag)
+        if old is not None:
+            standard.remove(old)
+        standard.append(element)
+    sources.append(('plan_ign_epure', standard))
+    for identifier, title, layer_name, image_format in (
+        ('plan_ign_raster', 'Plan IGN raster', 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'),
+        ('orthophotographies_ign', 'Orthophotographies IGN', 'ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'),
+    ):
+        # La grille PM_0_19 permet de demander directement la tuile WMTS
+        # à partir des indices XYZ, sans bloquer la lecture sur GetCapabilities.
+        layer = deepcopy(osm)
+        layer.find('layername').text = title
+        uri = QgsDataSourceUri()
+        for key, value in {
+            'crs': 'EPSG:3857', 'type': 'xyz', 'zmin': '0', 'zmax': '19',
+            'url': 'https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile'
+                   f'&LAYER={layer_name}&STYLE=normal&FORMAT={image_format}&TILEMATRIXSET=PM_0_19'
+                   '&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+        }.items():
+            uri.setParam(key, value)
+        layer.find('datasource').text = bytes(uri.encodedUri()).decode()
+        sources.append((identifier, layer))
+    for index, (identifier, layer) in enumerate(sources):
+        layer.find('id').text = identifier
+        attribution = layer.find('attribution')
+        if attribution is None:
+            attribution = ET.SubElement(layer, 'attribution')
+        attribution.attrib.clear()
+        attribution.set('href', 'https://geoservices.ign.fr/')
+        attribution.text = '© IGN'
+        _stable_graphics(layer, identifier)
+        layer_list.append(layer)
+        group.insert(index, ET.Element('layer-tree-layer', id=identifier, name=layer.findtext('layername'),
+                                      source=layer.findtext('datasource'), providerKey=layer.findtext('provider'),
+                                      expanded='0', checked='Qt::Unchecked'))
+    group.set('mutually-exclusive', '1')
+    group.set('mutually-exclusive-child', str(len(sources)))
+    order = tree.find('custom-order')
+    for index, (identifier, _) in enumerate(sources):
+        items = list(order)
+        osm_index = next((i for i, item in enumerate(items) if item.text == osm_node.get('id')), len(items))
+        order.insert(osm_index, ET.Element('item'))
+        order[osm_index].text = identifier
+
+
 def _native_layouts(root, destination, database, xml):
     """Sérialiser uniquement les mises en page natives dans le gabarit d'origine."""
     from .native_layouts import PREFIX, PRINT_DIKE_ID, scopes, synchronize
@@ -257,6 +325,7 @@ def project_bytes(destination, database=None, *, include_layouts=True):
     complete_template(root)
     spatialize_roots(root)
     apply_charter(root)
+    ign_backgrounds(root)
     properties = ET.SubElement(root.find("properties"), "Patrimoine")
     ET.SubElement(properties, "edition", type="QString").text = EDITION
     with closing(connect(database, "Construction du projet", readonly=True)) as db:

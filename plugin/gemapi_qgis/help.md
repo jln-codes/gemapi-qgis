@@ -210,7 +210,7 @@ Le plugin lit la base SpatiaLite des couches de prestations du projet. Gardez le
 
 ## Mises en page cartographiques
 
-Les cartes A3 automatiques sont accessibles dans le gestionnaire de mises en page de QGIS. Elles évoluent après validation des patrimoines structurants et utilisent les couches vivantes des désordres. Enregistrez le projet QGZ pour les conserver. Dupliquez une carte sous un autre nom pour préserver une version personnelle. La commande **Restaurer les mises en page…** du menu Extensions restaure les cartes automatiques après confirmation.
+Les cartes A3 automatiques sont accessibles dans le gestionnaire de mises en page de QGIS. Elles évoluent après validation des patrimoines structurants et utilisent les couches vivantes des désordres. Enregistrez le projet QGZ pour les conserver. Dupliquez une carte sous un autre nom pour préserver une version personnelle. Dans **Actualiser le projet actuel…**, l’option **Restaurer la configuration standard…** restaure les cartes automatiques après aperçu et confirmation.
 
 ## Digues et cours d’eau AH
 

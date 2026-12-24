@@ -91,6 +91,7 @@ case "$phase" in
         GEMAPI_RECETTE_TABLES=statuts qualifier_qgis "$output/statuts" --script plugin/tests/qualifier_tables_913.py
         qualifier_qgis "$output/galeries" --script plugin/tests/qualifier_galeries_01.py
         qualifier_qgis "$output/desordres-cartographiques" --script plugin/tests/qualifier_desordres_cartographiques.py
+        qualifier_qgis "$output/consolidation-02" --script plugin/tests/qualifier_consolidation_02.py
         qualifier_qgis "$output/referentiels" --script plugin/tests/qualifier_referentiels_desktop.py
         qualifier_qgis "$output/projets" --delai 3600 --script plugin/tests/qualifier_projets_915.py
         qualifier_qgis "$output/perennite" --delai 1200 --script plugin/tests/qualifier_perennite_01.py

@@ -164,7 +164,7 @@ class TerrainCommands:
             QMessageBox.critical(self.window, self.plugin.menu_name, str(exc))
 
     def return_collection(self, source, root, anchor, folder, receipt):
-        from ..native_edit import ensure_saved
+        from ..native_edit import ensure_saved, reload_saved_layer
         from ..project_context import layer_path
         from ..session_data import business_table, local_author
         from .heritage import FAMILIES
@@ -194,9 +194,7 @@ class TerrainCommands:
         for layer in project.mapLayers().values():
             if (layer.providerType() == 'spatialite' and layer_path(layer, project) == source
                     and business_table(QgsDataSourceUri(layer.source())) in changed):
-                layer.reload()
-                layer.updateExtents(True)
-                layer.triggerRepaint()
+                reload_saved_layer(layer, update_extents=True)
         if self.plugin.session:
             self.plugin.session.invalidate_native()
             self.plugin._refresh_saved_forms(source)

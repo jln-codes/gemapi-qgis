@@ -183,13 +183,17 @@ def overlay_layer(shapes, family, own, srid, label):
             "color": color, "outline_color": "white",
             "outline_width": "0.5", "size": "4.5" if own else "3"})
     elif kind == QgsWkbTypes.LineGeometry:
+        pattern = (first_part(family, "Line").get("pattern", "solid")
+                   if "Line" in STYLES[family]["styles"] else "solid")
         symbol = QgsLineSymbol.createSimple({
             "line_color": color, "line_width": "1.1" if own else "0.65",
-            "line_style": "dash" if family == "troncons_virtuels" else "solid"})
+            "line_style": "dash" if family == "troncons_virtuels" else pattern})
     else:
         properties = polygon_fill(color)
+        pattern = "solid"
         if "Polygon" in STYLES[family]["styles"]:
             part = first_part(family, "Polygon")
+            pattern = part["pattern"]
             fill = part.get("fill")
             if fill is None:
                 properties["style"] = "no"
@@ -198,7 +202,7 @@ def overlay_layer(shapes, family, own, srid, label):
         symbol = QgsFillSymbol.createSimple({
             **properties,
             "outline_width": "0.9" if own else "0.55",
-            "outline_style": "dash" if family == "troncons_virtuels" else "solid"})
+            "outline_style": pattern})
     layer.setRenderer(QgsSingleSymbolRenderer(symbol))
     layer.setCustomProperty("report/family", family)
     return layer

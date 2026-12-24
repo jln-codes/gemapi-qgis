@@ -11,6 +11,7 @@ from uuid import uuid4
 from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS, validate
 from ..photo_records import METADATA
 from ..photo_paths import PHOTO_UUID, managed_photo
+from ..patrimoine import libelle_metier
 from ..spatialite import connect, installed_srid, require_actor, transaction
 from ..spatialite_operations import insert
 from ..surveillance_media import fingerprint, image_source, photo_batch
@@ -54,7 +55,7 @@ class Plan:
         if self.recoveries:
             lines.append('Reprise à confirmer · nouvelles observations sur des objets reclassés au bureau')
             lines.extend(self.recoveries)
-        return '\n'.join([*lines, *self.conflicts, *self.errors])
+        return '\n'.join(libelle_metier(line) for line in (*lines, *self.conflicts, *self.errors))
 
 
 def time_value(value):
@@ -412,7 +413,7 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                             resolved.add(uid)
                             name, = db.execute(f'SELECT designation FROM {target} WHERE id=?', (parent,)).fetchone()
                             recovery = (f"{date.fromisoformat(row['date_observation']):%d/%m/%Y} · "
-                                        f"{row.get('designation') or uid} · {LABELS[family]} → "
+                                        f"{row.get('designation') or 'Observation sans désignation'} · {LABELS[family]} → "
                                         f"{LABELS[target]} · {name} ({parent})")
                 if changed:
                     touched.add((table, uid))

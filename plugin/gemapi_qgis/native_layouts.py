@@ -410,13 +410,11 @@ def refresh_content(project, path, tables):
     """Les vues effectives peuvent changer sans édition directe de leur couche."""
     if not tables.intersection(TRIGGERS | set(COMPONENTS) | {'desordres', 'observations', 'troncons_virtuels'}):
         return
+    from .native_edit import reload_saved_layer
     for layer in project.mapLayers().values():
         family = family_of(layer, project, path)
         if family in ('desordres', 'troncons_virtuels') or layer.id() == PRINT_DIKE_ID:
-            if not layer.isEditable():
-                layer.reload()
-                layer.updateExtents(True)
-                layer.triggerRepaint()
+            reload_saved_layer(layer, update_extents=True)
 
 
 def synchronize(project, path, *, restore=False):

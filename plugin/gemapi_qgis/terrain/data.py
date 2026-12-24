@@ -13,6 +13,7 @@ from qgis.core import QgsGeometry, QgsWkbTypes
 from ..spatialite import EDITION
 from ..sqlite_uri import sqlite_uri
 from ..cartography import ROOT_EXTENTS
+from ..patrimoine import libelle_metier
 from ..domains import civil_date, photo_reference, capture_instant
 from ..photo_paths import resolve_reference
 from ..photo_records import METADATA, PARENT_FIELDS
@@ -217,7 +218,8 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
     store.StartTransaction()
     for family, uid, label in catalog_rows(source, scope):
         parent_family, parent_id = links.get((family, uid), (None, None))
-        values = {'famille': family, 'id': uid, 'libelle': label, 'titre': label.removesuffix(f' [{uid[:8]}]'),
+        title = libelle_metier(label) or 'Sans désignation'
+        values = {'famille': family, 'id': uid, 'libelle': title, 'titre': title,
                   'parent_famille': parent_family, 'parent_id': parent_id,
                   'date_metier': state.get(family, {}).get(uid, {}).get('values', {}).get('date_debut')}
         add_feature(catalogue, values)

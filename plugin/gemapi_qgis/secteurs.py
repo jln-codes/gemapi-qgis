@@ -411,9 +411,8 @@ class SectorDialog(QDialog):
             elif layer.providerType() != "virtual":
                 continue
             if layer_path(layer, project) == self.db.path:
-                layer.reload()
-                layer.updateExtents(True)
-                layer.triggerRepaint()
+                from .native_edit import reload_saved_layer
+                reload_saved_layer(layer, update_extents=True)
         from .plugin import _active_plugin
         if _active_plugin is not None:
             _active_plugin._refresh_saved_forms(self.db.path)

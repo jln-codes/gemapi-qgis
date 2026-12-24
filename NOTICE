@@ -32,3 +32,10 @@ https://www.data.gouv.fr/datasets/cours-deau-metropole-2026-bd-topage-r
 Le patrimoine, les interventions et les illustrations de suivi relèvent du
 scénario fictif. SOURCES.md dans la distribution (demo/data/SOURCES.md dans
 le clone) précise la provenance des ressources et les traitements appliqués.
+
+Fonds en ligne proposés dans QGIS Desktop
+Plan IGN Épuré et son style de rendu, Plan IGN raster et orthophotographies : © IGN.
+https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/diffusion/tms/
+https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/epure.json
+Le style Épuré est sérialisé par QGIS pour une construction reproductible.
+Les tuiles cartographiques ne sont pas distribuées avec l’extension.

@@ -7,6 +7,7 @@ from qgis.PyQt.QtGui import QImageIOHandler, QImageReader, QPixmap, QTextDocumen
 from qgis.PyQt.QtWidgets import (QTextBrowser, QVBoxLayout, QWidget, QDialog, QLabel,
                                  QScrollArea, QPushButton, QHBoxLayout, QSizePolicy, QComboBox)
 from .photo_paths import photo_root, project_root, resolve_photo, resolve_reference
+from .patrimoine import libelle_metier
 
 PAGE_SIZE = 12
 
@@ -239,16 +240,16 @@ class Gallery(QWidget):
                 visual = f'<p><i>{message}</i></p>'
             date_line = f'<br>{date_label(date)}' if date else ''
             parts.append(f'<td width="{100 // columns}%" valign="top" align="center" bgcolor="#edf3f5">{visual}<br>'
-                         f'<b>{escape(name or "Photographie")}</b>{date_line}'
-                         f'<p>{escape(comment or "")}</p>')
+                         f'<b>{escape(libelle_metier(name) or "Photographie")}</b>{date_line}'
+                         f'<p>{escape(libelle_metier(comment))}</p>')
             if observation and self.family not in ('observations', 'prestations'):
                 if disorder and self.family != 'desordres':
-                    label = f' · {escape(disorder_name)}' if disorder_name else ''
+                    label = f' · {escape(libelle_metier(disorder_name))}' if disorder_name else ''
                     parts.append(f'<a href="desordres/{disorder}">Ouvrir le désordre{label}</a><br>')
-                label = f' · {escape(observation_name)}' if observation_name else ''
-                parts.append(f'<a href="observations/{observation}">Observation d’origine · {date_label(observed_on)}{label}</a><br>')
+                label = f' · {escape(libelle_metier(observation_name))}' if observation_name else ''
+                parts.append(f'<a href="observations/{observation}">Observation · {date_label(observed_on)}{label}</a><br>')
             if prestation and self.family != 'prestations':
-                label = f' · {escape(prestation_name)}' if prestation_name else ''
+                label = f' · {escape(libelle_metier(prestation_name))}' if prestation_name else ''
                 parts.append(f'<a href="prestations/{prestation}">Ouvrir la prestation{label}</a><br>')
             if key:
                 parts.append(f'<small><a href="photos/{key}">Ouvrir la fiche photographique</a></small>')

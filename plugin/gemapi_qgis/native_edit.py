@@ -1,6 +1,6 @@
 """Contexte GEMAPI sur la transaction du fournisseur natif de QGIS."""
 
-from qgis.core import Qgis, QgsDataSourceUri, QgsProject
+from qgis.core import Qgis, QgsDataSourceUri, QgsExpression, QgsFeatureRequest, QgsProject
 
 from .project_context import owns_layer
 from .record import literal
@@ -9,6 +9,36 @@ from .spatialite import utc_now
 
 
 EDIT_SESSION_MESSAGE = "Cette opération est gérée par l’extension. Terminez la session d’édition QGIS avant de poursuivre."
+
+
+def reload_saved_layer(layer, *, update_extents=False):
+    """Recharger le fournisseur sans perdre la sélection des fiches persistées."""
+    if layer.isEditable():
+        return False
+    selected = set(layer.selectedFeatureIds())
+    fields = layer.fields()
+    has_identity = fields.indexOf('id') >= 0
+    identities = set()
+    if selected and has_identity:
+        request = QgsFeatureRequest().setFilterFids(list(selected))
+        request.setFlags(QgsFeatureRequest.NoGeometry).setSubsetOfAttributes(['id'], fields)
+        identities = {str(feature['id']) for feature in layer.getFeatures(request)}
+    layer.reload()
+    if identities and set(layer.selectedFeatureIds()) in (set(), selected):
+        restored = []
+        keys = sorted(identities)
+        for offset in range(0, len(keys), 500):
+            values = ','.join(QgsExpression.quotedValue(key) for key in keys[offset:offset + 500])
+            request = QgsFeatureRequest().setFilterExpression(f'"id" IN ({values})')
+            request.setFlags(QgsFeatureRequest.NoGeometry).setNoAttributes()
+            restored.extend(feature.id() for feature in layer.getFeatures(request))
+        if set(layer.selectedFeatureIds()) != set(restored):
+            layer.selectByIds(restored)
+    if update_extents:
+        layer.updateExtents(True)
+    layer.triggerRepaint()
+    return True
+
 
 def ensure_saved(anchor, source=None):
     """Garde commune aux services spécialisés, sans terminer l'édition native."""

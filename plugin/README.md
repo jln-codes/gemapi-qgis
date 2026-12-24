@@ -61,7 +61,7 @@ par UUID.
 
 Le gestionnaire natif de mises en page QGIS propose les cartes territoriales SE, AH et SE + AH, celles de chaque système d’endiguement disposant de digues géolocalisées et de chaque aménagement hydraulique disposant de composants structurants géolocalisés, ainsi que celles des milieux naturels géolocalisés dans l’édition complète. Les anciennes cartes automatiques individuelles des digues et composants AH sont retirées à l’ouverture du projet. Enregistrez le QGZ pour conserver les mises en page et vos réglages. Le cadrage évolue après enregistrement des créations, suppressions, transferts et modifications des structurants. Les désordres et composants utilisent les couches vivantes du projet. Les prestations sont exclues.
 
-Pour retrouver les modèles automatiques, utilisez **Extensions → gemapi-qgis → Restaurer les mises en page…**. Une seule confirmation restaure les cartes automatiques selon la base actuelle. Pour conserver une personnalisation indépendante, dupliquez la carte sous un autre nom dans le gestionnaire QGIS.
+Pour retrouver les modèles automatiques, utilisez **Extensions → gemapi-qgis → Actualiser le projet actuel… → Restaurer la configuration standard…**. L’aperçu indique les styles et cartes automatiques à restaurer selon la base actuelle. Pour conserver une personnalisation indépendante, dupliquez la carte sous un autre nom dans le gestionnaire QGIS.
 
 ## Projet de démonstration
 

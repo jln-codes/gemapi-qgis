@@ -292,6 +292,7 @@ class ManageDialog(QDialog):
         if self.connection is None:
             return
         previous_id = self.selected_id()
+        scroll = self.prestationList.verticalScrollBar().value()
         try:
             if self.session is not None:
                 self.connection = self.session.connection()
@@ -319,7 +320,8 @@ class ManageDialog(QDialog):
                 item.setData(Qt.UserRole, str(uid))
                 item.setData(Qt.UserRole + 1, str(version))
                 if str(uid) == previous_id:
-                    item.setSelected(True)
+                    self.prestationList.setCurrentItem(item)
+            self.prestationList.verticalScrollBar().setValue(scroll)
             self.resultLabel.setText(f"{len(rows)} prestation(s) correspondante(s)")
             self.statusLabel.setText("Aucune prestation ne correspond aux critères."
                                      if not rows else "")
@@ -425,6 +427,7 @@ class ManageDialog(QDialog):
                                   " Actualisez les couches cartographiques manuellement."))
 
     def _refresh_carto(self, connection):
+        from .native_edit import reload_saved_layer
         from .session_data import _connection_info
         try:
             source = _connection_info(QgsProject.instance())
@@ -441,9 +444,7 @@ class ManageDialog(QDialog):
                                        "prestations__ah", "prestations__milieux_naturels") and
                     source_path(uri) == source):
                 try:
-                    layer.reload()
-                    layer.triggerRepaint()
-                    refreshed += 1
+                    refreshed += reload_saved_layer(layer)
                 except Exception:
                     return False
         return refreshed >= 3

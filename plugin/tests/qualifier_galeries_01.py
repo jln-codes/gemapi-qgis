@@ -132,9 +132,9 @@ def run():
             expected = 545 if family == 'digues' else 27 if family == 'desordres' else 1
             controller, page = gallery(form, expected)
             assert page.rows[0][0] == photo
-            assert 'Observation d’origine' in page.browser.toPlainText()
+            assert 'Observation ·' in page.browser.toPlainText()
             assert page.rows[0][2] is None
-            assert 'Observation d’origine · 18/12/2026' in page.browser.toPlainText()
+            assert 'Observation · 18/12/2026' in page.browser.toPlainText()
             assert 'Détail fictif' in page.browser.toPlainText()
             if family == 'digues':
                 assert all(row[5] == observation for row in page.rows)
@@ -235,7 +235,7 @@ def run():
             dialog.show()
             settle()
             _, page = gallery(dialog.attributeForm(), total)
-            assert 'Observation d’origine' not in page.browser.toPlainText()
+            assert 'Observation ·' not in page.browser.toPlainText()
             grab(dialog, family)
             close(dialog)
         step('Table attributaire en mode formulaire')

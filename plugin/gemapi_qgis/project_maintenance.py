@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from .project_context import qualify, source_signature
 from .project_service import _database_paths, project_layers
 from .project_template import project_bytes
-from .cartography import SECTOR_VIEW, layer_family
+from .cartography import CHARTER, SECTOR_VIEW, layer_family
 from .project_resources import resource_path
 from .measure_display import length_fields
 from .spatialite import EDITION, connect
@@ -143,8 +143,8 @@ def _project_contract(path, document):
     return context.path
 
 
-def _reference(path, database):
-    with ZipFile(BytesIO(project_bytes(path, database, include_layouts=False))) as source:
+def _reference(path, database, *, layouts=False):
+    with ZipFile(BytesIO(project_bytes(path, database, include_layouts=layouts))) as source:
         name, = [name for name in source.namelist() if name.endswith('.qgs')]
         return ET.fromstring(source.read(name))
 
@@ -185,27 +185,105 @@ def tree_fingerprint(tree):
     return hashlib.sha256(repr(canonical(tree)).encode()).hexdigest()
 
 
-def _update_charter_tree(root, reference, changes, warnings, legacy):
+IGN_BACKGROUND_IDS = {'plan_ign_epure', 'plan_ign_raster', 'orthophotographies_ign'}
+
+
+def _add_standard_backgrounds(root, reference, conflicts):
+    layers = root.find('projectlayers')
+    existing = {layer.findtext('id'): layer for layer in layers}
+    for standard in reference.findall('projectlayers/maplayer'):
+        key = standard.findtext('id')
+        if key not in IGN_BACKGROUND_IDS:
+            continue
+        if key not in existing:
+            layers.append(deepcopy(standard))
+        elif existing[key].findtext('datasource') != standard.findtext('datasource'):
+            conflicts.append(f"{standard.findtext('layername')} · identifiant déjà utilisé par une autre source.")
+
+
+def _restore_charter_tree(tree, wanted, managed):
+    """Replacer les nœuds gérés en conservant les groupes et nœuds personnels."""
+    nodes = {}
+    for group in tree.iter('layer-tree-group'):
+        for node in group.findall('layer-tree-layer'):
+            key = node.get('id')
+            if key in managed:
+                nodes[key] = node
+                group.remove(node)
+    position = 0
+    for standard in wanted.findall('layer-tree-group'):
+        if not any(node.get('id') in managed for node in standard.iter('layer-tree-layer')):
+            continue
+        name = standard.get('name')
+        group = tree.find(f"layer-tree-group[@name='{name}']")
+        if group is None:
+            group = ET.Element('layer-tree-group', dict(standard.attrib))
+        else:
+            tree.remove(group)
+        if name == 'Fonds cartographiques':
+            tree.append(group)
+        else:
+            tree.insert(position, group)
+            position += 1
+        for branch in standard:
+            if branch.tag == 'layer-tree-layer' and branch.get('id') in managed:
+                group.append(nodes.get(branch.get('id'), deepcopy(branch)))
+            elif branch.tag == 'layer-tree-group':
+                children = [node for node in branch.findall('layer-tree-layer') if node.get('id') in managed]
+                if children:
+                    subgroup = group.find(f"layer-tree-group[@name='{branch.get('name')}']")
+                    if subgroup is None:
+                        subgroup = ET.SubElement(group, 'layer-tree-group', dict(branch.attrib))
+                    else:
+                        group.remove(subgroup)
+                        group.append(subgroup)
+                    for child in children:
+                        subgroup.append(nodes.get(child.get('id'), deepcopy(child)))
+    order = _child(tree, 'custom-order')
+    ranked = [item.text for item in wanted.findall('custom-order/item') if item.text in managed]
+    original = [item.text for item in order.findall('item')]
+    ids = [node.get('id') for node in tree.iter('layer-tree-layer')]
+    if order.get('enabled') != '1':
+        original = ids
+    remaining = iter(ranked)
+    merged = [next(remaining) if key in managed else key
+              for key in dict.fromkeys(original) if key in ids]
+    new = list(remaining)
+    insert_at = next((index for index, key in enumerate(merged) if key in IGN_BACKGROUND_IDS), len(merged))
+    merged[insert_at:insert_at] = new
+    order.clear()
+    order.set('enabled', str(int(merged != ids or wanted.find('custom-order').get('enabled') == '1')))
+    for key in merged:
+        ET.SubElement(order, 'item').text = key
+
+
+def _update_charter_tree(root, reference, changes, warnings, legacy, managed, *, restore=False):
     tree, wanted = root.find('layer-tree-group'), reference.find('layer-tree-group')
     fingerprint = tree_fingerprint(tree)
     if fingerprint == tree_fingerprint(wanted):
+        return
+    if restore:
+        _restore_charter_tree(tree, wanted, managed)
+        if tree_fingerprint(tree) != fingerprint:
+            changes.append("Rétablir l’organisation et l’ordre de rendu des couches standard.")
         return
     if fingerprint not in legacy.get('@legend', ()):
         warnings.append("Organisation de la légende conservée : configuration locale ou origine incertaine.")
         return
     nodes = {node.get('id'): node for node in tree.iter('layer-tree-layer')}
     target = deepcopy(wanted)
-    if set(nodes) != {node.get('id') for node in target.iter('layer-tree-layer')}:
+    if set(nodes) != {node.get('id') for node in target.iter('layer-tree-layer')} - (IGN_BACKGROUND_IDS - nodes.keys()):
         warnings.append("Organisation de la légende conservée : ensembles de couches différents.")
         return
     for group in target.iter('layer-tree-group'):
         for node in group.findall('layer-tree-layer'):
-            _put(group, nodes[node.get('id')], node)
+            if node.get('id') in nodes:
+                _put(group, nodes[node.get('id')], node)
     _put(root, target, tree)
-    changes.append("Légende et ordre de rendu · charte 0.1.0 (organisation standard reconnue)")
+    changes.append(f"Légende et ordre de rendu · charte {CHARTER['version']} (organisation standard reconnue)")
 
 
-def _update_charter_style(layer, standard, changes, warnings, legacy):
+def _update_charter_style(layer, standard, changes, warnings, legacy, *, restore=False):
     family = layer_family(standard)
     if family is None or layer.find('renderer-v2') is None or standard.find('renderer-v2') is None:
         return
@@ -213,7 +291,7 @@ def _update_charter_style(layer, standard, changes, warnings, legacy):
     if current == style_fingerprint(standard):
         return
     title = layer.findtext('layername')
-    if current not in legacy.get(layer.findtext('id'), ()):
+    if not restore and current not in legacy.get(layer.findtext('id'), ()):
         warnings.append(f"{title} · style cartographique conservé : personnalisation ou origine incertaine.")
         return
     for tag in STYLE_TAGS:
@@ -227,7 +305,8 @@ def _update_charter_style(layer, standard, changes, warnings, legacy):
             layer.set(key, standard.get(key))
         else:
             layer.attrib.pop(key, None)
-    changes.append(f"{title} · charte cartographique 0.1.0 (style standard reconnu)")
+    reason = "restauration explicite" if restore else "style standard reconnu"
+    changes.append(f"{title} · charte cartographique {CHARTER['version']} ({reason})")
 
 
 def _repair_layer(layer, expected, changes, conflicts, columns):
@@ -439,16 +518,57 @@ def _length_configuration(layer, expected, changes, warnings):
             warnings.append(f"{title} · désignation automatique personnalisée conservée.")
 
 
-def analyse(path):
+def _restore_layouts(root, reference, changes):
+    from .native_layouts import PREFIX, PRINT_DIKE_ID
+
+    def option(layout, key):
+        node = layout.find(f"customproperties/Option/Option[@name='{PREFIX + key}']")
+        return node.get('value') if node is not None else None
+
+    def managed(layout):
+        return (option(layout, 'edition') == EDITION and option(layout, 'key')
+                and layout.get('name') == option(layout, 'name'))
+
+    current = _child(root, 'Layouts')
+    planned = deepcopy(current)
+    for layout in planned.findall('Layout'):
+        if managed(layout):
+            planned.remove(layout)
+    names = {layout.get('name') for layout in planned.findall('Layout')}
+    for original in reference.findall('Layouts/Layout'):
+        layout = deepcopy(original)
+        name = original.get('name')
+        suffix = 2
+        while name in names:
+            name = f"{original.get('name')} ({suffix})"
+            suffix += 1
+        names.add(name)
+        layout.set('name', name)
+        layout.find(f"customproperties/Option/Option[@name='{PREFIX}name']").set('value', name)
+        planned.append(layout)
+    if canonical(planned) != canonical(current):
+        _put(root, planned, current)
+        changes.append("Restaurer les mises en page automatiques et conserver les cartes personnelles.")
+    layers = root.find('projectlayers')
+    private = next((layer for layer in reference.findall('projectlayers/maplayer')
+                    if layer.findtext('id') == PRINT_DIKE_ID), None)
+    current_private = next((layer for layer in layers if layer.findtext('id') == PRINT_DIKE_ID), None)
+    if private is not None and current_private is None:
+        layers.append(deepcopy(private))
+        changes.append("Recréer la couche de lecture privée des cartes automatiques.")
+
+
+def analyse(path, *, restore_standard=False):
     """Planifier les réparations du projet destination, sans écrire ni charger de rasters."""
     path = Path(path).resolve(strict=True)
     document = archive(path)
     database = _project_contract(path, document)
     root = deepcopy(document['root'])
-    reference = _reference(path, database)
+    reference = _reference(path, database, layouts=restore_standard)
     actual = project_layers(root, path)
     expected = {layer.findtext('id'): layer for layer in reference.findall('projectlayers/maplayer')
-                if layer.findtext('provider') in ('spatialite', 'virtual')}
+                if layer.findtext('provider') in ('spatialite', 'virtual')
+                and layer.findtext('flags/Private') != '1'}
     tables = {QgsDataSourceUri(layer.findtext('datasource')).table() for layer in expected.values()
               if layer.findtext('provider') == 'spatialite'}
     with closing(connect(database, readonly=True)) as db:
@@ -457,6 +577,8 @@ def analyse(path):
     changes, conflicts, warnings = [], [], []
     legacy = json.loads(resource_path("legacy-cartography.json").read_text())[EDITION]
     integrated = any(owner != path for _, owner in actual.values())
+    if restore_standard and integrated:
+        warnings.append("Restaurez la configuration des couches intégrées dans le projet maître.")
     missing = expected.keys() - actual.keys()
     if missing and not integrated:
         conflicts.append("Couches métier absentes : " + ", ".join(expected[key].findtext('layername') for key in sorted(missing)))
@@ -480,7 +602,7 @@ def analyse(path):
         if owner == path:
             _repair_layer(layer, standard, changes, conflicts, columns)
             _length_configuration(layer, standard, changes, warnings)
-            _update_charter_style(layer, standard, changes, warnings, legacy)
+            _update_charter_style(layer, standard, changes, warnings, legacy, restore=restore_standard)
         else:
             master_changes = []
             _repair_layer(deepcopy(layer), standard, master_changes, conflicts, columns)
@@ -496,7 +618,15 @@ def analyse(path):
                 warnings.append(f"Harmoniser les longueurs dans le projet maître {owner.name} : {layer.findtext('layername')}.")
 
     if not integrated:
-        _update_charter_tree(root, reference, changes, warnings, legacy)
+        current_tree = root.find('layer-tree-group')
+        if restore_standard or tree_fingerprint(current_tree) in legacy.get('@legend', ()):
+            _add_standard_backgrounds(root, reference, conflicts)
+        managed = set(expected) | IGN_BACKGROUND_IDS
+        managed.update(layer.findtext('id') for layer in reference.findall('projectlayers/maplayer')
+                       if layer_family(layer) == 'osm')
+        _update_charter_tree(root, reference, changes, warnings, legacy, managed, restore=restore_standard)
+        if restore_standard:
+            _restore_layouts(root, reference, changes)
 
     relations = _child(root, 'relations')
     for relation in reference.findall('relations/relation'):

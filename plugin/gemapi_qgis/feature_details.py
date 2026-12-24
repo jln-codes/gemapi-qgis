@@ -73,7 +73,7 @@ def expand_native_tabs(tabs):
 
 
 def text(value):
-    return escape(str(value)) if value is not None else '—'
+    return escape(patrimoine.libelle_metier(value)) if value is not None else '—'
 
 
 def date_label(value):
@@ -82,7 +82,7 @@ def date_label(value):
 
 def designation(db, objet):
     row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?', objet).fetchone()
-    return row[0] if row else TITLES.get(objet[0], 'Objet')
+    return (patrimoine.libelle_metier(row[0]) if row else None) or TITLES.get(objet[0], 'Objet')
 
 
 def link(db, objet):
@@ -464,28 +464,24 @@ class Details(QgsAttributeFormInterface):
             iface.messageBar().pushWarning("Prestations", str(error))
 
     def open_transfer(self):
-        from .form_relations import request_equal
         from .plugin import _active_plugin
         layer = self.form.layer()
         key = str(self.form.feature()['id'])
-        dialog = _active_plugin.open_reparent(layer, self.family, key) if _active_plugin else None
-        if dialog is not None:
-            def reload_feature(_):
-                if (not sip.isdeleted(self.form) and not layer.isEditable()
-                        and str(self.form.feature()['id']) == key):
-                    feature = next(layer.getFeatures(request_equal('id', key)), None)
-                    if feature is not None:
-                        self.form.setFeature(feature)
-            dialog.saved.connect(reload_feature)
+        if _active_plugin:
+            _active_plugin.open_reparent(layer, self.family, key)
 
     def featureChanged(self):
         if not self.widgets_available():
             return
-        self.offset = 0
-        if self.history_page is not None:
-            self.history_page.clear()
-        if self.page is not None and hasattr(self.page, 'reset'):
-            self.page.reset()
+        feature = self.form.feature()
+        identity = str(feature['id']) if feature.isValid() and 'id' in feature.fields().names() else None
+        if identity != getattr(self, 'identity', None):
+            self.identity = identity
+            self.offset = 0
+            if self.history_page is not None:
+                self.history_page.clear()
+            if self.page is not None and hasattr(self.page, 'reset'):
+                self.page.reset()
         self.schedule()
 
     def refresh(self, *_):
@@ -539,7 +535,10 @@ class Details(QgsAttributeFormInterface):
                 if self.associated is not None and self.tabs.currentWidget() == self.associated:
                     self.associated.setHtml(associated_html(db, *objet))
                 if self.history_page is not None and self.tabs.currentWidget() == self.history_page:
+                    scroll = self.history_page.verticalScrollBar()
+                    position = scroll.value()
                     self.history_page.setHtml(history(db, objet[1], self.offset))
+                    scroll.setValue(position)
                 if self.tabs.currentWidget() == self.page and self.page.isVisible():
                     if isinstance(self.page, Gallery):
                         self.page.read_page(db, objet[1])
