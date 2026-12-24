@@ -364,8 +364,14 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     private, = [layer for layer in layers if layer.findtext("id") == "patrimoine_digues_impression"]
     assert private.findtext("provider") == "ogr" and private.findtext("flags/Private") == "1"
     assert xml.find("./layer-tree-group//layer-tree-layer[@id='patrimoine_digues_impression']") is None
-    other, = [layer for layer in layers if layer not in vectors and layer is not private]
-    assert other.findtext("provider") == "wms" and "https://tile.openstreetmap.org/" in other.findtext("datasource")
+    other = {layer.findtext("id"): layer for layer in layers if layer not in vectors and layer is not private}
+    osm, = other.keys() - ign
+    assert other[osm].findtext("provider") == "wms"
+    assert "https://tile.openstreetmap.org/" in other[osm].findtext("datasource")
+    for key, name in (("plan_ign_raster", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2"),
+                      ("orthophotographies_ign", "ORTHOIMAGERY.ORTHOPHOTOS")):
+        assert other[key].findtext("provider") == "wms"
+        assert name in other[key].findtext("datasource")
     for element in xml.iter():
         for value in (element.text or "", *element.attrib.values()):
             assert not re.match(r"^(?:file:|/[^/]|[a-zA-Z]:[\\/]|\\\\)", value.strip()), element.tag

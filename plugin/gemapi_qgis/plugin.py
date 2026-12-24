@@ -510,7 +510,7 @@ class SigMilieuxUX(QObject):
             with closing(connect(path, local_author(path), readonly=not writable_database(path))) as db:
                 rows = db.execute(
                     "SELECT id, trim(coalesce(prenom || ' ', '') || nom), cree_le "
-                    "FROM techniciens WHERE actif=1 ORDER BY nom, prenom, id"
+                    "FROM techniciens WHERE actif=1 ORDER BY nom, prenom, cree_le, id"
                 ).fetchall()
                 if not rows:
                     if db.readonly:
@@ -529,6 +529,13 @@ class SigMilieuxUX(QObject):
                     names = [name for _, name, _ in rows]
                     labels = [f"{name} · inscrit le {display_timestamp(created)}"
                               if names.count(name) > 1 else name for _, name, created in rows]
+                    # Les inscriptions d'homonymes peuvent partager la même minute.
+                    occurrences = {}
+                    repeated = {label for label in labels if labels.count(label) > 1}
+                    for index, label in enumerate(labels):
+                        if label in repeated:
+                            occurrences[label] = occurrences.get(label, 0) + 1
+                            labels[index] = f"{label} · homonyme {occurrences[label]}"
                     selected = next((i for i, (key, _, _) in enumerate(rows) if key == db.actor), 0)
                     choice, ok = QInputDialog.getItem(window, title, "Technicien pour cette base", labels, selected, False)
                     if not ok:
