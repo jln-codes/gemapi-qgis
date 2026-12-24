@@ -10,7 +10,7 @@ from time import perf_counter
 from osgeo import gdal
 from qgis.core import (QgsApplication, QgsProject, QgsRasterLayer,
                        QgsMapSettings, QgsMapRendererParallelJob, QgsRectangle, QgsPointXY)
-from qgis.PyQt.QtCore import QSize
+from qgis.PyQt.QtCore import QEventLoop, QSize
 from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.terrain import rasters, transfer
 from gemapi_qgis.terrain.data import PROJECT, STORE, historical_file
@@ -29,6 +29,18 @@ def rectangle(x1, y1, x2, y2):
 def snapshots(db):
     return {family: db.execute(f'SELECT id,geom FROM {family} ORDER BY id').fetchall()
             for family in ('ah', 'systemes')}
+
+
+def render_map(settings):
+    # Les expressions cartographiques peuvent lire une couche métier via Qt.
+    job = QgsMapRendererParallelJob(settings)
+    loop = QEventLoop()
+    job.finished.connect(loop.quit)
+    job.start()
+    if job.isActive():
+        loop.exec()
+    assert not job.errors(), job.errors()
+    return job.renderedImage()
 
 
 def main(demo, out):
@@ -140,17 +152,11 @@ def main(demo, out):
     settings.setDestinationCrs(project.crs())
     settings.setExtent(QgsRectangle(X-50,Y-270,X+1100,Y+50))
     settings.setOutputSize(QSize(1200,650))
-    job = QgsMapRendererParallelJob(settings)
-    job.start()
-    job.waitForFinished()
-    with_image = job.renderedImage()
+    with_image = render_map(settings)
     assert with_image.save(str(out/'carte-portable.png'))
     # Les polygones de contexte ne doivent pas recouvrir les rasters.
     settings.setLayers([layer for layer in settings.layers() if layer.id() not in {n.layerId() for n in nodes}])
-    job = QgsMapRendererParallelJob(settings)
-    job.start()
-    job.waitForFinished()
-    without_image = job.renderedImage()
+    without_image = render_map(settings)
     assert without_image.save(str(out/'carte-sans-raster.png'))
     def pixel(image, x, y):
         point = settings.mapToPixel().transform(QgsPointXY(x,y))
