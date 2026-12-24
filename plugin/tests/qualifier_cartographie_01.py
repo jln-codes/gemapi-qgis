@@ -14,7 +14,7 @@ from qgis.core import (
     QgsExpressionContext, QgsExpressionContextUtils,
 )
 from qgis.gui import QgsLayerTreeView
-from qgis.PyQt.QtCore import QSize
+from qgis.PyQt.QtCore import QEventLoop, QSize
 from qgis.PyQt.QtGui import QColor
 
 from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, ROOT_EXTENTS, SINGLE_LAYERS, layer_family, STYLES, first_part, CHARTER
@@ -57,23 +57,25 @@ def check_classification(project, layer, family, terrain, label):
         renderer = layer.renderer()
         states = {state["id"] for state in CHARTER["urgency"]["states"]}
         assert {category.value() for category in renderer.categories()} == states
-        for feature in layer.getFeatures():
+        observations = next(l for l in project.mapLayers().values()
+                            if ('|layername=p_observations_100' in l.source() if terrain
+                                else l.id() == 'observations_gemapi'))
+        visits = sorted(observations.getFeatures(), key=lambda o: o['id'])
+        visits.sort(key=lambda o: str(o['date_observation']), reverse=True)
+        latest = {}
+        for visit in visits:
+            if not terrain or visit['famille'] == 'desordres':
+                latest.setdefault(visit['parent_id' if terrain else 'desordre_id'], visit['urgence_id'])
+        for feature in list(layer.getFeatures()):
             value = evaluate_expression(project, layer, renderer.classAttribute(), feature)
             assert value in states, value
-            observations = next(l for l in project.mapLayers().values()
-                                if ('|layername=p_observations_100' in l.source() if terrain
-                                    else l.id() == 'observations_gemapi'))
-            rows = [o for o in observations.getFeatures() if (o['famille'] == 'desordres' and o['parent_id'] == feature['id']
-                    if terrain else o['desordre_id'] == feature['id'])]
-            rows.sort(key=lambda o: o['id'])
-            rows.sort(key=lambda o: str(o['date_observation']), reverse=True)
-            assert value == (rows[0]['urgence_id'] if rows else 'sans-observation'), (feature['id'], value)
+            assert value == latest.get(feature['id'], 'sans-observation'), (feature['id'], value)
         assert manager.setCurrentStyle('Standard')
     elif family == "prestations":
         renderer = layer.renderer()
         statuses = {status['id'] for status in CHARTER['prestations']['statuts']}
         assert {category.value() for category in renderer.categories()} == statuses
-        for feature in layer.getFeatures():
+        for feature in list(layer.getFeatures()):
             assert evaluate_expression(project, layer, renderer.classAttribute(), feature) in statuses
     return initial
 
@@ -186,8 +188,13 @@ def check(path, output, label, terrain=False):
     settings.setBackgroundColor(QColor("#ffffff"))
     settings.setLayers(rendered)
     job = QgsMapRendererParallelJob(settings)
+    # Comme dans le canevas, la boucle Qt doit pouvoir traiter les lectures
+    # des couches de référence demandées par les expressions du rendu terrain.
+    loop = QEventLoop()
+    job.finished.connect(loop.quit)
     job.start()
-    job.waitForFinished()
+    if job.isActive():
+        loop.exec()
     assert not job.errors(), job.errors()
     picture = job.renderedImage()
     assert picture.save(str(output / (label + "-carte.png")))
