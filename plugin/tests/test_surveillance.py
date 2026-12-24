@@ -403,6 +403,17 @@ class Surveillance(unittest.TestCase):
         self.assertFalse(self.db.execute(candidate_query('POINT(0 0)', 1, families=families, details=True)).fetchall())
         self.assertFalse(self.db.execute(candidate_query(wkt, 0, families=(), details=True)).fetchall())
 
+    def test_native_form_cancels_pending_sizing_on_close(self):
+        from qgis.PyQt.QtWidgets import QWidget
+        from gemapi_qgis.patrimony_forms import FormSizing
+        form = QWidget()
+        controller = FormSizing(form)
+        form.installEventFilter(controller)
+        form.show()
+        self.assertTrue(controller.timer.isActive())
+        form.close()
+        self.assertFalse(controller.timer.isActive())
+
     def test_proximity_geometry_variants_and_inheritance_in_cc50(self):
         from tests.model.test_prestations_objets_912 import Fixture
         from gemapi_qgis.patrimony_spatial import candidate_query

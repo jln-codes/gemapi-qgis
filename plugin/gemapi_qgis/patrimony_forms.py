@@ -341,7 +341,7 @@ def format_form(form):
     if not hasattr(form, '_gemapi_form_sizing'):
         form._gemapi_form_sizing = FormSizing(form)
         form.installEventFilter(form._gemapi_form_sizing)
-    QTimer.singleShot(0, lambda: fit_form(form))
+    form._gemapi_form_sizing.schedule()
 
 
 class ParentWrapper(QgsEditorWidgetWrapper):
@@ -826,11 +826,26 @@ def activate():
 
 
 class FormSizing(QObject):
+    def __init__(self, form):
+        super().__init__(form)
+        self.form = form
+        self.timer = QTimer(self, singleShot=True)
+        self.timer.timeout.connect(self.fit)
+
+    def schedule(self):
+        if self.form.isVisible():
+            self.timer.start(0)
+
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Show:
-            form = sip.cast(watched, QgsAttributeForm)
-            QTimer.singleShot(0, lambda: fit_form(form))
+            self.schedule()
+        elif event.type() == QEvent.Hide:
+            self.timer.stop()
         return False
+
+    def fit(self):
+        if self.form.isVisible():
+            fit_form(self.form)
 
 
 def fit_form(form):
