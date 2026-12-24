@@ -707,6 +707,6 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
     project.clear()
     with TemporaryDirectory(dir=folder) as temp:
         styled = Path(temp) / qgz.name
-        charter_archive(qgz, styled, terrain=True)
+        charter_archive(qgz, styled, terrain=True, complete_history=scope is None)
         styled.replace(qgz)
     return qgz

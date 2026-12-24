@@ -2,54 +2,65 @@
 from copy import deepcopy
 from pathlib import Path
 import re
+import json
+from uuid import NAMESPACE_URL, uuid5
+from hashlib import sha256
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from qgis.PyQt.QtCore import QUrl
-from qgis.core import Qgis, QgsDataSourceUri, QgsVirtualLayerDefinition
+from qgis.PyQt.QtXml import QDomDocument
+from qgis.core import (Qgis, QgsDataSourceUri, QgsVirtualLayerDefinition, QgsReadWriteContext,
+                       QgsMarkerSymbol, QgsLineSymbol, QgsFillSymbol, QgsSingleSymbolRenderer,
+                       QgsCategorizedSymbolRenderer, QgsRendererCategory, QgsSymbol, QgsProperty)
 
 from .form_catalog import TITLES
 from .project_resources import resource_path
+from .spatialite import EDITION
 
 
-GROUPS = (
-    ("Suivi du patrimoine", (("desordres", "#D13531"), ("observations", "#5253B8"))),
-    ("Prestations", (("prestations", "#8C43B5"),)),
-    ("Composants du patrimoine", (
-        ("vegetation", "#3D8751"),
-        ("parties_physiques", "#BC9769"),
-        ("structures_constitutives", "#866F60"),
-        ("ouvrages_particuliers", "#D49529"),
-        ("reseaux_equipements", "#007F70"),
-        ("ouvrages_hydrauliques", "#176F82"),
-        ("equipements_mesure", "#C9529E"),
-        ("cheminements", "#6E7078"),
-    )),
-    ("Digues et tronçons", (("digues", "#AF621F"), ("troncons_virtuels", "#AF621F"), ("systemes", "#995D26"))),
-    ("Aménagements hydrauliques", (
-        ("ah_sections", "#718BB6"), ("ah_ouvrage", "#344D85"), ("ah_stockage", "#169DA5"), ("ah", "#345886"),
-    )),
-    # BEGIN GEMAPI
-    ("Milieux naturels", (("milieux_naturels", "#B2DF8A"),)),
-    # END GEMAPI
-    ("Cours d’eau", (("cours_eau", "#1F78B4"),)),
-    ("Territoire", (
-        ("contour_administratif", None), ("communes", None),
-        # BEGIN GEMAPI
-        ("bassin_hydrographique", None),
-        # END GEMAPI
-    )),
-    ("Fonds de carte", (("osm", None),)),
-)
+# La copie locale est contrôlée avant utilisation, sans accès au dépôt commun.
+def _load_charter():
+    for line in resource_path("charter.sha256").read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        if sha256(resource_path(name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Empreinte cartographique incorrecte : {name}")
+    return json.loads(resource_path("charter.json").read_text())
+
+
+CHARTER = _load_charter()
+STYLES = {family["id"]: family for family in CHARTER["families"] if EDITION in family["editions"]}
+
+
+def first_part(family, geometry=None):
+    styles = STYLES[family]["styles"]
+    style = styles[geometry] if geometry else next(iter(styles.values()))
+    return next(iter(style["symbols"].values()))["parts"][0]
+
+
+def family_color(family):
+    part = first_part(family)
+    if part["kind"] == "markers_along_line":
+        part = part["symbol"]["parts"][0]
+    return (part.get("fill") or part["stroke"])["rgb"] if part["kind"] == "marker" else part["stroke"]["rgb"]
+
+
+GROUPS = tuple((group["label"], tuple((family, None if group["label"] == "Contexte territorial"
+                                     else family_color(family))
+                                    for family in group["families"] if family in STYLES)
+               or (("osm", None),)) for group in CHARTER["legend"]["groups"])
 FAMILIES = {family: (group, index, color) for group, members in GROUPS
             for index, (family, color) in enumerate(members)}
 COMPONENTS = dict(GROUPS[2][1])
 SINGLE_LAYERS = {"equipements_mesure", "cheminements"}
 ROOT_EXTENTS = ("systemes", "ah")
 GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
-GROUP_NAMES = {"Digues et tronçons": "Digues", "Prestations": "Prestations terrain"}
-STATUS_PATTERNS = ("solid", "dash", "dot", "dash dot")
-STATUS_MARKERS = ("circle", "square", "diamond", "triangle")
+RENDER_ORDER = {(family, level["geometry"]): index
+                for index, level in enumerate(reversed(CHARTER["render_order"]["levels"]))
+                for family in level.get("families", ()) if family in STYLES}
+GROUP_NAMES = {"Patrimoine secondaire": "Composants du patrimoine", "Patrimoine structurant": "Digues",
+               "Contexte territorial": "Territoire", "Fonds cartographiques": "Fonds de carte",
+               "Prestations": "Prestations terrain"}
 TERRAIN_PRESTATIONS = re.compile(r"interventions_(points|lignes|polygones)$")
 
 
@@ -183,50 +194,183 @@ def polygon_fill(color):
     return {"color": rgb + ",128", "outline_color": rgb + ",255", "style": "solid"}
 
 
-def _restyle(layer, family, color, terrain):
-    rgba = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5)) + ",255"
-    renderer = layer.find("renderer-v2")
-    if renderer is None:
-        return
-    if family == "troncons_virtuels":
-        _sector_style(layer, renderer, rgba, terrain)
-        return
-    symbols = renderer.findall("./symbols/symbol")
-    status = {category.get("symbol"): index for index, category in
-              enumerate(renderer.findall("./categories/category"))}
-    for number, symbol in enumerate(symbols):
-        index = status.get(symbol.get("name"))
-        categorized = family == "prestations" and index is not None
-        section = family == "ah_sections" and renderer.get("type") == "RuleRenderer"
-        for part in symbol.findall(".//layer"):
-            if part.get("class") == "SimpleMarker":
-                values = {"color": rgba}
-                if terrain:
-                    values.update(name="circle", size="2.7", outline_color="255,255,255,255",
-                                  outline_width="0.25")
-                if family == "observations":
-                    values.update(name="diamond", outline_color="255,255,255,255", outline_width="0.25")
-                if categorized:
-                    values["name"] = STATUS_MARKERS[index % len(STATUS_MARKERS)]
-            elif part.get("class") == "SimpleLine":
-                values = {"line_color": rgba}
-                if terrain:
-                    values["line_width"] = "1.15" if family == "prestations" else "0.65"
-                if categorized or section:
-                    values["line_style"] = STATUS_PATTERNS[(index if categorized else number) % len(STATUS_PATTERNS)]
-            elif part.get("class") == "SimpleFill":
-                values = polygon_fill(color)
-                if family in ROOT_EXTENTS:
-                    values.update(style="no", outline_width="0.5", outline_style="dash")
-                if terrain:
-                    values["outline_width"] = "0.45"
-                if categorized:
-                    values["outline_style"] = STATUS_PATTERNS[index % len(STATUS_PATTERNS)]
-            else:
-                continue
-            _properties(part, values)
-        symbol.set("alpha", "1")
+def _rgba(color):
+    return ",".join(str(int(color["rgb"][i:i + 2], 16)) for i in (1, 3, 5)) + "," + str(round(color["alpha"] * 255))
 
+
+def charter_symbol(family, geometry, part, *, dark=False, urgency=None):
+    stroke = urgency["line"] if urgency else _rgba(part["stroke"])
+    backgrounds = CHARTER["backgrounds"]
+    if family in backgrounds["dark_context"]:
+        stroke = backgrounds["dark_context" if dark else "light_context"][family]
+    if geometry == "Point":
+        return QgsMarkerSymbol.createSimple({"name": part["shape"], "size": str(part["size"]["value"]),
+            "color": urgency["fill"] if urgency else _rgba(part["fill"]),
+            "outline_color": urgency["stroke"] if urgency else _rgba(part["stroke"]),
+            "outline_width": str(part["stroke_width"]["value"]), "joinstyle": "round"})
+    width = part["stroke_width"]["value"]
+    pattern = part["pattern"]
+    if geometry == "Line":
+        props = {"line_color": stroke, "line_width": str(width), "line_style": pattern,
+                 "capstyle": "round", "joinstyle": "round"}
+        symbol = QgsLineSymbol.createSimple(props)
+        halo = backgrounds["halo"]
+        if family in halo["for_families"]:
+            casing = QgsLineSymbol.createSimple(dict(props, line_color=halo["dark" if dark else "light"],
+                                                      line_width=str(width + halo["line_mm"])))
+            symbol.insertSymbolLayer(0, casing.symbolLayer(0).clone())
+        return symbol
+    fill = part.get("fill")
+    if fill and urgency:
+        fill = dict(fill, rgb=urgency["fill"])
+    props = {"color": _rgba(fill) if fill else "0,0,0,0", "style": "solid" if fill else "no",
+             "outline_color": stroke, "outline_width": str(width), "outline_style": pattern, "joinstyle": "round"}
+    symbol = QgsFillSymbol.createSimple(props)
+    halo = backgrounds["dark_polygon_halo"]
+    if dark and family in halo["families"]:
+        casing = QgsFillSymbol.createSimple(dict(props, style="no", outline_color=halo["color"],
+                                                  outline_width=str(width + halo["width_mm"])))
+        symbol.insertSymbolLayer(0, casing.symbolLayer(0).clone())
+    return symbol
+
+
+def _renderer(family, geometry, *, dark=False, urgency_expression=None, status_expression=None, terrain=False):
+    style = STYLES[family]["styles"][geometry]
+    def symbol(part, urgency=None):
+        result = charter_symbol(family, geometry, part, dark=dark, urgency=urgency)
+        if terrain and family == "prestations":
+            result.setDataDefinedProperty(QgsSymbol.Property.Opacity,
+                QgsProperty.fromExpression('CASE WHEN "verrou" IS NULL THEN 100 ELSE 55 END'))
+        return result
+    if urgency_expression:
+        categories = [QgsRendererCategory(state["id"], symbol(first_part(family, geometry), state), state["label"])
+                      for state in CHARTER["urgency"]["states"]]
+        renderer = QgsCategorizedSymbolRenderer(urgency_expression, categories)
+    elif style["classification"]["categories"]:
+        categories = [QgsRendererCategory(category["value"], symbol(style["symbols"][category["symbol"]]["parts"][0]),
+                                          category["label"]) for category in style["classification"]["categories"]]
+        renderer = QgsCategorizedSymbolRenderer(status_expression or style["classification"]["field"], categories)
+    else:
+        renderer = QgsSingleSymbolRenderer(symbol(first_part(family, geometry)))
+    document = QDomDocument()
+    document.appendChild(renderer.save(document, QgsReadWriteContext()))
+    xml = ET.fromstring(document.toString())
+    # QGIS attribue des UUID aléatoires aux couches de symboles. Ils ne sont
+    # référencés par aucun autre objet dans ces symboles simples.
+    for part in xml.iter("layer"):
+        part.attrib.pop("id", None)
+    for category in xml.findall("categories/category"):
+        key = f"gemapi-cartography/{family}/{geometry}/{dark}/{category.get('value')}"
+        category.set("uuid", "{" + str(uuid5(NAMESPACE_URL, key)) + "}")
+    return xml
+
+
+def _replace(layer, element):
+    old = layer.find(element.tag)
+    if old is not None:
+        layer.remove(old)
+    layer.append(element)
+
+
+def _style_variant(manager, layer, name, renderer, *, dark=False):
+    entry = ET.SubElement(manager, "map-layer-style", name=name)
+    style = ET.SubElement(entry, "qgis", styleCategories="Symbology|Labeling", labelsEnabled=layer.get("labelsEnabled", "0"))
+    style.append(renderer)
+    labels = layer.find("labeling")
+    if labels is not None:
+        labels = deepcopy(labels)
+        if dark:
+            for text in labels.iter("text-style"):
+                text.set("textColor", "255,255,255,255")
+            for buffer in labels.iter("text-buffer"):
+                buffer.set("bufferColor", "38,50,56,255")
+        style.append(labels)
+
+
+def _labels(layer, spec):
+    layer.set("labelsEnabled", str(int(spec["enabled"])))
+    if not spec["enabled"]:
+        for old in layer.findall("labeling"):
+            layer.remove(old)
+        return
+    labeling = layer.find("labeling")
+    if labeling is None or labeling.find("settings") is None:
+        labeling = ET.Element("labeling", type="simple")
+        ET.SubElement(labeling, "settings")
+        _replace(layer, labeling)
+    settings = labeling.find("settings")
+    text = settings.find("text-style")
+    if text is None:
+        text = ET.SubElement(settings, "text-style")
+    text.attrib.update(fieldName=spec["field_or_expression"], isExpression=str(int(spec["expression"])),
+                       fontSize=spec["font_size"], fontSizeUnit=spec["font_unit"])
+    buffer = text.find("text-buffer")
+    if buffer is None:
+        buffer = ET.SubElement(text, "text-buffer")
+    buffer.attrib.update(spec["buffer"])
+    rendering = settings.find("rendering")
+    if rendering is None:
+        rendering = ET.SubElement(settings, "rendering")
+    rendering.attrib.update(spec["scale_visibility"])
+
+
+def _restyle(layer, family, color, terrain, *, urgency_expression=None, status_expression=None):
+    geometry = layer.get("geometry")
+    if geometry not in STYLES[family]["styles"]:
+        return
+    style = STYLES[family]["styles"][geometry]
+    if family == "troncons_virtuels":
+        _sector_style(layer, layer.find("renderer-v2"), _rgba(dict(rgb=color, alpha=1)), terrain)
+        return
+    if family == "contour_administratif":
+        return  # Le rouge et les caractéristiques natives sont validés.
+    layer.set("hasScaleBasedVisibilityFlag", str(int(style["scale_visibility"])))
+    layer.set("minScale", style["min_scale"])
+    layer.set("maxScale", style["max_scale"])
+    _labels(layer, style["labels"])
+    opacity = ET.Element("layerOpacity")
+    opacity.text = str(style["opacity"])
+    _replace(layer, opacity)
+    generic = _renderer(family, geometry, status_expression=status_expression, terrain=terrain)
+    thematic_default = terrain and urgency_expression is not None
+    default_name = "Par urgence" if thematic_default else "Standard"
+    if terrain and family == "desordres" and urgency_expression is None:
+        default_name = "Standard — historique potentiellement partiel"
+    current = (_renderer(family, geometry, urgency_expression=urgency_expression, terrain=True)
+               if thematic_default else generic)
+    _replace(layer, current)
+    manager = ET.Element("map-layer-style-manager", current=default_name)
+    ET.SubElement(manager, "map-layer-style", name=default_name)
+    _style_variant(manager, layer, "Carte sombre", _renderer(family, geometry, dark=True,
+                   status_expression=status_expression, terrain=terrain), dark=True)
+    if thematic_default:
+        _style_variant(manager, layer, "Standard", generic)
+    if urgency_expression:
+        if not thematic_default:
+            _style_variant(manager, layer, "Par urgence", _renderer(family, geometry,
+                           urgency_expression=urgency_expression, terrain=terrain))
+        _style_variant(manager, layer, "Par urgence — carte sombre", _renderer(family, geometry, dark=True,
+                       urgency_expression=urgency_expression, terrain=terrain), dark=True)
+    _replace(layer, manager)
+
+
+def _layer_id(root, table, terrain):
+    for layer in root.findall("projectlayers/maplayer"):
+        source = layer.findtext("datasource", "")
+        if terrain and source.partition("|layername=")[2].split("|", 1)[0] == table:
+            return layer.findtext("id")
+        if not terrain and layer.findtext("provider") == "spatialite" and QgsDataSourceUri(source).table() == table:
+            return layer.findtext("id")
+    raise ValueError(f"Source de classification cartographique manquante : {table}")
+
+
+def _urgency_expression(layer_id, terrain):
+    filter_expression = ('"famille"=\'desordres\' AND "parent_id"' if terrain else '"desordre_id"')
+    # L'ordre lexicographique du jour inversé puis de l'UUID reproduit l'ordre SQL canonique.
+    return (f"coalesce(array_first(aggregate(layer:='{layer_id}', aggregate:='array_agg', "
+            f'expression:="urgence_id", filter:={filter_expression}=attribute(@parent, \'id\'), '
+            'order_by:=lpad(to_string(99999999-to_int(replace("date_observation", \'-\', \'\'))),8,\'0\') || "id")), '
+            "'sans-observation')")
 
 def spatialize_roots(root):
     """Spatialiser les deux couches racines en conservant leurs identifiants."""
@@ -283,9 +427,13 @@ def spatialize_roots(root):
             node.set("source", sources[node.get("id")])
 
 
-def apply_charter(root, *, terrain=False):
+def apply_charter(root, *, terrain=False, complete_history=False):
     """Réordonner les couches métier tout en gardant les sources et les formulaires."""
     tree = root.find("layer-tree-group")
+    urgency = (_urgency_expression(_layer_id(root, "p_observations_100" if terrain else "observations", terrain), terrain)
+               if not terrain or complete_history else None)
+    status = (f"attribute(get_feature('{_layer_id(root, 'collecte_prestations', True)}', 'id', \"id\"), 'statut_id')"
+              if terrain else None)
     layers = {}
     titles = {}
     for layer in root.findall("./projectlayers/maplayer"):
@@ -308,8 +456,10 @@ def apply_charter(root, *, terrain=False):
             layer.find("layername").text = titles[key]
         if family is not None:
             layers[key] = family, layer
-            if dimension != 3 and (color := FAMILIES[family][2]) is not None:
-                _restyle(layer, family, color, terrain)
+            if dimension != 3:
+                _restyle(layer, family, FAMILIES[family][2], terrain,
+                         urgency_expression=urgency if family == "desordres" else None,
+                         status_expression=status if family == "prestations" else None)
     if not layers:
         raise ValueError("Aucune couche de la charte cartographique dans le projet.")
 
@@ -385,7 +535,7 @@ def apply_charter(root, *, terrain=False):
                 parent.remove(group)
     if terrain:
         raster_group = tree.find("layer-tree-group[@name='Rasters complémentaires']")
-        background_group = tree.find("layer-tree-group[@name='Fonds de carte']")
+        background_group = tree.find("layer-tree-group[@name='Fonds cartographiques']")
         if raster_group is not None and background_group is not None:
             tree.remove(raster_group)
             tree.insert(list(tree).index(background_group), raster_group)
@@ -393,9 +543,17 @@ def apply_charter(root, *, terrain=False):
     if order is None:
         order = ET.SubElement(tree, "custom-order")
     order.clear()
-    order.set("enabled", "0")
-    for layer in tree.iter("layer-tree-layer"):
-        ET.SubElement(order, "item").text = layer.get("id")
+    ids = [node.get("id") for node in tree.iter("layer-tree-layer")]
+    managed = {key: RENDER_ORDER[(family, layer.get("geometry"))]
+               for key, (family, layer) in layers.items() if (family, layer.get("geometry")) in RENDER_ORDER}
+    # La légende est normalement l'ordre de rendu. Une éventuelle exception
+    # déclarée dans le contrat modifie uniquement l'ordre des couches gérées.
+    ranked = [key for key in ids if key in managed]
+    ordered = sorted(ranked, key=managed.__getitem__)
+    order.set("enabled", str(int(ranked != ordered)))
+    replacement = iter(ordered)
+    for key in ids:
+        ET.SubElement(order, "item").text = next(replacement) if key in managed else key
 
     if terrain:
         settings = root.find("properties/qfieldsync")
@@ -411,7 +569,7 @@ def apply_charter(root, *, terrain=False):
                 ET.SubElement(settings, "initialActiveLayer", type="QString").text = active
 
 
-def charter_archive(source, destination, *, terrain=False, roots_only=False):
+def charter_archive(source, destination, *, terrain=False, roots_only=False, complete_history=False):
     """Écrire un nouveau QGZ en conservant tous les membres autres que le QGS."""
     with ZipFile(source) as archive:
         members = archive.infolist()
@@ -421,7 +579,7 @@ def charter_archive(source, destination, *, terrain=False, roots_only=False):
         if roots_only:
             spatialize_roots(root)
         else:
-            apply_charter(root, terrain=terrain)
+            apply_charter(root, terrain=terrain, complete_history=complete_history)
             if not terrain:
                 sector_map_source(root)
         with destination.open("xb") as stream, ZipFile(stream, "w") as output:

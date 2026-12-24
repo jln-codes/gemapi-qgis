@@ -139,7 +139,7 @@ def check_project(folder, srid, count):
         assert layers['desordre_geom_'+suffix].isSpatial()
     for basin in project.mapLayersByName('Bassin versant'):
         assert groups.findLayer(basin.id()).isVisible()
-    assert groups.children()[-1].name() == 'Fonds de carte'
+    assert groups.children()[-1].name() == 'Fonds cartographiques'
     tiles, = groups.children()[-1].findLayers()
     assert not tiles.isVisible() and 'openstreetmap' in tiles.layer().source().lower()
     # Le menu de création prend ses familles, dimensions et droits dans ce contrat.

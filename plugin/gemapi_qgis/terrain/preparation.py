@@ -269,6 +269,8 @@ class DepartureDialog(QDialog):
             QMessageBox.warning(self, self.windowTitle(), str(exc))
             return
         summary = confirmed.summary() if confirmed else 'Projet métier complet.'
+        if confirmed is not None:
+            summary += '\nDésordres en rouge générique : l’historique embarqué peut être partiel.'
         if plan is not None:
             summary += '\n\n' + plan.summary()
         if warnings:

@@ -42,7 +42,7 @@ jobs:
             "python3-qgis=$QGIS_DEB_VERSION" "python3-qgis-common=$QGIS_DEB_VERSION" \
             "qgis-providers=$QGIS_DEB_VERSION" "qgis-providers-common=$QGIS_DEB_VERSION" \
             "libqgis-customwidgets=$QGIS_DEB_VERSION" \
-            python3-gdal python3-pil libsqlite3-mod-spatialite poppler-utils xvfb xauth fonts-dejavu-core
+            python3-gdal python3-pil python3-jsonschema libsqlite3-mod-spatialite poppler-utils xvfb xauth fonts-dejavu-core
           dpkg-query -W -f='${db:Status-Status}\t${source:Package}\t${Version}\t${binary:Package}\n' |
             awk -F '\t' -v version="$QGIS_DEB_VERSION" '
               $1 == "installed" && $2 == "qgis" {

@@ -1,4 +1,4 @@
-# Recette coordonnée 924 • gemapi-qgis 0.9.67
+# Recette coordonnée 924 • gemapi-qgis 0.9.68
 
 Préparer et réintégrer les missions au format 16 avec une base SQLite 924. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -67,4 +67,8 @@ Les mosaïques VRT déclaratives à fenêtres explicites et tuiles GeoTIFF auton
 
 Dans QField, les rasters complémentaires se trouvent sous toutes les couches métier et au-dessus d’OpenStreetMap. Chaque couche peut être activée séparément. Dans ces missions, les communes et le contour administratif sont affichés par leurs contours afin de laisser voir les rasters et le fond sous-jacents. Les zones NoData conservent leur transparence et OpenStreetMap demeure accessible si activé et connecté. Les rasters ne sont jamais réintégrés dans la base métier. Aucun téléchargement ni dépendance envers une extension LiDAR n’est introduit.
 
-Depuis une fiche, **Photographies** donne accès aux galeries disponibles. Les patrimoines admissibles distinguent observations directes, observations de désordres et prestations (rattachements principaux et associations informatives ou contributives). Les propriétaires restent accessibles par leurs fiches natives. Les miniatures sont chargées au défilement et les retours conservent la catégorie et la position. Les missions préparées avec 0.9.67 affichent les longueurs et repères en mètres entiers ; le GeoPackage et les échanges conservent leur précision. Les missions antérieures compatibles conservent leur interface embarquée et restent réintégrables sur leur base et modèle de départ.
+Depuis une fiche, **Photographies** donne accès aux galeries disponibles. Les patrimoines admissibles distinguent observations directes, observations de désordres et prestations (rattachements principaux et associations informatives ou contributives). Les propriétaires restent accessibles par leurs fiches natives. Les miniatures sont chargées au défilement et les retours conservent la catégorie et la position. Les missions préparées avec 0.9.68 affichent les longueurs et repères en mètres entiers ; le GeoPackage et les échanges conservent leur précision. Les missions antérieures compatibles conservent leur interface embarquée et restent réintégrables sur leur base et modèle de départ.
+
+### Charte cartographique 0.1.0
+
+Les nouvelles missions utilisent les symboles et l'ordre métier de la charte commune. Les prestations sont classées par statut. Les missions complètes disposent de la représentation par urgence déterminée à partir de la dernière observation directe. Pour les missions sélectives, la représentation générique rouge est conservée, car une observation non embarquée pourrait modifier la classification. Les rasters complémentaires restent derrière le patrimoine et au-dessus du fond actif.

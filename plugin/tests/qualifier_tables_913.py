@@ -303,7 +303,7 @@ def run():
             default.set('expression', '0')
         xml_text = ET.tostring(xml, encoding='unicode')
         # Des libellés personnalisés du même modèle doivent rester tels quels.
-        xml_text = (xml_text.replace('Digues et tronçons"', 'Digues et tronçons virtuels"')
+        xml_text = (xml_text.replace('Patrimoine structurant"', 'Patrimoine structurant virtuels"')
                     .replace('name="Tronçons"', 'name="Tronçons virtuels"')
                     .replace('>Tronçons</layername>', '>Tronçons virtuels</layername>')
                     .replace('Gestion des tronçons…', 'Éditer le tracé et les tronçons virtuels…'))
@@ -327,7 +327,7 @@ def run():
         assert tool.context is not None and tool.context.path == (folder / 'montagny.sqlite').resolve()
         assert validation_rows() == original
         assert project.mapLayersByName('Tronçons virtuels')
-        assert project.layerTreeRoot().findGroup('Digues et tronçons virtuels')
+        assert project.layerTreeRoot().findGroup('Patrimoine structurant virtuels')
         assert any('tronçons virtuels' in action.name().lower()
                    for layer in project.mapLayers().values() if hasattr(layer, 'actions')
                    for action in layer.actions().actions())

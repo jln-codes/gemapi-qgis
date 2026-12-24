@@ -4,6 +4,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from io import BytesIO
 import hashlib
+import json
 import os
 import shutil
 from pathlib import Path
@@ -14,7 +15,8 @@ from zipfile import ZipFile
 from .project_context import qualify, source_signature
 from .project_service import _database_paths, project_layers
 from .project_template import project_bytes
-from .cartography import SECTOR_VIEW
+from .cartography import SECTOR_VIEW, layer_family
+from .project_resources import resource_path
 from .measure_display import length_fields
 from .spatialite import EDITION, connect
 from qgis.core import QgsDataSourceUri
@@ -158,6 +160,74 @@ def _options(widget):
     if widget is None:
         return {}
     return {option.get('name'): option for option in widget.findall('config/Option/Option')}
+
+
+# Comparaison conservatrice avec les configurations 0.9.67 réellement distribuées.
+STYLE_TAGS = ('renderer-v2', 'map-layer-style-manager', 'labeling', 'layerOpacity', 'blendMode', 'featureBlendMode')
+STYLE_ATTRIBUTES = ('labelsEnabled', 'hasScaleBasedVisibilityFlag', 'minScale', 'maxScale')
+
+
+def style_fingerprint(layer):
+    nodes = []
+    for tag in STYLE_TAGS:
+        node = deepcopy(layer.find(tag))
+        if node is not None:
+            for part in node.iter('layer'):
+                part.attrib.pop('id', None)
+        nodes.append(canonical(node))
+    return hashlib.sha256(repr((tuple(layer.get(key) for key in STYLE_ATTRIBUTES), nodes)).encode()).hexdigest()
+
+
+def tree_fingerprint(tree):
+    tree = deepcopy(tree)
+    for node in tree.iter('layer-tree-layer'):
+        node.attrib.pop('source', None)
+    return hashlib.sha256(repr(canonical(tree)).encode()).hexdigest()
+
+
+def _update_charter_tree(root, reference, changes, warnings, legacy):
+    tree, wanted = root.find('layer-tree-group'), reference.find('layer-tree-group')
+    fingerprint = tree_fingerprint(tree)
+    if fingerprint == tree_fingerprint(wanted):
+        return
+    if fingerprint not in legacy.get('@legend', ()):
+        warnings.append("Organisation de la légende conservée : configuration locale ou origine incertaine.")
+        return
+    nodes = {node.get('id'): node for node in tree.iter('layer-tree-layer')}
+    target = deepcopy(wanted)
+    if set(nodes) != {node.get('id') for node in target.iter('layer-tree-layer')}:
+        warnings.append("Organisation de la légende conservée : ensembles de couches différents.")
+        return
+    for group in target.iter('layer-tree-group'):
+        for node in group.findall('layer-tree-layer'):
+            _put(group, nodes[node.get('id')], node)
+    _put(root, target, tree)
+    changes.append("Légende et ordre de rendu · charte 0.1.0 (organisation standard reconnue)")
+
+
+def _update_charter_style(layer, standard, changes, warnings, legacy):
+    family = layer_family(standard)
+    if family is None or layer.find('renderer-v2') is None or standard.find('renderer-v2') is None:
+        return
+    current = style_fingerprint(layer)
+    if current == style_fingerprint(standard):
+        return
+    title = layer.findtext('layername')
+    if current not in legacy.get(layer.findtext('id'), ()):
+        warnings.append(f"{title} · style cartographique conservé : personnalisation ou origine incertaine.")
+        return
+    for tag in STYLE_TAGS:
+        old, wanted = layer.find(tag), standard.find(tag)
+        if old is not None:
+            layer.remove(old)
+        if wanted is not None:
+            layer.append(deepcopy(wanted))
+    for key in STYLE_ATTRIBUTES:
+        if key in standard.attrib:
+            layer.set(key, standard.get(key))
+        else:
+            layer.attrib.pop(key, None)
+    changes.append(f"{title} · charte cartographique 0.1.0 (style standard reconnu)")
 
 
 def _repair_layer(layer, expected, changes, conflicts, columns):
@@ -385,6 +455,7 @@ def analyse(path):
         table_columns = {table: {row[1] for row in db.execute('SELECT * FROM pragma_table_xinfo(?)', (table,))}
                          for table in tables}
     changes, conflicts, warnings = [], [], []
+    legacy = json.loads(resource_path("legacy-cartography.json").read_text())[EDITION]
     integrated = any(owner != path for _, owner in actual.values())
     missing = expected.keys() - actual.keys()
     if missing and not integrated:
@@ -409,6 +480,7 @@ def analyse(path):
         if owner == path:
             _repair_layer(layer, standard, changes, conflicts, columns)
             _length_configuration(layer, standard, changes, warnings)
+            _update_charter_style(layer, standard, changes, warnings, legacy)
         else:
             master_changes = []
             _repair_layer(deepcopy(layer), standard, master_changes, conflicts, columns)
@@ -416,8 +488,15 @@ def analyse(path):
                 conflicts.append(f"Actualiser le projet maître {owner.name} : {layer.findtext('layername')}.")
             master_lengths = []
             _length_configuration(deepcopy(layer), standard, master_lengths, warnings)
+            master_styles = []
+            _update_charter_style(deepcopy(layer), standard, master_styles, warnings, legacy)
+            if master_styles:
+                warnings.append(f"Appliquer la charte au projet maître {owner.name} : {layer.findtext('layername')}." )
             if master_lengths:
                 warnings.append(f"Harmoniser les longueurs dans le projet maître {owner.name} : {layer.findtext('layername')}.")
+
+    if not integrated:
+        _update_charter_tree(root, reference, changes, warnings, legacy)
 
     relations = _child(root, 'relations')
     for relation in reference.findall('relations/relation'):

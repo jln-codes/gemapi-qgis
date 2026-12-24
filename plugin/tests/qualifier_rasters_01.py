@@ -122,11 +122,11 @@ def main(demo, out):
     library.rename(out/'bibliothèque indisponible')
     assert project.read(str(moved/(PROJECT+'.qgz')))
     order = project.layerTreeRoot()
-    assert [g.name() for g in order.children()][-2:] == [rasters.GROUP,'Fonds de carte']
+    assert [g.name() for g in order.children()][-2:] == [rasters.GROUP,'Fonds cartographiques']
     group = order.findGroup(rasters.GROUP)
     nodes = group.findLayers()
     assert len(nodes) == 2
-    osm, = order.findGroup('Fonds de carte').findLayers()
+    osm, = order.findGroup('Fonds cartographiques').findLayers()
     assert not osm.isVisible() and all(node.isVisible() for node in nodes)
     assert all(node.layer().isValid() for node in nodes)
     assert sorted(round(node.layer().renderer().opacity(),2) for node in nodes) == [.5,.8]

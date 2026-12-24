@@ -110,7 +110,7 @@ class ReportMapTests(unittest.TestCase):
             "famille":"vegetation","objet_id":"zone","wkt":None}]})[0][:2], ("POINT(0 0)", "propre"))
 
     def test_canonical_family_colors_and_superposition(self):
-        from gemapi_qgis.cartography import FAMILIES
+        from gemapi_qgis.cartography import FAMILIES, first_part
         from gemapi_qgis.report_maps import map_legend
         sources = [
             ("POLYGON((0 0,10 0,10 10,0 0))", "propre", "Prestation", "prestations"),
@@ -133,7 +133,7 @@ class ReportMapTests(unittest.TestCase):
             self.assertEqual(rgba, tuple(bytes.fromhex(FAMILIES[family][2][1:])))
             if key == "outline_color":
                 self.assertEqual(props["style"], "solid")
-                self.assertEqual(tuple(map(int, props["color"].split(",")[:4])), (*rgba, 128))
+                self.assertEqual(tuple(map(int, props["color"].split(",")[:4])), (*rgba, round(first_part(family, "Polygon")["fill"]["alpha"] * 255)))
                 self.assertEqual(tuple(map(int, props["outline_color"].split(",")[:4])), (*rgba, 255))
                 self.assertEqual(layer.opacity(), 1)
                 self.assertEqual(layer.renderer().symbol().opacity(), 1)

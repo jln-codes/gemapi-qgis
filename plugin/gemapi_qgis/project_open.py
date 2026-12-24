@@ -210,7 +210,7 @@ def maintain_project(iface, *, before_switch=lambda: True):
         warnings = plan.report['personnalisations_conservees']
         box = QMessageBox(QMessageBox.Question, "Actualisation du projet",
             f"{len(plan.report['changements'])} adaptations du projet sont proposées. "
-            "Les réglages graphiques et éléments personnels sont conservés. Une sauvegarde du QGZ "
+            "Les styles standard reconnus peuvent être actualisés ; les personnalisations sont conservées. Une sauvegarde du QGZ "
             "sera créée à côté de l’original. Examiner le détail avant confirmation.",
             QMessageBox.Yes | QMessageBox.Cancel, parent)
         box.setDetailedText("\n".join(plan.report['changements'] + warnings))

@@ -267,6 +267,29 @@ def inspect_member(name, content):
                     raise ValueError(f"Dépendance exclusive dans {name}")
 
 
+def cartography_projection(target):
+    """Projeter le référentiel commun sans embarquer les familles exclues."""
+    directory = target / "plugin/charter"
+    path = directory / "charter.json"
+    charter = json.loads(path.read_text())
+    charter["families"] = [family for family in charter["families"] if "seah-suivi" in family["editions"]]
+    allowed = {family["id"] for family in charter["families"]}
+    for group in charter["legend"]["groups"]:
+        group["families"] = [family for family in group["families"] if family in allowed]
+    charter["render_order"]["levels"] = [level for level in charter["render_order"]["levels"]
+        if "families" not in level or set(level["families"]) <= allowed]
+    for context in ("light_context", "dark_context"):
+        charter["backgrounds"][context] = {family: color for family, color in charter["backgrounds"][context].items()
+                                             if family in allowed}
+    path.write_text(json.dumps(charter, ensure_ascii=False, indent=2) + "\n")
+    legacy = directory / "legacy-cartography.json"
+    signatures = json.loads(legacy.read_text())
+    legacy.write_text(json.dumps({"seah-suivi": signatures["seah-suivi"]}, indent=2, sort_keys=True) + "\n")
+    (directory / "charter.sha256").write_text("".join(
+        f"{sha256((directory / name).read_bytes()).hexdigest()}  {name}\n"
+        for name in ("charter.json", "charter.schema.json")))
+
+
 def compose(target):
     if not target.is_relative_to(ROOT / "audits"):
         raise ValueError("Les sources temporaires doivent rester sous audits/")
@@ -299,8 +322,8 @@ def compose(target):
                 text = ET.tostring(tree, encoding="unicode")
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
-                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10424320", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "353a26728e5df778b857ad08a23cdbbda400ae7bb60835f4819008ee6da255c1"', text, flags=re.M)
+                text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10434560", text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "5238cc9d6c59f1f904d55fe04cacde77fa3db87e0ac2eae41322976aa1b619bc"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             path.write_text(identity(text))
@@ -330,4 +353,5 @@ def compose(target):
         if name in icons:
             lines[index] = icons[name] + sep + name
     approval.write_text("\n".join(lines) + "\n")
+    cartography_projection(target)
     montagny(target)

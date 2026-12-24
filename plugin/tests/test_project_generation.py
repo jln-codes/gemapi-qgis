@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from qgis.core import QgsDataSourceUri
 from projet_qgis import archive, canonical, compare, digest
 from plugin.tools.demo_reference import demo_directory
-from plugin.gemapi_qgis.cartography import apply_charter
+from plugin.gemapi_qgis.cartography import apply_charter, spatialize_roots
 from plugin.gemapi_qgis.spatialite import EDITION
 from subprocess import run
 
@@ -19,23 +19,29 @@ class ProjetDemo(unittest.TestCase):
         project = archive(REFERENCE)["root"]
         tree = project.find("layer-tree-group")
         groups = [g.get("name") for g in tree.findall("layer-tree-group")]
-        self.assertIn("Composants du patrimoine", groups)
+        self.assertIn("Patrimoine secondaire", groups)
         self.assertNotIn("Milieux naturels", groups)
-        children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-layer")
+        children = tree.findall("layer-tree-group[@name='Patrimoine secondaire']/layer-tree-layer")
         self.assertEqual([n.get("name") for n in children], ["Équipements de mesure", "Cheminements"])
-        children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-group/layer-tree-layer")
+        children = tree.findall("layer-tree-group[@name='Patrimoine secondaire']/layer-tree-group/layer-tree-layer")
         self.assertEqual(len(children), 22)
         self.assertEqual([n.get("name") for n in children if n.get("name").startswith("Réseaux et équipements")],
                          [f"Réseaux et équipements ({kind})" for kind in ("points", "lignes", "polygones", "fiches")])
-        self.assertEqual("Milieux naturels" in groups, EDITION == "gemapi")
+        self.assertEqual(any(n.get("name") == "Milieux naturels" for n in tree.iter("layer-tree-layer")), EDITION == "gemapi")
         from xml.etree import ElementTree as ET
         template=ET.parse(Path(__file__).resolve().parents[2]/'demo/projet/montagny.qgs.in')
-        from plugin.gemapi_qgis.project_template import complete_template
+        from plugin.gemapi_qgis.project_template import complete_template, construction_application
+        construction_application()
         complete_template(template.getroot())
+        spatialize_roots(template.getroot())
         apply_charter(template.getroot())
         expected={l.findtext('id'):l for l in template.findall('projectlayers/maplayer')}
         for layer in project.findall('projectlayers/maplayer'):
-            self.assertEqual(canonical(layer.find('renderer-v2')),canonical(expected[layer.findtext('id')].find('renderer-v2')))
+            identifier = layer.findtext('id')
+            if identifier not in expected:
+                self.assertEqual(layer.findtext('flags/Private'), '1')
+                continue
+            self.assertEqual(canonical(layer.find('renderer-v2')),canonical(expected[identifier].find('renderer-v2')))
 
     def test_generation_et_synchronisation(self):
         REFERENCE=demo_directory()/'prestations_demo.qgz'

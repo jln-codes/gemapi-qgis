@@ -138,8 +138,8 @@ def verify_qfield(missions):
                     assert layer.get('readOnly') == '1', layer.findtext('layername')
             tree = root.find('layer-tree-group')
             groups = [group.get('name') for group in tree.findall('layer-tree-group')]
-            assert 'Suivi du patrimoine' in groups and groups[-1] == 'Fonds de carte'
-            osm = tree.find("layer-tree-group[@name='Fonds de carte']/layer-tree-layer[@name='OpenStreetMap']")
+            assert 'Suivi du patrimoine' in groups and groups[-1] == 'Fonds cartographiques'
+            osm = tree.find("layer-tree-group[@name='Fonds cartographiques']/layer-tree-layer[@name='OpenStreetMap']")
             assert osm.get('checked') == 'Qt::Unchecked'
             assert any('tile.openstreetmap.org/' in layer.findtext('datasource', '') for layer in layers)
             owner, = [layer for layer in layers if layer.findtext('datasource', '').endswith(f'|layername={OWNER}|option:NOLOCK=NO')]

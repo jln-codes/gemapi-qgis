@@ -248,6 +248,7 @@ def _native_layouts(root, destination, database, xml):
 
 def project_bytes(destination, database=None, *, include_layouts=True):
     """Assembler le QGZ sur la base indiquée ; sans argument, reproduire Montagny."""
+    construction_application()
     destination = Path(destination)
     demo_profile = database is None
     database = Path(database) if database is not None else destination.parent / "montagny.sqlite"

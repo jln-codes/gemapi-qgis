@@ -6,6 +6,10 @@ SOURCES = {
     "schema.sql": "model/schema.sql",
     "project.qgs.in": "demo/projet/montagny.qgs.in",
     "styles.db": "demo/projet/styles.db",
+    "charter.json": "plugin/charter/charter.json",
+    "charter.schema.json": "plugin/charter/charter.schema.json",
+    "charter.sha256": "plugin/charter/charter.sha256",
+    "legacy-cartography.json": "plugin/charter/legacy-cartography.json",
 }
 
 

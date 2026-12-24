@@ -7,7 +7,7 @@ from urllib.request import urlopen
 from .perf import measure
 from .crs import EPSG_2154, qualified_business_crs
 from .record import TARGETS
-from .cartography import FAMILIES, GROUPS, GEOMETRY_ORDER, polygon_fill
+from .cartography import FAMILIES, GROUPS, GEOMETRY_ORDER, polygon_fill, STYLES, first_part, RENDER_ORDER
 from .report_data import business_label
 from .report_orientation import optimize
 
@@ -179,15 +179,24 @@ def overlay_layer(shapes, family, own, srid, label):
     kind = QgsWkbTypes.geometryType(wkb)
     if kind == QgsWkbTypes.PointGeometry:
         symbol = QgsMarkerSymbol.createSimple({
-            "name": "circle", "color": color, "outline_color": "white",
+            "name": (first_part(family, "Point")["shape"] if "Point" in STYLES[family]["styles"] else "circle"),
+            "color": color, "outline_color": "white",
             "outline_width": "0.5", "size": "4.5" if own else "3"})
     elif kind == QgsWkbTypes.LineGeometry:
         symbol = QgsLineSymbol.createSimple({
             "line_color": color, "line_width": "1.1" if own else "0.65",
             "line_style": "dash" if family == "troncons_virtuels" else "solid"})
     else:
+        properties = polygon_fill(color)
+        if "Polygon" in STYLES[family]["styles"]:
+            part = first_part(family, "Polygon")
+            fill = part.get("fill")
+            if fill is None:
+                properties["style"] = "no"
+            else:
+                properties["color"] = properties["color"].rsplit(",", 1)[0] + "," + str(round(fill["alpha"] * 255))
         symbol = QgsFillSymbol.createSimple({
-            **polygon_fill(color),
+            **properties,
             "outline_width": "0.9" if own else "0.55",
             "outline_style": "dash" if family == "troncons_virtuels" else "solid"})
     layer.setRenderer(QgsSingleSymbolRenderer(symbol))
@@ -197,8 +206,10 @@ def overlay_layer(shapes, family, own, srid, label):
 
 def layer_order(layer):
     group, rank, _color = FAMILIES[layer.customProperty("report/family")]
-    return (next(i for i, (name, _) in enumerate(GROUPS) if name == group),
-            rank, GEOMETRY_ORDER[QgsWkbTypes.geometryDisplayString(layer.geometryType())])
+    geometry = QgsWkbTypes.geometryDisplayString(layer.geometryType())
+    # Le rang de famille reste une solution pour un dessin de contexte exceptionnel.
+    return (next(i for i, (name, _) in enumerate(GROUPS) if name == group), rank,
+            RENDER_ORDER.get((layer.customProperty("report/family"), geometry), GEOMETRY_ORDER[geometry]))
 
 
 def map_legend(layers):

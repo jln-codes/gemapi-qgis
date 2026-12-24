@@ -10,46 +10,86 @@ from zipfile import ZipFile
 
 from qgis.core import (
     Qgis, QgsApplication, QgsLayerTreeModel, QgsMapLayer, QgsMapRendererParallelJob,
-    QgsFeatureRequest, QgsMapSettings, QgsProject, QgsRectangle,
+    QgsFeatureRequest, QgsMapSettings, QgsProject, QgsRectangle, QgsExpression,
+    QgsExpressionContext, QgsExpressionContextUtils,
 )
 from qgis.gui import QgsLayerTreeView
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor
 
-from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, ROOT_EXTENTS, SINGLE_LAYERS, layer_family
+from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, ROOT_EXTENTS, SINGLE_LAYERS, layer_family, STYLES, first_part, CHARTER
 from gemapi_qgis.form_catalog import TITLES
-from gemapi_qgis.spatialite import connect, transaction
+from gemapi_qgis.spatialite import connect, transaction, EDITION
+from gemapi_qgis.project_resources import resource_path
+from hashlib import sha256
+import jsonschema
 from gemapi_qgis.terrain.preparation import qgis_selection
 
 
+def check_contract():
+    jsonschema.validate(CHARTER, json.loads(resource_path("charter.schema.json").read_text()))
+    if EDITION == "gemapi":
+        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "1c470c48abc43939565bb8a8cf154aaa59cff86f836d223d7832c047f7cce14b"
+    assert CHARTER["version"] == "0.1.0" and CHARTER["status"] == "validee"
+
+
+def evaluate_expression(project, layer, expression, feature):
+    context = QgsExpressionContext()
+    context.appendScopes([QgsExpressionContextUtils.globalScope(), QgsExpressionContextUtils.projectScope(project),
+                          QgsExpressionContextUtils.layerScope(layer)])
+    context.setFeature(feature)
+    expression = QgsExpression(expression)
+    result = expression.evaluate(context)
+    assert not expression.hasEvalError(), expression.evalErrorString()
+    return result
+
+
+def check_classification(project, layer, family, terrain, label):
+    manager = layer.styleManager()
+    initial = manager.currentStyle()
+    if family == "desordres":
+        thematic = "Par urgence"
+        if label == "terrain-selectif":
+            assert thematic not in manager.styles(), manager.styles()
+            assert layer.renderer().type() == "singleSymbol"
+            return
+        assert manager.setCurrentStyle(thematic)
+        renderer = layer.renderer()
+        states = {state["id"] for state in CHARTER["urgency"]["states"]}
+        assert {category.value() for category in renderer.categories()} == states
+        for feature in layer.getFeatures():
+            value = evaluate_expression(project, layer, renderer.classAttribute(), feature)
+            assert value in states, value
+            observations = next(l for l in project.mapLayers().values()
+                                if ('|layername=p_observations_100' in l.source() if terrain
+                                    else l.id() == 'observations_gemapi'))
+            rows = [o for o in observations.getFeatures() if (o['famille'] == 'desordres' and o['parent_id'] == feature['id']
+                    if terrain else o['desordre_id'] == feature['id'])]
+            rows.sort(key=lambda o: o['id'])
+            rows.sort(key=lambda o: str(o['date_observation']), reverse=True)
+            assert value == (rows[0]['urgence_id'] if rows else 'sans-observation'), (feature['id'], value)
+        assert manager.setCurrentStyle('Standard')
+    elif family == "prestations":
+        renderer = layer.renderer()
+        statuses = {status['id'] for status in CHARTER['prestations']['statuts']}
+        assert {category.value() for category in renderer.categories()} == statuses
+        for feature in layer.getFeatures():
+            assert evaluate_expression(project, layer, renderer.classAttribute(), feature) in statuses
+    return initial
+
+
 def check(path, output, label, terrain=False):
+    check_contract()
     with ZipFile(path) as archive:
         qgs, = [name for name in archive.namelist() if name.endswith(".qgs")]
         root = ET.fromstring(archive.read(qgs))
-    project = QgsProject()
+    project = QgsProject.instance()
     assert project.read(str(path))
     tree = project.layerTreeRoot()
     assert not tree.hasCustomLayerOrder()
     assert all(layer.isValid() for layer in project.mapLayers().values())
-    ah_group = tree.findGroup('Aménagements hydrauliques')
-    expected = ('Cours d’eau AH', 'Ouvrages AH', 'Zones de stockage AH',
-                'Aménagements hydrauliques — Emprises' if terrain else 'Aménagements hydrauliques')
-    if ah_group is not None:
-        names = tuple(node.name() for node in ah_group.findLayers())
-        assert names == tuple(name for name in expected if name in names), names
-        if not terrain:
-            assert names == expected, names
-        elif label == 'terrain-complet':
-            assert names == expected, names
-            assert project.mapLayersByName('Aménagements hydrauliques')
-    digues = tree.findGroup('Digues et tronçons')
-    if digues is not None:
-        names = tuple(node.name() for node in digues.findLayers())
-        expected = ('Digues', 'Tronçons', 'Systèmes d’endiguement — Emprises' if terrain else 'Systèmes d’endiguement')
-        assert names == tuple(name for name in expected if name in names), names
-        if not terrain:
-            assert names == expected, names
-    components = tree.findGroup("Composants du patrimoine")
+    assert tree.findGroup("Patrimoine structurant") is not None
+    components = tree.findGroup("Patrimoine secondaire")
     assert [n.name() for n in components.children()] == [TITLES[f] for f in COMPONENTS]
     for family, child in zip(COMPONENTS, components.children()):
         if family in SINGLE_LAYERS:
@@ -87,7 +127,10 @@ def check(path, output, label, terrain=False):
             rendered.append(layer)
         if color is None:
             continue
+        initial = check_classification(project, layer, family, terrain, label)
         renderer = layers[layer.id()].find("renderer-v2")
+        if family == "desordres" and initial == "Par urgence":
+            renderer = layers[layer.id()].find("map-layer-style-manager/map-layer-style[@name='Standard']/qgis/renderer-v2")
         if family == "troncons_virtuels":
             assert layer.labelsEnabled() and layer.labeling().settings().fieldName == "designation"
             assert not layer.labeling().settings().isExpression
@@ -105,15 +148,18 @@ def check(path, output, label, terrain=False):
                 property_name = {"SimpleMarker": "color", "SimpleLine": "line_color",
                                  "SimpleFill": "outline_color"}[kind]
                 rgba = tuple(map(int, properties[property_name].split(",")[:4]))
-                assert rgba == (*wanted, 255), (layer.name(), rgba, wanted)
+                assert rgba[:3] in (wanted, (255, 255, 255)), (layer.name(), rgba, wanted)
             if kind == "SimpleFill":
                 assert properties["style"] == ("no" if family in ROOT_EXTENTS else "solid"), layer.name()
-                assert tuple(map(int, properties["color"].split(",")[:4])) == (*wanted, 128)
+                fill = first_part(family, "Polygon").get("fill")
+                assert tuple(map(int, properties["color"].split(",")[:4]))[3] == (round(fill["alpha"] * 255) if fill else 0)
                 assert layer.opacity() == 1
                 assert all(float(symbol.get("alpha", "1")) == 1
                            for symbol in renderer.findall("./symbols/symbol"))
             if family == "troncons_virtuels" and kind == "SimpleMarker":
                 assert properties["name"] == "line" and properties["angle"] == "0"
+        if initial is not None:
+            assert layer.styleManager().setCurrentStyle(initial)
     assert order == sorted(order), order
     assert display[-1]["famille"] == "osm"
     if terrain:
