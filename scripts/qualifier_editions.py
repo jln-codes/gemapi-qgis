@@ -86,6 +86,7 @@ def report(edition, evidence, lot, revision):
              "La démonstration emploie cinq stockages fictifs supplémentaires.")
     fonts = (" Le téléchargement de la police Open Sans a échoué pendant la réinstallation."
              if "Open Sans a échoué" in str(reload) else "")
+    assistant_draft = " Le brouillon de l’assistant a été contrôlé dans GEMAPI-QGIS." if full else ""
     text = f"""# {identity} · candidat 924
 
 Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_version()}, SQLite {sqlite}, SpatiaLite {spatialite}, GEOS {geos}. La version de l’extension et les empreintes des fichiers figurent dans `manifeste-924.sha256`.
@@ -115,7 +116,7 @@ Reclassement individuel, réouverture de la galerie cible et conservation de sa 
 
 Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop. Depuis la galerie native, choix cartographique de la végétation, confirmation de la remise de l’urgence à Indéfini, aller-retour et annulation vérifiés. UUID, données métier et photographie conservés. Depuis les tables attributaires, transfert et reclassement accessibles par leurs actions directes.
 
-Cycle des fenêtres : masquage et restauration, retour du brouillon au premier plan, annulation et erreur de sélection cartographique, passage entre les prestations, le suivi et les rapports, ouverture après enregistrement et fermeture de projet. La révocation du contexte conserve les saisies utiles en consultation, avec fermeture des connexions SQLite. Le brouillon de l’assistant a été contrôlé dans GEMAPI-QGIS.
+Cycle des fenêtres : masquage et restauration, retour du brouillon au premier plan, annulation et erreur de sélection cartographique, passage entre les prestations, le suivi et les rapports, ouverture après enregistrement et fermeture de projet. La révocation du contexte conserve les saisies utiles en consultation, avec fermeture des connexions SQLite.{assistant_draft}
 
 Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny. Rendus, légendes filtrées, création groupée, emprises modifiées, transfert, suppression, désordres hérités, copie personnelle et restauration vérifiés dans QGIS Desktop.
 
