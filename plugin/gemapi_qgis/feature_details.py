@@ -277,6 +277,7 @@ def open_object(form, family, uid, dialogs, *, anchor=None):
             dialog.setAttribute(Qt.WA_DeleteOnClose)
             dialogs.add(dialog)
             dialog.finished.connect(lambda *_, d=dialog: dialogs.discard(d))
+            dialog.destroyed.connect(lambda *_, d=dialog: dialogs.discard(d))
             dialog.show()
             return dialog
 
@@ -438,7 +439,8 @@ class Details(QgsAttributeFormInterface):
         try:
             if _active_plugin is None or not _active_plugin.context or not _active_plugin.context.path:
                 raise ValueError("Ouvrez le projet de cette édition.")
-            return dispatch(iface, self.form.layer().id(), str(self.form.feature()['id']), 'éditer')
+            return dispatch(iface, self.form.layer().id(), str(self.form.feature()['id']), 'éditer',
+                            origin=self.form.window())
         except (ValueError, sqlite3.Error, RuntimeError) as error:
             iface.messageBar().pushWarning("Suivi du patrimoine", str(error))
 

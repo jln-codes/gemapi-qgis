@@ -832,6 +832,7 @@ class ReportDialog(QDialog):
             self._process.waitForFinished(5000)
 
     def shutdown(self):
+        self._count_timer.stop()
         self._stop_worker()
         if self._process is not None or self._progress is not None:
             self._cleanup_export()

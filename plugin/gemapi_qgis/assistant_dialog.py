@@ -15,7 +15,7 @@ from qgis.PyQt.QtWidgets import (QAction, QCheckBox, QComboBox, QDialog, QFileDi
 from .record import TARGETS
 from .assistant import (ALLOWED_FAMILIES, Draft, ENDPOINT, KEY_PATH_SETTING, LABELS, REFERENCES, candidates, configured_key_path, load_catalog, parse_response,
                         read_api_key, request_payload, spoken_result)
-from .window_geometry import initialize_window
+from .window_geometry import initialize_window, reveal
 from .voice import (Recorder, Speaker, SPEECH_SETTING, TRANSCRIPTION_ENDPOINT, context_vocabulary,
                     parse_transcription, transcription_error, transcription_multipart)
 
@@ -28,6 +28,7 @@ class AssistantDialog(QDialog):
         self.session = session
         self.open_draft = open_draft
         self.before_new = before_new
+        self.retired = False
         self.draft = Draft()
         # Private Qt manager: bearer headers must not enter QGIS's network logger.
         self.network = QNetworkAccessManager(self)
@@ -252,6 +253,8 @@ class AssistantDialog(QDialog):
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
 
     def new_prestation(self, *_):
+        if self.retired:
+            return False
         pending = self.has_draft_data()
         if self.before_new is not None:
             if not self.before_new(pending):
@@ -295,7 +298,7 @@ class AssistantDialog(QDialog):
 
     def submit_user_message(self, text):
         """Shared entry point for keyboard input and future speech-to-text messages."""
-        if self._reply is not None or self._voice_reply is not None or self._recording or not text.strip():
+        if self.retired or self._reply is not None or self._voice_reply is not None or self._recording or not text.strip():
             return
         self._forget_speech()
         text = text.strip()
@@ -747,7 +750,7 @@ class AssistantDialog(QDialog):
         self._remember_spoken_result()
 
     def _open_form(self):
-        if self._reply is not None or self._review_required:
+        if self.retired or self._reply is not None or self._review_required:
             return
         # Refresh against the CURRENT database and role before opening a form.
         self._refresh()
@@ -780,7 +783,26 @@ class AssistantDialog(QDialog):
         self._request_references = {}
         self._set_busy(False)
 
+    def retire(self):
+        self._retired_pending = self.has_draft_data()
+        self.retired = True
+        self.cancel_request()
+        self.corrections_timer.stop()
+        self.input.setReadOnly(True)
+        self.choices_widget.setEnabled(False)
+        self.new_action.setEnabled(False)
+        for button in (self.send_button, self.mic_button, self.open_button, self.apply_button,
+                       self.key_button, self.replay_button, self.speech_enabled):
+            button.setEnabled(False)
+        self.summary.setText(self.summary.text() + '\nProjet changé ou extension désactivée. Le brouillon reste consultable.')
+        self.summary.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        reveal(self)
+
     def reject(self):
+        if self.retired and self._retired_pending:
+            if QMessageBox.question(self, 'Fermer le brouillon', 'Abandonner le brouillon conservé en consultation ?',
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                return
         self.cancel_request()
         super().reject()  # Kept alive by the plugin; transcript is not deleted.
 

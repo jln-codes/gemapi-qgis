@@ -2,7 +2,7 @@
 from sqlite3 import Error as SqlError
 
 from qgis.PyQt.QtCore import Qt, pyqtSignal
-from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
                                  QLabel, QLineEdit, QScrollArea, QVBoxLayout, QWidget)
 from qgis.core import QgsGeometry, QgsWkbTypes
 
@@ -29,7 +29,37 @@ def readonly_label(value):
     return label
 
 
-class ReparentDialog(QDialog):
+class PatrimonyOperation(QDialog):
+    """Préserver une opération préparée lorsque son contexte est révoqué."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.retired = False
+
+    def reject(self):
+        from qgis.PyQt.QtWidgets import QMessageBox
+        if self.has_draft() and QMessageBox.question(
+                self, 'Opération non enregistrée', 'Abandonner la saisie de cette opération ?',
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        super().reject()
+
+    def retire(self):
+        from .window_geometry import reveal
+        self.retired = True
+        for picker in self.findChildren(PatrimonyResults):
+            picker.timer.stop()
+        for edit in self.findChildren(QLineEdit):
+            edit.setReadOnly(True)
+        for kind in (QComboBox, QCheckBox, QDateEdit):
+            for field in self.findChildren(kind):
+                field.setEnabled(False)
+        self.confirmation.setEnabled(False)
+        self.feedback.setText('Le projet a changé ou l’extension est désactivée. La saisie est conservée en consultation.')
+        reveal(self)
+
+
+class ReparentDialog(PatrimonyOperation):
     saved = pyqtSignal(str)
 
     def __init__(self, iface, session, table, uid):
@@ -118,6 +148,7 @@ class ReparentDialog(QDialog):
         self.confirm = self.buttons.addButton(label, QDialogButtonBox.AcceptRole)
         self.confirm.setObjectName('gemapi_confirm_parent')
         self.confirm.clicked.connect(self.apply)
+        self.confirmation, self.feedback = self.confirm, self.status
         self.buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
         layout.addWidget(bindings)
@@ -159,6 +190,8 @@ class ReparentDialog(QDialog):
         self.explanation.setText(message)
 
     def apply(self):
+        if self.retired:
+            return
         try:
             check_linked_write(self.session, self.db)
             changed = change_parent(self.db, self.table, self.uid, self.revision, self.current, self.proposed())
@@ -168,3 +201,6 @@ class ReparentDialog(QDialog):
         if changed:
             self.saved.emit(self.table)
         self.accept()
+
+    def has_draft(self):
+        return bool(self.target.selected and self.current != self.proposed())

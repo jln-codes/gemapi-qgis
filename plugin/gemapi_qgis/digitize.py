@@ -52,7 +52,8 @@ class PatrimonyPointTool(QgsMapTool):
 
 def restore_map_tool(canvas, current, previous):
     if canvas.mapTool() is current:
-        if previous is not None:
+        from qgis.PyQt import sip
+        if previous is not None and not sip.isdeleted(previous):
             canvas.setMapTool(previous)
         else:
             canvas.unsetMapTool(current)
@@ -399,6 +400,12 @@ class GeometryCapture:
 
     def cancel(self, notify=True):
         self._end(None, "Numérisation annulée.", restore=True, notify=notify)
+
+    def pending_coordinates(self):
+        if self.finished or not self.tool.vertices:
+            return ''
+        coordinates = '\n'.join(f'{point.x():.17g} {point.y():.17g}' for point in self.tool.vertices)
+        return f'Numérisation en cours ({self.source_crs.authid()})\n{coordinates}'
 
     def _completed(self, geometry):
         if self.finished:

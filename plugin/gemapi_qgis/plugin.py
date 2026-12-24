@@ -8,7 +8,7 @@ from uuid import UUID
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QEvent, QFileSystemWatcher, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QMessageBox, QSizePolicy, QTextBrowser, QToolBar
+from qgis.PyQt.QtWidgets import QAction, QDockWidget, QInputDialog, QMenu, QMessageBox, QSizePolicy, QTextBrowser, QToolBar, QToolButton
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
 
 from .browser_connection import refresh_browser, register_project_databases
@@ -16,7 +16,7 @@ from .creation import CreationDialog
 from qgis.gui import QgsGui
 
 from .management import ManageDialog
-from .window_geometry import CompactHomePositioner
+from .window_geometry import CompactHomePositioner, reveal, window_alive
 from .perf import profiled
 from .session_data import SessionData
 from .session_data import ANCHORS, _connection_info, business_table, local_author, set_local_author, source_path, writable_database
@@ -99,8 +99,11 @@ class SigMilieuxUX(QObject):
         self.surveillance_actions = []
         self._creation_origin = None
         self._unloading = False
+        self._releasing_forms = False
         self._map_after_save = False
         self._switching_windows = False
+        self._window_timer = QTimer(self, singleShot=True)
+        self._window_timer.timeout.connect(self._sync_action_state)
         self._last_functional = None
         self.session = SessionData(fixed=True)
         self.context = None
@@ -199,6 +202,12 @@ class SigMilieuxUX(QObject):
             window.addToolBar(self.toolbar)
         self.toolbar.setToolButtonStyle(Qt.ToolButtonIconOnly)
         self.toolbar.addAction(self.action)
+        button = self.toolbar.widgetForAction(self.action)
+        if isinstance(button, QToolButton):
+            menu = QMenu(button)
+            menu.aboutToShow.connect(lambda: self._window_menu(menu))
+            button.setMenu(menu)
+            button.setPopupMode(QToolButton.MenuButtonPopup)
         self.toolbar.show()
         self._refresh_project()
 
@@ -219,33 +228,37 @@ class SigMilieuxUX(QObject):
 
     def _release_forms(self):
         from sys import modules
-        self.close_reparent()
-        for module in ("secteurs", "surveillance"):
-            actions = modules.get(__package__ + "." + module)
-            if actions is not None:
-                actions.close_dialogs()
+        self._releasing_forms = True
+        try:
+            self.close_reparent(invalidate=True)
+            for module in ("secteurs", "surveillance"):
+                actions = modules.get(__package__ + "." + module)
+                if actions is not None:
+                    actions.close_dialogs()
+            self._release_primary_forms()
+        finally:
+            self._releasing_forms = False
+
+    def _release_primary_forms(self):
         if self.creation is not None:
             form = self.creation
-            if (not self._discard_confirmed and not form._save_completed and
-                    form.mode in ("create", "edit") and form._snapshot() != form._saved_snapshot):
+            if not self._discard_confirmed and form.has_draft():
                 # La fermeture native est déjà effective. Garder les saisies
                 # visibles si leur abandon n’a pas été explicitement confirmé.
                 self.creation = None
-                form.finished.disconnect(self._creation_closed)
-                form.saved.disconnect(self._prestation_saved)
-                form.retire()
-                self._retired_forms.add(form)
-                form.finished.connect(lambda _, f=form: self._forget_retired(f))
+                self._keep_retired(form)
             else:
                 self._dispose_creation()
-        for field, finished in (("assistant", self._assistant_closed), ("report", self._report_closed),
-                                ("manage", self._management_closed)):
+        for field in ("assistant", "report", "manage"):
             form = getattr(self, field)
             if form is None:
                 continue
-            form.finished.disconnect(finished)
+            setattr(self, field, None)
             # BEGIN GEMAPI
             if field == "assistant":
+                if form.has_draft_data():
+                    self._keep_retired(form)
+                    continue
                 form.cancel_request()
             # END GEMAPI
             if field == "report":
@@ -253,10 +266,15 @@ class SigMilieuxUX(QObject):
             else:
                 form.close()
             form.deleteLater()
-            setattr(self, field, None)
         self._creation_origin = None
         self._map_after_save = False
         self._last_functional = self.home
+
+    def _keep_retired(self, form):
+        self._retired_forms.add(form)
+        form.finished.connect(lambda _, f=form: self._forget_retired(f))
+        form.destroyed.connect(lambda *_, f=form: self._retired_forms.discard(f))
+        form.retire()
 
     def _forget_retired(self, form):
         self._retired_forms.discard(form)
@@ -266,7 +284,7 @@ class SigMilieuxUX(QObject):
         self.layouts_timer.stop()
         self._layout_changes.clear()
         self._layouts_pending = False
-        visible = any(w is not None and w.isVisible() for w in
+        visible = any(window_alive(w) and w.isVisible() for w in
                       (self.creation, self.assistant, self.manage, self.report))
         project = self.session.project
         self._release_forms()
@@ -350,9 +368,8 @@ class SigMilieuxUX(QObject):
                 path = choose_project(self.iface.mainWindow())
             else:
                 path = self.demo.prepare()
-            if not path or (self.creation is not None and not self.creation._confirm_abandon()):
+            if not path or not self._confirm_project_switch():
                 return
-            self._discard_confirmed = self.creation is not None
             if open_in_qgis(self.iface, path):
                 self._refresh_project()
                 self._show_home()
@@ -373,17 +390,19 @@ class SigMilieuxUX(QObject):
     def _maintain_project(self, *, recreate=False):
         from .project_open import maintain_project, recreate_project
 
-        def confirm():
-            if self.creation is not None and not self.creation._confirm_abandon():
-                return False
-            self._discard_confirmed = self.creation is not None
-            return True
-
         try:
             operation = recreate_project if recreate else maintain_project
-            operation(self.iface, before_switch=confirm)
+            operation(self.iface, before_switch=self._confirm_project_switch)
         finally:
             self._discard_confirmed = False
+
+    def _confirm_project_switch(self):
+        if self.creation is not None and self.creation.has_draft():
+            self._show_functional(self.creation)
+            if not self.creation._confirm_abandon():
+                return False
+        self._discard_confirmed = self.creation is not None
+        return True
 
     def _register_browser_connections(self, reveal=False):
         try:
@@ -412,9 +431,7 @@ class SigMilieuxUX(QObject):
         if self._forms_presentation is not None:
             self._forms_presentation.close()
             self._forms_presentation = None
-        for form in tuple(self._retired_forms):
-            form.shutdown()
-        self.close_reparent()
+        self._release_forms()
         if self.browser_timer is not None:
             self.session.project.aboutToBeCleared.disconnect(self._project_closing)
             self.session.project.layersRemoved.disconnect(self._schedule_browser_update)
@@ -428,29 +445,8 @@ class SigMilieuxUX(QObject):
             self.browser_timer.stop()
             self.browser_timer.deleteLater()
             self.browser_timer = None
-        # BEGIN GEMAPI
-        if self.assistant is not None:
-            self.assistant.cancel_request()
-            self.assistant.close()
-            self.assistant.deleteLater()
-            self.assistant = None
-        # END GEMAPI
         if _active_plugin is self:
             _active_plugin = None
-        from sys import modules
-        for module in ("secteurs", "surveillance"):
-            actions = modules.get(__package__ + "." + module)
-            if actions is not None:
-                actions.close_dialogs()
-        if self.creation is not None:
-            self.creation.shutdown()
-            self.creation = None
-        if self.report is not None:
-            self.report.shutdown()
-            self.report = None
-        if self.manage is not None:
-            self.manage.close()
-            self.manage = None
         if self.home is not None:
             self.home.close()
             self.home.deleteLater()
@@ -552,9 +548,24 @@ class SigMilieuxUX(QObject):
         except (OSError, SqlError, ValueError) as error:
             self.iface.messageBar().pushWarning(title, str(error))
 
-    def close_reparent(self, *_):
-        if self.reparent_dialog is not None:
-            self.reparent_dialog.reject()
+    def close_reparent(self, *_, invalidate=False):
+        dialog = self.reparent_dialog
+        if not window_alive(dialog):
+            return
+        if invalidate and dialog.has_draft():
+            self.reparent_dialog = None
+            self._keep_retired(dialog)
+        else:
+            dialog.reject()
+
+    def _reparent_available(self):
+        dialog = self.reparent_dialog
+        if not window_alive(dialog):
+            return
+        if dialog.has_draft():
+            self._show_functional(dialog)
+            raise ValueError("La fiche de rattachement ou de reclassement a été ramenée au premier plan.")
+        dialog.reject()
 
     def reorganize(self, family=None, uid=None, layer=None):
         from .reorganization import Reorganization
@@ -562,13 +573,12 @@ class SigMilieuxUX(QObject):
             if layer is not None and (self.session.project.mapLayer(layer.id()) is not layer
                     or source_path(QgsDataSourceUri(layer.source())) != self.session.connection().path):
                 raise ValueError("La fiche ne correspond pas au projet actif.")
-            if self.reparent_dialog is not None:
-                raise ValueError("Terminez le rattachement ouvert.")
+            self._reparent_available()
             dialog = Reorganization(self, family, uid)
-            self.reparent_dialog = dialog
-            dialog.finished.connect(self._reparent_closed)
+            self._track_window("reparent_dialog", dialog)
+            dialog.finished.connect(lambda *_: self._reparent_closed(dialog))
             dialog.finished.connect(dialog.deleteLater)
-            dialog.open()
+            self._show_functional(dialog)
             return dialog
         except (ValueError, OSError, SqlError) as error:
             self.iface.messageBar().pushWarning("Reclasser" if family and uid else "Réorganiser depuis le catalogue", str(error))
@@ -579,19 +589,21 @@ class SigMilieuxUX(QObject):
             db = self.session.connection()
             if layer is not None and (self.session.project.mapLayer(layer.id()) is not layer or source_path(QgsDataSourceUri(layer.source())) != db.path):
                 raise ValueError("La couche ne correspond pas à la base active.")
-            if self.reparent_dialog is not None:
-                raise ValueError("Terminez ou fermez le rattachement déjà ouvert.")
+            self._reparent_available()
             dialog = ReparentDialog(self.iface, self.session, table, uid)
-            self.reparent_dialog = dialog
-            dialog.finished.connect(self._reparent_closed)
+            self._track_window("reparent_dialog", dialog)
+            dialog.finished.connect(lambda *_: self._reparent_closed(dialog))
             dialog.saved.connect(lambda family: self._patrimony_saved(family, db))
-            dialog.show()
+            self._show_functional(dialog)
             return dialog
         except (ValueError, OSError, SqlError) as error:
             self.iface.messageBar().pushWarning("Rattachement", str(error))
 
-    def _reparent_closed(self, *_):
-        self.reparent_dialog = None
+    def _reparent_closed(self, dialog):
+        if self.reparent_dialog is dialog:
+            self.reparent_dialog = None
+            if not self._releasing_forms and self._last_functional is dialog and self.home is not None:
+                self._show_home()
 
     def _refresh_saved_forms(self, path):
         if self._forms_presentation is not None:
@@ -670,21 +682,8 @@ class SigMilieuxUX(QObject):
 
     @profiled("plugin.open_home")
     def show_dialog(self, *_):
-        from .surveillance import active_editors, SurveillanceDialog
-        current = next(iter(active_editors()), None)
-        if current is not None:
-            if isinstance(current, SurveillanceDialog):
-                current.stop_map(show=False)
-            self._show_functional(current)
-            return
-        for dialog in (() if self._map_after_save else (self.report, self.creation, self.manage)):
-            if dialog is not None and dialog.isVisible() and not getattr(dialog, "_save_completed", False):
-                if dialog is self.creation:
-                    dialog.cancel_capture()
-                self._show_functional(dialog)
-                return
         if self.home is None:
-            self.home = uic.loadUi(str(Path(__file__).with_name("home.ui")))
+            self._track_window("home", uic.loadUi(str(Path(__file__).with_name("home.ui"))))
             for button in (self.home.createButton, self.home.manageButton,
                            self.home.reorganizeButton, self.home.reportButton, self.home.helpButton):
                 button.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
@@ -708,16 +707,42 @@ class SigMilieuxUX(QObject):
 
     def _functional_windows(self):
         from .surveillance import active_editors
-        editors = active_editors()
-        return (self.home, self.creation, self.manage, self.report, self.assistant, self.help_dock, self.surveillance, *editors)
+        return tuple(w for w in (self.home, self.creation, self.manage, self.report, self.assistant,
+                                 self.help_dock, self.surveillance, self.reparent_dialog, *active_editors())
+                     if window_alive(w))
+
+    def _window_menu(self, menu):
+        menu.clear()
+        menu.addAction("Accueil de l’extension", self.show_dialog)
+        for window in self._functional_windows():
+            if window is not self.home and not getattr(window, "_save_completed", False):
+                menu.addAction(window.windowTitle(), lambda checked=False, w=window: self._show_functional(w))
+
+    def _track_window(self, field, window, finished=None):
+        setattr(self, field, window)
+
+        def forget(*_):
+            if getattr(self, field) is window:
+                setattr(self, field, None)
+            if self._last_functional is window:
+                self._last_functional = None
+            if not self._unloading and window_alive(self._window_timer):
+                self._window_timer.start(0)
+
+        window.destroyed.connect(forget)
+        if finished is not None:
+            window.finished.connect(lambda result: finished(result) if getattr(self, field) is window else None)
+
+    def _track_creation(self, dialog):
+        self._track_window("creation", dialog, self._creation_closed)
+        dialog.saved.connect(lambda uid: self._prestation_saved(uid) if self.creation is dialog else None)
 
     def show_surveillance(self, *_):
         from .surveillance import SurveillanceHome
         from sqlite3 import Error as SqlError
         try:
             if self.surveillance is None:
-                self.surveillance = SurveillanceHome(self.iface)
-                self.surveillance.finished.connect(self._surveillance_closed)
+                self._track_window("surveillance", SurveillanceHome(self.iface), self._surveillance_closed)
             self._show_functional(self.surveillance)
             return self.surveillance
         except (ValueError, RuntimeError, SqlError, OSError) as error:
@@ -726,9 +751,7 @@ class SigMilieuxUX(QObject):
     def start_surveillance(self,table):
         from .surveillance import anchor_layer,open_editor
         try:
-            dialog=open_editor(self.iface,anchor_layer(),table)
-            dialog.finished.connect(lambda:self._show_home() if self.home is not None and not self._unloading else None)
-            self._show_functional(dialog)
+            dialog=open_editor(self.iface,anchor_layer(),table,origin=self.home)
             return dialog
         except (ValueError,RuntimeError,SqlError,OSError) as error:
             self.iface.messageBar().pushWarning('Suivi du patrimoine',str(error))
@@ -737,23 +760,24 @@ class SigMilieuxUX(QObject):
         closed, self.surveillance = self.surveillance, None
         if closed is not None:
             closed.deleteLater()
-        if self.home is not None and not self._unloading:
+        if (self.home is not None and self._last_functional is closed
+                and not self._unloading and not self._releasing_forms):
             self._show_home()
 
     def eventFilter(self, watched, event):
-        if event.type() in (QEvent.Show, QEvent.Hide, QEvent.Close, QEvent.WindowStateChange):
-            QTimer.singleShot(0, self._sync_action_state)
+        if not self._unloading and event.type() in (QEvent.Show, QEvent.Hide, QEvent.Close, QEvent.WindowStateChange):
+            self._window_timer.start(0)
         return False
 
     def _sync_action_state(self):
         if self.action is not None:
             self.action.setChecked(not self._unloading and any(
-                window is not None and window.isVisible() for window in self._functional_windows()))
+                window.isVisible() for window in self._functional_windows()))
 
     def _toggle_interface(self, checked):
         if checked:
             previous = self._last_functional
-            if (previous is not None and previous in self._functional_windows() and
+            if (window_alive(previous) and previous in self._functional_windows() and
                     not getattr(previous, "_save_completed", False)):
                 self._show_functional(previous, activate=previous is not self.home)
                 if previous is self.home:
@@ -764,13 +788,24 @@ class SigMilieuxUX(QObject):
             self._switching_windows = True
             try:
                 for window in self._functional_windows():
-                    if window is not None:
-                        window.hide()
+                    window.hide()
             finally:
                 self._switching_windows = False
         self._sync_action_state()
 
     def _show_functional(self, window, activate=True):
+        if not window_alive(window):
+            return
+        others = [other for other in self._functional_windows() if other is not window]
+        drafting = next((other for other in others
+                         if hasattr(other, "pending_coordinates") and other.pending_coordinates()), None)
+        if drafting is not None:
+            self._last_functional = drafting
+            reveal(drafting)
+            self.iface.messageBar().pushWarning(self.menu_name,
+                "Une numérisation est en cours. Terminez-la sur la carte ou utilisez Échap pour l’annuler.")
+            self._sync_action_state()
+            return
         # BEGIN GEMAPI
         if window is self.creation and self.assistant is not None:
             window.addAction(self.assistant.new_action)
@@ -779,13 +814,13 @@ class SigMilieuxUX(QObject):
         self._last_functional = window
         self._switching_windows = True
         try:
-            for other in self._functional_windows():
-                if other is not None and other is not window:
-                    other.hide()
-            window.show()
-            window.raise_()
-            if activate:
-                window.activateWindow()
+            for other in others:
+                if hasattr(other, "suspend_map"):
+                    other.suspend_map()
+                other.hide()
+            reveal(window, activate=activate)
+            if hasattr(window, "resume"):
+                window.resume()
         finally:
             self._switching_windows = False
         self._sync_action_state()
@@ -832,9 +867,13 @@ class SigMilieuxUX(QObject):
     def _dispose_creation(self):
         """Release a saved form, or a form whose abandonment has been confirmed."""
         old, self.creation = self.creation, None
-        old.finished.disconnect(self._creation_closed)
         old.shutdown()
         old.deleteLater()
+
+    def _require_replaceable_prestation(self):
+        if self.creation is not None and self.creation.has_draft():
+            self._show_functional(self.creation)
+            raise ValueError("Le brouillon de prestation a été ramené au premier plan. Vous pouvez reprendre sa saisie.")
 
     # BEGIN GEMAPI
     def show_assistant(self, *_):
@@ -846,21 +885,24 @@ class SigMilieuxUX(QObject):
                 origin.connection()  # Révoquée même si une nouvelle base porte les mêmes UUID.
                 return self.open_creation_draft(values, associations)
 
-            self.assistant = AssistantDialog(origin, open_draft, self.iface.mainWindow(),
-                                             before_new=self._authorize_new_assistant_prestation)
-            self.assistant.finished.connect(self._assistant_closed)
+            self._track_window("assistant", AssistantDialog(origin, open_draft, self.iface.mainWindow(),
+                               before_new=self._authorize_new_assistant_prestation), self._assistant_closed)
         self._map_after_save = False
         self._show_functional(self.assistant)
 
     def _authorize_new_assistant_prestation(self, pending):
         form = self.creation
-        form_dirty = (form is not None and not form._save_completed and form.mode in ("create", "edit") and
-                      form._snapshot() != form._saved_snapshot)
+        form_dirty = form is not None and form.has_draft()
         if form_dirty:
+            self._show_functional(form)
             if not form._confirm_abandon():
                 return False
-        elif pending and not self.assistant.confirm_new_prestation():
-            return False
+        elif pending:
+            self._show_functional(self.assistant)
+            if not self.assistant.confirm_new_prestation():
+                if form is not None:
+                    self._show_functional(form)
+                return False
         if form is not None:
             self._dispose_creation()
             self._creation_origin = None
@@ -869,7 +911,7 @@ class SigMilieuxUX(QObject):
         return True
 
     def _assistant_closed(self, _result):
-        if not self._unloading:
+        if not self._unloading and self._last_functional is self.assistant:
             if self.home is None:
                 self.show_dialog()
             else:
@@ -882,7 +924,8 @@ class SigMilieuxUX(QObject):
             if self.creation._saved_scope_generation != self.session.scope_generation:
                 self._dispose_creation()
         if self.creation is not None and not self.creation._save_completed:
-            raise ValueError("Fermez le formulaire déjà ouvert avant d'ouvrir le brouillon IA.")
+            self._require_replaceable_prestation()
+            self._dispose_creation()
         dialog = self.creation
         fresh = dialog is None
         if fresh:
@@ -895,9 +938,7 @@ class SigMilieuxUX(QObject):
                 dialog.deleteLater()
             raise
         if fresh:
-            self.creation = dialog
-            dialog.finished.connect(self._creation_closed)
-            dialog.saved.connect(self._prestation_saved)
+            self._track_creation(dialog)
         self._creation_origin = "assistant"
         dialog.backButton.setText("Retour à l'assistant IA")
         self._map_after_save = False
@@ -915,7 +956,7 @@ class SigMilieuxUX(QObject):
             content.setMarkdown(Path(__file__).with_name("help.md").read_text(encoding="utf-8"))
             dock.setWidget(content)
             self.iface.mainWindow().addDockWidget(Qt.RightDockWidgetArea, dock)
-            self.help_dock = dock
+            self._track_window("help_dock", dock)
             dock.visibilityChanged.connect(self._help_visibility_changed)
         self._show_functional(self.help_dock)
 
@@ -932,12 +973,12 @@ class SigMilieuxUX(QObject):
             self.manage.refresh()
             self._show_functional(self.manage)
             return
-        self.manage = ManageDialog(parent=self.iface.mainWindow(), session=self.session)
+        self._track_window("manage", ManageDialog(parent=self.iface.mainWindow(), session=self.session),
+                           self._management_closed)
         self.manage.prestation_deleted.connect(self._refresh_saved_forms)
         self.manage.newButton.clicked.connect(self.show_creation)
         self.manage.openButton.clicked.connect(self.show_existing)
         self.manage.backButton.clicked.connect(self.manage.reject)
-        self.manage.finished.connect(self._management_closed)
         if self.home is not None:
             self.home.hide()
         self._show_functional(self.manage)
@@ -946,7 +987,7 @@ class SigMilieuxUX(QObject):
         closed, self.manage = self.manage, None
         if closed is not None:
             closed.deleteLater()
-        if self.home is not None and not self._unloading:
+        if self.home is not None and self._last_functional is closed and not self._unloading:
             self._show_home()
 
     @profiled("plugin.open_creation")
@@ -960,6 +1001,11 @@ class SigMilieuxUX(QObject):
                 self.iface.messageBar().pushMessage("gemapi-qgis", message, level=Qgis.Warning, duration=12)
             return
         origin = "manager" if self.manage is not None and self.manage.isVisible() else "home"
+        if self.creation is not None and not self.creation._save_completed and self.creation.mode != "create":
+            if self.creation.has_draft():
+                self._show_functional(self.creation)
+                return
+            self._dispose_creation()
         if self.creation is not None and self.creation._save_completed:
             if self.creation._saved_scope_generation != self.session.scope_generation:
                 self._dispose_creation()
@@ -971,10 +1017,8 @@ class SigMilieuxUX(QObject):
                 self.creation.statusLabel.clear()
                 self._creation_origin = origin
         if self.creation is None:
-            self.creation = CreationDialog(self.iface, self.iface.mainWindow(), session=self.session)
+            self._track_creation(CreationDialog(self.iface, self.iface.mainWindow(), session=self.session))
             self._creation_origin = origin
-            self.creation.finished.connect(self._creation_closed)
-            self.creation.saved.connect(self._prestation_saved)
         self._map_after_save = False
         self._show_functional(self.creation)
 
@@ -984,10 +1028,7 @@ class SigMilieuxUX(QObject):
     def open_creation_from_parent(self, parent, *, disorder=None):
         if not prestation_permissions(self.session.connection())["insert"]:
             raise ValueError("Base en lecture seule.")
-        dialog = self.creation
-        if dialog is not None and not dialog._save_completed:
-            if dialog.mode != "create" or dialog._snapshot() != dialog._saved_snapshot:
-                raise ValueError("Terminez la fiche de prestation ouverte avant de créer une prestation associée.")
+        self._require_replaceable_prestation()
         self.show_creation()
         if self.creation is not None:
             if disorder:
@@ -1038,10 +1079,12 @@ class SigMilieuxUX(QObject):
         if self.creation is not None:
             if self.creation.current_prestation_id == uid:
                 if self.creation.mode == "edit" and not rights["update"]:
-                    raise ValueError("Le fichier est en lecture seule. Rouvrez la fiche en consultation.")
-                self._show_functional(self.creation)
-                return self.creation
-            raise ValueError("Fermez la fiche de prestation ouverte avant d'en modifier une autre.")
+                    self._require_replaceable_prestation()
+                else:
+                    self._show_functional(self.creation)
+                    return self.creation
+            self._require_replaceable_prestation()
+            self._dispose_creation()
         mode = "edit" if rights["update"] else "view"
         dialog = CreationDialog(self.iface, self.iface.mainWindow(), mode=mode,
                                 session=self.session)
@@ -1056,10 +1099,8 @@ class SigMilieuxUX(QObject):
             if origin == "manager" and self.manage is not None:
                 self.manage.statusLabel.setText(message)
             raise ValueError(message)
-        self.creation = dialog
+        self._track_creation(dialog)
         self._creation_origin = origin
-        dialog.finished.connect(self._creation_closed)
-        dialog.saved.connect(self._prestation_saved)
         self._map_after_save = False
         if self.manage is not None:
             self.manage.hide()
@@ -1072,12 +1113,14 @@ class SigMilieuxUX(QObject):
 
     @profiled("plugin.return_manager")
     def _creation_closed(self, _result):
+        if self.creation is None:
+            return
         closed, self.creation = self.creation, None
         origin, self._creation_origin = self._creation_origin, None
         save_completed = bool(closed and getattr(closed, "_save_completed", False))
         if closed is not None:
             closed.deleteLater()
-        if self._unloading or save_completed:
+        if self._unloading or save_completed or self._last_functional is not closed:
             return
         # BEGIN GEMAPI
         if origin == "assistant" and self.assistant is not None:
@@ -1102,16 +1145,15 @@ class SigMilieuxUX(QObject):
             self._show_functional(self.report)
             return
         from .report_dialog import ReportDialog
-        self.report = ReportDialog(self.iface, self.iface.mainWindow(), session=self.session,
-                                   family=family or "prestations", selection=selection)
+        self._track_window("report", ReportDialog(self.iface, self.iface.mainWindow(), session=self.session,
+                           family=family or "prestations", selection=selection), self._report_closed)
         if self.home is not None:
             self.home.hide()
-        self.report.finished.connect(self._report_closed)
         self._show_functional(self.report)
 
     def _report_closed(self, _result):
         closed, self.report = self.report, None
         if closed is not None:
             closed.deleteLater()
-        if self.home is not None and not self._unloading:
+        if self.home is not None and self._last_functional is closed and not self._unloading:
             self._show_home()

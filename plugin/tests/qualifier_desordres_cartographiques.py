@@ -225,6 +225,164 @@ def move_observation(root, uid, photo, parent):
     report['observation_desordre_vegetation'] = True
 
 
+def window_lifecycle(root, photo):
+    from sqlite3 import ProgrammingError
+    from unittest.mock import patch
+    from gemapi_qgis.spatialite import connect
+    from gemapi_qgis.surveillance import active_editors, open_photo_editor
+
+    tool = utils.plugins['gemapi_qgis']
+    tool.show_dialog()
+    draft = tool.start_surveillance('observations')
+    draft.attributes.fields['designation'].setText('Saisie fictive à conserver')
+    snapshot = draft.state()
+    tool.action.trigger()
+    wait()
+    assert not draft.isVisible() and draft in active_editors()
+    tool.action.trigger()
+    wait()
+    assert draft.isVisible() and draft.state() == snapshot
+    canvas = iface.mapCanvas()
+    pan = canvas.mapTool()
+    draft.pick_parent.click()
+    wait()
+    assert not draft.isVisible() and draft.map_tool is canvas.mapTool()
+    QTest.keyClick(canvas.viewport(), Qt.Key_Escape)
+    wait()
+    assert draft.isVisible() and draft.map_tool is None and canvas.mapTool() is pan
+    draft.pick_parent.click()
+    with patch('gemapi_qgis.surveillance_widgets.candidate_query', return_value='SELECT fonction_fictive_absente()'):
+        QTest.mouseClick(canvas.viewport(), Qt.LeftButton, Qt.NoModifier, canvas.viewport().rect().center())
+        wait()
+    assert draft.map_choice is not None and 'indisponible' in draft.map_choice.message.text()
+    draft.map_choice.reject()
+    wait()
+    assert draft.map_choice is None and draft.isVisible() and draft.state() == snapshot
+
+    tool.show_management()
+    assert tool.manage.isVisible() and not draft.isVisible()
+    assert tool.start_surveillance('desordres') is None
+    assert draft.isVisible() and draft.state() == snapshot
+    grab(draft, 'cycle-brouillon-premier-plan')
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.No) as confirmation:
+        draft.reject()
+        assert confirmation.called and draft.isVisible()
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        draft.reject()
+    wait()
+    assert draft not in active_editors()
+
+    step('Prestations, rapports et nouvelle fiche après enregistrement')
+    database = root / 'montagny.sqlite'
+    with closing(connect(database, readonly=True)) as reader:
+        ids = [row[0] for row in reader.execute('SELECT id FROM prestations ORDER BY id LIMIT 2')]
+        dike, = reader.execute('SELECT id FROM digues ORDER BY id LIMIT 1').fetchone()
+    first = tool.open_prestation(ids[0])
+    with patch.object(QMessageBox, 'question', side_effect=AssertionError('Confirmation inattendue')):
+        second = tool.open_prestation(ids[1])
+    assert second is not first and second.current_prestation_id == ids[1]
+    second.intituleEdit.setText('Brouillon de prestation fictif')
+    tool.show_report()
+    assert tool.report.isVisible() and not second.isVisible()
+    try:
+        tool.open_prestation(ids[0])
+    except ValueError:
+        assert second.isVisible() and second.intituleEdit.text() == 'Brouillon de prestation fictif'
+    else:
+        raise AssertionError('La prestation en brouillon a été remplacée.')
+    from gemapi_qgis.surveillance import open_editor
+    anchor, _ = feature_for('digues', dike)
+    disorder = open_editor(iface, anchor, 'desordres', parent=('digues', dike))
+    disorder.attributes.fields['designation'].setText('Désordre fictif enregistré')
+    disorder.save()
+    assert disorder.committed
+    observation = tool.start_surveillance('observations')
+    assert observation and observation is not disorder
+    observation.attributes.fields['designation'].setText('Observation fictive à récupérer')
+    photo_layer, _ = feature_for('photos', photo)
+    photo_draft = open_photo_editor(iface, photo_layer, photo)
+    photo_draft.attributes.fields['designation'].setText('Photo fictive à récupérer')
+    assistant = None
+    if hasattr(tool, 'show_assistant'):
+        tool.show_assistant()
+        assistant = tool.assistant
+        assistant.input.setPlainText('Brouillon IA fictif à récupérer')
+
+    step('Fermeture de projet avec brouillons de suivi, de photo et de prestation')
+    previous_session = tool.session
+    wait()
+    project.setDirty(False)
+    project.clear()
+    wait()
+    assert not tool.creation and not tool.manage and not tool.report and not active_editors()
+    assert second.isVisible() and not second.saveButton.isVisible()
+    assert observation.retired and photo_draft.retired and observation.isVisible() and photo_draft.isVisible()
+    grab(observation, 'cycle-brouillon-recupere')
+    for editor in (observation, photo_draft):
+        try:
+            editor.db.execute('SELECT 1')
+        except ProgrammingError:
+            pass
+        else:
+            raise AssertionError('Une connexion de brouillon est restée ouverte.')
+    try:
+        previous_session.connection()
+    except ValueError as error:
+        assert 'fermée' in str(error)
+    else:
+        raise AssertionError('La session du projet précédent reste accessible.')
+    if assistant is not None:
+        assert assistant.retired and assistant.isVisible() and not assistant.open_button.isEnabled()
+        assert assistant.input.toPlainText() == 'Brouillon IA fictif à récupérer'
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        for window in (second, observation, photo_draft, assistant):
+            if window is not None:
+                window.reject()
+    wait()
+    assert project.read(str(root / 'prestations_demo.qgz'))
+    wait()
+    tool.show_dialog()
+    for _ in range(2):
+        clean = tool.start_surveillance('observations')
+        with patch.object(QMessageBox, 'question', side_effect=AssertionError('Confirmation inattendue')):
+            clean.reject()
+        wait()
+    step('Destruction directe et désactivation de l’extension')
+    destroyed = tool.start_surveillance('observations')
+    connection = destroyed.db
+    destroyed.hide()
+    destroyed.deleteLater()
+    wait()
+    assert not active_editors()
+    try:
+        connection.execute('SELECT 1')
+    except ProgrammingError:
+        pass
+    else:
+        raise AssertionError('La destruction directe de la fenêtre a laissé sa connexion ouverte.')
+    reopened = tool.start_surveillance('observations')
+    reopened.attributes.fields['designation'].setText('Saisie avant désactivation')
+    assert utils.unloadPlugin('gemapi_qgis')
+    wait()
+    assert reopened.retired and reopened.isVisible() and not active_editors()
+    assert utils.loadPlugin('gemapi_qgis') and utils.startPlugin('gemapi_qgis')
+    wait()
+    from gemapi_qgis.surveillance import active_editors
+    tool = utils.plugins['gemapi_qgis']
+    tool.show_dialog()
+    clean = tool.start_surveillance('observations')
+    assert clean and not clean.retired
+    clean.reject()
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        reopened.reject()
+    wait()
+    project.setDirty(False)
+    project.clear()
+    wait()
+    assert not active_editors()
+    report['cycle_fenetres'] = True
+
+
 def run():
     from gemapi_qgis.session_data import set_local_author
     from gemapi_qgis.patrimony_forms import ParentWrapper
@@ -322,6 +480,8 @@ def run():
         feature['parent'] = 'conservé'
         wrapper.setFeature(feature)
         assert wrapper.value() == 'conservé'
+        step('Cycle des fenêtres, sauvegarde, abandon et changement de projet')
+        window_lifecycle(root, photo)
         assert not errors and not report['demandes_python'], (errors, report)
         assert sha256(qgz.read_bytes()).hexdigest() == initial
         report.update(qgz_sha256=initial, repli=True, temoins=True)

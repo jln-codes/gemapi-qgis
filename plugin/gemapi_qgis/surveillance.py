@@ -20,7 +20,8 @@ from .surveillance_media import pending, recover
 from .feature_details import history, open_object, context, link
 from .photo_gallery import Gallery
 from .photo_paths import project_root
-from .window_geometry import initialize_window, scroll_page
+from .window_geometry import (freeze_fields, initialize_window, reveal, scroll_page,
+                              show_recovered_coordinates, window_alive)
 
 _dialogs = set()
 
@@ -39,7 +40,7 @@ def _track_dialog(dialog):
 
 def active_editors():
     return tuple(form for form in _dialogs if isinstance(form, (SurveillanceDialog, PhotoDialog))
-                 and not sip.isdeleted(form) and not form.retired)
+                 and window_alive(form) and not form.retired)
 
 
 class Events(QObject):
@@ -112,8 +113,8 @@ class SurveillanceDialog(QDialog):
     def layer(self): return self.anchor
 
     def on_change(self, path):
-        if path == str(self.db.path):
-            if self.table == 'observations' and self.uid and not self.retired and self.photos.edits() is None:
+        if not self.retired and path == str(self.db.path):
+            if self.table == 'observations' and self.uid and self.photos.edits() is None:
                 self.photos.load(self.db, self.table, self.uid)
             self.refresh()
 
@@ -238,9 +239,22 @@ class SurveillanceDialog(QDialog):
                 restore_map_tool(self.iface.mapCanvas(), tool, previous)
             tool.deleteLater()
             if show:
-                self.show()
-                self.raise_()
-                self.activateWindow()
+                reveal(self)
+
+    def suspend_map(self):
+        self.stop_map(show=False)
+        if self.capture is not None:
+            capture, self.capture = self.capture, None
+            capture.cancel(notify=False)
+        if window_alive(self.map_choice):
+            self.map_choice.hide()
+
+    def resume(self):
+        self.stop_map(show=False)
+        reveal(self.map_choice)
+
+    def pending_coordinates(self):
+        return self.capture.pending_coordinates() if self.capture is not None else ''
 
     def map_interrupted(self, tool):
         if tool is self.map_tool:
@@ -328,7 +342,8 @@ class SurveillanceDialog(QDialog):
                         self.geometry = append_geometry_part(self.geometry,geometry) if append else geometry
                         self.geometry_changed = True; self.geometry_status()
                 except (ValueError, RuntimeError) as error: message = str(error)
-                self.message.setText(message); self.show()
+                self.message.setText(message)
+                reveal(self)
             self.capture = GeometryCapture(self.iface.mapCanvas(),kind,completed,
                 QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db)))
             self.hide(); self.capture.start()
@@ -347,6 +362,8 @@ class SurveillanceDialog(QDialog):
         except (ValueError, TypeError, RuntimeError) as error: self.message.setText(str(error))
 
     def save(self):
+        if self.committed:
+            return
         try:
             self.check_context()
             root = project_root()
@@ -377,7 +394,7 @@ class SurveillanceDialog(QDialog):
         self.buttons.button(QDialogButtonBox.Cancel).setText('Fermer')
         self.tabs.widget(0).setEnabled(False)
         for i in range(1,self.history_index): self.tabs.widget(i).setEnabled(False)
-        self.message.setText('Enregistrement validé. Consultez l’historique ou la galerie ; fermez pour commencer une autre opération.')
+        self.message.setText('Enregistrement validé. L’historique et la galerie restent consultables.')
         self.tabs.setTabVisible(self.history_index,self.table=='desordres')
         self.tabs.setTabVisible(self.gallery_index,self.table=='observations' or bool(observation))
         self.gallery_uid = observation
@@ -458,10 +475,9 @@ class SurveillanceDialog(QDialog):
         try:
             uid=self.photo_context()
             if uid:
-                dialog=PhotoDialog(self.iface,self.anchor,uid)
+                dialog=open_photo_editor(self.iface,self.anchor,uid,origin=self)
                 self.dialogs.add(dialog)
                 dialog.finished.connect(lambda:self.dialogs.discard(dialog))
-                dialog.show()
         except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
     def remove_photo(self):
@@ -473,6 +489,8 @@ class SurveillanceDialog(QDialog):
         except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
     def navigate(self,url):
+        if self.retired:
+            return
         pieces = url.path().split('/',1)
         if len(pieces)!=2:return
         family,uid=pieces
@@ -480,62 +498,111 @@ class SurveillanceDialog(QDialog):
         elif open_object(self,family,uid,self.dialogs) is None:
             self.message.setText("Fiche indisponible dans les couches du projet.")
 
+    def has_draft(self):
+        if self.committed:
+            return False
+        try:
+            return bool(self.pending_coordinates()) or self.state() != self.initial_state
+        except ValueError:
+            return True
+
+    def interaction_active(self):
+        return any(tool is not None for tool in (self.map_tool, self.map_choice, self.capture))
+
     def reject(self):
-        try: dirty=self.state()!=self.initial_state
-        except ValueError: dirty=True
-        if not self.committed and not self.retired and dirty and QMessageBox.question(self,'Annuler la saisie',
+        if self.has_draft() and QMessageBox.question(self,'Annuler la saisie',
             'Abandonner ce brouillon ? Aucun fichier original ne sera modifié.',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:
             return
         super().reject()
 
     def retire(self):
+        if self.retired:
+            return
         self.retired=True
-        self.stop_map(show=False)
-        if self.map_choice is not None: self.map_choice.reject()
-        if self.capture: self.capture.cancel(notify=False); self.capture=None
-        self.tabs.setEnabled(False); self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        if not self.has_draft():
+            self.reject()
+            return
+        coordinates = self.pending_coordinates()
+        self.release_context()
+        self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
         self.message.setText('Projet changé ou extension désactivée. Brouillon conservé à l’écran, écriture désactivée. Copiez les informations utiles avant de fermer.')
-        self.show()
+        freeze_fields(self.tabs)
+        show_recovered_coordinates(self, coordinates)
+        reveal(self)
 
-    def closed(self,*_):
+    def release_context(self):
         self.parent_selector.object.timer.stop()
         events.changed.disconnect(self.on_change)
-        self.stop_map(show=False)
+        self.suspend_map()
         if self.map_choice is not None: self.map_choice.reject()
-        if self.capture:self.capture.cancel(notify=False)
-        for dialog in tuple(self.dialogs): dialog.close()
-        self.db.close(); _dialogs.discard(self)
+        for dialog in tuple(self.dialogs):
+            if window_alive(dialog) and not isinstance(dialog, PhotoDialog):
+                dialog.close()
+        self.db.close()
+        _dialogs.discard(self)
+
+    def closed(self,*_):
+        if self in _dialogs:
+            self.release_context()
 
 
-def open_editor(iface, anchor, table, **kwargs):
-    from qgis.PyQt import sip
+def open_in_context(dialog, origin=None):
     from .plugin import _active_plugin
-    if any(isinstance(form,SurveillanceDialog) and not form.committed and not form.retired for form in _dialogs):
-        raise ValueError('Terminez ou fermez la fiche de suivi déjà ouverte.')
-    dialog=SurveillanceDialog(iface,anchor,table,**kwargs)
-    origins={form for form in _dialogs if form is not dialog and form.isVisible()}
-    presentation=_active_plugin._forms_presentation if _active_plugin else None
-    if presentation:
-        for form in tuple(presentation.forms.values()):
-            if not sip.isdeleted(form) and form.isVisible() and form.layer() and form.layer().providerType()=='spatialite' and source_path(QgsDataSourceUri(form.layer().source()))==dialog.db.path:
-                window=form.window()
-                if window is not iface.mainWindow() and window.isWindow():origins.add(window)
-    path=dialog.db.path
-    def restore():
-        from .session_data import _connection_info
-        try:
-            if _connection_info(QgsProject.instance())!=path:return
-        except ValueError:return
-        for window in origins:
-            if sip.isdeleted(window):continue
-            if isinstance(window,(SurveillanceHome,SurveillanceDialog)) and window not in _dialogs:continue
-            window.show()
-    dialog.finished.connect(restore)
-    for window in origins:window.hide()
-    if _active_plugin:
-        dialog.installEventFilter(_active_plugin)
-        _active_plugin._last_functional=dialog
-    dialog.show();return dialog
+    plugin = _active_plugin
+    if window_alive(origin) and origin is not dialog.iface.mainWindow() and origin.isVisible():
+        origin.hide()
+
+        def forget(*_):
+            nonlocal origin
+            origin = None
+
+        def restore(*_):
+            if not window_alive(origin):
+                return
+            if isinstance(origin, QDialog):
+                origin.finished.disconnect(forget)
+            if dialog.retired or (plugin is not None and (plugin._releasing_forms or plugin._unloading
+                                                          or plugin._last_functional is not dialog)):
+                return
+            if plugin is not None and origin in plugin._functional_windows():
+                plugin._show_functional(origin, activate=origin is not plugin.home)
+            else:
+                reveal(origin)
+
+        if isinstance(origin, QDialog):
+            origin.finished.connect(forget)
+        dialog.finished.connect(restore)
+    if plugin is not None:
+        plugin._show_functional(dialog)
+    else:
+        reveal(dialog)
+    return dialog
+
+
+def available_editor(cls):
+    for form in active_editors():
+        if not isinstance(form, cls) or form.committed:
+            continue
+        if form.has_draft() or isinstance(form, SurveillanceDialog) and form.interaction_active():
+            from .plugin import _active_plugin
+            if _active_plugin is not None:
+                _active_plugin._show_functional(form)
+            else:
+                reveal(form)
+                if isinstance(form, SurveillanceDialog):
+                    form.resume()
+            raise ValueError('La fiche active a été ramenée au premier plan. Vous pouvez reprendre sa saisie.')
+        form.reject()
+
+
+def open_editor(iface, anchor, table, *, origin=None, **kwargs):
+    available_editor(SurveillanceDialog)
+    return open_in_context(SurveillanceDialog(iface, anchor, table, **kwargs), origin)
+
+
+def open_photo_editor(iface, anchor, uid, *, origin=None):
+    available_editor(PhotoDialog)
+    return open_in_context(PhotoDialog(iface, anchor, uid), origin)
 
 
 class SurveillanceHome(QDialog):
@@ -610,7 +677,7 @@ class SurveillanceHome(QDialog):
     def launch(self,table,**kwargs):
         try:
             ensure_saved(self.anchor,self.source)
-            return self.keep(open_editor(self.iface,self.anchor,table,**kwargs))
+            return self.keep(open_editor(self.iface,self.anchor,table,origin=self,**kwargs))
         except (ValueError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
     def chosen(self):
@@ -658,26 +725,33 @@ class SurveillanceHome(QDialog):
 
     def closed(self,*_):
         self.scope.object.timer.stop()
+        for child in tuple(self.children):
+            if window_alive(child) and not isinstance(child, SurveillanceDialog):
+                child.close()
         events.changed.disconnect(self.on_change);self.db.close();_dialogs.discard(self)
 
 
-def dispatch(iface,layer_id,uid,operation):
+def dispatch(iface,layer_id,uid,operation,*,origin=None):
     layer=QgsProject.instance().mapLayer(layer_id)
     if layer is None:raise ValueError('La couche a été retirée.')
     family=business_table(QgsDataSourceUri(layer.source()));uid=str(UUID(str(uid)))
     from .suivi import destination
     destination(family, operation)
     if operation=='éditer' and family=='photos':
-        dialog=PhotoDialog(iface,layer,uid);dialog.show();return dialog
-    if operation=='éditer':return open_editor(iface,layer,family,uid=uid)
-    if operation=='photographier':return open_editor(iface,layer,'observations',uid=uid)
-    return open_editor(iface,layer,'desordres' if operation=='signaler' else 'observations',parent=(family,uid))
+        return open_photo_editor(iface,layer,uid,origin=origin)
+    if operation=='éditer':return open_editor(iface,layer,family,uid=uid,origin=origin)
+    if operation=='photographier':return open_editor(iface,layer,'observations',uid=uid,origin=origin)
+    return open_editor(iface,layer,'desordres' if operation=='signaler' else 'observations',parent=(family,uid),origin=origin)
 
 
 def close_dialogs():
     for dialog in tuple(_dialogs):
-        if isinstance(dialog,(SurveillanceDialog,PhotoDialog)):dialog.retire()
-        else:dialog.close()
+        if not window_alive(dialog):
+            continue
+        if isinstance(dialog,(SurveillanceDialog,PhotoDialog)):
+            dialog.retire()
+        else:
+            dialog.close()
 
 
 def confirm_delete(parent,db,table,uid):
@@ -719,9 +793,6 @@ class PhotoDialog(QDialog):
         self.buttons.button(QDialogButtonBox.Save).setEnabled(not self.db.readonly)
         initialize_window(self, "surveillance_photo", iface.mainWindow())
         self.finished.connect(self.closed);_track_dialog(self)
-        from .plugin import _active_plugin
-        if _active_plugin:
-            self.installEventFilter(_active_plugin);_active_plugin._last_functional=self
 
     def save(self):
         try:
@@ -733,18 +804,29 @@ class PhotoDialog(QDialog):
             self.committed=True;refresh(self.db,{'photos'});self.accept()
         except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
+    def has_draft(self):
+        return not self.committed and self.attributes.values() != self.initial_state
+
     def reject(self):
-        if not self.retired and not self.committed and self.attributes.values()!=self.initial_state:
+        if self.has_draft():
             if QMessageBox.question(self,'Annuler la correction','Abandonner cette correction ?',
                     QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         super().reject()
 
     def retire(self):
-        self.retired=True;self.attributes.setEnabled(False);self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.retired=True
+        if not self.has_draft():
+            self.reject()
+            return
+        self.closed()
+        freeze_fields(self.attributes)
+        self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
         self.message.setText('Projet changé ou extension désactivée. Copiez le brouillon utile puis fermez cette fiche.')
+        reveal(self)
 
     def closed(self,*_):
-        self.db.close();_dialogs.discard(self)
+        if self in _dialogs:
+            self.db.close();_dialogs.discard(self)
 
 
 class SurveillanceAction(QgsMapLayerAction):

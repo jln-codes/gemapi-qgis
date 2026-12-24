@@ -2,7 +2,7 @@
 import sqlite3
 
 from qgis.PyQt.QtCore import QDate
-from qgis.PyQt.QtWidgets import (QDateEdit, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
+from qgis.PyQt.QtWidgets import (QDateEdit, QCheckBox, QComboBox, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
                                  QLineEdit, QMessageBox, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 from .feature_details import designation
@@ -12,7 +12,7 @@ from .patrimoine import ancetres
 from .patrimony_picker import PatrimonyResults, catalog_label, catalog_rows
 from .record import TARGETS
 from .reclassification import DISORDER, preview, reclassify
-from .reparent_dialog import FAMILIES, readonly_label
+from .reparent_dialog import FAMILIES, PatrimonyOperation, readonly_label
 
 
 def populate(combo, items, selected=None):
@@ -25,7 +25,7 @@ def populate(combo, items, selected=None):
     combo.blockSignals(False)
 
 
-class Reorganization(QDialog):
+class Reorganization(PatrimonyOperation):
     def __init__(self, plugin, family=None, uid=None):
         super().__init__(plugin.iface.mainWindow())
         self.plugin = plugin
@@ -93,6 +93,7 @@ class Reorganization(QDialog):
         self.ok = buttons.button(QDialogButtonBox.Ok)
         buttons.accepted.connect(self.submit)
         buttons.rejected.connect(self.reject)
+        self.confirmation, self.feedback = self.ok, self.message
         layout.addWidget(buttons)
         populate(self.family, [(None, 'Choisir une famille…'), (DISORDER, 'Désordre'), *FAMILIES.items()], family)
         self.family.setEnabled(not self.fixed_origin)
@@ -232,6 +233,8 @@ class Reorganization(QDialog):
             self.message.setText(str(exc))
 
     def submit(self):
+        if self.retired:
+            return
         if not self.ok.isEnabled():
             return
         try:
@@ -257,3 +260,6 @@ class Reorganization(QDialog):
             self.plugin._patrimony_saved(self.plan.target, self.db, previous=self.plan.source)
         except (ValueError, sqlite3.Error, OSError) as exc:
             self.message.setText(str(exc))
+
+    def has_draft(self):
+        return self.target.currentData() is not None

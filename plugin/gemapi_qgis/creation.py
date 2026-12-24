@@ -33,7 +33,7 @@ from .surveillance_widgets import PendingPhotos
 from .management import load_prestation
 from .perf import measure, profiled
 from .session_data import CACHE_ENABLED, connection_from_project, local_author
-from .window_geometry import initialize_window
+from .window_geometry import freeze_fields, initialize_window, reveal, show_recovered_coordinates
 from .prestation_focus import focus_prestation
 
 
@@ -115,6 +115,7 @@ class CreationDialog(QDialog):
         self._geometry_building = False
         self._drawing_snapshot = None
         self._disposing = False
+        self._retired = False
         self._close_confirmed = False
         self._saved_snapshot = None
         self._empty_date = QDate(1900, 1, 1)
@@ -420,9 +421,7 @@ class CreationDialog(QDialog):
         self.statusLabel.setText(message)
         self._filter_objects()
         if not self._disposing:
-            self.show()
-            self.raise_()
-            self.activateWindow()
+            reveal(self)
 
     def cancel_capture(self, notify=True):
         capture = self._capture
@@ -471,20 +470,40 @@ class CreationDialog(QDialog):
 
     def retire(self):
         """Conserver les saisies d’une ancienne base en consultation jusqu’à fermeture."""
+        self._retired = True
+        coordinates = self.pending_coordinates()
         self.cancel_capture(notify=False)
         self._stop_map_selection(show_form=False)
-        self._set_editable(False)
+        self.photos.set_editable(False)
+        freeze_fields(self)
         self.reloadButton.hide()
+        self.saveButton.hide()
         self.statusLabel.setText("La base a changé. Cette fiche conserve votre saisie en consultation.")
         self.backButton.setText("Fermer la fiche")
-        self.show()
+        self.backButton.setEnabled(True)
+        show_recovered_coordinates(self, coordinates)
+        reveal(self)
 
     def shutdown(self):
         """Release canvas resources when QGIS unloads the plugin."""
         self._disposing = True
         self.cancel_capture(notify=False)
-        self._stop_map_selection()
+        self._stop_map_selection(show_form=False)
         self.close()
+
+    def resume(self):
+        self._stop_map_selection(show_form=False)
+
+    def suspend_map(self):
+        self.resume()
+        self.cancel_capture(notify=False)
+
+    def pending_coordinates(self):
+        return self._capture.pending_coordinates() if self._capture is not None else ''
+
+    def has_draft(self):
+        return (not self._save_completed and self.mode in ('create', 'edit')
+                and (bool(self.pending_coordinates()) or self._snapshot() != self._saved_snapshot))
 
     def _toggle_map_selection(self, checked):
         if not checked:
@@ -520,12 +539,13 @@ class CreationDialog(QDialog):
         if restore:
             restore_map_tool(canvas, tool, self._previous_map_tool)
         self._previous_map_tool = None
+        tool.deleteLater()
         self._update_geometry_status()
         self.distanceSpin.setEnabled(True)
         self.distanceUnitCombo.setEnabled(True)
         self._filter_objects()
         if show_form and not self._disposing:
-            self.show()
+            reveal(self)
 
     def _map_point_selected(self, point, tool):
         if tool is not self._map_tool:
@@ -542,9 +562,7 @@ class CreationDialog(QDialog):
             QgsMessageLog.logMessage(traceback.format_exc(), "gemapi-qgis", Qgis.Warning)
             self.statusLabel.setText("Le point cliqué ne peut pas servir de référence spatiale.")
         finally:
-            self.show()
-            self.raise_()
-            self.activateWindow()
+            reveal(self)
 
     def _reference_geometry(self):
         return self._map_reference if self._map_reference is not None else self.geometry
@@ -1419,7 +1437,7 @@ class CreationDialog(QDialog):
 
     @profiled("form.save")
     def _save(self, *_, preview=False):
-        if self._save_completed:
+        if self._save_completed or self._retired:
             return
         if self.mode == "edit":
             self._save_edit(preview=preview)
@@ -1653,9 +1671,7 @@ class CreationDialog(QDialog):
         self._saved_snapshot = self._snapshot()
 
     def _confirm_abandon(self):
-        if self.mode not in ("create", "edit"):
-            return True
-        if self._snapshot() == self._saved_snapshot:
+        if not self.has_draft():
             return True
         return QMessageBox.question(
             self, "Modifications non enregistrées",

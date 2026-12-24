@@ -1,8 +1,10 @@
-"""Initial window geometry shared by the plugin dialogs."""
+"""Shared window presentation for the plugin dialogs."""
 
+from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QTimer, Qt
 from qgis.PyQt.QtGui import QGuiApplication
-from qgis.PyQt.QtWidgets import QLayout, QPushButton, QScrollArea
+from qgis.PyQt.QtWidgets import (QAbstractSpinBox, QCheckBox, QComboBox, QLayout, QLineEdit,
+                                 QPlainTextEdit, QPushButton, QScrollArea)
 
 
 INITIAL_SIZES = {
@@ -18,6 +20,38 @@ INITIAL_SIZES = {
     "surveillance_photo": (760, 470),
     "patrimony_choice": (640, 480),
 }
+
+
+def window_alive(window):
+    return window is not None and not sip.isdeleted(window)
+
+
+def reveal(window, *, activate=True):
+    if not window_alive(window):
+        return
+    if window.isMinimized():
+        window.setWindowState(window.windowState() & ~Qt.WindowMinimized)
+    window.show()
+    window.raise_()
+    if activate:
+        window.activateWindow()
+
+
+def freeze_fields(root):
+    for kind in (QLineEdit, QPlainTextEdit, QAbstractSpinBox):
+        for field in root.findChildren(kind):
+            field.setReadOnly(True)
+    for kind in (QPushButton, QComboBox, QCheckBox):
+        for field in root.findChildren(kind):
+            field.setEnabled(False)
+
+
+def show_recovered_coordinates(dialog, coordinates):
+    if coordinates:
+        field = QPlainTextEdit(coordinates, dialog)
+        field.setReadOnly(True)
+        field.setMaximumHeight(110)
+        dialog.layout().insertWidget(0, field)
 
 
 def initialize_window(dialog, kind, parent=None):
