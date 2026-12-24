@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import traceback
+from unittest.mock import patch
 
 os.environ['GEMAPI_FORM03'] = '1'
 sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
@@ -12,7 +13,7 @@ from qgis.core import QgsApplication, QgsDataSourceUri, QgsGeometry, QgsVectorLa
 from qgis.gui import QgsAttributeEditorContext
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox, QLineEdit
+from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QDialogButtonBox, QLineEdit, QMessageBox
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, layer_for, monitor, out,
                                       project, report, settle, step, utils)
 
@@ -167,10 +168,14 @@ def disorders(tool, reader):
     urgency.setCurrentIndex(urgency.findData('RefUrgence:4'))
     observation.parent_selector.set_parent(parent)
     settle()
-    assert urgency.isHidden() and urgency.currentData() == 'RefUrgence:99'
+    assert urgency.isHidden() and urgency.currentData() == 'RefUrgence:4'
+    assert 'Indéfini' in observation.attachment_note.text()
     observation.parent_selector.set_parent(('desordres', uid))
-    assert urgency.isVisible() and urgency.currentData() == 'RefUrgence:99'
-    close(observation)
+    assert urgency.isVisible() and urgency.currentData() == 'RefUrgence:4'
+    assert not observation.attachment_note.isVisible()
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes) as confirmation:
+        close(observation)
+    assert confirmation.called
     home.close()
     settle()
 
