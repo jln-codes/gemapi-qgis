@@ -29,9 +29,11 @@ def check_layers(srid, path, ids=None):
     assert Path(project.fileName()) == path
     assert project.crs().authid() == f"EPSG:{srid}"
     layers = project.mapLayers()
+    from gemapi_qgis.project_template import IGN_BACKGROUND_IDS
     from gemapi_qgis.spatialite import EDITION
     expected = 74 if EDITION == "gemapi" else 71
-    assert len(layers) == expected + 1
+    assert len(layers) == expected + 1 + len(IGN_BACKGROUND_IDS)
+    assert IGN_BACKGROUND_IDS <= layers.keys()
     assert not bad_layers, bad_layers
     invalid = [(layer.name(), layer.error().summary()) for layer in layers.values()
                if not layer.isValid()]

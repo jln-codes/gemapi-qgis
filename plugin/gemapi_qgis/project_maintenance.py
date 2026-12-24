@@ -14,7 +14,7 @@ from zipfile import ZipFile
 
 from .project_context import qualify, source_signature
 from .project_service import _database_paths, project_layers
-from .project_template import project_bytes
+from .project_template import IGN_BACKGROUND_IDS, project_bytes
 from .cartography import CHARTER, SECTOR_VIEW, layer_family
 from .project_resources import resource_path
 from .measure_display import length_fields
@@ -183,9 +183,6 @@ def tree_fingerprint(tree):
     for node in tree.iter('layer-tree-layer'):
         node.attrib.pop('source', None)
     return hashlib.sha256(repr(canonical(tree)).encode()).hexdigest()
-
-
-IGN_BACKGROUND_IDS = {'plan_ign_epure', 'plan_ign_raster', 'orthophotographies_ign'}
 
 
 def _add_standard_backgrounds(root, reference, conflicts):

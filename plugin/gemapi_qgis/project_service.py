@@ -20,7 +20,7 @@ from .cartography import ROOT_EXTENTS, SECTOR_VIEW, sector_database
 from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
-from .project_template import complete_template, generate, project_bytes
+from .project_template import IGN_BACKGROUND_IDS, complete_template, generate, project_bytes
 from .spatialite import APPLICATION_ID, EDITION, VERSION, connect, installed_srid, load_spatialite
 from .sqlite_uri import sqlite_uri
 
@@ -232,8 +232,9 @@ def _validate_pair(project, database, *, published_path=None, blank=False):
                     or private[0].findtext("flags/Private") != "1"
                     or root.find(f"./layer-tree-group//layer-tree-layer[@id='{PRINT_DIKE_ID}']") is not None):
         raise ValueError("Couche privée de mise en page incorrecte.")
-    if ({layer.findtext("id") for layer in local_layers if layer not in private} !=
-            {layer.findtext("id") for layer in template.findall("projectlayers/maplayer")}
+    expected = {layer.findtext("id") for layer in template.findall("projectlayers/maplayer")} | IGN_BACKGROUND_IDS
+    if ({layer.findtext("id") for layer in local_layers if layer not in private} != expected
+            or len(local_layers) != len(expected) + len(private)
             or _database_paths(root, published_path or project) != (database,)):
         raise ValueError("Couches ou chemin de base incorrects dans le projet construit.")
     relations = root.findall("relations/relation")

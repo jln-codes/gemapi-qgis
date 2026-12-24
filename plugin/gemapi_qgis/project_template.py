@@ -25,6 +25,9 @@ from .form_layout import configure
 from .spatialite import EDITION, connect, installed_srid
 
 
+IGN_BACKGROUND_IDS = frozenset(('plan_ign_epure', 'plan_ign_raster', 'orthophotographies_ign'))
+
+
 def _project_extent(db, crs):
     bounds = None
     for table, field in db.execute("SELECT f_table_name,f_geometry_column FROM geometry_columns "

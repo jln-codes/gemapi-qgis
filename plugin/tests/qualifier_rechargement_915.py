@@ -59,9 +59,12 @@ def inspect(label, path):
                                 locales=len(local), invalides=invalid, mauvais_scr=wrong_crs))
     assert Path(project.fileName()) == path, (path, project.fileName())
     assert project.crs().authid() == "EPSG:3950"
+    from gemapi_qgis.project_template import IGN_BACKGROUND_IDS
     from gemapi_qgis.spatialite import EDITION
     expected_local = 74 if EDITION == "gemapi" else 71
-    assert len(layers) == expected_local + 1 and len(local) == expected_local and not invalid and not wrong_crs, report["etapes"][-1]
+    assert len(layers) == expected_local + 1 + len(IGN_BACKGROUND_IDS), report["etapes"][-1]
+    assert IGN_BACKGROUND_IDS <= layers.keys()
+    assert len(local) == expected_local and not invalid and not wrong_crs, report["etapes"][-1]
     return set(layers)
 
 
