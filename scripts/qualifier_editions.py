@@ -53,8 +53,11 @@ def report(edition, evidence, lot, revision):
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
     galleries = json.loads((evidence / "galeries/resultat.json").read_text())
     disorders = json.loads((evidence / "desordres-cartographiques/resultat.json").read_text())
-    if disorders["dimensions"] != ["points", "lignes", "polygones"] or not disorders["repli"]:
+    if (disorders["dimensions"] != ["points", "lignes", "polygones"] or not disorders["repli"]
+            or not disorders["observation_desordre_vegetation"]):
         raise ValueError("Recette des fiches cartographiques incomplète")
+    if not all(galleries[key] for key in ('rattachement_direct', 'reclassement_direct')):
+        raise ValueError("Recette du rattachement et du reclassement depuis les fiches incomplète")
     maps = json.loads((evidence / "cartographie/resultat.json").read_text())
     native_maps = json.loads((evidence / "cartographie-native/resultat.json").read_text())
     pdf = json.loads((evidence / "rapports-02/resultat.json").read_text())
@@ -110,7 +113,7 @@ QGIS Desktop en profil vierge, création et réouverture des dix projets, démon
 
 Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 
-Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop.
+Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop. Depuis la galerie native, choix cartographique de la végétation, confirmation de la remise de l’urgence à Indéfini, aller-retour et annulation vérifiés. UUID, données métier et photographie conservés. Depuis les tables attributaires, transfert et reclassement accessibles par leurs actions directes.
 
 Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny. Rendus, légendes filtrées, création groupée, emprises modifiées, transfert, suppression, désordres hérités, copie personnelle et restauration vérifiés dans QGIS Desktop.
 

@@ -336,18 +336,100 @@ class Surveillance(unittest.TestCase):
 
     def test_widgets_switch_clear_and_cancel_without_copy(self):
         selector=ParentSelector(self.db,disorders=True);self.assertIsNone(selector.value())
+        prior = None
         for family in (*PARENTS,'desordres'):
             uid=self.db.execute(f'SELECT id FROM {family} LIMIT 1').fetchone()[0]
             selector.family.setCurrentIndex(selector.family.findData(family))
-            self.assertIsNone(selector.value())
-            selector.set_parent((family,uid));self.assertEqual(selector.value(),(family,uid))
+            self.assertEqual(selector.value(), prior)
+            prior = (family, uid)
+            selector.set_parent(prior);self.assertEqual(selector.value(), prior)
         selector.set_parent(self.parent);self.assertEqual(selector.value(),self.parent)
-        selector.family.setCurrentIndex(selector.family.findData('ah_ouvrage'));self.assertIsNone(selector.value())
+        selector.family.setCurrentIndex(selector.family.findData('ah_ouvrage'));self.assertEqual(selector.value(),self.parent)
+        selector.set_parent(None);self.assertIsNone(selector.value())
         fields=Attributes(self.db,'observations');self.assertEqual(fields.values()['urgence_id'],'RefUrgence:99')
         photos=PendingPhotos(self.db);photos.add_files(self.images)
         self.assertEqual(len(photos.values()),2);photos.remove_current();self.assertEqual(len(photos.values()),1)
         self.assertFalse((self.root/'medias').exists())
         for widget in (selector,fields,photos):widget.deleteLater()
+
+    def test_patrimony_picker_filters_and_pages_without_choosing(self):
+        from qgis.PyQt.QtCore import Qt
+        from qgis.PyQt.QtTest import QTest
+        from qgis.PyQt.QtWidgets import QLineEdit
+        from gemapi_qgis.patrimony_picker import MORE_ROLE, PatrimonyResults
+
+        search = QLineEdit()
+        labels = {str(i): f'Saule {i:03d}' for i in range(125)}
+        picker = PatrimonyResults(search,
+            lambda _, text, limit: [(uid, name) for uid, name in labels.items() if text.casefold() in name.casefold()][:limit],
+            lambda _, uid: labels.get(uid))
+        choices = []
+        picker.chosen.connect(choices.append)
+        picker.set_family('vegetation', '124')
+        self.assertEqual(picker.currentData(), '124')
+        command = picker.count() - 1
+        self.assertTrue(picker.itemData(command, MORE_ROLE))
+        self.assertIsNone(picker.itemData(command))
+        picker.setCurrentIndex(command)
+        picker.activate(command)
+        self.assertEqual(picker.currentData(), '124')
+        self.assertEqual(picker.count(), 126)
+        self.assertEqual(choices, [])
+        picker.hidePopup()
+        search.setText('introuvable')
+        QTest.keyClick(search, Qt.Key_Return)
+        self.assertEqual(picker.count(), 2)
+        self.assertEqual(picker.itemText(0), 'Aucun résultat')
+        self.assertEqual(picker.currentData(), '124')
+        search.setText('sAuLe 00')
+        QTest.qWait(250)
+        self.assertEqual(picker.count(), 12)
+        search.clear()
+        self.assertEqual(picker.family, 'vegetation')
+        self.assertEqual(picker.limit, 100)
+        self.assertEqual(picker.currentData(), '124')
+        picker.setCurrentIndex(picker.findData('0'))
+        self.assertEqual(choices, ['0'])
+        picker.deleteLater()
+        search.deleteLater()
+
+    def test_proximity_observation_parent_candidates(self):
+        from gemapi_qgis.patrimony_spatial import candidate_query
+        uid, wkt = self.db.execute('SELECT id,AsText(ST_PointOnSurface(geometry)) FROM vegetation '
+                                   'WHERE geometry IS NOT NULL LIMIT 1').fetchone()
+        families = (*PARENTS, 'desordres')
+        rows = self.db.execute(candidate_query(wkt, 500, families=families, details=True)).fetchall()
+        self.assertTrue(any(row[:2] == ('vegetation', uid) for row in rows))
+        self.assertFalse(self.db.execute(candidate_query('POINT(0 0)', 1, families=families, details=True)).fetchall())
+        self.assertFalse(self.db.execute(candidate_query(wkt, 0, families=(), details=True)).fetchall())
+
+    def test_proximity_geometry_variants_and_inheritance_in_cc50(self):
+        from tests.model.test_prestations_objets_912 import Fixture
+        from gemapi_qgis.patrimony_spatial import candidate_query
+        from gemapi_qgis.spatialite import transaction
+        fixture = Fixture(self.root / 'cc50.sqlite', 3950)
+        with closing(fixture.db) as db:
+            with transaction(db):
+                shapes = (('geom_points', 'MULTIPOINT((5 0))'), ('geom_lignes', 'MULTILINESTRING((4 0,7 0))'),
+                          ('geom_polygones', 'MULTIPOLYGON(((4 -1,7 -1,7 1,4 -1)))'))
+                assets = []
+                for column, shape in shapes:
+                    uid = str(uuid4())
+                    db.execute(f"""INSERT INTO vegetation(id, digue_id, designation, date_debut,
+                                    famille_vegetation, {column})
+                                    SELECT ?, ?, 'Végétation fictive', '2025-01-01', id, GeomFromText(?, 3950)
+                                    FROM familles_vegetation ORDER BY id LIMIT 1""", (uid, fixture.digue, shape))
+                    assets.append(uid)
+            inherited, _ = save(db, 'desordres', {'date_debut':'2025-01-01'}, ('vegetation', assets[2]))
+            own, _ = save(db, 'desordres', {'date_debut':'2025-01-01'}, ('digues', fixture.digue),
+                          geometry=QgsGeometry.fromWkt('LINESTRING(4 0,7 0)'))
+            query = candidate_query('POINT(5 0)', 1, families=(*PARENTS, 'desordres'), details=True)
+            with closing(fixture.reader()) as reader:
+                rows = {(family, uid) for family, uid, _, _ in reader.execute(query)}
+                self.assertTrue({('vegetation', uid) for uid in assets} <= rows)
+                self.assertTrue({('desordres', inherited), ('desordres', own)} <= rows)
+                prestation_scope = reader.execute(candidate_query('POINT(5 0)', 1)).fetchall()
+                self.assertIn(('vegetation', assets[0]), prestation_scope)
 
     def test_interrupted_process_leaves_recoverable_batch(self):
         code=('import sys,os; from qgis.core import QgsApplication; app=QgsApplication([],False); app.initQgis(); '

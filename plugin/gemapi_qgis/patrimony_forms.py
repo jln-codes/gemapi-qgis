@@ -14,6 +14,7 @@ from qgis.gui import (QgsDateTimeEdit, QgsFilterLineEdit, QgsAttributeForm, QgsA
                       QgsEditorWidgetWrapper, QgsEditorWidgetFactory, QgsGui)
 
 from .linked_objects import SUPPORTS as LINKED_SUPPORTS
+from .patrimony_picker import PatrimonyResults
 from .form_catalog import FORM_SUPPORTS as SUPPORTS, FORM_TARGETS as TARGETS, TITLES
 from .cartography import SECTOR_VIEW
 from .project_context import owns_layer
@@ -87,7 +88,11 @@ class ParentSelector(QWidget):
         self.retired = False
         self.supports = SUPPORTS[table]
         self.busy = False
-        self.family, self.parent_object = QComboBox(self), QComboBox(self)
+        self.parent_identity, self.parent_label = None, None
+        self.catalog = {}
+        self.family, self.search = QComboBox(self), QLineEdit(self)
+        self.parent_object = PatrimonyResults(self.search, self.filtered_rows,
+                                              lambda _, uid: self.catalog.get(uid), self)
         self.family.setObjectName('gemapi_parent_family')
         self.parent_object.setObjectName('gemapi_parent_object')
         for combo in (self.family, self.parent_object):
@@ -103,10 +108,15 @@ class ParentSelector(QWidget):
         layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         layout.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
         layout.addRow('Famille du patrimoine', self.family)
+        layout.addRow('Recherche', self.search)
         layout.addRow('Patrimoine de rattachement', self.parent_object)
+        self.current_parent = QLabel(self)
+        self.current_parent.setTextFormat(Qt.PlainText)
+        self.current_parent.setWordWrap(True)
+        layout.addRow(self.current_parent)
         layout.addRow(self.message)
         self.family.currentIndexChanged.connect(self.family_changed)
-        self.parent_object.currentIndexChanged.connect(self.parent_changed)
+        self.parent_object.chosen.connect(self.parent_changed)
         self.form.modeChanged.connect(self.update_enabled)
         self.validation_timer = QTimer(self)
         self.validation_timer.setSingleShot(True)
@@ -124,11 +134,14 @@ class ParentSelector(QWidget):
             QgsAttributeEditorContext.IdentifyMode)
         self.setEnabled(editable and active() and not self.retired)
         staged = self.wrapper.formFeature().id() < 0
-        can_select = (self.table not in LINKED_SUPPORTS or staged
+        surveillance = self.table in ('desordres', 'observations')
+        can_select = (self.table not in LINKED_SUPPORTS and not surveillance or staged
                       or self.form.mode() == QgsAttributeEditorContext.AddFeatureMode)
         self.family.setEnabled(can_select)
         self.parent_object.setEnabled(can_select and self.family.currentData() in self.supports)
-        hint = '' if can_select else 'Utilisez l’action de transfert.'
+        self.search.setEnabled(self.parent_object.isEnabled())
+        hint = ('' if can_select else 'Utilisez « Modifier dans l’extension… ».' if surveillance
+                else 'Utilisez « Changer le rattachement… ».')
         self.family.setToolTip(hint)
         self.parent_object.setToolTip(hint)
         if self.form.mode() == QgsAttributeEditorContext.MultiEditMode:
@@ -139,27 +152,37 @@ class ParentSelector(QWidget):
         self.busy = True
         present = [(table, value(feature, TARGETS[table].fk)) for table in self.supports
                    if value(feature, TARGETS[table].fk) is not None]
-        family = present[0][0] if len(present) == 1 else None
+        self.parent_identity = (present[0][0], str(present[0][1])) if len(present) == 1 else None
+        family = self.parent_identity[0] if self.parent_identity else None
         self.family.setCurrentIndex(max(0, self.family.findData(family)))
-        self.populate(present[0][1] if len(present) == 1 else None)
+        self.populate()
         self.busy = False
         self.message.setText('Plusieurs rattachements présents : choisissez un seul parent.' if len(present) > 1 else '')
         self.update_enabled()
         self.schedule_validation()
 
-    def populate(self, selected=None):
-        self.parent_object.blockSignals(True)
-        self.parent_object.clear()
+    def filtered_rows(self, family, text, limit):
+        search = text.casefold()
+        rows = ((uid, label) for uid, label in self.catalog.items() if search in label.casefold())
+        from itertools import islice
+        return list(islice(rows, limit))
+
+    def populate(self):
         family = self.family.currentData()
-        self.parent_object.addItem('Choisir un patrimoine…', None)
-        if family in self.supports:
-            for uid, label in parent_rows(self.layer, family):
-                self.parent_object.addItem(label, uid)
-            if selected and self.parent_object.findData(str(selected)) < 0:
-                self.parent_object.addItem('Parent indisponible — rattachement à vérifier', str(selected))
-            self.parent_object.setCurrentIndex(max(0, self.parent_object.findData(str(selected))))
-        self.parent_object.setEnabled(family in self.supports)
-        self.parent_object.blockSignals(False)
+        self.catalog = dict(parent_rows(self.layer, family)) if family in self.supports else {}
+        selected = self.parent_identity[1] if self.parent_identity and self.parent_identity[0] == family else None
+        self.parent_object.set_family(family, selected)
+        if selected:
+            self.parent_label = self.catalog.get(selected)
+        self.show_retained_parent()
+
+    def show_retained_parent(self):
+        retained = self.parent_identity and self.parent_identity[0] != self.family.currentData()
+        if retained:
+            family, _ = self.parent_identity
+            label = self.parent_label or 'Parent à vérifier'
+            self.current_parent.setText(f'Rattachement conservé · {TARGETS[family].label} — {label}')
+        self.current_parent.setVisible(bool(retained))
 
     def write_values(self, family, uid):
         # Native multi-field signal: QGIS owns dirty state, Cancel and persistence.
@@ -170,14 +193,15 @@ class ParentSelector(QWidget):
     def family_changed(self, *_):
         if self.busy or not active() or self.retired: return
         self.populate()
-        self.write_values(None, None)
-        self.message.setText('Choisissez explicitement le patrimoine de rattachement.'
-                             if self.family.currentData() in self.supports else '')
+        self.update_enabled()
         self.sync_validation()
 
-    def parent_changed(self, *_):
+    def parent_changed(self, uid):
         if self.busy or not active() or self.retired: return
-        self.write_values(self.family.currentData(), self.parent_object.currentData())
+        self.parent_identity = self.family.currentData(), uid
+        self.parent_label = self.catalog.get(uid)
+        self.write_values(*self.parent_identity)
+        self.show_retained_parent()
         self.message.setText('')
         self.sync_validation()
 
@@ -200,7 +224,7 @@ class ParentSelector(QWidget):
         if not active() or self.retired:
             self.message.setText('Extension désactivée : fermez puis rouvrez la fiche après activation.')
             return False
-        family, uid = self.family.currentData(), self.parent_object.currentData()
+        family, uid = self.parent_identity or (None, None)
         present = {t: str(value(feature, TARGETS[t].fk)) for t in self.supports
                    if value(feature, TARGETS[t].fk) is not None}
         if family in self.supports and uid and present == {family: str(uid)}:

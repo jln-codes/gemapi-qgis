@@ -70,6 +70,7 @@ class ObjectPicker(QDialog):
 
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
+        self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText("Rechercher par famille, désignation ou identifiant…")
         self.all_assets = QCheckBox("Tous les patrimoines")
         self.all_assets.setChecked(parent is None)

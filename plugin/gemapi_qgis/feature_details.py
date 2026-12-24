@@ -347,8 +347,8 @@ class Details(QgsAttributeFormInterface):
             bar.addWidget(trace, alignment=Qt.AlignTop)
         self.transfer = None
         if family in SUPPORTS:
-            self.transfer = QPushButton('Transférer…', form)
-            self.transfer.setToolTip('Transférer vers un autre patrimoine')
+            self.transfer = QPushButton('Changer le rattachement…', form)
+            self.transfer.setToolTip('Choisir un autre parent patrimonial')
             self.transfer.setObjectName('gemapi_transfer')
             self.transfer.hide()
             self.transfer.clicked.connect(self.open_transfer)
@@ -374,7 +374,8 @@ class Details(QgsAttributeFormInterface):
             self.banner=InfoBanner(form)
             form.layout().insertWidget(0,self.banner)
             if family in ('prestations', 'desordres', 'observations'):
-                action = QPushButton("Ouvrir dans l’extension…", form)
+                action = QPushButton("Modifier dans l’extension…", form)
+                action.setObjectName('gemapi_edit_in_extension')
                 action.clicked.connect(self.open_in_extension)
                 self.shortcuts.append(action)
                 bar.addWidget(action)
@@ -462,7 +463,7 @@ class Details(QgsAttributeFormInterface):
         from .plugin import _active_plugin
         layer = self.form.layer()
         key = str(self.form.feature()['id'])
-        dialog = _active_plugin.open_reparent(layer, self.family, key)
+        dialog = _active_plugin.open_reparent(layer, self.family, key) if _active_plugin else None
         if dialog is not None:
             def reload_feature(_):
                 if (not sip.isdeleted(self.form) and not layer.isEditable()

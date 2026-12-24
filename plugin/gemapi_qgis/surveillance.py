@@ -127,6 +127,9 @@ class SurveillanceDialog(QDialog):
         self.pick_parent = QPushButton('Choisir le patrimoine sur la carte…')
         self.pick_parent.clicked.connect(self.from_map)
         body.addWidget(self.pick_parent)
+        self.attachment_note = QLabel()
+        self.attachment_note.setWordWrap(True)
+        body.addWidget(self.attachment_note)
         self.attributes = Attributes(self.db, self.table, values); body.addWidget(self.attributes); body.addStretch()
         self.tabs.addTab(scroll_page(page), 'Patrimoine et désordre' if self.table=='desordres' else 'Observation')
         self.initial = None
@@ -265,7 +268,7 @@ class SurveillanceDialog(QDialog):
 
     def map_choice_finished(self, result):
         choice, self.map_choice = self.map_choice, None
-        if result == QDialog.Accepted and choice.value() is not None:
+        if choice is not None and result == QDialog.Accepted and choice.value() is not None:
             try:
                 self.check_context()
                 self.parent_selector.set_parent(choice.value())
@@ -303,6 +306,7 @@ class SurveillanceDialog(QDialog):
         self.geometry = None
         self.geometry_changed = True
         self.geometry_status()
+        self.refresh()
 
     def geometry_status(self):
         from qgis.core import QgsWkbTypes
@@ -350,7 +354,15 @@ class SurveillanceDialog(QDialog):
             edits = self.photos.edits() if allow_photos else None
             if edits and root is None and any('source' in item for item in edits[1]):
                 raise ValueError('Enregistrez le projet avant d’importer des photographies.')
-            uid, observation = save(self.db,self.table,self.attributes.values(),self.parent_selector.value(),
+            values, parent = self.attributes.values(), self.parent_selector.value()
+            if warning := self.urgency_change(parent):
+                if QMessageBox.question(self, 'Changer le rattachement', warning,
+                                        QMessageBox.Yes | QMessageBox.Cancel,
+                                        QMessageBox.Cancel) != QMessageBox.Yes:
+                    return
+                self.check_context()
+                values['urgence_id'] = 'RefUrgence:99'
+            uid, observation = save(self.db,self.table,values,parent,
                 uid=self.uid,revision=self.revision,geometry=self.geometry if self.geometry_changed or not self.uid else None,
                 remove_geometry=self.geometry_changed and self.geometry is None,
                 initial=self.observation.values() if self.initial and self.initial.isChecked() else None,
@@ -358,6 +370,7 @@ class SurveillanceDialog(QDialog):
         except (ValueError, OSError, SqlError, RuntimeError) as error:
             self.message.setText(str(error)); return
         self.uid, self.committed = uid, True
+        self.attachment_note.hide()
         if self.table == 'observations':
             self.photos.load(self.db, self.table, uid)
         self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
@@ -374,16 +387,28 @@ class SurveillanceDialog(QDialog):
         except (ValueError, RuntimeError, SqlError) as error:
             self.message.setText('Enregistrement validé ; actualisation incomplète : '+str(error))
 
+    def urgency_change(self, parent):
+        if self.table == 'observations' and parent and parent[0] != 'desordres':
+            urgency = self.attributes.fields['urgence_id']
+            if urgency.currentData() not in (None, 'RefUrgence:99'):
+                return (f'L’urgence « {urgency.currentText()} » deviendra « Indéfini » à l’enregistrement. '
+                        'Une observation directement rattachée au patrimoine exige cette valeur.')
+        return ''
+
     def refresh(self,*_):
         if self.retired: return
         parent = self.parent_selector.value()
         if self.table == 'observations':
-            disorder_parent = self.parent_selector.family.currentData() == 'desordres'
+            disorder_parent = bool(parent and parent[0] == 'desordres')
             self.attributes.set_disorder_parent(disorder_parent)
-            self.locate.setVisible(not disorder_parent)
-            self.tabs.setTabVisible(self.location_index, not disorder_parent)
-            if disorder_parent and self.geometry is not None:
-                self.message.setText('Retirez explicitement la localisation sur le patrimoine avant de choisir un désordre.')
+            own_location = self.geometry is not None
+            self.locate.setVisible(not disorder_parent or own_location)
+            self.tabs.setTabVisible(self.location_index, not disorder_parent or own_location)
+            note = self.urgency_change(parent)
+            if disorder_parent and own_location:
+                note = 'Retirez explicitement la localisation propre avant de rattacher cette observation à un désordre.'
+            self.attachment_note.setText(note)
+            self.attachment_note.setVisible(bool(note) and not self.committed)
         disorder = self.uid if self.table=='desordres' else (parent[1] if parent and parent[0]=='desordres' else None)
         from .feature_details import observation_rows, date_label
         latest=observation_rows(self.db,disorder,limit=1) if disorder else []
@@ -473,6 +498,7 @@ class SurveillanceDialog(QDialog):
         self.show()
 
     def closed(self,*_):
+        self.parent_selector.object.timer.stop()
         events.changed.disconnect(self.on_change)
         self.stop_map(show=False)
         if self.map_choice is not None: self.map_choice.reject()
@@ -523,8 +549,11 @@ class SurveillanceHome(QDialog):
         self.scope=ParentSelector(self.db);layout.addWidget(self.scope)
         self.scope.context.setMaximumHeight(55)
         self.scope.context.anchorClicked.connect(self.navigate)
+        clear_scope = QPushButton('Effacer le filtre patrimonial')
+        clear_scope.clicked.connect(lambda: self.scope.set_parent(None))
+        layout.addWidget(clear_scope, alignment=Qt.AlignRight)
         filters=QHBoxLayout();self.family=QComboBox();self.family.addItem('Désordres','desordres');self.family.addItem('Observations','observations')
-        self.search=QLineEdit();self.search.setPlaceholderText('Rechercher une désignation… Entrée pour rechercher')
+        self.search=QLineEdit();self.search.setPlaceholderText('Rechercher une désignation… Entrée pour rechercher');self.search.setClearButtonEnabled(True)
         filters.addWidget(self.family);filters.addWidget(self.search);layout.addLayout(filters)
         self.list=QListWidget();layout.addWidget(self.list)
         self.count=QLabel();layout.addWidget(self.count)
@@ -628,6 +657,7 @@ class SurveillanceHome(QDialog):
         except (ValueError,OSError,SqlError) as error:self.message.setText(str(error))
 
     def closed(self,*_):
+        self.scope.object.timer.stop()
         events.changed.disconnect(self.on_change);self.db.close();_dialogs.discard(self)
 
 

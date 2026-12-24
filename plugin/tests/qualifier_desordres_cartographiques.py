@@ -12,9 +12,9 @@ os.environ['GEMAPI_FORM03'] = '1'
 sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtCore import Qt, QUrl
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QComboBox, QAction, QWidget
+from qgis.PyQt.QtWidgets import QApplication, QComboBox, QAction, QWidget, QMessageBox, QPushButton
 from qgis.core import QgsSettings, QgsVectorLayer, QgsFeature, QgsRectangle, QgsDataSourceUri
 from qgis.gui import QgsAttributeForm, QgsDualView, QgsAttributeDialog
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, monitor, out,
@@ -85,6 +85,144 @@ def inspect_form(form, parent, photo):
     wait()
     assert controller.page.total == 1 and controller.page.rows[0][0] == photo
     return controller
+
+
+def move_observation(root, uid, photo, parent):
+    """Exercer le parcours signalé depuis la galerie native jusqu’au clic et à l’écriture."""
+    from unittest.mock import patch
+    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsExpression, QgsPointXY
+    from gemapi_qgis.feature_details import observation_rows
+    from gemapi_qgis.photo_gallery import records
+    from gemapi_qgis.spatialite import connect, transaction, installed_srid
+    from gemapi_qgis.surveillance import active_editors
+    from gemapi_qgis.surveillance_data import read_record
+
+    database = root / 'montagny.sqlite'
+    with closing(connect(database, readonly=True)) as reader:
+        actor, = reader.execute('SELECT id FROM techniciens WHERE actif LIMIT 1').fetchone()
+        original_photo = read_record(reader, 'photos', photo)
+        oid = original_photo['observation_id']
+        target, x, y = reader.execute('SELECT id,ST_X(ST_PointOnSurface(geometry)),ST_Y(ST_PointOnSurface(geometry)) '
+                                      'FROM vegetation WHERE geometry IS NOT NULL LIMIT 1').fetchone()
+        srid = installed_srid(reader)
+    media = root / original_photo['storage_key']
+    image = sha256(media.read_bytes()).hexdigest()
+    with closing(connect(database, actor)) as db, transaction(db):
+        db.execute("UPDATE observations SET urgence_id='RefUrgence:4' WHERE id=?", (oid,))
+    with closing(connect(database, readonly=True)) as db:
+        before = read_record(db, 'observations', oid)
+
+    def cartographic_urgency():
+        layer, feature = feature_for('qgis_desordres_effectifs_points', uid)
+        manager = layer.styleManager()
+        previous = manager.currentStyle()
+        assert previous == 'Par urgence' or manager.setCurrentStyle('Par urgence')
+        try:
+            context = layer.createExpressionContext()
+            context.setFeature(feature)
+            expression = QgsExpression(layer.renderer().classAttribute())
+            value = expression.evaluate(context)
+            assert not expression.hasEvalError(), expression.evalErrorString()
+            return value
+        finally:
+            if previous != 'Par urgence':
+                manager.setCurrentStyle(previous)
+
+    assert cartographic_urgency() == 'RefUrgence:4'
+
+    def open_from_gallery():
+        native = iface.getFeatureForm(*feature_for('qgis_desordres_effectifs_points', uid))
+        native.show()
+        wait()
+        gallery = inspect_form(native.attributeForm(), parent, photo).page
+        assert f'observations/{oid}' in gallery.browser.toHtml()
+        gallery.browser.anchorClicked.emit(QUrl(f'observations/{oid}'))
+        wait()
+        dialog, = gallery.dialogs
+        form = dialog.attributeForm()
+        assert form.feature()['id'] == oid
+        button = form.findChild(QPushButton, 'gemapi_edit_in_extension')
+        assert button and button.isVisible() and button.isEnabled()
+        button.click()
+        wait()
+        editor, = active_editors()
+        assert editor.uid == oid and editor.parent_selector.value() == ('desordres', uid)
+        return native, dialog, editor
+
+    native, observation_dialog, editor = open_from_gallery()
+    canvas = iface.mapCanvas()
+    point = QgsCoordinateTransform(QgsCoordinateReferenceSystem.fromEpsgId(srid),
+                                   canvas.mapSettings().destinationCrs(), project).transform(QgsPointXY(x, y))
+    # La référence se trouve au centre du canevas et le clic est réellement émis par QTest.
+    canvas.setExtent(QgsRectangle(point.x()-30, point.y()-30, point.x()+30, point.y()+30))
+    editor.pick_parent.click()
+    wait()
+    QTest.mouseClick(canvas.viewport(), Qt.LeftButton, Qt.NoModifier, canvas.viewport().rect().center())
+    wait()
+    choice = editor.map_choice
+    assert choice is not None
+    assert not choice.choose.isEnabled(), 'Un candidat a été présélectionné.'
+    target_item = next((choice.list.item(i) for i in range(choice.list.count())
+                        if choice.list.item(i).data(Qt.UserRole) == ('vegetation', target)), None)
+    assert target_item, choice.message.text()
+    grab(choice, 'rattachement-candidats-carte')
+    choice.list.setCurrentItem(target_item)
+    choice.choose.click()
+    wait()
+    assert editor.parent_selector.value() == ('vegetation', target)
+    assert 'Indéfini' in editor.attachment_note.text()
+    grab(editor, 'rattachement-urgence-indefinie')
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Cancel) as confirmation:
+        editor.save()
+        assert confirmation.called and 'Indéfini' in confirmation.call_args.args[2]
+    with closing(connect(database, readonly=True)) as db:
+        assert read_record(db, 'observations', oid) == before
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        editor.save()
+    assert editor.committed, editor.message.text()
+    wait()
+    with closing(connect(database, readonly=True)) as db:
+        moved = read_record(db, 'observations', oid)
+        for field in ('id', 'geometry', 'geom_points', 'geom_lignes', 'geom_polygones',
+                      'cree_le', 'cree_par', 'date_observation', 'commentaire', 'designation', 'suite_apporter_id', 'valid'):
+            assert moved[field] == before[field], field
+        assert moved['urgence_id'] == 'RefUrgence:99' and moved['desordre_id'] is None
+        assert moved['vegetation_id'] == target and moved['version'] > before['version'] and moved['modifie_par'] == actor
+        assert read_record(db, 'photos', photo) == original_photo
+        assert not observation_rows(db, uid) and not records(db, 'desordres', uid, 0)[0]
+        assert photo in {row[0] for row in records(db, 'vegetation', target, 0, 'observations')[1]}
+    assert cartographic_urgency() == 'sans-observation'
+    close(editor)
+    close(observation_dialog)
+    close(native)
+
+    from gemapi_qgis.surveillance import open_editor
+    layer, _ = feature_for('observations', oid)
+    editor = open_editor(iface, layer, 'observations', uid=oid)
+    editor.parent_selector.set_parent(('desordres', uid))
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+        close(editor)
+    with closing(connect(database, readonly=True)) as db:
+        assert read_record(db, 'observations', oid) == moved
+    editor = open_editor(iface, layer, 'observations', uid=oid)
+    editor.parent_selector.set_parent(('desordres', uid))
+    urgency = editor.attributes.fields['urgence_id']
+    urgency.setCurrentIndex(urgency.findData('RefUrgence:4'))
+    editor.save()
+    assert editor.committed, editor.message.text()
+    close(editor)
+    with closing(connect(database, readonly=True)) as db:
+        assert observation_rows(db, uid)[0][0] == oid
+        assert records(db, 'desordres', uid, 0)[1][0][0] == photo
+        returned = read_record(db, 'observations', oid)
+        assert returned['desordre_id'] == uid and returned['urgence_id'] == 'RefUrgence:4'
+        assert returned['geometry'] == before['geometry'] and returned['vegetation_id'] is None
+        assert read_record(db, 'photos', photo) == original_photo
+        assert db.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+        assert not db.execute('PRAGMA foreign_key_check').fetchall()
+    assert cartographic_urgency() == 'RefUrgence:4'
+    assert sha256(media.read_bytes()).hexdigest() == image
+    report['observation_desordre_vegetation'] = True
 
 
 def run():
@@ -163,6 +301,9 @@ def run():
                 inspect_form(dialog.attributeForm(), parent, photo)
                 close(dialog)
             report.setdefault('dimensions', []).append(dimension)
+        step('Observation : galerie, clic cartographique, urgence, rattachement et retour')
+        _, uid, parent, photo = cases[0]
+        move_observation(root, uid, photo, parent)
         for family in ('digues', 'qgis_prestations_fiches', 'reseaux_equipements', 'ouvrages_particuliers'):
             layer = next(l for l in project.mapLayers().values()
                          if l.providerType() == 'spatialite' and

@@ -3,7 +3,7 @@ from sqlite3 import Error as SqlError
 
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox,
-                                 QLabel, QScrollArea, QVBoxLayout, QWidget)
+                                 QLabel, QLineEdit, QScrollArea, QVBoxLayout, QWidget)
 from qgis.core import QgsGeometry, QgsWkbTypes
 
 from .date_display import display_date, display_timestamp
@@ -14,6 +14,7 @@ from .linked_objects import (CLASSIFICATION, REFERENCE_FIELDS, SUPPORTS,
                              change_parent, characteristic_fields, linked_record, parent_values)
 from .form_layout import field_label
 from .patrimoine import ancetres
+from .patrimony_picker import PatrimonyResults, catalog_label, catalog_rows
 from .record import TARGETS
 from .window_geometry import initialize_window
 
@@ -43,7 +44,7 @@ class ReparentDialog(QDialog):
         self.current = parent_values(table, record)
         if self.current is None:
             raise ValueError('Le transfert exige un parent enregistré.')
-        self.setWindowTitle('Transférer vers un autre patrimoine')
+        self.setWindowTitle('Changer le rattachement')
 
         body = QWidget(self)
         content = QVBoxLayout(body)
@@ -52,15 +53,18 @@ class ReparentDialog(QDialog):
         form.addRow('Rattachement actuel', readonly_label(self.caption(self.current)))
         self.preview = readonly_label(None)
         self.preview.setObjectName('gemapi_proposed_parent')
-        self.family, self.target = QComboBox(), QComboBox()
+        self.family, self.search = QComboBox(), QLineEdit()
+        self.target = PatrimonyResults(self.search, lambda *args: catalog_rows(self.db, *args),
+                                       lambda *args: catalog_label(self.db, *args), self)
         self.family.setObjectName('gemapi_transfer_family')
         self.target.setObjectName('gemapi_transfer_target')
         self.family.addItem('Choisir une famille…', None)
         for family in SUPPORTS[table]:
             self.family.addItem(TARGETS[family].label, family)
         self.family.currentIndexChanged.connect(self.load_targets)
-        self.target.currentIndexChanged.connect(self.show_proposal)
+        self.target.chosen.connect(self.show_proposal)
         form.addRow('Famille proposée', self.family)
+        form.addRow('Recherche', self.search)
         form.addRow('Patrimoine proposé', self.target)
         form.addRow('Nouveau rattachement', self.preview)
         self.explanation = readonly_label(None)
@@ -135,22 +139,13 @@ class ReparentDialog(QDialog):
                             for f, u in trail)
 
     def load_targets(self):
-        self.target.blockSignals(True)
-        self.target.clear()
-        self.target.addItem('Choisir un patrimoine…', None)
-        family = self.family.currentData()
-        if family:
-            for uid, name in self.db.execute(
-                    'SELECT objet_id,designation FROM v_objets_patrimoine WHERE famille=? ORDER BY designation,objet_id',
-                    (family,)):
-                self.target.addItem(name, uid)
-        self.target.blockSignals(False)
+        self.target.set_family(self.family.currentData())
         self.show_proposal()
 
     def proposed(self):
-        return (self.family.currentData(), self.target.currentData())
+        return self.family.currentData(), self.target.selected
 
-    def show_proposal(self):
+    def show_proposal(self, *_):
         proposed = self.proposed()
         complete = bool(proposed[1])
         self.preview.setText(self.caption(proposed) if complete else 'Choisissez le patrimoine de destination.')

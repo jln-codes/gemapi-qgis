@@ -4,7 +4,8 @@ from pathlib import Path
 from sqlite3 import Error as SqlError
 from collections import Counter
 from math import ceil
-from qgis.PyQt.QtCore import QDate, QSize, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QDate, QSize, QSignalBlocker, Qt, pyqtSignal
+from qgis.core import Qgis, QgsMessageLog
 from qgis.PyQt.QtGui import QPixmap, QTextOption
 from qgis.PyQt.QtWidgets import (QWidget, QFormLayout, QHBoxLayout, QVBoxLayout, QGridLayout,
     QComboBox, QLineEdit, QPlainTextEdit, QDateEdit, QCheckBox, QLabel, QPushButton,
@@ -18,6 +19,7 @@ from .photo_records import METADATA, load_photos
 from .surveillance_data import PARENTS
 from .surveillance_media import image_source
 from .patrimony_spatial import candidate_query
+from .patrimony_picker import PatrimonyResults, catalog_label, catalog_rows
 from .window_geometry import initialize_window
 
 
@@ -102,8 +104,6 @@ class Attributes(QWidget):
 
     def set_disorder_parent(self, enabled):
         urgency = self.fields['urgence_id']
-        if not enabled:
-            urgency.setCurrentIndex(urgency.findData('RefUrgence:99'))
         self.urgency_label.setVisible(enabled)
         urgency.setVisible(enabled)
 
@@ -137,18 +137,17 @@ class ParentSelector(QWidget):
 
     def __init__(self, db, *, disorders=False, lineage=False):
         super().__init__()
-        self.db = db; self.limit = 100
+        self.db, self.parent_identity = db, None
         self.lineage = lineage
         form = QFormLayout(self)
-        self.family, self.object = QComboBox(), QComboBox()
+        self.family, self.search = QComboBox(), QLineEdit()
+        self.object = PatrimonyResults(self.search, lambda *args: catalog_rows(db, *args),
+                                       lambda *args: catalog_label(db, *args), self)
         self.family.addItem('Choisir une famille…', None)
         for family in PARENTS: self.family.addItem(TARGETS[family].label, family)
         if disorders: self.family.addItem('Désordre existant', 'desordres')
-        self.search = QLineEdit(); self.search.setPlaceholderText('Rechercher une désignation…')
-        self.more = QPushButton('Afficher davantage')
-        bar = QHBoxLayout(); bar.addWidget(self.search); bar.addWidget(self.more)
         form.addRow('Famille du patrimoine', self.family)
-        form.addRow('Recherche', bar); form.addRow('Patrimoine de rattachement *', self.object)
+        form.addRow('Recherche', self.search); form.addRow('Patrimoine de rattachement *', self.object)
         self.context = QTextBrowser()
         self.context.setOpenLinks(False)
         if self.lineage:
@@ -169,48 +168,27 @@ class ParentSelector(QWidget):
             self.context.setMaximumHeight(85)
         form.addRow(self.context)
         self.family.currentIndexChanged.connect(self.family_changed)
-        self.search.returnPressed.connect(self.load)
-        self.more.clicked.connect(self.expand)
-        self.object.currentIndexChanged.connect(self.selected)
-        self.load()
+        self.object.chosen.connect(self.choose)
+        self.selected()
 
     def family_changed(self):
-        self.limit = 100; self.search.clear(); self.load()
-
-    def expand(self):
-        self.limit += 100; self.load(keep=self.object.currentData())
-
-    def load(self, *_, keep=None):
-        self.object.blockSignals(True)
-        self.object.clear(); self.object.addItem('Choisir explicitement un objet…', None)
         family = self.family.currentData()
-        rows = self.db.execute('SELECT objet_id,designation FROM v_objets_patrimoine WHERE famille=? '
-                               'AND casefold(designation) LIKE casefold(?) ORDER BY designation,objet_id LIMIT ?',
-                               (family, '%'+self.search.text().strip()+'%', self.limit+1)).fetchall() if family else []
-        self.more.setEnabled(len(rows)>self.limit)
-        counts = Counter(name for _, name in rows)
-        for uid, name in rows[:self.limit]:
-            label = name or 'Sans désignation'
-            if counts[name] > 1: label += ' · réf. ' + uid[:8]
-            self.object.addItem(label, uid)
-        if keep:
-            if self.object.findData(keep)<0:
-                row = self.db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?', (family, keep)).fetchone()
-                if row: self.object.addItem(row[0], keep)
-            self.object.setCurrentIndex(max(0,self.object.findData(keep)))
-        self.object.blockSignals(False); self.selected()
+        uid = self.parent_identity[1] if self.parent_identity and self.parent_identity[0] == family else None
+        self.object.set_family(family, uid)
+
+    def choose(self, uid):
+        self.parent_identity = self.family.currentData(), uid
+        self.selected()
 
     def set_parent(self, parent):
-        if parent:
-            index = self.family.findData(parent[0])
-            if index < 0:
-                raise ValueError('Ce parent n’est pas autorisé pour cette fiche.')
-            self.family.blockSignals(True)
+        index = self.family.findData(parent[0]) if parent else 0
+        if index < 0:
+            raise ValueError('Ce parent n’est pas autorisé pour cette fiche.')
+        self.parent_identity = parent
+        with QSignalBlocker(self.family):
             self.family.setCurrentIndex(index)
-            self.family.blockSignals(False)
-            self.limit = 100
-            self.search.clear()
-            self.load(keep=parent[1])
+        self.family_changed()
+        self.selected()
 
     def resize_lineage(self, size):
         self.context.setFixedHeight(ceil(size.height()) + 2 * self.context.frameWidth())
@@ -236,7 +214,7 @@ class ParentSelector(QWidget):
         self.changed.emit()
 
     def value(self):
-        return (self.family.currentData(), self.object.currentData()) if self.object.currentData() else None
+        return self.parent_identity
 
 
 class MapParentChoice(QDialog):
@@ -285,7 +263,11 @@ class MapParentChoice(QDialog):
             rows = [(family, uid, (name or '').strip(), distance)
                     for family, uid, name, distance in self.db.execute(query)]
             rows.sort(key=lambda row: (row[3], row[2].casefold(), row[0], row[1]))
-        except SqlError:
+        except SqlError as error:
+            code = getattr(error, 'sqlite_errorname', type(error).__name__)
+            QgsMessageLog.logMessage(f'Recherche de proximité · {code} · {error} · '
+                                     f'familles : {", ".join(self.families)} · rayon : {self.radius.value()} m',
+                                     'gemapi-qgis', Qgis.Warning)
             self.message.setText('Recherche indisponible. Vérifiez le projet et réessayez.')
             return
         names = Counter((family, name) for family, _, name, _ in rows)

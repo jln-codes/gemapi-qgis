@@ -42,7 +42,7 @@ REQUIRED_FILES.add('report_scope.py')
 REQUIRED_FILES.update(('surveillance.py', 'surveillance_data.py', 'surveillance_widgets.py', 'surveillance_media.py'))
 REQUIRED_FILES.update(('feature_details.py', 'photo_gallery.py'))
 REQUIRED_FILES.update(('photo_records.py', 'associations.py', 'association_picker.py'))
-REQUIRED_FILES.update(('reparent_dialog.py', 'reclassification.py', 'reorganization.py'))
+REQUIRED_FILES.update(('reparent_dialog.py', 'reclassification.py', 'reorganization.py', 'patrimony_picker.py'))
 TERRAIN_MODULES = (
     "__init__", "association_store", "association_transfer", "data", "desktop", "disorder_names",
     "heritage", "heritage_store", "heritage_transfer", "observation_shapes", "package", "permanent", "preparation",
@@ -68,7 +68,7 @@ ALLOWED_IMPORTS.update(('surveillance', 'surveillance_data', 'surveillance_widge
 ALLOWED_IMPORTS.update(('feature_details', 'photo_gallery'))
 ALLOWED_IMPORTS.update(('photo_records', 'associations', 'association_picker'))
 REQUIRED_FILES.update(('report_logo.py', 'date_display.py', 'measure_display.py'))
-ALLOWED_IMPORTS.update(('reparent_dialog', 'reclassification', 'reorganization', 'report_logo', 'date_display', 'measure_display'))
+ALLOWED_IMPORTS.update(('reparent_dialog', 'reclassification', 'reorganization', 'patrimony_picker', 'itertools', 'report_logo', 'date_display', 'measure_display'))
 REPORT_SURVEILLANCE = ("report_disorders", "surveillance_report_data")
 REQUIRED_FILES.update(f"{name}.py" for name in REPORT_SURVEILLANCE)
 ALLOWED_IMPORTS.update(REPORT_SURVEILLANCE)

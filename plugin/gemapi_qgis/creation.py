@@ -133,6 +133,7 @@ class CreationDialog(QDialog):
         self._load_technicians()
         if self.mode == "create":
             self._default_intervention()
+        self.searchEdit.setClearButtonEnabled(True)
         self.searchEdit.textChanged.connect(self._filter_objects)
         self.mapSelectButton.clicked.connect(self._toggle_map_selection)
         self.nearbyOnly.toggled.connect(self._filter_objects)

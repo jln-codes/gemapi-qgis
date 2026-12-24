@@ -275,9 +275,11 @@ def run():
                 assert sum(value(form.currentFormFeature(),TARGETS[t].fk) is not None for t in supports)==1
             selector.family.setCurrentIndex(selector.family.findData(supports[1]))
             assert selector.parent_object.currentData() is None
-            assert all(value(form.currentFormFeature(),TARGETS[t].fk) is None for t in supports)
-            assert not selector.validate(form.currentFormFeature())
-            form.save()
+            # Parcourir une autre famille conserve la FK tant que l’objet n’est pas choisi.
+            assert value(form.currentFormFeature(),TARGETS[supports[0]].fk) is not None
+            assert all(value(form.currentFormFeature(),TARGETS[t].fk) is None for t in supports[1:])
+            assert selector.validate(form.currentFormFeature())
+            assert form.save()
             assert value(reread(layer,uid),TARGETS[supports[0]].fk) is not None
             selector.parent_object.setCurrentIndex(1)
             changed = selector.parent_object.currentData(); assert changed

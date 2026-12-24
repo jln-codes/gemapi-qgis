@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QTabWidget, QWidget
+from qgis.PyQt.QtWidgets import QPushButton, QTabWidget, QWidget
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeForm, QgsDualView, QgsGui
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, monitor, out,
@@ -265,9 +265,46 @@ def run():
         step('Reclassement et conservation de la galerie')
         from qgis.PyQt.QtWidgets import QMessageBox
         uid, visit, photo = parents['reseaux_equipements']
-        modal = tool.reorganize('reseaux_equipements', uid)
+        catalogue = tool.reorganize()
         settle()
-        assert modal is not None
+        assert catalogue.family.currentData() is None and catalogue.object.selected is None
+        assert not catalogue.ok.isEnabled()
+        close(catalogue)
+        layer, feature = feature_for('reseaux_equipements', uid)
+        table = iface.showAttributeTable(layer)
+        settle()
+        dual = next(sip.cast(w, QgsDualView) for w in table.findChildren(QWidget) if w.inherits('QgsDualView'))
+        dual.setView(QgsDualView.AttributeEditor)
+        dual.setCurrentEditSelection([feature.id()])
+        settle()
+        form = next(sip.cast(w, QgsAttributeForm) for w in dual.findChildren(QWidget)
+                    if w.inherits('QgsAttributeForm') and w.isVisibleTo(dual))
+        transfer = form.findChild(QPushButton, 'gemapi_transfer')
+        assert transfer.isVisible() and transfer.text() == 'Changer le rattachement…'
+        transfer.click()
+        settle()
+        changing = tool.reparent_dialog
+        assert changing.uid == uid and changing.windowTitle() == 'Changer le rattachement'
+        assert not changing.confirm.isEnabled()
+        changing.family.setCurrentIndex(changing.family.findData('ah_stockage'))
+        assert not changing.confirm.isEnabled()
+        changing.target.setCurrentIndex(1)
+        chosen = changing.proposed()
+        assert changing.confirm.isEnabled()
+        grab(changing, 'rattachement-composant')
+        changing.confirm.click()
+        settle()
+        assert tool.reparent_dialog is None
+        from gemapi_qgis.patrimoine import parent as recorded_parent
+        with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+            assert recorded_parent(db, ('reseaux_equipements', uid)) == chosen
+        action = form.findChild(QPushButton, 'gemapi_reclassify')
+        assert action and action.isVisible() and action.isEnabled()
+        action.click()
+        settle()
+        modal = tool.reparent_dialog
+        assert modal is not None and modal.fixed_origin and modal.object.selected == uid
+        assert modal.operation.isHidden() and modal.operation.currentData() == 'class'
         assert modal.target.currentData() is modal.parent_object.currentData() is None
         assert not modal.ok.isEnabled() and modal.effects.isHidden()
         grab(modal, 'destination-neutre')
@@ -284,7 +321,8 @@ def run():
         assert modal.ok.isEnabled(), modal.message.text()
         with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
             modal.submit()
-        assert tool.reparent_dialog is None, modal.message.text()
+        assert tool.reparent_dialog is None
+        table.close()
         settle()
         layer, feature = feature_for('ouvrages_particuliers', uid)
         dialog = iface.getFeatureForm(layer, feature)
@@ -295,7 +333,8 @@ def run():
         grab(dialog, 'galerie-reclassee')
         close(dialog)
         assert not errors, errors
-        report.update(references=545, familles=list(parents), table_formulaire=True)
+        report.update(references=545, familles=list(parents), table_formulaire=True,
+                      rattachement_direct=True, reclassement_direct=True)
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
     except Exception:
         (out/'echec.txt').write_text(traceback.format_exc() + repr(errors), encoding='utf-8')

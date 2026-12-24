@@ -571,7 +571,7 @@ class SigMilieuxUX(QObject):
             dialog.open()
             return dialog
         except (ValueError, OSError, SqlError) as error:
-            self.iface.messageBar().pushWarning("Réorganiser le patrimoine", str(error))
+            self.iface.messageBar().pushWarning("Reclasser" if family and uid else "Réorganiser depuis le catalogue", str(error))
 
     def open_reparent(self, layer, table, uid):
         from .reparent_dialog import ReparentDialog

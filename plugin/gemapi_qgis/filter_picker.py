@@ -16,6 +16,7 @@ class FilterPicker(QGroupBox):
         self.compact_title = compact_title
         layout = QVBoxLayout(self)
         self.search = QLineEdit(self)
+        self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText("Rechercher…")
         self.search.setVisible(searchable)
         self.list = QListWidget(self)

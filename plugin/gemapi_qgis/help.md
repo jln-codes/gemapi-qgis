@@ -12,7 +12,7 @@ Les copies temporaires sont nettoyées après libération des accès. « Enregis
 
 ## Réorganiser le patrimoine
 
-Sélectionner la fiche et vérifier son rattachement. **Transférer** change le parent d’un composant. **Reclasser** corrige un désordre en composant ou change la famille d’un composant. Ces commandes sont aussi accessibles depuis les fiches admissibles. Renseigner les caractéristiques de destination, vérifier le bilan et confirmer la reprise des informations spécifiques dans le commentaire. La fiche corrigée doit être validée à nouveau.
+Sélectionner la fiche et vérifier son rattachement. **Modifier dans l’extension…** ouvre la fiche de suivi ou de prestation. Modifier conserve la famille de l’objet et permet de corriger les caractéristiques. Dans le formulaire d’un désordre ou d’une observation, choisir un autre patrimoine pour changer le rattachement. Pour un composant, **Changer le rattachement…** ouvre le choix du nouveau parent. **Reclasser…** ouvre directement le changement de famille. **Réorganiser depuis le catalogue…** donne accès aux opérations spécialisées si une fiche personnalisée ne présente pas ses actions natives. Choisir explicitement l’objet d’origine. Renseigner les caractéristiques de destination, vérifier le bilan et confirmer la reprise des informations spécifiques dans le commentaire. La fiche corrigée doit être validée à nouveau.
 
 Un désordre hérité doit recevoir un dessin propre avant reclassement. Une observation avec une urgence définie bloque également le reclassement du désordre. Si cette urgence est erronée, corrigez-la dans la fiche de l’observation avant de recommencer. Une correction de famille conserve les photos et les captures des prestations. Vérifier les collectes en cours avant confirmation. Toute intervention terrain sur un objet reclassé ou ses liens peut provoquer un conflit au retour.
 
@@ -232,7 +232,7 @@ Ouvrir une entité de la couche des systèmes d’endiguement ou des aménagemen
 
 À la création d’un objet secondaire en édition native, choisir **Famille du patrimoine**, puis **Patrimoine de rattachement**. Chaque objet secondaire exige exactement un parent. Pour modifier ensuite les caractéristiques, ouvrir la fiche et activer le crayon QGIS.
 
-Dans **Relations**, **Créer depuis cette fiche…** reste disponible pour un enfant patrimonial direct et préremplit le parent. Les prestations sont consultées en lecture seule depuis Relations ; leur création et modification se font dans le module. Depuis la fiche d’un objet déjà rattaché, choisir **Transférer…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
+Dans **Relations**, **Créer depuis cette fiche…** reste disponible pour un enfant patrimonial direct et préremplit le parent. Les prestations sont consultées en lecture seule depuis Relations ; leur création et modification se font dans le module. Depuis la fiche d’un objet déjà rattaché, choisir **Changer le rattachement…**. Le dialogue affiche le parent enregistré et la destination proposée. Terminer l’édition native sur cette base avant de confirmer le transfert.
 
 Les listes utilisent les objets du projet, y compris les parents déjà créés dans sa transaction non encore enregistrée. Les composantes AH indiquent leur AH ; les homonymes reçoivent une référence complémentaire. Les UUID et révisions sont en lecture seule dans Traçabilité. Les astérisques signalent les champs obligatoires ; les contraintes de la base restent applicables.
 
