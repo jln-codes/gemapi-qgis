@@ -16,7 +16,7 @@ from qgis.PyQt.QtWidgets import QApplication, QAbstractButton, QDialogButtonBox,
 from qgis.core import QgsFeature, QgsGeometry, QgsDataSourceUri, QgsVectorLayer
 from qgis import utils
 
-from qualifier_formulaires_02 import errors, iface, monitor, project, out, settle, QTimer, report
+from qualifier_formulaires_02 import errors, iface, monitor, project, out, settle, step, QTimer, report
 from gemapi_qgis.patrimony_forms import ParentSelector
 from gemapi_qgis.session_data import set_local_author
 from gemapi_qgis.spatialite import connect
@@ -158,6 +158,7 @@ def run():
             dependencies = [reader.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
                             for table in ('observations', 'photos')]
         set_local_author(database, actor)
+        step('Modification depuis la fiche native masquée')
         edit_hidden_form()
         vegetation = spatial_layer('vegetation', 'geom_polygones')
         ouvrages = spatial_layer('ouvrages_particuliers', 'geom_polygones')
@@ -171,6 +172,7 @@ def run():
         project.addMapLayer(external)
         fixtures = list(external.getFeatures())
         for count in (1, 2):
+            step(f'Collages natifs par lot de {count}')
             copies = paste(external, vegetation, fixtures[:count], actor)
             duplicates = paste(vegetation, vegetation, copies, actor)
             paste(vegetation, ouvrages, duplicates, actor)
@@ -178,15 +180,35 @@ def run():
             assert [reader.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
                     for table in ('observations', 'photos')] == dependencies
         report['collages'] = 'Simples et multiples, externes, intraclasse et entre familles, sans duplication des dépendances'
+        step('Contributions depuis la liste principale de la prestation')
         contribution(database)
+    except Exception:
+        (out/'echec.txt').write_text(traceback.format_exc())
+    finally:
+        QTimer.singleShot(100, finish)
+
+
+def finish():
+    try:
+        step('Fermer la copie de Montagny avant de quitter QGIS')
+        # Le projet de recette est jetable. Sa fermeture annule les mises à
+        # jour différées des mises en page avant le contrôle de sortie de QGIS.
+        project.setDirty(False)
+        assert iface.newProject(False)
+        settle()
+        assert not project.mapLayers()
         monitor()
         assert not errors and not report['demandes_python'], errors
-        (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False))
+        if not (out/'echec.txt').exists():
+            (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False))
     except Exception:
         (out/'echec.txt').write_text(traceback.format_exc())
     finally:
         project.setDirty(False)
-        QTimer.singleShot(0, iface.actionExit().trigger)
+        iface.actionExit().trigger()
 
 
+timer = QTimer(iface.mainWindow())
+timer.timeout.connect(monitor)
+timer.start(100)
 QTimer.singleShot(1000, run)
