@@ -38,4 +38,6 @@ Plan IGN Épuré et son style de rendu, Plan IGN raster et orthophotographies : 
 https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/diffusion/tms/
 https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/epure.json
 Le style Épuré est sérialisé par QGIS pour une construction reproductible.
+Ses étiquettes utilisent la famille sans sérif du système et conservent leurs
+variantes de graisse et d’italique.
 Les tuiles cartographiques ne sont pas distribuées avec l’extension.
