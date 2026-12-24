@@ -307,6 +307,9 @@ def exercise():
     assert digest(restored_backup) == before_standard['hash']
     restored = archive(standard)['root']
     previous = before_standard['root']
+    fonds = restored.find("layer-tree-group/layer-tree-group[@name='Fonds cartographiques']")
+    assert fonds.get('mutually-exclusive') == '1'
+    assert len(fonds.findall('layer-tree-layer')) == 4
     for tag in ('Bookmarks', 'projectCrs', 'mapcanvas'):
         assert canonical(restored.find(tag)) == canonical(previous.find(tag)), tag
     for name in ('Plan personnalisé', 'Copie personnelle'):

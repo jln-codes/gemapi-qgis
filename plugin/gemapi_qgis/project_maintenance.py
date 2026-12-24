@@ -239,6 +239,16 @@ def _restore_charter_tree(tree, wanted, managed):
                         group.append(subgroup)
                     for child in children:
                         subgroup.append(nodes.get(child.get('id'), deepcopy(child)))
+        if name == 'Fonds cartographiques' and not group.findall('layer-tree-group'):
+            backgrounds = group.findall('layer-tree-layer')
+            expected = {node.get('id') for node in standard.findall('layer-tree-layer')}
+            if {node.get('id') for node in backgrounds} == expected:
+                active = next((index for index, node in enumerate(backgrounds)
+                               if node.get('checked') == 'Qt::Checked'), -1)
+                for index, node in enumerate(backgrounds):
+                    node.set('checked', 'Qt::Checked' if index == active else 'Qt::Unchecked')
+                group.set('mutually-exclusive', '1')
+                group.set('mutually-exclusive-child', str(active))
     order = _child(tree, 'custom-order')
     ranked = [item.text for item in wanted.findall('custom-order/item') if item.text in managed]
     original = [item.text for item in order.findall('item')]
