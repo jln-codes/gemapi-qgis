@@ -412,9 +412,10 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                             desired['values']['famille'] = target
                             resolved.add(uid)
                             name, = db.execute(f'SELECT designation FROM {target} WHERE id=?', (parent,)).fetchone()
+                            location = ' · '.join(filter(None, (LABELS[target], libelle_metier(name))))
                             recovery = (f"{date.fromisoformat(row['date_observation']):%d/%m/%Y} · "
                                         f"{row.get('designation') or 'Observation sans désignation'} · {LABELS[family]} → "
-                                        f"{LABELS[target]} · {name} ({parent})")
+                                        f"{location}")
                 if changed:
                     touched.add((table, uid))
                 count = len(plan.steps)

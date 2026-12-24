@@ -631,7 +631,13 @@ def classification_cycle(fixture, out):
     second_photo = with_store(second, lambda s: photo(second, s, image, new, actor, 2, family='digues'))
     compatible = check_return()
     assert len(compatible.steps) == 2 and len(compatible.recoveries) == 1, compatible.summary()
-    assert not (compatible.conflicts or compatible.errors) and uid in compatible.summary(), compatible.summary()
+    assert not (compatible.conflicts or compatible.errors), compatible.summary()
+    recovered, = [step for step in compatible.steps if step['table'] == 'observations']
+    values = recovered['desired']['values']
+    assert recovered['id'] == new and values['famille'] == 'reseaux_equipements' and values['parent_id'] == uid
+    summary = compatible.summary()
+    assert 'Complément' in summary and 'Borne' in summary, summary
+    assert uid not in summary and new not in summary, summary
     refused(lambda: transfer.integrate(source, root, second, receipt, actor, compatible), 'Confirmez')
     assert not (root / second_photo[1]).exists()
     with_store(second, lambda s: feature(s, 'p_observations_100', new, urgence_id='RefUrgence:4'))
