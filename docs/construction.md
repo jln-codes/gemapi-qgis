@@ -96,10 +96,10 @@ Terminer les missions 923 sur leurs bases et extensions d’origine avant change
 /usr/bin/python3 -m model.migrer_923_924 source-923.sqlite destination-924.sqlite
 ```
 
-Dans une copie isolée du dossier du projet, placer la base reprise sous le nom attendu par le QGZ. Spatialiser explicitement les deux couches, en créant un nouveau QGZ dans le même dossier. Les identifiants, relations, formulaires, mises en page, chemins relatifs et autres couches sont conservés. Une simple mise à jour de la base ne suffit pas à afficher les nouvelles emprises dans les anciens QGZ non spatiaux.
+Dans une copie isolée du dossier du projet, placer la base reprise sous le nom attendu par le QGZ. Si les outils utilisés attendent le modèle 925, effectuer ensuite la reprise ciblée décrite ci-dessus. Spatialiser explicitement les deux couches, en créant un nouveau QGZ dans le même dossier. Les identifiants, relations, formulaires, mises en page, chemins relatifs et autres couches sont conservés. Une simple mise à jour de la base ne suffit pas à afficher les nouvelles emprises dans les anciens QGZ non spatiaux.
 
 ```sh
-/usr/bin/python3 plugin/tools/projet_qgis.py --emprises --source "Projet 923.qgz" "Projet 924.qgz"
+/usr/bin/python3 plugin/tools/projet_qgis.py --emprises --source "Projet 923.qgz" "Projet avec emprises.qgz"
 ```
 
 Les emprises sont facultatives et éditables au bureau. Les missions 924/16 embarquent leurs contours en couches consultatives, filtrés par les identités patrimoniales retenues par la mission. Les fiches AH et leur contrat d’écriture terrain restent non spatiaux. Toute mission 923 doit être réintégrée avec son socle de départ. Le futur chantier raster peut récupérer les géométries de `systemes.geom` et `ah.geom` à partir des UUID sélectionnés. Une absence d’emprise demeure une valeur NULL à traiter explicitement selon le futur contrat raster.

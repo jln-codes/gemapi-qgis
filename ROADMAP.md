@@ -30,7 +30,7 @@ La réalisation est organisée en lots cohérents, indépendamment des identifia
 
 #### GEMAPI-PERENNITE-PROJETS-01 — Architecture maître/dérivé (QGIS-01 à 03)
 
-**Statut : architecture maître/dérivé validée, arborescence 0.9.65 rétablie.** Les noms exacts des groupes intégrables et les identifiants canoniques font partie du contrat du maître. L’ordre de rendu reste indépendant. Le précédent essai 01A avait montré la perte de 37 des 75 couches intégrées et de la référence Digues dans l’atlas après le renommage des groupes. La qualification de consolidation réutilise le même dérivé.
+**Statut : architecture maître/dérivé validée, arborescence 0.9.65 rétablie.** Les noms exacts des groupes intégrables et les identifiants canoniques font partie du contrat du maître. L’ordre de rendu reste indépendant. Le précédent essai 01A avait montré la perte de 37 des 75 couches intégrées et de la référence Digues dans l’atlas après le renommage des groupes. Dans QGIS 3.44.15, le même dérivé conserve ses 75 couches initiales et charge trois fonds supplémentaires après remplacement du maître au même chemin. Digues reste référencée dans l’atlas, les photographies et la fiche native s’ouvrent, le patrimoine est en lecture seule et la couche personnelle reste éditable. Le QGZ dérivé n’a pas été réécrit.
 
 Le projet maître reste régénérable depuis SQLite. Les couches métier intégrées sont en lecture seule et les commandes métier d’écriture demandent de revenir au maître. Les couches personnelles restent éditables. QGIS ne recopie pas automatiquement les relations métier du maître dans le dérivé. L’actualisation explicite reste disponible.
 

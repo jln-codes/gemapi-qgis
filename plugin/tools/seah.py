@@ -286,6 +286,8 @@ def cartography_projection(target):
     charter = json.loads(path.read_text())
     charter["families"] = [family for family in charter["families"] if "seah-suivi" in family["editions"]]
     allowed = {family["id"] for family in charter["families"]}
+    charter["legend"]["groups"] = [group for group in charter["legend"]["groups"]
+                                 if not group["families"] or allowed.intersection(group["families"])]
     for group in charter["legend"]["groups"]:
         group["families"] = [family for family in group["families"] if family in allowed]
     charter["render_order"]["levels"] = [level for level in charter["render_order"]["levels"]

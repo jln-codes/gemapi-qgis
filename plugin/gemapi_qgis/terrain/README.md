@@ -1,6 +1,6 @@
 # Recette coordonnée 925 • gemapi-qgis 0.9.68
 
-Préparer et réintégrer les missions au format 16 avec une base SQLite 925. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ, et terminer les missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 16 avec une base SQLite 925. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ. Une mission 924 au format 16 peut être réintégrée sur sa base d’origine mise à niveau sur place en 925. Terminer les autres missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 

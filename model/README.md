@@ -81,8 +81,8 @@ Le constructeur externe crée une base neuve. Les cinq ressources sont liées à
 | [SQL source](schema.sql) | `1d0e44fa2a4a63f124325d33f80bba373208a31d6e3d76f266a46af66a7f04c7` |
 | [Catalogue installé](catalogue.sha256), SCR de référence EPSG:2154 | `689e4ec1d2ffd64480ea39373dcdf1c39651b37d1136d789dedc0cb182b5db90` |
 | [Valeurs initiales](referentiels_925.csv) | `33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69` |
-| [Correspondances 916 → 925](correspondances_916_925.csv) | `8ba1e1e37608193d529d04d10cfef4590d5b0393de5e8025bb83b914bc8e0b4a` |
-| [Prestations SIRS v2 documentées](correspondances_sirs_v2_925.csv) | `6dbe1e938815ae90470e2f31343856eab77a40b83e25156d8d8e027dbee84ce4` |
+| [Correspondances 916 → 925](correspondances_916_925.csv) | `1fb49867f3057c2885cb6f60854a03b2283074c6a918e8ad2fad9dfec3a962df` |
+| [Prestations SIRS v2 documentées](correspondances_sirs_v2_925.csv) | `0f053c24d5f58100bd0e78b521ca588e73526e721ba4981dbb9957001188d0d0` |
 
 Le fichier `catalogue.sha256` lui-même a pour SHA-256 `770500c9603af7a75a028037fc5d2bf43719c47c80e8a88e688f5bf235e825b8`. La valeur donnée dans le tableau est celle du catalogue **installé** en EPSG:2154. Les CSV utilisent UTF-8 et des clés textuelles.
 
