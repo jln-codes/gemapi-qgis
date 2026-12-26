@@ -133,9 +133,12 @@ def check(path, output, label, terrain=False):
             assert layer.labelsEnabled(), layer.name()
             settings = layer.labeling().settings()
             text = settings.format()
-            assert settings.fieldName == 'designation' and not settings.isExpression
-            assert text.size() == 8 and text.color().name().upper() == color
-            assert text.buffer().enabled() and text.buffer().size() == 1
+            geometry = layers[layer.id()].get("geometry")
+            spec = STYLES[family]["styles"][geometry]["labels"]
+            assert settings.fieldName == spec["field_or_expression"] and not settings.isExpression
+            assert text.size() == float(spec["font_size"]) and text.color().name().upper() == color
+            assert text.buffer().enabled() and text.buffer().size() == float(spec["buffer"]["bufferSize"])
+            assert text.font().family() in (spec["font_family"], *spec["font_fallbacks"])
         initial = check_classification(project, layer, family, terrain, label)
         renderer = layers[layer.id()].find("renderer-v2")
         if family == "desordres" and initial == "Par urgence":
