@@ -1,6 +1,6 @@
 # GEMAPI-QGIS — Feuille de route active
 
-**État au 26 décembre 2026 — releases publiques 0.9.65 ; candidat 0.9.68 techniquement qualifié, publication suspendue après recette humaine ; modèle SQLite 924, format terrain 16, charte commune 0.1.1.**
+**État au 26 décembre 2026 — releases publiques 0.9.65 ; candidat 0.9.68 en consolidation, publication suspendue ; modèle SQLite 924, format terrain 16, proposition cartographique 0.1.2-draft.1.**
 
 Ce fichier est l'unique feuille de route du dépôt. Il décrit les travaux restants, les anomalies ouvertes, les dépendances et les arbitrages en attente. Il n'est ni un journal de développement, ni une archive de chantiers. Les règles permanentes relèvent d'[AGENTS.md](AGENTS.md), les décisions durables des contrats spécialisés et l'historique de Git.
 
@@ -18,7 +18,7 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 - Dernière révision technique qualifiée de la candidate : `16586da1ca5bd5d53951f380eb1fec4e01e7e9b7` ([CI 51628837529](https://github.com/jln-codes/gemapi-qgis/actions/runs/51628837529)). Les anomalies de recette humaine suspendent la publication ; 0.9.65 reste publique.
 - Modèle SQLite 924 et format terrain 16 inchangés pour la consolidation 0.9.68. Convergence métier avec PostgreSQL 911, qualifié localement côté App, avec numérotations physiques indépendantes. La politique géométrique distingue dessins propres et héritages dynamiques ; la longueur des digues est calculée sur le tracé. Références : [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), [modèle SQL et ressources officielles](model/README.md#ressources-officielles-du-modèle-924), [doctrine de l'écosystème](docs/architecture-ecosysteme.md).
 - Les constructeurs externes de migration et de données professionnelles restent indépendants. Toute évolution métier canonique doit être coordonnée avec GEMAPI-App et les constructeurs concernés. Aucun travail sur les données professionnelles dans la consolidation.
-- Charte commune 0.1.1 embarquée dans la candidate. Les rapports PDF constituent un chantier dédié, suivi séparément.
+- La candidate de consolidation emploie la proposition 0.1.2-draft.1, issue de la charte approuvée 0.1.1. Les rapports PDF constituent un chantier dédié, suivi séparément.
 
 ## 2. P0 — Stabilisation et critères de publication de la 0.9.68
 
@@ -26,11 +26,13 @@ La réalisation est organisée en lots cohérents, indépendamment des identifia
 
 ### 2.1 Lot 1 — Pérennité des projets et édition native
 
-**Statut : complément à engager après prise en compte du travail 01A déjà lancé.** Ne pas dupliquer une mission en cours. Achever les seuls points restant ouverts et traiter l'anomalie d'édition géométrique native dans le même lot ; réutiliser les projets fictifs et preuves de 01A.
+**Statut : protections de lecture seule ajoutées. Arbitrages requis pour les groupes et la correction SQL.**
 
 #### GEMAPI-PERENNITE-PROJETS-01 — Architecture maître/dérivé (QGIS-01 à 03)
 
-**Statut : 01A en cours (qualification ciblée déjà engagée) ; orientation privilégiée validée, faisabilité et résultats à confirmer ; bloquant avant publication.** L'ancienne maintenance a été jugée insatisfaisante : double parcours d'actualisation/restauration, confirmations redondantes, aperçu peu lisible, reconnaissance incertaine d'anciens styles, groupes standard vides résiduels. Ne pas approfondir le mécanisme historique avant l'essai discriminant. Reprendre les résultats et le travail en cours de 01A, sans relancer ce chantier ni rejouer ses essais déjà probants. Le complément du lot 1 traite uniquement les lacunes constatées, après validation des arbitrages encore ouverts.
+**Statut : qualification 01A ciblée, incompatibilité de l’arborescence 0.9.65 → 0.9.68 confirmée. Arbitrage bloquant avant publication.** Sur Montagny dans QGIS 3.44.15, la régénération 0.9.65 conserve les 75 couches intégrées du témoin et son atlas. En passant à 0.9.68 avec le même chemin du maître, sept anciens noms de groupes ne sont plus résolus. Il reste 38 couches intégrées. Les relations personnelles, le style personnel et l’atlas subsistent, mais l’atlas perd la couche Digues. QGIS natif ne reporte pas les relations métier du maître dans ce dérivé ; l’actualisation explicite reste utile pour les rétablir. La résolution des photos a été vérifiée dans le même dossier. Les identifiants des couches existantes et les 198 identifiants de relations sont conservés dans les maîtres comparés.
+
+Le dérivé verrouille les couches de sa base métier à l’ouverture. Les services de modification utilisent une connexion en lecture seule et la réintégration impose le maître. Un essai ciblé a vérifié l’édition de la couche personnelle, la lecture des données et la conservation de la capacité d’édition du maître. Choisir entre une procédure explicite de reconnexion des groupes existants et la conservation de noms d’intégration stables dans le maître. Conserver l’actualisation et la restauration en attendant cette décision.
 
 - Privilégier un projet maître GEMAPI standard régénérable depuis SQLite, pour la gestion et l'édition du patrimoine ; les projets dérivés intègrent les groupes natifs QGIS du maître, avec les couches de la base métier en lecture seule. Les couches personnelles des dérivés restent éditables et conservent leurs relations, styles, expressions, jointures, thèmes, ressources et atlas.
 - Essai sur Montagny sous QGIS réel, dans les deux éditions : projet maître et dérivé avec couches personnelles, relations 1:N, symbologie conditionnelle et atlas ; enregistrer et fermer, régénérer le maître et le remplacer au même chemin après sauvegarde. Rouvrir le dérivé sans intervention et comparer identifiants de couche, noms des groupes intégrés, sources et chemins relatifs, visibilité, rendu, références photographiques, relations, atlas et consultations. Tester reconstruction à version identique puis passage 0.9.65 vers 0.9.68 à modèle 924 constant, notamment le changement d'arborescence. Vérifier les références de cartes, thèmes et verrouillages ; ne pas supposer que le remplacement préserve automatiquement tous les usages. Les groupes intégrés imbriqués ne doivent pas être promis sans qualification.
@@ -41,14 +43,14 @@ La réalisation est organisée en lots cohérents, indépendamment des identifia
 
 #### GEMAPI-EDITION-GEOMETRIQUE-01 — Modifications successives (QGIS-11)
 
-**Statut : anomalie de recette à reproduire, priorité haute, potentiellement bloquante.** Sur un cours d'eau (ligne), le premier ajout ou déplacement de sommet peut fonctionner, le suivant échoue sans enregistrement intermédiaire ; l'indicateur d'accrochage apparaît mais le sommet revient à sa position initiale. Un essai sans accrochage reproduit le défaut ; enregistrer entre les modifications rétablit le fonctionnement. Un essai polygone sur polygone permet plusieurs modifications sans enregistrement. L'origine n'est pas établie.
+**Statut : reproduit sur Montagny, correction du modèle à arbitrer.** Dans une session AutomaticGroups avec accrochage disponible, le premier changement de géométrie d’un cours d’eau fonctionne, le suivant échoue sous SpatiaLite avec « Horodatage ou auteur incorrect ». Le déclencheur d’orientation lance une mise à jour imbriquée et fait évoluer l’horodatage durant la mise à jour externe. Les ajouts, déplacements, suppressions, annulations, rétablissements et l’enregistrement final sont passés pour un ouvrage AH et une végétation polygonale. Le verrou des bornes d’une digue continue de refuser un changement du tracé lorsqu’il est applicable. Résoudre l’horodatage imbriqué nécessite un arbitrage sur le SQL canonique. Le modèle 924 est conservé.
 
 - Reproduire sur Montagny dans le maître, avec plusieurs cours d'eau et d'autres familles linéaires (digues, cours d'eau AH, structures constitutives, ouvrages hydrauliques), puis comparer aux polygones. Examiner tampon d'édition natif, signaux, rafraîchissements ou relectures de géométrie, AutomaticGroups, vues superposées et gestionnaires propres à la famille. Comparer avec/sans accrochage, et les effets de l'extension sur une copie de test, sans contourner l'intégrité.
 - Critères : ajouter, déplacer et supprimer plusieurs sommets, remodeler/tracer, accrocher, annuler/rétablir au sein d'une même session, sans enregistrer après chaque geste ; tester aussi modifications attributaires successives et collage. Qualification sous QGIS réel, modèle inchangé. Si confirmé sur la candidate, corriger avant publication ; sinon documenter les conditions et la réserve résiduelle.
 
 ### 2.2 Lot 2 — Cartographie et lisibilité
 
-**Statut : prévu, intégré à la consolidation 0.9.68.** Traiter ensemble la charte, les étiquettes métier, les légendes et les fonds IGN ; mutualiser les comparaisons de rendu, préserver la version commune de référence et versionner explicitement ses évolutions nécessaires.
+**Statut : corrections intégrées à la proposition de consolidation. Recette des réglages typographiques requise.**
 
 #### GEMAPI-CARTOGRAPHIE-02B — Consolidation de la charte et des fonds
 
@@ -61,11 +63,11 @@ La réalisation est organisée en lots cohérents, indépendamment des identifia
 
 #### GEMAPI-CARTOGRAPHIE-TYPOGRAPHIE-01 — Étiquettes métier (QGIS-07)
 
-**Statut : prévu, priorité haute, intégré au périmètre de consolidation 0.9.68.** Lisibilité insuffisante des étiquettes du patrimoine secondaire. Adopter Arial Black pour ces familles, sous réserve de qualifier sa disponibilité et les substitutions éventuelles sous Linux/Windows/QField, tailles et hiérarchie des familles, orientations point/ligne/surface et placement sur les lignes, halo/tampon, visibilité selon les échelles et contraste sur fonds clairs/sombres. Point de départ de la charte 0.1.1 : patrimoine secondaire 8 pt, couleur du symbole, tampon 1 mm (hors prestations, désordres et observations). Comparer visuellement des variantes avant validation, ne pas appliquer une taille uniforme par principe. Intégrer à la charte commune versionnée ; qualifier Desktop, terrain et cartes imprimées. Ne pas retarder la lisibilité QGIS dans l'attente de l'implémentation des labels App.
+**Statut : proposé dans la charte 0.1.2-draft.1, recette humaine requise.** Arial Black pour les patrimoines secondaires, avec repli DejaVu Sans gras puis sans sérif gras. Points 8,5 pt, lignes 8 pt et surfaces 9 pt, placements adaptés, halos ajustés et seuils 1:15 000 ou 1:20 000 selon la géométrie. Comparaison QGIS sur Montagny en fonds clair et sombre. La transcription dans GEMAPI-App reste différée.
 
 #### GEMAPI-CARTOGRAPHIE-FONDS-02 — Densité des étiquettes IGN (QGIS-04)
 
-**Statut : à investiguer, intégré au lot 2 ; priorité haute pour le diagnostic.** Comparer Plan IGN Épuré dans QGIS et App à échelles/emprises identiques, densité, règles d'échelle, hiérarchie et moteur de placement ; la correction de portabilité des polices n'est pas une preuve de résolution. Identifier ce qui relève du style vectoriel ou du fournisseur raster, limiter les changements aux fonds gérés, préserver leurs paramètres et les couches personnelles.
+**Statut : adaptation QGIS mesurée sur deux cadres Montagny, recette humaine requise.** La source de tuiles et les 123 règles du style officiel concordent. GEMAPI-App utilise des tuiles WebP rendues avec MapLibre Native. QGIS applique le placement PAL en direct. L’adaptation QGIS aligne le zoom natif maximal sur 18 et espace les répétitions. À emprise identique, QGIS est passé de 989 à 888 étiquettes au zoom 14 et de 2 259 à 2 124 au zoom 16. Les fonds IGN gérés sont opaques par défaut. Les étiquettes déjà rendues par le fournisseur dans une tuile raster suivent le rendu du fournisseur.
 
 ### 2.3 Consolidation commune des lots 1 et 2 — GEMAPI-ERGONOMIE-02 — Recette consolidée et publication
 
@@ -87,11 +89,21 @@ Ces lots sont à examiner après stabilisation 0.9.68. Aucun lancement automatiq
 
 #### GEMAPI-MUTATIONS-PATRIMOINE-01 — Dimension géométrique (QGIS-06)
 
-**Statut : prévu, priorité haute.** Étendre le changement de dimension géométrique aux familles patrimoniales dont le modèle autorise déjà plusieurs types (actuellement accessible pour prestations, désordres et observations). Exemple : patrimoine initialement relevé en point, affiné en ligne ou polygone, auquel de nombreux objets sont rattachés. Préserver strictement UUID, attributs, désignation, parents/enfants, liens de prestations, photos, historique et héritages ; acquérir et valider la nouvelle géométrie dans une opération atomique, annulation et refus sans effet résiduel. Ne pas supprimer/recréer l'objet. Ne pas élargir les types autorisés du modèle sans arbitrage. Vérifier la convergence App/QGIS et implications terrain.
+**Statut : prévu après stabilisation de la 0.9.68, priorité haute.** Rattrapage principalement destiné à GEMAPI-QGIS. Dans GEMAPI-App, l’éditeur remplace déjà la géométrie d’un objet existant par un type autorisé pour sa famille, en conservant son identité et en contrôlant sa révision. L’ajout de parties aux géométries multiples est pris en charge. Des tests couvrent notamment le passage d’une prestation ponctuelle à une prestation linéaire.
+
+- Couvrir les lignes et surfaces pour les parties physiques et structures constitutives, puis les points, lignes et surfaces pour les ouvrages hydrauliques, ouvrages particuliers, végétation, réseaux et équipements, selon le contrat canonique. Conserver les dimensions des autres familles.
+- Préserver UUID, attributs, désignation, filiations, prestations, désordres, observations, photographies, traçabilité et héritages géométriques. Valider le remplacement dans une opération atomique, avec annulation ou refus sans effet résiduel.
+- Étudier la réutilisation des parcours QGIS de prestations, désordres et observations. Tenir compte du stockage PostgreSQL/PostGIS et SQLite/SpatiaLite. Côté App, vérifier les parcours existants et la conservation des rattachements, puis traiter les seules lacunes constatées.
 
 #### GEMAPI-RECLASSEMENT-SUIVI-01 — Observation ↔ désordre (QGIS-05)
 
-**Statut : à investiguer, priorité haute.** Le reclassement bidirectionnel sollicité n'est pas couvert par le mécanisme actuel. Définir les règles de conversion distinctes de l'association d'une observation à un désordre existant. Tenir compte du rôle d'un désordre pérenne et de ses observations, de l'urgence, des dates, des dessins propres/hérités, des photos dont l'observation est propriétaire, des prestations et de leurs liens, de la traçabilité et de la politique valid. Préserver toutes les informations et identités compatibles ; inventorier les cas impossibles ou nécessitant un transfert explicite. Qualification transactionnelle et coordination du contrat avec GEMAPI-App, sans changement implicite de modèle ou format terrain.
+**Statut : à cadrer après stabilisation de la 0.9.68, priorité haute.** Évolution métier commune. GEMAPI-App prend déjà en charge le reclassement entre familles secondaires, désordre → patrimoine secondaire et le transfert distinct vers un autre patrimoine support. Ces parcours prévisualisent les conséquences et contrôlent les dépendances, révisions et attributs spécifiques tout en conservant l’UUID. La conversion bidirectionnelle observation ↔ désordre reste à définir.
+
+- Comparer les mécanismes transactionnels des deux applications et réutiliser les mécanismes pertinents. Distinguer les deux conversions du rattachement d’une observation à un désordre.
+- Définir la conservation des données et des identités, les transformations admissibles et les motifs de refus. Traiter les observations multiples, l’urgence, les dates, les géométries propres ou héritées, les prestations associées et les photographies. Appliquer les validations et la traçabilité canoniques.
+- Étudier la pertinence de patrimoine secondaire → désordre en conception. Son implémentation relève d’un arbitrage distinct.
+
+Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb19871b3dd696ebfc65`, notamment le contrat `docs/GEMAPI-MUTATIONS.md`, `editing.py`, `reorganisation.py`, `map-geometry-editor.js`, `test_pg02.py` et `gemapi-geometries.spec.js`.
 
 ### 3.2 Lot 4 — Cycle de vie des objets : GEMAPI-CYCLE-DE-VIE-01 — Dépendances et opérations descendantes (QGIS-10)
 

@@ -53,7 +53,7 @@ events = Events()
 def anchor_layer():
     for layer in QgsProject.instance().mapLayers().values():
         if layer.isValid() and layer.providerType() == 'spatialite' and business_table(QgsDataSourceUri(layer.source())) in PARENTS:
-            ensure_saved(layer, layer.source())
+            ensure_saved(layer, layer.source(), for_write=False)
             return layer
     raise ValueError('Ouvrez un projet GEMAPI compatible.')
 

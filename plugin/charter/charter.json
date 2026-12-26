@@ -1,6 +1,6 @@
 {
-  "version": "0.1.1",
-  "status": "validee",
+  "version": "0.1.2-draft.1",
+  "status": "provisoire",
   "models": {
     "sqlite": 924,
     "postgresql": 911,
@@ -27,7 +27,8 @@
     "pending": [
       "Qualification technique des adaptateurs QGIS, QField et App : unités, tailles tactiles, lisibilité, étiquetage, contrastes et interactions.",
       "Qualification des exceptions applicatives liées aux masques, interactions, météo et hydrométrie.",
-      "Qualification des projets personnalisés, des missions et des rapports."
+      "Qualification des projets personnalisés, des missions et des rapports.",
+      "Typographie du patrimoine secondaire : Arial Black avec repli sans sérif gras. Valider les seuils, dimensions et halos des trois géométries dans la recette consolidée."
     ]
   },
   "families": [
@@ -831,19 +832,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "8.5",
             "font_unit": "Point",
             "color": "#3D8751",
             "placement": "around_point",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.7",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -888,13 +897,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -937,19 +954,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "9",
             "font_unit": "Point",
             "color": "#3D8751",
             "placement": "polygon",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.8",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "20000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1032,13 +1057,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1081,19 +1114,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "9",
             "font_unit": "Point",
             "color": "#BC9769",
             "placement": "polygon",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.8",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "20000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1169,13 +1210,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1218,19 +1267,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "9",
             "font_unit": "Point",
             "color": "#866F60",
             "placement": "polygon",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.8",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "20000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1310,19 +1367,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "8.5",
             "font_unit": "Point",
             "color": "#D49529",
             "placement": "around_point",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.7",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1367,13 +1432,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1416,19 +1489,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "9",
             "font_unit": "Point",
             "color": "#D49529",
             "placement": "polygon",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.8",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "20000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1515,19 +1596,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "8.5",
             "font_unit": "Point",
             "color": "#007F70",
             "placement": "around_point",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.7",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1572,13 +1661,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1621,19 +1718,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "9",
             "font_unit": "Point",
             "color": "#007F70",
             "placement": "polygon",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.8",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "20000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1720,19 +1825,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "8.5",
             "font_unit": "Point",
             "color": "#929292",
             "placement": "around_point",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.7",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1777,13 +1890,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1826,19 +1947,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "9",
             "font_unit": "Point",
             "color": "#929292",
             "placement": "polygon",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.8",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "20000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -1923,19 +2052,27 @@
             "enabled": true,
             "field_or_expression": "designation",
             "expression": false,
-            "font_size": "8",
+            "font_size": "8.5",
             "font_unit": "Point",
             "color": "#C9529E",
             "placement": "around_point",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.7",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -2003,13 +2140,21 @@
             "placement": "line",
             "buffer": {
               "bufferDraw": "1",
-              "bufferSize": "1",
+              "bufferSize": "0.65",
               "bufferSizeUnits": "MM",
               "bufferColor": "255,255,255,255"
             },
             "scale_visibility": {
-              "scaleVisibility": "0"
-            }
+              "scaleVisibility": "1",
+              "scaleMax": "15000",
+              "scaleMin": "0"
+            },
+            "font_family": "Arial Black",
+            "font_weight": 75,
+            "font_fallbacks": [
+              "DejaVu Sans",
+              "Sans Serif"
+            ]
           },
           "scale_visibility": false,
           "min_scale": "100000000",
@@ -3393,7 +3538,12 @@
         "ah_stockage"
       ]
     },
-    "css_px_per_mm": 3.7795275590551185
+    "css_px_per_mm": 3.7795275590551185,
+    "ign_epure_qgis": {
+      "native_max_zoom": 18,
+      "duplicate_distance_mm": 32,
+      "label_margin_mm": 0.7
+    }
   },
   "render_exceptions": [
     {

@@ -21,7 +21,7 @@ from .perf import profiled
 from .session_data import SessionData
 from .session_data import ANCHORS, _connection_info, business_table, local_author, set_local_author, source_path, writable_database
 from .permissions import prestation_permissions
-from .native_edit import NativeEditing, EDIT_SESSION_MESSAGE, reload_saved_layer
+from .native_edit import DERIVED_PROJECT_MESSAGE, NativeEditing, EDIT_SESSION_MESSAGE, reload_saved_layer
 from .native_layouts import TRIGGERS, refresh_content, synchronize
 from .spatialite import connect, create_technician, technician_name
 
@@ -979,7 +979,11 @@ class SigMilieuxUX(QObject):
     @profiled("plugin.open_creation")
     def show_creation(self, *_):
         try:
+            from .project_context import is_derived_database
             if not prestation_permissions(self.session.connection())["insert"]:
+                project = self.session.project
+                if is_derived_database(_connection_info(project), project):
+                    raise ValueError(DERIVED_PROJECT_MESSAGE)
                 raise ValueError("Le fichier de la base locale est en lecture seule.")
         except Exception as error:
             if hasattr(self.iface, "messageBar"):

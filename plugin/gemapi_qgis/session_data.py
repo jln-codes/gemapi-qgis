@@ -59,12 +59,14 @@ def _connection_info(project):
     return context.path
 
 
-def writable_database(path):
-    return os.access(path, os.W_OK) and os.access(path.parent, os.W_OK)
+def writable_database(path, project=None):
+    from .project_context import is_derived_database
+    return (os.access(path, os.W_OK) and os.access(path.parent, os.W_OK)
+            and not is_derived_database(path, project or QgsProject.instance()))
 
 
-def _open(path, actor):
-    writable = writable_database(path)
+def _open(path, actor, project=None):
+    writable = writable_database(path, project)
     return timed_connect(connect, path, actor, readonly=not writable)
 
 
@@ -114,7 +116,7 @@ class SessionData:
         if self._fixed and self._identity not in (None, identity):
             raise ValueError("Le projet a changé. Rouvrez la fiche depuis le panneau GEMAPI.")
         self._identity = identity
-        scope = (path, stat.st_dev, stat.st_ino, writable_database(path), local_author(path))
+        scope = (path, stat.st_dev, stat.st_ino, writable_database(path, self.project), local_author(path))
         if self._connection is not None and scope == self._scope:
             version, = self._connection.execute("PRAGMA data_version").fetchone()
             if version != self._data_version:
@@ -122,7 +124,7 @@ class SessionData:
                 self.invalidate_native()
             return self._connection
         self.clear("connection")
-        self._connection = _open(path, scope[-1])
+        self._connection = _open(path, scope[-1], self.project)
         self._scope = scope
         self._data_version, = self._connection.execute("PRAGMA data_version").fetchone()
         return self._connection

@@ -25,7 +25,7 @@ class TerrainCommands:
             raise ValueError(context.reason or 'Ouvrez un projet GEMAPI 924.')
         anchor = next(layer for layer in project.mapLayers().values()
                       if layer.providerType() == 'spatialite' and layer_path(layer, project) == context.path)
-        ensure_saved(anchor)
+        ensure_saved(anchor, for_write=False)
         root = project_root()
         if root is None:
             raise ValueError('Enregistrez le QGZ et son dossier avant le transfert.')
@@ -145,8 +145,12 @@ class TerrainCommands:
 
     def import_project(self):
         try:
+            from ..native_edit import DERIVED_PROJECT_MESSAGE
+            from ..project_context import is_derived_database
             from .package import locate_receipt, open_return
             source, root, anchor = self.context()
+            if is_derived_database(source, QgsProject.instance()):
+                raise ValueError(DERIVED_PROJECT_MESSAGE)
             selected = self.choose_return()
             if not selected:
                 return

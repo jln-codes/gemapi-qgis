@@ -2,13 +2,14 @@
 
 from qgis.core import Qgis, QgsDataSourceUri, QgsExpression, QgsFeatureRequest, QgsProject
 
-from .project_context import owns_layer
+from .project_context import is_derived_database, layer_path, owns_layer
 from .record import literal
 from .session_data import _connection_info, business_table, local_author, source_path
 from .spatialite import utc_now
 
 
 EDIT_SESSION_MESSAGE = "Cette opération est gérée par l’extension. Terminez la session d’édition QGIS avant de poursuivre."
+DERIVED_PROJECT_MESSAGE = "Les couches GEMAPI intégrées sont en lecture seule. Ouvrez le projet maître pour modifier les données."
 
 
 def reload_saved_layer(layer, *, update_extents=False):
@@ -40,7 +41,7 @@ def reload_saved_layer(layer, *, update_extents=False):
     return True
 
 
-def ensure_saved(anchor, source=None):
+def ensure_saved(anchor, source=None, *, for_write=True):
     """Garde commune aux services spécialisés, sans terminer l'édition native."""
     project = QgsProject.instance()
     if project.mapLayer(anchor.id()) is not anchor or (source and anchor.source() != source):
@@ -48,6 +49,8 @@ def ensure_saved(anchor, source=None):
     path = source_path(QgsDataSourceUri(anchor.source()))
     if path != _connection_info(project):
         raise ValueError('La base active a changé. Rouvrez la fiche.')
+    if for_write and is_derived_database(path, project):
+        raise ValueError(DERIVED_PROJECT_MESSAGE)
     if any(layer.providerType()=='spatialite' and layer.isEditable() and
            source_path(QgsDataSourceUri(layer.source()))==path for layer in project.mapLayers().values()):
         raise ValueError(EDIT_SESSION_MESSAGE)
@@ -72,6 +75,7 @@ class NativeEditing:
         self.committed = committed
         self._changed = set()
         self._callbacks = {}
+        self._derived_readonly = set()
         self._active_transaction = None
         self._saving = None
         self._group = None
@@ -108,6 +112,17 @@ class NativeEditing:
 
     def sync_layers(self, layers):
         owned = {layer.id(): layer for layer in layers if owns_layer(layer, self.project)}
+        derived = {}
+        for layer in owned.values():
+            path = layer_path(layer, self.project)
+            if path not in derived:
+                derived[path] = is_derived_database(path, self.project)
+            if derived[path] and not layer.readOnly() and not layer.isEditable():
+                layer.setReadOnly(True)
+                self._derived_readonly.add(layer.id())
+            elif not derived[path] and layer.id() in self._derived_readonly:
+                layer.setReadOnly(False)
+                self._derived_readonly.remove(layer.id())
         self._removed(self._callbacks.keys() - owned.keys())
         self._add(owned.values())
 
@@ -118,6 +133,7 @@ class NativeEditing:
 
     def _removed(self, layer_ids):
         for identifier in layer_ids:
+            self._derived_readonly.discard(identifier)
             for signal, callback in self._callbacks.pop(identifier, ()):
                 signal.disconnect(callback)
 

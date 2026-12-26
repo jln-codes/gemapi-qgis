@@ -24,6 +24,14 @@ def layer_path(layer, project):
     return local_database_path(layer.providerType(), layer.source(), project.fileName())
 
 
+def is_derived_database(path, project):
+    """Une base métier intégrée depuis un maître reste consultable dans le dérivé."""
+    for layer in project.mapLayers().values():
+        if project.layerIsEmbedded(layer.id()) and layer_path(layer, project) == path:
+            return True
+    return False
+
+
 @lru_cache(maxsize=64)
 def _inspect(path, stamp):
     return inspect_source(path, find_projects=False)

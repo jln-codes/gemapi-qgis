@@ -29,8 +29,8 @@ from gemapi_qgis.terrain.preparation import qgis_selection
 def check_contract():
     jsonschema.validate(CHARTER, json.loads(resource_path("charter.schema.json").read_text()))
     if EDITION == "gemapi":
-        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "02400ad096191da016d1505f68b99e0f4eb8e8409e92a8c1a6410977085a2416"
-    assert CHARTER["version"] == "0.1.1" and CHARTER["status"] == "validee"
+        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "d2b46e7cdbfe8995fe6dd859cf5521dd821f29903822a5d6e90cdcee301ccb0d"
+    assert CHARTER["version"] == "0.1.2-draft.1" and CHARTER["status"] == "provisoire"
 
 
 def evaluate_expression(project, layer, expression, feature):

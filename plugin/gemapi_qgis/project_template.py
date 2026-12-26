@@ -18,7 +18,7 @@ from qgis.core import (Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCo
                        QgsCoordinateTransformContext, QgsDataSourceUri, QgsPathResolver,
                        QgsProject, QgsReadWriteContext, QgsRectangle, QgsVectorTileLayer)
 
-from .cartography import apply_charter, sector_database, sector_map_source, sector_source, spatialize_roots
+from .cartography import CHARTER, apply_charter, sector_database, sector_map_source, sector_source, spatialize_roots
 from .crs import EPSG_2154
 from .project_resources import resource_path
 from .form_layout import configure
@@ -185,7 +185,8 @@ def ign_backgrounds(root):
     uri = QgsDataSourceUri()
     uri.setParam('type', 'xyz')
     uri.setParam('zmin', '0')
-    uri.setParam('zmax', '20')
+    epure_options = CHARTER['backgrounds']['ign_epure_qgis']
+    uri.setParam('zmax', str(epure_options['native_max_zoom']))
     uri.setParam('url', 'https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf')
     uri.setParam('styleUrl', 'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/epure.json')
     epure = QgsVectorTileLayer(bytes(uri.encodedUri()).decode(), 'Plan IGN Épuré')
@@ -200,6 +201,10 @@ def ign_backgrounds(root):
         if old is not None:
             standard.remove(old)
         standard.append(element)
+    for placement in standard.findall('labeling/styles/style/settings/placement'):
+        placement.set('allowDuplicateRemoval', '1')
+        placement.set('minDistanceToDuplicates', str(epure_options['duplicate_distance_mm']))
+        placement.set('labelMarginDistance', str(epure_options['label_margin_mm']))
     sources.append(('plan_ign_epure', standard))
     for identifier, title, layer_name, image_format in (
         ('plan_ign_raster', 'Plan IGN raster', 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'),
@@ -209,6 +214,7 @@ def ign_backgrounds(root):
         # à partir des indices XYZ, sans bloquer la lecture sur GetCapabilities.
         layer = deepcopy(osm)
         layer.find('layername').text = title
+        layer.find('.//rasterrenderer').set('opacity', '1')
         uri = QgsDataSourceUri()
         for key, value in {
             'crs': 'EPSG:3857', 'type': 'xyz', 'zmin': '0', 'zmax': '19',

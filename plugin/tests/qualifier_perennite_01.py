@@ -462,14 +462,8 @@ def exercise():
     assert project.layerIsEmbedded(digue_id)
     layer = layer_for('digues')
     assert layer.name() == 'Digue du maître actualisé'
-    assert not layer.readOnly()
-    set_local_author(dbpath, actor)
-    feature = next(layer.getFeatures())
-    comment = feature['commentaire']
-    assert layer.startEditing()
-    assert layer.changeAttributeValue(feature.id(),layer.fields().indexOf('commentaire'),'annulation fictive')
-    assert layer.rollBack()
-    assert next(f for f in layer.getFeatures() if f['id']==feature['id'])['commentaire'] == comment
+    assert layer.readOnly() and not layer.startEditing()
+    assert plugin.session.connection().readonly
 
     requests = tuple(rasters.snapshot(candidate) for candidate in rasters.candidates(project))
     assert len(requests)==1 and requests[0].name == 'VRT uniquement dans le dérivé'

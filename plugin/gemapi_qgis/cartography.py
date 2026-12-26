@@ -311,6 +311,12 @@ def _labels(layer, spec):
         text = ET.SubElement(settings, "text-style")
     text.attrib.update(fieldName=spec["field_or_expression"], isExpression=str(int(spec["expression"])),
                        fontSize=spec["font_size"], fontSizeUnit=spec["font_unit"])
+    if "font_family" in spec:
+        text.attrib.update(fontFamily=spec["font_family"], fontWeight=str(spec["font_weight"]), namedStyle="")
+        families = ET.Element("families")
+        for fallback in spec["font_fallbacks"]:
+            ET.SubElement(families, "family", name=fallback)
+        _replace(text, families)
     if "color" in spec:
         text.set("textColor", _rgba(dict(rgb=spec["color"], alpha=1)))
     buffer = text.find("text-buffer")

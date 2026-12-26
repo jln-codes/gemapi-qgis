@@ -111,9 +111,11 @@ Les mises en page automatiques gardent leur identité et suivent le périmètre 
 
 Pour les QGZ 924 existants, **Actualiser le projet actuel…** harmonise aussi les widgets consultatifs, les expressions de mesure et les désignations métriques canoniques. Les valeurs numériques exactes et les expressions personnalisées sont préservées. L’aperçu signale ces dernières et indique quand le QGZ maître doit être actualisé. Le mode `--cible` de l’outil de maintenance suit les mêmes règles.
 
-## Charte cartographique commune 0.1.1
+## Charte cartographique commune
 
-La copie publique `plugin/charter/charter.json` correspond au commit `555d69e090b8ec00c9effedebabd037fe2971366` de la charte validée. Son empreinte SHA-256 est `02400ad096191da016d1505f68b99e0f4eb8e8409e92a8c1a6410977085a2416`. Le schéma et le manifeste sont locaux. La composition de SEAH-Suivi filtre les familles exclues et recalcule le manifeste de cette projection. Aucun accès au dépôt commun n’est requis pour construire les extensions.
+La proposition `0.1.2-draft.1` est fondée sur la charte approuvée `0.1.1`, commit `555d69e090b8ec00c9effedebabd037fe2971366`. Le manifeste `plugin/charter/charter.sha256` accompagne la copie embarquée et son schéma. La composition de SEAH-Suivi filtre les familles exclues et recalcule ce manifeste. Les distributions se construisent de manière autonome.
+
+Les nouveaux projets proposent Arial Black pour les étiquettes des patrimoines secondaires. QGIS dispose d’un repli sans sérif gras. Le Plan IGN Épuré espace les répétitions d’un même libellé à l’affichage.
 
 Les nouveaux QGZ et missions adoptent la légende et les symboles de la charte. Dans QGIS, le menu natif **Styles** d'une couche donne accès à « Carte sombre », et pour les désordres à « Par urgence » et « Par urgence — carte sombre ». Le thème de l'interface reste indépendant du fond de carte. L'urgence provient de la dernière observation directe selon la date décroissante puis l'UUID croissant. Les missions complètes peuvent la calculer à partir des observations embarquées. Les missions sélectives conservent le rouge générique, leur historique pouvant être incomplet. Les prestations sont classées par statut dans les deux environnements.
 

@@ -451,7 +451,7 @@ class Details(QgsAttributeFormInterface):
         try:
             if _active_plugin is None:
                 raise ValueError("Activez gemapi-qgis.")
-            ensure_saved(self.form.layer())
+            ensure_saved(self.form.layer(), for_write=self.family != 'prestations')
             uid = str(self.form.feature()['id'])
             if self.family == 'prestations':
                 _active_plugin.open_prestation(uid)
