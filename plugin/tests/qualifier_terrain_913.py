@@ -1,4 +1,4 @@
-"""Cycle 924/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 925/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -139,7 +139,7 @@ def check_project(folder, srid, count):
         assert layers['desordre_geom_'+suffix].isSpatial()
     for basin in project.mapLayersByName('Bassin versant'):
         assert groups.findLayer(basin.id()).isVisible()
-    assert groups.children()[-1].name() == 'Fonds cartographiques'
+    assert groups.children()[-1].name() == 'Fonds de carte'
     tiles, = groups.children()[-1].findLayers()
     assert not tiles.isVisible() and 'openstreetmap' in tiles.layer().source().lower()
     # Le menu de création prend ses familles, dimensions et droits dans ce contrat.
@@ -235,7 +235,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (16, 924)
+        assert (reference['format'], reference['modele']) == (16, 925)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt

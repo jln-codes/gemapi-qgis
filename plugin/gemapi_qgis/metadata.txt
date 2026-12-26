@@ -7,6 +7,6 @@ license=GPL-2.0-or-later
 email=
 description=Fiches patrimoniales enrichies, historique des désordres, galerie photographique et tableaux de bord SE et AH.
 category=Vector
-about=Gestion locale du patrimoine GEMAPI avec QGIS et SpatiaLite. Modèle 924, filiations patrimoniales, captures historiques et rapports PDF. Préparation et réintégration des missions QField au format 16.
+about=Gestion locale du patrimoine GEMAPI avec QGIS et SpatiaLite. Modèle 925, filiations patrimoniales, captures historiques et rapports PDF. Préparation et réintégration des missions QField au format 16.
 experimental=True
 icon=icons/icon.png

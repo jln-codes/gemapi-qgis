@@ -3215,10 +3215,10 @@ UPDATE cours_eau SET cree_par=(SELECT auteur FROM _ecriture),modifie_par=(SELECT
 UPDATE _ecriture SET creation_table=NULL,creation_id=NULL WHERE id=1;
 END;
 CREATE TRIGGER auteur_cours_eau_UPDATE AFTER UPDATE OF id,designation,type_ecoulement,direction,geom,cree_le,source ON cours_eau BEGIN
-UPDATE cours_eau SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN OLD.date_modification IS NULL OR (SELECT instant FROM _ecriture)>OLD.date_modification THEN (SELECT instant FROM _ecriture)
-        WHEN substr(OLD.date_modification,21,6)='999999' THEN
-            strftime('%Y-%m-%dT%H:%M:%S',substr(OLD.date_modification,1,19),'+1 second')||'.000000+00:00'
-        ELSE substr(OLD.date_modification,1,20)||printf('%06d',cast(substr(OLD.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
+UPDATE cours_eau SET modifie_par=(SELECT auteur FROM _ecriture),date_modification=CASE WHEN cours_eau.date_modification IS NULL OR (SELECT instant FROM _ecriture)>cours_eau.date_modification THEN (SELECT instant FROM _ecriture)
+        WHEN substr(cours_eau.date_modification,21,6)='999999' THEN
+            strftime('%Y-%m-%dT%H:%M:%S',substr(cours_eau.date_modification,1,19),'+1 second')||'.000000+00:00'
+        ELSE substr(cours_eau.date_modification,1,20)||printf('%06d',cast(substr(cours_eau.date_modification,21,6) AS INTEGER)+1)||'+00:00' END WHERE id=NEW.id;
 END;
 CREATE TRIGGER garde_systemes_INSERT BEFORE INSERT ON systemes BEGIN
 SELECT RAISE(ABORT,'Connexion GEMAPI avec intégrité active requise') WHERE NOT EXISTS(SELECT 1 FROM _ecriture WHERE id=1 AND auteur IS NOT NULL) OR (SELECT foreign_keys FROM pragma_foreign_keys)<>1
@@ -4803,5 +4803,5 @@ CREATE INDEX digues_cours_eau_idx ON digues(cours_eau_id);
 CREATE INDEX ah_cours_eau_idx ON ah(cours_eau_id);
 
 PRAGMA application_id=1195724097;
-PRAGMA user_version=924;
+PRAGMA user_version=925;
 COMMIT;

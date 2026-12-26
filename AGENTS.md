@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 924, l’extension unifiée 0.9.68 de chaque édition et le format terrain 16 forment le socle courant. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 925, l’extension unifiée 0.9.68 de chaque édition et le format terrain 16 forment le socle courant. Le modèle se construit à neuf.
 
 ## Rétrocompatibilité
 
@@ -22,6 +22,8 @@ Un QGZ est un document de l’utilisateur. À modèle SQLite inchangé, les proj
 
 Éviter toute régénération systématique ou écriture silencieuse à l’ouverture. Les corrections nécessaires à l’intégrité restent ciblées. Les autres adaptations indispensables font l’objet d’un aperçu, d’une confirmation et d’une sauvegarde du QGZ, avec détection des conflits et respect des sessions d’édition. Les améliorations graphiques restent facultatives. Conserver les identifiants de couches et relations lorsque leurs sources restent compatibles. La récupération d’un projet perdu utilise la base existante, et la restauration des personnalisations nécessite une sauvegarde du QGZ. Les reprises de modèles SQL demeurent explicites et distinctes. Maintenir des contrôles de non-régression sur des QGZ personnalisés du modèle courant.
 
+
+Les groupes intégrables d’un maître conservent les noms exacts et l’arborescence standard de la 0.9.65. Les identifiants canoniques des couches et relations restent stables. Toute évolution de l’arborescence exige une qualification des dérivés à maître remplacé au même chemin. L’ordre de rendu suit la charte indépendamment de la légende. Les couches de la base métier sont en lecture seule dans les dérivés. Les couches personnelles restent éditables.
 
 ## Intégrité et parcours
 

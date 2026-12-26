@@ -102,7 +102,7 @@ def verify_qfield(missions):
     from gemapi_qgis.terrain.data import DIMENSIONS, FORMAT, PROJECT, STORE
     from gemapi_qgis.terrain.package import mobile_header, open_return
 
-    assert (VERSION, FORMAT) == (924, 16)
+    assert (VERSION, FORMAT) == (925, 16)
     check_files(missions, set(mobile_names()))
     baseline = None
     full_shapes = {}
@@ -138,8 +138,8 @@ def verify_qfield(missions):
                     assert layer.get('readOnly') == '1', layer.findtext('layername')
             tree = root.find('layer-tree-group')
             groups = [group.get('name') for group in tree.findall('layer-tree-group')]
-            assert 'Suivi du patrimoine' in groups and groups[-1] == 'Fonds cartographiques'
-            osm = tree.find("layer-tree-group[@name='Fonds cartographiques']/layer-tree-layer[@name='OpenStreetMap']")
+            assert 'Suivi du patrimoine' in groups and groups[-1] == 'Fonds de carte'
+            osm = tree.find("layer-tree-group[@name='Fonds de carte']/layer-tree-layer[@name='OpenStreetMap']")
             assert osm.get('checked') == 'Qt::Unchecked'
             assert any('tile.openstreetmap.org/' in layer.findtext('datasource', '') for layer in layers)
             owner, = [layer for layer in layers if layer.findtext('datasource', '').endswith(f'|layername={OWNER}|option:NOLOCK=NO')]
@@ -307,7 +307,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     expected_ids = {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
     ign = {"plan_ign_epure", "plan_ign_raster", "orthophotographies_ign"}
     assert {layer.findtext("id") for layer in layers if layer.findtext("id") != "patrimoine_digues_impression"} == expected_ids | ign
-    backgrounds = xml.find("layer-tree-group/layer-tree-group[@name='Fonds cartographiques']")
+    backgrounds = xml.find("layer-tree-group/layer-tree-group[@name='Fonds de carte']")
     assert backgrounds.get("mutually-exclusive") == '1'
     assert {layer.get("id") for layer in backgrounds.findall("layer-tree-layer")} - ign == {
         key for key in expected_ids if key.startswith("OSM_Standard")}
@@ -386,7 +386,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").fetchall()
         payload = "".join("\t".join("" if value is None else str(value) for value in row) + "\n"
                           for row in catalogue).encode("utf-8")
-        with (ROOT / "model/catalogues_924.csv").open(encoding="ascii") as stream:
+        with (ROOT / "model/catalogues_925.csv").open(encoding="ascii") as stream:
             expected, = [r["sha256"] for r in csv.DictReader(stream) if r["profil"] == EDITION and r["srid"] == "2154"]
         assert sha256(payload).hexdigest() == expected, "Signature du catalogue installé"
         for table in TERRITORIES:

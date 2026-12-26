@@ -178,7 +178,7 @@ def ign_backgrounds(root):
     """Construire les sources en ligne de QGIS sans télécharger de tuiles."""
     layer_list = root.find('projectlayers')
     tree = root.find('layer-tree-group')
-    group = tree.find("layer-tree-group[@name='Fonds cartographiques']")
+    group = tree.find("layer-tree-group[@name='Fonds de carte']")
     osm_node = group.find('layer-tree-layer')
     osm = next(layer for layer in layer_list if layer.findtext('id') == osm_node.get('id'))
     sources = []

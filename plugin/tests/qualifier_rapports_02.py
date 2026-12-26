@@ -1,4 +1,4 @@
-"""Recette des rapports 924, avec annexes de 300 liens et contrôle des PDF."""
+"""Recette des rapports 925, avec annexes de 300 liens et contrôle des PDF."""
 from contextlib import closing
 from pathlib import Path
 import json

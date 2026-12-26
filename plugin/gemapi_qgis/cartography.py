@@ -45,7 +45,7 @@ def family_color(family):
     return (part.get("fill") or part["stroke"])["rgb"] if part["kind"] == "marker" else part["stroke"]["rgb"]
 
 
-GROUPS = tuple((group["label"], tuple((family, None if group["label"] == "Contexte territorial"
+GROUPS = tuple((group["label"], tuple((family, None if group["label"] == "Territoire"
                                      else family_color(family))
                                     for family in group["families"] if family in STYLES)
                or (("osm", None),)) for group in CHARTER["legend"]["groups"])
@@ -58,9 +58,7 @@ GEOMETRY_ORDER = {"Point": 0, "Line": 1, "Polygon": 2}
 RENDER_ORDER = {(family, level["geometry"]): index
                 for index, level in enumerate(reversed(CHARTER["render_order"]["levels"]))
                 for family in level.get("families", ()) if family in STYLES}
-GROUP_NAMES = {"Patrimoine secondaire": "Composants du patrimoine", "Patrimoine structurant": "Digues",
-               "Contexte territorial": "Territoire", "Fonds cartographiques": "Fonds de carte",
-               "Prestations": "Prestations terrain"}
+GROUP_NAMES = {"Digues et tronçons": "Digues", "Prestations": "Prestations terrain"}
 TERRAIN_PRESTATIONS = re.compile(r"interventions_(points|lignes|polygones)$")
 
 
@@ -558,7 +556,7 @@ def apply_charter(root, *, terrain=False, complete_history=False):
                 parent.remove(group)
     if terrain:
         raster_group = tree.find("layer-tree-group[@name='Rasters complémentaires']")
-        background_group = tree.find("layer-tree-group[@name='Fonds cartographiques']")
+        background_group = tree.find("layer-tree-group[@name='Fonds de carte']")
         if raster_group is not None and background_group is not None:
             tree.remove(raster_group)
             tree.insert(list(tree).index(background_group), raster_group)

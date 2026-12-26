@@ -1,4 +1,4 @@
-"""Cycle de mission 924/16 avec mosaïques synthétiques, sans réseau."""
+"""Cycle de mission 925/16 avec mosaïques synthétiques, sans réseau."""
 from contextlib import closing
 import json
 from pathlib import Path
@@ -123,7 +123,7 @@ def main(demo, out):
     with_rasters = json.loads(receipt.read_text())
     for key in ('bureau','parents','selection'):
         assert no_rasters[key] == with_rasters[key], key
-    assert with_rasters['format'] == 16 and with_rasters['modele'] == 924
+    assert with_rasters['format'] == 16 and with_rasters['modele'] == 925
     expected = {tile.name:sha(tile.path) for tile in plan.tiles}
     original_bytes = sum(tile.stat().st_size for tile in tiles)
     actual_bytes = sum(p.stat().st_size for p in (mobile/'rasters').rglob('*') if p.is_file())
@@ -134,11 +134,11 @@ def main(demo, out):
     library.rename(out/'bibliothèque indisponible')
     assert project.read(str(moved/(PROJECT+'.qgz')))
     order = project.layerTreeRoot()
-    assert [g.name() for g in order.children()][-2:] == [rasters.GROUP,'Fonds cartographiques']
+    assert [g.name() for g in order.children()][-2:] == [rasters.GROUP,'Fonds de carte']
     group = order.findGroup(rasters.GROUP)
     nodes = group.findLayers()
     assert len(nodes) == 2
-    osm, = order.findGroup('Fonds cartographiques').findLayers()
+    osm, = order.findGroup('Fonds de carte').findLayers()
     assert not osm.isVisible() and all(node.isVisible() for node in nodes)
     assert all(node.layer().isValid() for node in nodes)
     assert sorted(round(node.layer().renderer().opacity(),2) for node in nodes) == [.5,.8]
@@ -184,7 +184,7 @@ def main(demo, out):
         assert db.execute('SELECT designation FROM ah WHERE id=?',(ah,)).fetchone()==('AH qualification raster',)
         assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
-    result = dict(edition=with_rasters['edition'], modele=924, format=16, tuiles_bibliotheque=len(tiles),
+    result = dict(edition=with_rasters['edition'], modele=925, format=16, tuiles_bibliotheque=len(tiles),
                   tuiles_embarquees=len(plan.tiles), octets_bibliotheque=original_bytes,
                   octets_estimes=plan.size, octets_reels=actual_bytes, diagnostic=plan.summary(),
                   temps_s={k:round(v,5) for k,v in times.items()}, retour='réintégré, rejeu vide', geometriques='identiques')

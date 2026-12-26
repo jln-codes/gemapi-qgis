@@ -1,4 +1,4 @@
-"""Qualification SQL des géométries effectives du modèle 924."""
+"""Qualification SQL des géométries effectives du modèle 925."""
 from pathlib import Path
 import unittest
 from contextlib import closing
@@ -39,6 +39,23 @@ def bench(path,profile,srid):
                 assert expected in str(e),(label,e)
                 refused.append(label)
             else: raise AssertionError(label)
+        # Une session QGIS conserve le même instant d'écriture entre plusieurs gestes.
+        watercourse = uid()
+        with transaction(db):
+            q("""INSERT INTO cours_eau(id,designation,direction,geom)
+                 VALUES(?,'Cours d’eau fictif',1,GeomFromText('MULTILINESTRING((0 0,10 10))',?))""",
+              (watercourse, srid))
+            state = "SELECT direction, date_modification, modifie_par FROM cours_eau WHERE id=?"
+            previous = one(state, watercourse)[1]
+            q("UPDATE cours_eau SET geom=geom WHERE id=?", (watercourse,))
+            assert one(state, watercourse)[0] == 1
+            for trace in ("MULTILINESTRING((0 0,8 9,10 10))",
+                          "MULTILINESTRING((0 0,7 8,10 10))",
+                          "MULTILINESTRING((0 0,9 10))"):
+                q("UPDATE cours_eau SET geom=GeomFromText(?,?) WHERE id=?", (trace, srid, watercourse))
+                direction, stamp, author = one(state, watercourse)
+                assert direction is None and stamp > previous and author == f.actor
+                previous = stamp
         # Les emprises racines sont indépendantes des géométries et rattachements des enfants.
         se, = one('SELECT id FROM systemes')
         ah = uid()

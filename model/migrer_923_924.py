@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 from plugin.gemapi_qgis.database_builder import SCHEMA, statements
 from plugin.gemapi_qgis.spatialite import load_spatialite
 from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
-from .profils import APPLICATIONS, fingerprint, identify
+from .profils import APPLICATIONS, fingerprint
+from .migrer_924_925 import source_profile
 
 # Signatures des catalogues sources qualifiés (modèle 923).
 SOURCE_CATALOGUES = {
@@ -78,7 +79,7 @@ def migrate(source, destination):
                     db.execute(f'DROP TRIGGER {trigger}')
                     db.execute(next(sql for sql in commands if f'CREATE TRIGGER {trigger} ' in sql))
                 db.execute('PRAGMA user_version=924')
-                if identify(db) != (profile, srid):
+                if source_profile(db) != (profile, srid):
                     raise ValueError('Catalogue cible incorrect.')
                 check_integrity(db)
         if os.name == 'nt':

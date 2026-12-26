@@ -307,7 +307,7 @@ def exercise():
     assert digest(restored_backup) == before_standard['hash']
     restored = archive(standard)['root']
     previous = before_standard['root']
-    fonds = restored.find("layer-tree-group/layer-tree-group[@name='Fonds cartographiques']")
+    fonds = restored.find("layer-tree-group/layer-tree-group[@name='Fonds de carte']")
     assert fonds.get('mutually-exclusive') == '1'
     assert len(fonds.findall('layer-tree-layer')) == 4
     for tag in ('Bookmarks', 'projectCrs', 'mapcanvas'):
@@ -502,7 +502,7 @@ def exercise():
     assert iface.newProject(True)
     settle()
     assert not project.mapLayers()
-    return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=924,format=16,couches=len(ids),
+    return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=925,format=16,couches=len(ids),
                 relations=len(original_relations)+1,ressources='identiques',actualisation=plan.report['changements'],
                 annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True,
                 harmonisation_longueurs=True,retour_arriere=True,commandes_directes=True)

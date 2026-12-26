@@ -1,4 +1,4 @@
-"""Construire un profil SQL 924. La démonstration concerne le profil GEMAPI."""
+"""Construire un profil SQL 925. La démonstration concerne le profil GEMAPI."""
 import argparse
 from contextlib import closing
 import os

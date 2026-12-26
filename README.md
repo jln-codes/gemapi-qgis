@@ -13,7 +13,7 @@ Les deux extensions sont autonomes, partagent les mêmes outils de suivi et peuv
 | **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-924-0.9.65/gemapi-qgis-0.9.65.zip) |
 | **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-924-0.9.65/seah-suivi-qgis-0.9.65.zip) |
 
-Les releases stables 0.9.65 sont publiées. Le candidat 0.9.68 en développement conserve le modèle 924 et le format terrain 16. Les releases précédentes restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
+Les releases stables 0.9.65 sont publiées. Le candidat 0.9.68 utilise le modèle SQLite correctif 925 et le format terrain 16. Les releases précédentes restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
 
 ## Essayer en quelques minutes
 
@@ -54,6 +54,6 @@ Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier
 
 ## Développement et constructeurs externes
 
-- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources officielles du modèle 924](model/README.md#ressources-officielles-du-modèle-924).
+- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources officielles du modèle 925](model/README.md#ressources-officielles-du-modèle-925).
 - [Construction et qualification](docs/construction.md), [publication](docs/publication.md) et [démonstration](demo/README.md).
 - [Feuille de route](ROADMAP.md), [historique](docs/historique.md) et [signalement d’une anomalie](https://github.com/jln-codes/gemapi-qgis/issues).

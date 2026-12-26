@@ -1,4 +1,4 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 924
+# Dictionnaire SpatiaLite GEMAPI · modèle 925
 
 Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 

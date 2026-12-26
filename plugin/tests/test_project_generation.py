@@ -19,11 +19,11 @@ class ProjetDemo(unittest.TestCase):
         project = archive(REFERENCE)["root"]
         tree = project.find("layer-tree-group")
         groups = [g.get("name") for g in tree.findall("layer-tree-group")]
-        self.assertIn("Patrimoine secondaire", groups)
+        self.assertIn("Composants du patrimoine", groups)
         self.assertNotIn("Milieux naturels", groups)
-        children = tree.findall("layer-tree-group[@name='Patrimoine secondaire']/layer-tree-layer")
+        children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-layer")
         self.assertEqual([n.get("name") for n in children], ["Équipements de mesure", "Cheminements"])
-        children = tree.findall("layer-tree-group[@name='Patrimoine secondaire']/layer-tree-group/layer-tree-layer")
+        children = tree.findall("layer-tree-group[@name='Composants du patrimoine']/layer-tree-group/layer-tree-layer")
         self.assertEqual(len(children), 22)
         self.assertEqual([n.get("name") for n in children if n.get("name").startswith("Réseaux et équipements")],
                          [f"Réseaux et équipements ({kind})" for kind in ("points", "lignes", "polygones", "fiches")])

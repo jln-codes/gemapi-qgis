@@ -1,17 +1,17 @@
 # gemapi-qgis 0.9.68 pour QGIS Desktop
 
-**0.9.68** — Charte cartographique commune 0.1.0, galeries photographiques par rattachement, navigation vers les propriétaires et présentation des longueurs au mètre. Modèle 924 et format 16 conservés.
+**0.9.68** — Charte cartographique commune 0.1.0, galeries photographiques par rattachement, navigation vers les propriétaires et présentation des longueurs au mètre. Modèle 925 et format 16 conservés.
 
-**0.9.66** — Pérennité des QGZ personnalisés, actualisation ciblée et récupération. Modèle 924 et format 16 conservés.
+**0.9.66** — Pérennité des QGZ personnalisés, actualisation ciblée et récupération. Modèle 925 et format 16 conservés.
 
-**0.9.65** — Rasters locaux facultatifs dans les missions, sélection des tuiles VRT et portabilité hors ligne. Modèle 924 et format 16 conservés.
+**0.9.65** — Rasters locaux facultatifs dans les missions, sélection des tuiles VRT et portabilité hors ligne. Modèle 925 et format 16 conservés.
 
-**0.9.64** — Emprises MultiPolygon facultatives des systèmes et aménagements hydrauliques. Modèle SQLite 924, format terrain 16 conservé.
+**0.9.64** — Emprises MultiPolygon facultatives des systèmes et aménagements hydrauliques. Modèle SQLite 925, format terrain 16 conservé.
 
 **0.9.63** — Harmonisation des avertissements d’édition native, disponibilité contextuelle du logo des rapports et présentation hiérarchique de la filiation des désordres. Modèle 923 et format 16 conservés.
 
 **0.9.62** — Correction du plantage à l’ouverture des fiches cartographiques de désordres, avec rattachement, historique et galerie accessibles. Modèle SQLite 923 et format terrain 16 conservés.
-Chaque édition fournit un ZIP installable unique pour le modèle 924. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
+Chaque édition fournit un ZIP installable unique pour le modèle 925. GEMAPI-QGIS et SEAH-Suivi peuvent être installés et activés dans le même profil. Les commandes de création et d’ouverture restent accessibles depuis la barre de chaque édition. Les fonctions métier et les échanges terrain s’activent selon la base du projet ouvert.
 
 Pour passer à la version unifiée, désinstaller manuellement l’ancienne extension QField indépendante de l’édition, puis mettre à jour son extension Desktop. Vérifier dans **Extensions → gemapi-qgis** ou **Extensions → seah-suivi-qgis** la présence de **Préparer un projet terrain…** et **Réintégrer une collecte…**. Conserver les dossiers terrain et les bordereaux des missions en cours sur leur modèle de départ. Voir la [notice terrain](gemapi_qgis/terrain/README.md).
 
@@ -23,7 +23,7 @@ Pour une prestation, choisir la catégorie puis le type. La catégorie **Indéfi
 
 [Construire un projet depuis l’extension installée](gemapi_qgis/constructeur.md)
 
-Cette extension utilise le modèle 924 et le projet fictif de référence. Le menu, les formulaires, le choix du technicien actif, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
+Cette extension utilise le modèle 925 et le projet fictif de référence. Le menu, les formulaires, le choix du technicien actif, les parcours d'édition, les rapports et l’assistant sont décrits dans [l’aide distribuée dans le ZIP](gemapi_qgis/help.md). L’IA et la voix utilisent leurs paramètres privés de poste.
 
 ## Installation et dépendances
 

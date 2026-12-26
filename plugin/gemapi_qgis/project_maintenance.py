@@ -217,7 +217,7 @@ def _restore_charter_tree(tree, wanted, managed):
             group = ET.Element('layer-tree-group', dict(standard.attrib))
         else:
             tree.remove(group)
-        if name == 'Fonds cartographiques':
+        if name == 'Fonds de carte':
             tree.append(group)
         else:
             tree.insert(position, group)
@@ -236,7 +236,7 @@ def _restore_charter_tree(tree, wanted, managed):
                         group.append(subgroup)
                     for child in children:
                         subgroup.append(nodes.get(child.get('id'), deepcopy(child)))
-        if name == 'Fonds cartographiques' and not group.findall('layer-tree-group'):
+        if name == 'Fonds de carte' and not group.findall('layer-tree-group'):
             backgrounds = group.findall('layer-tree-layer')
             expected = {node.get('id') for node in standard.findall('layer-tree-layer')}
             if {node.get('id') for node in backgrounds} == expected:

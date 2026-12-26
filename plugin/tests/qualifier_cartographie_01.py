@@ -17,7 +17,7 @@ from qgis.gui import QgsLayerTreeView
 from qgis.PyQt.QtCore import QEventLoop, QSize
 from qgis.PyQt.QtGui import QColor
 
-from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, ROOT_EXTENTS, SINGLE_LAYERS, layer_family, STYLES, first_part, CHARTER
+from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, RENDER_ORDER, ROOT_EXTENTS, SINGLE_LAYERS, layer_family, STYLES, first_part, CHARTER
 from gemapi_qgis.form_catalog import TITLES
 from gemapi_qgis.spatialite import connect, transaction, EDITION
 from gemapi_qgis.project_resources import resource_path
@@ -29,8 +29,8 @@ from gemapi_qgis.terrain.preparation import qgis_selection
 def check_contract():
     jsonschema.validate(CHARTER, json.loads(resource_path("charter.schema.json").read_text()))
     if EDITION == "gemapi":
-        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "d2b46e7cdbfe8995fe6dd859cf5521dd821f29903822a5d6e90cdcee301ccb0d"
-    assert CHARTER["version"] == "0.1.2-draft.1" and CHARTER["status"] == "provisoire"
+        assert sha256(resource_path("charter.json").read_bytes()).hexdigest() == "cf10eb97a132556e42ac5f3b4ce665b29b646d13b6d4d7d3c34e9b455748d666"
+    assert CHARTER["version"] == "0.1.2-draft.2" and CHARTER["status"] == "provisoire"
 
 
 def evaluate_expression(project, layer, expression, feature):
@@ -88,10 +88,9 @@ def check(path, output, label, terrain=False):
     project = QgsProject.instance()
     assert project.read(str(path))
     tree = project.layerTreeRoot()
-    assert not tree.hasCustomLayerOrder()
     assert all(layer.isValid() for layer in project.mapLayers().values())
-    assert tree.findGroup("Patrimoine structurant") is not None
-    components = tree.findGroup("Patrimoine secondaire")
+    assert tree.findGroup("Digues et tronçons") is not None
+    components = tree.findGroup("Composants du patrimoine")
     assert [n.name() for n in components.children()] == [TITLES[f] for f in COMPONENTS]
     for family, child in zip(COMPONENTS, components.children()):
         if family in SINGLE_LAYERS:
@@ -111,8 +110,8 @@ def check(path, output, label, terrain=False):
     group_order = {name: index for index, (name, _) in enumerate(GROUPS)}
     display = []
     order = []
-    rendered = []
-    for layer in tree.layerOrder():
+    rendered = set()
+    for layer in (node.layer() for node in tree.findLayers()):
         family = layer_family(layers[layer.id()])
         if family is None:
             continue
@@ -126,7 +125,7 @@ def check(path, output, label, terrain=False):
         order.append((group_order[group], rank, GEOMETRY_ORDER.get(layers[layer.id()].get("geometry"), 3)))
         display.append({"couche": layer.name(), "famille": family, "couleur": color, "groupe": group})
         if family != "osm" and (color or node.isVisible()):
-            rendered.append(layer)
+            rendered.add(layer.id())
         if color is None:
             continue
         if family in COMPONENTS and layer.isSpatial():
@@ -173,6 +172,10 @@ def check(path, output, label, terrain=False):
         if initial is not None:
             assert layer.styleManager().setCurrentStyle(initial)
     assert order == sorted(order), order
+    paint_order = tree.layerOrder()
+    ranks = [RENDER_ORDER[key] for layer in paint_order
+             if (key := (layer_family(layers[layer.id()]), layers[layer.id()].get("geometry"))) in RENDER_ORDER]
+    assert ranks == sorted(ranks), ranks
     assert display[-1]["famille"] == "osm"
     if terrain:
         for record in display:
@@ -196,7 +199,7 @@ def check(path, output, label, terrain=False):
     settings.setExtent(viewport)
     settings.setOutputSize(QSize(1100, 780))
     settings.setBackgroundColor(QColor("#ffffff"))
-    settings.setLayers(rendered)
+    settings.setLayers([layer for layer in paint_order if layer.id() in rendered])
     job = QgsMapRendererParallelJob(settings)
     # Comme dans le canevas, la boucle Qt doit pouvoir traiter les lectures
     # des couches de référence demandées par les expressions du rendu terrain.
@@ -431,8 +434,8 @@ def main():
     records["urgences_trois_dimensions"] = check_urgency_dimensions(demo, output)
     records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
-        ("terrain-complet", "montagny-terrain-924.zip"),
-        ("terrain-selectif", "montagny-terrain-924-selectif.zip"),
+        ("terrain-complet", "montagny-terrain-925.zip"),
+        ("terrain-selectif", "montagny-terrain-925-selectif.zip"),
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)
