@@ -396,8 +396,9 @@ def run():
         button = native.findChild(QToolButton, 'gemapi_lifecycle')
         assert button is not None and button.isVisible() and button.isEnabled()
         # Le formulaire peut reconstruire ses widgets en conservant son interface.
+        tracked = tool._forms_presentation.forms[sip.unwrapinstance(native.attributeForm())]
         sip.delete(button)
-        native.attributeForm()._gemapi_lifecycle.featureChanged()
+        tracked._gemapi_lifecycle.featureChanged()
         button = native.findChild(QToolButton, 'gemapi_lifecycle')
         assert button is not None and button.isVisible() and button.isEnabled()
         actions = button.menu().actions()
