@@ -110,8 +110,10 @@ def geometry_details(db, objet):
         row = db.execute('SELECT surface_ha,surface_m2,surface_km2 FROM ah_stockage WHERE id=?', (uid,)).fetchone()
         return [('Surface', f'{number(row[0])} ha · {number(row[1])} m² · {number(row[2])} km²')] if row else []
     if family in ('observations','desordres'):
-        has_shape, = db.execute(f'SELECT geometry IS NOT NULL FROM {family} WHERE id=?', (uid,)).fetchone()
-        if not has_shape:
+        shape = db.execute(f'SELECT geometry IS NOT NULL FROM {family} WHERE id=?', (uid,)).fetchone()
+        if shape is None:
+            return []
+        if not shape[0]:
             parent = patrimoine.parent(db, objet)
             origin = 'Désordre' if parent and parent[0] == 'desordres' else 'Patrimoine'
             return [('Localisation', origin)] + (geometry_details(db, parent) if parent else [])
@@ -514,6 +516,9 @@ class Details(QgsAttributeFormInterface):
         try:
             with closing(connect(source_path(uri), 'Fiche patrimoniale', readonly=True, timeout=0.2)) as db:
                 db.execute('BEGIN')
+                if db.execute(f"SELECT 1 FROM {self.family} WHERE id=?", (objet[1],)).fetchone() is None:
+                    self.show_unavailable('Cette fiche n’existe plus dans cette famille.', module)
+                    return
                 if self.family in STRUCTURES:
                     if self.tabs.currentWidget() == self.browser:
                         self.browser.setHtml(render(db, objet))
@@ -529,10 +534,9 @@ class Details(QgsAttributeFormInterface):
                                 module = {'prestations': 'Prestations', 'observations': 'Suivi du patrimoine'}.get(parent[0])
                         self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),
                                                    module=module)
-                if self.shortcuts and db.execute(f"SELECT 1 FROM {self.family} WHERE id=?", (objet[1],)).fetchone():
-                    for button in self.shortcuts:
-                        button.show()
-                        button.setEnabled(not self.form.layer().isEditable())
+                for button in self.shortcuts:
+                    button.show()
+                    button.setEnabled(not self.form.layer().isEditable())
                 if self.transfer is not None:
                     self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
@@ -552,16 +556,20 @@ class Details(QgsAttributeFormInterface):
             if isinstance(self.page, Gallery) and self.tabs.currentWidget() == self.page and self.page.isVisible():
                 self.page.render()
         except (sqlite3.Error, ValueError):
-            unavailable = 'Informations indisponibles. Changez d’onglet ou rouvrez la fiche.'
-            self.browser.setText(unavailable)
-            if self.banner is not None:
-                self.banner.update_context(unavailable, readonly=self.form.layer().readOnly(), module=module)
-            if self.associated is not None:
-                self.associated.setText(unavailable)
-            if self.history_page is not None:
-                self.history_page.setText(unavailable)
-            if self.page is not None:
-                self.page.clear()
+            self.show_unavailable('Informations indisponibles. Changez d’onglet ou rouvrez la fiche.', module)
+
+    def show_unavailable(self, message, module):
+        self.browser.setText(message)
+        if self.transfer is not None:
+            self.transfer.hide()
+        if self.banner is not None:
+            self.banner.update_context(message, readonly=True, module=module)
+        if self.associated is not None:
+            self.associated.setText(message)
+        if self.history_page is not None:
+            self.history_page.setText(message)
+        if self.page is not None:
+            self.page.clear()
 
     def navigate(self, url):
         if self.closed:
