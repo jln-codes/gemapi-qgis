@@ -107,9 +107,9 @@ Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb1987
 - **Intégration et sécurité.** Réutiliser les actions existantes ou contextuelles depuis les fiches natives et celles de l'extension ; un seul moteur de préparation/exécution pour les cinq commandes, sans ajouter un module autonome ni surcharger l'accueil. Les commandes collectives sont réservées au bureau sur projet maître : refuser les dérivés en lecture seule et les sessions natives incompatibles sans jamais valider ou annuler une édition étrangère. Ne pas ouvrir de parcours de cascade hors connexion dans ce lot. Vérifier les gardes de retour terrain, notamment absence de recréation involontaire d'objets supprimés et blocage en cas de périmètre de dépendances incomplet. Respecter les protections d'intégrité et de concurrence existantes, adapter l'actualisation des fiches, listes, carte et relations.
 - **Livraison consolidée.** Développer 01A à 01D ensemble pour GEMAPI-QGIS et SEAH-Suivi ; 01E et les évolutions du modèle restent hors périmètre. Mutualiser les essais discriminants sur copies fictives de Montagny : suppression d'un désordre dupliqué (observations/photos, prestations), branche structurante, liens externes au principal, perte partielle/dernière contribution, références facultatives aux cours d'eau, tronçons, archivages historiques, dates invalides, désarchivage sans heuristique, valid NULL et traversée de familles sans valid, refus/échecs et atomicité, droits/concurrence, session native et dérivé. Tester les parcours utiles sous QGIS réel et la non-régression terrain ciblée. Pas de qualification ou reconstruction complète indépendante par sous-chantier ; une seule qualification consolidée et un seul jeu de ZIP par édition à la fin du jalon, depuis une révision exacte. Préserver la recette humaine et l'autorisation explicite de publication ; commit et push sur development seulement. Actualiser la documentation de référence et transmettre le contrat commun à GEMAPI-App, qui l'implémentera séparément sur PostgreSQL 911.
 
-### 3.3 Lot 5 — Ergonomie des créations
+### 3.3 Lot 5 — Ergonomie des créations et lisibilité des fiches
 
-**Statut : prévu ; regrouper l'investigation des créations contextuelles de suivi et l'amélioration de la numérisation native depuis les fiches parentes.**
+**Statut : prévu ; regrouper l'investigation des créations contextuelles de suivi, l'amélioration de la numérisation native depuis les fiches parentes et les deux corrections de lisibilité issues de la recette du lot 4.**
 
 #### GEMAPI-CREATION-CONTEXTUELLE-01 — Objets de suivi (QGIS-09)
 
@@ -121,6 +121,14 @@ Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb1987
 #### GEMAPI-CREATION-CONTEXTUELLE-02 — Numérisation depuis une fiche parente (QGIS-08)
 
 **Statut : prévu, priorité moyenne au sein du lot 5.** Les créations AH→cours d'eau AH, ouvrage AH, stockage AH et SE→digue fonctionnent : la carte attend la numérisation en arrière-plan, masquée par la fiche, particulièrement sur petit écran. Rendre l'étape visible et le retour/annulation explicites, par réduction ou masquage temporaire sûr de la fiche et restauration du contexte/actualisation des relations. Ne pas réimplémenter la création, préserver le dessin natif et la création depuis l'extension. Vérifier sous QGIS réel.
+
+#### GEMAPI-ERGONOMIE-RELATIONS-01 — Lisibilité des effectifs et de l'archivage
+
+**Statut : corrections ergonomiques validées, à intégrer au lot 5 sans qualification spécifique.** La recette de la digue des Saules sur Montagny a montré trois effectifs corrects mais peu explicites : sept désordres directs et indirects dans la synthèse, cinq directement rattachés dans Relations et un seul encore actif dans l'aperçu d'archivage (six déjà archivés). Les deux désordres indirects sont rattachés à la partie physique Tron-07.
+
+- Dans l'onglet Relations, qualifier explicitement les effectifs : « 5 objets directement rattachés » (nombre et accord dynamiques). Conserver le périmètre actuel des relations directes et de la synthèse agrégée.
+- Dans l'aperçu d'archivage descendant, indiquer également les effectifs des objets éligibles déjà archivés et laissés inchangés, par famille (exemple : « 6 désordres déjà archivés, inchangés »). Les fiches à modifier restent identifiées séparément. Ne pas modifier le moteur de cascade ni ses règles.
+- Vérification ciblée sur la digue des Saules et mutualisation de la recette du lot 5 dans les deux éditions, sans audit, reconstruction de ZIP ou qualification complète indépendante. Modèle 925 et format terrain 16 inchangés.
 
 ## 4. P2 — Améliorations de priorité moyenne et travaux déjà prévus/différés
 
