@@ -12,7 +12,7 @@ os.environ['GEMAPI_FORM03'] = '1'
 sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtCore import QDate, QUrl
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QPushButton, QTabWidget, QToolButton, QWidget
 from qgis.core import QgsDataSourceUri
@@ -148,12 +148,15 @@ def contextual_creations(root, tool, parent, disorder):
     assert editor.parent_selector.value() == ('desordres', disorder)
     label = 'Observation contextuelle de recette'
     editor.attributes.fields['designation'].setText(label)
+    editor.attributes.fields['date_observation'].calendar.setDate(QDate(2030, 1, 1))
     editor.save()
+    QTest.qWait(250)
     settle()
     assert dialog.isVisible()
     with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
         assert db.execute('SELECT desordre_id FROM observations WHERE designation=?', (label,)).fetchone() == (disorder,)
-    assert label in form._gemapi_details.history_page.toPlainText()
+    history_text = form._gemapi_details.history_page.toPlainText()
+    assert label in history_text, history_text[:800]
     close(dialog)
 
     for table, families, modal in (
