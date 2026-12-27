@@ -3,9 +3,9 @@ from pathlib import Path
 from sqlite3 import Error as SqlError
 from uuid import UUID
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QDate, Qt, QObject, pyqtSignal
+from qgis.PyQt.QtCore import QDate, QItemSelectionModel, Qt, QObject, pyqtSignal
 from qgis.PyQt.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QDialogButtonBox, QTabWidget, QWidget, QComboBox, QCheckBox, QLineEdit,
+    QAbstractItemView, QDialogButtonBox, QTabWidget, QWidget, QComboBox, QCheckBox, QLineEdit,
     QTextBrowser, QMessageBox, QListWidget, QListWidgetItem, QInputDialog)
 from qgis.core import QgsProject, QgsDataSourceUri, QgsGeometry, QgsCoordinateReferenceSystem
 from qgis.gui import QgsMapLayerAction
@@ -14,7 +14,7 @@ from .digitize import (GeometryCapture, KINDS, PatrimonyPointTool, append_geomet
                        geometry_part_count, geometry_from_vertices, map_reference, restore_map_tool)
 from .native_edit import ensure_saved, reload_saved_layer
 from .session_data import business_table, source_path, connection_for_layer, installed_srid
-from .surveillance_data import PARENTS, read_record, save, save_photo, delete_record
+from .surveillance_data import PARENTS, read_record, save, save_photo
 from .surveillance_widgets import ParentSelector, Attributes, MapParentChoice, PendingPhotos
 from .surveillance_media import pending, recover
 from .feature_details import history, open_object, context, link
@@ -114,6 +114,9 @@ class SurveillanceDialog(QDialog):
 
     def on_change(self, path):
         if not self.retired and path == str(self.db.path):
+            if self.uid and self.db.execute(f'SELECT 1 FROM {self.table} WHERE id=?', (self.uid,)).fetchone() is None:
+                self.retire()
+                return
             if self.table == 'observations' and self.uid and self.photos.edits() is None:
                 self.photos.load(self.db, self.table, self.uid)
             self.refresh()
@@ -194,6 +197,9 @@ class SurveillanceDialog(QDialog):
         self.last_observation=QLabel();self.last_observation.setWordWrap(True)
         layout.addWidget(self.last_observation)
         self.message = QLabel(); self.message.setWordWrap(True); layout.addWidget(self.message)
+        if self.uid and not self.db.readonly:
+            from .lifecycle_dialog import menu_button
+            layout.addWidget(menu_button(self, self.lifecycle), alignment=Qt.AlignRight)
         self.buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         self.buttons.accepted.connect(self.save); self.buttons.rejected.connect(self.reject); layout.addWidget(self.buttons)
         if self.db.readonly:
@@ -213,6 +219,18 @@ class SurveillanceDialog(QDialog):
         stat = self.db.path.stat()
         if self.file_identity != (stat.st_dev, stat.st_ino) or QgsProject.instance().fileName()!=self.project_file:
             raise ValueError('Le fichier du projet ou de la base a changé. Rouvrez ce parcours.')
+
+    def lifecycle(self, operation):
+        from .plugin import _active_plugin
+        if self.retired or _active_plugin is None:
+            return
+        if self.has_draft():
+            self.message.setText('Enregistrez ou abandonnez le brouillon avant cette opération.')
+            return
+        if _active_plugin.lifecycle_command(self, operation, ((self.table, self.uid),), layer=self.anchor,
+                                            check=lambda _: self.check_context()):
+            if not self.retired:
+                self.accept()
 
     def from_map(self):
         try:
@@ -482,10 +500,14 @@ class SurveillanceDialog(QDialog):
         except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
     def remove_photo(self):
+        if self.has_draft():
+            self.message.setText('Enregistrez ou abandonnez le brouillon avant cette opération.')
+            return
         try:
+            from .plugin import _active_plugin
             uid=self.photo_context()
-            if uid and confirm_delete(self,self.db,'photos',uid):
-                self.check_context();refresh(self.db,{'photos'})
+            if uid and _active_plugin and _active_plugin.lifecycle_command(
+                    self, 'delete', (('photos', uid),), layer=self.anchor, check=lambda _: self.check_context()):
                 self.message.setText('Référence photographique supprimée. Le fichier physique est conservé.')
         except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
 
@@ -624,15 +646,19 @@ class SurveillanceHome(QDialog):
         self.search=QLineEdit();self.search.setPlaceholderText('Rechercher une désignation… Entrée pour rechercher');self.search.setClearButtonEnabled(True)
         filters.addWidget(self.family);filters.addWidget(self.search);layout.addLayout(filters)
         self.list=QListWidget();layout.addWidget(self.list)
+        self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.count=QLabel();layout.addWidget(self.count)
         actions=QHBoxLayout()
         self.edit=QPushButton('Modifier');self.observe=QPushButton('Ajouter une observation');self.open=QPushButton('Consulter')
         self.delete=QPushButton('Supprimer…')
+        from .lifecycle_dialog import menu_button
+        cycle = menu_button(self, self.lifecycle)
+        cycle.setEnabled(not self.db.readonly)
         reorganize=QPushButton('Réorganiser…')
         reorganize.setEnabled(not self.db.readonly)
         reorganize.clicked.connect(self.reorganize)
         self.prev=QPushButton('←');self.next=QPushButton('→')
-        for button in (self.prev,self.next,self.edit,self.observe,self.open,reorganize,self.delete):actions.addWidget(button)
+        for button in (self.prev,self.next,self.edit,self.observe,self.open,reorganize,cycle,self.delete):actions.addWidget(button)
         layout.addLayout(actions)
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
         self.recovery=QPushButton('Examiner les imports interrompus…');layout.addWidget(self.recovery)
@@ -663,9 +689,12 @@ class SurveillanceHome(QDialog):
         total=self.db.execute(f'SELECT count(*) FROM {source} WHERE '+where,args).fetchone()[0]
         order='date_observation DESC,' if family=='observations' else ''
         rows=self.db.execute(f'SELECT id,v.designation,count(*) OVER (PARTITION BY v.designation) FROM {source} WHERE '+where+f' ORDER BY {order}v.designation,id LIMIT 100 OFFSET ?',(*args,self.offset)).fetchall()
-        current = self.list.currentItem()
+        same_family = family == getattr(self, '_listed_family', None)
+        current = self.list.currentItem() if same_family else None
         selected = current.data(Qt.UserRole) if current else None
-        scroll = self.list.verticalScrollBar().value()
+        selected_ids = {item.data(Qt.UserRole) for item in self.list.selectedItems()} if same_family else set()
+        scroll = self.list.verticalScrollBar().value() if same_family else 0
+        self._listed_family = family
         self.list.clear()
         for uid, name, count in rows:
             label = patrimoine.libelle_metier(name) or 'Sans désignation'
@@ -674,7 +703,8 @@ class SurveillanceHome(QDialog):
             item.setData(Qt.UserRole, uid)
             self.list.addItem(item)
             if uid == selected:
-                self.list.setCurrentItem(item)
+                self.list.setCurrentItem(item, QItemSelectionModel.NoUpdate)
+            item.setSelected(uid in selected_ids)
         self.list.verticalScrollBar().setValue(scroll)
         self.count.setText(f'{total} fiche(s)'+(' directement rattachée(s) au patrimoine choisi' if parent else '')+f' · affichage {self.offset+1 if rows else 0} à {self.offset+len(rows)}')
         self.prev.setEnabled(self.offset>0);self.next.setEnabled(self.offset+len(rows)<total)
@@ -713,13 +743,14 @@ class SurveillanceHome(QDialog):
         if chosen and chosen[0]=='desordres':return self.launch('observations',parent=chosen)
 
     def remove(self):
-        try:
-            ensure_saved(self.anchor,self.source)
-            chosen=self.chosen()
-            if chosen and confirm_delete(self,self.db,*chosen):
-                refresh(self.db,{chosen[0]})
-                self.message.setText('Fiche supprimée. Aucun fichier photographique n’a été supprimé.')
-        except (ValueError,OSError,SqlError,RuntimeError) as error:self.message.setText(str(error))
+        self.lifecycle('delete')
+
+    def lifecycle(self, operation):
+        from .plugin import _active_plugin
+        roots = tuple((self.family.currentData(), item.data(Qt.UserRole)) for item in self.list.selectedItems())
+        if roots and _active_plugin is not None:
+            _active_plugin.lifecycle_command(self, operation, roots, layer=self.anchor,
+                                             check=lambda _: ensure_saved(self.anchor, self.source))
 
     def details(self,*_):
         chosen=self.chosen()
@@ -774,20 +805,6 @@ def close_dialogs():
             dialog.close()
 
 
-def confirm_delete(parent,db,table,uid):
-    """Confirmation au plus près de l'opération ; aucune suppression en cascade."""
-    revision=read_record(db,table,uid)['version']
-    name={'desordres':'ce désordre','observations':'cette observation','photos':'cette référence photographique'}[table]
-    if QMessageBox.question(parent,'Supprimer une fiche',
-            f'Supprimer définitivement {name} ? Les descendants empêchent la suppression ; '
-            'aucune cascade n’est effectuée. Tous les fichiers photographiques sont conservés.',
-            QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return False
-    anchor=getattr(parent,'anchor',None)
-    if anchor is not None:ensure_saved(anchor,parent.source)
-    delete_record(db,table,uid,revision)
-    return True
-
-
 class PhotoDialog(QDialog):
     """Correction des attributs d'une photo enregistrée, sans toucher à son fichier."""
     def __init__(self,iface,anchor,uid):
@@ -808,11 +825,26 @@ class PhotoDialog(QDialog):
         self.attributes=Attributes(self.db,'photos',record);layout.addWidget(scroll_page(self.attributes),1)
         self.initial_state=self.attributes.values()
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
+        if not self.db.readonly:
+            from .lifecycle_dialog import menu_button
+            layout.addWidget(menu_button(self, self.lifecycle), alignment=Qt.AlignRight)
         self.buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
         self.buttons.accepted.connect(self.save);self.buttons.rejected.connect(self.reject);layout.addWidget(self.buttons)
         self.buttons.button(QDialogButtonBox.Save).setEnabled(not self.db.readonly)
         initialize_window(self, "surveillance_photo", iface.mainWindow())
         self.finished.connect(self.closed);_track_dialog(self)
+
+    def lifecycle(self, operation):
+        from .plugin import _active_plugin
+        if self.retired or _active_plugin is None:
+            return
+        if self.has_draft():
+            self.message.setText('Enregistrez ou abandonnez le brouillon avant cette opération.')
+            return
+        if _active_plugin.lifecycle_command(self, operation, (('photos', self.uid),), layer=self.anchor,
+                                            check=lambda _: ensure_saved(self.anchor, self.source)):
+            self.committed = True
+            self.accept()
 
     def save(self):
         try:

@@ -63,6 +63,8 @@ def report(edition, evidence, lot, revision):
         raise ValueError("Recette du rattachement et du reclassement depuis les fiches incomplète")
     if not all(galleries[key] for key in ('changement_dimension', 'suivi_aller_retour')):
         raise ValueError("Recette du changement de dimension et des conversions de suivi incomplète")
+    if not galleries["cycle_de_vie"]:
+        raise ValueError("Recette des opérations descendantes incomplète")
     maps = json.loads((evidence / "cartographie/resultat.json").read_text())
     native_maps = json.loads((evidence / "cartographie-native/resultat.json").read_text())
     pdf = json.loads((evidence / "rapports-02/resultat.json").read_text())

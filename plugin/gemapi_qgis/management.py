@@ -7,11 +7,10 @@ from uuid import UUID
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (QDialog, QLayout, QListWidgetItem, QSizePolicy,
-                                QComboBox, QLabel, QMessageBox)
+                                QComboBox, QLabel)
 from qgis.core import QgsDataSourceUri, QgsMessageLog, QgsProject, Qgis
 
-from .record import TARGETS, CATEGORIES, LINKED_OBJECTS, LINKS, delete_prestation, PrestationAbsente
-from .spatialite_operations import Conflit
+from .record import TARGETS, CATEGORIES, LINKED_OBJECTS, LINKS
 from .permissions import prestation_permissions
 from .watercourse_labels import label_sql, section_label_sql
 from .hydro_groups import build_options
@@ -56,7 +55,6 @@ def load_prestation(connection, prestation_id):
 
 
 class ManageDialog(QDialog):
-    prestation_deleted = pyqtSignal(object)
 
     @profiled("manager.construct")
     def __init__(self, connection=None, parent=None, session=None):
@@ -366,85 +364,17 @@ class ManageDialog(QDialog):
 
     @profiled("manager.delete")
     def delete_selected(self, *_):
-        selected = self.prestationList.selectedItems()
-        if not selected:
-            return
-        item = selected[0]
-        prestation_id, version = item.data(Qt.UserRole), item.data(Qt.UserRole + 1)
-        try:
-            connection = self.session.connection() if self.session is not None else self.connection
-            if connection is None or (self.session is not None and
-                                      (connection is not self.connection or
-                                       self._loaded_scope != self.session.scope_generation)):
-                raise ValueError("La connexion SpatiaLite a changé. Actualisez la gestion.")
-            if not prestation_permissions(connection)["delete"]:
-                raise ValueError("Le fichier de la base locale est en lecture seule.")
-        except Exception as error:
-            self.statusLabel.setText(str(error) if isinstance(error, ValueError)
-                                     else "Vérification SpatiaLite impossible.")
-            return
-        label = item.text().strip() or "Prestation sans désignation"
-        answer = QMessageBox.question(
-            self, "Supprimer une prestation",
-            f"Supprimer définitivement « {label} » ?\nUUID : {prestation_id}\n"
-            "Les fichiers photographiques et les objets patrimoniaux seront conservés.",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-        if answer != QMessageBox.Yes:
-            return
-        try:
-            if self.session is not None and (self.session.connection() is not connection or
-                                             self._loaded_scope != self.session.scope_generation):
-                raise ValueError("La connexion SpatiaLite a changé. Actualisez la gestion.")
-            if not prestation_permissions(connection)["delete"]:
-                raise ValueError("Le fichier de la base locale est en lecture seule.")
-            delete_prestation(connection, prestation_id, version)
-        except Exception as error:
-            message = str(error)
-            if isinstance(error, Conflit):
-                message = "Cette prestation a changé depuis la sélection. Aucune suppression effectuée ; actualisez la liste."
-            elif isinstance(error, PrestationAbsente):
-                message = "Cette prestation a déjà été supprimée. Actualisez la liste."
-            elif "readonly" in message.lower() or "permission denied" in message.lower():
-                message = "Le fichier de la base locale est en lecture seule."
-            elif ("foreign key" in message.lower() or "clé étrangère" in message.lower()
-                  or "23503" in message):
-                message = ("Suppression refusée : une autre donnée référence cette prestation. "
-                           "Vérifiez ses dépendances avant de réessayer.")
-            elif "check constraint" in message.lower() or "23514" in message:
-                message = "Suppression refusée par une contrainte métier SpatiaLite."
-            elif not isinstance(error, ValueError):
-                message = "SpatiaLite a refusé la suppression. Vérifiez les dépendances et les droits."
-            self.statusLabel.setText(message)
-            return
-        if self.session is not None:
-            self.session.invalidate_prestations()
-        self.prestationList.clearSelection()
-        self.refresh(force=True)
-        refreshed = self._refresh_carto(connection)
-        if self.session is not None:
-            self.prestation_deleted.emit(connection.path)
-        self.statusLabel.setText("Prestation supprimée." + ("" if refreshed else
-                                  " Actualisez les couches cartographiques manuellement."))
+        from .plugin import _active_plugin
+        from .record import _check_revision
 
-    def _refresh_carto(self, connection):
-        from .native_edit import reload_saved_layer
-        from .session_data import _connection_info
-        try:
-            source = _connection_info(QgsProject.instance())
-        except ValueError:
-            return False
-        if connection is not self.connection:
-            return False
-        refreshed = 0
-        for layer in QgsProject.instance().mapLayers().values():
-            if not layer.isValid() or layer.providerType() != "spatialite":
-                continue
-            uri = QgsDataSourceUri(layer.source())
-            if (business_table(uri) in ("prestations_carte", "prestations_fiches",
-                                       "prestations__ah", "prestations__milieux_naturels") and
-                    source_path(uri) == source):
-                try:
-                    refreshed += reload_saved_layer(layer)
-                except Exception:
-                    return False
-        return refreshed >= 3
+        identifier, revision = self.selected_id(), self.selected_version()
+        if not identifier or _active_plugin is None:
+            return
+
+        def check(db):
+            if db is not self.connection or self._loaded_scope != self.session.scope_generation:
+                raise ValueError("La connexion SpatiaLite a changé. Actualisez la gestion.")
+            _check_revision(db, identifier, revision)
+
+        if _active_plugin.lifecycle_command(self, 'delete', (('prestations', identifier),), check=check):
+            self.statusLabel.setText("Prestation et références dépendantes supprimées.")

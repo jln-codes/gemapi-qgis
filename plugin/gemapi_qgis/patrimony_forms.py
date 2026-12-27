@@ -591,6 +591,9 @@ class FormsPresentation(QObject):
                 details = getattr(form, '_gemapi_details', None)
                 if details is not None:
                     details.close()
+                lifecycle = getattr(form, '_gemapi_lifecycle', None)
+                if lifecycle is not None:
+                    lifecycle.button.hide()
         for layer in self._operational.values():
             if not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
         self._operational.clear()
@@ -648,6 +651,9 @@ class FormsPresentation(QObject):
                 iface.messageBar().pushInfo('Fiche patrimoniale', 'Cette fiche ne figure plus dans la couche actuelle.')
         elif fresh != feature:
             form.setFeature(fresh)
+        lifecycle = getattr(form, '_gemapi_lifecycle', None)
+        if lifecycle is not None:
+            lifecycle.button.setEnabled(fresh is not None and not layer.isEditable())
         self.refresh_details(form)
 
     @staticmethod
@@ -767,6 +773,8 @@ class FormsPresentation(QObject):
         else:
             from . import feature_details
             feature_details.install(form, table)
+        from . import lifecycle_dialog
+        lifecycle_dialog.install(form, self)
         self.reload_form(form, sip.unwrapinstance(form))
         self.refresh_details(form)
         window = form.window()

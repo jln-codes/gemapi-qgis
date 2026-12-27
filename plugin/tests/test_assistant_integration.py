@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from plugin.tools.demo_reference import demo_directory
 from qgis.core import QgsApplication, QgsProject
-from qgis.PyQt.QtWidgets import QMainWindow, QMessageBox
+from qgis.PyQt.QtWidgets import QMainWindow
 from qgis.gui import QgsMapCanvas, QgsMessageBar
 
 from gemapi_qgis import classFactory
@@ -95,10 +95,11 @@ class PluginLifecycle(unittest.TestCase):
                 results.setCurrentRow(index)
                 break
         self.assertEqual(manager.selected_id(), identifier)
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        from gemapi_qgis.lifecycle_dialog import Confirmation
+        with patch.object(Confirmation, "exec_", new=lambda dialog: dialog.reject()):
             manager.delete_selected()
         self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (101,))
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+        with patch.object(Confirmation, "exec_", new=lambda dialog: dialog.apply()):
             manager.delete_selected()
         self.assertEqual(self.db.execute("SELECT count(*) FROM prestations").fetchone(), (100,))
 

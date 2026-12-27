@@ -261,7 +261,11 @@ Dans **Photographies**, sélectionnez plusieurs fichiers depuis n’importe quel
 
 Après une interruption, le bouton **Examiner les imports interrompus** propose de vérifier les lots incomplets. Il demande confirmation avant de retirer des copies intactes sans référence ; les images référencées ou modifiées sont conservées. Gardez une sauvegarde du dossier complet du projet avec sa base et ses photos. Les brouillons non enregistrés ne constituent pas une sauvegarde durable.
 
-Dans la galerie d’une observation enregistrée, choisissez la photographie puis **Corriger les métadonnées…** ou **Retirer la référence…**. Le chemin enregistré et l’identité restent conservés lors d’une correction. Retirer une référence conserve toujours le fichier physique. **Supprimer…** dans la gestion des désordres et observations exige une confirmation et refuse les objets ayant encore des descendants. Supprimez explicitement leurs références et enfants si cette suppression est réellement souhaitée ; aucune cascade automatique n’est réalisée.
+Dans la galerie d’une observation enregistrée, choisissez la photographie puis **Corriger les métadonnées…** ou **Retirer la référence…**. Le chemin enregistré et l’identité restent conservés lors d’une correction. Retirer une référence conserve toujours le fichier physique.
+
+Depuis une fiche enregistrée ou la gestion du suivi, ouvrir **Cycle de vie**. Les commandes suppriment la branche, archivent à la date choisie, désarchivent, valident ou remettent à vérifier. La suppression depuis la gestion des prestations ou du suivi ouvre le même aperçu. Déployer un groupe du bilan pour consulter les fiches, les liens retirés et les objets conservés affectés. Annuler pour garder les données en l’état. Le dernier contributeur d’une prestation conservée en mode ASSOCIATIONS bloque la suppression. Modifier d’abord cette prestation dans son parcours habituel.
+
+Le désarchivage efface aussi les dates historiques des descendants éligibles. La validation descendante inclut les fiches archivées. Les commandes requièrent le projet maître, un technicien actif et une session native terminée. Les suppressions de références photographiques conservent les fichiers.
 
 Chaque utilisateur travaille sur sa propre base SQLite. Conservez une sauvegarde du dossier complet. La combinaison future de bases nécessitera un traitement explicite des conflits.
 

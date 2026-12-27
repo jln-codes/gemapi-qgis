@@ -385,10 +385,49 @@ def run():
         for window in QApplication.topLevelWidgets():
             if window.objectName() == 'gemapi_context_dialog':
                 window.close()
+        step('Opérations descendantes depuis la fiche native')
+        from qgis.PyQt.QtWidgets import QToolButton
+        from gemapi_qgis.lifecycle_dialog import Confirmation
+        layer, feature = feature_for('ouvrages_particuliers', uid)
+        native = iface.getFeatureForm(layer, feature)
+        native.show()
+        settle()
+        button = native.findChild(QToolButton, 'gemapi_lifecycle')
+        assert button is not None and button.isVisible() and button.isEnabled()
+        actions = button.menu().actions()
+        assert len(actions) == 5
+
+        def confirm(preview):
+            if preview.operation == 'archive':
+                preview.date.setText('2030-01-01')
+            assert preview.confirm.isEnabled(), preview.status.text()
+            preview.apply()
+            assert preview.applied, preview.status.text()
+
+        with patch.object(Confirmation, 'exec_', new=lambda dialog: dialog.reject()):
+            actions[0].trigger()
+        with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+            assert db.execute('SELECT 1 FROM observations WHERE id=?', (visit,)).fetchone()
+        with patch.object(Confirmation, 'exec_', new=confirm):
+            for index in (1, 2, 3, 4):
+                actions[index].trigger()
+                settle()
+            assert layer.startEditing()
+            try:
+                assert not tool.lifecycle_command(native, 'delete', (('ouvrages_particuliers', uid),), layer=layer)
+                assert layer.isEditable()
+            finally:
+                assert layer.rollBack()
+            actions[0].trigger()
+            settle()
+        with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+            assert db.execute('SELECT 1 FROM observations WHERE id=?', (visit,)).fetchone() is None
+            assert db.execute('SELECT 1 FROM ouvrages_particuliers WHERE id=?', (uid,)).fetchone() is None
+        close(native)
         assert not errors, errors
         report.update(references=545, familles=list(parents), table_formulaire=True,
                       rattachement_direct=True, reclassement_direct=True,
-                      changement_dimension=True, suivi_aller_retour=True)
+                      changement_dimension=True, suivi_aller_retour=True, cycle_de_vie=True)
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
     except Exception:
         (out/'echec.txt').write_text(traceback.format_exc() + repr(errors), encoding='utf-8')

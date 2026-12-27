@@ -78,7 +78,7 @@ case "$phase" in
         /usr/bin/python3 -m unittest -v \
             plugin.tests.test_medias_01 plugin.tests.test_surveillance plugin.tests.test_surveillance_reports \
             plugin.tests.test_linked_contract plugin.tests.test_operation_policy_02c \
-            plugin.tests.test_referentiels_desktop plugin.tests.test_patrimony_layout
+            plugin.tests.test_referentiels_desktop plugin.tests.test_patrimony_layout tests.model.test_lifecycle_925
         # Les bancs de rendu s'exécutent dans des processus Qt distincts.
         for module in test_reports_916 test_reports_914 test_report_data test_report_maps test_synthetic_report test_synthetic_portrait_report test_report_logo; do
             /usr/bin/python3 -m unittest -v "plugin.tests.$module"

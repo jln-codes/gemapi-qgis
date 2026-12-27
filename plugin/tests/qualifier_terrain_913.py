@@ -841,7 +841,17 @@ def geometry_inheritance_cycle(out):
     with closing(connect(source,readonly=True)) as db:
         assert len(links(db,mixed))==2
         assert db.execute("SELECT longueur_m FROM prestations_carte WHERE id=?",(mixed,)).fetchone()==(30,)
+    from gemapi_qgis.lifecycle import execute, prepare as prepare_lifecycle
+    stale, stale_receipt = prepare(source, office, office/'avant-suppression-bureau', f.actor)
+    with_store(stale, lambda store: feature(store, 'p_desordres_100', new, designation='Saisie terrain tardive'))
+    with closing(connect(source,f.actor)) as db:
+        execute(db, prepare_lifecycle(db, 'delete', (('desordres', new),)))
+    refused_return = transfer.preview(source, office, stale, stale_receipt)
+    assert refused_return.conflicts and not refused_return.steps, refused_return.summary()
+    with closing(connect(source, readonly=True)) as db:
+        assert db.execute('SELECT 1 FROM desordres WHERE id=?', (new,)).fetchone() is None
     print('Héritages · dessins facultatifs, retour descriptif, dépendance géométrique modifiée et rejeu validés',flush=True)
+    print('Cycle de vie · aucun retour ne recrée le désordre supprimé au bureau', flush=True)
 
 
 if __name__ == '__main__':

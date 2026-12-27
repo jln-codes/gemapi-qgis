@@ -464,6 +464,8 @@ def exercise():
     assert layer.name() == 'Digue du maître actualisé'
     assert layer.readOnly() and not layer.startEditing()
     assert plugin.session.connection().readonly
+    with patch('gemapi_qgis.lifecycle_dialog.Confirmation.exec_', side_effect=AssertionError('Aperçu ouvert dans le dérivé')):
+        assert not plugin.lifecycle_command(iface.mainWindow(), 'delete', (('systemes', se),), layer=layer)
 
     requests = tuple(rasters.snapshot(candidate) for candidate in rasters.candidates(project))
     assert len(requests)==1 and requests[0].name == 'VRT uniquement dans le dérivé'

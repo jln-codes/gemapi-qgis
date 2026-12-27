@@ -608,6 +608,64 @@ class SigMilieuxUX(QObject):
         if self._forms_presentation is not None:
             self._forms_presentation.refresh_saved(path)
 
+    def lifecycle_command(self, parent, operation, roots, *, layer=None, check=None):
+        from .lifecycle_dialog import Confirmation
+        from .native_edit import check_linked_write
+        from .project_context import layer_path
+
+        try:
+            db = self.session.connection()
+
+            def guard():
+                check_linked_write(self.session, db)
+                project = self.session.project
+                if layer is not None and (project.mapLayer(layer.id()) is not layer or layer_path(layer, project) != db.path):
+                    raise ValueError('La fiche ne correspond plus au projet actif.')
+                if check is not None:
+                    check(db)
+
+            guard()
+            dialog = Confirmation(parent, db, operation, roots, guard)
+            dialog.exec_()
+            families = dialog.applied
+            dialog.deleteLater()
+        except (ValueError, SqlError, OSError, RuntimeError) as error:
+            self.iface.messageBar().pushWarning('Cycle de vie', str(error))
+            return False
+        if not families:
+            return False
+        self._layouts_saved(families, db.path)
+        self.session.invalidate_native()
+        try:
+            from .lifecycle_dialog import form_family
+            for candidate in self.session.project.mapLayers().values():
+                if not candidate.isValid() or layer_path(candidate, self.session.project) != db.path:
+                    continue
+                family = form_family(candidate)
+                if (family in families
+                        or ('prestations' in families and family.startswith('prestations_'))
+                        or ('troncons_virtuels' in families and candidate.providerType() == 'virtual')):
+                    reload_saved_layer(candidate, update_extents=True)
+            if self.creation is not None:
+                from .linked_objects import SUPPORTS
+                if families - SUPPORTS.keys():
+                    self.creation._load_objects()
+                for family in families & SUPPORTS.keys():
+                    self.creation.refresh_linked_objects(family)
+            if self.manage is not None:
+                self.manage.refresh(force=True)
+            if self.report is not None:
+                self.report._invalidate()
+            self._refresh_saved_forms(db.path)
+            from .surveillance import events
+            events.changed.emit(str(db.path))
+            self.iface.mapCanvas().refresh()
+        except (ValueError, SqlError, OSError, RuntimeError) as error:
+            self.iface.messageBar().pushWarning('Opération enregistrée', f'Actualisation incomplète. {error}')
+        else:
+            self.iface.messageBar().pushInfo('Cycle de vie', 'L’opération a été enregistrée.')
+        return True
+
     def _layouts_saved(self, tables, path=None):
         if (not self._unloading and self.context is not None and self.context.path is not None
                 and (path is None or path == self.context.path)):
@@ -970,7 +1028,6 @@ class SigMilieuxUX(QObject):
             return
         self._track_window("manage", ManageDialog(parent=self.iface.mainWindow(), session=self.session),
                            self._management_closed)
-        self.manage.prestation_deleted.connect(self._refresh_saved_forms)
         self.manage.newButton.clicked.connect(self.show_creation)
         self.manage.openButton.clicked.connect(self.show_existing)
         self.manage.backButton.clicked.connect(self.manage.reject)
