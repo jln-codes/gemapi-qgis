@@ -15,9 +15,9 @@ from uuid import uuid4
 
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QDate, QTimer, Qt
-from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QMessageBox, QPushButton, QTabWidget
+from qgis.PyQt.QtWidgets import QApplication, QMainWindow, QMessageBox, QPushButton, QTabWidget, QWidget
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsProject, Qgis
-from qgis.gui import QgsAttributeEditorContext, QgsAttributeForm, QgsMapCanvas, QgsMessageBar
+from qgis.gui import QgsAttributeEditorContext, QgsMapCanvas, QgsMessageBar
 
 
 class Interface:
@@ -103,8 +103,12 @@ def probe(folder, output, app):
                                 GROUP BY prestation_id HAVING count(*)=4""").fetchone()
         layer = next(layer for layer in layers if QgsDataSourceUri(layer.source()).table() == 'digues')
         feature = next(layer.getFeatures(request_equal('id', parent)))
-        native = QgsAttributeForm(layer, feature, parent=iface.window)
-        native.setMode(QgsAttributeEditorContext.SingleEditMode)
+        # Le banc sans QGIS Desktop utilise un conteneur Qt. Les fiches
+        # QgsAttributeForm sont exercées séparément dans l'application hôte.
+        native = QWidget(iface.window)
+        native.layer = lambda: layer
+        native.feature = lambda: feature
+        native.mode = lambda: QgsAttributeEditorContext.SingleEditMode
         tabs = QTabWidget(iface.window)
         relations = Relations(native, 'digues', tabs)
         tabs.addTab(relations, 'Relations')
