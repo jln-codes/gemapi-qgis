@@ -2,6 +2,7 @@
 from collections import defaultdict
 from sqlite3 import Error as SqlError
 
+from qgis.PyQt import sip
 from qgis.PyQt.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QLineEdit, QMenu,
                                 QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 from qgis.core import QgsDataSourceUri
@@ -37,26 +38,42 @@ def install(form, owner):
     family = form_family(form.layer())
     if family not in FAMILIES:
         return
-    button = getattr(form, '_gemapi_lifecycle', None)
-    if button is None:
+    interface = getattr(form, '_gemapi_lifecycle', None)
+    if interface is None:
         interface = form._gemapi_lifecycle = NativeActions(form, owner, family)
         form.addInterface(interface)
-    form._gemapi_lifecycle.featureChanged()
+    interface.owner = owner
+    interface.featureChanged()
 
 
 class NativeActions(QgsAttributeFormInterface):
     def __init__(self, form, owner, family):
         super().__init__(form)
         self.form, self.owner, self.family = form, owner, family
-        self.button = menu_button(form, self.invoke)
-        form.layout().addWidget(self.button)
+        self.button = None
         form.modeChanged.connect(self.featureChanged)
+
+    def button_available(self):
+        return self.button is not None and not sip.isdeleted(self.button)
+
+    def hide(self):
+        if self.button_available():
+            self.button.hide()
 
     def featureChanged(self, *_):
         from .plugin import _active_plugin
+        if sip.isdeleted(self.form) or sip.isdeleted(self.owner):
+            return
         layer = self.form.layer()
         visible = layer is not None and _active_plugin is not None and self.form.feature().isValid() and (
             self.form.mode() in (QgsAttributeEditorContext.SingleEditMode, QgsAttributeEditorContext.IdentifyMode))
+        if not self.button_available():
+            layout = self.form.layout()
+            if not visible or layout is None:
+                return
+            # QGIS peut remplacer les widgets sans remplacer l'interface du formulaire.
+            self.button = menu_button(self.form, self.invoke)
+            layout.addWidget(self.button)
         self.button.setVisible(visible)
         self.button.setEnabled(visible and self.owner.owns(layer) and not layer.isEditable())
 

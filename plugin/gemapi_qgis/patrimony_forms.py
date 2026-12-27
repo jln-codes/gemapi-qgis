@@ -593,7 +593,7 @@ class FormsPresentation(QObject):
                     details.close()
                 lifecycle = getattr(form, '_gemapi_lifecycle', None)
                 if lifecycle is not None:
-                    lifecycle.button.hide()
+                    lifecycle.hide()
         for layer in self._operational.values():
             if not sip.isdeleted(layer):layer.editingStopped.disconnect(self._operation_stopped)
         self._operational.clear()
@@ -653,7 +653,10 @@ class FormsPresentation(QObject):
             form.setFeature(fresh)
         lifecycle = getattr(form, '_gemapi_lifecycle', None)
         if lifecycle is not None:
-            lifecycle.button.setEnabled(fresh is not None and not layer.isEditable())
+            if fresh is None:
+                lifecycle.hide()
+            else:
+                lifecycle.featureChanged()
         self.refresh_details(form)
 
     @staticmethod

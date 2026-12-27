@@ -386,12 +386,18 @@ def run():
             if window.objectName() == 'gemapi_context_dialog':
                 window.close()
         step('Opérations descendantes depuis la fiche native')
+        from qgis.PyQt import sip
         from qgis.PyQt.QtWidgets import QToolButton
         from gemapi_qgis.lifecycle_dialog import Confirmation
         layer, feature = feature_for('ouvrages_particuliers', uid)
         native = iface.getFeatureForm(layer, feature)
         native.show()
         settle()
+        button = native.findChild(QToolButton, 'gemapi_lifecycle')
+        assert button is not None and button.isVisible() and button.isEnabled()
+        # Le formulaire peut reconstruire ses widgets en conservant son interface.
+        sip.delete(button)
+        native.attributeForm()._gemapi_lifecycle.featureChanged()
         button = native.findChild(QToolButton, 'gemapi_lifecycle')
         assert button is not None and button.isVisible() and button.isEnabled()
         actions = button.menu().actions()
