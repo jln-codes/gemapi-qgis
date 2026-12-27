@@ -1,6 +1,6 @@
 # GEMAPI-QGIS — Feuille de route active
 
-**État au 27 décembre 2026 — releases publiques 0.9.65 ; candidat 0.9.68 en consolidation, publication suspendue ; modèle SQLite correctif 925, format terrain 16, proposition cartographique 0.1.2-draft.2.**
+**État au 28 décembre 2026 — releases publiques 0.9.65 ; candidat 0.9.68 techniquement qualifié, publication suspendue ; modèle SQLite correctif 925, format terrain 16, proposition cartographique 0.1.2-draft.2.**
 
 Ce fichier est l'unique feuille de route du dépôt. Il décrit les travaux restants, les anomalies ouvertes, les dépendances et les arbitrages en attente. Il n'est ni un journal de développement, ni une archive de chantiers. Les règles permanentes relèvent d'[AGENTS.md](AGENTS.md), les décisions durables des contrats spécialisés et l'historique de Git.
 
@@ -15,18 +15,18 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 ## 1. Socle de reprise — référence courante
 
 - Deux éditions autonomes : GEMAPI-QGIS et SEAH-Suivi, constructeur commun, branche `development` ; le modèle courant se construit à neuf.
-- Dernière révision technique qualifiée de la candidate : `16586da1ca5bd5d53951f380eb1fec4e01e7e9b7` ([CI 51628837529](https://github.com/jln-codes/gemapi-qgis/actions/runs/51628837529)). Les anomalies de recette humaine suspendent la publication ; 0.9.65 reste publique.
+- Dernière révision technique qualifiée de la candidate : `e37379b4bd2344921fa4cfeb33d3111825f35e9b` ([CI 52180080332](https://github.com/jln-codes/gemapi-qgis/actions/runs/52180080332)). Les lots 1 à 5 sont techniquement qualifiés dans les deux éditions. La recette humaine consolidée et l’autorisation explicite restent requises pour publier. La 0.9.65 reste publique.
 - Modèle SQLite correctif 925 et format terrain 16 pour la consolidation 0.9.68. La [reprise ciblée 924 → 925](docs/construction.md#reprise-ciblée-sqlite-924--925) préserve les données, le QGZ et le retour des missions de la base d’origine. Convergence métier avec PostgreSQL 911, qualifié localement côté App, avec numérotations physiques indépendantes. La politique géométrique distingue dessins propres et héritages dynamiques ; la longueur des digues est calculée sur le tracé. Références : [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), [modèle SQL et ressources officielles](model/README.md#ressources-officielles-du-modèle-925), [doctrine de l'écosystème](docs/architecture-ecosysteme.md).
 - Les constructeurs externes de migration et de données professionnelles restent indépendants. Toute évolution métier canonique doit être coordonnée avec GEMAPI-App et les constructeurs concernés. Aucun travail sur les données professionnelles dans la consolidation.
 - La candidate de consolidation emploie la proposition 0.1.2-draft.2, issue de la charte approuvée 0.1.1. Les rapports PDF constituent un chantier dédié, suivi séparément.
 
 ## 2. P0 — Stabilisation et critères de publication de la 0.9.68
 
-La réalisation est organisée en lots cohérents, indépendamment des identifiants individuels de suivi ci-dessous. Regrouper les modifications et mutualiser les environnements, les essais pertinents et les qualifications des éditions. Un seul cycle complet de qualification et de préparation des distributions est prévu après les lots 1 et 2. Les points 3 à 6 sont ultérieurs, sauf arbitrage explicite. Les validations de conception et de sécurité ne sont pas supprimées.
+La réalisation est organisée en lots cohérents, indépendamment des identifiants individuels de suivi ci-dessous. Regrouper les modifications et mutualiser les environnements, les essais pertinents et les qualifications des éditions. Les distributions qualifiées couvrent les lots 1 à 5. Les travaux ultérieurs conservent leurs arbitrages et autorisations propres. Les validations de conception et de sécurité ne sont pas supprimées.
 
 ### 2.1 Lot 1 — Pérennité des projets et édition native
 
-**Statut : retour aux groupes de la 0.9.65 et correctif SQL 925 intégrés. Qualification consolidée en cours.**
+**Statut : retour aux groupes de la 0.9.65 et correctif SQL 925 qualifiés techniquement dans les deux éditions. Recette humaine requise.**
 
 #### GEMAPI-PERENNITE-PROJETS-01 — Architecture maître/dérivé (QGIS-01 à 03)
 
@@ -47,7 +47,7 @@ La reprise explicite vérifie le catalogue 924, sauvegarde la base puis remplace
 
 ### 2.2 Lot 2 — Cartographie et lisibilité
 
-**Statut : corrections intégrées à la proposition de consolidation. Recette des réglages typographiques requise.**
+**Statut : corrections intégrées et techniquement qualifiées. Recette humaine des réglages typographiques et de la lisibilité des fonds requise.**
 
 #### GEMAPI-CARTOGRAPHIE-02B — Consolidation de la charte et des fonds
 
@@ -68,21 +68,21 @@ La reprise explicite vérifie le catalogue 924, sauvegarde la base puis remplace
 
 ### 2.3 Consolidation commune des lots 1 et 2 — GEMAPI-ERGONOMIE-02 — Recette consolidée et publication
 
-**Statut : candidat 0.9.68 sur modèle 925 en qualification consolidée, publication suspendue, recette humaine requise.** Préserver les acquis. Un seul cycle complet de qualification des deux éditions et des distributions à l'issue des lots 1 et 2, sur une même révision candidate ; tests locaux ciblés en cours de développement. Ne reconstruire les ZIP qu'à ce jalon (sauf nécessité technique démontrée), sans incrémenter les versions intermédiaires :
+**Statut : candidat 0.9.68 sur modèle 925 techniquement qualifié, publication suspendue, recette humaine requise.** Les essais consolidés couvrent les deux éditions et leurs distributions au même commit.
 
 - Sélection, recherche cartographique des observations, filtres et pagination sans présélection ni perte du rattachement, modification/transfert/reclassements déjà autorisés, confirmation du passage à urgence Indéfini ; maintien du contexte cartographique, sélection, fiche et onglet, conservation des brouillons natifs et remise au premier plan des fiches masquées bloquantes. UUID visibles uniquement en traçabilité. Préserver les contributions à l'emprise des prestations, leurs liens et captures.
 - **GEMAPI-PHOTOS-NAVIGATION-01 — candidat 0.9.68, recette humaine requise.** Galeries Desktop paginées et catégories QField à partir des propriétaires réels : observations et prestations propres, observations des désordres, photographies du suivi direct du patrimoine, prestations principales/secondaires y compris informatives. Liens vers désordre, observation propriétaire ou prestation ; conserver historiques, listes et retours contextuels, aucune remontée récursive arbitraire ni nouveau rattachement.
 - **Arrondi des longueurs et repères métriques — candidat 0.9.68, recette humaine requise.** Présentation au mètre entier (demi-unités en s'éloignant de zéro), préserver valeurs exactes, bornes du découpage, géométries, quantités et autres mesures ; saisie exacte dans les tronçons, présentation PDF et champs consultatifs des missions nouvelles.
-- Maintenir les protections d'édition et les contrôles transactionnels ; qualifier commandes natives et de l'extension, annulations et refus explicites. Les parcours fonctionnels de section 3 ne sont pas déjà réalisés au seul motif que la CI est verte.
-- **Publication 0.9.68 — suspendue.** Après résolution des blocages et accord sur le périmètre, construire les deux éditions depuis une seule révision exacte, qualifier lots et empreintes ; recette humaine consolidée. Publication de `main` et des releases seulement sur autorisation explicite. Modèle correctif 925 et format terrain 16. Aucune intervention sur les données professionnelles.
+- Maintenir les protections d'édition et les contrôles transactionnels ; qualifier commandes natives et de l'extension, annulations et refus explicites. Les lots 3 à 5 ont leurs essais dédiés dans la qualification consolidée et restent soumis à la recette humaine.
+- **Publication 0.9.68 — suspendue.** Soumettre les deux ZIP qualifiés à la recette humaine consolidée. Publication de `main` et des releases seulement sur autorisation explicite. Modèle correctif 925 et format terrain 16.
 
 ## 3. P1 — Lots fonctionnels ultérieurs de priorité haute
 
-Ces lots sont à examiner après stabilisation 0.9.68. Aucun lancement automatique ; conserver les identifiants individuels pour la traçabilité, mutualiser les validations de non-régression pertinentes et les distributions lors du prochain jalon de publication.
+Les lots 3 à 5 sont inclus dans la candidate 0.9.68 techniquement qualifiée. Les travaux restant à arbitrer ou différés nécessitent une autorisation distincte.
 
 ### 3.1 Lot 3 — Correction et reclassement des objets
 
-**Statut : qualifié techniquement dans les deux éditions au jalon du lot 4, recette humaine requise.** Le contrat de réorganisation reste au modèle SQLite 925 et au format terrain 16. Les versions publiques demeurent soumises au jalon de publication de la 0.9.68.
+**Statut : qualifié techniquement dans les deux éditions sur la révision de référence, recette humaine requise.** Le contrat de réorganisation reste au modèle SQLite 925 et au format terrain 16. Les versions publiques demeurent soumises au jalon de publication de la 0.9.68.
 
 #### GEMAPI-MUTATIONS-PATRIMOINE-01 — Dimension géométrique (QGIS-06)
 
@@ -96,7 +96,7 @@ Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb1987
 
 ### 3.2 Lot 4 — Cycle de vie des objets : GEMAPI-CYCLE-DE-VIE-01 — Dépendances et opérations descendantes (QGIS-10)
 
-**Statut : 01A à 01D qualifiés techniquement dans les deux éditions par la CI 52140458596, recette humaine requise.** La recette a révélé l'impossibilité pratique de supprimer un désordre dupliqué et ses dépendances. Conserver les modèles SQLite 925 et PostgreSQL 911 et le format terrain 16. Aucune migration, modification des contraintes canoniques ou reprise des données professionnelles. Le défaut de champs de validation est suivi séparément (GEMAPI-VALIDATION-MODELE-01, section 6).
+**Statut : 01A à 01D qualifiés techniquement dans les deux éditions sur la révision de référence, recette humaine requise.** La recette a révélé l'impossibilité pratique de supprimer un désordre dupliqué et ses dépendances. Conserver les modèles SQLite 925 et PostgreSQL 911 et le format terrain 16. Aucune migration, modification des contraintes canoniques ou reprise des données professionnelles. Le défaut de champs de validation est suivi séparément (GEMAPI-VALIDATION-MODELE-01, section 6).
 
 - **01A — Analyse commune des dépendances.** Réutiliser une seule analyse de graphe par filiation principale, distincte des associations secondaires, des références descriptives facultatives, des dépendances techniques (notamment tronçons) et des relations spatiales calculées. Inclure les descendants transitifs même lorsqu'un intermédiaire ne possède pas le champ visé ; dédupliquer par famille et UUID, y compris pour une sélection multiple lorsque le parcours le permet. Présenter un bilan lisible et détaillable des fiches à supprimer ou modifier, des objets conservés affectés, des relations retirées et des éventuels blocages. Confirmation unique ou annulation ; pas de décision fiche par fiche, pas de réaffectation intégrée. Réutiliser les mécanismes d'écriture protégée et de révision : relire et contrôler le plan, les droits et les dépendances sous transaction avant exécution ; tout conflit ou échec entraîne un refus explicite et une annulation totale.
   - **Arbitrage distinct commun — associations secondaires hors filiation.** Leur autorisation, notamment celle d'un lien prestation–désordre situé dans une autre branche patrimoniale, est considérée comme un défaut probable de la conception ou de l'implémentation actuelle. Vérifier la justification métier et historique de ces associations, définir le périmètre admissible des nouveaux liens et distinguer le cas des liens conservés après transfert ou reclassement. Recenser les associations existantes hors périmètre et soumettre leur traitement à arbitrage commun GEMAPI-QGIS/GEMAPI-App, sans suppression ni correction automatique. Ne pas traiter cette anomalie dans l'implémentation du lot 4 : appliquer le contrat actuel aux liens existants, sans modification de leur admissibilité ni nettoyage de données.
@@ -109,11 +109,11 @@ Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb1987
 
 ### 3.3 Lot 5 — Ergonomie des créations et lisibilité des fiches
 
-**Statut : implémenté dans les deux éditions sur le candidat 0.9.68. Qualification consolidée du lot puis recette humaine.** Compléter les créations contextuelles sans rétablir l'écriture native des objets de suivi, rendre visible la numérisation patrimoniale et appliquer les deux corrections de lisibilité issues du lot 4. Modèle SQLite 925 et format terrain 16 inchangés. Aucun changement de modèle PostgreSQL 911 ni de données professionnelles.
+**Statut : qualifié techniquement dans les deux éditions sur le candidat 0.9.68. Recette humaine requise.** Compléter les créations contextuelles sans rétablir l'écriture native des objets de suivi, rendre visible la numérisation patrimoniale et appliquer les deux corrections de lisibilité issues du lot 4. Modèle SQLite 925 et format terrain 16 inchangés. Aucun changement de modèle PostgreSQL 911 ni de données professionnelles.
 
 #### GEMAPI-CREATION-CONTEXTUELLE-01 — Objets de suivi (QGIS-09)
 
-**Statut : implémenté dans le candidat 0.9.68.** La répartition patrimoine éditable nativement / prestations, désordres, observations et photographies gérés par l'extension est déjà documentée dans le socle consolidé 917 (commit `5278031da56d6463b1ce730005388f820edf70b4`). L'historique antérieur a été transféré dans un dépôt historique inaccessible lors de l'investigation ; ne pas prétendre avoir retrouvé l'arbitrage initial exact ni prolonger inutilement l'audit. Les commandes contextuelles de prestation existent encore dans `form_relations.py` et `feature_details.py` ; les services de création de désordres et observations avec parent présélectionné existent dans `suivi.py` et `surveillance.py`. Préserver les écritures métier centralisées, les transactions, la gestion des géométries/emprises et les photos.
+**Statut : qualifié techniquement dans le candidat 0.9.68. Recette humaine requise.** La répartition patrimoine éditable nativement / prestations, désordres, observations et photographies gérés par l'extension est déjà documentée dans le socle consolidé 917 (commit `5278031da56d6463b1ce730005388f820edf70b4`). L'historique antérieur a été transféré dans un dépôt historique inaccessible lors de l'investigation ; ne pas prétendre avoir retrouvé l'arbitrage initial exact ni prolonger inutilement l'audit. Les commandes contextuelles de prestation existent encore dans `form_relations.py` et `feature_details.py` ; les services de création de désordres et observations avec parent présélectionné existent dans `suivi.py` et `surveillance.py`. Préserver les écritures métier centralisées, les transactions, la gestion des géométries/emprises et les photos.
 
 - Sur les fiches patrimoniales admissibles, compléter « Créer depuis cette fiche… » dans Relations pour les désordres et observations, en réutilisant les formulaires de l'extension avec parent présélectionné. Ne pas dupliquer ces formulaires ni ajouter un module ou une nouvelle entrée à l'accueil. Préserver les commandes de prestation existantes, y compris depuis un cours d'eau générique admissible et la création associée depuis un désordre. Ne proposer que les familles et parents admis par le modèle et l'édition.
 - Depuis la fiche native d'un désordre enregistré, proposer « Ajouter une observation… » dans Historique, en ouvrant le formulaire de l'extension pré-rattaché au désordre. Préserver le parcours d'observation proposé après création d'un patrimoine (0.9.60), ainsi que les parcours autonomes de création de prestations, désordres et observations depuis l'extension.
@@ -123,14 +123,14 @@ Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb1987
 
 #### GEMAPI-CREATION-CONTEXTUELLE-02 — Numérisation depuis une fiche parente (QGIS-08)
 
-**Statut : implémenté dans le candidat 0.9.68.** Les créations AH→cours d'eau AH, ouvrage AH, stockage AH et SE→digue fonctionnent ; le problème est que l'instruction de dessin et la carte peuvent rester masquées par la fiche, particulièrement sur petit écran. La fiche se masque pendant le dessin, y compris si elle est non modale. La barre de messages affiche l’instruction de dessin et la commande de retour.
+**Statut : qualifié techniquement dans le candidat 0.9.68. Recette humaine requise.** Les créations AH→cours d'eau AH, ouvrage AH, stockage AH et SE→digue fonctionnent ; le problème est que l'instruction de dessin et la carte peuvent rester masquées par la fiche, particulièrement sur petit écran. La fiche se masque pendant le dessin, y compris si elle est non modale. La barre de messages affiche l’instruction de dessin et la commande de retour.
 
 - Réutiliser la numérisation et les mécanismes actuels de création patrimoniale. Masquer ou réduire temporairement la fiche ou son conteneur pertinent, modal ou non, sans masquer la fenêtre principale de QGIS. Rendre visibles la carte et l'instruction de dessin ; permettre l'annulation et le retour explicites.
 - Restaurer le contexte d'origine de façon sûre après validation, annulation, erreur ou abandon, contrôler que le projet, la source et le parent sont toujours valides, réactualiser les relations après enregistrement. Préserver les brouillons, les outils de carte, les protections de transaction et les créations autonomes. Vérifier notamment sur écran de taille réduite et dans les deux éditions.
 
 #### GEMAPI-ERGONOMIE-RELATIONS-01 — Lisibilité des effectifs et de l'archivage
 
-**Statut : corrections intégrées au candidat 0.9.68.** La recette de la digue des Saules sur Montagny a montré trois effectifs corrects mais peu explicites : sept désordres directs et indirects dans la synthèse, cinq directement rattachés dans Relations et un seul encore actif dans l'aperçu d'archivage (six déjà archivés). Les deux désordres indirects sont rattachés à la partie physique Tron-07.
+**Statut : corrections techniquement qualifiées dans le candidat 0.9.68. Recette humaine requise.** La recette de la digue des Saules sur Montagny a montré trois effectifs corrects mais peu explicites : sept désordres directs et indirects dans la synthèse, cinq directement rattachés dans Relations et un seul encore actif dans l'aperçu d'archivage (six déjà archivés). Les deux désordres indirects sont rattachés à la partie physique Tron-07.
 
 - Dans l'onglet Relations, qualifier explicitement les effectifs : « 5 objets directement rattachés » (nombre et accord dynamiques). Conserver le périmètre actuel des relations directes et de la synthèse agrégée.
 - Dans l'aperçu d'archivage descendant, indiquer également les effectifs des objets éligibles déjà archivés et laissés inchangés, par famille (exemple : « 6 désordres déjà archivés, inchangés »). Les fiches à modifier restent identifiées séparément. Ne pas modifier le moteur de cascade ni ses règles.
