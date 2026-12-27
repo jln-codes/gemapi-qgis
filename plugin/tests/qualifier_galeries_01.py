@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QPushButton, QTabWidget, QWidget
+from qgis.PyQt.QtWidgets import QPushButton, QTabWidget, QToolButton, QWidget
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeForm, QgsDualView, QgsGui
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, monitor, out,
@@ -386,8 +386,6 @@ def run():
             if window.objectName() == 'gemapi_context_dialog':
                 window.close()
         step('Opérations descendantes depuis la fiche native')
-        from qgis.PyQt import sip
-        from qgis.PyQt.QtWidgets import QToolButton
         from gemapi_qgis.lifecycle_dialog import Confirmation
         layer, feature = feature_for('ouvrages_particuliers', uid)
         native = iface.getFeatureForm(layer, feature)
