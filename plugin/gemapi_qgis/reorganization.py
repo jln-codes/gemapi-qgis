@@ -3,16 +3,25 @@ import sqlite3
 
 from qgis.PyQt.QtCore import QDate
 from qgis.PyQt.QtWidgets import (QDateEdit, QCheckBox, QComboBox, QDialogButtonBox, QGridLayout, QGroupBox, QLabel,
-                                 QLineEdit, QMessageBox, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
+                                 QInputDialog, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSizePolicy,
+                                 QVBoxLayout, QWidget)
+from qgis.core import QgsCoordinateReferenceSystem, QgsPointXY
 
+from .date_display import display_date
+from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_from_vertices, geometry_part_count
 from .feature_details import designation
-from .linked_objects import SUPPORTS
+from .linked_objects import DIMENSION_CHANGE, SUPPORTS, change_dimension, linked_record
 from .native_edit import check_linked_write
 from .patrimoine import ancetres
 from .patrimony_picker import PatrimonyResults, catalog_label, catalog_rows
 from .record import TARGETS
 from .reclassification import DISORDER, preview, reclassify
 from .reparent_dialog import FAMILIES, PatrimonyOperation, readonly_label
+from .spatialite import installed_srid
+from .surveillance_data import demote_disorder, preview_demotion, preview_promotion, promote_observation
+from .window_geometry import reveal
+
+OBSERVATION = 'observations'
 
 
 def populate(combo, items, selected=None):
@@ -32,7 +41,8 @@ class Reorganization(PatrimonyOperation):
         self.db = plugin.session.connection()
         check_linked_write(plugin.session, self.db)
         self.fixed_origin = bool(family and uid)
-        self.setWindowTitle('Reclasser' if self.fixed_origin else 'Réorganiser depuis le catalogue')
+        self.capture = self.geometry = None
+        self.setWindowTitle('Réorganiser' if self.fixed_origin else 'Réorganiser depuis le catalogue')
         self.resize(800, 552)
         layout = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -61,8 +71,9 @@ class Reorganization(PatrimonyOperation):
         self.field(origin, 0, 2, 'Objet', self.object)
         for label, widget in (('Opération', self.operation), ('Recherche', search)):
             row = self.field(origin, 1, 0 if widget is self.operation else 2, label, widget)
-            row.setVisible(not self.fixed_origin)
-            widget.setVisible(not self.fixed_origin)
+            visible = widget is self.operation or not self.fixed_origin
+            row.setVisible(visible)
+            widget.setVisible(visible)
         self.field(origin, 2, 0, 'Rattachement', self.context)
 
         self.details, details = section('Destination')
@@ -82,7 +93,23 @@ class Reorganization(PatrimonyOperation):
         self.attributes.setColumnStretch(3, 1)
         details.addLayout(self.attributes, 4, 0, 1, 4)
 
-        self.effects, consequences = section('Conséquences du reclassement')
+        self.drawing, drawing = section('Nouvelle géométrie')
+        self.dimension = QComboBox()
+        self.field(drawing, 0, 0, 'Dimension cible', self.dimension)
+        self.drawing_status = readonly_label('')
+        drawing.addWidget(self.drawing_status, 0, 2, 1, 2)
+        self.drawing_buttons = []
+        for column, (title, action) in enumerate((
+                ('Dessiner / redessiner', lambda: self.draw_geometry(False)),
+                ('Ajouter une partie', lambda: self.draw_geometry(True)),
+                ('Saisir des coordonnées…', self.enter_coordinates))):
+            button = QPushButton(title)
+            button.clicked.connect(action)
+            self.drawing_buttons.append(button)
+            drawing.addWidget(button, 1, column)
+        self.dimension.currentIndexChanged.connect(self.reset_geometry)
+
+        self.effects, consequences = section('Conséquences de l’opération')
         self.summary, self.note = readonly_label(''), readonly_label('')
         self.append = QCheckBox('Ajouter les informations ci-dessus au commentaire.')
         self.message = readonly_label('')
@@ -95,7 +122,8 @@ class Reorganization(PatrimonyOperation):
         buttons.rejected.connect(self.reject)
         self.confirmation, self.feedback = self.ok, self.message
         layout.addWidget(buttons)
-        populate(self.family, [(None, 'Choisir une famille…'), (DISORDER, 'Désordre'), *FAMILIES.items()], family)
+        populate(self.family, [(None, 'Choisir une famille…'), (DISORDER, 'Désordre'),
+                               (OBSERVATION, 'Observation'), *FAMILIES.items()], family)
         self.family.setEnabled(not self.fixed_origin)
         self.family.currentIndexChanged.connect(lambda: self.load_objects())
         self.object.chosen.connect(self.choose_object)
@@ -129,10 +157,16 @@ class Reorganization(PatrimonyOperation):
         self.object.set_family(family, uid)
         self.object.setEnabled(bool(family) and not self.fixed_origin)
         operations = [] if self.fixed_origin else [(None, 'Choisir une opération…')]
-        if family:
+        if family in SUPPORTS or family == DISORDER:
             operations.append(('class', 'Reclasser'))
+        if family == OBSERVATION:
+            operations.append(('promote', 'Promouvoir en désordre'))
+        if family == DISORDER:
+            operations.append(('demote', 'Revenir à une observation'))
         if family in SUPPORTS and not self.fixed_origin:
             operations.append(('move', 'Changer le rattachement'))
+        if family in DIMENSION_CHANGE:
+            operations.append(('dimension', 'Changer la dimension géométrique'))
         populate(self.operation, operations)
         populate(self.target, [(None, 'Choisir une famille…'),
                                *((f, text) for f, text in FAMILIES.items() if f != family)])
@@ -146,12 +180,142 @@ class Reorganization(PatrimonyOperation):
 
     def choose_operation(self):
         operation = self.operation.currentData()
-        self.ok.setText('Changer le rattachement…' if operation == 'move' else 'Reclasser…')
+        self.ok.setText({'move': 'Changer le rattachement…', 'dimension': 'Enregistrer la géométrie…',
+                         'promote': 'Promouvoir en désordre…', 'demote': 'Revenir à une observation…'}
+                        .get(operation, 'Reclasser…'))
         self.details.setVisible(operation == 'class')
+        self.drawing.setVisible(operation == 'dimension')
         self.target.blockSignals(True)
         self.target.setCurrentIndex(0)
         self.target.blockSignals(False)
         self.choose_target()
+        if operation == 'dimension':
+            self.prepare_dimension()
+        if operation in ('promote', 'demote'):
+            self.prepare_followup(operation)
+
+    def prepare_followup(self, operation):
+        self.followup = None
+        self.effects.show()
+        if self.object.selected:
+            try:
+                if operation == 'promote':
+                    self.followup = preview_promotion(self.db, self.object.selected)
+                    observation = self.followup.observation
+                    location = ('Le dessin devient celui du désordre.' if observation['geometry'] else
+                                'Le désordre hérite de la géométrie du même patrimoine.')
+                    summary = (
+                        f'Création d’un désordre de type Indéfini, débutant le {display_date(observation["date_observation"])}.\n'
+                        f'{location}\nL’observation devient sa première observation. Sa date, son commentaire et les suites '
+                        'sont conservés. Les deux fiches seront à vérifier.')
+                else:
+                    self.followup = preview_demotion(self.db, self.object.selected)
+                    location = ('Le dessin du désordre sera reporté sur l’observation.' if self.followup.disorder['geometry']
+                                else 'L’observation héritera de la géométrie du même patrimoine.')
+                    summary = (
+                        'Le désordre et son identité distincte seront retirés. L’observation existante sera directement '
+                        'rattachée au patrimoine. Elle conserve sa date, son urgence Indéfini et ses suites. '
+                        f'{location}\nL’observation sera à vérifier.')
+                    for label, field in (('Désignation reprise', 'designation'), ('Commentaire repris', 'commentaire')):
+                        if self.followup.text[field] != self.followup.observation[field]:
+                            summary += f'\n{label} · {self.followup.text[field]}'
+                self.summary.setText(summary + f'\nIdentité de l’observation et {len(self.followup.photos)} '
+                                     'référence(s) photographique(s) conservées.')
+                self.summary.show()
+            except (ValueError, sqlite3.Error) as error:
+                self.message.setText(str(error))
+        self.update_confirmation()
+
+    def prepare_dimension(self):
+        family, uid = self.family.currentData(), self.object.selected
+        current = None
+        self.geometry_revision = None
+        if uid:
+            try:
+                self.geometry_revision = linked_record(self.db, family, uid)['revision']
+                index, = self.db.execute(f'SELECT ST_Dimension(geometry) FROM {family} WHERE id=?', (uid,)).fetchone()
+                current = tuple(KINDS)[index]
+            except (ValueError, sqlite3.Error) as error:
+                self.message.setText(str(error))
+        populate(self.dimension, [(None, 'Choisir une dimension…'),
+                                  *((kind, KINDS[kind]) for kind in DIMENSION_CHANGE[family]
+                                    if current and kind != current)])
+        self.reset_geometry()
+        self.effects.show()
+        self.summary.setText(
+            f'Dimension actuelle · {KINDS[current]}\n'
+            'Le dessin actuel sera remplacé. Les rattachements et les captures historiques sont conservés. '
+            'Les localisations et emprises héritées suivent la nouvelle géométrie.'
+            if current else 'Choisissez un objet à modifier.')
+        self.summary.show()
+
+    def reset_geometry(self, *_):
+        self.geometry = None
+        self.geometry_status()
+
+    def geometry_status(self):
+        selected = self.dimension.currentData() is not None and not self.retired
+        self.drawing_status.setText(f'{geometry_part_count(self.geometry)} partie(s) dessinée(s)'
+                                    if self.geometry is not None else 'Aucun nouveau dessin')
+        for button in self.drawing_buttons:
+            button.setEnabled(selected)
+        self.drawing_buttons[1].setEnabled(selected and self.geometry is not None)
+        self.update_confirmation()
+
+    def draw_geometry(self, append):
+        try:
+            check_linked_write(self.plugin.session, self.db)
+            def completed(geometry, message):
+                self.capture = None
+                try:
+                    check_linked_write(self.plugin.session, self.db)
+                    if geometry is not None:
+                        self.geometry = append_geometry_part(self.geometry, geometry) if append else geometry
+                        self.geometry_status()
+                except (ValueError, sqlite3.Error, RuntimeError) as error:
+                    message = str(error)
+                self.message.setText(message)
+                reveal(self)
+            self.capture = GeometryCapture(self.plugin.iface.mapCanvas(), self.dimension.currentData(), completed,
+                                          QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db)))
+            self.hide()
+            self.capture.start()
+        except (ValueError, sqlite3.Error, RuntimeError) as error:
+            self.message.setText(str(error))
+
+    def enter_coordinates(self):
+        text, accepted = QInputDialog.getMultiLineText(
+            self, 'Coordonnées', 'Coordonnées X Y dans le SCR d’affichage, un sommet par ligne :')
+        if not accepted:
+            return
+        try:
+            check_linked_write(self.plugin.session, self.db)
+            points = [QgsPointXY(*map(float, line.split())) for line in text.splitlines() if line.strip()]
+            canvas = self.plugin.iface.mapCanvas()
+            self.geometry = geometry_from_vertices(
+                self.dimension.currentData(), points, canvas.mapSettings().destinationCrs(),
+                QgsCoordinateReferenceSystem.fromEpsgId(installed_srid(self.db)))
+            self.geometry_status()
+            self.message.clear()
+        except (ValueError, TypeError, sqlite3.Error, RuntimeError) as error:
+            self.message.setText(str(error))
+
+    def pending_coordinates(self):
+        return self.capture.pending_coordinates() if self.capture is not None else ''
+
+    def suspend_map(self):
+        if self.capture is not None:
+            self.capture.cancel(notify=False)
+            self.capture = None
+
+    def retire(self):
+        coordinates = self.pending_coordinates()
+        self.suspend_map()
+        super().retire()
+        if coordinates:
+            self.drawing_status.setText(coordinates)
+        for button in self.drawing_buttons:
+            button.setEnabled(False)
 
     def choose_target(self):
         families = SUPPORTS.get(self.target.currentData(), ())
@@ -166,6 +330,12 @@ class Reorganization(PatrimonyOperation):
         self.review()
 
     def update_confirmation(self):
+        if self.operation.currentData() in ('promote', 'demote'):
+            self.ok.setEnabled(bool(getattr(self, 'followup', None)) and not self.retired)
+            return
+        if self.operation.currentData() == 'dimension':
+            self.ok.setEnabled(self.geometry is not None and not self.retired)
+            return
         if self.operation.currentData() == 'move':
             self.ok.setEnabled(bool(self.object.selected))
             return
@@ -239,6 +409,27 @@ class Reorganization(PatrimonyOperation):
             return
         try:
             check_linked_write(self.plugin.session, self.db)
+            operation = self.operation.currentData()
+            if operation in ('promote', 'demote'):
+                if QMessageBox.question(self, self.windowTitle(), self.summary.text() + '\nConfirmer l’opération ?',
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                    return
+                check_linked_write(self.plugin.session, self.db)
+                action = promote_observation if operation == 'promote' else demote_disorder
+                result = action(self.db, self.followup)
+                self.accept()
+                self.refresh_followup(DISORDER if operation == 'promote' else OBSERVATION, result)
+                return
+            if self.operation.currentData() == 'dimension':
+                if QMessageBox.question(self, self.windowTitle(), self.summary.text() + '\nConfirmer le remplacement ?',
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                    return
+                check_linked_write(self.plugin.session, self.db)
+                family, uid = self.family.currentData(), self.object.selected
+                column = change_dimension(self.db, family, uid, self.geometry_revision, bytes(self.geometry.asWkb()))
+                self.plugin._patrimony_saved(family, self.db, previous=family, locate=(uid, column))
+                self.accept()
+                return
             if self.operation.currentData() == 'move':
                 self.accept()
                 self.plugin.open_reparent(None, self.family.currentData(), self.object.selected)
@@ -262,4 +453,21 @@ class Reorganization(PatrimonyOperation):
             self.message.setText(str(exc))
 
     def has_draft(self):
-        return self.target.currentData() is not None
+        return (self.target.currentData() is not None or self.geometry is not None
+                or bool(self.pending_coordinates()))
+
+    def done(self, result):
+        self.suspend_map()
+        super().done(result)
+
+    def refresh_followup(self, family, uid):
+        from .feature_details import open_object
+        from .surveillance import anchor_layer, refresh
+        try:
+            refresh(self.db, {OBSERVATION, DISORDER})
+            anchor = anchor_layer()
+            open_object(None, family, uid, set(), anchor=anchor)
+        except (ValueError, OSError, RuntimeError, sqlite3.Error) as error:
+            self.plugin.iface.messageBar().pushWarning('Opération enregistrée', f'Actualisation incomplète : {error}')
+        else:
+            self.plugin.iface.messageBar().pushInfo('Suivi du patrimoine', 'L’opération a été enregistrée.')

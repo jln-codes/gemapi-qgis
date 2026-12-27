@@ -380,6 +380,8 @@ class Details(QgsAttributeFormInterface):
                 action.clicked.connect(self.open_in_extension)
                 self.shortcuts.append(action)
                 bar.addWidget(action)
+                if family == 'observations':
+                    bar.addWidget(self.reclass_button(form))
                 if family == 'desordres':
                     creation = QPushButton("Créer une prestation…", form)
                     creation.clicked.connect(self.open_prestation)
@@ -414,7 +416,9 @@ class Details(QgsAttributeFormInterface):
         return not self.closed and not any(sip.isdeleted(widget) for widget in (self.form, self.tabs, self.timer))
 
     def reclass_button(self, form):
-        action = QPushButton('Reclasser…', form)
+        from .linked_objects import DIMENSION_CHANGE
+        action = QPushButton('Réorganiser…' if self.family in DIMENSION_CHANGE or self.family == 'observations'
+                             else 'Reclasser…', form)
         action.setObjectName('gemapi_reclassify')
         action.clicked.connect(self.open_reclassification)
         self.shortcuts.append(action)

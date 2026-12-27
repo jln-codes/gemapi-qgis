@@ -580,7 +580,7 @@ class SigMilieuxUX(QObject):
             self._show_functional(dialog)
             return dialog
         except (ValueError, OSError, SqlError) as error:
-            self.iface.messageBar().pushWarning("Reclasser" if family and uid else "Réorganiser depuis le catalogue", str(error))
+            self.iface.messageBar().pushWarning("Réorganiser", str(error))
 
     def open_reparent(self, layer, table, uid):
         from .reparent_dialog import ReparentDialog
@@ -641,9 +641,10 @@ class SigMilieuxUX(QObject):
             return
         QTimer.singleShot(0, lambda: self._refresh_saved_forms(path))
 
-    def _patrimony_saved(self, table, db, *, previous=None):
+    def _patrimony_saved(self, table, db, *, previous=None, locate=None):
         self._layouts_saved({table, previous}, db.path)
         self.session.invalidate_native()
+        destination = None
         try:
             for layer in self.session.project.mapLayers().values():
                 if layer.providerType() != "spatialite" or not layer.isValid():
@@ -651,6 +652,12 @@ class SigMilieuxUX(QObject):
                 uri = QgsDataSourceUri(layer.source())
                 if (previous or business_table(uri) in ANCHORS or business_table(uri) == table) and source_path(uri) == db.path:
                     reload_saved_layer(layer, update_extents=True)
+                    if locate and business_table(uri) == table and uri.geometryColumn() == locate[1]:
+                        from .form_relations import request_equal
+                        feature = next(layer.getFeatures(request_equal('id', locate[0])), None)
+                        if feature is not None:
+                            layer.select(feature.id())
+                            destination = layer.name()
             if self.creation is not None:
                 if previous:
                     self.creation.refresh_linked_objects(previous)
@@ -664,7 +671,9 @@ class SigMilieuxUX(QObject):
         except Exception as error:
             self.iface.messageBar().pushWarning("Objet enregistré", f"Actualisation incomplète : {error}")
         else:
-            self.iface.messageBar().pushInfo("Objets liés", "La modification a été enregistrée.")
+            message = (f"La modification a été enregistrée et l’objet sélectionné dans {destination}."
+                       if destination else "La modification a été enregistrée.")
+            self.iface.messageBar().pushInfo("Objets liés", message)
 
     @profiled("plugin.open_home")
     def show_dialog(self, *_):

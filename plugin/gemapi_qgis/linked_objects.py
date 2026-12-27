@@ -4,8 +4,8 @@ from sqlite3 import IntegrityError
 from uuid import uuid4
 
 from .record import TARGETS
-from .spatialite import transaction
-from .spatialite_operations import Conflit, insert, physical_values
+from .spatialite import installed_srid, transaction
+from .spatialite_operations import GEOMETRY_COLUMNS, Conflit, insert, physical_values
 from .watercourse_labels import section_label_sql
 
 
@@ -38,6 +38,8 @@ ALLOWED_KINDS = {
     "cheminements": ("line",),
 }
 OPTIONAL_TYPE = {"ouvrages_particuliers", "ouvrages_hydrauliques"}
+DIMENSION_CHANGE = {family: ALLOWED_KINDS.get(family, ("point", "line", "polygon"))
+                    for family in CLASSIFICATION if len(GEOMETRY_COLUMNS[family]) > 1}
 EXTRA_FIELDS = {
     "reseaux_equipements": ("service_id", "implantation_id", "cote_id", "position_id"),
     "parties_physiques": ("cote_id",),
@@ -157,6 +159,27 @@ def checked_geometry(db, wkb, srid, *, table=None):
     if dimension.get(kind) not in allowed:
         raise ValueError("Type de géométrie interdit pour cette famille.")
     return geom
+
+
+def change_dimension(db, table, uid, version, wkb):
+    """Remplacer le dessin par une autre dimension sans réécrire la fiche."""
+    if table not in DIMENSION_CHANGE:
+        raise ValueError("Cette famille ne permet pas de changer de dimension.")
+    if db.readonly:
+        raise ValueError("La base est ouverte en lecture seule.")
+    revision = revision_field(table)
+    with transaction(db):
+        row = db.execute(f"SELECT {revision}, ST_Dimension(geometry) FROM {table} WHERE id=?",
+                         (uid,)).fetchone()
+        if row is None or row[0] != version:
+            raise Conflit("Cet objet a changé. Rouvrez sa fiche.")
+        shape = checked_geometry(db, wkb, installed_srid(db), table=table)
+        if db.execute("SELECT ST_Dimension(?)", (shape,)).fetchone()[0] == row[1]:
+            raise ValueError("Choisissez une dimension différente de la géométrie actuelle.")
+        values = physical_values(db, table, {"geometry": shape})
+        assignments = ", ".join(f"{key}=?" for key in values)
+        db.execute(f"UPDATE {table} SET {assignments} WHERE id=?", (*values.values(), uid))
+    return next(column for column in GEOMETRY_COLUMNS[table] if values[column] is not None)
 
 
 def save_linked(db, table, uid, version, *, designation, type_id, commentaire, date_debut,

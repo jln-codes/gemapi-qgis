@@ -10,6 +10,9 @@ from plugin.gemapi_qgis import spatialite as sp, reclassification as rc
 from plugin.gemapi_qgis.database_builder import install_schema
 from tests.model.test_prestations_objets_912 import Fixture, uid, CAPTURE
 from plugin.gemapi_qgis.spatialite import transaction
+from plugin.gemapi_qgis.linked_objects import CLASSIFICATION, DIMENSION_CHANGE, change_dimension, linked_record
+from plugin.gemapi_qgis.spatialite_operations import insert
+from plugin.gemapi_qgis.record import TARGETS
 
 def open_db(path,profile,actor=None):
     with patch.object(sp,'APPLICATION_ID',APPLICATIONS[profile]):
@@ -188,6 +191,60 @@ def bench(path,profile,srid):
 
 
 class Geometries(unittest.TestCase):
+    def test_changement_dimension_patrimoine(self):
+        shapes = {'point': 'POINT(1 1)', 'line': 'LINESTRING(1 1,3 4)',
+                  'polygon': 'MULTIPOLYGON(((1 1,2 2,2 1,1 1)),((4 4,5 5,6 4,4 4)))'}
+        with TemporaryDirectory() as tmp:
+            fixture = Fixture(Path(tmp) / 'dimensions.sqlite')
+            with closing(fixture.db) as db:
+                for family, kinds in DIMENSION_CHANGE.items():
+                    with self.subTest(family=family):
+                        with transaction(db):
+                            key = uid()
+                            field, reference = CLASSIFICATION[family]
+                            type_id, = db.execute(f'SELECT id FROM {reference} ORDER BY id LIMIT 1').fetchone()
+                            shape, = db.execute('SELECT GeomFromText(?,2154)', (shapes[kinds[0]],)).fetchone()
+                            insert(db, family, {field: type_id, 'id': key, 'digue_id': fixture.digue,
+                                                'date_debut': '2025-01-01', 'geometry': shape})
+                            obs = uid()
+                            fk = TARGETS[family].fk
+                            db.execute(f"INSERT INTO observations(id,{fk},date_observation) VALUES(?,?,'2025-01-03')",
+                                       (obs, key))
+                            prestation = fixture.prestation()
+                            link = fixture.link(prestation, key, fk)
+                            initial = db.execute(f'SELECT rowid,designation,digue_id,cree_le '
+                                                 f'FROM {family} WHERE id=?', (key,)).fetchone()
+                            db.execute("UPDATE prestations SET mode='ASSOCIATIONS',geom=NULL,origine_mesures=NULL,"
+                                       "capture_le=NULL WHERE id=?", (prestation,))
+                            frozen = fixture.prestation()
+                            frozen_blob = db.execute('SELECT geom,capture_le FROM prestations WHERE id=?',
+                                                     (frozen,)).fetchone()
+                            fixture.link(frozen, key, fk, contribute=0)
+                        for index in (*range(1, len(kinds)), 0):
+                            record = linked_record(db, family, key)
+                            kind = kinds[index]
+                            wkb, = db.execute('SELECT AsBinary(GeomFromText(?,2154))', (shapes[kind],)).fetchone()
+                            column = change_dimension(db, family, key, record['revision'], wkb)
+                            found = db.execute(f'SELECT AsBinary(geometry), ST_SRID({column}) FROM {family} WHERE id=?',
+                                               (key,)).fetchone()
+                            self.assertEqual(found, (wkb, 2154))
+                            self.assertEqual(db.execute(f'SELECT rowid,designation,digue_id,cree_le FROM {family} '
+                                                        'WHERE id=?', (key,)).fetchone(), initial)
+                            self.assertEqual(db.execute('SELECT AsBinary(geometry) FROM v_observations_geometrie WHERE id=?',
+                                                        (obs,)).fetchone(), (wkb,))
+                            self.assertEqual(db.execute(f'SELECT {fk},contribue_emprise FROM prestations_objets WHERE id=?',
+                                                        (link,)).fetchone(), (key, 1))
+                            self.assertEqual(db.execute('SELECT ST_Dimension(geom) FROM v_prestations_geometrie WHERE id=?',
+                                                        (prestation,)).fetchone(),
+                                             ({'point': 0, 'line': 1, 'polygon': 2}[kind],))
+                            self.assertEqual(db.execute('SELECT geom,capture_le FROM prestations WHERE id=?',
+                                                        (frozen,)).fetchone(), frozen_blob)
+                            with self.assertRaisesRegex(ValueError, 'changé'):
+                                change_dimension(db, family, key, record['revision'], wkb)
+                            with self.assertRaisesRegex(ValueError, 'différente'):
+                                change_dimension(db, family, key, linked_record(db, family, key)['revision'], wkb)
+                        self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+
     def test_modes(self):
         for srid in (2154,*range(3942,3951)):
             for profile in (APPLICATIONS if sp.EDITION == "gemapi" else (sp.EDITION,)):

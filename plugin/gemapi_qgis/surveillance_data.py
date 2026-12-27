@@ -1,11 +1,13 @@
 """Opérations métier de surveillance, sans dépendance à un formulaire."""
+from dataclasses import dataclass
 from datetime import date
 from uuid import UUID, uuid4
 
 from .record import TARGETS
+from .patrimoine import parent as current_parent
 from .suivi import FIELDS, UNDEFINED_DISORDER_TYPE
 from .spatialite import transaction, installed_srid
-from .spatialite_operations import Conflit, insert, physical_values
+from .spatialite_operations import DIMENSION_COLUMNS, Conflit, insert, physical_values
 from .photo_paths import patrimonial_directory
 from .surveillance_media import photo_batch
 from .photo_records import apply_photos
@@ -61,6 +63,99 @@ def write_record(db, table, uid, revision, values):
                             ' WHERE id=? AND version=?', (*values.values(), uid, revision))
         if cursor.rowcount != 1:
             raise Conflit('Cette fiche a changé depuis son ouverture. Fermez-la puis rouvrez-la.')
+
+
+@dataclass(frozen=True)
+class Promotion:
+    observation: dict
+    parent: tuple
+    photos: tuple
+
+
+def photo_revisions(db, uid):
+    return tuple(db.execute('SELECT id,version FROM photos WHERE observation_id=? ORDER BY id', (uid,)))
+
+
+def preview_promotion(db, uid):
+    observation = read_record(db, 'observations', uid)
+    if observation['desordre_id'] is not None:
+        raise ValueError('Seule une observation directement rattachée au patrimoine peut devenir un désordre.')
+    parent = current_parent(db, ('observations', uid))
+    parent_values('desordres', parent)
+    return Promotion(observation, parent, photo_revisions(db, uid))
+
+
+def promote_observation(db, plan):
+    """Créer le désordre et y rattacher l’observation existante dans la même transaction."""
+    if db.readonly:
+        raise ValueError('La base est ouverte en lecture seule.')
+    uid = plan.observation['id']
+    disorder = str(uuid4())
+    with transaction(db):
+        if preview_promotion(db, uid) != plan:
+            raise Conflit('L’observation, son rattachement ou ses photographies ont changé. Revoyez l’aperçu.')
+        shape = {key: plan.observation[key] for key in (*DIMENSION_COLUMNS, 'multi_explicite')}
+        write_record(db, 'desordres', disorder, None, {
+            **parent_values('desordres', plan.parent), **shape, 'valid': 0,
+            'designation': plan.observation['designation'], 'date_debut': plan.observation['date_observation'],
+            'type_desordre_id': UNDEFINED_DISORDER_TYPE,
+        })
+        write_record(db, 'observations', uid, plan.observation['version'], {
+            **parent_values('observations', ('desordres', disorder)), 'geometry': None, 'valid': 0,
+        })
+    return disorder
+
+
+@dataclass(frozen=True)
+class Demotion:
+    disorder: dict
+    observation: dict
+    parent: tuple
+    photos: tuple
+    text: dict
+
+
+def preview_demotion(db, uid):
+    disorder = read_record(db, 'desordres', uid)
+    observations = db.execute('SELECT id FROM observations WHERE desordre_id=? LIMIT 2', (uid,)).fetchall()
+    if len(observations) != 1:
+        raise ValueError('Le retour exige exactement une observation. L’historique reste intact.')
+    if db.execute('SELECT 1 FROM prestations_objets WHERE desordre_id=? LIMIT 1', (uid,)).fetchone():
+        raise ValueError('Ce désordre est associé à une prestation. Le retour ne peut pas conserver cette association.')
+    observation = read_record(db, 'observations', observations[0][0])
+    if observation['urgence_id'] != 'RefUrgence:99':
+        raise ValueError('L’observation doit déjà avoir une urgence Indéfini pour conserver cette information.')
+    if disorder['date_debut'] != observation['date_observation'] or disorder['date_fin'] is not None:
+        raise ValueError('La période du désordre ne tient pas dans la seule date de l’observation.')
+    if (disorder['type_desordre_id'] not in (None, UNDEFINED_DISORDER_TYPE)
+            or disorder['categorie_desordre_id'] is not None
+            or disorder['cote_id'] != 'RefCote:99' or disorder['position_id'] != 'RefPosition:99'):
+        raise ValueError('Une catégorie, un type, un côté ou une position du désordre ne peut pas être reporté.')
+    text = {}
+    for field in ('designation', 'commentaire'):
+        if disorder[field] and observation[field] and disorder[field] != observation[field]:
+            raise ValueError('Les deux fiches ont des désignations ou commentaires distincts à conserver.')
+        text[field] = observation[field] or disorder[field]
+    parent = current_parent(db, ('desordres', uid))
+    parent_values('observations', parent)
+    return Demotion(disorder, observation, parent, photo_revisions(db, observation['id']), text)
+
+
+def demote_disorder(db, plan):
+    """Replacer l’observation initiale sur le patrimoine et retirer le désordre confirmé."""
+    if db.readonly:
+        raise ValueError('La base est ouverte en lecture seule.')
+    uid = plan.disorder['id']
+    observation = plan.observation['id']
+    with transaction(db):
+        if preview_demotion(db, uid) != plan:
+            raise Conflit('Les fiches ou les photographies ont changé. Revoyez l’aperçu.')
+        shape = {key: plan.disorder[key] for key in (*DIMENSION_COLUMNS, 'multi_explicite')}
+        write_record(db, 'observations', observation, plan.observation['version'], {
+            **parent_values('observations', plan.parent), **shape, **plan.text, 'valid': 0,
+        })
+        db.execute('DELETE FROM desordres WHERE id=? AND version=?', (uid, plan.disorder['version']))
+    return observation
 
 
 def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,

@@ -304,7 +304,8 @@ def run():
         settle()
         modal = tool.reparent_dialog
         assert modal is not None and modal.fixed_origin and modal.object.selected == uid
-        assert modal.operation.isHidden() and modal.operation.currentData() == 'class'
+        assert modal.operation.isVisible() and modal.operation.currentData() == 'class'
+        assert modal.operation.findData('dimension') >= 0
         assert modal.target.currentData() is modal.parent_object.currentData() is None
         assert not modal.ok.isEnabled() and modal.effects.isHidden()
         grab(modal, 'destination-neutre')
@@ -332,9 +333,62 @@ def run():
         assert page.rows[0][0] == photo and page.rows[0][5] == visit
         grab(dialog, 'galerie-reclassee')
         close(dialog)
+        step('Changement de dimension et retour vers le suivi')
+        from qgis.PyQt.QtWidgets import QApplication, QInputDialog
+        from gemapi_qgis.spatialite import transaction
+        from gemapi_qgis.spatialite_operations import insert
+        from uuid import uuid4
+
+        actor = tool.session.connection().actor
+        with closing(connect(root / 'montagny.sqlite', actor)) as db:
+            original, = db.execute('SELECT ST_Dimension(geometry) FROM ouvrages_particuliers WHERE id=?', (uid,)).fetchone()
+            visit = str(uuid4())
+            with transaction(db):
+                insert(db, 'observations', dict(id=visit, ouvrage_particulier_id=uid,
+                                               date_observation='2025-01-03', designation='Essai de conversion'))
+        modal = tool.reorganize('ouvrages_particuliers', uid)
+        modal.operation.setCurrentIndex(modal.operation.findData('dimension'))
+        kind = 'point' if original != 0 else 'line'
+        modal.dimension.setCurrentIndex(modal.dimension.findData(kind))
+        with patch.object(QInputDialog, 'getMultiLineText', return_value=(
+                '700000 6600000' if kind == 'point' else '700000 6600000\n700010 6600010', True)):
+            modal.enter_coordinates()
+        assert modal.ok.isEnabled(), modal.message.text()
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.No):
+            modal.submit()
+        assert tool.reparent_dialog is modal
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            modal.submit()
+        settle()
+        assert tool.reparent_dialog is None
+        assert any(str(f['id']) == uid for layer in project.mapLayers().values()
+                   if layer.isSpatial() and layer.providerType() == 'spatialite'
+                   and QgsDataSourceUri(layer.source()).table() == 'ouvrages_particuliers'
+                   for f in layer.selectedFeatures())
+        modal = tool.reorganize('observations', visit)
+        assert modal.ok.isEnabled(), modal.message.text()
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            modal.submit()
+        settle()
+        with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+            disorder, = db.execute('SELECT desordre_id FROM observations WHERE id=?', (visit,)).fetchone()
+        assert disorder
+        modal = tool.reorganize('desordres', disorder)
+        modal.operation.setCurrentIndex(modal.operation.findData('demote'))
+        assert modal.ok.isEnabled(), modal.message.text()
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            modal.submit()
+        settle()
+        with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+            assert db.execute('SELECT desordre_id, ouvrage_particulier_id FROM observations WHERE id=?',
+                              (visit,)).fetchone() == (None, uid)
+        for window in QApplication.topLevelWidgets():
+            if window.objectName() == 'gemapi_context_dialog':
+                window.close()
         assert not errors, errors
         report.update(references=545, familles=list(parents), table_formulaire=True,
-                      rattachement_direct=True, reclassement_direct=True)
+                      rattachement_direct=True, reclassement_direct=True,
+                      changement_dimension=True, suivi_aller_retour=True)
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
     except Exception:
         (out/'echec.txt').write_text(traceback.format_exc() + repr(errors), encoding='utf-8')

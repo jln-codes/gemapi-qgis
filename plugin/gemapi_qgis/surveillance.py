@@ -628,8 +628,11 @@ class SurveillanceHome(QDialog):
         actions=QHBoxLayout()
         self.edit=QPushButton('Modifier');self.observe=QPushButton('Ajouter une observation');self.open=QPushButton('Consulter')
         self.delete=QPushButton('Supprimer…')
+        reorganize=QPushButton('Réorganiser…')
+        reorganize.setEnabled(not self.db.readonly)
+        reorganize.clicked.connect(self.reorganize)
         self.prev=QPushButton('←');self.next=QPushButton('→')
-        for button in (self.prev,self.next,self.edit,self.observe,self.open,self.delete):actions.addWidget(button)
+        for button in (self.prev,self.next,self.edit,self.observe,self.open,reorganize,self.delete):actions.addWidget(button)
         layout.addLayout(actions)
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
         self.recovery=QPushButton('Examiner les imports interrompus…');layout.addWidget(self.recovery)
@@ -698,6 +701,12 @@ class SurveillanceHome(QDialog):
     def modify(self):
         chosen=self.chosen()
         if chosen:return self.launch(chosen[0],uid=chosen[1])
+
+    def reorganize(self):
+        from .plugin import _active_plugin
+        chosen = self.chosen()
+        if chosen and _active_plugin is not None:
+            return _active_plugin.reorganize(*chosen, layer=self.anchor)
 
     def add_observation(self):
         chosen=self.chosen()

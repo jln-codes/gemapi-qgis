@@ -82,23 +82,15 @@ Ces lots sont à examiner après stabilisation 0.9.68. Aucun lancement automatiq
 
 ### 3.1 Lot 3 — Correction et reclassement des objets
 
-**Statut : prévu, conception ciblée et coordination avec GEMAPI-App avant les mutations à risque.**
+**Statut : implémenté dans GEMAPI-QGIS, qualification de la candidate consolidée et recette humaine requises.** Le contrat de réorganisation reste au modèle SQLite 925 et au format terrain 16. Les versions publiques demeurent soumises au jalon de publication de la 0.9.68.
 
 #### GEMAPI-MUTATIONS-PATRIMOINE-01 — Dimension géométrique (QGIS-06)
 
-**Statut : prévu après stabilisation de la 0.9.68, priorité haute.** Rattrapage principalement destiné à GEMAPI-QGIS. Dans GEMAPI-App, l’éditeur remplace déjà la géométrie d’un objet existant par un type autorisé pour sa famille, en conservant son identité et en contrôlant sa révision. L’ajout de parties aux géométries multiples est pris en charge. Des tests couvrent notamment le passage d’une prestation ponctuelle à une prestation linéaire.
-
-- Couvrir les lignes et surfaces pour les parties physiques et structures constitutives, puis les points, lignes et surfaces pour les ouvrages hydrauliques, ouvrages particuliers, végétation, réseaux et équipements, selon le contrat canonique. Conserver les dimensions des autres familles.
-- Préserver UUID, attributs, désignation, filiations, prestations, désordres, observations, photographies, traçabilité et héritages géométriques. Valider le remplacement dans une opération atomique, avec annulation ou refus sans effet résiduel.
-- Étudier la réutilisation des parcours QGIS de prestations, désordres et observations. Tenir compte du stockage PostgreSQL/PostGIS et SQLite/SpatiaLite. Côté App, vérifier les parcours existants et la conservation des rattachements, puis traiter les seules lacunes constatées.
+**Statut : implémenté, qualification requise.** Le dialogue de réorganisation remplace la géométrie dans la même fiche et retrouve l’objet dans la couche de destination. Les dimensions, identités, rattachements, révisions et règles d’héritage suivent le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md#réorganisation-au-bureau). GEMAPI-App dispose déjà de son éditeur de géométries multiples et de changements de dimension sous révision. Son périmètre reste celui d’une vérification ciblée de convergence.
 
 #### GEMAPI-RECLASSEMENT-SUIVI-01 — Observation ↔ désordre (QGIS-05)
 
-**Statut : à cadrer après stabilisation de la 0.9.68, priorité haute.** Évolution métier commune. GEMAPI-App prend déjà en charge le reclassement entre familles secondaires, désordre → patrimoine secondaire et le transfert distinct vers un autre patrimoine support. Ces parcours prévisualisent les conséquences et contrôlent les dépendances, révisions et attributs spécifiques tout en conservant l’UUID. La conversion bidirectionnelle observation ↔ désordre reste à définir.
-
-- Comparer les mécanismes transactionnels des deux applications et réutiliser les mécanismes pertinents. Distinguer les deux conversions du rattachement d’une observation à un désordre.
-- Définir la conservation des données et des identités, les transformations admissibles et les motifs de refus. Traiter les observations multiples, l’urgence, les dates, les géométries propres ou héritées, les prestations associées et les photographies. Appliquer les validations et la traçabilité canoniques.
-- Étudier la pertinence de patrimoine secondaire → désordre en conception. Son implémentation relève d’un arbitrage distinct.
+**Statut : promotion et retour simple implémentés, qualification et transmission du contrat GEMAPI-App requises.** La promotion conserve l’observation et crée le désordre. Le retour simple retire explicitement le désordre tout en conservant son unique observation et ses photos. Les désordres associés à des prestations, les observations multiples, les urgences définies et les informations incompatibles bloquent le retour. Les cas complexes nécessitent un arbitrage dédié. Le reclassement inverse patrimoine secondaire → désordre reste un sujet de conception distinct.
 
 Le cadrage s’appuie sur GEMAPI-App à la révision `260c04375d3eef9f4da1bb19871b3dd696ebfc65`, notamment le contrat `docs/GEMAPI-MUTATIONS.md`, `editing.py`, `reorganisation.py`, `map-geometry-editor.js`, `test_pg02.py` et `gemapi-geometries.spec.js`.
 

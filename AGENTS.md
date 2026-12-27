@@ -51,6 +51,7 @@ Le dépôt n’est ni un espace de travail temporaire ni une archive des chantie
 - Placer les rapports de travail, travaux intermédiaires, captures d’essais, journaux et preuves détaillées sous `audits/`.
 - Exclure intégralement `dist/` et `audits/` de Git, à toute profondeur et sans exception. Interdire l’ajout forcé d’un fichier ignoré et tout assouplissement opportuniste du `.gitignore`. Toute nouvelle exception de versionnement ailleurs nécessite une validation explicite de l’utilisateur.
 - Avant chaque commit, examiner les fichiers indexés et exécuter le [contrôle de contenu](scripts/check_public_content.py). Rejouer ce contrôle à chaque construction. Conserver uniquement les sources génériques et les ressources fictives ou géographiques redistribuables, avec licences et attributions. Les données institutionnelles, corpus réels, secrets et configurations privées restent dans des espaces externes.
+- Relever l’état Git de chaque dépôt utilisé au début et à la fin de la mission. Travailler sur des copies des ressources versionnées sous `audits/` ou dans un espace temporaire approprié. Préserver les modifications préexistantes, laisser les autres dépôts en lecture seule sauf autorisation et retirer uniquement les fichiers temporaires introduits par la mission. Les changements destinés à la livraison doivent être commités.
 
 ## Entretien de la feuille de route
 

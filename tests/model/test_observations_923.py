@@ -7,10 +7,68 @@ import unittest
 
 from plugin.gemapi_qgis.spatialite import transaction
 from plugin.gemapi_qgis.spatialite_operations import insert, physical_values
+from plugin.gemapi_qgis.surveillance_data import (demote_disorder, preview_demotion,
+                                                  preview_promotion, promote_observation)
 from tests.model.test_prestations_objets_912 import Fixture, POLYGON, uid
 
 
 class Observations(unittest.TestCase):
+    def test_promotion_et_retour(self):
+        with TemporaryDirectory() as tmp:
+            fixture = Fixture(Path(tmp) / 'conversions.sqlite')
+            with closing(fixture.db) as db:
+                for trace in (None, 'MULTILINESTRING((1 1,2 2),(3 3,4 4))'):
+                    with self.subTest(trace=trace):
+                        observation, photo = uid(), uid()
+                        geometry, = db.execute('SELECT GeomFromText(?,2154)', (trace,)).fetchone()
+                        with transaction(db):
+                            insert(db, 'observations', dict(id=observation, digue_id=fixture.digue, geometry=geometry,
+                                                           date_observation='2025-01-03', commentaire='Inspection'))
+                            insert(db, 'photos', dict(id=photo, observation_id=observation, date_photo='2025-01-03'))
+                        initial = preview_promotion(db, observation)
+                        with transaction(db):
+                            db.execute("UPDATE observations SET designation='Visite' WHERE id=?", (observation,))
+                        with self.assertRaisesRegex(ValueError, 'changé'):
+                            promote_observation(db, initial)
+                        disorder = promote_observation(db, preview_promotion(db, observation))
+                        self.assertEqual(db.execute('SELECT date_debut, geometry, valid FROM desordres WHERE id=?',
+                                                    (disorder,)).fetchone(), ('2025-01-03', geometry, 0))
+                        self.assertEqual(db.execute('SELECT desordre_id,geometry,valid FROM observations WHERE id=?',
+                                                    (observation,)).fetchone(), (disorder, None, 0))
+                        with self.assertRaisesRegex(ValueError, 'directement'):
+                            preview_promotion(db, observation)
+                        with transaction(db):
+                            db.execute("UPDATE observations SET urgence_id='RefUrgence:4' WHERE id=?", (observation,))
+                        with self.assertRaisesRegex(ValueError, 'urgence'):
+                            preview_demotion(db, disorder)
+                        with transaction(db):
+                            db.execute("UPDATE observations SET urgence_id='RefUrgence:99' WHERE id=?", (observation,))
+                            prestation = fixture.prestation()
+                            link = fixture.link(prestation, disorder, 'desordre_id', contribute=0)
+                        with self.assertRaisesRegex(ValueError, 'prestation'):
+                            preview_demotion(db, disorder)
+                        with transaction(db):
+                            db.execute('DELETE FROM prestations_objets WHERE id=?', (link,))
+                            extra = uid()
+                            insert(db, 'observations', dict(id=extra, desordre_id=disorder, date_observation='2025-01-04'))
+                        with self.assertRaisesRegex(ValueError, 'exactement une'):
+                            preview_demotion(db, disorder)
+                        with transaction(db):
+                            db.execute('DELETE FROM observations WHERE id=?', (extra,))
+                            db.execute("UPDATE desordres SET commentaire='Description différente' WHERE id=?", (disorder,))
+                        with self.assertRaisesRegex(ValueError, 'distincts'):
+                            preview_demotion(db, disorder)
+                        with transaction(db):
+                            db.execute('UPDATE desordres SET commentaire=NULL WHERE id=?', (disorder,))
+                        self.assertEqual(demote_disorder(db, preview_demotion(db, disorder)), observation)
+                        self.assertIsNone(db.execute('SELECT id FROM desordres WHERE id=?', (disorder,)).fetchone())
+                        self.assertEqual(db.execute("""SELECT digue_id, geometry, commentaire, valid, desordre_id
+                            FROM observations WHERE id=?""", (observation,)).fetchone(),
+                                         (fixture.digue, geometry, 'Inspection', 0, None))
+                        self.assertEqual(db.execute('SELECT observation_id FROM photos WHERE id=?', (photo,)).fetchone(),
+                                         (observation,))
+                self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+
     def test_periodes_patrimoniales(self):
         from shutil import copyfile
         from plugin.gemapi_qgis.spatialite import EDITION, connect
