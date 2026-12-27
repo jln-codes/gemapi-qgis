@@ -67,6 +67,31 @@ def check_linked_write(session, db):
                 raise ValueError(EDIT_SESSION_MESSAGE)
 
 
+def contextual_parent(form):
+    """Garder la fiche source et une identité déjà enregistrée."""
+    from qgis.core import QgsVariantUtils
+    from qgis.gui import QgsAttributeEditorContext
+    feature = form.feature()
+    if (form.mode() in (QgsAttributeEditorContext.AddFeatureMode, QgsAttributeEditorContext.FixAttributeMode,
+                        QgsAttributeEditorContext.MultiEditMode)
+            or not feature.isValid() or feature.id() < 0 or 'id' not in feature.fields().names()
+            or QgsVariantUtils.isNull(feature['id']) or not feature['id']):
+        raise ValueError('Enregistrez le parent pour lui ajouter des objets.')
+    return str(feature['id'])
+
+
+def check_contextual_creation(form):
+    from .session_data import writable_database
+    uid = contextual_parent(form)
+    layer = form.layer()
+    if layer is None:
+        raise ValueError('La couche a été retirée. Rouvrez la fiche.')
+    ensure_saved(layer)
+    if not writable_database(source_path(QgsDataSourceUri(layer.source()))):
+        raise ValueError('La base est en lecture seule.')
+    return uid
+
+
 class NativeEditing:
     def __init__(self, notify, invalidate, project=None, *, committed=None):
         self.project = project or QgsProject.instance()

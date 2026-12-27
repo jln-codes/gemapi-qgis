@@ -160,6 +160,18 @@ class Confirmation(QDialog):
             group = QTreeWidgetItem(self.details, [f'{TITLES[family]} ({len(rows)})'])
             for key, change in rows:
                 QTreeWidgetItem(group, [description(key), change])
+        if self.operation == 'archive':
+            archived = defaultdict(list)
+            for record in self.plan.records:
+                if record.identity[0] != 'prestations' and dict(record.values).get('date_fin') is not None:
+                    archived[record.identity[0]].append(record.identity)
+            if archived:
+                group = QTreeWidgetItem(self.details, ['Déjà archivés, inchangés'])
+                for family, keys in archived.items():
+                    section = QTreeWidgetItem(group, [f'{TITLES[family]} ({len(keys)})'])
+                    for key in keys:
+                        QTreeWidgetItem(section, [description(key)])
+                group.setExpanded(True)
         if self.plan.affected:
             impacts = defaultdict(list)
             for key, impact in self.plan.affected:

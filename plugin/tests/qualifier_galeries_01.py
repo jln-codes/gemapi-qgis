@@ -96,12 +96,115 @@ def gallery(form, total):
     return controller, page
 
 
+def contextual_creations(root, tool, parent, disorder):
+    from qualifier_formulaires_02 import layer_for
+    from gemapi_qgis.spatialite import connect
+    from gemapi_qgis.surveillance import active_editors
+
+    layer, feature = feature_for('digues', parent)
+    dialog = iface.getFeatureForm(layer, feature)
+    dialog.resize(640, 480)
+    dialog.show()
+    settle()
+    form = tracked(dialog.attributeForm())
+    assert select(form._gemapi_relations.tabs, 'Relations')
+    panel = form._gemapi_relations
+    assert 'directement rattaché' in panel.count.text()
+    for family in ('prestations', 'desordres', 'observations'):
+        panel.family.setCurrentIndex(panel.family.findData(family))
+        assert panel.create.isEnabled(), panel.create.toolTip()
+        if family == 'observations':
+            other = layer_for('cours_eau')
+            assert other.startEditing()
+            QTest.qWait(420)
+            assert 'Terminez la session' in panel.create.toolTip() and not panel.create.isEnabled()
+            assert other.rollBack()
+            QTest.qWait(420)
+        panel.create.click()
+        settle()
+        assert not dialog.isVisible()
+        if family == 'prestations':
+            assert tool.creation is not None and tool.creation._associations() == [('digues', parent)]
+            tool.creation.reject()
+        else:
+            editor = next(editor for editor in active_editors() if editor.isVisible() and editor.table == family)
+            assert editor.parent_selector.value() == ('digues', parent)
+            editor.reject()
+        settle()
+        assert dialog.isVisible()
+    close(dialog)
+
+    layer, feature = feature_for('desordres', disorder)
+    dialog = iface.getFeatureForm(layer, feature)
+    dialog.show()
+    settle()
+    form = tracked(dialog.attributeForm())
+    assert select(form._gemapi_details.tabs, 'Historique')
+    button = form.findChild(QPushButton, 'gemapi_add_observation')
+    assert button.isEnabled(), button.toolTip()
+    button.click()
+    settle()
+    editor = next(editor for editor in active_editors() if editor.isVisible() and editor.table == 'observations')
+    assert editor.parent_selector.value() == ('desordres', disorder)
+    label = 'Observation contextuelle de recette'
+    editor.attributes.fields['designation'].setText(label)
+    editor.save()
+    settle()
+    assert dialog.isVisible()
+    with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+        assert db.execute('SELECT desordre_id FROM observations WHERE designation=?', (label,)).fetchone() == (disorder,)
+    assert label in form._gemapi_details.history_page.toPlainText()
+    close(dialog)
+
+    for table, families, modal in (
+            ('systemes', ('digues',), False),
+            ('ah', ('ah_sections', 'ah_ouvrage', 'ah_stockage'), True)):
+        layer = layer_for(table)
+        dialog = iface.getFeatureForm(layer, next(layer.getFeatures()))
+        dialog.resize(640, 480)
+        dialog.setModal(modal)
+        dialog.show()
+        settle()
+        form = tracked(dialog.attributeForm())
+        panel = form._gemapi_relations
+        assert select(panel.tabs, 'Relations')
+        for family in families:
+            panel.family.setCurrentIndex(panel.family.findData(family))
+            panel.create.click()
+            assert panel.capture is not None and not dialog.isVisible() and iface.mainWindow().isVisible()
+            panel.capture.cancel()
+            settle()
+            assert panel.capture is None and dialog.isVisible()
+        close(dialog)
+
+
+def saules_archive(root):
+    from gemapi_qgis.lifecycle_dialog import Confirmation
+    from gemapi_qgis.spatialite import connect
+    database = root / 'montagny.sqlite'
+    with closing(connect(database, readonly=True)) as db:
+        actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 LIMIT 1').fetchone()
+        parent, = db.execute("SELECT id FROM digues WHERE designation='Digue des Saules'").fetchone()
+        assert db.execute('SELECT count(*) FROM desordres WHERE digue_id=?', (parent,)).fetchone() == (5,)
+    with closing(connect(database, actor)) as db:
+        preview = Confirmation(iface.mainWindow(), db, 'archive', (('digues', parent),), lambda: None)
+        preview.date.setText('2030-01-01')
+        assert preview.plan is not None, preview.status.text()
+        assert sum(key[0] == 'desordres' for key, _, _ in preview.plan.changes) == 1
+        groups = [preview.details.topLevelItem(i) for i in range(preview.details.topLevelItemCount())]
+        archived = next(group for group in groups if group.text(0) == 'Déjà archivés, inchangés')
+        assert any(archived.child(i).text(0) == 'Désordres (6)' for i in range(archived.childCount()))
+        preview.reject()
+        preview.deleteLater()
+
+
 def run():
     from gemapi_qgis.session_data import set_local_author
     from gemapi_qgis.spatialite import connect, transaction
     from gemapi_qgis import photo_gallery
     try:
         root = out / 'Montagny de recette'
+        saules_archive(root)
         step('Préparer les références fictives')
         actor, parents, empty, unvisited, prestation = seed(root)
         assert project.read(str(root / 'prestations_demo.qgz'))
@@ -429,10 +532,14 @@ def run():
             assert db.execute('SELECT 1 FROM observations WHERE id=?', (visit,)).fetchone() is None
             assert db.execute('SELECT 1 FROM ouvrages_particuliers WHERE id=?', (uid,)).fetchone() is None
         close(native)
+        step('Créations contextuelles et retour au formulaire parent')
+        with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
+            disorder, digue = db.execute('SELECT id,digue_id FROM desordres WHERE digue_id IS NOT NULL LIMIT 1').fetchone()
+        contextual_creations(root, tool, digue, disorder)
         assert not errors, errors
         report.update(references=545, familles=list(parents), table_formulaire=True,
                       rattachement_direct=True, reclassement_direct=True,
-                      changement_dimension=True, suivi_aller_retour=True, cycle_de_vie=True)
+                      changement_dimension=True, suivi_aller_retour=True, cycle_de_vie=True, creations_contextuelles=True)
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
     except Exception:
         (out/'echec.txt').write_text(traceback.format_exc() + repr(errors), encoding='utf-8')

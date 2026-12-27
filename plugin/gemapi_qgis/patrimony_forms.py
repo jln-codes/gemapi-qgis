@@ -586,7 +586,9 @@ class FormsPresentation(QObject):
                     choice.setChecked(False)
                     choice.hide()
                 panel = getattr(form, '_gemapi_relations', None)
-                if panel is not None:
+                if panel is not None and not sip.isdeleted(panel):
+                    if panel.capture is not None:
+                        panel.capture.cancel()
                     panel.setEnabled(False)
                 details = getattr(form, '_gemapi_details', None)
                 if details is not None:

@@ -5,18 +5,69 @@ from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QSize, QTimer
 from qgis.PyQt.QtGui import QIcon, QImageReader, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel,
-                                 QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
+                                 QDockWidget, QPushButton, QTableWidget, QTableWidgetItem, QTabWidget,
                                  QVBoxLayout, QWidget, QInputDialog)
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsWkbTypes, QgsProject
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext, QgsDualView
 from .date_display import display_date
 from .project_context import layer_path
-from .form_catalog import FORM_TARGETS, LAYER_TABLE, RELATIONS, RELATION_TABS, TITLES
+from .form_catalog import FORM_SUPPORTS, FORM_TARGETS, LAYER_TABLE, RELATIONS, RELATION_TABS, TITLES
 from .linked_objects import SUPPORTS
+from .native_edit import check_contextual_creation, contextual_parent
 from .patrimony_forms import matching_layers, value
 from .photo_paths import resolve_photo
 
 CREATABLE_CHILDREN = ('prestations', *SUPPORTS, 'digues', 'ah_sections', 'ah_ouvrage', 'ah_stockage', 'troncons_virtuels')
+FOLLOW_UP = {'desordres': 'signaler', 'observations': 'visiter'}
+
+
+class ContextualButton(QPushButton):
+    """Relire les gardes aussi lorsque l'édition démarre sur une autre couche."""
+
+    def __init__(self, text, form, parent):
+        super().__init__(text, parent)
+        self.form = form
+        self.extension_write = True
+        self.timer = QTimer(self)
+        self.timer.setInterval(350)
+        self.timer.timeout.connect(self.update_availability)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.update_availability()
+        self.timer.start()
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
+
+    def update_availability(self):
+        from .plugin import _active_plugin
+        reason = ''
+        try:
+            if _active_plugin is None or sip.isdeleted(self.form):
+                raise ValueError('Activez l’extension de ce projet.')
+            if self.extension_write:
+                check_contextual_creation(self.form)
+            else:
+                contextual_parent(self.form)
+        except (ValueError, sqlite3.Error, OSError, RuntimeError) as error:
+            reason = str(error)
+        self.setEnabled(not reason)
+        self.setToolTip(reason)
+
+
+def create_follow_up(form, child):
+    from qgis.utils import iface
+    from .surveillance import dispatch
+    try:
+        uid = check_contextual_creation(form)
+        dialog = dispatch(iface, form.layer().id(), uid, FOLLOW_UP[child], origin=form.window())
+        # Le formulaire autonome conserve son écran de consultation après l’écriture.
+        dialog.saved.connect(lambda *_: QTimer.singleShot(0, dialog.accept))
+        return dialog
+    except (ValueError, sqlite3.Error, OSError, RuntimeError) as error:
+        iface.messageBar().pushWarning('Suivi du patrimoine', str(error))
 
 def sources(layer, family):
     if family == "troncons_virtuels":
@@ -104,7 +155,7 @@ class Relations(QWidget):
         self.listing.setColumnWidth(0, 275)
         self.open = QPushButton('Ouvrir la fiche', self)
         self.open.setObjectName('gemapi_open_child')
-        self.create = QPushButton('Créer depuis cette fiche…', self)
+        self.create = ContextualButton('Créer depuis cette fiche…', form, self)
         self.create.setObjectName('gemapi_add_child')
         bar = QHBoxLayout()
         bar.addWidget(self.family)
@@ -142,8 +193,10 @@ class Relations(QWidget):
         self._shown_relation = family, uid
         self.create.setText('Gestion des tronçons…' if family == 'troncons_virtuels'
                             else 'Créer depuis cette fiche…')
-        self.create.setVisible(family in CREATABLE_CHILDREN)
-        self.create.setEnabled(bool(uid) and family in CREATABLE_CHILDREN)
+        extension = family == 'prestations' or (family in FOLLOW_UP and self.table in FORM_SUPPORTS[family])
+        self.create.extension_write = extension
+        self.create.setVisible(extension or family in CREATABLE_CHILDREN)
+        self.create.update_availability()
         columns = ('Photographie', 'Date') if family == 'photos' else ('Désignation', 'Précisions')
         self.listing.setHorizontalHeaderLabels(columns)
         rows = related(self.form.layer(), self.table, uid, family) if uid else []
@@ -173,8 +226,8 @@ class Relations(QWidget):
             self.listing.setItem(row,1,QTableWidgetItem(str(detail or '')))
             if key == selected:
                 selected_row = row
-        self.count.setText(f'{len(rows)} objet' + ('s' if len(rows)>1 else '') if uid else
-                           'Enregistrez le parent pour lui ajouter des objets.')
+        noun = 'objet directement rattaché' if len(rows) == 1 else 'objets directement rattachés'
+        self.count.setText(f'{len(rows)} {noun}' if uid else 'Enregistrez le parent pour lui ajouter des objets.')
         if selected_row is not None:
             self.listing.selectRow(selected_row)
         elif rows and not same_list:
@@ -228,17 +281,19 @@ class Relations(QWidget):
         from qgis.utils import iface
         from . import secteurs
         uid, child, layer = self.uid(), self.family.currentData(), self.form.layer()
+        if child in FOLLOW_UP and self.table in FORM_SUPPORTS[child]:
+            self.keep_dialog(create_follow_up(self.form, child))
+            return
         if not uid or child not in CREATABLE_CHILDREN:
             return
         if child == 'prestations':
-            from .native_edit import ensure_saved
             from .plugin import _active_plugin
             try:
-                ensure_saved(layer)
+                uid = check_contextual_creation(self.form)
                 if _active_plugin is None:
                     raise ValueError("Activez gemapi-qgis.")
-                _active_plugin.open_creation_from_parent((self.table, str(uid)))
-            except (ValueError, sqlite3.Error, RuntimeError) as error:
+                _active_plugin.open_native_prestation(self.form, (self.table, uid))
+            except (ValueError, sqlite3.Error, OSError, RuntimeError) as error:
                 iface.messageBar().pushWarning("Prestations", str(error))
         elif child == 'troncons_virtuels' and self.table=='digues':
             self.keep_dialog(secteurs.ouvrir(iface, layer.id(), uid))
@@ -247,8 +302,25 @@ class Relations(QWidget):
 
     def create_component(self, iface, child, uid):
         from .digitize import GeometryCapture
-        candidates = [layer for layer in matching_layers(self.form.layer(),child) if layer.isSpatial()]
+        from .project_context import is_derived_database
+        from .session_data import writable_database
+        from .window_geometry import reveal, window_alive
+        project = QgsProject.instance()
+        parent = self.form.layer()
+        parent_source = parent.source()
+        path = layer_path(parent, project)
+        if path is None or not writable_database(path, project):
+            reason = ('Ouvrez le projet maître pour modifier les données.'
+                      if path and is_derived_database(path, project) else 'La base est en lecture seule.')
+            iface.messageBar().pushWarning('Création native', reason)
+            return
+        candidates = [layer for layer in matching_layers(parent, child) if layer.isSpatial()]
         if not candidates or self.capture is not None:
+            return
+        try:
+            contextual_parent(self.form)
+        except ValueError as error:
+            iface.messageBar().pushWarning('Création native', str(error))
             return
         kinds={QgsWkbTypes.PointGeometry:'Ponctuel',QgsWkbTypes.LineGeometry:'Linéaire',QgsWkbTypes.PolygonGeometry:'Surfacique'}
         by_kind={layer.geometryType():layer for layer in candidates}
@@ -258,36 +330,84 @@ class Relations(QWidget):
             choice,ok=QInputDialog.getItem(self,'Créer '+TITLES[child], 'Géométrie',choices,0,False)
             if not ok:return
             selected=next(key for key in by_kind if kinds[key]==choice)
-        window = self.window() if self.window().isModal() else None
+        window = self.window()
+        if window is iface.mainWindow():
+            window = self.parentWidget()
+            while window is not None and not isinstance(window, QDockWidget):
+                window = window.parentWidget()
+        hide_origin = window is not None and window.isVisible()
         layer = by_kind[selected]
         source=layer.source()
+        layer_id, parent_id, filename = layer.id(), parent.id(), project.fileName()
         kind = {QgsWkbTypes.PointGeometry:'point', QgsWkbTypes.PolygonGeometry:'polygon',
                 QgsWkbTypes.LineGeometry:'line'}[layer.geometryType()]
         canvas = iface.mapCanvas()
+        bar = iface.messageBar()
+        instruction = bar.createMessage(TITLES[child], 'Dessinez la géométrie sur la carte.')
+        cancel = QPushButton('Annuler et revenir à la fiche', instruction)
+        instruction.layout().addWidget(cancel)
+        context_removed = False
+
+        def layers_removed(ids):
+            nonlocal context_removed
+            if parent_id in ids or layer_id in ids:
+                context_removed = True
+                capture.cancel()
+
+        def destroyed(*_):
+            capture.cancel()
+
         def completed(geom, message):
+            project.layersWillBeRemoved['QStringList'].disconnect(layers_removed)
+            if not sip.isdeleted(instruction):
+                bar.popWidget(instruction)
+            if sip.isdeleted(self):
+                return
+            self.destroyed.disconnect(destroyed)
             self.capture = None
-            if window is not None and not sip.isdeleted(window):
-                window.show()
-            if geom is None or sip.isdeleted(self) or sip.isdeleted(layer):
-                return
-            if QgsProject.instance().mapLayer(layer.id()) is not layer or layer.source()!=source or self.uid()!=uid:
-                iface.messageBar().pushWarning('Création native','Le contexte a changé. Relancez la création depuis le parent.')
-                return
-            if not layer.isEditable() and not iface.vectorLayerTools().startEditing(layer):
-                return
-            if QgsWkbTypes.isMultiType(layer.wkbType()):geom.convertToMultiType()
-            attributes={layer.fields().indexOf(parent_field(self.table)):uid}
-            if child in SUPPORTS:
-                attributes.update({layer.fields().indexOf(FORM_TARGETS[parent].fk):None
-                                   for parent in SUPPORTS[child] if parent!=self.table})
-            iface.vectorLayerTools().addFeature(layer, attributes, geom)
-            self.refresh()
-        self.capture = GeometryCapture(canvas,kind,completed,layer.crs())
-        if window is not None:
+            same = (not context_removed and project.fileName() == filename and self.form.layer() is parent
+                    and project.mapLayer(parent_id) is parent
+                    and not sip.isdeleted(parent) and parent.source() == parent_source and self.uid() == uid)
+            try:
+                if geom is None:
+                    bar.pushInfo(TITLES[child], message)
+                    return
+                if (not same or project.mapLayer(layer_id) is not layer or layer.source() != source
+                        or not writable_database(path, project) or layer.readOnly()
+                        or contextual_parent(self.form) != str(uid)
+                        or next(parent.getFeatures(request_equal('id', uid)), None) is None):
+                    raise ValueError('Le contexte a changé. Relancez la création depuis le parent.')
+                tools = iface.vectorLayerTools()
+                if not layer.isEditable() and not tools.startEditing(layer):
+                    return
+                if QgsWkbTypes.isMultiType(layer.wkbType()):
+                    geom.convertToMultiType()
+                attributes = {layer.fields().indexOf(parent_field(self.table)): uid}
+                if child in SUPPORTS:
+                    attributes.update({layer.fields().indexOf(FORM_TARGETS[family].fk): None
+                                       for family in SUPPORTS[child] if family != self.table})
+                tools.addFeature(layer, attributes, geom)
+            except (ValueError, RuntimeError, OSError) as error:
+                bar.pushWarning('Création native', str(error))
+            finally:
+                if same and hide_origin and window_alive(window):
+                    reveal(window)
+                self.refresh()
+        try:
+            self.capture = capture = GeometryCapture(canvas, kind, completed, layer.crs())
+        except (ValueError, RuntimeError) as error:
+            instruction.deleteLater()
+            bar.pushWarning('Création native', str(error))
+            return
+        project.layersWillBeRemoved['QStringList'].connect(layers_removed)
+        self.destroyed.connect(destroyed)
+        cancel.clicked.connect(lambda: capture.cancel())
+        if hide_origin:
             window.hide()
-        self.capture.start()
-        self.destroyed.connect(lambda *_, capture=self.capture: capture and capture.cancel(notify=False))
-        iface.messageBar().pushInfo(TITLES[child],'Dessinez la géométrie sur la carte.')
+        bar.pushWidget(instruction)
+        capture.start()
+        if capture.active:
+            canvas.setFocus()
 
 
 def install(form, table):

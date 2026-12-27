@@ -893,6 +893,8 @@ class SigMilieuxUX(QObject):
             self._refresh_saved_forms(path)
             from .surveillance import events
             events.changed.emit(str(path))
+        if self._creation_origin == "native":
+            return
         # The form refreshes its data and focuses the map after this synchronous hide.
         # BEGIN GEMAPI
         if self._creation_origin == "assistant" and self.assistant is not None:
@@ -1092,6 +1094,53 @@ class SigMilieuxUX(QObject):
             else:
                 self.creation.select_principal(parent)
 
+    def open_native_prestation(self, form, parent, *, disorder=None):
+        from qgis.PyQt import sip
+        from .native_edit import check_contextual_creation, contextual_parent
+        uid = check_contextual_creation(form)
+        layer = form.layer()
+        project = self.session.project
+        source, filename = layer.source(), project.fileName()
+        self.open_creation_from_parent(parent, disorder=disorder)
+        dialog = self.creation
+        if dialog is None:
+            return
+        dialog._saved_snapshot = dialog._snapshot()
+        origin = form.window()
+        if self._last_functional is not dialog or origin is self.iface.mainWindow() or not origin.isVisible():
+            return
+        self._creation_origin = "native"
+        origin.hide()
+        origin_open = True
+
+        def forget(*_):
+            nonlocal origin_open
+            origin_open = False
+
+        def restore(*_):
+            dialog.saved.disconnect(restore)
+            dialog.finished.disconnect(restore)
+            if window_alive(origin) and hasattr(origin, "finished"):
+                origin.finished.disconnect(forget)
+
+            def back():
+                if (not origin_open or not window_alive(origin) or sip.isdeleted(form) or sip.isdeleted(layer)
+                        or self._unloading or self._releasing_forms or project.fileName() != filename
+                        or project.mapLayer(layer.id()) is not layer or layer.source() != source):
+                    return
+                try:
+                    same = contextual_parent(form) == uid
+                except ValueError:
+                    return
+                if same:
+                    reveal(origin)
+            QTimer.singleShot(0, back)
+
+        if hasattr(origin, "finished"):
+            origin.finished.connect(forget)
+        dialog.saved.connect(restore)
+        dialog.finished.connect(restore)
+
     @profiled("plugin.open_existing")
     def show_existing(self, *_):
         if self.manage is None or not self.manage.selected_id():
@@ -1183,6 +1232,8 @@ class SigMilieuxUX(QObject):
             self.show_assistant()
             return
         # END GEMAPI
+        if origin == "native":
+            return
         if origin == "map":
             if self.home is not None:
                 self._show_home()

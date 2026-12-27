@@ -10,7 +10,7 @@ import sqlite3
 
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QTimer, Qt
-from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, QHBoxLayout,
+from qgis.PyQt.QtWidgets import (QTextBrowser, QTabWidget, QPushButton, QLabel, QHBoxLayout, QVBoxLayout,
                                  QFrame, QGroupBox, QWidget, QSizePolicy)
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeFormInterface, QgsAttributeEditorContext
@@ -299,6 +299,8 @@ class Details(QgsAttributeFormInterface):
         self.timer.timeout.connect(self.refresh)
         self.page = None
         self.history_page = None
+        self.history_tab = None
+        self.prestation_button = None
         self.associated = None
         self.banner = None
         if family in STRUCTURES:
@@ -310,11 +312,19 @@ class Details(QgsAttributeFormInterface):
             self.browser.document().documentLayout().documentSizeChanged.connect(
                 lambda size: self.browser.setFixedHeight(max(32, min(80, int(size.height()) + 4))))
         if family == 'desordres':
-            self.history_page = QTextBrowser(tabs)
+            from .form_relations import ContextualButton, create_follow_up
+            self.history_tab = QWidget(tabs)
+            layout = QVBoxLayout(self.history_tab)
+            self.history_page = QTextBrowser(self.history_tab)
             self.history_page.setObjectName('gemapi_history')
             self.history_page.setOpenLinks(False)
             self.history_page.anchorClicked.connect(self.navigate)
-            tabs.insertTab(1, self.history_page, 'Historique')
+            layout.addWidget(self.history_page)
+            add = ContextualButton('Ajouter une observation…', form, self.history_tab)
+            add.setObjectName('gemapi_add_observation')
+            add.clicked.connect(lambda: create_follow_up(form, 'observations'))
+            layout.addWidget(add, alignment=Qt.AlignLeft)
+            tabs.insertTab(1, self.history_tab, 'Historique')
         from .photo_gallery import Gallery, SinglePhoto
         self.page = SinglePhoto(form) if family == 'photos' else Gallery(form, family)
         default_index = 2 if self.history_page is not None else tabs.count() if family in (*STRUCTURES, *SUPPORTS) else 1
@@ -339,7 +349,8 @@ class Details(QgsAttributeFormInterface):
             bar.addStretch()
         self.shortcuts = []
         if family in TARGETS:
-            action = QPushButton("Créer une prestation…", form)
+            from .form_relations import ContextualButton
+            action = self.prestation_button = ContextualButton("Créer une prestation…", form, form)
             action.clicked.connect(self.open_prestation)
             self.shortcuts.append(action)
             bar.addWidget(action, alignment=Qt.AlignTop)
@@ -385,7 +396,7 @@ class Details(QgsAttributeFormInterface):
                 if family == 'observations':
                     bar.addWidget(self.reclass_button(form))
                 if family == 'desordres':
-                    creation = QPushButton("Créer une prestation…", form)
+                    creation = self.prestation_button = ContextualButton("Créer une prestation…", form, form)
                     creation.clicked.connect(self.open_prestation)
                     self.shortcuts.append(creation)
                     bar.addWidget(creation)
@@ -452,21 +463,22 @@ class Details(QgsAttributeFormInterface):
 
     def open_prestation(self):
         from .plugin import _active_plugin
-        from .native_edit import ensure_saved
+        from .native_edit import check_contextual_creation, ensure_saved
         from qgis.utils import iface
         try:
             if _active_plugin is None:
                 raise ValueError("Activez gemapi-qgis.")
-            ensure_saved(self.form.layer(), for_write=self.family != 'prestations')
-            uid = str(self.form.feature()['id'])
             if self.family == 'prestations':
-                _active_plugin.open_prestation(uid)
+                ensure_saved(self.form.layer(), for_write=False)
+                _active_plugin.open_prestation(str(self.form.feature()['id']))
             elif self.family in TARGETS:
-                _active_plugin.open_creation_from_parent((self.family, uid))
+                uid = check_contextual_creation(self.form)
+                _active_plugin.open_native_prestation(self.form, (self.family, uid))
             else:
+                uid = check_contextual_creation(self.form)
                 db = _active_plugin.session.connection()
-                _active_plugin.open_creation_from_disorder(uid, patrimoine.parent(db, ('desordres', uid)))
-        except (ValueError, sqlite3.Error, RuntimeError) as error:
+                _active_plugin.open_native_prestation(self.form, patrimoine.parent(db, ('desordres', uid)), disorder=uid)
+        except (ValueError, sqlite3.Error, OSError, RuntimeError) as error:
             iface.messageBar().pushWarning("Prestations", str(error))
 
     def open_transfer(self):
@@ -497,7 +509,8 @@ class Details(QgsAttributeFormInterface):
         from .session_data import source_path
         feature = self.form.feature()
         for button in self.shortcuts:
-            button.hide()
+            if not sip.isdeleted(button):
+                button.hide()
         if self.form.mode() == QgsAttributeEditorContext.AddFeatureMode or not feature.isValid():
             if self.transfer is not None:
                 self.transfer.hide()
@@ -535,14 +548,19 @@ class Details(QgsAttributeFormInterface):
                         self.banner.update_context(breadcrumb,readonly=self.form.layer().readOnly(),
                                                    module=module)
                 for button in self.shortcuts:
+                    if sip.isdeleted(button):
+                        continue
                     button.show()
-                    button.setEnabled(not self.form.layer().isEditable())
+                    if button is self.prestation_button:
+                        button.update_availability()
+                    else:
+                        button.setEnabled(not self.form.layer().isEditable())
                 if self.transfer is not None:
                     self.transfer.setVisible(patrimoine.parent(db, objet) is not None)
                     self.transfer.setEnabled(not self.form.layer().isEditable() and not self.form.layer().readOnly())
                 if self.associated is not None and self.tabs.currentWidget() == self.associated:
                     self.associated.setHtml(associated_html(db, *objet))
-                if self.history_page is not None and self.tabs.currentWidget() == self.history_page:
+                if self.history_page is not None and self.tabs.currentWidget() == self.history_tab:
                     scroll = self.history_page.verticalScrollBar()
                     position = scroll.value()
                     self.history_page.setHtml(history(db, objet[1], self.offset))
@@ -600,7 +618,7 @@ class Details(QgsAttributeFormInterface):
         self.timer.stop()
         if self.page is not None:
             self.page.clear()
-        for widget in (self.browser, self.page, self.history_page, self.associated):
+        for widget in (self.browser, self.page, self.history_tab, self.associated):
             if widget is not None:
                 widget.setEnabled(False)
         if self.banner is not None:self.banner.setEnabled(False)
