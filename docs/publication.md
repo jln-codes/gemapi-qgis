@@ -32,11 +32,11 @@ L’étape A se termine avec les lots vérifiés et les réserves de recette pr�
 - Créer un tag distinct pour chaque édition, conformément au tableau ci-dessous. Vérifier sur GitHub que chacun pointe vers le même SHA qualifié.
 - Créer une GitHub Release sur chaque tag. Joindre les sept fichiers du dossier de distribution prévu. Tout changement aux actifs requiert une nouvelle qualification du lot avec une identification distincte. Utiliser les octets qualifiés issus de la CI, y compris les rapports de qualification et manifestes.
 - Publier les deux releases après vérification des brouillons. Contrôler chaque téléchargement depuis la page de la Release dans les conditions d’accès des destinataires. Le chemin durable d’un actif est `/releases/download/<tag>/<nom-du-fichier>`. [Documentation GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
-- Vérifier les liens du README et les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié. Clôturer GEMAPI-PUBLICATION-01 après vérification.
+- Vérifier les liens du README et les empreintes des fichiers téléchargés dans un dossier distinct en rejouant le vérificateur de distribution avec le SHA publié. Consigner le résultat de la publication après vérification.
 
-## Candidat consolidé 0.9.68
+## Publication consolidée 0.9.68
 
-| Édition | Tag prévu | Actif installable |
+| Édition | Tag publié | Actif installable |
 | --- | --- | --- |
 | GEMAPI-QGIS | `gemapi-925-0.9.68` | `gemapi-qgis-0.9.68.zip` |
 | SEAH-Suivi | `seah-suivi-925-0.9.68` | `seah-suivi-qgis-0.9.68.zip` |
@@ -44,3 +44,10 @@ L’étape A se termine avec les lots vérifiés et les réserves de recette pr�
 Chaque release comprend aussi `manifeste-925.sha256`, `LISEZ-MOI.md`, `LICENSE`, `NOTICE`, `SOURCES.md` et `QUALIFICATION.md` de son édition. Les deux ZIP de missions de qualification ne font pas partie des actifs.
 
 Les notes de version précisent l’édition, les usages, les versions compatibles effectivement testées, le modèle SQLite 925, le format terrain 16, le SHA complet, l’exécution CI, les conditions de recette, les réserves applicables et le lien vers la [procédure d’installation](../README.md#essayer-en-quelques-minutes). La [réserve SQLite 3.53.4](GEMAPI-SQLITE-INTEGRITE-01.md) reste applicable.
+
+Les deux éditions ont été publiées le 28 décembre 2026 à partir des actifs exacts de la [CI 52180080332](https://github.com/jln-codes/gemapi-qgis/actions/runs/52180080332). Le SHA des deux tags est `e37379b4bd2344921fa4cfeb33d3111825f35e9b`. Les vérifications après publication portent sur les quatorze actifs téléchargés depuis GitHub et leurs manifestes. Les mises à jour documentaires ultérieures conservent les tags et les actifs à cette révision.
+
+| Release | SHA-256 du ZIP installable |
+| --- | --- |
+| [GEMAPI-QGIS 0.9.68](https://github.com/jln-codes/gemapi-qgis/releases/tag/gemapi-925-0.9.68) | `35e5ab66eb456a9857747d8144376aa5a4661d5eb21ce4907747d8c77f7ebeb3` |
+| [SEAH-Suivi 0.9.68](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-925-0.9.68) | `8e0cfebd08725a29db888ef68ebffd77ac08c7057985b57ff3f9f6d2911564b9` |
