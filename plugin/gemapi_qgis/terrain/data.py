@@ -83,6 +83,16 @@ def parent_key(family, uid):
     return f'{family}/{uid}'
 
 
+def dike_bounds(db, ids):
+    clause, args = heritage.id_filter(ids, 'digue_id')
+    bounds = {}
+    for digue, uid, start, label, revision in db.execute(
+            f'SELECT digue_id,id,debut_m,designation,version FROM troncons_virtuels '
+            f'WHERE {clause} ORDER BY digue_id,debut_m,id', args):
+        bounds.setdefault(digue, []).append([uid, start, label, revision])
+    return bounds
+
+
 def office_state(db, root, specs=None, *, ids=None, retained=None):
     def selection(table):
         return heritage.id_filter(None if ids is None else ids.get(table, ()))
@@ -370,7 +380,7 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
                    ON collecte_photos WHEN NEW.prestation_id IS NOT OLD.prestation_id
                    OR NEW.observation_id IS NOT OLD.observation_id
                    BEGIN SELECT RAISE(ABORT,'Parent de la photographie immuable'); END""")
-        heritage_store.install(db, source, specs, prest_tables, selective=bool(scope))
+        heritage_store.install(db, source, specs, prest_tables, scope=scope)
         if 'digues' in specs:
             table, kind = next(specs['digues'].layers())
             operations.check_geometry(db, table, kind, 'lignes', srid)

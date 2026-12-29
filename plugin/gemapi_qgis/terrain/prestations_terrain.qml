@@ -13,21 +13,26 @@ Item {
     readonly property var tableau: iface.findItemByObjectName("dashBoard")
     readonly property var mode: iface.findItemByObjectName("stateMachine")
     readonly property var infoProjet: iface.findItemByObjectName("projectInfo")
+    readonly property var carte: iface.findItemByObjectName("mapCanvas")
+    property string fichierMission: ""
+    readonly property bool missionOuverte: !!contrat.mission && !!infoProjet &&
+        !!fichierMission && infoProjet.filePath === fichierMission
+    // QField conserve le projet chargé lorsqu’il affiche l’accueil ou un sélecteur.
+    readonly property bool contexteCarte: missionOuverte && !!carte && carte.isEnabled
     property var couchesIdentifiables: []
     QfExpressionEvaluator { id: expressions; project: qgisProject }
     // La carte porte son attribution sous les contrôles et les fenêtres natifs.
     Label {
         id:attributionOsm
         objectName:"gemapiAttributionOsm"
-        readonly property var carte:iface.findItemByObjectName("mapCanvas")
         parent:iface.findItemByObjectName("mapCanvasContainer")
         z:5
         anchors.horizontalCenter:parent.horizontalCenter
         anchors.bottom:parent.bottom
-        anchors.bottomMargin:Math.max(carte.bottomMargin,iface.mainWindow().sceneBottomMargin)+56
-        visible:carte.isEnabled && !missionTerrain.fiche.visible && !missionTerrain.panneau.visible &&
+        anchors.bottomMargin:Math.max(missionTerrain.carte.bottomMargin,iface.mainWindow().sceneBottomMargin)+56
+        visible:missionTerrain.contexteCarte && !missionTerrain.fiche.visible && !missionTerrain.panneau.visible &&
             !menu.visible && !edition.visible && !recherche.visible && !historique.visible && !creationPatrimoine.visible &&
-            carte.mapSettings.layers.some(layer=>layer.name==="OpenStreetMap")
+            missionTerrain.carte.mapSettings.layers.some(layer=>layer.name==="OpenStreetMap")
         font.pixelSize:12
         padding:3
         textFormat:Text.RichText
@@ -51,6 +56,7 @@ Item {
         // La colonne native est ancrée à droite et sa largeur peut rester nulle.
         anchors.right: parent.right
         checkable: true
+        visible: missionTerrain.contexteCarte
         enabled: !!missionTerrain.infoProjet && missionTerrain.couchesIdentifiables.length > 0
         text: checked ? "Couche active" : "Toutes"
         contentItem: Label {
@@ -76,13 +82,16 @@ Item {
     Component.onCompleted: {
         Qt.callLater(()=>{
             const configuration=JSON.parse(expressions.evaluate("@gemapi_mission") || "{}")
-            if (!configuration.mission) {message("Mission incompatible. Préparez un nouveau projet terrain.");return}
+            if (!identifiant(configuration.mission) || !configuration.roles) {
+                message("Mission incompatible. Préparez un nouveau projet terrain.")
+                return
+            }
             couches=QfProjectUtils.mapLayers(qgisProject)
+            fichierMission=infoProjet.filePath || qgisProject.fileName
             contrat=configuration
+            couchesIdentifiables = Object.values(couches).filter(layer => layer.flags & MapLayer.Identifiable)
+            iface.addItemToPluginsToolbar(identification)
         })
-        couchesIdentifiables = Object.values(QfProjectUtils.mapLayers(qgisProject))
-            .filter(layer => layer.flags & MapLayer.Identifiable)
-        iface.addItemToPluginsToolbar(identification)
     }
 
     Component.onDestruction: {
@@ -997,7 +1006,7 @@ Item {
     property bool suitePatrimoine:false
     property var patrimoineEnregistre:null
     readonly property string familleAjout:panneau ? familleDe(panneau.featureModel.currentLayer) || "" : ""
-    readonly property bool actionsPatrimoineDisponibles:!!panneau && panneau.state==="Add" && !prise &&
+    readonly property bool actionsPatrimoineDisponibles:missionOuverte && !!panneau && panneau.state==="Add" && !prise &&
         (contrat.parents.observations || []).includes(familleAjout) &&
         rolesPatrimoine(familleAjout).includes(roleDe(panneau.featureModel.currentLayer))
     function validerPatrimoine(avecObservation) {
@@ -1111,7 +1120,7 @@ Item {
     Label {
         parent:iface.mainWindow().contentItem
         z:100
-        visible:!!missionTerrain.demande || !!(missionTerrain.ajout && missionTerrain.ajout.trace)
+        visible:missionTerrain.contexteCarte && (!!missionTerrain.demande || !!(missionTerrain.ajout && missionTerrain.ajout.trace))
         x:6
         anchors.bottom:parent.bottom
         anchors.bottomMargin:iface.mainWindow().sceneBottomMargin+2
@@ -1156,11 +1165,12 @@ Item {
         textFormat:Text.PlainText
     }
     Row {
+        objectName:"gemapiCommandesTerrain"
         parent:iface.mainWindow().contentItem
         anchors.horizontalCenter:parent.horizontalCenter
         y:(iface.mainWindow().sceneTopMargin || 0)+4
         z:90
-        visible:!!missionTerrain.contrat.mission && !missionTerrain.navigationEnCours && !missionTerrain.demande && !missionTerrain.ajout && !creationPatrimoine.visible && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
+        visible:missionTerrain.contexteCarte && !missionTerrain.navigationEnCours && !missionTerrain.demande && !missionTerrain.ajout && !creationPatrimoine.visible && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
             !edition.visible && !recherche.visible && !historique.visible && !missionTerrain.barre.isDigitizing &&
             (missionTerrain.objet!==null || !missionTerrain.fiche.visible)
         spacing:6

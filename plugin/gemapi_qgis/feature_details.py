@@ -361,7 +361,7 @@ class Details(QgsAttributeFormInterface):
             bar.addWidget(trace, alignment=Qt.AlignTop)
         self.transfer = None
         if family in SUPPORTS:
-            self.transfer = QPushButton('Changer le rattachement…', form)
+            self.transfer = QPushButton('Transférer…', form)
             self.transfer.setToolTip('Choisir un autre parent patrimonial')
             self.transfer.setObjectName('gemapi_transfer')
             self.transfer.hide()
@@ -369,6 +369,7 @@ class Details(QgsAttributeFormInterface):
             bar.addWidget(self.transfer, alignment=Qt.AlignTop)
         if family in SUPPORTS:
             bar.addWidget(self.reclass_button(form), alignment=Qt.AlignTop)
+        bar.setObjectName('gemapi_native_commands')
         bar.setContentsMargins(10,8,10,8);bar.setSpacing(8)
         if not consultation and (self.shortcuts or family not in STRUCTURES):
             form.layout().insertLayout(0, bar)
@@ -387,7 +388,7 @@ class Details(QgsAttributeFormInterface):
             self.browser.hide()
             self.banner=InfoBanner(form)
             form.layout().insertWidget(0,self.banner)
-            if family in ('prestations', 'desordres', 'observations'):
+            if family in ('prestations', 'desordres', 'observations', 'photos'):
                 action = QPushButton("Modifier dans l’extension…", form)
                 action.setObjectName('gemapi_edit_in_extension')
                 action.clicked.connect(self.open_in_extension)
@@ -429,9 +430,7 @@ class Details(QgsAttributeFormInterface):
         return not self.closed and not any(sip.isdeleted(widget) for widget in (self.form, self.tabs, self.timer))
 
     def reclass_button(self, form):
-        from .linked_objects import DIMENSION_CHANGE
-        action = QPushButton('Réorganiser…' if self.family in DIMENSION_CHANGE or self.family == 'observations'
-                             else 'Reclasser…', form)
+        action = QPushButton('Réorganiser…', form)
         action.setObjectName('gemapi_reclassify')
         action.clicked.connect(self.open_reclassification)
         self.shortcuts.append(action)

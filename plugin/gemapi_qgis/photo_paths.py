@@ -14,6 +14,7 @@ OBSERVATION_PHOTO_FAMILIES = frozenset({
 PHOTO_FAMILIES = OBSERVATION_PHOTO_FAMILIES | {'prestations'}
 PHOTO_UUID = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 MEDIA_ROOTS = frozenset({'digues', 'ah', 'cours_eau', 'milieux_naturels'})
+HISTORICAL_ROOTS = ('photos', 'photo')
 AH_COMPONENTS = frozenset({'ah_ouvrage', 'ah_sections', 'ah_stockage'})
 SECONDARY = OBSERVATION_PHOTO_FAMILIES - AH_COMPONENTS - MEDIA_ROOTS
 
@@ -136,7 +137,7 @@ def reference_for(path):
     source = Path(path).expanduser().resolve()
     root = project_root()
     if root:
-        for directory in ('medias', 'photos'):
+        for directory in ('medias', *HISTORICAL_ROOTS):
             allowed = root / directory
             if not allowed.is_symlink() and source.is_relative_to(allowed):
                 return source.relative_to(root).as_posix()
@@ -158,7 +159,7 @@ def resolve_reference(root, reference, *, legacy_root=None):
             return source if source.is_absolute() and source.is_file() else None
         if not path.parts or '..' in path.parts or ':' in normalized:
             return None
-        if path.parts[0] in ('photos', 'medias'):
+        if path.parts[0] in (*HISTORICAL_ROOTS, 'medias'):
             if root is None:
                 return None
             allowed = Path(root) / path.parts[0]

@@ -1,11 +1,14 @@
 """Recherche et pagination des sélecteurs de patrimoine à choix unique."""
 from collections import Counter
+import re
 from sqlite3 import Error as SqlError
+import unicodedata
 
 from qgis.PyQt.QtCore import QEvent, QSignalBlocker, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractItemView, QComboBox
 from qgis.core import Qgis, QgsMessageLog
 from .patrimoine import contexte_designation, libelle_metier
+from .linked_objects import CLASSIFICATION
 
 PAGE_SIZE = 100
 MORE_ROLE = Qt.UserRole + 1
@@ -29,6 +32,49 @@ def catalog_label(db, family, uid):
     row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?',
                      (family, uid)).fetchone()
     return libelle_metier(row[0]) if row else None
+
+
+def search_text(text):
+    return ''.join(char for char in unicodedata.normalize('NFKD', text.casefold())
+                   if not unicodedata.combining(char))
+
+
+def origin_rows(db, family, text='', limit=None, *, identity=None):
+    """Un catalogue de travail pour trier les numéros et présenter la filiation."""
+    catalog = {(table, uid): libelle_metier(label) for table, uid, label in db.execute(
+        'SELECT famille,objet_id,designation FROM v_objets_patrimoine')}
+    parents = {(table, uid): (parent, pid) for parent, pid, table, uid in db.execute(
+        'SELECT parent_famille,parent_id,famille,objet_id FROM v_liens_patrimoine')}
+    classification = (('type_desordre_id', 'types_desordre') if family == 'desordres'
+                      else CLASSIFICATION.get(family))
+    kinds = {}
+    if classification:
+        field, ref = classification
+        kinds = dict(db.execute(f'SELECT o.id,r.libelle FROM {family} o JOIN {ref} r ON r.id=o.{field}'))
+    words = search_text(text).split()
+    matches = []
+    for (table, uid), name in catalog.items():
+        if table != family or identity is not None and uid != identity:
+            continue
+        trail = []
+        key = (table, uid)
+        visited = {key}
+        while (parent := parents.get(key)) is not None and parent not in visited:
+            if label := catalog.get(parent):
+                trail.append(label)
+            visited.add(parent)
+            key = parent
+        context = ' › '.join(reversed(trail))
+        kind = kinds.get(uid, '')
+        parts = (name or 'Sans désignation', kind if search_text(kind) != search_text(name) else '', context)
+        label = ' · '.join(filter(None, parts))
+        searchable = search_text(label)
+        if all(word in searchable for word in words):
+            number = tuple(int(part) if i % 2 else part
+                           for i, part in enumerate(re.split(r'([0-9]+)', search_text(parts[0]))))
+            matches.append((number, search_text(context), uid, label))
+    matches.sort()
+    return [(uid, label) for _, _, uid, label in matches[:limit]]
 
 
 class PatrimonyResults(QComboBox):

@@ -149,7 +149,7 @@ class ParentSelector(QWidget):
         self.parent_object.setEnabled(can_select and self.family.currentData() in self.supports)
         self.search.setEnabled(self.parent_object.isEnabled())
         hint = ('' if can_select else 'Utilisez « Modifier dans l’extension… ».' if surveillance
-                else 'Utilisez « Changer le rattachement… ».')
+                else 'Utilisez « Transférer… ».')
         self.family.setToolTip(hint)
         self.parent_object.setToolTip(hint)
         if self.form.mode() == QgsAttributeEditorContext.MultiEditMode:

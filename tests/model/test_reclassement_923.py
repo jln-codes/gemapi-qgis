@@ -35,9 +35,9 @@ class Classification(unittest.TestCase):
     def plan(self, family='desordres', target=NETWORK):
         return rc.preview(self.other, family, self.obj, target, ('digues', self.f.autre))
 
-    def save(self, plan, values=VALUES):
+    def save(self, plan, values=VALUES, **options):
         rc.reclassify(self.other, plan, 'Borne', values, append_note=True,
-                      tracking_start='2026-03-01' if plan.source == 'desordres' else None)
+                      tracking_start='2026-03-01' if plan.source == 'desordres' else None, **options)
 
     def test_continuity(self):
         before = self.f.row(self.p)
@@ -83,7 +83,18 @@ class Classification(unittest.TestCase):
         with transaction(self.db):
             self.db.execute("UPDATE observations SET urgence_id=(SELECT id FROM urgences WHERE id<>'RefUrgence:99' "
                             "LIMIT 1) WHERE id=?", (self.o,))
-        self.assertIn('niveau d’urgence, réservé aux désordres', self.plan().blockers[0])
+        urgent = self.plan()
+        self.assertEqual(urgent.reset_urgencies, 1)
+        self.assertIn('1 observation', urgent.summary())
+        with self.assertRaisesRegex(ValueError, 'Confirmez la remise'):
+            self.save(urgent)
+        with patch.object(rc, 'verify_dependencies', side_effect=ValueError('Annulation')):
+            with self.assertRaisesRegex(ValueError, 'Annulation'):
+                self.save(urgent, reset_urgencies=True)
+        self.assertEqual(self.plan(), urgent)
+        self.save(urgent, reset_urgencies=True)
+        self.assertEqual(self.db.execute('SELECT reseau_equipement_id,urgence_id,commentaire FROM observations WHERE id=?',
+                                         (self.o,)).fetchone(), (self.obj, 'RefUrgence:99', 'Actualisé'))
 
     def test_blockers(self):
         self.assertIn('Géométrie', self.plan(target='cheminements').blockers[0])

@@ -19,7 +19,13 @@ Une prestation utilise exclusivement son patrimoine principal. Une observation d
 
 Une référence renseignée est unique. Deux acquisitions du même original produisent des références et des fichiers indépendants. Remplacer le fichier d’une fiche conserve l’UUID et les métadonnées de la fiche et attribue un nouveau chemin au fichier. Une correction descriptive ou un transfert ultérieur conserve le chemin enregistré à l’acquisition. Le retrait d’une référence conserve son fichier.
 
-Les anciens chemins `photos/<uuid>.<extension>`, `photos/<famille>/<uuid>.<extension>` et les chemins relatifs historiques sous `medias/` restent lisibles. Un commentaire historique peut conserver une référence NULL. Un fichier inaccessible est signalé dans la galerie et dans le rapport. Déplacer ensemble le projet, la base et leurs dossiers de médias pour préserver la portabilité des références relatives.
+Les chemins relatifs historiques sous `photo/`, `photos/` et `medias/` restent lisibles. Montagny embarque ses originaux historiques sous `photos/`. Une copie de la démonstration conserve les références correspondantes et utilise `medias/` pour les acquisitions ultérieures. Un commentaire historique peut conserver une référence NULL. Un fichier inaccessible est signalé dans la galerie et dans le rapport. Déplacer ensemble le projet, la base et leurs dossiers de médias pour préserver la portabilité des références relatives.
+
+## Diagnostic des références existantes
+
+Sur une copie fictive, exécuter `python3 scripts/auditer_chemins_photographiques.py /chemin/vers/base.sqlite` avec l’environnement Python et SpatiaLite du constructeur. Le rapport JSON sur la sortie standard rapproche les références présentes des dossiers calculés à partir de la filiation actuelle. Lorsqu’il reconnaît l’UUID du fichier, il propose aussi un chemin complet. Il signale les fichiers manquants ou partagés, les collisions et les liens symboliques, relève les empreintes SHA-256 et liste les archives et bordereaux détectés dans `terrain/`. Recenser séparément les missions conservées ailleurs.
+
+La filiation peut avoir changé depuis l’acquisition. Un écart de chemin ne suffit pas à conclure à une erreur ou à autoriser un déplacement. Le diagnostic n’écrit ni dans SQLite ni dans les médias. La convention versionnée emploie les UUID et conserve le chemin lors d’un changement de désignation. Un classement par désignation, ses règles de caractères et de collision, ainsi qu’une éventuelle procédure de sauvegarde, de déplacement et de reprise relèvent d’un arbitrage préalable. Les contrats App imposent une clé relative unique, la vérification des octets et la cohérence de l’association lors de la publication des médias ; leur stockage est indépendant de l’arborescence QGIS.
 
 ## Acquisition, missions et récupération
 

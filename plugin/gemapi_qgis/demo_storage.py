@@ -81,13 +81,18 @@ def materialize_photos(folder, manifest, open_original):
 
 
 def root_path():
+    from qgis.PyQt.QtCore import QStandardPaths
+
     suffix = f"-{os.getuid()}" if hasattr(os, "getuid") else ""
-    return Path(tempfile.gettempdir()).resolve() / ("gemapi-qgis-demos" + suffix)
+    cache = QStandardPaths.writableLocation(QStandardPaths.GenericCacheLocation)
+    if not cache:
+        raise ValueError("Le dossier de cache utilisateur est indisponible.")
+    return Path(cache).resolve() / ("gemapi-qgis-demos" + suffix)
 
 
 def private_root():
     root = root_path()
-    root.mkdir(mode=0o700, exist_ok=True)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = root.lstat()
     if (not stat.S_ISDIR(info.st_mode) or root.resolve() != root or
             hasattr(os, "getuid") and (info.st_uid != os.getuid() or info.st_mode & 0o077)):

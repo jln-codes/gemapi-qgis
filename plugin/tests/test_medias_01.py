@@ -1,5 +1,6 @@
 """Contrats des références photographiques et des écritures communes."""
 from contextlib import closing
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -84,7 +85,7 @@ class Medias(unittest.TestCase):
 
     def test_historical_named_files_and_project_relocation(self):
         references = ('medias/digues/Digue fictive/Année 2020/Photo 1.jpg',
-                      'photos/prestations/ancienne.jpg', 'ancien.jpg')
+                      'photo/digues/ancienne.jpg', 'photos/prestations/ancienne.jpg', 'ancien.jpg')
         for reference in references:
             target = self.root / (reference if '/' in reference else f'photos/{reference}')
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -92,7 +93,7 @@ class Medias(unittest.TestCase):
             self.assertEqual(resolve_reference(self.root, reference), target)
         moved = self.root / 'projet déplacé'
         moved.mkdir()
-        for directory in ('medias', 'photos'):
+        for directory in ('medias', 'photo', 'photos'):
             (self.root / directory).rename(moved / directory)
         for reference in references:
             self.assertIsNone(resolve_reference(self.root, reference))
@@ -100,6 +101,31 @@ class Medias(unittest.TestCase):
         (moved / 'medias' / 'sortie').symlink_to(self.source)
         self.assertIsNone(resolve_reference(moved, 'medias/sortie'))
         self.assertIsNone(resolve_reference(moved, 'medias/../photos/ancien.jpg'))
+
+    def test_readonly_path_report_detects_shared_and_missing_files(self):
+        from hashlib import sha256
+        from scripts.auditer_chemins_photographiques import plan
+
+        owner = self.create(0)
+        name, missing = f'{uuid4()}.jpg', f'{uuid4()}.jpg'
+        refs = (f'photo/{name}', f'photos/{name}', f'photo/{missing}')
+        for directory in ('photo', 'photos'):
+            (self.root / directory).mkdir()
+        shutil.copyfile(self.source, self.root / refs[0])
+        os.link(self.root / refs[0], self.root / refs[1])
+        with transaction(self.db):
+            self.db.executemany('INSERT INTO photos(prestation_id,storage_key) VALUES(?,?)',
+                                [(owner, reference) for reference in refs])
+        before = sha256(self.database.read_bytes()).hexdigest()
+        rows = {row['actuel']: row for row in plan(self.reader, self.root)}
+        digest = sha256(self.source.read_bytes()).hexdigest()
+        for reference in refs[:2]:
+            self.assertEqual(rows[reference]['sha256'], digest)
+            self.assertIn('Fichier partagé entre plusieurs références.', rows[reference]['alertes'])
+            self.assertIn('Collision entre destinations prévues.', rows[reference]['alertes'])
+        self.assertIn('Fichier manquant ou lien symbolique.', rows[refs[2]]['alertes'])
+        self.assertEqual(sha256(self.database.read_bytes()).hexdigest(), before)
+        self.assertFalse((self.root / 'medias').exists())
 
     def test_effective_patrimonial_roots(self):
         from gemapi_qgis.spatialite import EDITION

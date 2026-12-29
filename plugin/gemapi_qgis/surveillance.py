@@ -59,12 +59,14 @@ def anchor_layer():
 
 
 def refresh(db, tables):
-    tables = set(tables) | {'desordres','observations','prestations_carte','prestations_fiches'}
+    tables = set(tables)
+    if tables != {'photos'}:
+        tables.update(('desordres', 'observations', 'prestations_carte', 'prestations_fiches'))
     for layer in QgsProject.instance().mapLayers().values():
         if layer.providerType() == 'spatialite':
             uri = QgsDataSourceUri(layer.source())
             if source_path(uri) == db.path and business_table(uri) in tables:
-                reload_saved_layer(layer, update_extents=True)
+                reload_saved_layer(layer, update_extents=layer.isSpatial())
     from .plugin import _active_plugin
     if _active_plugin is not None:
         _active_plugin._refresh_saved_forms(db.path)
@@ -391,7 +393,7 @@ class SurveillanceDialog(QDialog):
                 raise ValueError('Enregistrez le projet avant d’importer des photographies.')
             values, parent = self.attributes.values(), self.parent_selector.value()
             if warning := self.urgency_change(parent):
-                if QMessageBox.question(self, 'Changer le rattachement', warning,
+                if QMessageBox.question(self, 'Transférer', warning,
                                         QMessageBox.Yes | QMessageBox.Cancel,
                                         QMessageBox.Cancel) != QMessageBox.Yes:
                     return

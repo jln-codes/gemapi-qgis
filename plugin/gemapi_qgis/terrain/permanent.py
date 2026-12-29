@@ -137,7 +137,8 @@ def copy_demo(source, original, destination, *, replace=None):
             if (backup.execute('PRAGMA integrity_check').fetchall() != [('ok',)]
                     or backup.execute('PRAGMA foreign_key_check').fetchone()):
                 raise ValueError('La copie SQLite de Montagny est incomplète.')
-        for folder in ('photos', 'medias'):
+        from ..photo_paths import HISTORICAL_ROOTS
+        for folder in (*HISTORICAL_ROOTS, 'medias'):
             photos = source.parent / folder
             if photos.is_symlink():
                 raise ValueError('La photothèque de démonstration est un lien.')

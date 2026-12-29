@@ -3,7 +3,8 @@ from collections import defaultdict
 from sqlite3 import Error as SqlError
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QLineEdit, QMenu,
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QMenu,
                                 QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeEditorContext, QgsAttributeFormInterface
@@ -73,7 +74,15 @@ class NativeActions(QgsAttributeFormInterface):
                 return
             # QGIS peut remplacer les widgets sans remplacer l'interface du formulaire.
             self.button = menu_button(self.form, self.invoke)
-            layout.addWidget(self.button)
+            bar = self.form.findChild(QHBoxLayout, 'gemapi_native_commands')
+            if bar is None:
+                bar = QHBoxLayout()
+                bar.setObjectName('gemapi_native_commands')
+                bar.setContentsMargins(10, 8, 10, 8)
+                bar.setSpacing(8)
+                bar.addStretch()
+                layout.addLayout(bar)
+            bar.addWidget(self.button, alignment=Qt.AlignVCenter)
         self.button.setVisible(visible)
         self.button.setEnabled(visible and self.owner.owns(layer) and not layer.isEditable())
 

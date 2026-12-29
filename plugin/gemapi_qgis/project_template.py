@@ -28,7 +28,6 @@ from .spatialite import EDITION, connect, installed_srid
 IGN_BACKGROUND_ORDER = ('plan_ign_epure', 'plan_ign_raster', 'orthophotographies_ign')
 IGN_BACKGROUND_IDS = frozenset(IGN_BACKGROUND_ORDER)
 OSM_ID = 'OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859'
-OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 OSM_CREDIT = '© les contributeurs d’OpenStreetMap'
 OSM_LICENSE = 'https://www.openstreetmap.org/copyright'
 

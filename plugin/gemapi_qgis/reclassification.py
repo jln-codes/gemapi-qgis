@@ -9,6 +9,7 @@ from .spatialite import transaction
 from .spatialite_operations import Conflit, GEOMETRY_COLUMNS, insert
 
 DISORDER = 'desordres'
+UNDEFINED_URGENCY = 'RefUrgence:99'
 KEYS = {family: TARGETS[family].fk for family in SUPPORTS}
 KEYS[DISORDER] = 'desordre_id'
 
@@ -62,6 +63,11 @@ class Plan:
     missing: dict
     blockers: tuple
 
+    @property
+    def reset_urgencies(self):
+        return sum(row['urgence_id'] != UNDEFINED_URGENCY for row in self.dependencies['observations']
+                   if self.source == DISORDER)
+
     def summary(self):
         names = ('desordres', 'observations', 'photos', 'prestations')
         labels = ('désordre rattaché', 'observation', 'photo', 'prestation')
@@ -71,7 +77,10 @@ class Plan:
             if count > 1:
                 label = 'désordres rattachés' if key == 'desordres' else label + 's'
             parts.append(f'{count} {label}')
-        return ' · '.join(parts)
+        summary = ' · '.join(parts)
+        if self.reset_urgencies:
+            summary += f'\nUrgence remise à « Indéfini » pour {self.reset_urgencies} observation(s).'
+        return summary
 
 
 def preview(db, source, uid, target, parent):
@@ -92,10 +101,6 @@ def preview(db, source, uid, target, parent):
     elif not any(original.get(k) for k in GEOMETRY_COLUMNS[target]):
         blockers.append('Géométrie incompatible avec cette famille.')
     deps = related(db, source, uid)
-    if source == DISORDER and any(o['urgence_id'] != 'RefUrgence:99' for o in deps['observations']):
-        blockers.append('Reclassement impossible\nUne ou plusieurs observations comportent un niveau '
-                        'd’urgence, réservé aux désordres. Si ces urgences sont erronées, ramenez-les '
-                        'à « Indéfini » avant de retenter le reclassement.')
     old, new = fields(source), fields(target)
     notes = []
     for key, (title, ref) in old.items():
@@ -127,6 +132,8 @@ def verify_dependencies(db, plan):
             expected = previous[record['id']].copy()
             if expected.get(old) == plan.uid:
                 expected.update({old: None, new: plan.uid})
+                if plan.source == DISORDER and table == 'observations':
+                    expected['urgence_id'] = UNDEFINED_URGENCY
                 if table != 'prestations_objets':
                     for key in ('version', 'modifie_par', 'date_modification'):
                         if key in expected:
@@ -135,13 +142,15 @@ def verify_dependencies(db, plan):
                 raise Conflit(f'Conservation impossible dans {table}.')
 
 
-def reclassify(db, plan, designation, values, *, append_note=False, tracking_start=None):
+def reclassify(db, plan, designation, values, *, append_note=False, tracking_start=None, reset_urgencies=False):
     if plan.blockers:
         raise ValueError('\n'.join(plan.blockers))
     if set(values) != set(plan.missing) or not designation.strip():
         raise ValueError('Complétez la désignation et les caractéristiques de la cible.')
     if plan.note and not append_note:
         raise ValueError('Confirmez la conservation des données spécifiques dans le commentaire.')
+    if plan.reset_urgencies and not reset_urgencies:
+        raise ValueError('Confirmez la remise des urgences à « Indéfini ».')
     source, target, uid = plan.source, plan.target, plan.uid
     row = plan.original
     mandate = json.dumps(dict(source=source, cible=target, id=uid, date=row['cree_le'],
@@ -170,7 +179,11 @@ def reclassify(db, plan, designation, values, *, append_note=False, tracking_sta
         if source != DISORDER:
             tables.extend(('desordres', 'prestations'))
         for table in tables:
-            db.execute(f'UPDATE {table} SET {old}=NULL,{new}=? WHERE {old}=?', (uid, uid))
+            if source == DISORDER and table == 'observations':
+                db.execute(f'UPDATE {table} SET {old}=NULL,{new}=?,urgence_id=? WHERE {old}=?',
+                           (uid, UNDEFINED_URGENCY, uid))
+            else:
+                db.execute(f'UPDATE {table} SET {old}=NULL,{new}=? WHERE {old}=?', (uid, uid))
         db.execute(f'DELETE FROM {source} WHERE id=?', (uid,))
         verify_dependencies(db, plan)
         result, = rows(db, target, 'id=?', uid)

@@ -21,7 +21,7 @@ from ..photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
                            PHOTO_PATTERN, managed_photo, media_archive_directory)
 
 from . import association_store
-from .data import (EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest,
+from .data import (EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest, dike_bounds,
                    exchange_db, historical_file, identity, mobile_state, office_state, parent_state, payload)
 from .heritage import contracts
 from .project import build_project
@@ -145,6 +145,7 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
         state[association_store.FAMILY] = (all_links if not scope else
             {uid: link for uid, link in all_links.items() if uid in ids[association_store.FAMILY]})
         parents = parent_state(db, ids)
+        bounds = dike_bounds(db, state['digues'])
         measure('reference', 'Copie des ressources de travail')
         measure('ressources', 'Transfert des photographies')
         paths = terrain_photos(state, root, folder, scope, progress)
@@ -161,7 +162,8 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
     frame = {'edition': EDITION, 'format': FORMAT, 'modele': VERSION, 'identifiant': collection, 'srid': srid,
                      'auteur_id': author_id, 'depart': datetime.now(timezone.utc).isoformat(),
                      'intitule': title, 'fichier': source_identity,
-                     'surveillance': True, 'parents': parents, 'bureau': state, 'terrain': terrain}
+                     'surveillance': True, 'parents': parents, 'bureau': state, 'terrain': terrain,
+                     'troncons_digues': bounds}
     if scope:
         frame['selection'] = scope.receipt()
         # Référence privée exhaustive pour détecter les modifications concurrentes hors périmètre.

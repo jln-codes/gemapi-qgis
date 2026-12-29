@@ -10,7 +10,7 @@ from uuid import uuid4
 from osgeo import ogr
 from qgis.core import QgsApplication, QgsMapLayer, QgsProject, QgsVectorLayer
 
-from gemapi_qgis.spatialite import transaction
+from gemapi_qgis.spatialite import connect, transaction
 from gemapi_qgis.terrain import transfer
 from gemapi_qgis.terrain.data import PROJECT, STORE, exchange_db
 from gemapi_qgis.terrain.package import prepare
@@ -202,33 +202,51 @@ def cycle(root):
 def perimeter(root):
     root.mkdir()
     f = Fixture(root / 'source.sqlite')
-    local, remote, isolated, commune, other_system = (uid() for _ in range(5))
+    local, remote, isolated, reference, archive, commune, other_system = (uid() for _ in range(7))
     with closing(f.db) as db, transaction(db):
         system, = db.execute('SELECT systeme_endiguement_id FROM digues WHERE id=?', (f.digue,)).fetchone()
         db.execute("INSERT INTO systemes(id,designation,date_debut) VALUES(?,'Autre SE','2025-01-01')", (other_system,))
         db.execute("""INSERT INTO communes(id,nom,insee,geom) VALUES(?,'Commune fictive','99001',
             GeomFromText('MULTIPOLYGON(((-10 -10,30 -10,30 30,-10 30,-10 -10)))',2154))""", (commune,))
-        for key, x in ((local, 0), (remote, 1000), (isolated, 2000)):
+        for key, x in ((local, 0), (remote, 1000), (isolated, 2000), (reference, 3000), (archive, 4000)):
             db.execute("INSERT INTO cours_eau(id,designation,geom) VALUES(?,?,GeomFromText(?,2154))",
                        (key, f'Cours fictif {x}', f'MULTILINESTRING(({x} 0,{x+10} 0))'))
         db.execute('UPDATE digues SET cours_eau_id=? WHERE id=?', (local, f.digue))
         db.execute("""UPDATE digues SET systeme_endiguement_id=?,cours_eau_id=?,
             geom=GeomFromText('LINESTRING(1000 0,1010 0)',2154) WHERE id=?""", (other_system, remote, f.autre))
         component = f.objet('equipements_mesure', 'POINT(3 3)')
+        db.execute("""INSERT INTO ah(id,designation,date_debut,cours_eau_id)
+                      VALUES(?,'AH avec référence','2025-01-01',?)""", (uid(), reference))
+        db.execute("""INSERT INTO digues(id,designation,date_debut,date_fin,systeme_endiguement_id,cours_eau_id,geom)
+            VALUES(?,'Digue archivée','2025-01-01','2025-02-01',?,?,GeomFromText('LINESTRING(4000 0,4010 0)',2154))""",
+                   (uid(), other_system, archive))
+        db.executemany('INSERT INTO troncons_virtuels(digue_id,debut_m,designation) VALUES(?,?,?)',
+                       ((f.digue, 0, 'Départ'), (f.digue, 5, 'Seconde borne')))
         local_work = f.prestation(parent=local, fk='cours_eau_id')
         outside_work = f.prestation('POINT(1001 0)', parent=remote, fk='cours_eau_id')
+        inherited = f.prestation()
+        db.execute("UPDATE prestations SET mode='PARENT',geom=NULL,origine_mesures=NULL,capture_le=NULL WHERE id=?",
+                   (inherited,))
         rows = dict(selectable_objects(db))
         assert {('cours_eau', local), ('cours_eau', remote), ('digues', f.digue)} <= rows.keys()
-        assert ('cours_eau', isolated) not in rows and ('equipements_mesure', component) not in rows
+        assert not {('cours_eau', isolated), ('cours_eau', reference), ('cours_eau', archive),
+                    ('equipements_mesure', component)} & rows.keys()
         rivers = dict(db.execute('SELECT id,AsBinary(geom) FROM cours_eau'))
     modes = [
-        ('complete', None, {local_work, outside_work}),
-        ('objets', Selection(objects=(('systemes', system),)), set()),
-        ('communes', Selection(communes=(commune,)), {local_work}),
-        ('emprise', Selection(extent=(-10, -10, 30, 30)), {local_work}),
+        ('complete', None, {local_work, outside_work, inherited}),
+        ('objets', Selection(objects=(('systemes', system),)), {inherited}),
+        ('communes', Selection(communes=(commune,)), {local_work, inherited}),
+        ('emprise', Selection(extent=(-10, -10, 30, 30)), {local_work, inherited}),
         ('cours', Selection(objects=(('cours_eau', remote),)), {outside_work}),
     ]
     for mode, selection, expected_work in modes:
+        edit = mode in ('complete', 'objets')
+        independent = uid()
+        if edit:
+            with closing(connect(f.path, f.actor)) as db, transaction(db):
+                db.execute("""INSERT INTO digues(id,designation,date_debut,systeme_endiguement_id,geom)
+                    VALUES(?,'Digue indépendante','2025-01-01',?,GeomFromText('LINESTRING(0 0,10 0)',2154))""",
+                           (independent, system))
         folder, receipt = prepare(f.path, root, root / mode, f.actor, selection=selection)
         with exchange_db(folder / STORE) as mobile:
             hydro = mobile.execute('SELECT id,AsBinary(GeomFromGPB(geom)) FROM carte_cours_eau').fetchall()
@@ -246,19 +264,28 @@ def perimeter(root):
         water, = [layer for layer in project.mapLayers().values() if '|layername=carte_cours_eau|' in layer.source()]
         assert water.isValid() and water.readOnly() and water.featureCount() == len(rivers)
         project.clear()
-        if mode not in ('complete', 'objets'):
+        if not edit:
             continue
         with ogr.Open(str(folder / STORE), 1) as store:
             layer = store.GetLayerByName('p_digues_2')
-            old = layer.GetNextFeature()
+            old = next(feature for feature in layer if feature.GetField('id') == f.digue)
             old.SetGeometry(ogr.CreateGeometryFromWkt('LINESTRING(0 0,2 0)'))
-            for operation in (lambda: layer.SetFeature(old), lambda: layer.DeleteFeature(old.GetFID())):
-                try:
-                    operation()
-                except RuntimeError as err:
-                    assert 'consultation' in str(err) or 'objets liés' in str(err)
-                else:
-                    raise AssertionError('Digue du départ modifiable.')
+            assert layer.SetFeature(old) == 0
+            short = transfer.preview(f.path, root, folder, receipt)
+            assert any('borne dépasse' in msg for msg in short.conflicts), short.summary()
+            try:
+                layer.DeleteFeature(old.GetFID())
+            except RuntimeError as err:
+                assert 'objets liés' in str(err)
+            else:
+                raise AssertionError('Digue avec dépendances supprimée.')
+            layer.ResetReading()
+            disposable = next(feature for feature in layer if feature.GetField('id') == independent)
+            assert layer.DeleteFeature(disposable.GetFID()) == 0
+            length = 20 if mode == 'complete' else 24
+            old.SetGeometry(ogr.CreateGeometryFromWkt(f'LINESTRING(0 0,0 {length})'))
+            old.SetField('designation', f'Digue modifiée {mode}')
+            assert layer.SetFeature(old) == 0
             new = uid()
             entry = ogr.Feature(layer.GetLayerDefn())
             for key, val in dict(id=new, designation='Digue collectée', famille='systemes', auteur_id=f.actor,
@@ -276,17 +303,52 @@ def perimeter(root):
             assert layer.CreateFeature(entry) == 0
         args = f.path, root, folder, receipt
         plan = transfer.preview(*args)
-        assert not (plan.errors or plan.conflicts) and len(plan.steps) == 1, plan.summary()
-        assert plan.steps[0]['provenance']['instant_terrain'] == CAPTURE
-        transfer.integrate(*args, f.actor, plan)
+        assert not (plan.errors or plan.conflicts) and len(plan.steps) == 3, plan.summary()
+        assert plan.sections[f.digue][1] == length
+        assert next(s for s in plan.steps if s['id'] == new)['provenance']['instant_terrain'] == CAPTURE
+        try:
+            transfer.integrate(*args, f.actor, plan)
+        except ValueError as err:
+            assert 'Confirmez les bornes' in str(err)
+        else:
+            raise AssertionError('Modification du tracé sans confirmation.')
+        transfer.integrate(*args, f.actor, plan, accept_sections=True)
         with closing(f.reader()) as db:
             assert db.execute('SELECT longueur_m,cree_par,systeme_endiguement_id FROM digues WHERE id=?',
                               (new,)).fetchone() == (10.0, f.actor, system)
+            assert db.execute('SELECT designation,longueur_m FROM digues WHERE id=?',
+                              (f.digue,)).fetchone() == (f'Digue modifiée {mode}', length)
+            assert db.execute('SELECT debut_m,fin_m FROM v_bornes_troncons WHERE digue_id=? ORDER BY debut_m',
+                              (f.digue,)).fetchall() == [(0, 5), (5, length)]
+            assert db.execute('SELECT ST_Length(geom) FROM prestations_carte WHERE id=?',
+                              (inherited,)).fetchone() == (length,)
+            assert not db.execute('SELECT 1 FROM digues WHERE id=?', (independent,)).fetchone()
             assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
             assert not db.execute('PRAGMA foreign_key_check').fetchall()
         replay = transfer.preview(*args)
-        assert not (replay.errors or replay.conflicts or replay.steps) and replay.replayed == 1, replay.summary()
-    print('Terrain 16 · hydrographie intégrale, catalogue sélectif et créations de digues avec rejeu OK')
+        assert not (replay.errors or replay.conflicts or replay.steps) and replay.replayed == 3, replay.summary()
+    folder, receipt = prepare(f.path, root, root / 'concurrent', f.actor,
+                              selection=Selection(objects=(('digues', f.digue),)))
+    with ogr.Open(str(folder / STORE), 1) as store:
+        layer = store.GetLayerByName('p_digues_2')
+        changed = layer.GetNextFeature()
+        changed.SetGeometry(ogr.CreateGeometryFromWkt('LINESTRING(0 0,0 30)'))
+        assert layer.SetFeature(changed) == 0
+    args = f.path, root, folder, receipt
+    plan = transfer.preview(*args)
+    assert f.digue in plan.sections and not (plan.errors or plan.conflicts), plan.summary()
+    with closing(connect(f.path, f.actor)) as db, transaction(db):
+        db.execute("UPDATE troncons_virtuels SET designation='Borne corrigée au bureau' "
+                   'WHERE digue_id=? AND debut_m=5', (f.digue,))
+    try:
+        transfer.integrate(*args, f.actor, plan, accept_sections=True)
+    except ValueError as err:
+        assert 'découpage a changé' in str(err)
+    else:
+        raise AssertionError('La révision du découpage n’a pas été vérifiée sous transaction.')
+    with closing(f.reader()) as db:
+        assert db.execute('SELECT longueur_m FROM digues WHERE id=?', (f.digue,)).fetchone() == (24,)
+    print('Terrain 16 · hydrographie intégrale, catalogue sélectif et édition des digues avec rejeu OK')
 
 
 if __name__ == '__main__':

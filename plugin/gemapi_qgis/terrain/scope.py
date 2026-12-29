@@ -36,7 +36,10 @@ def river_objects(db):
 
 
 def selectable_objects(db):
-    rivers = river_objects(db)
+    # La présence au catalogue dépend d’une filiation métier, pas d’une
+    # référence hydrographique ni d’un besoin technique de la mission.
+    rivers = {uid for uid, in db.execute(
+        "SELECT DISTINCT parent_id FROM v_liens_patrimoine WHERE parent_famille='cours_eau'")}
     for family, uid, name in db.execute(
             'SELECT famille,objet_id,designation FROM v_objets_patrimoine ORDER BY famille,designation,objet_id'):
         if family in SELECTABLE and (family != 'cours_eau' or uid in rivers):

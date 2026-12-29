@@ -125,12 +125,16 @@ def disambiguate(db):
                 THEN ' [' || substr(id,1,8) || ']' ELSE '' END WHERE {clause}; END""")
 
 
-def install(db, source, specs, prest_tables, *, selective=False):
+def install(db, source, specs, prest_tables, *, scope=None):
+    selective = scope is not None
     db.execute('''CREATE TABLE collecte_liens_fixes(
                   parent_famille TEXT, parent_id TEXT, famille TEXT, objet_id TEXT,
                   PRIMARY KEY(parent_famille,parent_id,famille,objet_id)) WITHOUT ROWID''')
-    if not selective:
-        db.executemany('INSERT INTO collecte_liens_fixes VALUES(?,?,?,?)', static_links(source, specs))
+    fixed = static_links(source, specs)
+    if scope is not None:
+        fixed = ((pf, pid, family, uid) for pf, pid, family, uid in fixed
+                 if uid in scope.ids.get(family, ()) and pid in scope.ids.get(pf, ()))
+    db.executemany('INSERT INTO collecte_liens_fixes VALUES(?,?,?,?)', fixed)
     disambiguate(db)
     disorder_names.install(db, source, specs)
     descendants = [*prest_tables]
@@ -147,17 +151,8 @@ def install(db, source, specs, prest_tables, *, selective=False):
                     BEGIN SELECT RAISE(ABORT,'Créer les aménagements hydrauliques au bureau'); END""")
             elif name == 'digues':
                 db.execute(f"""CREATE TRIGGER {table}_nouvelle_digue BEFORE INSERT ON {table}
-                    WHEN NEW.type_initial IS NOT NULL OR NOT EXISTS
-                         (SELECT 1 FROM systemes WHERE id=NEW.parent_id)
-                         OR EXISTS (SELECT 1 FROM {table} WHERE id=NEW.id OR fid=NEW.fid)
-                    BEGIN SELECT RAISE(ABORT,'Choisissez un système d’endiguement de la mission'); END""")
-                for event in ('UPDATE', 'DELETE'):
-                    guard = 'OLD.type_initial IS NOT NULL'
-                    if event == 'UPDATE':
-                        guard += ' OR NEW.type_initial IS NOT NULL OR NOT EXISTS (SELECT 1 FROM systemes WHERE id=NEW.parent_id)'
-                    db.execute(f"""CREATE TRIGGER {table}_digue_{event} BEFORE {event} ON {table}
-                        WHEN {guard}
-                        BEGIN SELECT RAISE(ABORT,'Digue du départ en consultation ou système absent'); END""")
+                    WHEN EXISTS (SELECT 1 FROM {table} WHERE id=NEW.id OR fid=NEW.fid)
+                    BEGIN SELECT RAISE(ABORT,'Identité de digue déjà utilisée'); END""")
             if name in CATALOG_FAMILIES:
                 parent = 'NEW.famille,NEW.parent_id' if spec.parents else 'NULL,NULL'
                 fields = 'designation,famille,parent_id' if spec.parents else 'designation'

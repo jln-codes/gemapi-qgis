@@ -171,9 +171,6 @@ def field_permissions(layer, family):
         layer.setCustomProperty('QFieldSync/is_feature_addition_locked', True)
     if family == 'digues':
         layer.setFieldAlias(layer.fields().indexFromName('parent_id'), 'Système d’endiguement')
-        for operation in ('attribute_editing', 'geometry_editing', 'feature_deletion'):
-            layer.setCustomProperty(f'QFieldSync/is_{operation}_locked_expression_active', True)
-            layer.setCustomProperty(f'QFieldSync/{operation}_locked_expression', '"type_initial" IS NOT NULL')
         constraint(layer, 'designation', 'length(trim("designation"))>0 AND length($geometry)>0',
                    'Saisissez une désignation et numérisez un tracé de longueur positive.')
 

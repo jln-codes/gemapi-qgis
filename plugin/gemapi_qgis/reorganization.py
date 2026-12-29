@@ -10,10 +10,10 @@ from qgis.core import QgsCoordinateReferenceSystem, QgsPointXY
 from .date_display import display_date
 from .digitize import GeometryCapture, KINDS, append_geometry_part, geometry_from_vertices, geometry_part_count
 from .feature_details import designation
-from .linked_objects import DIMENSION_CHANGE, SUPPORTS, change_dimension, linked_record
+from .linked_objects import CLASSIFICATION, DIMENSION_CHANGE, SUPPORTS, change_dimension, linked_record
 from .native_edit import check_linked_write
 from .patrimoine import ancetres
-from .patrimony_picker import PatrimonyResults, catalog_label, catalog_rows
+from .patrimony_picker import PatrimonyResults, catalog_label, catalog_rows, origin_rows
 from .record import TARGETS
 from .reclassification import DISORDER, preview, reclassify
 from .reparent_dialog import FAMILIES, PatrimonyOperation, readonly_label
@@ -34,6 +34,15 @@ def populate(combo, items, selected=None):
     combo.blockSignals(False)
 
 
+def characteristic_choices(db, ref):
+    if not ref:
+        return [(0, 'Non'), (1, 'Oui')]
+    items = list(db.execute(f"SELECT id,libelle FROM {ref} ORDER BY libelle LIKE 'Indéfini%' DESC,libelle"))
+    if items and not items[0][1].startswith('Indéfini'):
+        items.insert(0, (None, 'Choisir…'))
+    return items
+
+
 class Reorganization(PatrimonyOperation):
     def __init__(self, plugin, family=None, uid=None):
         super().__init__(plugin.iface.mainWindow())
@@ -42,7 +51,7 @@ class Reorganization(PatrimonyOperation):
         check_linked_write(plugin.session, self.db)
         self.fixed_origin = bool(family and uid)
         self.capture = self.geometry = None
-        self.setWindowTitle('Réorganiser' if self.fixed_origin else 'Réorganiser depuis le catalogue')
+        self.setWindowTitle('Réorganiser')
         self.resize(800, 552)
         layout = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -65,7 +74,9 @@ class Reorganization(PatrimonyOperation):
         _, origin = section('Objet d’origine')
         self.family, self.operation = QComboBox(), QComboBox()
         search = QLineEdit()
-        self.object = PatrimonyResults(search, self.options, self.object_label, self)
+        self.object = PatrimonyResults(search, self.origin_options, self.origin_label, self)
+        search.setPlaceholderText('Désignation, type ou patrimoine…')
+        self.object.setMaxVisibleItems(12)
         self.context = readonly_label('')
         self.field(origin, 0, 0, 'Famille', self.family)
         self.field(origin, 0, 2, 'Objet', self.object)
@@ -77,21 +88,22 @@ class Reorganization(PatrimonyOperation):
         self.field(origin, 2, 0, 'Rattachement', self.context)
 
         self.details, details = section('Destination')
-        self.target, self.support = QComboBox(), QComboBox()
+        self.target, self.target_type, self.support = QComboBox(), QComboBox(), QComboBox()
         search_parent = QLineEdit()
         self.parent_object = PatrimonyResults(search_parent, self.options, self.object_label, self)
         self.name = QLineEdit()
-        self.field(details, 0, 0, 'Famille', self.target)
-        self.field(details, 0, 2, 'Parent', self.support)
-        self.field(details, 1, 0, 'Patrimoine', self.parent_object)
-        self.name_label = self.field(details, 1, 2, 'Désignation', self.name)
-        self.field(details, 2, 0, 'Recherche', search_parent)
+        self.field(details, 0, 0, 'Famille de destination', self.target)
+        self.target_type_label = self.field(details, 1, 0, 'Type de destination', self.target_type)
+        self.field(details, 2, 0, 'Famille du patrimoine parent', self.support)
+        self.field(details, 3, 0, 'Patrimoine parent', self.parent_object)
+        self.field(details, 3, 2, 'Rechercher le parent', search_parent)
+        self.name_label = self.field(details, 4, 0, 'Désignation de destination', self.name)
         self.lineage = readonly_label('')
-        details.addWidget(self.lineage, 3, 0, 1, 4)
+        details.addWidget(self.lineage, 5, 0, 1, 4)
         self.attributes = QGridLayout()
         self.attributes.setColumnStretch(1, 1)
         self.attributes.setColumnStretch(3, 1)
-        details.addLayout(self.attributes, 4, 0, 1, 4)
+        details.addLayout(self.attributes, 6, 0, 1, 4)
 
         self.drawing, drawing = section('Nouvelle géométrie')
         self.dimension = QComboBox()
@@ -129,6 +141,7 @@ class Reorganization(PatrimonyOperation):
         self.object.chosen.connect(self.choose_object)
         self.operation.currentIndexChanged.connect(self.choose_operation)
         self.target.currentIndexChanged.connect(self.choose_target)
+        self.target_type.currentIndexChanged.connect(self.update_confirmation)
         self.support.currentIndexChanged.connect(self.choose_support)
         self.parent_object.chosen.connect(self.review)
         self.append.toggled.connect(self.update_confirmation)
@@ -152,6 +165,13 @@ class Reorganization(PatrimonyOperation):
     def object_label(self, family, uid):
         return catalog_label(self.db, family, uid)
 
+    def origin_options(self, family, text, limit):
+        return origin_rows(self.db, family, text, limit)
+
+    def origin_label(self, family, uid):
+        rows = origin_rows(self.db, family, identity=uid)
+        return rows[0][1] if rows else None
+
     def load_objects(self, uid=None):
         family = self.family.currentData()
         self.object.set_family(family, uid)
@@ -164,9 +184,9 @@ class Reorganization(PatrimonyOperation):
         if family == DISORDER:
             operations.append(('demote', 'Revenir à une observation'))
         if family in SUPPORTS and not self.fixed_origin:
-            operations.append(('move', 'Changer le rattachement'))
+            operations.append(('move', 'Transférer'))
         if family in DIMENSION_CHANGE:
-            operations.append(('dimension', 'Changer la dimension géométrique'))
+            operations.append(('dimension', 'Changer la géométrie'))
         populate(self.operation, operations)
         populate(self.target, [(None, 'Choisir une famille…'),
                                *((f, text) for f, text in FAMILIES.items() if f != family)])
@@ -180,7 +200,7 @@ class Reorganization(PatrimonyOperation):
 
     def choose_operation(self):
         operation = self.operation.currentData()
-        self.ok.setText({'move': 'Changer le rattachement…', 'dimension': 'Enregistrer la géométrie…',
+        self.ok.setText({'move': 'Transférer…', 'dimension': 'Changer la géométrie…',
                          'promote': 'Promouvoir en désordre…', 'demote': 'Revenir à une observation…'}
                         .get(operation, 'Reclasser…'))
         self.details.setVisible(operation == 'class')
@@ -318,15 +338,28 @@ class Reorganization(PatrimonyOperation):
             button.setEnabled(False)
 
     def choose_target(self):
-        families = SUPPORTS.get(self.target.currentData(), ())
+        target = self.target.currentData()
+        families = SUPPORTS.get(target, ())
+        classification = CLASSIFICATION.get(target)
+        self.type_key = classification[0] if classification else None
+        self.target_type.setVisible(bool(classification))
+        self.target_type_label.setVisible(bool(classification))
+        if classification:
+            populate(self.target_type, characteristic_choices(self.db, classification[1]))
+        current = self.support.currentData()
+        if current not in families:
+            current = self.trail[0][0] if self.trail and self.trail[0][0] in families else None
         populate(self.support, [(None, 'Choisir une famille…'),
-                                *((f, TARGETS[f].label) for f in families)])
+                                *((f, TARGETS[f].label) for f in families)], current)
         self.support.setEnabled(bool(families))
         self.choose_support()
 
     def choose_support(self):
         family = self.support.currentData()
-        self.parent_object.set_family(family)
+        selected = self.parent_object.selected if self.parent_object.family == family else None
+        if not selected and self.trail and self.trail[0][0] == family:
+            selected = self.trail[0][1]
+        self.parent_object.set_family(family, selected)
         self.review()
 
     def update_confirmation(self):
@@ -384,15 +417,12 @@ class Reorganization(PatrimonyOperation):
                 self.tracking_start.setCalendarPopup(True)
                 self.tracking_start.setDisplayFormat('dd/MM/yyyy')
                 self.field(self.attributes, 0, 0, 'Début du suivi *', self.tracking_start)
-            for i, (key, (title, ref)) in enumerate(self.plan.missing.items(), int(self.tracking_start is not None)):
+            if self.type_key in self.plan.missing:
+                self.inputs[self.type_key] = self.target_type
+            missing = [(key, spec) for key, spec in self.plan.missing.items() if key != self.type_key]
+            for i, (key, (title, ref)) in enumerate(missing, int(self.tracking_start is not None)):
                 combo = QComboBox()
-                items = [(0, 'Non'), (1, 'Oui')]
-                if ref:
-                    items = list(self.db.execute(f"SELECT id,libelle FROM {ref} "
-                                                 "ORDER BY libelle LIKE 'Indéfini%' DESC,libelle"))
-                    if items and not items[0][1].startswith('Indéfini'):
-                        items.insert(0, (None, 'Choisir…'))
-                populate(combo, items)
+                populate(combo, characteristic_choices(self.db, ref))
                 self.inputs[key] = combo
                 self.field(self.attributes, i // 2, 2 * (i % 2), title, combo)
                 combo.currentIndexChanged.connect(self.update_confirmation)
@@ -446,7 +476,8 @@ class Reorganization(PatrimonyOperation):
                 return
             check_linked_write(self.plugin.session, self.db)
             reclassify(self.db, self.plan, self.name.text(), values, append_note=self.append.isChecked(),
-                       tracking_start=self.tracking_start.date().toString('yyyy-MM-dd') if self.tracking_start else None)
+                       tracking_start=self.tracking_start.date().toString('yyyy-MM-dd') if self.tracking_start else None,
+                       reset_urgencies=bool(self.plan.reset_urgencies))
             self.accept()
             self.plugin._patrimony_saved(self.plan.target, self.db, previous=self.plan.source)
         except (ValueError, sqlite3.Error, OSError) as exc:

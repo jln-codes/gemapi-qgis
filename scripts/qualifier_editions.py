@@ -59,7 +59,8 @@ def report(edition, evidence, lot, revision):
     if (disorders["dimensions"] != ["points", "lignes", "polygones"] or not disorders["repli"]
             or not disorders["observation_desordre_vegetation"] or not disorders["cycle_fenetres"]):
         raise ValueError("Recette des fiches cartographiques incomplète")
-    if not all(galleries[key] for key in ('rattachement_direct', 'reclassement_direct')):
+    if not all(galleries[key] for key in ('rattachement_direct', 'reclassement_direct',
+                                         'selecteur_volumineux', 'edition_photo_contextuelle')):
         raise ValueError("Recette du rattachement et du reclassement depuis les fiches incomplète")
     if not all(galleries[key] for key in ('changement_dimension', 'suivi_aller_retour')):
         raise ValueError("Recette du changement de dimension et des conversions de suivi incomplète")
@@ -113,7 +114,7 @@ Révision `{revision}`. Linux, QGIS {projects["qgis"]}, Python {platform.python_
 - Reconstruction de Montagny, 100 prestations, 123 copies JPEG indépendantes et 20 références volontairement absentes. PDF détaillé de {desktop['pdf_detail_pages']} pages sur échantillon avec « Photographie indisponible » et synthèse contrôlée. La mission complète contient 143 fiches photo et 123 fichiers, la sélective 8 fiches et 5 fichiers.
 - Commande composite et refus atomique, couches privées, réouverture, correction géométrique native via OGR, retour des collections mixtes, microsecondes et NULL vérifiés.
 - Format 16 identifié, missions complètes et sélectives, refus croisés, géométries propres et héritages dynamiques, liens hors périmètre, compensation des médias et rejeu sans doublon. Retours vérifiés en EPSG 2154 et 3942 à 3950.
-- Réseau hydrographique intégral vérifié dans chaque mode, comparaison des identités et géométries avec la source, contrôle du catalogue et des suivis hors périmètre. Créations de digues avec rattachement au système de la mission, refus des modifications des digues préexistantes, conservation de l’identité et rejeu. Les essais utilisent le fournisseur OGR.
+- Réseau hydrographique intégral vérifié dans chaque mode, comparaison des identités et géométries avec la source, contrôle du catalogue et des suivis hors périmètre. Création, modification et suppression admissibles de digues, contrôles des dépendances, des bornes et des héritages, conservation de l’identité et rejeu. Les essais utilisent le fournisseur OGR.
 - Validation des créations au bureau par défaut, choix explicite, conservation des valeurs lors des corrections, y compris NULL, et conservation des règles terrain. Les commandes de gestion des tronçons et de modification du tracé sont distinctes. Les tests comparent la géométrie binaire avant et après segmentation et vérifient les destinations neutres du reclassement.
 - Observations patrimoniales avec ou sans dessin, identification et rendu des trois dimensions, ajout, modification, retrait et rejeu. Contrôles de chronologie sur les observations, les désordres et les {15 if full else 14} familles patrimoniales à début obligatoire. Construction à neuf au modèle 925 et missions au format 16.
 - Deux missions sur deux digues, conservation des saisies indépendantes, conflits sur modification, suppression, transfert et reclassement. Photo sur observation conservée, confirmation de la reprise d’une observation compatible et de sa photo, refus d’une urgence incompatible et d’un lien vers l’ancienne famille. Bilan revérifié sous transaction et rejeu sans doublon.
@@ -129,7 +130,7 @@ QGIS Desktop en profil vierge, création et réouverture des dix projets, démon
 
 Reclassement individuel, réouverture de la galerie cible et conservation de sa photographie. Galeries natives de {len(galleries['familles'])} familles, observations et prestations. Galerie de {galleries['references']} références avec pagination SQL, changement d’entité, accès à l’observation et à la photographie, visionneuse, fichiers indisponibles, actualisation et table attributaire en mode formulaire.
 
-Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop. Depuis la galerie native, choix cartographique de la végétation, confirmation de la remise de l’urgence à Indéfini, aller-retour et annulation vérifiés. UUID, données métier et photographie conservés. Depuis les tables attributaires, transfert et reclassement accessibles par leurs actions directes.
+Fiches des désordres sur les trois dimensions : identification cartographique, table attributaire, historique, galerie, rattachement, lecture seule et repli du widget vérifiés sous QGIS Desktop. Depuis la galerie native, choix cartographique de la végétation, confirmation de la remise de l’urgence à Indéfini, aller-retour et annulation vérifiés. UUID, données métier et photographie conservés. Le sélecteur d’origine est qualifié sur 402 désordres, avec homonymes et tri numérique. La fiche native d’une photographie ouvre sa correction par UUID et affiche les métadonnées enregistrées.
 
 Consolidation 0.9.68 sous QGIS Desktop. {consolidation['fiche_masquee']}. Collages natifs {consolidation['collages'].lower()}. {consolidation['emprise_prestation']}.
 
@@ -139,9 +140,9 @@ Mises en page natives A3 : {native_maps["demo"]} cartes initiales dans Montagny.
 
 Avertissement harmonisé sur session d’édition incompatible, conservation du tampon et relance après annulation explicite, filiation intégrale du signalement et confirmation du rattachement vérifiés dans les deux éditions. Disponibilité contextuelle du logo et persistance séparée vérifiées en coexistence.
 
-Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et huit commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
+Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et sept commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
-QGZ personnalisé sur le modèle courant : {perennite["couches"]} couches et {perennite["relations"]} relations conservées, styles et ressources embarquées, actualisation directe avec harmonisation des longueurs, sauvegarde, retour arrière automatique et idempotence vérifiés. Ajout ciblé d’OpenStreetMap désactivé sous les fonds IGN, sauvegarde, préservation du XML existant et refus sur un dérivé. Création directe d’un projet standard depuis la base existante et retour d’une mission avec raster du projet dérivé vérifiés.
+QGZ personnalisé sur le modèle courant : {perennite["couches"]} couches et {perennite["relations"]} relations conservées, styles et ressources embarquées, actualisation directe avec harmonisation des longueurs, sauvegarde, retour arrière automatique et idempotence vérifiés. OpenStreetMap apparaît décoché sous les fonds IGN dans les projets standards. Création directe d’un projet standard depuis la base existante et retour d’une mission avec raster du projet dérivé vérifiés.
 
 ## Recette humaine en attente
 

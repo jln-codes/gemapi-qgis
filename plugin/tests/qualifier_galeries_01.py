@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(os.environ['GEMAPI_TEST_SCRIPT']).parent))
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QDate, QUrl
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QPushButton, QTabWidget, QToolButton, QWidget
+from qgis.PyQt.QtWidgets import QHBoxLayout, QPushButton, QTabWidget, QToolButton, QWidget
 from qgis.core import QgsDataSourceUri
 from qgis.gui import QgsAttributeForm, QgsDualView, QgsGui
 from qualifier_formulaires_02 import (QTimer, close, errors, grab, iface, monitor, out,
@@ -94,6 +94,60 @@ def gallery(form, total):
     assert select(controller.tabs, 'Photographies')
     assert page.total == total and len(page.rows) == min(total, 12), (page.total, total)
     return controller, page
+
+
+def large_origin_picker(root, tool, actor, parents):
+    from gemapi_qgis.spatialite import connect, transaction
+
+    with closing(connect(root / 'montagny.sqlite', actor)) as db, transaction(db):
+        kind, category, label = db.execute(
+            "SELECT id,categorie_id,libelle FROM types_desordre WHERE code='IND'").fetchone()
+        db.executemany("""INSERT INTO desordres(digue_id,designation,date_debut,categorie_desordre_id,type_desordre_id)
+                          VALUES(?,?,'2026-01-01',?,?)""",
+                       ((parent, f'Témoin-{num}', category, kind) for parent in parents for num in range(1, 202)))
+        child, = db.execute("SELECT id FROM desordres WHERE digue_id=? AND designation='Témoin-100'",
+                            (parents[0],)).fetchone()
+        parent_name, = db.execute('SELECT designation FROM digues WHERE id=?', (parents[0],)).fetchone()
+    editor = tool.reorganize()
+    editor.family.setCurrentIndex(editor.family.findData('desordres'))
+    options = editor.object
+    options.search.setText('temoin')
+    options.filter()
+    assert options.count() == 103 and options.maxVisibleItems() == 12
+    assert [options.itemText(i).split(' · ')[0] for i in (1, 2, 3, 10, 19, 20, 21)] == [
+        'Témoin-1', 'Témoin-1', 'Témoin-2', 'Témoin-5', 'Témoin-10', 'Témoin-10', 'Témoin-11']
+    assert options.itemText(1) != options.itemText(2)
+    options.search.setText(f'Témoin-100 {label} {parent_name}')
+    options.filter()
+    assert options.count() == 2 and options.itemData(1) == child
+    options.setCurrentIndex(1)
+    options.search.setText('Sans résultat')
+    options.filter()
+    assert options.currentData() == child
+    close(editor)
+
+
+def contextual_photo_edit(photo):
+    from gemapi_qgis.surveillance import PhotoDialog, active_editors
+
+    layer, feature = feature_for('photos', photo)
+    child = iface.getFeatureForm(layer, feature)
+    child.show()
+    settle()
+    modifier = child.findChild(QPushButton, 'gemapi_edit_in_extension')
+    assert modifier and modifier.isEnabled() and modifier.isVisible() and layer.readOnly()
+    identity = tuple(feature[key] for key in ('id', 'storage_key', 'observation_id', 'prestation_id'))
+    modifier.click()
+    settle()
+    editor, = [window for window in active_editors() if isinstance(window, PhotoDialog)]
+    assert editor.uid == photo
+    editor.attributes.fields['commentaire'].setPlainText('Correction depuis la fiche native')
+    editor.save()
+    settle()
+    saved = child.attributeForm().feature()
+    assert saved['commentaire'] == 'Correction depuis la fiche native'
+    assert tuple(saved[key] for key in ('id', 'storage_key', 'observation_id', 'prestation_id')) == identity
+    close(child)
 
 
 def contextual_creations(root, tool, parent, disorder):
@@ -386,11 +440,11 @@ def run():
         form = next(sip.cast(w, QgsAttributeForm) for w in dual.findChildren(QWidget)
                     if w.inherits('QgsAttributeForm') and w.isVisibleTo(dual))
         transfer = form.findChild(QPushButton, 'gemapi_transfer')
-        assert transfer.isVisible() and transfer.text() == 'Changer le rattachement…'
+        assert transfer.isVisible() and transfer.text() == 'Transférer…'
         transfer.click()
         settle()
         changing = tool.reparent_dialog
-        assert changing.uid == uid and changing.windowTitle() == 'Changer le rattachement'
+        assert changing.uid == uid and changing.windowTitle() == 'Transférer'
         assert not changing.confirm.isEnabled()
         changing.family.setCurrentIndex(changing.family.findData('ah_stockage'))
         assert not changing.confirm.isEnabled()
@@ -405,7 +459,7 @@ def run():
         with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
             assert recorded_parent(db, ('reseaux_equipements', uid)) == chosen
         action = form.findChild(QPushButton, 'gemapi_reclassify')
-        assert action and action.isVisible() and action.isEnabled()
+        assert action and action.isVisible() and action.isEnabled() and action.text() == 'Réorganiser…'
         action.click()
         settle()
         modal = tool.reparent_dialog
@@ -416,11 +470,9 @@ def run():
         assert not modal.ok.isEnabled() and modal.effects.isHidden()
         grab(modal, 'destination-neutre')
         modal.target.setCurrentIndex(modal.target.findData('ouvrages_particuliers'))
-        assert modal.support.currentData() is None and not modal.ok.isEnabled()
         family, parent = modal.trail[0]
-        modal.support.setCurrentIndex(modal.support.findData(family))
-        assert modal.parent_object.currentData() is None and not modal.ok.isEnabled()
-        modal.parent_object.setCurrentIndex(modal.parent_object.findData(parent))
+        assert modal.support.currentData() == family and modal.parent_object.currentData() == parent
+        assert modal.target_type.isVisible() and modal.target_type.count() > 0
         assert modal.plan and modal.plan.note and not modal.ok.isEnabled()
         modal.append.setChecked(True)
         settle()
@@ -499,6 +551,8 @@ def run():
         settle()
         button = native.findChild(QToolButton, 'gemapi_lifecycle')
         assert button is not None and button.isVisible() and button.isEnabled()
+        bar = native.attributeForm().findChild(QHBoxLayout, 'gemapi_native_commands')
+        assert bar and bar.indexOf(button) >= 0 and bar.contentsMargins().left() >= 8
         # Le formulaire peut reconstruire ses widgets en conservant son interface.
         native_form = tracked(native.attributeForm())
         sip.delete(button)
@@ -539,9 +593,14 @@ def run():
         with closing(connect(root / 'montagny.sqlite', readonly=True)) as db:
             disorder, digue = db.execute('SELECT id,digue_id FROM desordres WHERE digue_id IS NOT NULL LIMIT 1').fetchone()
         contextual_creations(root, tool, digue, disorder)
+        step('Édition de la photographie depuis sa fiche native')
+        contextual_photo_edit(parents['digues'][2])
+        step('Recherche et tri sur 402 désordres homonymes')
+        large_origin_picker(root, tool, actor, (digue, empty if digue != empty else unvisited))
         assert not errors, errors
         report.update(references=545, familles=list(parents), table_formulaire=True,
-                      rattachement_direct=True, reclassement_direct=True,
+                      rattachement_direct=True, reclassement_direct=True, selecteur_volumineux=True,
+                      edition_photo_contextuelle=True,
                       changement_dimension=True, suivi_aller_retour=True, cycle_de_vie=True, creations_contextuelles=True)
         (out/'resultat.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
     except Exception:

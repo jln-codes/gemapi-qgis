@@ -12,11 +12,11 @@ from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS, validate
 from ..photo_records import METADATA
 from ..photo_paths import PHOTO_UUID, managed_photo
 from ..patrimoine import libelle_metier
-from ..spatialite import connect, installed_srid, require_actor, transaction
+from ..spatialite import begin_context, connect, installed_srid, require_actor, transaction
 from ..spatialite_operations import insert
 from ..surveillance_media import fingerprint, image_source, photo_batch
 
-from .data import (ORIGINS, REFERENCES, STORE, canonical_uuid, exchange_db,
+from .data import (ORIGINS, REFERENCES, STORE, canonical_uuid, dike_bounds, exchange_db, geometry,
                    digest, mobile_state, office_state, parent_key, parent_state, payload)
 from .heritage import FAMILIES, LABELS, contracts
 from . import association_transfer, disorder_names, heritage_transfer
@@ -36,6 +36,7 @@ class Plan:
     conflicts: list = field(default_factory=list)
     errors: list = field(default_factory=list)
     recoveries: list = field(default_factory=list)
+    sections: dict = field(default_factory=dict)
 
     def summary(self):
         lines = []
@@ -55,6 +56,9 @@ class Plan:
         if self.recoveries:
             lines.append('Reprise à confirmer · nouvelles observations sur des objets reclassés au bureau')
             lines.extend(self.recoveries)
+        for name, length, bounds in self.sections.values():
+            markers = ' · '.join(f'{start:g} m' for _, start, _, _ in bounds)
+            lines.append(f'{name} · nouveau tracé de {length:g} m. Vérifiez les bornes conservées sur le tracé orienté · {markers}.')
         return '\n'.join(libelle_metier(line) for line in (*lines, *self.conflicts, *self.errors))
 
 
@@ -346,8 +350,6 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
         for uid, row in removed.items():
             touched.add((table, uid))
             try:
-                if table == 'digues' and uid in initial:
-                    raise ValueError('Une digue du départ est en consultation.')
                 time_value(row['instant'])
                 if uid in initial:
                     if (table == 'prestations' and uid not in current[table] and
@@ -397,8 +399,6 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                         photo_parent = check_photo_observation(db, frame, specs, current, plan, uid,
                                                                row['observation_id'], touched, resolved)
                 else:
-                    if table == 'digues' and seed and row != seed:
-                        raise ValueError('Une digue du départ est en consultation.')
                     if table == 'ah' and not seed and 'digues' in specs:
                         raise ValueError('Créer les aménagements hydrauliques au bureau.')
                     time_value(row['instant'])
@@ -460,6 +460,22 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
     heritage_transfer.check_links(db, plan, parents, exclusions)
     disorder_names.check_collisions(db, plan, mobile)
     changes.analyse(current, parents, office_parents, trace, replay)
+    changed_traces = {step['id']: step['desired'] for step in plan.steps
+                      if step['table'] == 'digues' and step['action'] == 'update'
+                      and step['desired']['wkb'] != current['digues'][step['id']]['wkb']}
+    if changed_traces:
+        bounds = dike_bounds(db, changed_traces)
+        departure = frame.get('troncons_digues')
+        for uid, desired in changed_traces.items():
+            sections = bounds.get(uid, [])
+            name = desired['values']['designation']
+            length = geometry(desired['wkb'], True).length()
+            if departure is not None and departure.get(uid, []) != sections:
+                plan.conflicts.append(f'{name} · le découpage a changé depuis le départ.')
+            elif sections and sections[-1][1] >= length:
+                plan.conflicts.append(f'{name} · une borne dépasse le nouveau tracé. Vérifiez le découpage au bureau.')
+            elif sections:
+                plan.sections[uid] = (name, length, sections)
     if plan.steps:
         author = db.execute('SELECT actif FROM techniciens WHERE id=?', (frame['auteur_id'],)).fetchone()
         if author is None:
@@ -499,11 +515,23 @@ def apply_prestation(db, step, srid):
 
 def apply_steps(db, plan, files, srid):
     later_starts = []
+    specs = contracts(db, surveillance=True) if any(step['table'] in FAMILIES for step in plan.steps) else {}
+    if plan.sections:
+        # Chaque attestation SQL couvre une seule digue. Les contextes
+        # successifs restent sous le même verrou et le même COMMIT.
+        for step in plan.steps:
+            if step['table'] == 'digues' and step['id'] in plan.sections:
+                db.execute('DELETE FROM _ecriture')
+                begin_context(db, verified_dike=step['id'])
+                heritage_transfer.write(db, specs['digues'], step, srid, set_fields)
+        db.execute('DELETE FROM _ecriture')
+        begin_context(db)
     association_transfer.remove(db, plan.steps)
-    if any(step['table'] in FAMILIES for step in plan.steps):
-        specs = contracts(db, surveillance=True)
+    if specs:
         for step in plan.steps:
             if step['table'] in specs and step['desired'] is not None:
+                if step['table'] == 'digues' and step['id'] in plan.sections:
+                    continue
                 # Si le début avance, déplacer les observations avant leur parent.
                 if (step['table'] == 'desordres' and step['action'] == 'update'
                         and db.execute('SELECT date_debut FROM desordres WHERE id=?', (step['id'],)).fetchone()[0]
@@ -584,12 +612,15 @@ def preview(source, root, folder, receipt):
                        integrated_creations(receipt, frame['identifiant']), specs)
 
 
-def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=None, accept_recoveries=False):
+def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=None,
+              accept_recoveries=False, accept_sections=False):
     """Le plan est contrôlé à nouveau sous le verrou d'écriture du modèle canonique."""
     if confirmed.errors or confirmed.conflicts:
         raise ValueError(confirmed.summary())
     if confirmed.recoveries and not accept_recoveries:
         raise ValueError('Confirmez la reprise des observations après reclassement dans le bilan.')
+    if confirmed.sections and not accept_sections:
+        raise ValueError('Confirmez les bornes conservées sur les nouveaux tracés dans le bilan.')
     if not confirmed.steps:
         return None
     source, folder, receipt, frame = inputs(source, folder, receipt)

@@ -168,6 +168,7 @@ class TerrainCommands:
             QMessageBox.critical(self.window, self.plugin.menu_name, str(exc))
 
     def return_collection(self, source, root, anchor, folder, receipt):
+        from ..cartography import sector_database
         from ..native_edit import ensure_saved, reload_saved_layer
         from ..project_context import layer_path
         from ..session_data import business_table, local_author
@@ -179,10 +180,15 @@ class TerrainCommands:
             QMessageBox.information(self.window, 'Bilan de réintégration', plan.summary())
             return
         box = QMessageBox(QMessageBox.Question, 'Bilan de réintégration', plan.summary(), parent=self.window)
-        label = 'Confirmer la reprise et réintégrer le lot' if plan.recoveries else 'Réintégrer le lot'
+        if plan.sections and plan.recoveries:
+            label = 'Confirmer le bilan et réintégrer le lot'
+        elif plan.sections:
+            label = 'Confirmer les bornes et réintégrer le lot'
+        else:
+            label = 'Confirmer la reprise et réintégrer le lot' if plan.recoveries else 'Réintégrer le lot'
         apply = box.addButton(label, QMessageBox.AcceptRole)
         cancel = box.addButton('Annuler', QMessageBox.RejectRole)
-        if plan.recoveries:
+        if plan.recoveries or plan.sections:
             box.setTextFormat(Qt.PlainText)
             box.setDefaultButton(cancel)
         box.exec()
@@ -190,14 +196,20 @@ class TerrainCommands:
             return
         actor = local_author(source)
         integrate(source, root, folder, receipt, actor, plan, accept_recoveries=bool(plan.recoveries),
+                  accept_sections=bool(plan.sections),
                   ensure_saved=lambda: ensure_saved(anchor, anchor_source))
         changed = {step['table'] for step in plan.steps}
-        if 'prestations' in changed:
+        if changed & {'prestations', 'digues'}:
             changed.update(('prestations_fiches', 'prestations_carte'))
+        if 'digues' in changed:
+            changed.add('desordres')
         project = QgsProject.instance()
         for layer in project.mapLayers().values():
             if (layer.providerType() == 'spatialite' and layer_path(layer, project) == source
                     and business_table(QgsDataSourceUri(layer.source())) in changed):
+                reload_saved_layer(layer, update_extents=True)
+            elif ('digues' in changed and layer.providerType() == 'virtual' and sector_database(layer.source())
+                  and layer_path(layer, project) == source):
                 reload_saved_layer(layer, update_extents=True)
         if self.plugin.session:
             self.plugin.session.invalidate_native()

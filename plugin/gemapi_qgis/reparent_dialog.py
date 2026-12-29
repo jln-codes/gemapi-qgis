@@ -74,7 +74,7 @@ class ReparentDialog(PatrimonyOperation):
         self.current = parent_values(table, record)
         if self.current is None:
             raise ValueError('Le transfert exige un parent enregistré.')
-        self.setWindowTitle('Changer le rattachement')
+        self.setWindowTitle('Transférer')
 
         body = QWidget(self)
         content = QVBoxLayout(body)
