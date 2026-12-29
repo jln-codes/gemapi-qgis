@@ -2,6 +2,8 @@
 
 Ouvrir une mission de format 16 et autoriser son extension de projet après en avoir vérifié la provenance. Les outils de carte, le GPS et les photographies restent ceux de QField.
 
+Dans une mission sélective, rechercher le patrimoine dans le catalogue de la mission. La carte affiche aussi les cours d’eau hors périmètre, dont les suivis restent au bureau.
+
 1. Depuis la carte, toucher **Ajouter · Rechercher → Créer une prestation**, puis chercher le patrimoine. Depuis une fiche, choisir **Depuis cet objet → Créer une prestation**. Un composant peut être le patrimoine principal. Depuis un désordre, vérifier son patrimoine prérempli et le lien informatif proposé.
 2. Vérifier le rattachement et choisir la localisation dans **Emprise et objets liés**. Renseigner la catégorie, le type, les dates, le statut, le prestataire et le technicien.
 3. Vérifier les liens et les contributions avant d’enregistrer. Dans la liste, filtrer par patrimoine, période, désignation ou liens existants. Un filtre ne modifie aucun lien. **Lier** établit une association informative. **Pour l’emprise** rend le lien contributeur. Les composants nouvellement liés doivent appartenir directement au patrimoine principal.

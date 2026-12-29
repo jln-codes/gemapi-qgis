@@ -932,7 +932,7 @@ Item {
     }
     function rolesPatrimoine(fam) {
         return Object.keys(contrat.tables[fam] || {}).filter(role=>role.startsWith("p_") &&
-            !["desordres","observations"].includes(fam) && couche(role) && !couche(role).readOnly)
+            !["ah","desordres","observations"].includes(fam) && couche(role) && !couche(role).readOnly)
     }
     function famillesCreation(parent) {
         return Object.keys(contrat.tables).filter(fam=>rolesPatrimoine(fam).length && (!parent || admissible(fam,parent)))

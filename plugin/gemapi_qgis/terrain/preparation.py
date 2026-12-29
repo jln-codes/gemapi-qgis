@@ -14,7 +14,7 @@ from ..session_data import business_table
 from ..spatialite import connect, installed_srid
 from .data import historical_file
 from .heritage import LABELS
-from .scope import PATRIMONY, Selection, calculate
+from .scope import SELECTABLE, Selection, calculate, selectable_objects
 from . import rasters
 
 TITLES = {**LABELS, 'systemes': 'Système d’endiguement', 'troncons_virtuels': 'Tronçons'}
@@ -27,14 +27,11 @@ class PreparationCancelled(Exception):
 def qgis_selection(project, source):
     selected = set()
     for layer in project.mapLayers().values():
-        if (layer.providerType() not in ('spatialite', 'virtual') or not layer.selectedFeatureCount()
+        if (layer.providerType() != 'spatialite' or not layer.selectedFeatureCount()
                 or layer_path(layer, project) != source):
             continue
-        family = ('troncons_virtuels' if layer.providerType() == 'virtual' else
-                  business_table(QgsDataSourceUri(layer.source())))
-        if family == 'troncons_virtuels_carte':
-            family = 'troncons_virtuels'
-        if family in PATRIMONY and layer.fields().indexFromName('id') >= 0:
+        family = business_table(QgsDataSourceUri(layer.source()))
+        if family in SELECTABLE and layer.fields().indexFromName('id') >= 0:
             request = (QgsFeatureRequest().setFilterFids(layer.selectedFeatureIds())
                        .setFlags(QgsFeatureRequest.NoGeometry).setSubsetOfAttributes(['id'], layer.fields()))
             selected.update((family, str(feature['id'])) for feature in layer.getFeatures(request))
@@ -190,10 +187,7 @@ class DepartureDialog(QDialog):
             if kind == 'communes':
                 rows = [(uid, name) for uid, name in db.execute('SELECT id,nom FROM communes ORDER BY nom,id')]
             else:
-                rows = [((family, uid), f'{TITLES[family]} · {name}')
-                        for family, uid, name in db.execute(
-                            'SELECT famille,objet_id,designation FROM v_objets_patrimoine ORDER BY famille,designation,objet_id')
-                        if family in PATRIMONY]
+                rows = [(key, f'{TITLES[key[0]]} · {name}') for key, name in selectable_objects(db)]
         selected = self.selection_cache[kind]
         rows.sort(key=lambda row: row[0] not in selected)
         with QSignalBlocker(self.objects):

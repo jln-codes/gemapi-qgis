@@ -134,7 +134,7 @@ def verify_qfield(missions):
                     assert layer.findtext('flags/Searchable') == '0'
                     assert root.find(f"layer-tree-group//layer-tree-layer[@id='{layer.findtext('id')}']") is None
                 assert layer.findtext('flags/Identifiable') == ('0' if context or background or private else '1'), layer.findtext('layername')
-                if context or layer.findtext('layername') in ('Digues', 'Tronçons'):
+                if context or layer.findtext('layername') in ('Systèmes d’endiguement', 'Tronçons'):
                     assert layer.get('readOnly') == '1', layer.findtext('layername')
             tree = root.find('layer-tree-group')
             groups = [group.get('name') for group in tree.findall('layer-tree-group')]
@@ -305,13 +305,17 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     from plugin.gemapi_qgis.project_template import complete_template
     complete_template(template.getroot())
     expected_ids = {layer.findtext("id") for layer in template.findall("./projectlayers/maplayer")}
-    ign = {"plan_ign_epure", "plan_ign_raster", "orthophotographies_ign"}
+    from plugin.gemapi_qgis.project_template import IGN_BACKGROUND_ORDER, OSM_ID, OSM_LICENSE
+    ign = set(IGN_BACKGROUND_ORDER)
     assert {layer.findtext("id") for layer in layers if layer.findtext("id") != "patrimoine_digues_impression"} == expected_ids | ign
     backgrounds = xml.find("layer-tree-group/layer-tree-group[@name='Fonds de carte']")
     assert backgrounds.get("mutually-exclusive") == '1'
-    assert {layer.get("id") for layer in backgrounds.findall("layer-tree-layer")} - ign == {
-        key for key in expected_ids if key.startswith("OSM_Standard")}
-    assert len(backgrounds.findall("layer-tree-layer")) == 4
+    nodes = backgrounds.findall("layer-tree-layer")
+    assert tuple(node.get("id") for node in nodes) == (*IGN_BACKGROUND_ORDER, OSM_ID)
+    assert nodes[-1].get("checked") == "Qt::Unchecked" and nodes[-1].get("name") == "OpenStreetMap"
+    osm = next(layer for layer in layers if layer.findtext("id") == OSM_ID)
+    assert osm.find("attribution").get("href") == OSM_LICENSE
+    assert OSM_ID in xml.findtext("properties/CopyrightLabel/Label")
     epure = next(layer for layer in layers if layer.findtext("id") == "plan_ign_epure")
     assert epure.findtext("provider") == "xyzvectortiles" and epure.find("renderer") is not None
     assert {r.get("id") for r in xml.findall("relations/relation")} == {r.get("id") for r in template.findall("relations/relation")}

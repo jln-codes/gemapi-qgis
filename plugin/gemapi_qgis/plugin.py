@@ -79,6 +79,7 @@ class SigMilieuxUX(QObject):
         self.logo_action = None
         self.author_action = None
         self.maintenance_action = None
+        self.osm_action = None
         self.recreation_action = None
         self.layouts_timer = None
         self._layout_changes = set()
@@ -175,6 +176,10 @@ class SigMilieuxUX(QObject):
         self.maintenance_action.setObjectName("gemapi_qgis_maintenance_action")
         self.maintenance_action.triggered.connect(self._maintain_project)
         self.iface.addPluginToMenu(self.menu_name, self.maintenance_action)
+        self.osm_action = QAction("Ajouter OpenStreetMap au projet maître…", self.iface.mainWindow())
+        self.osm_action.setObjectName("gemapi_qgis_osm_action")
+        self.osm_action.triggered.connect(lambda: self._maintain_project(add_osm=True))
+        self.iface.addPluginToMenu(self.menu_name, self.osm_action)
         self.recreation_action = QAction("Créer un projet depuis une base existante…", self.iface.mainWindow())
         self.recreation_action.setObjectName("gemapi_qgis_recreation_action")
         self.recreation_action.triggered.connect(lambda: self._maintain_project(recreate=True))
@@ -322,6 +327,7 @@ class SigMilieuxUX(QObject):
         self.author_action.setEnabled(active)
         self.logo_action.setEnabled(active)
         self.maintenance_action.setEnabled(active)
+        self.osm_action.setEnabled(active)
         for action in self.terrain_actions:
             action.setEnabled(active)
         self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
@@ -381,12 +387,14 @@ class SigMilieuxUX(QObject):
             if command == "demo" and path:
                 self.demo.finish(path)
 
-    def _maintain_project(self, *, recreate=False):
+    def _maintain_project(self, *, recreate=False, add_osm=False):
         from .project_open import maintain_project, recreate_project
 
         try:
-            operation = recreate_project if recreate else maintain_project
-            operation(self.iface, before_switch=self._confirm_project_switch)
+            if recreate:
+                recreate_project(self.iface, before_switch=self._confirm_project_switch)
+            else:
+                maintain_project(self.iface, before_switch=self._confirm_project_switch, add_osm=add_osm)
         finally:
             self._discard_confirmed = False
 
@@ -463,6 +471,10 @@ class SigMilieuxUX(QObject):
             self.iface.removePluginMenu(self.menu_name, self.maintenance_action)
             self.maintenance_action.deleteLater()
             self.maintenance_action = None
+        if self.osm_action is not None:
+            self.iface.removePluginMenu(self.menu_name, self.osm_action)
+            self.osm_action.deleteLater()
+            self.osm_action = None
         if self.recreation_action is not None:
             self.iface.removePluginMenu(self.menu_name, self.recreation_action)
             self.recreation_action.deleteLater()

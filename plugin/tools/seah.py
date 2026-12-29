@@ -342,7 +342,7 @@ def compose(target):
             text = notice(text) if path.suffix == ".md" else application(path.name, text)
             if path.name == "demo_storage.py":
                 text = re.sub(r"^TAR_SIZE = .*", "TAR_SIZE = 10536960", text, flags=re.M)
-                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "dc036872c9abc28f0ecf88054896e78ea7bd6d93fe204895edefeaab4a9fd45e"', text, flags=re.M)
+                text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "82465b9fdc485f7f331e10e12f7d53d2803b81cbe678d166cdc827aa21ff17fc"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
             write_text(path, identity(text))

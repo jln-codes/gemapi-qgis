@@ -79,6 +79,54 @@ def database_contents(path):
         return result
 
 
+def check_osm(master):
+    from gemapi_qgis.project_maintenance import analyse_osm, archive, canonical
+    from gemapi_qgis.project_template import IGN_BACKGROUND_ORDER, OSM_ID
+
+    witness = master.with_name('Maître personnalisé sans OSM.qgz')
+    shutil.copyfile(master, witness)
+
+    def remove_osm(root):
+        layers = root.find('projectlayers')
+        layers.remove(layers.find(f"maplayer[id='{OSM_ID}']"))
+        tree = root.find('layer-tree-group')
+        fonds = tree.find("layer-tree-group[@name='Fonds de carte']")
+        fonds.remove(fonds.find(f"layer-tree-layer[@id='{OSM_ID}']"))
+        fonds.set('name', 'Fonds personnalisés')
+        fonds.set('mutually-exclusive-child', '1')
+        fonds.find(f"layer-tree-layer[@id='{IGN_BACKGROUND_ORDER[1]}']").set('checked', 'Qt::Checked')
+        order = tree.find('custom-order')
+        order.remove(order.find(f"item[.='{OSM_ID}']"))
+        # La comparaison ciblée accepte la source personnalisée du Plan Épuré.
+        layer = layers.find(f"maplayer[id='{IGN_BACKGROUND_ORDER[0]}']")
+        layer.find('datasource').text += '&legacy_test=1'
+        properties = root.find('properties')
+        properties.remove(properties.find('CopyrightLabel'))
+
+    rewrite(witness, remove_osm)
+    original = archive(witness)
+    plan = analyse_osm(witness)
+    assert plan.pending and not plan.report['conflits']
+    assert witness.read_bytes() == original['contents']
+    backup = plan.apply(witness.parent, backup_suffix='.qgz.bak')
+    assert backup.read_bytes() == original['contents']
+    assert not analyse_osm(witness).pending
+    updated = archive(witness)
+    assert {i.filename: data for i, data in updated['members'] if i.filename != updated['name']} == {
+        i.filename: data for i, data in original['members'] if i.filename != original['name']}
+    group = updated['root'].find("layer-tree-group/layer-tree-group[@name='Fonds personnalisés']")
+    assert tuple(node.get('id') for node in group.findall('layer-tree-layer')[:4]) == (*IGN_BACKGROUND_ORDER, OSM_ID)
+    assert group.find(f"layer-tree-layer[@id='{OSM_ID}']").get('checked') == 'Qt::Unchecked'
+    remove_added = updated['root']
+    remove_added.find('projectlayers').remove(remove_added.find(f"projectlayers/maplayer[id='{OSM_ID}']"))
+    group.remove(group.find(f"layer-tree-layer[@id='{OSM_ID}']"))
+    order = remove_added.find('layer-tree-group/custom-order')
+    order.remove(order.find(f"item[.='{OSM_ID}']"))
+    properties = remove_added.find('properties')
+    properties.remove(properties.find('CopyrightLabel'))
+    assert canonical(remove_added) == canonical(original['root'])
+
+
 def exercise():
     from gemapi_qgis.project_context import current, canonical_layer
     from gemapi_qgis.project_maintenance import analyse, archive, canonical, digest
@@ -101,6 +149,7 @@ def exercise():
     before = digest(master)
     initial_plan = analyse(master)
     assert not initial_plan.pending and not initial_plan.report['conflits']
+    check_osm(master)
     open_project(master, via_extension=True)
     assert current(project).path == dbpath and digest(master) == before
     digue = layer_for('digues')
@@ -435,6 +484,13 @@ def exercise():
     derived = demo/'Derive.qgz'
     project.setFileName(str(derived))
     assert project.write()
+    from gemapi_qgis.project_maintenance import analyse_osm
+    try:
+        analyse_osm(derived)
+    except ValueError as error:
+        assert 'projet maître' in str(error)
+    else:
+        raise AssertionError('Ajout OSM proposé au projet dérivé.')
     settle()
     assert dbpath in inspect_source(derived).databases
     project.setDirty(False)

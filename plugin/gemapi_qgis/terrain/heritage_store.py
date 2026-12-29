@@ -119,7 +119,7 @@ def disambiguate(db):
     for event, rows in (('INSERT', ('NEW',)), ('UPDATE OF titre', ('OLD', 'NEW')), ('DELETE', ('OLD',))):
         clause = ' OR '.join(f'(famille={row}.famille AND titre={row}.titre)' for row in rows)
         db.execute(f"""CREATE TRIGGER catalogue_homonymes_{event.split()[0]} AFTER {event} ON catalogue BEGIN
-            UPDATE catalogue SET libelle=titre || CASE WHEN EXISTS (
+            UPDATE catalogue SET libelle=titre || CASE WHEN famille NOT IN ('systemes','digues') AND EXISTS (
                 SELECT 1 FROM catalogue c WHERE c.famille=catalogue.famille
                 AND c.titre=catalogue.titre AND c.id<>catalogue.id)
                 THEN ' [' || substr(id,1,8) || ']' ELSE '' END WHERE {clause}; END""")
@@ -142,6 +142,22 @@ def install(db, source, specs, prest_tables, *, selective=False):
         label = mobile_label(spec)
         for table, _ in spec.layers():
             add_guards(db, table, name, selective=selective)
+            if name == 'ah':
+                db.execute(f"""CREATE TRIGGER {table}_consultation_creation BEFORE INSERT ON {table}
+                    BEGIN SELECT RAISE(ABORT,'Créer les aménagements hydrauliques au bureau'); END""")
+            elif name == 'digues':
+                db.execute(f"""CREATE TRIGGER {table}_nouvelle_digue BEFORE INSERT ON {table}
+                    WHEN NEW.type_initial IS NOT NULL OR NOT EXISTS
+                         (SELECT 1 FROM systemes WHERE id=NEW.parent_id)
+                         OR EXISTS (SELECT 1 FROM {table} WHERE id=NEW.id OR fid=NEW.fid)
+                    BEGIN SELECT RAISE(ABORT,'Choisissez un système d’endiguement de la mission'); END""")
+                for event in ('UPDATE', 'DELETE'):
+                    guard = 'OLD.type_initial IS NOT NULL'
+                    if event == 'UPDATE':
+                        guard += ' OR NEW.type_initial IS NOT NULL OR NOT EXISTS (SELECT 1 FROM systemes WHERE id=NEW.parent_id)'
+                    db.execute(f"""CREATE TRIGGER {table}_digue_{event} BEFORE {event} ON {table}
+                        WHEN {guard}
+                        BEGIN SELECT RAISE(ABORT,'Digue du départ en consultation ou système absent'); END""")
             if name in CATALOG_FAMILIES:
                 parent = 'NEW.famille,NEW.parent_id' if spec.parents else 'NULL,NULL'
                 fields = 'designation,famille,parent_id' if spec.parents else 'designation'

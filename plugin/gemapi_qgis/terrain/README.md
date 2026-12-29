@@ -1,4 +1,4 @@
-# Recette coordonnée 925 • gemapi-qgis 0.9.68
+# Recette coordonnée 925 • gemapi-qgis 0.9.69
 
 Préparer et réintégrer les missions au format 16 avec une base SQLite 925. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ. Une mission 924 au format 16 peut être réintégrée sur sa base d’origine mise à niveau sur place en 925. Terminer les autres missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
@@ -8,11 +8,15 @@ Préparer et réintégrer les missions au format 16 avec une base SQLite 925. Le
 2. Choisir **Extensions → gemapi-qgis → Préparer un projet terrain…**. Depuis la démonstration temporaire, créer une copie permanente. Conserver cette copie pendant toute la mission. Choisir un projet complet ou une sélection par objets, communes ou emprise. Vérifier les effectifs et le nombre de prestations verrouillées.
 3. Conserver au bureau le dossier `terrain/` avec les bordereaux. Transmettre uniquement le ZIP de la mission. Pour essayer la collecte et le retour, préparer sa propre mission depuis la démo permanente. Les missions de test Montagny générées pendant la qualification ne sont pas distribuées.
 
+Le sélecteur par objets propose les systèmes d’endiguement, les digues, les AH et leurs ouvrages, stockages et cours d’eau AH, les autres patrimoines racines admissibles et les cours d’eau ayant au moins un rattachement métier. Les désordres et composants secondaires suivent les règles de sélection de leurs parents. Sélectionner explicitement un cours d’eau inclut les digues et AH qui le référencent ainsi que les suivis admissibles selon les filtres choisis. Le tracé de chaque cours d’eau de la base est disponible sur la carte de toute mission, y compris sans rattachement ou hors du périmètre métier.
+
 ## Collecter hors connexion
 
 Importer le ZIP dans QField, ouvrir le projet et autoriser son extension QML de projet après vérification de sa provenance. Le groupe **Fonds de carte** propose OpenStreetMap. Ouvrir ce groupe et toucher l’œil de la couche dans la légende pour l’activer ou le désactiver. Laisser ce fond décoché hors connexion. Le contour du bassin versant est visible au départ lorsqu’il existe, même en mission sélective. Le choix du dernier fichier disponible par fiche privilégie la date de prise de vue puis, si elle manque, la date d’observation ou la fin de prestation. Les égalités sont départagées par UUID croissant.
 
 ### Depuis la carte ou une fiche
+
+Pour créer une digue, sélectionner **Digues** dans la barre native de numérisation, puis tracer à la main ou utiliser le GNSS de QField. Valider le tracé, choisir un système d’endiguement de la mission et renseigner la désignation. La longueur en mètres se calcule sur la géométrie. Depuis un système d’endiguement, la commande **Ajouter un composant** peut ouvrir le même parcours avec le parent renseigné. Une mission sans système admissible ne permet pas de créer une digue. Les systèmes, les tronçons et les digues déjà présentes au départ sont consultatifs. Créer les AH principaux au bureau. Les ouvrages, les zones de stockage, les cours d’eau AH et les patrimoines secondaires restent disponibles à la création en mission.
 
 - Toucher **Ajouter · Rechercher** pour commencer depuis la carte. **Rechercher une fiche** accepte une désignation, une famille ou une date. Sur une fiche identifiée, ouvrir **Historique** pour consulter les observations et les objets liés, ou **Depuis cet objet** pour créer une fiche liée ou modifier la localisation. Le rattachement se vérifie avant la saisie.
 - Choisir **Signaler un désordre**. Suivre la forme du patrimoine ou **Dessiner sur la carte** avec les outils natifs. Cocher **Première observation** si nécessaire. Une seule validation enregistre le signalement, la forme et cette observation. Annuler la création abandonne l’ensemble.

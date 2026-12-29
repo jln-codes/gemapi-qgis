@@ -10,11 +10,12 @@ from ..spatialite_operations import GEOMETRY_COLUMNS
 from ..suivi import TITLES
 
 # Ordre topologique des familles éditées. Les relations admises proviennent des FK.
-HERITAGE = ('ah', 'milieux_naturels', 'ah_stockage', 'ah_ouvrage', 'ah_sections',
+HERITAGE = ('digues', 'ah', 'milieux_naturels', 'ah_stockage', 'ah_ouvrage', 'ah_sections',
             *(family for family in GEOMETRY_COLUMNS if family not in ('desordres', 'observations')))
 FOLLOW_UP = ('desordres', 'observations')
 FAMILIES = (*HERITAGE, *FOLLOW_UP)
-LABELS = {'ah': 'Aménagements hydrauliques', **{family: target.label for family, target in TARGETS.items()}, **TITLES}
+LABELS = {'ah': 'Aménagements hydrauliques', 'systemes': 'Systèmes d’endiguement',
+          **{family: target.label for family, target in TARGETS.items()}, **TITLES}
 CATALOG_FAMILIES = {*TARGETS, 'ah', 'desordres'}
 TECHNICAL = {'id', 'cree_le', 'cree_par', 'modifie_par', 'date_modification', 'version',
              'multi_explicite', 'valide_par', 'date_validation', 'valid'}
@@ -53,14 +54,17 @@ class Contract:
             yield f'p_{self.table}_{kind}', kind
 
 
-def contracts(db, *, surveillance=False):
+def contracts(db, *, surveillance=False, digues=True):
     result = {}
     geometry_types = {}
     for table, field, kind in db.execute('SELECT f_table_name,f_geometry_column,geometry_type FROM geometry_columns'):
         geometry_types.setdefault(table, {})[field] = kind
     for table in FAMILIES if surveillance else HERITAGE:
+        if table == 'digues' and not digues:
+            continue
         fks = {field: ref for _, _, ref, field, *_ in db.execute(f'PRAGMA foreign_key_list({table})')}
-        parents = {ref: field for field, ref in fks.items() if ref in CATALOG_FAMILIES and field != 'cours_eau_id'}
+        parents = {ref: field for field, ref in fks.items()
+                   if ref in CATALOG_FAMILIES | {'systemes'} and field != 'cours_eau_id'}
         geoms = geometry_types.get(table, {})
         main_geom = 'geometry' if table in GEOMETRY_COLUMNS else TARGETS[table].geometry if table in TARGETS else None
         # Une fiche ordinaire, les dessins éventuels sont des enfants sans attribut métier.

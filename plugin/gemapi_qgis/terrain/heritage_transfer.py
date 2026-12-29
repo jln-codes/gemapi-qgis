@@ -42,8 +42,8 @@ def desired_object(spec, row, seed, before, refs):
     changed = not seed or wkb != before['wkb'] or any(row[name] != seed[name] for name in names)
     if not changed:
         return before, False
-    if spec.table == 'ah_sections' and geometry(wkb, True).length() <= 0:
-        raise ValueError('La section doit avoir une longueur positive.')
+    if spec.table in ('ah_sections', 'digues') and geometry(wkb, True).length() <= 0:
+        raise ValueError('Le tracé doit avoir une longueur positive.')
     values = {}
     for field in spec.fields:
         name, value = field.name, row[field.name]

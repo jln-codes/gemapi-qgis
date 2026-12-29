@@ -63,7 +63,7 @@ class NativeProjectTests(unittest.TestCase):
         from check_project_900 import check_project
         layer_count, _ = check_project(self.project)
         self.assertEqual(len(vector_layers), layer_count - 1)
-        self.assertTrue(self.layer("OSM Standard").isValid())
+        self.assertTrue(self.layer("OpenStreetMap").isValid())
         self.assertTrue(all(any(relation.referencingLayer() is layer or relation.referencedLayer() is layer
                                 for relation in self.project.relationManager().relations().values())
                             for layer in (self.layer("Parties physiques (fiches)"),

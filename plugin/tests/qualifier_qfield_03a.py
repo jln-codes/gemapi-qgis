@@ -79,6 +79,9 @@ def qualify(fixture, out):
             'vegetation': ('famille_vegetation', 'ARBRES', 'Arbres'),
         }
         digue, = db.execute('SELECT id FROM digues LIMIT 1').fetchone()
+        systeme, = db.execute('SELECT systeme_endiguement_id FROM digues WHERE id=?', (digue,)).fetchone()
+        ah, old_name, ah_author, ah_geom = db.execute(
+            'SELECT id,designation,cree_par,geom FROM ah ORDER BY id LIMIT 1').fetchone()
         old_storage, = db.execute('SELECT id FROM ah_stockage ORDER BY id LIMIT 1').fetchone()
         existing_observation = db.execute(
             "SELECT parent_famille,parent_id FROM v_liens_patrimoine WHERE famille IN ('observations','desordres') "
@@ -87,15 +90,23 @@ def qualify(fixture, out):
     folder, receipt = prepare(source, office, out / 'terrain', author)
     print(f'Départ Montagny : {perf_counter()-start:.3f} s', flush=True)
     created = {}
-    renamed = 'AH créé et renommé pendant la mission'
+    renamed = 'AH renommé pendant la mission'
 
     def fieldwork(store):
-        parents = {'digues': digue}
+        parents = {'digues': digue, 'ah': ah, 'systemes': systeme}
+        try:
+            create(store, 'p_ah_100', 100, author, {'designation': 'AH interdit'})
+        except RuntimeError as err:
+            assert 'au bureau' in str(err)
+        else:
+            raise AssertionError('Création AH acceptée.')
         for family, spec in specs.items():
+            if family == 'ah':
+                continue
             for table, kind in spec.layers():
                 fields = {} if family in LINKED_OBJECTS else {'designation': f'Recette {family} {kind}'}
                 if spec.parents:
-                    preferred = next(name for name in ('ah', 'ah_stockage', 'ah_ouvrage', 'milieux_naturels', 'digues')
+                    preferred = next(name for name in ('systemes', 'ah', 'ah_stockage', 'ah_ouvrage', 'milieux_naturels', 'digues')
                                      if name in spec.parents and name in parents)
                     fields.update(famille=preferred, parent_id=parents[preferred])
                 for field in spec.fields:
@@ -116,8 +127,9 @@ def qualify(fixture, out):
         layer.SetAttributeFilter(f"id='{parents['ah']}'")
         assert layer.GetNextFeature().GetField('libelle') == renamed
         layer.SetAttributeFilter(None)
-        new_ah = create(store, 'p_ah_100', 100, author, {'designation': 'AH abandonné'})
-        assert delete(store, 'p_ah_100', new_ah) == 0
+        cancelled = create(store, 'p_digues_2', 2, author,
+                           {'designation': 'Digue abandonnée', 'famille': 'systemes', 'parent_id': systeme})
+        assert delete(store, 'p_digues_2', cancelled) == 0
         # Préserver un changement de famille dans la même mise à jour.
         feature(store, 'p_equipements_mesure_4', parents['equipements_mesure'],
                 famille='ah_ouvrage', parent_id=parents['ah_ouvrage'])
@@ -140,7 +152,7 @@ def qualify(fixture, out):
             except RuntimeError as err:
                 refused = 'objets liés' in str(err)
             assert refused
-        return parents, prestation, new_ah
+        return parents, prestation, cancelled
 
     parents, prestation, abandoned = with_store(folder, fieldwork)
     with exchange_db(folder / STORE) as mobile:
@@ -151,7 +163,7 @@ def qualify(fixture, out):
     start = perf_counter()
     plan = preview(source, office, folder, receipt)
     print(f'Bilan Montagny : {perf_counter()-start:.3f} s', flush=True)
-    assert not plan.errors and not plan.conflicts and len(plan.steps) == len(created)+1, plan.summary()
+    assert not plan.errors and not plan.conflicts and len(plan.steps) == len(created)+2, plan.summary()
     from gemapi_qgis.terrain import transfer
     write = transfer.apply_steps
 
@@ -167,10 +179,11 @@ def qualify(fixture, out):
         else:
             raise AssertionError('Échec provoqué ignoré.')
     with closing(connect(source, readonly=True)) as db:
-        assert not db.execute('SELECT 1 FROM ah WHERE id=?', (parents['ah'],)).fetchone()
+        assert db.execute('SELECT designation FROM ah WHERE id=?', (ah,)).fetchone() == (old_name,)
+        assert not db.execute('SELECT 1 FROM digues WHERE id=?', (next(uid for family, uid in created if family == 'digues'),)).fetchone()
     integrate(source, office, folder, receipt, importer, plan)
     with closing(connect(source, readonly=True)) as db:
-        assert db.execute('SELECT designation,cree_par,geom FROM ah WHERE id=?', (parents['ah'],)).fetchone() == (renamed, author, None)
+        assert db.execute('SELECT designation,cree_par,geom FROM ah WHERE id=?', (ah,)).fetchone() == (renamed, ah_author, ah_geom)
         for family, extents in initial_extents.items():
             assert all(db.execute(f'SELECT geom FROM {family} WHERE id=?', (uid,)).fetchone() == (geom,)
                        for uid, geom in extents.items())

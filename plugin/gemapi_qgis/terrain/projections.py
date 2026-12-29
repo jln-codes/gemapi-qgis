@@ -20,11 +20,8 @@ def install(db, specs, dimensions, srid):
     visit, _ = next(specs['observations'].layers())
     supports = [(spec.table, table, kind) for spec in specs.values() if spec.variants
                 for table, kind in spec.layers()]
-    for family in ('digues', 'cours_eau'):
-        table = 'carte_' + family
-        if db.execute('SELECT 1 FROM gpkg_geometry_columns WHERE table_name=?', (table,)).fetchone():
-            db.execute(f'CREATE UNIQUE INDEX {table}_id ON {table}(id)')
-            supports.append((family, table, 2 if family == 'digues' else 5))
+    db.execute('CREATE UNIQUE INDEX carte_cours_eau_id ON carte_cours_eau(id)')
+    supports.append(('cours_eau', 'carte_cours_eau', ogr.wkbMultiLineString))
     inherited = ' AND '.join(f'NOT EXISTS (SELECT 1 FROM desordre_geom_{d} x WHERE x.desordre_id=d.id)'
                              for d in dimensions)
     for dim, (kind, _) in dimensions.items():

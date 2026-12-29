@@ -178,6 +178,10 @@ Conserver la désignation sauf correction explicite. Les valeurs spécifiques no
 
 Un retour terrain contrôle les changements de famille sur les objets modifiés, créés ou supprimés et sur leurs rattachements initiaux et proposés, y compris via observation, photographie et lien. Refaire le bilan sous transaction avant écriture. Refuser entièrement le retour en conflit. Une fiche inchangée sans incidence sur les modifications ne bloque pas la mission.
 
+Toutes les missions embarquent le réseau hydrographique complet pour la carte. Le catalogue des rattachements et les suivis restent soumis au périmètre métier. Une sélection explicite de cours d’eau inclut ses digues et AH référents et applique les filtres de collecte aux suivis.
+
+Une digue créée en mission doit porter un tracé de longueur strictement positive et référencer un système d’endiguement présent au départ et toujours disponible à l’intégration. Son UUID et l’auteur de collecte sont conservés. Le journal de retour conserve l’instant de saisie. Dans le modèle 925, la digue ne possède aucun champ `valid`. Les digues du départ, les systèmes d’endiguement et les tronçons se consultent sur le terrain. Les créations de l’entité principale AH sont réservées au bureau pour les nouveaux départs. Les droits sur les AH existants et la création de leurs composants restent applicables.
+
 Une photographie ajoutée à une observation conservée reste liée à cette observation si son identité et sa filiation sont vérifiées. Pour une nouvelle observation sur un objet reclassé, contrôler la cible unique, l’auteur de création et la géométrie de départ, l’admissibilité du rattachement et l’urgence Indéfini. Présenter le changement de famille et exiger la confirmation du lot. Ne jamais corriger automatiquement l’urgence. Une nouvelle prestation ou association visant une ancienne famille exige un nouvel examen métier. Ne déduire aucun changement de cible ou de rôle du seul UUID.
 
 ## Mesures, quantités et restitution

@@ -346,6 +346,8 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
         for uid, row in removed.items():
             touched.add((table, uid))
             try:
+                if table == 'digues' and uid in initial:
+                    raise ValueError('Une digue du départ est en consultation.')
                 time_value(row['instant'])
                 if uid in initial:
                     if (table == 'prestations' and uid not in current[table] and
@@ -395,6 +397,10 @@ def analyse(db, root, frame, mobile, folder, creations, specs=None):
                         photo_parent = check_photo_observation(db, frame, specs, current, plan, uid,
                                                                row['observation_id'], touched, resolved)
                 else:
+                    if table == 'digues' and seed and row != seed:
+                        raise ValueError('Une digue du départ est en consultation.')
+                    if table == 'ah' and not seed and 'digues' in specs:
+                        raise ValueError('Créer les aménagements hydrauliques au bureau.')
                     time_value(row['instant'])
                     desired, changed = heritage_transfer.desired_object(specs[table], row, seed, old, refs)
                     if changed and specs[table].parents and parent_key(
@@ -571,7 +577,7 @@ def preview(source, root, folder, receipt):
     source, folder, receipt, frame = inputs(source, folder, receipt)
     with closing(connect(source, readonly=True)) as db, exchange_db(folder / STORE) as mobile:
         db.execute('BEGIN')
-        specs = contracts(db, surveillance=frame.get('surveillance', False))
+        specs = contracts(db, surveillance=frame.get('surveillance', False), digues='digues' in frame['terrain'])
         state = mobile_state(mobile, frame['identifiant'], frame['srid'], frame['auteur_id'],
                              specs=specs)
         return analyse(db, Path(root).resolve(), frame, state, folder,
@@ -606,7 +612,7 @@ def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=N
                             for step in confirmed.steps]}
     write_exclusive(journal, payload(audit))
     with closing(connect(source, frame['auteur_id'])) as db, exchange_db(folder / STORE) as mobile:
-        specs = contracts(db, surveillance=frame.get('surveillance', False))
+        specs = contracts(db, surveillance=frame.get('surveillance', False), digues='digues' in frame['terrain'])
         state = mobile_state(mobile, frame['identifiant'], frame['srid'], frame['auteur_id'],
                              specs=specs)
         with photo_batch(db, root, photos) as staged, transaction(db):

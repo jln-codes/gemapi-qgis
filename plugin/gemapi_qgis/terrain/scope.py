@@ -5,19 +5,42 @@ from datetime import date
 from math import isfinite
 
 from ..cartography import ROOT_EXTENTS
+from ..patrimoine import libelle_metier
 from ..record import TARGETS
 from . import association_store
 from .heritage import HERITAGE, id_filter
 
 OPERATIONS = ('prestations', 'desordres', 'observations', 'photos')
-PATRIMONY = (*HERITAGE, 'systemes', 'digues', 'troncons_virtuels', 'cours_eau')
+PATRIMONY = (*HERITAGE, 'systemes', 'troncons_virtuels', 'cours_eau')
+SELECTABLE = ('systemes', 'digues', 'ah', 'ah_ouvrage', 'ah_stockage', 'ah_sections',
+              'milieux_naturels', 'cours_eau')
 SHAPES = {**{family: target.geometry for family, target in TARGETS.items()},
           'troncons_virtuels': 'geom', 'communes': 'geom'}
-CONTEXT = (*ROOT_EXTENTS, 'digues', 'cours_eau', 'troncons_virtuels', 'communes',
+CONTEXT = (*ROOT_EXTENTS, 'cours_eau', 'troncons_virtuels', 'communes',
            'contour_administratif', 'bassin_hydrographique')
 CONTEXT_FIELDS = ('id', 'source', 'nom', 'designation', 'commentaire', 'categorie',
                   'date_debut', 'date_fin', 'debut_m', 'fin_m', 'type_ecoulement', 'insee')
 TRONCONS = 'qgis_troncons_virtuels_carte'
+
+
+def river_objects(db):
+    """Les références hydrographiques sont des liens de sélection, sans filiation."""
+    links = defaultdict(set)
+    for family in ('ah', 'digues'):
+        for river, uid in db.execute(f'SELECT cours_eau_id,id FROM {family} WHERE cours_eau_id IS NOT NULL'):
+            links[river].add((family, uid))
+    for river, family, uid in db.execute(
+            "SELECT parent_id,famille,objet_id FROM v_liens_patrimoine WHERE parent_famille='cours_eau'"):
+        links[river].add((family, uid))
+    return links
+
+
+def selectable_objects(db):
+    rivers = river_objects(db)
+    for family, uid, name in db.execute(
+            'SELECT famille,objet_id,designation FROM v_objets_patrimoine ORDER BY famille,designation,objet_id'):
+        if family in SELECTABLE and (family != 'cours_eau' or uid in rivers):
+            yield (family, uid), libelle_metier(name)
 
 
 @dataclass(frozen=True)
@@ -168,6 +191,7 @@ def calculate(db, root, selection, srid, resolver):
     selected = set(selection.objects)
     if any(family not in PATRIMONY or (family, uid) not in identities for family, uid in selected):
         raise ValueError('Un objet patrimonial sélectionné est absent de la base.')
+    explicit_rivers = {uid for family, uid in selected if family == 'cours_eau'}
     spatial = region_for(db, selection, srid)
     if spatial is not None:
         selected.update((family, uid) for family in SHAPES if family != 'communes'
@@ -184,6 +208,10 @@ def calculate(db, root, selection, srid, resolver):
         if family in PATRIMONY:
             heritage[parent].add(child)
     targets = walk(selected, heritage) if selection.descendants and selection.objects else set(selected)
+    if explicit_rivers:
+        links = river_objects(db)
+        associated = {key for uid in explicit_rivers for key in links[uid] if key[0] in PATRIMONY}
+        targets.update(walk(associated, heritage) if selection.descendants else associated)
     descendants = targets - selected
     operational_roots = {child for parent in targets for child in down[parent] if child[0] in OPERATIONS}
     operations = walk(operational_roots, down)

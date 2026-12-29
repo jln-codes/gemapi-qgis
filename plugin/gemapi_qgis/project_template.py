@@ -25,7 +25,35 @@ from .form_layout import configure
 from .spatialite import EDITION, connect, installed_srid
 
 
-IGN_BACKGROUND_IDS = frozenset(('plan_ign_epure', 'plan_ign_raster', 'orthophotographies_ign'))
+IGN_BACKGROUND_ORDER = ('plan_ign_epure', 'plan_ign_raster', 'orthophotographies_ign')
+IGN_BACKGROUND_IDS = frozenset(IGN_BACKGROUND_ORDER)
+OSM_ID = 'OSM_Standard_26b7e24e_b975_4c5f_8f3d_cac8f4186859'
+OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+OSM_CREDIT = '© les contributeurs d’OpenStreetMap'
+OSM_LICENSE = 'https://www.openstreetmap.org/copyright'
+
+
+def desktop_osm(layer, node):
+    """Configurer le fond hérité sans modifier son identité ni sa source."""
+    layer.find('layername').text = 'OpenStreetMap'
+    attribution = layer.find('attribution')
+    attribution.set('href', OSM_LICENSE)
+    attribution.text = OSM_CREDIT
+    layer.find('resourceMetadata/rights').text = f'{OSM_CREDIT} · {OSM_LICENSE}'
+    node.attrib.update(name='OpenStreetMap', checked='Qt::Unchecked')
+
+
+def osm_credit(root):
+    properties = root.find('properties')
+    if properties.find('CopyrightLabel') is not None:
+        return False
+    decoration = ET.SubElement(properties, 'CopyrightLabel')
+    ET.SubElement(decoration, 'Enabled', type='bool').text = 'true'
+    ET.SubElement(decoration, 'Label', type='QString').text = (
+        f"[% if(is_layer_visible('{OSM_ID}'), '{OSM_CREDIT} · {OSM_LICENSE}', '') %]")
+    ET.SubElement(decoration, 'MarginH', type='int').text = '2'
+    ET.SubElement(decoration, 'MarginV', type='int').text = '2'
+    return True
 
 
 def _project_extent(db, crs):
@@ -179,7 +207,7 @@ def ign_backgrounds(root):
     layer_list = root.find('projectlayers')
     tree = root.find('layer-tree-group')
     group = tree.find("layer-tree-group[@name='Fonds de carte']")
-    osm_node = group.find('layer-tree-layer')
+    osm_node = group.find(f"layer-tree-layer[@id='{OSM_ID}']")
     osm = next(layer for layer in layer_list if layer.findtext('id') == osm_node.get('id'))
     sources = []
     uri = QgsDataSourceUri()
@@ -239,7 +267,9 @@ def ign_backgrounds(root):
                                       source=layer.findtext('datasource'), providerKey=layer.findtext('provider'),
                                       expanded='0', checked='Qt::Unchecked'))
     group.set('mutually-exclusive', '1')
-    group.set('mutually-exclusive-child', str(len(sources)))
+    group.set('mutually-exclusive-child', '-1')
+    desktop_osm(osm, osm_node)
+    osm_credit(root)
     order = tree.find('custom-order')
     for index, (identifier, _) in enumerate(sources):
         items = list(order)

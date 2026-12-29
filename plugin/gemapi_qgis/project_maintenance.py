@@ -9,12 +9,13 @@ import os
 import shutil
 from pathlib import Path
 import tempfile
+from urllib.parse import parse_qs
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from .project_context import qualify, source_signature
 from .project_service import _database_paths, project_layers
-from .project_template import IGN_BACKGROUND_IDS, project_bytes
+from .project_template import IGN_BACKGROUND_IDS, OSM_ID, OSM_URL, desktop_osm, osm_credit, project_bytes
 from .cartography import CHARTER, SECTOR_VIEW, layer_family
 from .project_resources import resource_path
 from .measure_display import length_fields
@@ -196,6 +197,62 @@ def _add_standard_backgrounds(root, reference, conflicts):
             layers.append(deepcopy(standard))
         elif existing[key].findtext('datasource') != standard.findtext('datasource'):
             conflicts.append(f"{standard.findtext('layername')} · identifiant déjà utilisé par une autre source.")
+
+
+def analyse_osm(path):
+    """Ajouter seulement le fond OSM et ses crédits au maître enregistré."""
+    path = Path(path).resolve(strict=True)
+    document = archive(path)
+    root = deepcopy(document['root'])
+    layers = root.find('projectlayers')
+    tree = root.find('layer-tree-group')
+    if (layers.findall("maplayer[@embedded='1']") or
+            tree.findall(".//Option[@name='embedded_project']")):
+        raise ValueError('Ouvrez le projet maître pour y ajouter OpenStreetMap.')
+    _project_contract(path, document)
+
+    def osm_source(layer):
+        if layer.findtext('provider') != 'wms':
+            return False
+        params = parse_qs(layer.findtext('datasource', ''))
+        return params.get('type') == ['xyz'] and params.get('url') == [OSM_URL]
+
+    registered = layers.findall('maplayer')
+    if any(osm_source(layer) for layer in registered):
+        return SyncPlan(None, document, root, document['contents'],
+                        {'changements': [], 'conflits': [], 'personnalisations_conservees': []}, False)
+    if (any(layer.findtext('id') == OSM_ID for layer in registered)
+            or tree.find(f".//layer-tree-layer[@id='{OSM_ID}']") is not None):
+        raise ValueError('L’identifiant standard d’OpenStreetMap est utilisé par une autre source.')
+    groups = [group for group in tree.findall('layer-tree-group')
+              if {node.get('id') for node in group.findall('layer-tree-layer')} >= IGN_BACKGROUND_IDS]
+    if len(groups) != 1:
+        raise ValueError('Les trois fonds IGN doivent se trouver dans un même groupe de premier niveau.')
+    group, = groups
+    template = ET.parse(resource_path('project.qgs.in')).getroot()
+    layer = template.find(f"./projectlayers/maplayer[id='{OSM_ID}']")
+    node = template.find(f".//layer-tree-layer[@id='{OSM_ID}']")
+    desktop_osm(layer, node)
+    layers.append(layer)
+    insert_at = max(i for i, child in enumerate(group) if child.get('id') in IGN_BACKGROUND_IDS) + 1
+    index = sum(child.tag in ('layer-tree-group', 'layer-tree-layer') for child in list(group)[:insert_at])
+    active = group.get('mutually-exclusive-child')
+    if active is not None and int(active) >= index:
+        group.set('mutually-exclusive-child', str(int(active) + 1))
+    group.insert(insert_at, node)
+    order = tree.find('custom-order')
+    if order is not None:
+        position = max((i + 1 for i, item in enumerate(order) if item.text in IGN_BACKGROUND_IDS),
+                       default=len(order))
+        item = ET.Element('item')
+        item.text = OSM_ID
+        order.insert(position, item)
+    warnings = []
+    if not osm_credit(root):
+        warnings.append('Décoration de copyright conservée. Affichez les crédits OpenStreetMap lors de son utilisation.')
+    report = {'changements': ['Ajouter OpenStreetMap sous les trois fonds IGN, désactivé.'],
+              'conflits': [], 'personnalisations_conservees': warnings}
+    return SyncPlan(None, document, root, _payload(document, root), report, True)
 
 
 def _restore_charter_tree(tree, wanted, managed):

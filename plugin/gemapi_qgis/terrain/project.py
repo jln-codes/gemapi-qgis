@@ -9,7 +9,7 @@ from qgis.PyQt.QtCore import QVariant
 from qgis.core import (
     Qgis, QgsAttributeEditorContainer, QgsAttributeEditorField, QgsExpressionContextUtils,
     QgsAttributeEditorRelation, QgsCoordinateReferenceSystem,
-    QgsDefaultValue, QgsEditFormConfig, QgsEditorWidgetSetup, QgsExpression, QgsField,
+    QgsDefaultValue, QgsEditFormConfig, QgsEditorWidgetSetup, QgsExpression, QgsFeatureRequest, QgsField,
     QgsFieldConstraints, QgsFillSymbol, QgsMapLayer,
     QgsOptionalExpression, QgsProject, QgsProperty, QgsRasterLayer, QgsRectangle, QgsReferencedRectangle,
     QgsRelation, QgsRelationContext, QgsSymbol, QgsVectorLayer,
@@ -164,6 +164,18 @@ def tracking(layer, author_id):
             ('id', UUID_EXPR, False), ('instant', UTC_EXPR, True),
             ('auteur_id', literal(author_id), False)):
         layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expression, update))
+
+
+def field_permissions(layer, family):
+    if family == 'ah':
+        layer.setCustomProperty('QFieldSync/is_feature_addition_locked', True)
+    if family == 'digues':
+        layer.setFieldAlias(layer.fields().indexFromName('parent_id'), 'Système d’endiguement')
+        for operation in ('attribute_editing', 'geometry_editing', 'feature_deletion'):
+            layer.setCustomProperty(f'QFieldSync/is_{operation}_locked_expression_active', True)
+            layer.setCustomProperty(f'QFieldSync/{operation}_locked_expression', '"type_initial" IS NOT NULL')
+        constraint(layer, 'designation', 'length(trim("designation"))>0 AND length($geometry)>0',
+                   'Saisissez une désignation et numérisez un tracé de longueur positive.')
 
 
 def parent_form(layer, catalog, families):
@@ -578,6 +590,9 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             photographs = (relation(project, layer, photos, 'observation_id', 'Photographies de l’observation')
                            if spec.table == 'observations' else None)
             heritage_form(layer, catalog, refs, spec, author_id, photographs)
+            field_permissions(layer, spec.table)
+            if spec.table == 'digues' and scope and not scope.ids['systemes']:
+                layer.setReadOnly(True)
             if layer.isSpatial():
                 extent.combineExtentWith(layer.extent())
             parents.append((layer, spec.table))
@@ -607,7 +622,14 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         layer = gpkg(folder, 'carte_' + table, title)
         add_layer(project, heritage if target or table in ROOT_EXTENTS or scope and table == 'troncons_virtuels' else territory, layer,
                   identifiable=table not in ('communes', 'contour_administratif', 'bassin_hydrographique'))
-        if not scope or any(family == table for family, _ in scope.selected):
+        if scope and table == 'cours_eau':
+            rivers = ','.join(literal(uid) for family, uid in sorted(scope.selected) if family == table)
+            if rivers:
+                # La vue initiale d’une sélection ne couvre que ses cours d’eau métier.
+                for feature in layer.getFeatures(QgsFeatureRequest().setFilterExpression(f'"id" IN ({rivers})')):
+                    if feature.hasGeometry():
+                        extent.combineExtentWith(feature.geometry().boundingBox())
+        elif not scope or any(family == table for family, _ in scope.selected):
             extent.combineExtentWith(layer.extent())
         if table == 'communes':
             layer.renderer().setSymbol(QgsFillSymbol.createSimple({
@@ -677,7 +699,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
         'familles': {**LABELS, 'prestations': 'Prestation', 'systemes': 'Système d’endiguement'},
         'parents': {**{k: list(v.parents) for k, v in specs.items()}, 'prestations': list(TARGETS)},
         'tables': {**{k: dict(v.layers()) for k, v in specs.items()},
-                   **{k: {'carte_' + k: 2} for k in ('digues', 'cours_eau')},
+                   'cours_eau': {'carte_cours_eau': 5},
                    'prestations': {'collecte_prestations': 100}, 'systemes': {'systemes': 100}},
         'composants': list(LINKED_OBJECTS), 'principaux': PRINCIPALS,
         'categories': [dict(id=key, libelle=name) for name, key in categories],

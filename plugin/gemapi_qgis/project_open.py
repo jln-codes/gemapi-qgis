@@ -183,9 +183,9 @@ def recreate_project(iface, *, before_switch=lambda: True):
         QMessageBox.warning(parent, "Créer un projet depuis une base existante", str(error))
 
 
-def maintain_project(iface, *, before_switch=lambda: True):
+def maintain_project(iface, *, before_switch=lambda: True, add_osm=False):
     """Actualiser explicitement le QGZ actuel en préservant la base."""
-    from .project_maintenance import analyse, digest
+    from .project_maintenance import analyse, analyse_osm, digest
     from tempfile import NamedTemporaryFile
     import os
     parent = iface.mainWindow()
@@ -193,21 +193,22 @@ def maintain_project(iface, *, before_switch=lambda: True):
     try:
         _maintenance_ready(project)
         path = Path(project.fileName()).resolve()
-        plan = analyse(path)
+        plan = analyse_osm(path) if add_osm else analyse(path)
         restoring = False
         while True:
             conflicts = plan.report['conflits']
             pending = plan.pending and not conflicts
             summary = ("Des configurations sont à examiner avant toute modification." if conflicts else
                        f"{len(plan.report['changements'])} adaptations sont proposées. Une sauvegarde sera créée avant écriture."
-                       if pending else "Aucune modification de configuration proposée.")
+                       if pending else "Le fond OpenStreetMap est déjà présent." if add_osm
+                       else "Aucune modification de configuration proposée.")
             if pending and restoring:
                 summary += " Les styles et cartes automatiques gérés par GEMAPI reprendront leurs paramètres standard."
             box = QMessageBox(QMessageBox.Question if pending else QMessageBox.Information,
                               "Actualisation du projet", summary,
                               QMessageBox.Yes | QMessageBox.Cancel if pending else QMessageBox.Cancel, parent)
             restore = None
-            if not restoring and not conflicts:
+            if not add_osm and not restoring and not conflicts:
                 restore = box.addButton("Restaurer la configuration standard…", QMessageBox.ActionRole)
             box.setDetailedText("\n".join(conflicts + plan.report['changements'] + plan.report['personnalisations_conservees']))
             box.setDefaultButton(QMessageBox.Cancel)

@@ -14,6 +14,7 @@ from gemapi_qgis.spatialite import transaction
 from gemapi_qgis.terrain import transfer
 from gemapi_qgis.terrain.data import PROJECT, STORE, exchange_db
 from gemapi_qgis.terrain.package import prepare
+from gemapi_qgis.terrain.scope import Selection, selectable_objects
 from tests.model.test_prestations_objets_912 import Fixture
 
 HISTORY = '2026-12-20T14:32:18.123456+00:00'
@@ -198,7 +199,99 @@ def cycle(root):
     print('Terrain 16 · commande atomique, héritage, collection mixte, microsecondes, NULL et rejeu OK')
 
 
+def perimeter(root):
+    root.mkdir()
+    f = Fixture(root / 'source.sqlite')
+    local, remote, isolated, commune, other_system = (uid() for _ in range(5))
+    with closing(f.db) as db, transaction(db):
+        system, = db.execute('SELECT systeme_endiguement_id FROM digues WHERE id=?', (f.digue,)).fetchone()
+        db.execute("INSERT INTO systemes(id,designation,date_debut) VALUES(?,'Autre SE','2025-01-01')", (other_system,))
+        db.execute("""INSERT INTO communes(id,nom,insee,geom) VALUES(?,'Commune fictive','99001',
+            GeomFromText('MULTIPOLYGON(((-10 -10,30 -10,30 30,-10 30,-10 -10)))',2154))""", (commune,))
+        for key, x in ((local, 0), (remote, 1000), (isolated, 2000)):
+            db.execute("INSERT INTO cours_eau(id,designation,geom) VALUES(?,?,GeomFromText(?,2154))",
+                       (key, f'Cours fictif {x}', f'MULTILINESTRING(({x} 0,{x+10} 0))'))
+        db.execute('UPDATE digues SET cours_eau_id=? WHERE id=?', (local, f.digue))
+        db.execute("""UPDATE digues SET systeme_endiguement_id=?,cours_eau_id=?,
+            geom=GeomFromText('LINESTRING(1000 0,1010 0)',2154) WHERE id=?""", (other_system, remote, f.autre))
+        component = f.objet('equipements_mesure', 'POINT(3 3)')
+        local_work = f.prestation(parent=local, fk='cours_eau_id')
+        outside_work = f.prestation('POINT(1001 0)', parent=remote, fk='cours_eau_id')
+        rows = dict(selectable_objects(db))
+        assert {('cours_eau', local), ('cours_eau', remote), ('digues', f.digue)} <= rows.keys()
+        assert ('cours_eau', isolated) not in rows and ('equipements_mesure', component) not in rows
+        rivers = dict(db.execute('SELECT id,AsBinary(geom) FROM cours_eau'))
+    modes = [
+        ('complete', None, {local_work, outside_work}),
+        ('objets', Selection(objects=(('systemes', system),)), set()),
+        ('communes', Selection(communes=(commune,)), {local_work}),
+        ('emprise', Selection(extent=(-10, -10, 30, 30)), {local_work}),
+        ('cours', Selection(objects=(('cours_eau', remote),)), {outside_work}),
+    ]
+    for mode, selection, expected_work in modes:
+        folder, receipt = prepare(f.path, root, root / mode, f.actor, selection=selection)
+        with exchange_db(folder / STORE) as mobile:
+            hydro = mobile.execute('SELECT id,AsBinary(GeomFromGPB(geom)) FROM carte_cours_eau').fetchall()
+            assert len(hydro) == len(rivers) and dict(hydro) == rivers
+            assert {uid for uid, in mobile.execute('SELECT id FROM collecte_prestations')} == expected_work
+            if mode != 'complete':
+                assert not mobile.execute("SELECT id FROM catalogue WHERE famille='cours_eau' AND id=?", (isolated,)).fetchone()
+            if mode == 'cours':
+                assert {uid for uid, in mobile.execute('SELECT id FROM p_digues_2')} == {f.autre}
+            if mode == 'objets':
+                assert mobile.execute("SELECT 1 FROM catalogue WHERE id=?", (component,)).fetchone()
+                assert not mobile.execute("SELECT 1 FROM catalogue WHERE id=?", (remote,)).fetchone()
+        project = QgsProject()
+        assert project.read(str(folder / (PROJECT + '.qgz')))
+        water, = [layer for layer in project.mapLayers().values() if '|layername=carte_cours_eau|' in layer.source()]
+        assert water.isValid() and water.readOnly() and water.featureCount() == len(rivers)
+        project.clear()
+        if mode not in ('complete', 'objets'):
+            continue
+        with ogr.Open(str(folder / STORE), 1) as store:
+            layer = store.GetLayerByName('p_digues_2')
+            old = layer.GetNextFeature()
+            old.SetGeometry(ogr.CreateGeometryFromWkt('LINESTRING(0 0,2 0)'))
+            for operation in (lambda: layer.SetFeature(old), lambda: layer.DeleteFeature(old.GetFID())):
+                try:
+                    operation()
+                except RuntimeError as err:
+                    assert 'consultation' in str(err) or 'objets liés' in str(err)
+                else:
+                    raise AssertionError('Digue du départ modifiable.')
+            new = uid()
+            entry = ogr.Feature(layer.GetLayerDefn())
+            for key, val in dict(id=new, designation='Digue collectée', famille='systemes', auteur_id=f.actor,
+                                 date_debut='2026-12-20', instant=CAPTURE).items():
+                entry.SetField(key, val)
+            entry.SetGeometry(ogr.CreateGeometryFromWkt('LINESTRING(0 0,3 4,6 8)'))
+            entry.SetField('parent_id', other_system if selection else uid())
+            try:
+                layer.CreateFeature(entry)
+            except RuntimeError as err:
+                assert 'mission' in str(err) or 'Parent absent' in str(err)
+            else:
+                raise AssertionError('Rattachement hors mission accepté.')
+            entry.SetField('parent_id', system)
+            assert layer.CreateFeature(entry) == 0
+        args = f.path, root, folder, receipt
+        plan = transfer.preview(*args)
+        assert not (plan.errors or plan.conflicts) and len(plan.steps) == 1, plan.summary()
+        assert plan.steps[0]['provenance']['instant_terrain'] == CAPTURE
+        transfer.integrate(*args, f.actor, plan)
+        with closing(f.reader()) as db:
+            assert db.execute('SELECT longueur_m,cree_par,systeme_endiguement_id FROM digues WHERE id=?',
+                              (new,)).fetchone() == (10.0, f.actor, system)
+            assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
+            assert not db.execute('PRAGMA foreign_key_check').fetchall()
+        replay = transfer.preview(*args)
+        assert not (replay.errors or replay.conflicts or replay.steps) and replay.replayed == 1, replay.summary()
+    print('Terrain 16 · hydrographie intégrale, catalogue sélectif et créations de digues avec rejeu OK')
+
+
 if __name__ == '__main__':
     app = QgsApplication([], False)
     app.initQgis()
-    cycle(Path(sys.argv[1]).resolve())
+    target = Path(sys.argv[1]).resolve()
+    cycle(target)
+    perimeter(target / 'périmètre')

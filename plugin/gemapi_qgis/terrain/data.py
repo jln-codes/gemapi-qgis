@@ -126,6 +126,9 @@ def parent_state(db, ids=None):
         for uid, wkb in db.execute(
                 f'SELECT id,AsBinary({target.geometry}) FROM {family} WHERE {clause}', args):
             result[parent_key(family, uid)] = digest(wkb) if wkb else None
+    clause, args = heritage.id_filter(None if ids is None else ids.get('systemes', ()))
+    result.update((parent_key('systemes', uid), None) for uid, in db.execute(
+        f'SELECT id FROM systemes WHERE {clause}', args))
     clause, args = heritage.id_filter(None if ids is None else ids.get('desordres', ()))
     for uid, wkb in db.execute(f'SELECT id,AsBinary(geometry) FROM v_desordres_geometrie WHERE {clause}', args):
         result[parent_key('desordres', uid)] = digest(wkb) if wkb else None
@@ -135,7 +138,7 @@ def parent_state(db, ids=None):
 def catalog_rows(source, scope=None):
     for family, uid, label in source.execute(
             "SELECT famille, objet_id, designation FROM v_objets_patrimoine ORDER BY famille, objet_id"):
-        if family in heritage.CATALOG_FAMILIES and (not scope or uid in scope.ids[family]):
+        if family in heritage.CATALOG_FAMILIES | {'systemes'} and (not scope or uid in scope.ids[family]):
             yield family, uid, label
 
 
@@ -368,6 +371,9 @@ def create_store(folder, source, state, photo_paths, srid, collection, author_id
                    OR NEW.observation_id IS NOT OLD.observation_id
                    BEGIN SELECT RAISE(ABORT,'Parent de la photographie immuable'); END""")
         heritage_store.install(db, source, specs, prest_tables, selective=bool(scope))
+        if 'digues' in specs:
+            table, kind = next(specs['digues'].layers())
+            operations.check_geometry(db, table, kind, 'lignes', srid)
         association_store.install(db, specs, selective=bool(scope))
         install_shapes(db)
         projections.install(db, specs, DIMENSIONS, srid)
@@ -431,12 +437,13 @@ def context_layers(store, source, crs, scope):
         table = TRONCONS if family == 'troncons_virtuels' else family
         fields = tuple(field for _, field, *_ in source.execute(f'PRAGMA table_info({table})')
                        if field in CONTEXT_FIELDS)
-        clause, args = heritage.id_filter(scope.ids.get(family) if scope else None)
+        ids = scope.ids.get(family) if scope and family != 'cours_eau' else None
+        clause, args = heritage.id_filter(ids)
         if family in ROOT_EXTENTS:
             clause += " AND geom IS NOT NULL"
         rows = source.execute(
             f'SELECT {",".join(fields)},AsBinary(geom) FROM {table} WHERE {clause} ORDER BY id', args).fetchall()
-        if not rows:
+        if not rows and family != 'cours_eau':
             continue
         kind = ogr.wkbLineString if family == 'troncons_virtuels' else kinds[family]
         layer = store.CreateLayer(f'carte_{family}', crs, kind)
