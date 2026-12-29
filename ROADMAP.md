@@ -1,6 +1,6 @@
 # GEMAPI-QGIS — Feuille de route active
 
-**État au 28 décembre 2026 — releases publiques 0.9.68, modèle SQLite 925, format terrain 16 et proposition cartographique 0.1.2-draft.2.**
+**État au 29 décembre 2026 — releases publiques 0.9.68, modèle SQLite 925, format terrain 16 et proposition cartographique 0.1.2-draft.2.**
 
 Ce fichier est l'unique feuille de route du dépôt. Il décrit les travaux restants, les anomalies ouvertes, les dépendances et les arbitrages en attente. Il n'est ni un journal de développement, ni une archive de chantiers. Les règles permanentes relèvent d'[AGENTS.md](AGENTS.md), les décisions durables des contrats spécialisés et l'historique de Git.
 
@@ -25,6 +25,7 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 **Lots 1 à 5 clôturés le 28 décembre 2026.** La livraison couvre la pérennité des projets et l’édition native, la cartographie et la lisibilité, le changement de dimension et les reclassements autorisés, les opérations descendantes 01A à 01D et les créations contextuelles. Les réserves et travaux distincts restent suivis ci-dessous. [Bilan de publication](docs/publication.md#publication-consolidée-0968)
 
 ## 3. Arbitrages et suites des lots de stabilisation
+
 
 - **Maintenance des projets — à arbitrer.** Examiner séparément la simplification éventuelle des commandes de maintenance. Maintenir les sauvegardes, la stabilité des identifiants et des groupes intégrés, la préservation des personnalisations et la lecture seule du patrimoine dans les dérivés. Toute suppression de commande requiert une validation explicite.
 - **Convergence des mutations et reclassements — à coordonner avec GEMAPI-App.** Transmettre le contrat des conversions de suivi. Les retours complexes de désordre vers observation et la conversion inverse de patrimoine secondaire vers désordre nécessitent un arbitrage dédié. Côté App, vérifier les parcours géométriques déjà disponibles et la conservation des rattachements.
@@ -86,6 +87,7 @@ Les deux sujets ci-dessous relèvent d'une même réflexion de modèle à long t
 | GEMAPI-CARTOGRAPHIE-02C — Application GEMAPI-App | Autorisé, suivi dans GEMAPI-App | Référence initiale 0.1.0 commune transmise. Le correctif 0.1.1, la typographie et les corrections de légende font l'objet d'une intégration et d'une validation distinctes côté App ; ne pas présumer leur déploiement. Qualification App indépendante. |
 
 - **Réserve ouverte — étiquettes des fonds IGN.** La densité du Plan Épuré dépend du moteur de placement. Les étiquettes déjà rendues par le fournisseur dans les tuiles raster suivent ses propres règles.
+- **Réserve ouverte — reconstruction native Montagny sous Windows.** La pile 3.44.13 / SQLite 3.53.4 ne reproduit pas les octets Linux (métadonnées de versions, SCR et mises en page). Le lanceur local utilise la démonstration canonique vérifiée ; aucune empreinte assouplie. La reproduction à neuf entre piles différentes reste distincte de la construction locale qualifiée. Voir [construction](docs/construction.md#démonstration-canonique-sous-windows).
 - **Réserve ouverte — intégrité SQLite.** Maintenir les protections d’intégrité et la [réserve SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) tant qu’elle n’est pas levée.
 - **Réserve ouverte — QField Linux.** Vérifier les avertissements OGR observés pendant la qualification terrain 01B. La recette humaine de la version 0.9.61 est validée.
 - **Réserve ouverte — fermeture QGIS.** Incident observé lors de la fermeture des processus de capture de carte après enregistrement des captures (preuve locale `audits/publication-01/BILAN.md`). La cause et la portée restent à déterminer. Le téléchargement de la police Open Sans a également échoué pendant la réinstallation de qualification (rapports `QUALIFICATION.md`).
@@ -102,6 +104,7 @@ Les rappels suivants sont conservés temporairement pour le suivi des réserves 
 
 | Sujet | Statut | Travail restant / critères de clôture |
 |---|---|---|
+| GEMAPI-BUILD-WINDOWS-01 — Construction locale Windows | Clôturé le 29 décembre 2026 | Lanceur commun, Git/PyQGIS préservés, fins de ligne canoniques et refus de remplacement. Deux ZIP identiques aux ZIP publics, installation et ouverture qualifiées en profils vierges QGIS 3.44.13 depuis un clone `autocrlf=true`. Tests Linux ciblés ; CI automatique maintenue. Réserves de reconstruction native et fermeture QGIS suivies séparément. Preuves locales sous `audits/build-windows-01/`. |
 | GEMAPI-PUBLICATION-02 — Publication consolidée | Clôturé le 23 décembre 2026 | Recette humaine consolidée validée. Releases [GEMAPI-QGIS 0.9.65](https://github.com/jln-codes/gemapi-qgis/releases/tag/gemapi-924-0.9.65) et [SEAH-Suivi 0.9.65](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-924-0.9.65), tags et main sur `35532086a708cf1f6706b40a9971ffcc7efce7c1`, [CI réussie](https://github.com/jln-codes/gemapi-qgis/actions/runs/51233467415). Quatorze actifs publics vérifiés, modèle 924 et format 16. |
 | GEMAPI-CARTOGRAPHIE-02A — Charte cartographique commune | Clôturé le 24 décembre 2026 | Conception 0.1.0 validée par l’utilisateur, référence commune figée au commit `53da6248be8bb9e63137e74020d8a28b7a167150`, tag interne `v0.1.0`. La qualification technique des adaptateurs reste distincte. |
 | GEMAPI-QFIELD-RASTERS-01 — Rasters complémentaires hors ligne | Clôturé le 23 décembre 2026 | Sélection facultative des GeoTIFF autonomes et mosaïques VRT déclaratives, union des périmètres et tampon 0–100 m (25 m par défaut). Copie des tuiles entières nécessaires, mutualisation, conservation de la grille, des fenêtres, du rendu et du NoData. Diagnostic de couverture géométrique et du poids avant export, lacunes signalées. Les emprises NULL sont exclues et signalées. Les rasters sont au-dessus d’OpenStreetMap et sous les couches métier. Les contours de contexte laissent les rasters et les lacunes NoData visibles. Aucun retour raster en base, aucun téléchargement. Modèle 924 et format 16 conservés. Configurations complexes, sources distantes et dépendances annexes indispensables hors périmètre. Cycles fictifs complets et sélectifs, portabilité, retour, rejeu, rendu QGIS 3.44.15 et QField Linux 4.4.0 qualifiés. Preuves sous `audits/qfield-rasters-01/`. Recette humaine consolidée validée, livraison 0.9.65. Qualification Android distinctement ouverte. |

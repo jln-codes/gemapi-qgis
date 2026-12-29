@@ -1,6 +1,6 @@
 # Construire et qualifier le modèle 925
 
-Utiliser Linux et le Python de QGIS. La référence de qualification est QGIS 3.44.15 avec SQLite 3.45.1 et SpatiaLite 5.1.0. La [CI](../.github/workflows/qualification.yml) épingle la suite de paquets QGIS LTR et contrôle les versions installées.
+La qualification officielle utilise Linux et le Python de QGIS. La référence de qualification est QGIS 3.44.15 avec SQLite 3.45.1 et SpatiaLite 5.1.0. La [CI](../.github/workflows/qualification.yml) épingle la suite de paquets QGIS LTR et contrôle les versions installées. La construction locale Windows reste distincte de cette qualification.
 
 Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 925, la version unifiée 0.9.68 et le format terrain 16. Le constructeur GEMAPI-QGIS conserve les 51 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 49 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
 
@@ -41,6 +41,54 @@ Le répertoire imprimé sous `audits/` conserve les journaux, les copies de trav
 Les couches OGR de collecte utilisent `NOLOCK=NO` afin que les lectures ouvertes avant la première écriture restent compatibles avec le passage de SQLite en mode WAL. En complément de la CI, ouvrir une mission dans QField, créer un composant, ouvrir puis rouvrir le formulaire Prestations et contrôler les listes et les associations mixtes. Vérifier les journaux SQLite, fermer puis rouvrir le projet avant le retour et le rejeu.
 
 ## Construction isolée
+
+### Windows
+
+Installer QGIS LTR avec son Python et Git for Windows, puis ouvrir une invite `cmd.exe` ordinaire à la racine d’un clone propre. Aucun Python système, droit administrateur ni changement permanent du PATH n’est nécessaire.
+
+```cmd
+build.cmd gemapi
+build.cmd seah-suivi
+```
+
+Les sorties sont `dist/gemapi/gemapi-qgis-0.9.68.zip` et `dist/seah-suivi/seah-suivi-qgis-0.9.68.zip`, avec notices et manifeste portant la révision Git. Ces lots locaux ne sont pas officiellement qualifiés. Le lanceur refuse tout dossier de sortie existant, y compris un lot qualifié, avant de construire ou télécharger. Pour une autre tentative :
+
+```cmd
+build.cmd gemapi --output audits/essai-2/gemapi
+build.cmd seah-suivi --output audits/essai-2/seah-suivi
+```
+
+QGIS est recherché dans le PATH, les installations `QGIS*` sous Program Files et les dossiers utilisateur, puis les emplacements usuels OSGeo4W ; le lanceur LTR est préféré dans chaque installation. Git est recherché dans le PATH, `%LOCALAPPDATA%\Programs\Git` et Program Files. Une dépendance absente produit une erreur explicite. Pour un emplacement particulier, définir `GEMAPI_QGIS_ROOT` dans cette console uniquement. Les variables de l’appelant sont restaurées au retour. Après l’initialisation QGIS, le lanceur Python réintroduit le dossier de Git dans le PATH des sous-processus. La composition SEAH garde les chemins PyQGIS du PYTHONPATH et retire ceux des sources parentes.
+
+Les attributs Git imposent LF aux textes, dont les SVG, JSON de charte, manifestes photo et gabarits, CRLF aux lanceurs Windows, et laissent les binaires intacts. Un clone neuf avec `core.autocrlf=true` ne demande aucune restauration manuelle de ressource. Sur un ancien checkout, préférer un clone neuf ; ne pas réinitialiser de modifications personnelles.
+
+### Démonstration canonique sous Windows
+
+La reconstruction Windows à neuf diverge toujours de la référence Linux du modèle 925 : les versions de bibliothèques enregistrées dans SQLite et la sérialisation des mises en page QGIS diffèrent. Elle bloque donc le contrôle d’empreinte Montagny. Les empreintes attendues restent inchangées.
+
+Par défaut sous Windows, le lanceur annonce et télécharge le ZIP public 0.9.68 de la même édition dans `audits/build-references/`, puis le transmet au constructeur avec `--reference-demo`. Seul `montagny.tar.xz` est repris ; son contenu décompressé doit correspondre à la taille et au SHA-256 figés de l’édition courante. Aucun code du ZIP public n’est réutilisé. Le cache est réutilisable hors ligne ; une référence corrompue ou de l’autre édition est refusée. Un clone neuf nécessite un accès réseau à GitHub lors du premier appel, ou une référence locale explicitement fournie :
+
+```cmd
+build.cmd gemapi --reference-demo C:\references\gemapi-qgis-0.9.68.zip
+build.cmd seah-suivi --reference-demo C:\references\seah-suivi-qgis-0.9.68.zip
+```
+
+`--reference-demo` accepte aussi un dossier de démonstration complet vérifié. Pour diagnostiquer une reconstruction à neuf, utiliser `build.cmd gemapi --rebuild-demo --output audits/essai-neuf/gemapi` : le refus d’empreinte reste actif. La reproductibilité du ZIP local repose sur les mêmes sources, la même référence et la même pile de compression ; elle ne prétend pas rendre les moteurs QGIS/SQLite de systèmes différents identiques. La [réserve Windows initiale](GEMAPI-WINDOWS-01B.md#construction-et-réserves) reste un constat historique.
+
+Qualification ciblée du 29 décembre 2026 : Windows 11, QGIS 3.44.13, Python QGIS 3.12.13, Git 2.52.0, SQLite 3.53.4 et SpatiaLite 5.1.0. Les deux commandes passent depuis un clone propre `core.autocrlf=true` avec un PATH initial réduit aux dossiers Windows, sans Git ni Python. Les deux ZIP obtenus sont identiques octet pour octet aux ZIP publics 0.9.68. Installation par le gestionnaire QGIS dans deux profils vierges, ouverture, formulaire natif, déplacement, fermeture/réouverture et conservation des QGZ : validés par parcours graphique automatisé. Respectivement 73 et 70 couches SpatiaLite valides ; chaque édition retrouve 123 photos et les 20 absences intentionnelles. Les refus de sortie existante (avec un témoin `QUALIFICATION.md`), de référence corrompue ou d’autre édition et de dépendances absentes sont contrôlés ; aucun fichier versionné modifié après construction.
+
+Les 18 tests d’outillage comptent 17 succès et un saut explicite sous Windows : le système refuse la création d’un lien symbolique sans privilège (1314). Le contrôle négatif reste exécuté sous Linux. Les 13 tests de contenu public passent. Les contrôles de contenu restent actifs à chaque construction, ainsi que l’inspection récursive SEAH. Les preuves détaillées sont sous `audits/build-windows-01/`. Il s’agit d’une qualification d’outillage, sans nouvelle recette métier humaine. Réserve : le processus GEMAPI Desktop a terminé avec une violation d’accès à la fermeture après avoir produit ses résultats ; la fermeture SEAH est normale. Cette anomalie de fermeture reste suivie dans ROADMAP, sans modification métier dans ce lot.
+
+### Linux
+
+Avec QGIS et ses dépendances de construction installés (voir la CI), les commandes locales les plus courtes sont :
+
+```sh
+QT_QPA_PLATFORM=offscreen QGIS_PREFIX_PATH=/usr /usr/bin/python3 scripts/build_local.py gemapi
+QT_QPA_PLATFORM=offscreen QGIS_PREFIX_PATH=/usr /usr/bin/python3 scripts/build_local.py seah-suivi
+```
+
+Elles reconstruisent Montagny à neuf et refusent les dossiers de sortie existants. `--output` et `--reference-demo` sont également disponibles. La chaîne de qualification officielle conserve ses commandes et reconstruit toujours les références à neuf.
 
 Pour un essai local, choisir des chemins neufs. La construction seule ne remplace aucun lot courant.
 

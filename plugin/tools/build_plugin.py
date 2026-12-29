@@ -22,7 +22,7 @@ import runpy
 import re
 from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
-from zipfile import ZIP_STORED, ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_STORED, ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
@@ -128,6 +128,15 @@ def canonical_demo_tar(directory):
 
 
 def demo_payload(directory):
+    if directory is not None and directory.is_file():
+        # Réutiliser uniquement la démo, jamais le code du ZIP de référence.
+        try:
+            with ZipFile(directory) as archive:
+                payload = archive.read(f"{PACKAGE_NAME}/{DEMO_MEMBER}")
+        except (BadZipFile, KeyError) as exc:
+            raise ValueError("ZIP de référence invalide ou d'une autre édition.") from exc
+        verify_demo(payload)
+        return payload
     if directory is None:
         with TemporaryDirectory() as temp:
             build_demo(Path(temp))
@@ -223,6 +232,7 @@ def write_archive(version: str, output: Path | None = None, *, demo=None) -> Pat
         for name in sorted(REQUIRED_FILES):
             member = PurePosixPath(PACKAGE_NAME, name).as_posix()
             info = ZipInfo(member, date_time=ARCHIVE_TIMESTAMP)
+            info.create_system = 3
             info.compress_type = ZIP_STORED if name == DEMO_MEMBER else ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
             archive.writestr(info, reference if name == DEMO_MEMBER else package_source(name).read_bytes(), compresslevel=9)
@@ -253,6 +263,15 @@ if not __package__:
     sys.path.insert(0, str(ROOT))
 from plugin.gemapi_qgis.spatialite import VERSION as MODEL
 from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
+
+
+def edition_environment(target):
+    """Garder PyQGIS, retirer les chemins de sources de l'édition parente."""
+    paths = [str(target.resolve())]
+    for entry in os.environ.get("PYTHONPATH", "").split(os.pathsep):
+        if entry and not Path(entry).resolve().is_relative_to(ROOT.resolve()):
+            paths.append(entry)
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(paths)}
 
 
 def mobile_names():
@@ -496,7 +515,7 @@ def main():
     mode.add_argument("--demo", type=Path, help="Construire la démonstration autonome dans un dossier neuf")
     mode.add_argument("--extraire", type=Path, help="Extraire la démonstration embarquée dans un ZIP")
     parser.add_argument("--reference-demo", type=Path,
-                        help="Réutiliser une démo existante vérifiée pour le ZIP Desktop ou --distribution")
+                        help="Réutiliser une démo vérifiée (dossier ou ZIP installable de la même édition)")
     parser.add_argument("--revision", help="SHA Git complet à inscrire au manifeste de la distribution")
     parser.add_argument("--sortie", type=Path, help="Chemin de sortie de l’extraction, de l’archive ou des missions de qualification")
     parser.add_argument("--edition", choices=("gemapi", "seah-suivi"), default="gemapi")
@@ -520,7 +539,7 @@ def main():
             if not any((args.distribution, args.archiver, args.demo, args.extraire, args.reference_demo, args.missions_qualification)):
                 parser.error("Indiquer une sortie pour SEAH-Suivi")
             subprocess.run(command, cwd=target, check=True,
-                           env={**os.environ, "PYTHONPATH": str(target.resolve())})
+                           env=edition_environment(target))
         return
     if args.revision and (not args.distribution or not REVISION.fullmatch(args.revision)):
         parser.error("--revision accompagne --distribution et attend un SHA Git complet")

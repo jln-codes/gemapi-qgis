@@ -23,6 +23,11 @@ FORBIDDEN = (b"milieu_naturel", b"milieux_naturels", b"milieu naturel", b"milieu
              b"load_draft", b"open_creation_draft", b"brouillon ia", b"transcription_endpoint")
 
 
+def write_text(path, text):
+    """Les sources composées ont les mêmes octets sur Windows et Linux."""
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def forbidden(content):
     lower = content.lower()
     return next((word for word in FORBIDDEN if word in lower), None)
@@ -47,7 +52,7 @@ def project(path):
             if excluded.search(" ".join([node.text or "", *node.attrib.values()])):
                 parent.remove(node)
     tree.write(path, encoding="utf-8", xml_declaration=True)
-    path.write_text(identity(brand(path.read_text())))
+    write_text(path, identity(brand(path.read_text(encoding="utf-8"))))
 
 
 def montagny(root):
@@ -56,7 +61,7 @@ def montagny(root):
     data = root / "demo/data"
     for path in sorted(data.glob("1[456]_*.json")):
         result = []
-        for table, record in json.loads(path.read_text()):
+        for table, record in json.loads(path.read_text(encoding="utf-8")):
             if table == "milieux_naturels":
                 shape = ogr.CreateGeometryFromWkb(bytes.fromhex(record["geom"]["wkb_hex"]))
                 if shape.GetGeometryCount() != 1:
@@ -74,7 +79,7 @@ def montagny(root):
                     raise ValueError("Double rattachement dans le scénario Montagny")
                 record["ah_stockage_id"] = str(uuid5(UUID(ref_id), "stockage fictif"))
             result.append((table, record))
-        path.write_text(json.dumps(result, ensure_ascii=False))
+        write_text(path, json.dumps(result, ensure_ascii=False))
     subprocess.run([sys.executable, str(data / "generer_patrimoine.py")], check=True, cwd=root)
 
 
@@ -90,8 +95,8 @@ def identity(text):
 def green_icon(source, path):
     # Exchange the green and blue channels in both representations.
     if path.suffix == ".svg":
-        text = source.read_text().replace("fond bleu", "fond vert")
-        path.write_text(text.replace("#2a4863", "#2a6348"))
+        text = source.read_text(encoding="utf-8").replace("fond bleu", "fond vert")
+        write_text(path, text.replace("#2a4863", "#2a6348"))
     else:
         from PIL import Image
         with Image.open(source) as image:
@@ -283,7 +288,7 @@ def cartography_projection(target):
     """Projeter le référentiel commun sans embarquer les familles exclues."""
     directory = target / "plugin/charter"
     path = directory / "charter.json"
-    charter = json.loads(path.read_text())
+    charter = json.loads(path.read_text(encoding="utf-8"))
     charter["families"] = [family for family in charter["families"] if "seah-suivi" in family["editions"]]
     allowed = {family["id"] for family in charter["families"]}
     charter["legend"]["groups"] = [group for group in charter["legend"]["groups"]
@@ -295,11 +300,11 @@ def cartography_projection(target):
     for context in ("light_context", "dark_context"):
         charter["backgrounds"][context] = {family: color for family, color in charter["backgrounds"][context].items()
                                              if family in allowed}
-    path.write_text(json.dumps(charter, ensure_ascii=False, indent=2) + "\n")
+    write_text(path, json.dumps(charter, ensure_ascii=False, indent=2) + "\n")
     legacy = directory / "legacy-cartography.json"
-    signatures = json.loads(legacy.read_text())
-    legacy.write_text(json.dumps({"seah-suivi": signatures["seah-suivi"]}, indent=2, sort_keys=True) + "\n")
-    (directory / "charter.sha256").write_text("".join(
+    signatures = json.loads(legacy.read_text(encoding="utf-8"))
+    write_text(legacy, json.dumps({"seah-suivi": signatures["seah-suivi"]}, indent=2, sort_keys=True) + "\n")
+    write_text(directory / "charter.sha256", "".join(
         f"{sha256((directory / name).read_bytes()).hexdigest()}  {name}\n"
         for name in ("charter.json", "charter.schema.json")))
 
@@ -321,12 +326,12 @@ def compose(target):
             green_icon(source, path)
             icons[identity(name)] = sha256(path.read_bytes()).hexdigest()
         elif name == "model/schema.sql":
-            path.write_text(specialise(statements(SCHEMA, template=True)))
+            write_text(path, specialise(statements(SCHEMA, template=True)))
         elif name == "demo/projet/montagny.qgs.in":
             shutil.copyfile(source, path)
             project(path)
         elif name.startswith("plugin/gemapi_qgis/") and path.suffix in (".py", ".qml", ".ui", ".md", ".txt"):
-            text = source.read_text()
+            text = source.read_text(encoding="utf-8")
             if path.name == "home.ui":
                 tree = ET.fromstring(text)
                 for layout in tree.iter("layout"):
@@ -340,32 +345,32 @@ def compose(target):
                 text = re.sub(r'^TAR_SHA256 = .*', 'TAR_SHA256 = "dc036872c9abc28f0ecf88054896e78ea7bd6d93fe204895edefeaab4a9fd45e"', text, flags=re.M)
             if match := forbidden(text.encode()):
                 raise ValueError(f"{name} · résidu {match}")
-            path.write_text(identity(text))
+            write_text(path, identity(text))
         elif name == "plugin/tools/build_plugin.py":
-            text = (shared(source.read_text())
+            text = (shared(source.read_text(encoding="utf-8"))
                     .replace("gemapi-qgis", "seah-suivi-qgis")
                     .replace("# GEMAPI |", "# SEAH-Suivi |"))
-            path.write_text(identity(text))
+            write_text(path, identity(text))
         elif name == "NOTICE":
-            path.write_text(source.read_text().replace("Communes, contour administratif et bassin versant", "Communes et contour administratif"))
+            write_text(path, source.read_text(encoding="utf-8").replace("Communes, contour administratif et bassin versant", "Communes et contour administratif"))
         elif name == "demo/data/SOURCES.md":
-            path.write_text(notice(source.read_text()))
+            write_text(path, notice(source.read_text(encoding="utf-8")))
         elif name == "model/generer.py":
-            path.write_text(identity(source.read_text().replace(' "07_bassin_hydrographique.sql",', '')))
+            write_text(path, identity(source.read_text(encoding="utf-8").replace(' "07_bassin_hydrographique.sql",', '')))
         elif name == "plugin/tests/test_referentiels_desktop.py":
-            path.write_text(identity(shared(source.read_text())))
+            write_text(path, identity(shared(source.read_text(encoding="utf-8"))))
         elif name == "plugin/tests/qualifier_coexistence_01.py":
             shutil.copyfile(source, path)
         elif path.suffix in (".py", ".md", ".txt", ".sh", ".sha256"):
-            path.write_text(identity(source.read_text()))
+            write_text(path, identity(source.read_text(encoding="utf-8")))
         else:
             shutil.copyfile(source, path)
     approval = target / "scripts/ressources-publiables.sha256"
-    lines = approval.read_text().splitlines()
+    lines = approval.read_text(encoding="utf-8").splitlines()
     for index, line in enumerate(lines):
         digest, sep, name = line.partition("  ")
         if name in icons:
             lines[index] = icons[name] + sep + name
-    approval.write_text("\n".join(lines) + "\n")
+    write_text(approval, "\n".join(lines) + "\n")
     cartography_projection(target)
     montagny(target)

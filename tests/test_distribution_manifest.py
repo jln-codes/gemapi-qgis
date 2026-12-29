@@ -35,7 +35,7 @@ class DistributionManifestTests(unittest.TestCase):
         report.write_text("Contrôles réussis")
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             verify_manifest(self.root, self.version, revision=self.revision)
-        with self.manifest.open("a", encoding="ascii") as output:
+        with self.manifest.open("a", encoding="ascii", newline="\n") as output:
             print(sha256(report.read_bytes()).hexdigest(), REPORT, sep="  ", file=output)
         verify_manifest(self.root, self.version, revision=self.revision)
         report.write_text("Retouche après qualification")
@@ -104,7 +104,12 @@ class DistributionManifestTests(unittest.TestCase):
     def test_symbolic_link(self):
         target = self.root / "NOTICE"
         target.unlink()
-        target.symlink_to(self.manifest)
+        try:
+            target.symlink_to(self.manifest)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                self.skipTest("Création de liens symboliques non autorisée par Windows (1314).")
+            raise
         with self.assertRaisesRegex(ValueError, "Lien symbolique"):
             verify_manifest(self.root, self.version)
 
