@@ -102,16 +102,19 @@ def large_origin_picker(root, tool, actor, parents):
     with closing(connect(root / 'montagny.sqlite', actor)) as db, transaction(db):
         kind, category, label = db.execute(
             "SELECT id,categorie_id,libelle FROM types_desordre WHERE code='IND'").fetchone()
+        db.executemany('UPDATE digues SET designation=? WHERE id=?',
+                       zip(('Digue témoin du Levant', 'Digue témoin du Couchant'), parents))
         db.executemany("""INSERT INTO desordres(digue_id,designation,date_debut,categorie_desordre_id,type_desordre_id)
                           VALUES(?,?,'2026-01-01',?,?)""",
-                       ((parent, f'Témoin-{num}', category, kind) for parent in parents for num in range(1, 202)))
+                       ((parent, f'Témoin-{num}', category if num % 2 else None, kind if num % 2 else None)
+                        for parent in parents for num in range(1, 202)))
         child, = db.execute("SELECT id FROM desordres WHERE digue_id=? AND designation='Témoin-100'",
                             (parents[0],)).fetchone()
         parent_name, = db.execute('SELECT designation FROM digues WHERE id=?', (parents[0],)).fetchone()
     editor = tool.reorganize()
     editor.family.setCurrentIndex(editor.family.findData('desordres'))
     options = editor.object
-    options.search.setText('temoin')
+    options.search.setText('temoin-')
     options.filter()
     assert options.count() == 103 and options.maxVisibleItems() == 12
     assert [options.itemText(i).split(' · ')[0] for i in (1, 2, 3, 10, 19, 20, 21)] == [

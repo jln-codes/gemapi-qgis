@@ -42,15 +42,16 @@ def search_text(text):
 def origin_rows(db, family, text='', limit=None, *, identity=None):
     """Un catalogue de travail pour trier les numéros et présenter la filiation."""
     catalog = {(table, uid): libelle_metier(label) for table, uid, label in db.execute(
-        'SELECT famille,objet_id,designation FROM v_objets_patrimoine')}
+        "SELECT famille,objet_id,designation FROM v_objets_patrimoine WHERE famille NOT IN ('photos','prestations')")}
     parents = {(table, uid): (parent, pid) for parent, pid, table, uid in db.execute(
-        'SELECT parent_famille,parent_id,famille,objet_id FROM v_liens_patrimoine')}
+        "SELECT parent_famille,parent_id,famille,objet_id FROM v_liens_patrimoine WHERE famille NOT IN ('photos','prestations')")}
     classification = (('type_desordre_id', 'types_desordre') if family == 'desordres'
                       else CLASSIFICATION.get(family))
     kinds = {}
     if classification:
         field, ref = classification
         kinds = dict(db.execute(f'SELECT o.id,r.libelle FROM {family} o JOIN {ref} r ON r.id=o.{field}'))
+    default_kind = 'Indéfini' if family == 'desordres' else ''
     words = search_text(text).split()
     matches = []
     for (table, uid), name in catalog.items():
@@ -65,7 +66,7 @@ def origin_rows(db, family, text='', limit=None, *, identity=None):
             visited.add(parent)
             key = parent
         context = ' › '.join(reversed(trail))
-        kind = kinds.get(uid, '')
+        kind = kinds.get(uid) or default_kind
         parts = (name or 'Sans désignation', kind if search_text(kind) != search_text(name) else '', context)
         label = ' · '.join(filter(None, parts))
         searchable = search_text(label)
