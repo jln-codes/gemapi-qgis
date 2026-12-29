@@ -354,7 +354,8 @@ def check_sector_labels(demo, output):
             render("aval", QgsRectangle(870800, 6499880, 871620, 6500120), [(second, "Canal de dérivation")])
             sectors, = project.mapLayersByName("Tronçons")
             sectors.selectByIds([second])
-            assert qgis_selection(project, database) == {("troncons_virtuels", sectors.getFeature(second)["id"])}
+            assert sectors.selectedFeatureIds() == [second]
+            assert not qgis_selection(project, database)
             sectors.removeSelection()
             assert project.write()
             project.clear()
