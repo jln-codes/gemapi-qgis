@@ -29,3 +29,10 @@ Pour régénérer les exports, lancer `python3 demo/data/generer_cours_eau.py` p
 Les six prestataires fictifs possèdent des UUID propres au scénario, déterministes à partir de leur nom et de l’espace de nommage de la démonstration. Leurs rattachements sont inclus dans les lots SQL natifs.
 
 Les 36 originaux JPEG fictifs de Montagny (6 067 448 octets) proviennent de la bibliothèque synthétique approuvée GEMAPI-DEMO-PHOTOS-01A. Les cinq historiques ont été optimisés à proportions conservées et 31 nouveaux originaux ont été générés avec ImageGen. Les illustrations ne représentent pas des constats réels. La graduation de l’échelle limnimétrique est illustrative et ne permet aucune lecture chiffrée. Les empreintes des originaux sont fixées dans `scripts/ressources-publiables.sha256`.
+
+
+Le [complément commun Montagny 02](montagny-02.json) fige les UUIDv5, dates,
+parents et corrections de désignation partagés avec GEMAPI-App. Les lignes
+correspondantes sont intégrées aux sources JSON des lots 14 et 16, puis
+transcrites par `generer_patrimoine.py`. Les sources et copies photographiques
+existantes sont inchangées.

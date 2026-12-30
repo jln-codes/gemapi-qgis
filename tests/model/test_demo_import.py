@@ -1,5 +1,6 @@
 """Contrôler la démonstration reconstruite et ses sources avec SpatiaLite."""
 import csv
+import json
 from uuid import NAMESPACE_URL, uuid5
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from plugin.tools.demo_reference import demo_directory
 from plugin.gemapi_qgis.spatialite import EDITION, connect
 
 from test_demo_topologie import ROOT, territories
+from montagny_witnesses import check_witnesses
 
 PARENTS = ("milieu_naturel", "ah_stockage", "ah_ouvrage", "ah_section", "digue")
 FULL = EDITION == "gemapi"
@@ -21,6 +23,8 @@ OBSERVATIONS = (*PATRIMOINE, "desordre")
 
 
 def check_database(cursor):
+    check_witnesses(cursor, sqlite=True)
+
     def rows(statement):
         cursor.execute(statement)
         return cursor.fetchall()
@@ -33,7 +37,7 @@ def check_database(cursor):
     for table, count in {"reseaux_equipements":3, "systemes":4, "digues":5, "parties_physiques":10, "structures_constitutives":3, "troncons_virtuels":5, "cours_eau":105,
                          "ah":5 if FULL else 10, "ah_stockage":5 if FULL else 10, "ah_ouvrage":6, "ah_sections":5,
                          **({"milieux_naturels":5} if FULL else {}),
-                         "prestations":100, "desordres":100, "observations":161, "photos":143}.items():
+                         "prestations":100, "desordres":101, "observations":166, "photos":143}.items():
         assert rows(f"SELECT count(*) FROM {table}") == [(count,)], table
 
     for table, targets in (("reseaux_equipements", PARENTS), ("vegetation", PARENTS), ("ouvrages_particuliers", PARENTS), ("cheminements", PARENTS),
@@ -53,17 +57,25 @@ def check_database(cursor):
     assert rows("SELECT count(geom),count(*)-count(geom) FROM ah") == [(4 if FULL else 9, 1)]
     assert rows("SELECT count(*) FROM ah a WHERE geom IS NOT NULL AND "
                 "ST_Equals(a.geom,(SELECT ST_Union(s.geom) FROM ah_stockage s WHERE s.ah_id=a.id)) IS NOT 1") == [(0,)]
-    assert rows("SELECT count(*) FROM desordres WHERE date_fin IS NULL") == [(25,)]
+    assert rows("SELECT count(*) FROM desordres WHERE date_fin IS NULL") == [(26,)]
     count = "+".join(f"({name}_id IS NOT NULL)" for name in PATRIMOINE)
     assert rows(f"SELECT count(*) FROM desordres WHERE {count}<>1") == [(0,)]
     assert rows("SELECT min(n),max(n) FROM (SELECT count(o.id) n FROM desordres d LEFT JOIN observations o "
-                "ON o.desordre_id=d.id GROUP BY d.id) x") == [(1, 2)]
+                "ON o.desordre_id=d.id GROUP BY d.id) x") == [(0, 7)]
     assert rows("SELECT min(n),max(n) FROM (SELECT count(p.id) n FROM observations o LEFT JOIN photos p "
                 "ON p.observation_id=o.id GROUP BY o.id) x") == [(0, 3)]
     assert rows("SELECT count(*) FROM observations o JOIN desordres d ON d.id=o.desordre_id "
                 "WHERE o.date_observation < d.date_debut OR o.date_observation > d.date_fin") == [(0,)]
     assert rows("SELECT count(*) FROM photos p JOIN observations o ON p.observation_id=o.id "
                 "WHERE p.date_photo<>o.date_observation") == [(0,)]
+    common = json.loads((ROOT / "demo/data/montagny-02.json").read_text())
+    for rename in common["renommages"]:
+        cursor.execute("SELECT designation, type_partie_id FROM parties_physiques WHERE id=?", (rename["id"],))
+        assert cursor.fetchone() == (rename["nouvelle"], rename["type_partie_id"]), rename["id"]
+    for table in ("desordres", "observations"):
+        for record in common[table]:
+            cursor.execute(f"SELECT {','.join(record)} FROM {table} WHERE id=?", (record["id"],))
+            assert cursor.fetchone() == tuple(record.values()), (table, record["id"])
     for uid, key in rows("SELECT prestation_id,storage_key FROM photos"):
         path = demo_directory() / key
         if key in {f"photos/absente-test-pdf-{uid}-{n}.jpg" for n in (1, 2)}:

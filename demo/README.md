@@ -1,6 +1,6 @@
 # Jeu de données de démonstration GEMAPI
 
-La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 100 désordres, 161 observations et 143 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
+La [construction coordonnée](../docs/construction.md) produit les deux lots. Dans la variante SEAH-Suivi, cinq dessins de surface du jeu fictif servent à représenter cinq stockages de zones d’expansion de crue supplémentaires, avec leurs propres UUID déterministes. Les 100 prestations, 101 désordres, 166 observations et 143 références photo sont conservés. Le scénario de démo est généré exclusivement depuis les fichiers fictifs du dépôt.
 
 Le scénario se situe autour de Montagny, près de Lyon. Le jeu utilise le modèle GEMAPI 925, son complément territorial et le Lambert-93 (EPSG:2154). Les communes et les deux contours proviennent du lot territorial validé. Les 105 cours d’eau proviennent du réseau réel. Les systèmes, les digues, les sites, les interventions et les constats sont fictifs. Les contours administratif et hydrographique sont deux configurations indépendantes du scénario.
 
@@ -54,11 +54,30 @@ Dans le projet, le groupe **Territoire** propose le contour administratif rouge 
 
 ## Parcours
 
-Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq milieux naturels illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 100 désordres et les 161 observations gardent leurs identités et leurs rattachements précis.
+Quatre systèmes regroupent cinq digues et dix parties physiques. Les cinq aménagements hydrauliques comportent cinq stockages, cinq sections et six ouvrages. Cinq milieux naturels illustrent des milieux différents. Les six panneaux sont des ouvrages particuliers. L’escalier est un cheminement de la digue des Prés, avec sa visite d’origine. Les 100 prestations conservent chacune leur emprise historique. Les 101 désordres et les 166 observations gardent leurs identités et leurs rattachements précis.
+
+## Témoins communs de consultation
+
+Le [jeu commun](data/montagny-02.json) ajoute cinq visites à l’érosion de
+la berge de la digue des Prés et un ravinement en attente de première
+observation. Les huit corrections de désignation concernent les parties
+physiques de type connu. `Tron-04` reste inchangé avec son type indéterminé.
+Les UUID, géométries, liens et photos préexistants sont conservés.
+
+Le banc de recette contrôle la [matrice des témoins](data/temoins_montagny.json)
+après génération. Les témoins sont communs avec la démonstration PostgreSQL.
+Les cinq stockages supplémentaires de SEAH-Suivi restent propres à cette
+édition. Pour vérifier les données et copies photo d’une reconstruction,
+lancer depuis la racine du dépôt :
+
+```sh
+GEMAPI_RECETTE_DIST="$PWD/audits/Montagny-reconstruit" PYTHONPATH=.:tests/model \
+  /usr/bin/python3 tests/model/test_demo_import.py
+```
 
 ## Photographies et cas de recette PDF
 
-Les cinq JPEG historiques optimisés correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. À l’ouverture et lors d’une extraction autonome, le [manifeste](data/photos_montagny.json) produit 123 copies indépendantes nommées par UUID, dont 93 pour les prestations et 30 pour les observations. Le ZIP ne contient que les 36 JPEG sources. Sur 161 observations, 139 sont sans photo, 16 en possèdent une, quatre en possèdent deux et deux en possèdent trois.
+Les cinq JPEG historiques optimisés correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. À l’ouverture et lors d’une extraction autonome, le [manifeste](data/photos_montagny.json) produit 123 copies indépendantes nommées par UUID, dont 93 pour les prestations et 30 pour les observations. Le ZIP ne contient que les 36 JPEG sources. Sur 166 observations, 144 sont sans photo, 16 en possèdent une, quatre en possèdent deux et deux en possèdent trois.
 
 **Vingt prestations comportent volontairement un fichier introuvable.** Dix ont uniquement une photo 1 introuvable. Dix ont une photo 1 disponible et une photo 2 introuvable. Le rapport détaillé affiche « Photographie indisponible » et le nom du fichier à l’emplacement concerné. Dans le second cas, le mode deux dernières conserve aussi la photo disponible. Les numéros des chemins sont historiques et ne déterminent plus le tri. Une case vide représente une absence de saisie.
 

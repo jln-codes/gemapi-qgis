@@ -115,6 +115,8 @@ Lors des évolutions autorisées, transmettre les ressources figées du modèle 
 
 ## 7. Rappels de clôture utiles
 
+- **GEMAPI-DEMO-MONTAGNY-02 — qualifié conjointement le 30 décembre 2026.** Jeu commun GEMAPI-QGIS et GEMAPI-App, chronologie longue, désordre sans observation et [matrice des témoins](demo/data/temoins_montagny.json). La démonstration SEAH-Suivi conserve ses particularités d’édition. Qualification des données et des empreintes sans publication.
+
 Les rappels suivants sont conservés temporairement pour le suivi des réserves et de la convergence. Les autres clôtures antérieures restent disponibles dans Git ; ne pas les rouvrir sans besoin identifié.
 
 | Sujet | Statut | Travail restant / critères de clôture |

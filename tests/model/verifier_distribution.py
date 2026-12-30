@@ -17,6 +17,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from qualifier_sqlite04 import compare_fixture
+from montagny_witnesses import check_witnesses
 from plugin.tools.build_plugin import (ARCHIVE_NAME, DEMO_MEMBER, DEMO_STORAGE, NOTICES, mobile_names, PHOTO_MANIFEST, check_files,
                                       extract_demo, validate_archive, validate_plugin, verify_manifest)
 from plugin.gemapi_qgis.spatialite import EDITION, VERSION, connect, transaction
@@ -384,6 +385,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     if reference:
         compare_fixture(db_path, reference)
     with closing(connect(db_path, "Distribution", readonly=True)) as db:
+        check_witnesses(db.cursor(), sqlite=True)
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         catalogue = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "

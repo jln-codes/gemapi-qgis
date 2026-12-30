@@ -66,7 +66,7 @@ Les attributs Git imposent LF aux textes, dont les SVG, JSON de charte, manifest
 
 La reconstruction Windows à neuf diverge toujours de la référence Linux du modèle 925 : les versions de bibliothèques enregistrées dans SQLite et la sérialisation des mises en page QGIS diffèrent. Elle bloque donc le contrôle d’empreinte Montagny. Les empreintes attendues restent inchangées.
 
-Par défaut sous Windows, le lanceur cherche le ZIP public de la version et de l’édition construites dans `audits/build-references/` ou le télécharge depuis GitHub. Pour le candidat 0.9.70 avant publication, fournir explicitement un ZIP 0.9.69 de la même édition avec `--reference-demo`. Seul `montagny.tar.xz` est repris ; son contenu décompressé doit correspondre à la taille et au SHA-256 figés de l’édition courante. Le cache est réutilisable hors ligne. Une référence corrompue ou de l’autre édition est refusée.
+Par défaut sous Windows, le lanceur cherche le ZIP public de la version et de l’édition construites dans `audits/build-references/` ou le télécharge depuis GitHub. Pour une révision incluant GEMAPI-DEMO-MONTAGNY-02, fournir avec `--reference-demo` un dossier Montagny construit et vérifié sous Linux pour la même édition, ou un ZIP contenant cette référence. Les anciens ZIP publiés restent utilisables avec leur révision de référence. Le contenu décompressé de `montagny.tar.xz` doit correspondre à la taille et au SHA-256 figés de l’édition courante. Le cache est réutilisable hors ligne. Une référence corrompue ou de l’autre édition est refusée.
 
 ```cmd
 build.cmd gemapi --reference-demo C:\references\gemapi-qgis-0.9.68.zip
