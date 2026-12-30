@@ -32,7 +32,7 @@ LEGACY_MEDIA_DIRECTORY = (
     + r'(?:/' + alternatives(SECONDARY) + '/' + PHOTO_UUID + r')?)?)'
 )
 FORBIDDEN_NAME = r'[\x00-\x1f<>:"/\\|?*]'
-RESERVED_NAME = r'(?i)^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)'
+RESERVED_NAME = r'(?i)^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)'
 NAME = r'[^\x00-\x1f<>:"/\\|?*]{0,59}[^\x00-\x1f<>:"/\\|?*. ]'
 BRANCH = alternatives(SECONDARY | {'desordres', 'prestations'})
 DIRECT_ROOTS = MEDIA_ROOTS - {'ah', 'cours_eau'}

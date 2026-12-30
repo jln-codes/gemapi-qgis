@@ -5,6 +5,7 @@ import csv
 from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
+import json
 import lzma
 import shutil
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -107,6 +108,7 @@ def check_mobile_choices(layers, owner, db):
 
 def verify_qfield(missions):
     sys.path.insert(0, str(ROOT / 'plugin'))
+    from gemapi_qgis.photo_paths import MEDIA_DIRECTORY_PATTERN, valid_photo_reference
     from gemapi_qgis.terrain.association_store import COMMAND, OWNER, TABLE
     from gemapi_qgis.terrain.data import DIMENSIONS, FORMAT, PROJECT, STORE
     from gemapi_qgis.terrain.package import mobile_header, open_return
@@ -167,7 +169,10 @@ def verify_qfield(missions):
                 for prefix in ('suivi', 'visites', 'interventions'):
                     view = roles[f'{prefix}_{suffix}']
                     assert view.findtext('flags/Private') == '0' and view.get('readOnly') == '1'
-            assert any('dossier_photo' in value for node in root.iter() for value in (node.text or '', *node.attrib.values()))
+            naming = roles['collecte_photos'].find(".//Option[@name='QFieldSync/attachment_naming']")
+            expression = json.loads(naming.get('value'))['storage_key']
+            assert "'medias/'" in expression and "'.{extension}'" in expression
+            assert not (folder / 'photos').exists()
             assert all((folder / item).is_file() for item in ('NOTICE', 'LICENSE', 'SOURCES.md'))
             with closing(sqlite3.connect(folder / STORE)) as db:
                 assert db.execute('PRAGMA integrity_check').fetchall() == [('ok',)]
@@ -237,7 +242,9 @@ def verify_qfield(missions):
                 assert not db.execute(f'SELECT 1 FROM {COMMAND}').fetchone()
                 assert not db.execute('SELECT 1 FROM collecte_validation').fetchone()
                 photo_count, = db.execute('SELECT count(*) FROM collecte_photos').fetchone()
-                photos = sum(path.is_file() for root in ('photos', 'medias') for path in (folder / root).rglob('*'))
+                for key, in db.execute('SELECT storage_key FROM collecte_photos WHERE storage_key IS NOT NULL'):
+                    assert valid_photo_reference(key) and MEDIA_DIRECTORY_PATTERN.fullmatch(str(PurePosixPath(key).parent))
+                photos = sum(path.is_file() for path in (folder / 'medias').rglob('*'))
             if scoped:
                 assert (photo_count, photos) == (8, 5)
                 assert photo_count < baseline[0] and photos < baseline[1]
