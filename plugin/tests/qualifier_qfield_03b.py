@@ -255,6 +255,9 @@ def qualify(fixture, out):
 
     second_folder, second_receipt = prepare(source, office, out / 'suite', author)
     separate, separate_receipt = prepare(source, office, out / 'concurrent', importer)
+    with exchange_db(second_folder / STORE) as mobile:
+        direct_transport, = mobile.execute(
+            'SELECT storage_key FROM collecte_photos WHERE id=?', (direct[0],)).fetchone()
 
     # Deux missions légitimes sur le même patrimoine réservent le même numéro hors ligne.
     def new_auto(store, actor):
@@ -279,7 +282,7 @@ def qualify(fixture, out):
         feature(store, 'p_observations_100', visit, famille='desordres', parent_id=faults[2])
         next_path = attachment_path(second_folder, observation=visit)
         assert next_path.startswith('medias/digues/')
-        assert (second_folder / direct[1]).is_file()
+        assert (second_folder / direct_transport).read_bytes() == image.read_bytes()
         for uid, _ in photos:
             assert delete(store, 'collecte_photos', uid) == 0
         assert delete(store, 'p_observations_100', first) == 0
