@@ -549,6 +549,16 @@ def apply_steps(db, plan, stage_photos, srid):
         if step['table'] == 'prestations' and step['desired']:
             apply_prestation(db, step, srid)
     association_transfer.create(db, plan.steps)
+    for step in plan.steps:
+        if step['action'] == 'delete' and step['table'] in ('prestations', 'observations'):
+            db.execute(f"DELETE FROM {step['table']} WHERE id=?", (step['id'],))
+    for step in later_starts:
+        heritage_transfer.write(db, specs['desordres'], step, srid, set_fields)
+    for step in reversed(plan.steps):
+        if step['table'] in FAMILIES and step['table'] != 'observations' and step['action'] == 'delete':
+            db.execute(f"DELETE FROM {step['table']} WHERE id=?", (step['id'],))
+    # La date de début d'un désordre a pu différer son transfert jusqu'ici.
+    # Classer les fichiers une fois tous les rattachements effectivement écrits.
     files = stage_photos()
     for step in plan.steps:
         if step['table'] != 'photos' or not step['desired']:
@@ -563,17 +573,6 @@ def apply_steps(db, plan, stage_photos, srid):
             insert(db, 'photos', {'id': uid, **values})
         else:
             set_fields(db, 'photos', uid, values)
-    for step in plan.steps:
-        if step['table'] == 'prestations' and step['action'] == 'delete':
-            db.execute('DELETE FROM prestations WHERE id=?', (step['id'],))
-    for step in plan.steps:
-        if step['table'] == 'observations' and step['action'] == 'delete':
-            db.execute('DELETE FROM observations WHERE id=?', (step['id'],))
-    for step in later_starts:
-        heritage_transfer.write(db, specs['desordres'], step, srid, set_fields)
-    for step in reversed(plan.steps):
-        if step['table'] in FAMILIES and step['table'] != 'observations' and step['action'] == 'delete':
-            db.execute(f"DELETE FROM {step['table']} WHERE id=?", (step['id'],))
 
 
 def inputs(source, folder, receipt):

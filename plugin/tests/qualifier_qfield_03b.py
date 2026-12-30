@@ -277,20 +277,23 @@ def qualify(fixture, out):
         # Ni le changement de parent ni celui de type ne renumérotent les fiches.
         feature(store, 'p_desordres_100', first_auto, categorie_desordre_id='RefCategorieDesordre:3',
                 type_desordre_id='RefTypeDesordre:18')
-        feature(store, 'p_desordres_100', faults[2], famille='digues', parent_id=digue)
+        transferred_date = '2026-03-02'
+        feature(store, 'p_desordres_100', faults[2], famille='digues', parent_id=digue,
+                date_debut=transferred_date)
         redraw_disorder(store, 'lignes', faults[2], SHAPES[5])
-        feature(store, 'p_observations_100', visit, famille='desordres', parent_id=faults[2])
-        next_path = attachment_path(second_folder, observation=visit)
-        assert next_path.startswith('medias/digues/')
+        feature(store, 'p_observations_100', visit, famille='desordres', parent_id=faults[2],
+                date_observation=transferred_date)
+        transferred_photo = photo(second_folder, store, image, visit, author, 3, family='digues')
         assert (second_folder / direct_transport).read_bytes() == image.read_bytes()
         for uid, _ in photos:
             assert delete(store, 'collecte_photos', uid) == 0
         assert delete(store, 'p_observations_100', first) == 0
         assert delete(store, 'p_desordres_100', faults[1]) == 0
+        return transferred_photo
 
-    with_store(second_folder, transfer_and_delete)
+    transferred_id, transferred_file = with_store(second_folder, transfer_and_delete)
     plan = transfer.preview(source, office, second_folder, second_receipt)
-    assert len(plan.steps) == 7 and not (plan.errors or plan.conflicts), plan.summary()
+    assert len(plan.steps) == 8 and not (plan.errors or plan.conflicts), plan.summary()
     transfer.integrate(source, office, second_folder, second_receipt, importer, plan)
     assert not transfer.preview(source, office, second_folder, second_receipt).steps
     conflict = transfer.preview(source, office, separate, separate_receipt)
@@ -311,6 +314,8 @@ def qualify(fixture, out):
                           (faults[2],)).fetchone() == (digue, None, 'MULTILINESTRING')
         assert db.execute(f'SELECT desordre_id,{FK} FROM observations WHERE id=?',
                           (visit,)).fetchone() == (faults[2], None)
+        assert db.execute('SELECT observation_id,storage_key FROM photos WHERE id=?', (transferred_id,)).fetchone() == (
+            visit, transferred_file)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
     assert all((office / file).is_file() for _, file in photos)
 
