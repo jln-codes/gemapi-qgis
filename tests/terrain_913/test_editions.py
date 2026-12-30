@@ -72,6 +72,18 @@ class Missions(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Édition du projet"):
             package.mobile_header(self.folder)
 
+    def test_zip_autre_edition_avant_les_medias(self):
+        self.project(self.other)
+        project = self.folder / (PROJECT + ".qgz")
+        returned = self.folder / "autre-edition.zip"
+        with ZipFile(returned, "w") as archive:
+            archive.write(self.folder / STORE, STORE)
+            archive.write(project, project.name)
+            archive.writestr(f"medias/autre_famille/Exemple/{uuid4()}.jpg", b"non lu")
+        with self.assertRaisesRegex(ValueError, "Édition de mission incompatible.*édition de départ"):
+            with package.open_return(returned):
+                self.fail("Le contenu de la mission étrangère ne doit pas être extrait.")
+
     def test_bordereau_meme_avec_empreinte_correcte(self):
         with self.assertRaisesRegex(ValueError, "Édition du bordereau"):
             package.read_reference(self.folder, self.receipt, self.path)

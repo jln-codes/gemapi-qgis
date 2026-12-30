@@ -233,10 +233,7 @@ def prepare_mission(source, root, author_id, title, *, progress=None, timings=No
     return folder / collection / name
 
 
-def check_project_edition(folder):
-    project = folder / (PROJECT + ".qgz")
-    if project.is_symlink() or not project.is_file():
-        raise ValueError("Projet de mission absent ou extérieur au dossier.")
+def project_edition(project):
     try:
         with ZipFile(project) as archive:
             documents = [i for i in archive.infolist() if i.filename.endswith(".qgs")]
@@ -245,7 +242,14 @@ def check_project_edition(folder):
             root = ElementTree.fromstring(archive.read(documents[0]))
     except (BadZipFile, ElementTree.ParseError) as error:
         raise ValueError("Projet de mission illisible.") from error
-    if root.findtext("properties/Patrimoine/edition") != EDITION:
+    return root.findtext("properties/Patrimoine/edition")
+
+
+def check_project_edition(folder):
+    project = folder / (PROJECT + ".qgz")
+    if project.is_symlink() or not project.is_file():
+        raise ValueError("Projet de mission absent ou extérieur au dossier.")
+    if project_edition(project) != EDITION:
         raise ValueError("Édition du projet de mission incompatible.")
 
 
@@ -328,7 +332,7 @@ def read_reference(folder, receipt, desktop):
     return token
 
 
-def entries(package):
+def entries(package, *, verify_edition=False):
     items = {}
     seen = set()
     for entry in package.infolist():
@@ -347,6 +351,19 @@ def entries(package):
     if len(roots) != 1:
         raise ValueError('Le ZIP doit contenir exactement un projet de collecte GEMAPI.')
     root = roots[0]
+    project = items.get(root / (PROJECT + '.qgz'))
+    if project is None or project.is_dir():
+        raise ValueError('Le projet QField est absent du ZIP retourné.')
+    if verify_edition:
+        # Une autre édition peut avoir des dossiers métier absents du catalogue local.
+        try:
+            with package.open(project) as stream:
+                edition = project_edition(stream)
+        except ValueError:
+            # Le contrôle complet de l'en-tête et du QGZ reste obligatoire au retour.
+            edition = None
+        if edition and edition != EDITION:
+            raise ValueError("Édition de mission incompatible. Utilisez l’édition de départ.")
     ignored = {STORE + '-shm', PROJECT + '.qgz.png'}
     project_files = {STORE, STORE + '-wal',
                      PROJECT + '.qgz', PROJECT + '.qml', 'LICENSE', 'NOTICE', 'SOURCES.md'}
@@ -369,8 +386,6 @@ def entries(package):
             yield relative, entry
             continue
         raise ValueError(f'Fichier inattendu dans le retour terrain : {path}.')
-    if root / (PROJECT + '.qgz') not in items:
-        raise ValueError('Le projet QField est absent du ZIP retourné.')
 
 
 @contextmanager
@@ -383,7 +398,7 @@ def open_return(path):
         output = Path(temp)
         try:
             with ZipFile(path) as package:
-                files = list(entries(package))
+                files = list(entries(package, verify_edition=True))
                 if sum(entry.file_size for _, entry in files) > shutil.disk_usage(output).free:
                     raise ValueError('Espace libre insuffisant pour lire le retour terrain.')
                 for relative, entry in files:

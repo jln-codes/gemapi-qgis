@@ -575,6 +575,8 @@ def observation_cycle(fixture, out):
 def classification_cycle(fixture, out):
     """Deux missions. Un retour complémentaire, un reclassement puis des conflits ciblés."""
     from gemapi_qgis.reclassification import preview, reclassify
+    from gemapi_qgis.patrimoine import libelle_metier
+    from gemapi_qgis.photo_paths import portable_designation
     from qualifier_qfield_03b import observation, photo
 
     root = out / 'reclassement'
@@ -583,7 +585,8 @@ def classification_cycle(fixture, out):
     image = next((root / 'photos').glob('*.jpg'))
     with closing(connect(source, readonly=True)) as db:
         actor, = db.execute("SELECT id FROM techniciens WHERE actif=1 LIMIT 1").fetchone()
-        digue, = db.execute("SELECT id FROM digues ORDER BY id LIMIT 1").fetchone()
+        digue, name = db.execute("SELECT id,designation FROM digues ORDER BY id LIMIT 1").fetchone()
+    media_directory = Path('medias', 'digues', portable_designation(libelle_metier(name)), 'reseaux_equipements')
     first, token = prepare(source, root, root / 'premiere', actor,
                            selection=Selection(objects=(('digues', digue),)))
     uid = with_store(first, lambda s: create_disorder(s, 4, actor,
@@ -617,10 +620,11 @@ def classification_cycle(fixture, out):
     def verify_photo(item, owner):
         from gemapi_qgis.surveillance_media import fingerprint
         key, path = item
+        destination = media_directory / Path(path).name
         with closing(connect(source, readonly=True)) as db:
             assert db.execute('SELECT observation_id,storage_key,date_photo,cree_par FROM photos WHERE id=?',
-                              (key,)).fetchone() == (owner, path, '2026-03-01', actor)
-            assert fingerprint(root / path) == fingerprint(second / path) == fingerprint(image)
+                              (key,)).fetchone() == (owner, destination.as_posix(), '2026-03-01', actor)
+            assert fingerprint(root / destination) == fingerprint(second / path) == fingerprint(image)
             integrity(db)
 
     photos = check_return()
@@ -639,7 +643,8 @@ def classification_cycle(fixture, out):
     assert 'Complément' in summary and 'Borne' in summary, summary
     assert uid not in summary and new not in summary, summary
     refused(lambda: transfer.integrate(source, root, second, receipt, actor, compatible), 'Confirmez')
-    assert not (root / second_photo[1]).exists()
+    destination = media_directory / Path(second_photo[1]).name
+    assert not (root / destination).exists()
     with_store(second, lambda s: feature(s, 'p_observations_100', new, urgence_id='RefUrgence:4'))
     urgent = check_return()
     assert any('urgence incompatible' in line for line in urgent.conflicts), urgent.summary()
@@ -647,7 +652,7 @@ def classification_cycle(fixture, out):
                                         accept_recoveries=True), 'urgence incompatible')
     refused(lambda: transfer.integrate(source, root, second, receipt, actor, compatible,
                                         accept_recoveries=True), 'depuis le bilan')
-    assert not (root / second_photo[1]).exists() and (second / second_photo[1]).is_file()
+    assert not (root / destination).exists() and (second / second_photo[1]).is_file()
     with closing(connect(source, readonly=True)) as db:
         assert not db.execute('SELECT 1 FROM observations WHERE id=?', (new,)).fetchone()
         integrity(db)

@@ -256,19 +256,16 @@ def verify_qfield(missions):
 
 def verify_other_edition(missions):
     """Examiner les missions de qualification de l’autre édition."""
-    from gemapi_qgis.terrain.package import locate_receipt, open_return
+    from gemapi_qgis.terrain.package import open_return
 
     check_files(missions, set(mobile_names()))
     for name in mobile_names():
-        with open_return(missions / name) as folder:
-            try:
-                locate_receipt(folder, folder)
-            except ValueError as error:
-                if not str(error).startswith("Édition de mission incompatible."):
-                    raise
-            else:
+        try:
+            with open_return(missions / name):
                 raise ValueError(f"Mission d’une autre édition acceptée · {name}")
-            assert not (folder / 'patrimoine.sqlite').exists()
+        except ValueError as error:
+            if not str(error).startswith("Édition de mission incompatible."):
+                raise
             print(f"{EDITION} · {name} de l’autre édition refusé")
 
 

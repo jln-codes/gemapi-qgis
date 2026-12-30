@@ -134,6 +134,13 @@ def qualify():
         assert instance().installFromZipFile(str(path)), path
         return check_installation(edition)
 
+    def reject_other_edition(package, path):
+        try:
+            with package.open_return(path):
+                raise AssertionError(path)
+        except ValueError as error:
+            assert "Édition de mission incompatible" in str(error), error
+
     def read(qgz):
         project.setDirty(False)
         assert iface.newProject(False)
@@ -475,13 +482,7 @@ def qualify():
             with closing(db.connect(source, readonly=True)) as reader:
                 assert reader.execute("SELECT description FROM prestations WHERE id=?", (uid,)).fetchone() == (title,)
         for path in other_paths:
-            with package.open_return(path) as returned:
-                try:
-                    package.locate_receipt(root, returned)
-                except ValueError as error:
-                    assert "Édition de mission incompatible" in str(error), error
-                else:
-                    raise AssertionError(path)
+            reject_other_edition(package, path)
         return paths
 
     def app_message(widget):
@@ -555,13 +556,7 @@ def qualify():
                 assert len(set(evidence["logos"].values())) == 2
                 package = module(first, "terrain.package")
                 for path in returns[order[-1]]:
-                    with package.open_return(path) as returned:
-                        try:
-                            package.locate_receipt(paths[first].parent, returned)
-                        except ValueError as error:
-                            assert "Édition de mission incompatible" in str(error)
-                        else:
-                            raise AssertionError(path)
+                    reject_other_edition(package, path)
                 note("Refus croisés des quatre missions")
                 if existing := os.environ.get("GEMAPI_COEXISTENCE_EXISTING"):
                     for edition in order:
