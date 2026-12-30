@@ -1,5 +1,6 @@
 """Installer et éprouver les deux extensions dans un même QGIS Desktop."""
 from contextlib import closing
+from configparser import ConfigParser
 from hashlib import sha256
 from io import BytesIO
 from importlib import import_module
@@ -29,6 +30,13 @@ def launch(lots, output, existing=None):
     command = ["qgis", "--nologo", "--noversioncheck", "--code", str(Path(__file__).resolve())]
     if not os.environ.get("DISPLAY"):
         command[:0] = ["xvfb-run", "-a"]
+    versions = set()
+    for edition in EDITIONS:
+        with ZipFile(installer(lots, edition)) as archive:
+            metadata = ConfigParser(interpolation=None)
+            metadata.read_string(archive.read(DESKTOP[edition] + "/metadata.txt").decode("utf-8"))
+            versions.add(metadata["general"]["version"])
+    version, = versions
     for first in EDITIONS:
         work = output / (first + "-en-premier")
         profile = work / "profils/profiles/default/QGIS"
@@ -41,7 +49,8 @@ def launch(lots, output, existing=None):
         temp.mkdir()
         # The installed modules must be the only copies that can satisfy their imports.
         env = dict(os.environ, GEMAPI_COEXISTENCE=str(work), GEMAPI_COEXISTENCE_LOTS=str(lots),
-                   GEMAPI_COEXISTENCE_FIRST=first, TMPDIR=str(temp), QT_QPA_PLATFORM="offscreen")
+                   GEMAPI_COEXISTENCE_FIRST=first, GEMAPI_TEST_DESKTOP=version,
+                   TMPDIR=str(temp), QT_QPA_PLATFORM="offscreen")
         env.pop("PYTHONPATH", None)
         if existing:
             env["GEMAPI_COEXISTENCE_EXISTING"] = str(existing)
@@ -99,7 +108,7 @@ def qualify():
     def check_installation(edition):
         key = DESKTOP[edition]
         assert utils.isPluginLoaded(key), key
-        assert utils.pluginMetadata(key, "version") == "0.9.70"
+        assert utils.pluginMetadata(key, "version") == os.environ["GEMAPI_TEST_DESKTOP"]
         assert utils.pluginMetadata(key, "name") == f"{edition}-qgis"
         tool = utils.plugins[key]
         for name in (key, key + ".terrain.desktop"):

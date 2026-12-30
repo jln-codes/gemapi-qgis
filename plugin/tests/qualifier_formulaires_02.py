@@ -12,6 +12,7 @@ import tarfile
 import time
 import traceback
 from io import BytesIO
+from configparser import ConfigParser
 from zipfile import ZipFile
 
 
@@ -35,6 +36,9 @@ def launch():
     demo = output / 'Montagny de recette'
     demo.mkdir()
     with ZipFile(args.archive) as z:
+        metadata = ConfigParser(interpolation=None)
+        metadata.read_string(z.read('gemapi_qgis/metadata.txt').decode('utf-8'))
+        version = metadata['general']['version']
         extensions = profile / 'python/plugins'
         z.extractall(extensions)
         payload = z.read('gemapi_qgis/resources/montagny.tar.xz')
@@ -55,7 +59,7 @@ def launch():
     temp = output / 'tmp'
     temp.mkdir()
     env = dict(os.environ, TMPDIR=str(temp), GEMAPI_FORM02=str(output), GEMAPI_FORM02_AVANT=str(int(args.avant)),
-               GEMAPI_TEST_SCRIPT=str(args.script.resolve()),
+               GEMAPI_TEST_SCRIPT=str(args.script.resolve()), GEMAPI_TEST_DESKTOP=version,
                GEMAPI_FORM02_NAV=str(int(args.navigation)), GEMAPI_FORM02_ZIP=sha256(args.archive.read_bytes()).hexdigest())
     subprocess.run([args.qgis, '--nologo', '--noversioncheck', '--profiles-path', str(profiles),
                     '--code', str(args.script.resolve())], env=env, cwd=output, check=True, timeout=args.delai)
@@ -484,7 +488,9 @@ def run():
             assert utils.loadPlugin('gemapi_qgis') and utils.startPlugin('gemapi_qgis')
         assert 'gemapi_qgis' in utils.plugins
         report['extension'] = utils.pluginMetadata('gemapi_qgis','version')
-        assert report['extension'] in (('0.9.5',) if avant else ('0.9.6', '0.9.7', '0.9.67', '0.9.68', '0.9.69', '0.9.70'))
+        assert report['extension'] == os.environ['GEMAPI_TEST_DESKTOP']
+        if avant:
+            assert report['extension'] == '0.9.5'
         assert QgsSettings().enumValue('qgis/enablePythonEmbedded',Qgis.PythonEmbeddedMode.Ask)==Qgis.PythonEmbeddedMode.Ask
         assert project.read(str(out/'Montagny de recette/prestations_demo.qgz'))
         step('Projet chargé')
@@ -495,7 +501,7 @@ def run():
             benchmark()
         navigation(fold)
         if not avant and not fold:
-            if report['extension'] in ('0.9.6', '0.9.67', '0.9.68', '0.9.69', '0.9.70'):
+            if report['extension'] != '0.9.7':
                 storage_area()
             exercise_route()
             summary_transaction()
