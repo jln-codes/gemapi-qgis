@@ -36,3 +36,14 @@ parents et corrections de désignation partagés avec GEMAPI-App. Les lignes
 correspondantes sont intégrées aux sources JSON des lots 14 et 16, puis
 transcrites par `generer_patrimoine.py`. Les sources et copies photographiques
 existantes sont inchangées.
+
+
+Pour la recette des fiches sans titre, les désignations suivantes sont
+remplacées par `NULL` dans les données fictives. Les dates, identités,
+géométries, liens et clés de médias restent identiques.
+
+| Famille | UUID | Ancienne désignation |
+|---|---|---|
+| Prestation | `a8d7b24f-3507-59f6-ab46-cd18c23647b2` | Étude des habitats de la zone humide — rive gauche |
+| Observation avec photo | `da1449a0-5d93-541e-bed9-65321f37ebfd` | Érosion constatée |
+| Observation sans photo | `9b43b2ec-2129-5980-8dd3-5935cbeb5acd` | Retrait des eaux |

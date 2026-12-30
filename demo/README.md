@@ -75,6 +75,15 @@ GEMAPI_RECETTE_DIST="$PWD/audits/Montagny-reconstruit" PYTHONPATH=.:tests/model 
   /usr/bin/python3 tests/model/test_demo_import.py
 ```
 
+Trois fiches ont une désignation SQL nulle. Il s’agit de l’étude de la rive
+gauche du bassin du Pré des Saules et de deux observations de l’érosion,
+celle du 10 janvier avec une photographie et celle du 12 mars sans
+photographie. Chacune côtoie des fiches nommées dans le même suivi. Les
+[témoins](data/temoins_montagny.json) fixent leurs dates de référence.
+Le ravinement du 4 mai reste nommé dans les deux démonstrations. PostgreSQL
+911 attribue un nom au nouveau désordre lorsque la désignation est vide et
+refuse ensuite son effacement.
+
 ## Photographies et cas de recette PDF
 
 Les cinq JPEG historiques optimisés correspondent aux formats 16:9, 4:3, 1:1, 3:4 et 9:16. À l’ouverture et lors d’une extraction autonome, le [manifeste](data/photos_montagny.json) produit 123 copies indépendantes nommées par UUID, dont 93 pour les prestations et 30 pour les observations. Le ZIP ne contient que les 36 JPEG sources. Sur 166 observations, 144 sont sans photo, 16 en possèdent une, quatre en possèdent deux et deux en possèdent trois.

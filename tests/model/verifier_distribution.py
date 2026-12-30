@@ -31,6 +31,14 @@ PRIVATE = re.compile(rb"(?:/home/|/Users/|/mnt/[a-z]/|/tmp/|[A-Za-z]:[\\/]Users[
                      rb"(?:MISTRAL_API_KEY|password)\s*=\s*[\"']?[A-Za-z0-9_-]{16,})", re.I)
 
 
+def check_observation_photo_counts(db):
+    counts = db.execute("""SELECT n, COUNT(*) FROM (
+        SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
+        GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
+    # Les cinq visites de l'érosion ajoutées dans Montagny 02 n'ont pas de photo.
+    assert counts == [(0, 144), (1, 16), (2, 4), (3, 2)], counts
+
+
 def check_content(package):
     names = package.namelist()
     assert len(names) == len(set(names)) and package.testzip() is None
@@ -427,10 +435,7 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
         originals = {p.name: p for p in (ROOT / "demo/photos").glob("*.jpg")}
         assert len(originals) == 36
         assert db.execute("SELECT count(*), count(DISTINCT storage_key) FROM photos").fetchone() == (143, 143)
-        counts = db.execute("""SELECT n,COUNT(*) FROM (
-            SELECT COUNT(p.id) n FROM observations o LEFT JOIN photos p ON p.observation_id=o.id
-            GROUP BY o.id) GROUP BY n ORDER BY n""").fetchall()
-        assert counts == [(0, 139), (1, 16), (2, 4), (3, 2)]
+        check_observation_photo_counts(db)
         missing, present = {}, set()
         for photo, uid, path in db.execute("SELECT id,prestation_id,storage_key FROM photos"):
             if path not in mapping:

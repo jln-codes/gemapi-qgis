@@ -76,6 +76,11 @@ def check_database(cursor):
         for record in common[table]:
             cursor.execute(f"SELECT {','.join(record)} FROM {table} WHERE id=?", (record["id"],))
             assert cursor.fetchone() == tuple(record.values()), (table, record["id"])
+    for row in common["sans_designation"]:
+        family = row["famille"]
+        assert family in {"observations", "prestations"}
+        cursor.execute(f'SELECT designation FROM "{family}" WHERE id=?', (row["id"],))
+        assert cursor.fetchone() == (None,), row["id"]
     for uid, key in rows("SELECT prestation_id,storage_key FROM photos"):
         path = demo_directory() / key
         if key in {f"photos/absente-test-pdf-{uid}-{n}.jpg" for n in (1, 2)}:

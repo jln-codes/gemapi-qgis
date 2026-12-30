@@ -2722,7 +2722,7 @@
    "ouvrage_hydraulique_id": null,
    "equipement_mesure_id": null,
    "capture_le": "2026-12-06T22:57:04.095026+00:00",
-   "designation": "Étude des habitats de la zone humide — rive gauche",
+   "designation": null,
    "position_id": "RefPosition:99",
    "rive_id": "RefRive:99"
   }

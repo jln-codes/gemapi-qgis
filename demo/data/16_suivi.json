@@ -135,7 +135,7 @@
    "vegetation_id": null,
    "ouvrage_particulier_id": null,
    "urgence_id": "RefUrgence:3",
-   "designation": "Érosion constatée",
+   "designation": null,
    "date_observation": "2026-01-10",
    "suite_apporter_id": null,
    "valid": 1,
@@ -9814,7 +9814,7 @@
    "desordre_id": "c3dcff2d-fd33-5cac-9f92-07656d9e9b7e",
    "urgence_id": "RefUrgence:3",
    "date_observation": "2026-03-12",
-   "designation": "Retrait des eaux",
+   "designation": null,
    "commentaire": "Le pied de berge est de nouveau accessible. Aucune extension visible depuis le dernier contrôle."
   }
  ],
