@@ -56,7 +56,7 @@ class FeatureDetails(unittest.TestCase):
                 visited = set()
                 while pending:
                     current = pending.pop()
-                    if current in visited or current[0]=='photos': continue
+                    if current in visited: continue
                     visited.add(current)
                     pending.extend(children[current])
                 self.assertEqual(details.snapshot(self.db,(table,uid)), Counter(f for f,_ in visited))
@@ -69,7 +69,8 @@ class FeatureDetails(unittest.TestCase):
             markup = details.render(self.db,(family,uid))
             self.db.set_trace_callback(None)
             self.assertIn('Suivi direct et indirect',markup)
-            self.assertNotIn('FROM photos', '\n'.join(sql))
+            self.assertIn('Fiches photographiques', markup)
+            self.assertNotIn('storage_key', '\n'.join(sql))
             if family in ('ah_stockage','milieux_naturels'): self.assertNotIn('Parties physiques',markup)
             if family=='digues':
                 length, = self.db.execute('SELECT ST_Length(geom) FROM digues WHERE id=?',(uid,)).fetchone()

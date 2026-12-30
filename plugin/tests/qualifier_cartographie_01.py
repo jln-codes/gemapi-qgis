@@ -15,7 +15,7 @@ from qgis.core import (
 )
 from qgis.gui import QgsLayerTreeView
 from qgis.PyQt.QtCore import QEventLoop, QSize
-from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtGui import QColor, QFontDatabase, QFontInfo
 
 from gemapi_qgis.cartography import COMPONENTS, FAMILIES, GEOMETRY_ORDER, GROUPS, RENDER_ORDER, ROOT_EXTENTS, SINGLE_LAYERS, layer_family, STYLES, first_part, CHARTER
 from gemapi_qgis.form_catalog import TITLES
@@ -138,6 +138,8 @@ def check(path, output, label, terrain=False):
             assert text.size() == float(spec["font_size"]) and text.color().name().upper() == color
             assert text.buffer().enabled() and text.buffer().size() == float(spec["buffer"]["bufferSize"])
             assert text.font().family() in (spec["font_family"], *spec["font_fallbacks"])
+            if spec["font_family"] in QFontDatabase().families():
+                assert QFontInfo(text.font()).family() == spec["font_family"], layer.name()
         initial = check_classification(project, layer, family, terrain, label)
         renderer = layers[layer.id()].find("renderer-v2")
         if family == "desordres" and initial == "Par urgence":

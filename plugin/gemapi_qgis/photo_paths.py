@@ -23,52 +23,101 @@ def alternatives(names):
     return '(?:' + '|'.join(sorted(names)) + ')'
 
 
-# Hiérarchie canonique 915 : racine, composant AH éventuel, composant secondaire éventuel.
-MEDIA_DIRECTORY = (
+# Les missions antérieures gardent leur grammaire à la lecture.
+LEGACY_MEDIA_DIRECTORY = (
     r'medias/(?:cours_eau/' + PHOTO_UUID
     + r'|(?:digues|milieux_naturels)/' + PHOTO_UUID
     + r'(?:/' + alternatives(SECONDARY) + '/' + PHOTO_UUID + r')?'
     + r'|ah/' + PHOTO_UUID + r'(?:/' + alternatives(AH_COMPONENTS) + '/' + PHOTO_UUID
     + r'(?:/' + alternatives(SECONDARY) + '/' + PHOTO_UUID + r')?)?)'
 )
+FORBIDDEN_NAME = r'[\x00-\x1f<>:"/\\|?*]'
+RESERVED_NAME = r'(?i)^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)'
+NAME = r'[^\x00-\x1f<>:"/\\|?*]{0,59}[^\x00-\x1f<>:"/\\|?*. ]'
+BRANCH = alternatives(SECONDARY | {'desordres', 'prestations'})
+DIRECT_ROOTS = MEDIA_ROOTS - {'ah', 'cours_eau'}
+MEDIA_DIRECTORY = (
+    rf'medias/(?:{alternatives(DIRECT_ROOTS)}/{NAME}(?:/{BRANCH})?'
+    rf'|ah/{NAME}/{alternatives(AH_COMPONENTS)}(?:/{BRANCH})?'
+    rf'|cours_eau/{NAME}/prestations)'
+)
 MEDIA_DIRECTORY_PATTERN = re.compile(MEDIA_DIRECTORY)
 LEGACY_DIRECTORY = r'photos(?:/' + alternatives(PHOTO_FAMILIES) + r')?'
-PHOTO_PREFIX = r'(?:' + LEGACY_DIRECTORY + '|' + MEDIA_DIRECTORY + ')/'
+PHOTO_PREFIX = r'(?:' + '|'.join((LEGACY_DIRECTORY, LEGACY_MEDIA_DIRECTORY, MEDIA_DIRECTORY)) + ')/'
 PHOTO_PATTERN = re.compile(PHOTO_PREFIX + PHOTO_UUID + r'\.[a-z0-9]{1,12}')
 # QField peut conserver la casse et les suffixes composés du fichier sélectionné.
 ATTACHMENT_PATTERN = re.compile(PHOTO_PREFIX + PHOTO_UUID + r'(?:\.[A-Za-z0-9_-]{1,24}){0,4}\.[A-Za-z0-9]{1,12}')
 
 
 def media_archive_directory(path):
-    if MEDIA_DIRECTORY_PATTERN.fullmatch(path.as_posix()):
-        return True
-    # Une entrée de répertoire ZIP peut désigner le niveau avant l’UUID.
-    return bool(MEDIA_DIRECTORY_PATTERN.fullmatch(f'{path}/00000000-0000-0000-0000-000000000000'))
+    name = path.as_posix()
+    if any(re.match(RESERVED_NAME, part) for part in path.parts):
+        return False
+    for suffix in ('', '/Temoin', '/Temoin/ah_ouvrage', '/ah_ouvrage', '/prestations',
+                   '/00000000-0000-0000-0000-000000000000'):
+        if MEDIA_DIRECTORY_PATTERN.fullmatch(name + suffix) or re.fullmatch(LEGACY_MEDIA_DIRECTORY, name + suffix):
+            return True
+    return False
 
 
-def patrimonial_directory(db, parent):
+def portable_designation(value):
+    name = re.sub(FORBIDDEN_NAME, '_', value or '').strip(' .')[:60].rstrip(' .')
+    if re.match(RESERVED_NAME, name):
+        name = '_' + name[:59].rstrip(' .')
+    return name or 'Sans désignation'
+
+
+def patrimonial_directory(db, parent, kind=None, *, designations=None):
     """Dossier au moment de l’acquisition, à partir de la filiation principale."""
-    from .patrimoine import ancetres, parent as parent_of
+    from .patrimoine import libelle_metier, parent as parent_of
 
     if parent and parent[0] == 'desordres':
+        kind = 'desordres'
         parent = parent_of(db, parent)
-    if not parent or db.execute(
-            'SELECT 1 FROM v_objets_patrimoine WHERE famille=? AND objet_id=?', parent).fetchone() is None:
-        raise ValueError('Patrimoine de la photographie introuvable.')
-    lineage = [parent, *(item[:2] for item in ancetres(db, parent))]
-    for depth, item in enumerate(lineage):
-        if item[0] in MEDIA_ROOTS:
-            directory = 'medias/' + '/'.join(part for node in reversed(lineage[:depth+1]) for part in node)
+    secondary = parent[0] if parent and parent[0] in SECONDARY else None
+    structure = parent_of(db, parent) if secondary else parent
+    component = structure[0] if structure and structure[0] in AH_COMPONENTS else None
+    root = parent_of(db, structure) if component else structure
+    if root and (root[0] in MEDIA_ROOTS - {'ah'} or component and root[0] == 'ah'):
+        if designations is None:
+            row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?', root).fetchone()
+            name = row[0] if row is not None else None
+        else:
+            name = designations.get(root)
+        if name is not None:
+            parts = ['medias', root[0], portable_designation(libelle_metier(name))]
+            parts.extend(filter(None, (component, kind or secondary)))
+            directory = '/'.join(parts)
             if MEDIA_DIRECTORY_PATTERN.fullmatch(directory):
                 return directory
-            break
     raise ValueError('La filiation patrimoniale ne permet pas de classer la photographie.')
+
+
+def photo_directory(db, photo, *, designations=None):
+    from .patrimoine import parent as parent_of
+
+    prestation = photo.get('prestation_id')
+    owner = ('prestations', prestation) if prestation else ('observations', photo['observation_id'])
+    return patrimonial_directory(db, parent_of(db, owner), 'prestations' if prestation else None,
+                                 designations=designations)
+
+
+def structural_designations(db):
+    placeholders = ','.join('?' for _ in MEDIA_ROOTS)
+    return {(family, uid): name for family, uid, name in db.execute(
+        "SELECT famille,objet_id,designation FROM v_objets_patrimoine "
+        f"WHERE famille IN ({placeholders})", tuple(MEDIA_ROOTS))}
+
+
+def valid_photo_reference(reference, *, attachment=False):
+    pattern = ATTACHMENT_PATTERN if attachment else PHOTO_PATTERN
+    return (isinstance(reference, str) and pattern.fullmatch(reference) is not None
+            and not any(re.match(RESERVED_NAME, part) for part in PurePosixPath(reference).parts[:-1]))
 
 
 def managed_photo(root, reference, *, create=False, attachment=False):
     """Résoudre une référence UUID de la chaîne d'écriture sans suivre de lien."""
-    pattern = ATTACHMENT_PATTERN if attachment else PHOTO_PATTERN
-    if not isinstance(reference, str) or not pattern.fullmatch(reference):
+    if not valid_photo_reference(reference, attachment=attachment):
         raise ValueError(f'Chemin photographique non autorisé : {reference!r}.')
     root = Path(root).resolve(strict=True)
     file = root

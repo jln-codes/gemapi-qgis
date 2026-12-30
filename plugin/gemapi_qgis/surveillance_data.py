@@ -203,9 +203,10 @@ def save(db, table, values, parent, *, uid=None, revision=None, geometry=None,
         if observation_id is None:
             raise ValueError('Une observation est nécessaire pour ses photographies.')
         photos = [item for item in photo_edits[1] if 'source' in item]
-    directory = patrimonial_directory(db, parent) if photos else None
+    kind = 'desordres' if table == 'desordres' else None
+    directory = patrimonial_directory(db, parent, kind) if photos else None
     with photo_batch(db, media_root, photos, directory=directory) as imported, transaction(db):
-        if photos and patrimonial_directory(db, parent) != directory:
+        if photos and patrimonial_directory(db, parent, kind) != directory:
             raise Conflit('La filiation a changé avant l’enregistrement des photos.')
         if (table == 'desordres' and values.get('type_desordre_id') not in (None, UNDEFINED_DISORDER_TYPE)
                 and values.get('categorie_desordre_id')):

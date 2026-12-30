@@ -25,7 +25,7 @@ from .rasters import add_to_project as add_rasters
 from ..cartography import COMPONENTS, ROOT_EXTENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
 from ..measure_display import length_expression, trunk_expression
-from ..photo_paths import MEDIA_ROOTS
+from ..photo_paths import AH_COMPONENTS, DIRECT_ROOTS, FORBIDDEN_NAME, RESERVED_NAME, SECONDARY
 from ..record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
 from ..suivi import FIELDS as FOLLOW_UP_FIELDS, LABELS as FOLLOW_UP_LABELS, UNDEFINED_DISORDER_TYPE
 
@@ -464,30 +464,46 @@ def photo_naming(prestations, observations, catalog):
         return (f"get_feature({literal(catalog.id())},"
                 f" map('famille', attribute({value}, 'parent_famille'), 'id', attribute({value}, 'parent_id')))")
 
-    roots = ', '.join(map(literal, sorted(MEDIA_ROOTS)))
-    def directory(value):
-        return f"(attribute({value}, 'famille') || '/' || attribute({value}, 'id'))"
+    components = ', '.join(map(literal, sorted(AH_COMPONENTS)))
+    roots = ', '.join(map(literal, sorted(DIRECT_ROOTS)))
+    secondary = ', '.join(map(literal, sorted(SECONDARY)))
+    forbidden = QgsExpression.quotedString(FORBIDDEN_NAME)
+    reserved = QgsExpression.quotedString(RESERVED_NAME)
+    cleaned = f"""regexp_replace(left(regexp_replace(
+        regexp_replace(coalesce(attribute(@racine_photo, 'titre'), ''), {forbidden}, '_'),
+        '^[ .]+|[ .]+$', ''), 60), '[ .]+$', '')"""
 
     prestation = feature(prestations, '"prestation_id"')
     observation = feature(observations, '"observation_id"')
-    # Le catalogue vivant porte aussi le parent des désordres. La clé est un couple.
-    return f"""with_variable('fiche_photo',
-        CASE WHEN "prestation_id" IS NOT NULL THEN {prestation} ELSE {observation} END,
-        with_variable('lien_photo', get_feature({literal(catalog.id())},
-            map('famille', attribute(@fiche_photo, 'famille'), 'id', attribute(@fiche_photo, 'parent_id'))),
-        with_variable('objet_photo', CASE WHEN attribute(@lien_photo, 'famille') = 'desordres'
-            THEN {parent('@lien_photo')} ELSE @lien_photo END,
-        with_variable('parent_photo', {parent('@objet_photo')},
-        with_variable('racine_photo', {parent('@parent_photo')},
-        with_variable('dossier_photo', CASE
-            WHEN attribute(@objet_photo, 'famille') IN ({roots}) THEN {directory('@objet_photo')}
-            WHEN attribute(@parent_photo, 'famille') IN ({roots})
-                THEN {directory('@parent_photo')} || '/' || {directory('@objet_photo')}
-            WHEN attribute(@racine_photo, 'famille') IN ({roots})
-                THEN {directory('@racine_photo')} || '/' || {directory('@parent_photo')} || '/' || {directory('@objet_photo')}
-            END,
-        CASE WHEN @dossier_photo IS NOT NULL
-            THEN 'medias/' || @dossier_photo || '/' || {UUID_EXPR} || '.{{extension}}' END))))))"""
+    variables = (
+        ('fiche_photo', f'CASE WHEN "prestation_id" IS NOT NULL THEN {prestation} ELSE {observation} END'),
+        ('lien_photo', f"""get_feature({literal(catalog.id())},
+            map('famille', attribute(@fiche_photo, 'famille'), 'id', attribute(@fiche_photo, 'parent_id')))"""),
+        ('objet_photo', f"""CASE WHEN attribute(@lien_photo, 'famille') = 'desordres'
+            THEN {parent('@lien_photo')} ELSE @lien_photo END"""),
+        ('secondaire_photo', f"attribute(@objet_photo, 'famille') IN ({secondary})"),
+        ('structure_photo', f"CASE WHEN @secondaire_photo THEN {parent('@objet_photo')} ELSE @objet_photo END"),
+        ('composant_photo', f"attribute(@structure_photo, 'famille') IN ({components})"),
+        ('racine_photo', f"CASE WHEN @composant_photo THEN {parent('@structure_photo')} ELSE @structure_photo END"),
+        ('famille_photo', "attribute(@racine_photo, 'famille')"),
+        ('nom_photo', cleaned),
+        ('branche_photo', """CASE WHEN "prestation_id" IS NOT NULL THEN '/prestations'
+            WHEN attribute(@lien_photo, 'famille') = 'desordres' THEN '/desordres'
+            WHEN @secondaire_photo THEN '/' || attribute(@objet_photo, 'famille') ELSE '' END"""),
+    )
+    expression = f"""CASE WHEN @famille_photo IN ({roots})
+            OR (@famille_photo = 'ah' AND @composant_photo)
+            OR (@famille_photo = 'cours_eau' AND @branche_photo = '/prestations')
+        THEN 'medias/' || @famille_photo || '/' ||
+            CASE WHEN @nom_photo = '' THEN 'Sans désignation'
+                 WHEN regexp_match(@nom_photo, {reserved}) > 0
+                    THEN '_' || regexp_replace(left(@nom_photo, 59), '[ .]+$', '')
+                 ELSE @nom_photo END ||
+            CASE WHEN @composant_photo THEN '/' || attribute(@structure_photo, 'famille') ELSE '' END ||
+            @branche_photo || '/' || {UUID_EXPR} || '.{{extension}}' END"""
+    for name, value in reversed(variables):
+        expression = f"with_variable('{name}', {value}, {expression})"
+    return expression
 
 
 def photo_form(layer, author_id, prestations, observations, catalog):

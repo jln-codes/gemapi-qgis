@@ -181,6 +181,21 @@ class Confirmation(QDialog):
                     for key in keys:
                         QTreeWidgetItem(section, [description(key)])
                 group.setExpanded(True)
+        if self.operation in ('validate', 'review'):
+            unchanged = defaultdict(list)
+            for record in self.plan.records:
+                fields = dict(record.values)
+                if 'valid' not in fields:
+                    unchanged[record.identity[0]].append((record.identity, 'Sans champ de validation'))
+                elif fields['valid'] == int(self.operation == 'validate'):
+                    unchanged[record.identity[0]].append(
+                        (record.identity, 'Déjà validée' if self.operation == 'validate' else 'Déjà à vérifier'))
+            if unchanged:
+                group = QTreeWidgetItem(self.details, ['Fiches parcourues, inchangées'])
+                for family, rows in unchanged.items():
+                    section = QTreeWidgetItem(group, [f'{TITLES[family]} ({len(rows)})'])
+                    for key, reason in rows:
+                        QTreeWidgetItem(section, [description(key), reason])
         if self.plan.affected:
             impacts = defaultdict(list)
             for key, impact in self.plan.affected:

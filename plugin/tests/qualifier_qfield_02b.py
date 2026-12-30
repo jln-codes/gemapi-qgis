@@ -131,6 +131,7 @@ def qualify(fixture, out):
     source = office / 'montagny.sqlite'
     with closing(connect(source, readonly=True)) as db:
         field_author, desk_author = [row[0] for row in db.execute('SELECT id FROM techniciens ORDER BY id LIMIT 2')]
+        office_paths = dict(db.execute('SELECT id,storage_key FROM photos WHERE storage_key IS NOT NULL'))
     missing_parent = str(uuid4())
     with closing(connect(source, desk_author)) as db, transaction(db):
         extra = '' if FULL else ',ah_id'
@@ -177,7 +178,8 @@ def qualify(fixture, out):
                 valid=1-observed['valid'])
         photos.ResetReading()
         for item in photos:
-            old_uid, old_key = item.GetField('id'), item.GetField('storage_key')
+            old_uid = item.GetField('id')
+            old_key = office_paths.get(old_uid)
             if old_uid not in (observed['photo'], photograph, second) and old_key and (office / old_key).is_file():
                 observed['photo_supprimée'] = (old_uid, old_key)
                 break
@@ -191,7 +193,10 @@ def qualify(fixture, out):
     baseline = preview(source, office, folder, receipt)
     assert not baseline.errors and not baseline.conflicts and len(baseline.steps) == 13, baseline.summary()
     print(baseline.summary(), flush=True)
-    before_files = {path for path in (office / 'photos').rglob('*') if path.is_file()}
+    def photo_files():
+        return {path for root in ('photos', 'medias') for path in (office / root).rglob('*') if path.is_file()}
+
+    before_files = photo_files()
     before = source.read_bytes()
     with (folder / name).open('rb') as stream:
         photo_bytes = stream.read()
@@ -213,7 +218,7 @@ def qualify(fixture, out):
             pass
         else:
             raise AssertionError('Écriture de qualification validée.')
-    assert {path for path in (office / 'photos').rglob('*') if path.is_file()} == before_files
+    assert photo_files() == before_files
     assert not pending(office)
     with closing(connect(source, readonly=True)) as db:
         assert not db.execute('SELECT 1 FROM prestations WHERE id=?', (point,)).fetchone()

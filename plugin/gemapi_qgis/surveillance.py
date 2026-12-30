@@ -108,6 +108,13 @@ class SurveillanceDialog(QDialog):
             self.db.close(); raise
         initialize_window(self, "surveillance_editor", iface.mainWindow())
         self.initial_state = self.state()
+        self.parent_selector.changed.connect(self.update_close_label)
+        self.attributes.changed.connect(self.update_close_label)
+        self.photos.changed.connect(self.update_close_label)
+        if self.initial:
+            self.initial.toggled.connect(self.update_close_label)
+            self.observation.changed.connect(self.update_close_label)
+        self.update_close_label()
         self.finished.connect(self.closed)
         events.changed.connect(self.on_change)
         _track_dialog(self)
@@ -205,7 +212,7 @@ class SurveillanceDialog(QDialog):
         self.buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         self.buttons.accepted.connect(self.save); self.buttons.rejected.connect(self.reject); layout.addWidget(self.buttons)
         if self.db.readonly:
-            self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+            self.buttons.button(QDialogButtonBox.Save).hide()
             self.message.setText('Base ouverte en lecture seule : aucun enregistrement possible.')
         self.refresh()
 
@@ -348,6 +355,8 @@ class SurveillanceDialog(QDialog):
             self.remove_location.setEnabled(self.geometry is not None)
         self.geometry_label.setText(f'{QgsWkbTypes.displayString(self.geometry.wkbType())} · {geometry_part_count(self.geometry)} partie(s) · SCR de stockage EPSG:{installed_srid(self.db)}'
                                    if self.geometry else 'Localisation héritée du patrimoine.')
+        if hasattr(self, 'initial_state'):
+            self.update_close_label()
 
     def draw_geometry(self, append):
         try:
@@ -410,7 +419,7 @@ class SurveillanceDialog(QDialog):
         self.attachment_note.hide()
         if self.table == 'observations':
             self.photos.load(self.db, self.table, uid)
-        self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.buttons.button(QDialogButtonBox.Save).hide()
         self.buttons.button(QDialogButtonBox.Cancel).setText('Fermer')
         self.tabs.widget(0).setEnabled(False)
         for i in range(1,self.history_index): self.tabs.widget(i).setEnabled(False)
@@ -531,6 +540,9 @@ class SurveillanceDialog(QDialog):
         except ValueError:
             return True
 
+    def update_close_label(self):
+        self.buttons.button(QDialogButtonBox.Cancel).setText('Annuler' if self.has_draft() else 'Fermer')
+
     def interaction_active(self):
         return any(tool is not None for tool in (self.map_tool, self.map_choice, self.capture))
 
@@ -549,7 +561,7 @@ class SurveillanceDialog(QDialog):
             return
         coordinates = self.pending_coordinates()
         self.release_context()
-        self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.buttons.button(QDialogButtonBox.Save).hide()
         self.message.setText('Projet changé ou extension désactivée. Brouillon conservé à l’écran, écriture désactivée. Copiez les informations utiles avant de fermer.')
         freeze_fields(self.tabs)
         show_recovered_coordinates(self, coordinates)
@@ -823,7 +835,8 @@ class PhotoDialog(QDialog):
         self.setAttribute(Qt.WA_DeleteOnClose);self.setWindowTitle('Corriger une photographie')
         layout=QVBoxLayout(self);layout.setContentsMargins(10,10,10,10);layout.setSpacing(8)
         note=QLabel('Correction des métadonnées. Le rattachement, la référence et le fichier sont conservés.');note.setWordWrap(True);layout.addWidget(note)
-        reference=QLabel(record['storage_key'] or 'Référence vide');reference.setWordWrap(True);reference.setTextInteractionFlags(Qt.TextSelectableByMouse);layout.addWidget(reference)
+        if not record['storage_key']:
+            layout.addWidget(QLabel('Fiche sans fichier associé.'))
         self.attributes=Attributes(self.db,'photos',record);layout.addWidget(scroll_page(self.attributes),1)
         self.initial_state=self.attributes.values()
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
@@ -832,7 +845,9 @@ class PhotoDialog(QDialog):
             layout.addWidget(menu_button(self, self.lifecycle), alignment=Qt.AlignRight)
         self.buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
         self.buttons.accepted.connect(self.save);self.buttons.rejected.connect(self.reject);layout.addWidget(self.buttons)
-        self.buttons.button(QDialogButtonBox.Save).setEnabled(not self.db.readonly)
+        self.buttons.button(QDialogButtonBox.Save).setVisible(not self.db.readonly)
+        self.attributes.changed.connect(self.update_close_label)
+        self.update_close_label()
         initialize_window(self, "surveillance_photo", iface.mainWindow())
         self.finished.connect(self.closed);_track_dialog(self)
 
@@ -861,6 +876,9 @@ class PhotoDialog(QDialog):
     def has_draft(self):
         return not self.committed and self.attributes.values() != self.initial_state
 
+    def update_close_label(self):
+        self.buttons.button(QDialogButtonBox.Cancel).setText('Annuler' if self.has_draft() else 'Fermer')
+
     def reject(self):
         if self.has_draft():
             if QMessageBox.question(self,'Annuler la correction','Abandonner cette correction ?',
@@ -874,7 +892,7 @@ class PhotoDialog(QDialog):
             return
         self.closed()
         freeze_fields(self.attributes)
-        self.buttons.button(QDialogButtonBox.Save).setEnabled(False)
+        self.buttons.button(QDialogButtonBox.Save).hide()
         self.message.setText('Projet changé ou extension désactivée. Copiez le brouillon utile puis fermez cette fiche.')
         reveal(self)
 

@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QTimer, QObject, QEvent, QSignalBlocker, QCoreApplication
-from qgis.PyQt.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateTimeEdit, QFormLayout, QGroupBox, QLabel,
+from qgis.PyQt.QtWidgets import (QApplication, QCheckBox, QComboBox, QDateTimeEdit, QDialogButtonBox, QFormLayout, QGroupBox, QLabel,
                                 QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QWidget, QSplitter, QPushButton)
 from qgis.core import (NULL, QgsDataSourceUri, QgsDefaultValue, QgsFieldConstraints, QgsProject, QgsVectorLayer, QgsFeature,
                        Qgis, QgsMessageLog, QgsFeatureRequest, QgsAttributeEditorTextElement)
@@ -794,6 +794,14 @@ class FormsPresentation(QObject):
                     button.hide()
         if window.inherits('QgsAttributeDialog') and table in TITLES:
             window.setWindowTitle(TITLES[table])
+            if not form.layer().isEditable() or form.mode() == QgsAttributeEditorContext.IdentifyMode:
+                box = form.findChild(QDialogButtonBox)
+                if box is not None:
+                    close, ok = box.button(QDialogButtonBox.Cancel), box.button(QDialogButtonBox.Ok)
+                    if close is not None:
+                        close.setText('Fermer')
+                        if ok is not None and not ok.isEnabled():
+                            ok.hide()
         self.offer_observation(form)
         format_form(form)
         if form.findChild(ParentSelector):

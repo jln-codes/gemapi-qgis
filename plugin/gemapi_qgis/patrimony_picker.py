@@ -1,5 +1,4 @@
 """Recherche et pagination des sélecteurs de patrimoine à choix unique."""
-from collections import Counter
 import re
 from sqlite3 import Error as SqlError
 import unicodedata
@@ -7,7 +6,7 @@ import unicodedata
 from qgis.PyQt.QtCore import QEvent, QSignalBlocker, QTimer, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractItemView, QComboBox
 from qgis.core import Qgis, QgsMessageLog
-from .patrimoine import contexte_designation, libelle_metier
+from .patrimoine import libelle_metier
 from .linked_objects import CLASSIFICATION
 
 PAGE_SIZE = 100
@@ -15,23 +14,12 @@ MORE_ROLE = Qt.UserRole + 1
 
 
 def catalog_rows(db, family, text, limit):
-    rows = db.execute('SELECT objet_id,designation FROM v_objets_patrimoine WHERE famille=? '
-                      "AND instr(casefold(coalesce(designation,'')),casefold(?)) > 0 "
-                      'ORDER BY designation,objet_id LIMIT ?', (family, text, limit)).fetchall()
-    counts = Counter(libelle_metier(name) for _, name in rows)
-    result = []
-    for uid, name in rows:
-        name = libelle_metier(name)
-        if counts[name] > 1 and (context := contexte_designation(db, (family, uid))):
-            name = f'{name} · {context}'
-        result.append((uid, name))
-    return result
+    return origin_rows(db, family, text, limit)
 
 
 def catalog_label(db, family, uid):
-    row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?',
-                     (family, uid)).fetchone()
-    return libelle_metier(row[0]) if row else None
+    rows = origin_rows(db, family, identity=uid)
+    return rows[0][1] if rows else None
 
 
 def search_text(text):
@@ -39,12 +27,24 @@ def search_text(text):
                    if not unicodedata.combining(char))
 
 
-def origin_rows(db, family, text='', limit=None, *, identity=None):
-    """Un catalogue de travail pour trier les numéros et présenter la filiation."""
+def catalog_snapshot(db):
+    """Partager la lecture du catalogue entre l’ouverture et les filtres successifs."""
+    stamp = db.execute('PRAGMA data_version').fetchone()[0], db.total_changes
+    cached = getattr(db, '_picker_catalog', None)
+    if cached and cached[0] == stamp and not db.in_transaction:
+        return cached[1:]
     catalog = {(table, uid): libelle_metier(label) for table, uid, label in db.execute(
         "SELECT famille,objet_id,designation FROM v_objets_patrimoine WHERE famille NOT IN ('photos','prestations')")}
     parents = {(table, uid): (parent, pid) for parent, pid, table, uid in db.execute(
         "SELECT parent_famille,parent_id,famille,objet_id FROM v_liens_patrimoine WHERE famille NOT IN ('photos','prestations')")}
+    if not db.in_transaction:
+        db._picker_catalog = stamp, catalog, parents
+    return catalog, parents
+
+
+def origin_rows(db, family, text='', limit=None, *, identity=None):
+    """Un catalogue de travail pour trier les numéros et présenter la filiation."""
+    catalog, parents = catalog_snapshot(db)
     classification = (('type_desordre_id', 'types_desordre') if family == 'desordres'
                       else CLASSIFICATION.get(family))
     kinds = {}
@@ -86,7 +86,7 @@ class PatrimonyResults(QComboBox):
         self.search, self.rows, self.label = search, rows, label
         self.family, self.selected, self.selected_label = None, None, None
         self.limit = PAGE_SIZE
-        search.setPlaceholderText('Rechercher une désignation…')
+        search.setPlaceholderText('Désignation, type ou rattachement…')
         search.setClearButtonEnabled(True)
         self.timer = QTimer(self, interval=180, singleShot=True)
         self.timer.timeout.connect(self.filter)

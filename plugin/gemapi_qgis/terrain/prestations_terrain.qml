@@ -1171,7 +1171,10 @@ Item {
         y:(iface.mainWindow().sceneTopMargin || 0)+4
         z:90
         visible:missionTerrain.contexteCarte && !missionTerrain.navigationEnCours && !missionTerrain.demande && !missionTerrain.ajout && !creationPatrimoine.visible && !missionTerrain.prise && !missionTerrain.panneau.visible && !menu.visible &&
-            !edition.visible && !recherche.visible && !historique.visible && !missionTerrain.barre.isDigitizing &&
+            !edition.visible && !recherche.visible && !historique.visible &&
+            !!missionTerrain.mode && missionTerrain.mode.state !== "digitize" &&
+            !!missionTerrain.barre &&
+            !missionTerrain.barre.isDigitizing && !missionTerrain.barre.geometryRequested &&
             (missionTerrain.objet!==null || !missionTerrain.fiche.visible)
         spacing:6
         Button {

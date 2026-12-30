@@ -38,17 +38,19 @@ def candidate_query(wkt, radius_m, watercourse_id=None, *, families=None, detail
                     f"SELECT rowid FROM SpatialIndex WHERE f_table_name='{source}' "
                     f"AND f_geometry_column='{field}' AND search_frame=zone.extent"
                     for field in indexed_fields)
-                inherited.append(f"SELECT d.id FROM desordres d JOIN {source} p ON p.id=d.{definition.fk} "
+                inherited.append(f"SELECT d.id,d.designation FROM zone CROSS JOIN {source} p JOIN desordres d ON p.id=d.{definition.fk} "
                                  f"WHERE d.geometry IS NULL AND p.rowid IN ({match})")
             own = " UNION ALL ".join(
                     f"SELECT rowid FROM SpatialIndex WHERE f_table_name='desordres' "
                     f"AND f_geometry_column='{field}' AND search_frame=zone.extent"
                     for field in GEOMETRY_COLUMNS[family])
-            selected = f"SELECT id FROM desordres WHERE rowid IN ({own}) UNION ALL " + " UNION ALL ".join(inherited)
+            selected = (f"SELECT id,designation FROM zone CROSS JOIN desordres WHERE desordres.rowid IN ({own}) UNION ALL "
+                        + " UNION ALL ".join(inherited))
             distance = "ST_Distance(o.geometry,zone.target)"
-            metric = f",{distance} AS distance" if details else ""
+            metric = f",selected.designation,{distance} AS distance" if details else ""
             sql.append(f"SELECT 'desordres' AS famille,o.id AS objet_id{metric} FROM zone "
-                       f"CROSS JOIN v_desordres_geometrie o WHERE o.id IN ({selected}) AND {distance}<=zone.radius")
+                       f"CROSS JOIN ({selected}) selected "
+                       f"JOIN v_desordres_geometrie o ON o.id=selected.id WHERE {distance}<=zone.radius")
             continue
         searches = [
             f"SELECT rowid FROM SpatialIndex WHERE f_table_name='{family}' "
@@ -57,22 +59,18 @@ def candidate_query(wkt, radius_m, watercourse_id=None, *, families=None, detail
         ]
         spatial_filter = "o.rowid IN (" + " UNION ALL ".join(searches) + ")"
         distance = f'ST_Distance(o.{column},zone.target)'
-        metric = f',{distance} AS distance' if details else ''
+        metric = f',o.designation,{distance} AS distance' if details else ''
         where = 'distance' if details else distance
         sql.append(f"SELECT {literal(family)} AS famille,o.id AS objet_id{metric} FROM zone CROSS JOIN {family} o "
                    f"WHERE {spatial_filter} AND {where}<=zone.radius{extra}")
     if not sql:
         fields = 'NULL AS famille, NULL AS objet_id' + (', NULL AS designation, NULL AS distance' if details else '')
         return f'SELECT {fields} WHERE 0'
-    matches = ' UNION ALL '.join(sql)
-    if details:
-        matches = (f'SELECT c.famille,c.objet_id,v.designation,c.distance FROM ({matches}) c '
-                   'JOIN v_objets_patrimoine v USING(famille,objet_id)')
     return (
         f"WITH search(target,radius) AS (VALUES ({search_geometry},{radius_m!r})), "
         "zone AS MATERIALIZED (SELECT target,radius,BuildMbr(MbrMinX(target)-radius,MbrMinY(target)-radius,"
         "MbrMaxX(target)+radius,MbrMaxY(target)+radius,ST_SRID(target)) AS extent FROM search) "
-        + matches)
+        + ' UNION ALL '.join(sql))
 
 
 

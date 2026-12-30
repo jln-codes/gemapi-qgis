@@ -56,6 +56,8 @@ class DateField(QWidget):
 
 
 class Attributes(QWidget):
+    changed = pyqtSignal()
+
     def __init__(self, db, table, values=None):
         super().__init__()
         values = values or {}
@@ -92,6 +94,13 @@ class Attributes(QWidget):
             if table == 'desordres' and key == 'designation' and not values.get('id'):
                 widget.setPlaceholderText('Vide pour une désignation automatique à l’enregistrement')
             self.fields[key] = widget
+            if isinstance(widget, DateField):
+                widget.enabled.toggled.connect(self.changed)
+                widget.calendar.dateChanged.connect(self.changed)
+            elif isinstance(widget, QComboBox):
+                widget.currentIndexChanged.connect(self.changed)
+            else:
+                widget.textChanged.connect(self.changed)
             label = {**LABELS, 'date_observation':'Date d’observation *', 'urgence_id':'Urgence *',
                      'cote_id':'Côté', 'date_debut':'Date de début *'}.get(key, key.removesuffix('_id').replace('_', ' ').capitalize())
             form = forms[int(i >= (len(names)+1)//2)]
@@ -286,6 +295,8 @@ class MapParentChoice(QDialog):
 
 class PendingPhotos(QWidget):
     """Le brouillon commun aux prestations et aux observations."""
+    changed = pyqtSignal()
+
     def __init__(self, db=None):
         super().__init__()
         self.db = db
@@ -350,6 +361,7 @@ class PendingPhotos(QWidget):
         self.list.setCurrentRow(row)
         self.list.blockSignals(False)
         self.select(row)
+        self.changed.emit()
 
     def choose(self):
         files, _ = QFileDialog.getOpenFileNames(self, 'Ajouter des originaux', '',
@@ -402,6 +414,7 @@ class PendingPhotos(QWidget):
         old = self.editor
         item = self.items[row] if row >= 0 else None
         self.editor = Attributes(self.db, 'photos', item['values'] if item else {})
+        self.editor.changed.connect(self.changed)
         self.editor_state = self.editor.values()
         self.panel.replaceWidget(old, self.editor)
         old.deleteLater()

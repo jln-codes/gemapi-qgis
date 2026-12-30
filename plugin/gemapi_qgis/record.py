@@ -136,9 +136,9 @@ def insert_prestation(connection, values, associations, geometry_wkt, *, srid, c
     identifier = str(uuid4())
     fields = (*FIELDS, "id", foreign_key)
     parameters = [values[key] or None for key in FIELDS] + [identifier, parent]
-    directory = patrimonial_directory(connection, associations[0]) if photos else None
+    directory = patrimonial_directory(connection, associations[0], 'prestations') if photos else None
     with photo_batch(connection, media_root, photos, directory=directory) as imported, transaction(connection):
-        if photos and patrimonial_directory(connection, associations[0]) != directory:
+        if photos and patrimonial_directory(connection, associations[0], 'prestations') != directory:
             raise Conflit("La filiation a changé avant l’enregistrement des photos.")
         if draft is not None:
             draft.check(connection, None, (family, parent))
@@ -214,9 +214,9 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
     if not (assignments or drawing_changed or recapture or photo_edits is not None or delta or preview or draft is not None):
         return False
     photos = [item for item in photo_edits[1] if "source" in item] if photo_edits else ()
-    directory = patrimonial_directory(connection, new_links[0]) if photos else None
+    directory = patrimonial_directory(connection, new_links[0], 'prestations') if photos else None
     with photo_batch(connection, media_root, photos, directory=directory) as imported, transaction(connection):
-        if photos and patrimonial_directory(connection, new_links[0]) != directory:
+        if photos and patrimonial_directory(connection, new_links[0], 'prestations') != directory:
             raise Conflit("La filiation a changé avant l’enregistrement des photos.")
         previous_mode = _check_revision(connection, identifier, revision, old_links)
         if draft is not None:

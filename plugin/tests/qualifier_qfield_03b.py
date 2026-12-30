@@ -48,7 +48,7 @@ def invalid_media_paths(folder):
     media = f'{uuid4()}.jpg'
     root_uuid = str(uuid4())
     for path in (f'medias/inconnue/{root_uuid}/{media}', f'medias/ah/{root_uuid}/ouvrage/{root_uuid}/{media}',
-                 f'medias/digues/{root_uuid}/../{media}', f'medias/digues/nom/{media}',
+                 f'medias/digues/{root_uuid}/../{media}', f'medias/digues/NUL/{media}',
                  f'medias/cours_eau/{root_uuid}/cheminements/{root_uuid}/{media}',
                  f'photos/inconnue/{media}', f'photos/digues/../{media}', f'/photos/digues/{media}',
                  f'photos/digues/photos/{media}'):
@@ -56,9 +56,10 @@ def invalid_media_paths(folder):
             for name in (STORE, PROJECT + '.qgz', path):
                 package.writestr(name, b'')
             rejected(lambda: list(entries(package)))
-    link = folder / 'medias/digues'
+    link = folder / 'medias/digues/Test lien interdit'
+    link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(folder, target_is_directory=True)
-    rejected(lambda: managed_photo(folder, f'medias/digues/{root_uuid}/{media}', create=True))
+    rejected(lambda: managed_photo(folder, f'medias/digues/{link.name}/{media}', create=True))
     with ZipFile(BytesIO(), 'w') as package:
         package.writestr(STORE, b'')
         package.writestr(PROJECT + '.qgz', b'')
@@ -154,6 +155,10 @@ def qualify(fixture, out):
     start = perf_counter()
     folder, receipt = prepare(source, office, out / 'terrain', author)
     print(f'Départ mixte Montagny : {perf_counter()-start:.3f} s', flush=True)
+    assert not (folder / 'photos').exists()
+    with exchange_db(folder / STORE) as mobile:
+        for path, in mobile.execute("SELECT storage_key FROM collecte_photos WHERE storage_key IS NOT NULL"):
+            assert path.startswith('medias/') and PHOTO_PATTERN.fullmatch(path), path
     invalid_media_paths(folder)
 
     def fieldwork(store):
@@ -162,7 +167,6 @@ def qualify(fixture, out):
         if not FULL:
             fields.update(famille='ah', parent_id=ah)
         parent = create(store, table, shape_type, author, fields)
-        directory = 'milieux_naturels' if FULL else f'ah/{ah}/ah_stockage'
         faults = {}
         for number, shape in DISORDER_SHAPES.items():
             container = (number - 1) % 3 + 4
@@ -188,8 +192,10 @@ def qualify(fixture, out):
         prestation = create_prestation(store, famille=FAMILY, parent_id=parent)
         direct = photo(folder, store, image, visit, author, 1, native_suffix='terrain.JPG')
         intervention = photo(folder, store, image, None, author, 1, prestation=prestation)
-        assert all(path.startswith(f'medias/{directory}/{parent}/')
-                   for _, path in (*photos, direct, intervention))
+        directory = Path(direct[1]).parent
+        assert all(Path(path).parent == directory / 'desordres' for _, path in photos)
+        assert Path(intervention[1]).parent == directory / 'prestations'
+        assert parent not in directory.parts
         return parent, faults, first, second, visit, abandoned, photos, prestation, direct, intervention
 
     parent, faults, first, second, visit, abandoned, photos, prestation, direct, intervention = with_store(folder, fieldwork)

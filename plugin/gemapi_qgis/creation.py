@@ -175,6 +175,14 @@ class CreationDialog(QDialog):
         self._update_association_actions()
         self._saved_snapshot = self._snapshot()
         self._set_editable(mode != "view")
+        for field in (self.intituleEdit, self.quantiteEdit, self.uniteEdit, self.descriptionEdit):
+            field.textChanged.connect(self._update_close_label)
+        for field in (self.typeCombo, self.prestataireCombo, self.statutCombo, self.technicienCombo,
+                      self.coteCombo, self.positionCombo, self.riveCombo):
+            field.currentIndexChanged.connect(self._update_close_label)
+        for field in (self.debutDate, self.finDate):
+            field.dateChanged.connect(self._update_close_label)
+        self.photos.changed.connect(self._update_close_label)
 
     def _arrange_location(self):
         """Move existing controls into two columns without replacing their widgets."""
@@ -281,8 +289,7 @@ class CreationDialog(QDialog):
         self.reloadButton.setVisible(self.mode == "edit")
         self.saveButton.setText("Enregistrer les modifications" if self.mode == "edit"
                                 else "Enregistrer la prestation")
-        self.backButton.setText("Annuler et revenir à la gestion" if self.mode == "edit"
-                                else "Retour à la gestion")
+        self._update_close_label()
         self.setWindowTitle(("Créer" if self.mode == "create" else
                              "Modifier" if self.mode == "edit" else "Consulter") +
                             " une prestation — gemapi-qgis")
@@ -332,6 +339,7 @@ class CreationDialog(QDialog):
         if not self._associated_capture:
             self.sources.clear_preview()
         self._update_spatial_controls()
+        self._update_close_label()
         if drawing:
             previous = (f" ; géométrie précédente conservée : {KINDS[self.geometry_kind]}"
                         if self.geometry is not None else "")
@@ -504,6 +512,10 @@ class CreationDialog(QDialog):
     def has_draft(self):
         return (not self._save_completed and self.mode in ('create', 'edit')
                 and (bool(self.pending_coordinates()) or self._snapshot() != self._saved_snapshot))
+
+    def _update_close_label(self):
+        if self._saved_snapshot is not None and not self._retired:
+            self.backButton.setText("Annuler" if self.has_draft() else "Fermer")
 
     def _toggle_map_selection(self, checked):
         if not checked:
@@ -976,6 +988,7 @@ class CreationDialog(QDialog):
         self._update_association_actions()
 
     def _update_association_actions(self):
+        self._update_close_label()
         selected = self.objectList.selectedItems()
         categories = {item.data(Qt.UserRole)[0] for item in selected}
         active = {table for table, _ in self._associations()}
@@ -1170,6 +1183,7 @@ class CreationDialog(QDialog):
             self.statusLabel.setText("Source indisponible dans les couches du projet.")
 
     def links_changed(self, previous_mode):
+        self._update_close_label()
         draft = self.draft
         panel = self.sources
         draft.selected = set(panel.selected)
@@ -1561,6 +1575,7 @@ class CreationDialog(QDialog):
         self._saved_scope_generation = self.session.scope_generation if self.session is not None else None
         self._save_completed = True
         self._saved_snapshot = self._snapshot()
+        self._update_close_label()
         try:
             refreshed = self._refresh_layers(associations)
         except Exception:

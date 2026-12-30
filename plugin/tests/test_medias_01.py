@@ -60,7 +60,7 @@ class Medias(unittest.TestCase):
                 self.assertTrue(all(p['date_photo'] is None for p in original))
                 for photo in original:
                     reference = Path(photo['storage_key'])
-                    self.assertEqual(reference.parent, Path(patrimonial_directory(self.reader, self.links[0])))
+                    self.assertEqual(reference.parent, Path(patrimonial_directory(self.reader, self.links[0], 'prestations')))
                     self.assertEqual(str(UUID(reference.stem)), reference.stem)
                     self.assertEqual((self.root / reference).read_bytes(), self.source.read_bytes())
                 self.assertEqual(len({(self.root / photo['storage_key']).stat().st_ino for photo in original}), count)
@@ -129,18 +129,28 @@ class Medias(unittest.TestCase):
 
     def test_effective_patrimonial_roots(self):
         from gemapi_qgis.spatialite import EDITION
-        roots = ('digues', 'ah', 'cours_eau')
+        from gemapi_qgis.patrimoine import libelle_metier
+        from gemapi_qgis.photo_paths import managed_photo, portable_designation
+
+        roots = ('digues', 'cours_eau')
         for table in (*roots, 'milieux_naturels') if EDITION == 'gemapi' else roots:
-            uid, = self.reader.execute(f'SELECT id FROM {table} LIMIT 1').fetchone()
-            self.assertEqual(patrimonial_directory(self.reader, (table, uid)), f'medias/{table}/{uid}')
-        storage, ah = self.reader.execute('SELECT id,ah_id FROM ah_stockage LIMIT 1').fetchone()
+            uid, designation = self.reader.execute(f'SELECT id,designation FROM {table} LIMIT 1').fetchone()
+            expected = f'medias/{table}/{portable_designation(libelle_metier(designation))}'
+            self.assertEqual(patrimonial_directory(self.reader, (table, uid), 'prestations'),
+                             expected + '/prestations')
+        storage, name = self.reader.execute(
+            'SELECT s.id,a.designation FROM ah_stockage s JOIN ah a ON a.id=s.ah_id LIMIT 1').fetchone()
         self.assertEqual(patrimonial_directory(self.reader, ('ah_stockage', storage)),
-                         f'medias/ah/{ah}/ah_stockage/{storage}')
+                         f'medias/ah/{portable_designation(name)}/ah_stockage')
         fault, family, parent = self.reader.execute("""
             SELECT objet_id,parent_famille,parent_id FROM v_liens_patrimoine
             WHERE famille='desordres' LIMIT 1""").fetchone()
         self.assertEqual(patrimonial_directory(self.reader, ('desordres', fault)),
-                         patrimonial_directory(self.reader, (family, parent)))
+                         patrimonial_directory(self.reader, (family, parent), 'desordres'))
+        self.assertEqual(portable_designation(' .. LPT1.jpg '), '_LPT1.jpg')
+        self.assertEqual(portable_designation('École / Nord:1.'), 'École _ Nord_1')
+        with self.assertRaises(ValueError):
+            managed_photo(self.root, f'medias/digues/CON/{uuid4()}.jpg')
 
     def test_exclusivity_unique_reference_and_optional_path(self):
         parent = self.create(1)

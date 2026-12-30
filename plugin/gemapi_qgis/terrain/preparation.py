@@ -85,7 +85,7 @@ class DepartureDialog(QDialog):
         self.parameters.addRow('Depuis le', self.since)
         self.photos = QComboBox()
         self.photos.addItem('Aucun fichier historique', 'none')
-        self.photos.addItem('Dernière photographie disponible par fiche', 'first')
+        self.photos.addItem('Dernière photographie disponible par observation ou prestation', 'first')
         self.photos.addItem('Tous les fichiers des fiches embarquées', 'all')
         self.photos.setCurrentIndex(1)
         self.parameters.addRow('Fichiers photo', self.photos)

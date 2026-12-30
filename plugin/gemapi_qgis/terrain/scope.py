@@ -70,6 +70,7 @@ class Scope:
     extent: tuple | None
     available: dict
     file_sizes: dict
+    physical_files: int
     retained: dict
     missing: int
     without_reference: int
@@ -86,6 +87,8 @@ class Scope:
             f"Prestations à emprise verrouillée · {sum(f == 'prestations' for f, _ in self.retained_associations)}",
             f"Observations · {len(self.ids['observations'])}",
             f"Fiches photographiques · {len(self.ids['photos'])}",
+            f'Références avec fichier sélectionné · {len(self.available)}',
+            f'Fichiers sources physiques distincts · {self.physical_files}',
             f'Fichiers à transférer · {len(self.available)} ({sum(self.file_sizes.values()) / 1048576:.1f} Mio)',
             f'Fichiers disponibles conservés au bureau · {len(self.retained)}',
             f'Fichiers réellement indisponibles · {self.missing}',
@@ -161,6 +164,7 @@ def photographs(db, root, allowed, mode, resolver):
     clause, args = id_filter(allowed)
     available, sizes, retained = {}, {}, {}
     seen = set()
+    physical = set()
     missing = without_reference = 0
     for uid, prestation, observation, key in db.execute(
             'SELECT id,prestation_id,observation_id,storage_key FROM photos '
@@ -178,9 +182,11 @@ def photographs(db, root, allowed, mode, resolver):
             retained[uid] = key
         else:
             available[uid] = file
-            sizes[uid] = file.stat().st_size
+            info = file.stat()
+            sizes[uid] = info.st_size
+            physical.add((info.st_dev, info.st_ino))
             seen.add(parent)
-    return available, sizes, retained, missing, without_reference
+    return available, sizes, len(physical), retained, missing, without_reference
 
 
 def calculate(db, root, selection, srid, resolver):

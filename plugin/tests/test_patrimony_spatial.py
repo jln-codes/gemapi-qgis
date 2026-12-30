@@ -4,12 +4,14 @@ import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from gemapi_qgis.patrimony_spatial import candidate_query,resolve_candidates
+from gemapi_qgis.record import TARGETS
 
 class ProximityTests(unittest.TestCase):
     def test_indexed_prefilter_all_families(self):
         query=candidate_query('POINT(300 80)',500)
-        self.assertEqual(query.count('ST_Distance('),13)
-        self.assertEqual(query.count('FROM SpatialIndex'),21)
+        self.assertEqual(query.count('ST_Distance('), len(TARGETS))
+        for family in TARGETS:
+            self.assertIn(f"f_table_name='{family}'", query)
         for column in ('geom_points','geom_lignes','geom_polygones'):
             self.assertIn(f"f_table_name='vegetation' AND f_geometry_column='{column}'",query)
         self.assertIn('o.geom_reference',query)

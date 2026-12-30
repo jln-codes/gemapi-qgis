@@ -1,6 +1,6 @@
 """Comparer le retour au départ authentifié et appliquer un lot SQLite atomique."""
 from qgis.core import QgsGeometry, QgsWkbTypes
-from contextlib import closing
+from contextlib import ExitStack, closing
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 import json
@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from ..record import FIELDS, LOCATION_DEFAULTS, TARGETS, validate
 from ..photo_records import METADATA
-from ..photo_paths import PHOTO_UUID, managed_photo
+from ..photo_paths import PHOTO_UUID, managed_photo, photo_directory
 from ..patrimoine import libelle_metier
 from ..spatialite import begin_context, connect, installed_srid, require_actor, transaction
 from ..spatialite_operations import insert
@@ -188,7 +188,7 @@ def desired_photo(folder, row, initial, before):
             'sha256': sha}, True, source
 
 
-def equivalent(table, actual, desired, *, exact_path=False):
+def equivalent(table, actual, desired, *, exact_path=False, acquisition=False):
     if actual is None or desired is None:
         return actual is desired
     if table == ASSOCIATIONS:
@@ -196,6 +196,8 @@ def equivalent(table, actual, desired, *, exact_path=False):
     if table == 'photos':
         path_matches = (actual['storage_key'] == desired['storage_key'] if exact_path else
                         bool(actual['storage_key']) == bool(desired['storage_key']))
+        if acquisition and actual['storage_key'] and desired['storage_key']:
+            path_matches = Path(actual['storage_key']).name == Path(desired['storage_key']).name
         return (all(actual.get(key) == desired[key] for key in (*PHOTO_CONTENT, 'sha256'))
                 and path_matches)
     if table in FAMILIES:
@@ -215,7 +217,8 @@ def decide(plan, table, uid, row, before, actual, desired, changed, creations, s
         return
     duplicate_id = before is None and actual is not None and (table, uid) not in creations
     # Les liens simples peuvent changer sans différence sur la fiche et sans recapture.
-    if not link_change and not duplicate_id and equivalent(table, actual, desired, exact_path=exact_path):
+    if not link_change and not duplicate_id and equivalent(
+            table, actual, desired, exact_path=exact_path, acquisition=source is not None):
         plan.replayed += 1
         return
     if actual != before:
@@ -513,7 +516,7 @@ def apply_prestation(db, step, srid):
         set_fields(db, 'prestations', uid, assignments)
 
 
-def apply_steps(db, plan, files, srid):
+def apply_steps(db, plan, stage_photos, srid):
     later_starts = []
     specs = contracts(db, surveillance=True) if any(step['table'] in FAMILIES for step in plan.steps) else {}
     if plan.sections:
@@ -546,6 +549,7 @@ def apply_steps(db, plan, files, srid):
         if step['table'] == 'prestations' and step['desired']:
             apply_prestation(db, step, srid)
     association_transfer.create(db, plan.steps)
+    files = stage_photos()
     for step in plan.steps:
         if step['table'] != 'photos' or not step['desired']:
             continue
@@ -630,12 +634,6 @@ def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=N
     with closing(connect(source, readonly=True)) as db:
         require_actor(db, actor)
     sources = [step for step in confirmed.steps if 'source' in step]
-    photos = []
-    for step in sources:
-        item = {'source': step['source']}
-        if 'photo_reference' in step:
-            item['reference'] = step['photo_reference']
-        photos.append(item)
     journal = receipt.with_name(f'{receipt.stem}-{uuid4()}.integration.json')
     audit = {'collecte': frame['identifiant'], 'statut': 'prévu', 'technicien_import': actor,
              'auteur_terrain': frame['auteur_id'],
@@ -646,20 +644,29 @@ def integrate(source, root, folder, receipt, actor, confirmed, *, ensure_saved=N
         specs = contracts(db, surveillance=frame.get('surveillance', False), digues='digues' in frame['terrain'])
         state = mobile_state(mobile, frame['identifiant'], frame['srid'], frame['auteur_id'],
                              specs=specs)
-        with photo_batch(db, root, photos) as staged, transaction(db):
+        # La préparation des fichiers voit la filiation finale. Leur compensation
+        # intervient après le rollback SQL si une écriture ultérieure échoue.
+        with ExitStack() as media, transaction(db):
             if ensure_saved:
                 ensure_saved()
             require_actor(db, actor)
             actual = analyse(db, root, frame, state, folder, integrated_creations(receipt, frame['identifiant']), specs)
             if actual != confirmed:
                 raise ValueError('La collecte ou la base a changé depuis le bilan. Recommencez.\n' + actual.summary())
-            files = {}
-            for step, record in zip(sources, staged):
-                key = record['values']['storage_key']
-                if fingerprint(root / key) != step['desired']['sha256']:
-                    raise ValueError(f"Le fichier de la photographie {step['id']} a changé pendant sa préparation.")
-                files[step['id']] = key
-            apply_steps(db, actual, files, frame['srid'])
+            def stage_photos():
+                photos = [{'source': step['source'],
+                           'reference': f"{photo_directory(db, step['desired'])}/{Path(step['photo_reference']).name}"}
+                          for step in sources]
+                staged = media.enter_context(photo_batch(db, root, photos))
+                files = {}
+                for step, record in zip(sources, staged):
+                    key = record['values']['storage_key']
+                    if fingerprint(root / key) != step['desired']['sha256']:
+                        raise ValueError('Le fichier de la photographie a changé pendant sa préparation.')
+                    files[step['id']] = key
+                return files
+
+            apply_steps(db, actual, stage_photos, frame['srid'])
             associations = association_transfer.grouped(state[ASSOCIATIONS])
             audit['prestations'] = []
             for step in actual.steps:

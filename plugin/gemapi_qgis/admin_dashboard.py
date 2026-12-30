@@ -19,13 +19,14 @@ INVENTORY = {'parties_physiques': 'Parties physiques', 'structures_constitutives
              'ouvrages_hydrauliques': 'Ouvrages hydrauliques', 'ouvrages_particuliers': 'Ouvrages particuliers',
              'reseaux_equipements': 'Réseaux et équipements',
              'equipements_mesure': 'Équipements de mesure', 'cheminements': 'Cheminements', 'vegetation': 'Végétation'}
-FOLLOW = {'desordres': 'Désordres', 'observations': 'Observations', 'prestations': 'Prestations'}
+FOLLOW = {'desordres': 'Désordres', 'observations': 'Observations', 'prestations': 'Prestations',
+          'photos': 'Fiches photographiques'}
 
 
 def snapshot(db, table, uid):
     counts = {}
     total = Counter()
-    for membre in descendants(db, (table, uid), inclure_photos=False):
+    for membre in descendants(db, (table, uid)):
         family, _ = membre.objet
         counts.setdefault(membre.composante, Counter())[family] += 1
         total[family] += 1

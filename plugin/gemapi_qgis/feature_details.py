@@ -140,8 +140,8 @@ def geometry_details(db, objet):
 
 
 def snapshot(db, objet):
-    """Même parcours indexé que les tableaux de bord, sans charger les photos."""
-    counts = Counter(m.objet[0] for m in patrimoine.descendants(db, objet, inclure_photos=False))
+    """Compter les fiches par filiation sans lire leurs fichiers."""
+    counts = Counter(m.objet[0] for m in patrimoine.descendants(db, objet))
     return counts
 
 

@@ -17,8 +17,8 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 from ..spatialite import VERSION, connect, installed_srid, require_actor
 from ..sqlite_uri import sqlite_uri
 from ..surveillance_media import fingerprint
-from ..photo_paths import (ATTACHMENT_PATTERN, PHOTO_FAMILIES,
-                           PHOTO_PATTERN, managed_photo, media_archive_directory)
+from ..photo_paths import (PHOTO_FAMILIES, managed_photo, media_archive_directory, photo_directory,
+                           structural_designations, valid_photo_reference)
 
 from . import association_store
 from .data import (EDITION, FORMAT, PROJECT, RECEIPT, STORE, canonical_uuid, create_store, digest, dike_bounds,
@@ -39,10 +39,9 @@ def write_exclusive(path, content):
         raise
 
 
-def terrain_photos(state, root, folder, scope=None, progress=None):
-    (folder / 'medias').mkdir()
+def terrain_photos(db, state, root, folder, scope=None, progress=None):
     paths = {}
-    reserved = set()
+    designations = structural_designations(db) if state['photos'] else {}
     for uid, photo in state['photos'].items():
         if progress:
             progress('Transfert des photographies')
@@ -55,12 +54,9 @@ def terrain_photos(state, root, folder, scope=None, progress=None):
             suffix = file.suffix.lower()
             if not re.fullmatch(r'\.[a-z0-9]{1,12}', suffix):
                 suffix = '.bin'
-            preferred = key if PHOTO_PATTERN.fullmatch(key) else f'photos/{uid}{suffix}'
         else:
-            preferred = key if re.fullmatch(r'photos/absente-test-pdf-[0-9a-f-]{36}-[12]\.jpg', key) else f'photos/{uid}.bin'
-        if preferred in reserved:
-            preferred = f'photos/{uuid4()}{Path(preferred).suffix}'
-        reserved.add(preferred)
+            suffix = '.bin'
+        preferred = f'{photo_directory(db, photo, designations=designations)}/{uid}{suffix}'
         paths[uid] = preferred
         if file:
             destination = managed_photo(folder, preferred, create=True)
@@ -148,7 +144,7 @@ def build_departure(source, root, folder, author_id, collection, title, *, selec
         bounds = dike_bounds(db, state['digues'])
         measure('reference', 'Copie des ressources de travail')
         measure('ressources', 'Transfert des photographies')
-        paths = terrain_photos(state, root, folder, scope, progress)
+        paths = terrain_photos(db, state, root, folder, scope, progress)
         measure('photographies', 'Construction du GeoPackage')
         create_store(folder, db, state, paths, srid, collection, author_id, specs, scope)
         measure('geopackage', 'Construction du projet QField')
@@ -369,7 +365,7 @@ def entries(package):
         elif path_text in ignored or rasters.RASTER_FILE.fullmatch(path_text):
             # Cartographie complémentaire : aucun raster ni VRT n'est extrait ou lu au retour.
             continue
-        elif path_text in project_files or ATTACHMENT_PATTERN.fullmatch(path_text):
+        elif path_text in project_files or valid_photo_reference(path_text, attachment=True):
             yield relative, entry
             continue
         raise ValueError(f'Fichier inattendu dans le retour terrain : {path}.')
