@@ -277,6 +277,7 @@ def reproduce():
 def run():
     try:
         from gemapi_qgis import plugin
+        from gemapi_qgis.native_layouts import PRINT_DIKE_ID
         from gemapi_qgis.session_data import set_local_author
         from gemapi_qgis.spatialite import connect
         assert 34400 <= Qgis.QGIS_VERSION_INT < 34500
@@ -299,8 +300,10 @@ def run():
         with ZipFile(qgz) as archive:
             members = {name: archive.read(name) for name in archive.namelist()}
         xml = ET.fromstring(members['prestations_demo.qgs'])
-        for default in xml.findall(".//defaults/default[@field='valid']"):
-            default.set('expression', '0')
+        for layer in xml.findall('./projectlayers/maplayer'):
+            default = layer.find("defaults/default[@field='valid']")
+            if default is not None and layer.findtext('id') != PRINT_DIKE_ID:
+                default.set('expression', '0')
         xml_text = ET.tostring(xml, encoding='unicode')
         # Des libellés personnalisés du même modèle doivent rester tels quels.
         xml_text = (xml_text.replace('Digues et tronçons"', 'Digues et tronçons virtuels"')
@@ -342,9 +345,13 @@ def run():
             if layer.fields().indexOf('valid') >= 0:
                 index = layer.fields().indexOf('valid')
                 default = layer.defaultValueDefinition(index)
-                assert default.expression() == '1' and not default.applyOnUpdate(), layer.name()
-                if not layer.readOnly():
-                    assert QgsVectorLayerUtils.createFeature(layer)['valid'] == 1, layer.name()
+                assert not default.applyOnUpdate(), layer.name()
+                if layer.id() == PRINT_DIKE_ID:
+                    assert layer.readOnly() and not default.expression(), layer.name()
+                else:
+                    assert default.expression() == '1', layer.name()
+                    if not layer.readOnly():
+                        assert QgsVectorLayerUtils.createFeature(layer)['valid'] == 1, layer.name()
         assert 'gemapi_qgis' in utils.plugins
         baseline = 'version=0.9.30' in Path(plugin.__file__).with_name('metadata.txt').read_text(encoding="utf-8")
         selection = os.environ.get("GEMAPI_RECETTE_TABLES", "toutes")
