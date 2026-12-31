@@ -437,8 +437,8 @@ def main():
     records["urgences_trois_dimensions"] = check_urgency_dimensions(demo, output)
     records["troncons"] = check_sector_labels(demo, output)
     for label, zip_name in (
-        ("terrain-complet", "montagny-terrain-925.zip"),
-        ("terrain-selectif", "montagny-terrain-925-selectif.zip"),
+        ("terrain-complet", "montagny-terrain-926.zip"),
+        ("terrain-selectif", "montagny-terrain-926-selectif.zip"),
     ):
         with TemporaryDirectory(dir=output) as name:
             folder = Path(name)

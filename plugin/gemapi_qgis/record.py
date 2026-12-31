@@ -127,7 +127,7 @@ def _geometry_storage(connection, geometry_wkt, srid, mode):
 
 
 def insert_prestation(connection, values, associations, geometry_wkt, *, srid, check_attachment=None,
-                      photos=(), media_root=None, disorder_ids=(), draft=None, preview=False):
+                      photos=(), media_root=None, disorder_ids=(), draft=None, preview=False, valid=True):
     if disorder_ids:
         raise ValueError("La création de liens est réservée aux sélections avec contrôle des révisions.")
     values, associations = validate(values, associations, geometry_wkt)
@@ -148,9 +148,9 @@ def insert_prestation(connection, values, associations, geometry_wkt, *, srid, c
                 else "PROPRE" if geometry_wkt else "PARENT")
         storage = _geometry_storage(connection, geometry_wkt, srid, mode)
         connection.execute(
-            f"INSERT INTO prestations ({', '.join(fields)},geom,origine_mesures,capture_le,mode) "
-            f"VALUES ({', '.join('?' for _ in fields)},?,?,?,?)",
-            (*parameters, *storage))
+            f"INSERT INTO prestations ({', '.join(fields)},geom,origine_mesures,capture_le,mode,valid) "
+            f"VALUES ({', '.join('?' for _ in fields)},?,?,?,?,?)",
+            (*parameters, *storage, valid))
         if draft and draft.selected:
             draft.apply_links(connection, identifier)
         if preview:
@@ -200,6 +200,8 @@ def update_prestation(connection, prestation_id, revision, previous_values, valu
                                      existing_quantity=existing)
     new_values, new_links = validate(values, associations, geometry_wkt, existing_quantity=existing)
     changes = {key: new_values[key] or None for key in FIELDS if old_values[key] != new_values[key]}
+    if "valid" in values and previous_values.get("valid") != values["valid"]:
+        changes["valid"] = values["valid"]
     if old_links != new_links:
         old_family, _ = old_links[0]
         new_family, parent = new_links[0]

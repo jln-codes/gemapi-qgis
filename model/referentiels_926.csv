@@ -193,6 +193,7 @@ types_desordre,RefTypeDesordre:83,AMO,Arbre mort ou dépérissant,RefCategorieDe
 types_desordre,RefTypeDesordre:84,DOA,Dégradation d'origine animale,RefCategorieDesordre:10,,
 types_desordre,RefTypeDesordre:85,OBF,Obstruction par la faune,RefCategorieDesordre:10,,
 types_desordre,RefTypeDesordre:86,CNA,Construction non autorisée,RefCategorieDesordre:11,,
+types_desordre,RefTypeDesordre:88,DPP,Dégradation de palplanches,RefCategorieDesordre:7,,
 types_desordre,RefTypeDesordre:9,DEP,Dépression de terrain,RefCategorieDesordre:6,,
 types_desordre,RefTypeDesordre:99,IND,Indéfini,RefCategorieDesordre:6,,
 types_equipement_mesure,DEB,debitmetre,Débitmètre,,,

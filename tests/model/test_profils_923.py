@@ -16,11 +16,11 @@ from tests.model.test_referentiels_923 import COUNTS
 
 
 RESOURCES = {
-    "schema.sql": "1d0e44fa2a4a63f124325d33f80bba373208a31d6e3d76f266a46af66a7f04c7",
-    "referentiels_925.csv": "33f2ea78d3051c398e61f0f31c684bd23a9e2dbab308d6a7240e7aa178858a69",
-    "correspondances_916_925.csv": "1fb49867f3057c2885cb6f60854a03b2283074c6a918e8ad2fad9dfec3a962df",
-    "correspondances_sirs_v2_925.csv": "0f053c24d5f58100bd0e78b521ca588e73526e721ba4981dbb9957001188d0d0",
-    "catalogue.sha256": "770500c9603af7a75a028037fc5d2bf43719c47c80e8a88e688f5bf235e825b8",
+    "schema.sql": "ccbbf270cc5b42ee5c8048c2e5b8460d349a680a23d955175294160d6ff9a015",
+    "referentiels_926.csv": "b450e092e369119f9f96ba2f2671c942413abbdad8b65bc87cc4ca246e678546",
+    "correspondances_916_926.csv": "dd3d49836caa0a6153c28a59e3a430af360078d98bf7d9beeddd89268b234cf2",
+    "correspondances_sirs_v2_926.csv": "2446943e2ecd8c4985501241b6ed8329b23f5a2d4b0d86b74f87a76e77a8adb9",
+    "catalogue.sha256": "edfaafa102e9463bff6a886d115c6fc0e9136e8e5c7bf61bea5330af150b9be7",
 }
 FORBIDDEN = re.compile("milieux[ _]naturels|milieu[ _]naturel|bassin_hydrographique", re.I)
 CHILDREN = {"cheminements", "vegetation", "ouvrages_particuliers", "reseaux_equipements", "prestations", "observations", "desordres"}
@@ -94,11 +94,11 @@ class Profiles(unittest.TestCase):
         self.assertNotRegex(str(new), FORBIDDEN)
         self.assertEqual({n for n in new if old[n] != new[n]},
                          {n for n in new if FORBIDDEN.search(str(old[n]))})
-        tables = {n for n, (kind, _, sql) in new.items() if kind == "table" and sql.endswith("STRICT")}
-        self.assertEqual(len(tables), 49)
+        tables = {n for n, (kind, _, sql) in new.items() if kind == "table" and sql.endswith(("STRICT","STRICT, WITHOUT ROWID"))}
+        self.assertEqual(len(tables), 51)
         self.assertIn("contour_administratif", tables)
-        self.assertEqual(len(old)-len(new), 47)
-        self.assertEqual(sum(new[k] != old[k] for k in new), 27)
+        self.assertEqual(len(old)-len(new), 49)
+        self.assertEqual(sum(new[k] != old[k] for k in new), 28)
         for table in sorted(tables):
             fields = f"PRAGMA table_xinfo({table})"
             fks = f"PRAGMA foreign_key_list({table})"

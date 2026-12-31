@@ -504,7 +504,7 @@ def exercise():
     assert iface.newProject(True)
     settle()
     assert not project.mapLayers()
-    return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=925,format=16,couches=len(ids),
+    return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=926,format=16,couches=len(ids),
                 relations=len(original_relations)+1,ressources='identiques',actualisation=plan.report['changements'],
                 annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True,
                 harmonisation_longueurs=True,retour_arriere=True,commandes_directes=True)

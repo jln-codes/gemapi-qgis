@@ -14,13 +14,13 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def canonical_reference(edition, version):
+def canonical_reference(edition, version, model):
     """Cache public ; le constructeur vérifie le TAR contre son empreinte figée."""
     name = f"{'gemapi' if edition == 'gemapi' else 'seah-suivi'}-qgis-{version}.zip"
     target = ROOT / "audits" / "build-references" / name
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        url = f"https://github.com/jln-codes/gemapi-qgis/releases/download/{edition}-925-{version}/{name}"
+        url = f"https://github.com/jln-codes/gemapi-qgis/releases/download/{edition}-{model}-{version}/{name}"
         print(f"Démonstration canonique : téléchargement de {url}", flush=True)
         with TemporaryDirectory(dir=target.parent) as work:
             download = Path(work) / name
@@ -65,14 +65,14 @@ def main():
     if changes:
         parser.error("Le clone doit être propre (git status). Les sorties sous audits/ et dist/ sont ignorées.")
     revision = subprocess.check_output([git, "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    from plugin.tools.build_plugin import validate_plugin
+    from plugin.tools.build_plugin import MODEL, validate_plugin
     version = validate_plugin()
     print(f"Construction LOCALE {args.edition} {version} · QGIS {Qgis.QGIS_VERSION} · source {revision}\n"
           "Ce lot ne constitue pas une distribution officiellement qualifiée.", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts/check_public_content.py")], cwd=ROOT, check=True)
     demo = args.reference_demo
     if demo is None and os.name == "nt" and not args.rebuild_demo:
-        demo = canonical_reference(args.edition, version)
+        demo = canonical_reference(args.edition, version, MODEL)
     command = [sys.executable, str(ROOT / "plugin/tools/build_plugin.py"), "--edition", args.edition,
                "--distribution", str(destination), "--revision", revision]
     if demo is not None:

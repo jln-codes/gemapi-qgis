@@ -107,7 +107,7 @@ def bench(path,profile,srid):
         with transaction(db):
             d=uid()
             q("insert into desordres(id,digue_id,date_debut) values(?,?,'2025-01-01')",(d,f.digue))
-            direct=f.objet('desordres','POINT(1 1)',f.autre)
+            direct=f.objet('desordres','POINT(1 1)')
             a=obs(f.digue)
             b=obs(d,'desordre_id')
             c=obs(f.digue,wkt='POINT(4 6)')
@@ -123,6 +123,7 @@ def bench(path,profile,srid):
             only=f.link(single,d,'desordre_id')
             f.link(mixed,d,'desordre_id')
             source=f.link(mixed,direct,'desordre_id')
+            q('UPDATE desordres SET digue_id=? WHERE id=?',(f.autre,direct))
             sensor=f.link(mixed,point)
             f.link(mixed,info,contribute=0)
             f.link(mixed,line,'cheminement_id')

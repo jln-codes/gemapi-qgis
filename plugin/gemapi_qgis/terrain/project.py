@@ -25,7 +25,8 @@ from .rasters import add_to_project as add_rasters
 from ..cartography import COMPONENTS, ROOT_EXTENTS, charter_archive, component_title
 from ..date_display import DATE_FORMAT, timestamp_expression
 from ..measure_display import length_expression, trunk_expression
-from ..photo_paths import AH_COMPONENTS, DIRECT_ROOTS, FORBIDDEN_NAME, RESERVED_NAME, SECONDARY
+from ..photo_paths import (AH_COMPONENTS, DIRECT_ROOTS, FORBIDDEN_NAME, RESERVED_NAME, SECONDARY,
+                           designation_key, new_photo_designation)
 from ..record import LINKED_OBJECTS, LOCATION_DEFAULTS, literal
 from ..suivi import FIELDS as FOLLOW_UP_FIELDS, LABELS as FOLLOW_UP_LABELS, UNDEFINED_DISORDER_TYPE
 
@@ -455,7 +456,32 @@ def background(project, tree):
     group.findLayer(osm.id()).setItemVisibilityChecked(False)
 
 
-def photo_naming(prestations, observations, catalog):
+def photo_segment_expression(source, catalog):
+    """Limiter les noms embarqués aux racines présentes dans le catalogue."""
+    roots = {(feature['famille'], feature['id']) for feature in catalog.getFeatures()
+             if feature['famille'] in (*DIRECT_ROOTS, 'ah', 'cours_eau')}
+    rivers = dict(source.execute('SELECT id,designation FROM cours_eau'))
+    counts = {}
+    for designation in rivers.values():
+        key = designation_key(designation)
+        counts[key] = counts.get(key, 0) + 1
+    names = {('cours_eau', uid): name for uid, name in rivers.items() if ('cours_eau', uid) in roots
+             and counts[designation_key(name)] == 1}
+    for family in (*DIRECT_ROOTS, 'ah'):
+        names.update(((family, uid), name) for uid, name in source.execute(f'SELECT id,designation FROM {family}')
+                     if (family, uid) in roots)
+    segments = {}
+    for key, name in names.items():
+        try:
+            segments[key] = new_photo_designation(name)
+        except ValueError:
+            continue
+    args = ', '.join(f'{literal(family + "/" + uid)}, {literal(name)}'
+                     for (family, uid), name in sorted(segments.items()))
+    return f'map({args})'
+
+
+def photo_naming(prestations, observations, catalog, segments):
     """Parcours des trois niveaux de patrimoine autorisés."""
     def feature(layer, key):
         return f"get_feature({literal(layer.id())}, 'id', {key})"
@@ -469,9 +495,7 @@ def photo_naming(prestations, observations, catalog):
     secondary = ', '.join(map(literal, sorted(SECONDARY)))
     forbidden = QgsExpression.quotedString(FORBIDDEN_NAME)
     reserved = QgsExpression.quotedString(RESERVED_NAME)
-    cleaned = f"""regexp_replace(left(regexp_replace(
-        regexp_replace(coalesce(attribute(@racine_photo, 'titre'), ''), {forbidden}, '_'),
-        '^[ .]+|[ .]+$', ''), 60), '[ .]+$', '')"""
+    new_dike = """attribute(@racine_photo, 'titre')"""
 
     prestation = feature(prestations, '"prestation_id"')
     observation = feature(observations, '"observation_id"')
@@ -486,19 +510,19 @@ def photo_naming(prestations, observations, catalog):
         ('composant_photo', f"attribute(@structure_photo, 'famille') IN ({components})"),
         ('racine_photo', f"CASE WHEN @composant_photo THEN {parent('@structure_photo')} ELSE @structure_photo END"),
         ('famille_photo', "attribute(@racine_photo, 'famille')"),
-        ('nom_photo', cleaned),
+        ('nom_photo', f"""coalesce(map_get({segments}, @famille_photo || '/' || attribute(@racine_photo, 'id')),
+            CASE WHEN @famille_photo = 'digues' THEN {new_dike} END)"""),
         ('branche_photo', """CASE WHEN "prestation_id" IS NOT NULL THEN '/prestations'
             WHEN attribute(@lien_photo, 'famille') = 'desordres' THEN '/desordres'
             WHEN @secondaire_photo THEN '/' || attribute(@objet_photo, 'famille') ELSE '' END"""),
     )
-    expression = f"""CASE WHEN @famille_photo IN ({roots})
+    expression = f"""CASE WHEN (@famille_photo IN ({roots})
             OR (@famille_photo = 'ah' AND @composant_photo)
-            OR (@famille_photo = 'cours_eau' AND @branche_photo = '/prestations')
-        THEN 'medias/' || @famille_photo || '/' ||
-            CASE WHEN @nom_photo = '' THEN 'Sans désignation'
-                 WHEN regexp_match(@nom_photo, {reserved}) > 0
-                    THEN '_' || regexp_replace(left(@nom_photo, 59), '[ .]+$', '')
-                 ELSE @nom_photo END ||
+            OR (@famille_photo = 'cours_eau' AND @branche_photo = '/prestations'))
+            AND length(@nom_photo) BETWEEN 1 AND 60 AND trim(@nom_photo) = @nom_photo
+            AND right(@nom_photo,1) <> '.' AND regexp_match(@nom_photo, {forbidden}) = 0
+            AND regexp_match(@nom_photo, {reserved}) = 0
+        THEN 'medias/' || @famille_photo || '/' || @nom_photo ||
             CASE WHEN @composant_photo THEN '/' || attribute(@structure_photo, 'famille') ELSE '' END ||
             @branche_photo || '/' || {UUID_EXPR} || '.{{extension}}' END"""
     for name, value in reversed(variables):
@@ -506,7 +530,7 @@ def photo_naming(prestations, observations, catalog):
     return expression
 
 
-def photo_form(layer, author_id, prestations, observations, catalog):
+def photo_form(layer, author_id, prestations, observations, catalog, segments):
     config, root = form(layer)
     page = tab(root, 'Photographie')
     if layer.fields().indexFromName('fichier_retenu') >= 0:
@@ -532,7 +556,7 @@ def photo_form(layer, author_id, prestations, observations, catalog):
     for field, expression in (('valid', '0'), ('date_photo', "format_date(now(), 'yyyy-MM-dd')")):
         layer.setDefaultValueDefinition(layer.fields().indexFromName(field), QgsDefaultValue(expression))
     layer.setCustomProperty('QFieldSync/attachment_naming',
-                            json.dumps({'storage_key': photo_naming(prestations, observations, catalog)}))
+                            json.dumps({'storage_key': photo_naming(prestations, observations, catalog, segments)}))
     layer.setDisplayExpression(f'''coalesce(nullif(trim("designation"),''), nullif(trim("commentaire"),''),
         concat('Photographie ', format_date(to_date("date_photo"), '{DATE_FORMAT}')))''')
     trace_tab(layer, config)
@@ -612,7 +636,7 @@ def build_project(folder, source, srid, author_id, title='GEMAPI QField', *, spe
             if spec.parents and group is not None:
                 children.append((layer, spec.parents))
     observation_layer, = [layer for layer, family in parents if family == 'observations']
-    photo_form(photos, author_id, prestations, observation_layer, catalog)
+    photo_form(photos, author_id, prestations, observation_layer, catalog, photo_segment_expression(source, catalog))
     for table, geom, kind in rows:
         if (table in specs and table not in ROOT_EXTENTS) or table not in (*ROOT_EXTENTS, *TARGETS, 'communes', 'contour_administratif', 'bassin_hydrographique', 'troncons_virtuels'):
             continue

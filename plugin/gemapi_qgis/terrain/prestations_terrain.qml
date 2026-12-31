@@ -367,6 +367,21 @@ Item {
         }
         return suite.join(" › ")
     }
+    function releveDuPrincipal(ligne, principal) {
+        let cle=ligne.support
+        const vus=new Set()
+        while (cle && cle!=="null/null" && !vus.has(cle)) {
+            if (cle===principal) return true
+            vus.add(cle)
+            const connus=recherche.annuaire[cle]
+            if (connus) {cle=connus.support;continue}
+            const [fam,id]=cle.split("/")
+            if (!contrat.tables[fam] || !identifiant(id)) break
+            cle=lire(couche("catalogue"),filtreId(id)+' AND "famille" = \''+fam+"'",f=>
+                valeur(f,"parent_famille")+"/"+valeur(f,"parent_id"))[0]
+        }
+        return false
+    }
 
     // Les seuls états conservés sont les consultations ouvertes pendant la
     // session : identité de la fiche, onglet et position de la liste.
@@ -1632,7 +1647,7 @@ Item {
                 id:portee
                 visible:recherche.multiple
                 Layout.fillWidth:true
-                model:["Ce patrimoine","Toute la mission","Déjà liés"]
+                model:["Patrimoine principal","Déjà liés"]
             }
             Information {
                 visible:recherche.multiple
@@ -1664,12 +1679,11 @@ Item {
                     const cle=missionTerrain.donnees.famille+"/"+missionTerrain.donnees.parent_id
                     const direct=o.support===cle
                     const lie=missionTerrain.selection[o.cle]!==undefined
-                    if (o.famille!=="desordres" && !lie && (!direct || !missionTerrain.contrat.principaux.includes(missionTerrain.donnees.famille))) return false
+                    if (!lie && (o.famille==="desordres" ? !missionTerrain.releveDuPrincipal(o,cle)
+                        : (!direct || !missionTerrain.contrat.principaux.includes(missionTerrain.donnees.famille)))) return false
                     if (!lie && periode.checked && (o.famille==="desordres" || composants.checked) &&
                         (!o.date ? !sansDate.checked : ((debut.text && o.date<debut.text) || (fin.text && o.date>fin.text)))) return false
-                    if (portee.currentIndex===2 || lie) return lie
-                    const parent=recherche.annuaire[o.support]
-                    return portee.currentIndex===1 || direct || !!(parent && parent.support===cle)
+                    return portee.currentIndex===0 || lie
                 })
                 delegate:ColumnLayout {
                     width:liste.width
@@ -1702,6 +1716,8 @@ Item {
                             visible:missionTerrain.origine!=="patrimoine"
                             text:"Pour l’emprise"
                             checked:roleLien===1
+                            enabled:checked || ligne.famille!=="desordres" || missionTerrain.releveDuPrincipal(
+                                ligne,missionTerrain.donnees.famille+"/"+missionTerrain.donnees.parent_id)
                             onClicked:choisir(checked?1:0)
                         }
                     }

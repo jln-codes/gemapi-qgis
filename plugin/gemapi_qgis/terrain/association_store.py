@@ -96,11 +96,24 @@ def install(db, specs, *, selective):
         OR NEW.prestation_id IS NOT OLD.prestation_id OR NEW.objet_id IS NOT OLD.objet_id
         OR NEW.auteur_id IS NOT OLD.auteur_id
         BEGIN SELECT RAISE(ABORT,'Retirez puis recréez le lien pour le modifier'); END""")
+    disorder_branch = f"""WITH RECURSIVE ascendance(famille,id) AS (
+        SELECT parent_famille,parent_id FROM catalogue WHERE famille='desordres' AND id=NEW.objet_id
+        UNION
+        SELECT c.parent_famille,c.parent_id FROM catalogue c
+        JOIN ascendance a ON a.famille=c.famille AND a.id=c.id
+        WHERE c.parent_id IS NOT NULL
+    )
+    SELECT 1 FROM {OWNER} p JOIN ascendance a ON p.famille=a.famille AND p.parent_id=a.id
+    WHERE p.id=NEW.prestation_id"""
     for event in ('INSERT','UPDATE'):
+        admission = ('1' if event == 'INSERT' else
+                     'OLD.contribue_emprise=0 AND NEW.contribue_emprise=1')
         db.execute(f"""CREATE TRIGGER lien_role_{event} BEFORE {event} ON {TABLE} BEGIN
             SELECT RAISE(ABORT,'Rôle invalide ou association verrouillée')
               WHERE NEW.contribue_emprise NOT IN (0,1)
               OR EXISTS(SELECT 1 FROM {OWNER} WHERE id=NEW.prestation_id AND verrou IS NOT NULL);
+            SELECT RAISE(ABORT,'Le désordre doit relever du patrimoine principal de la prestation')
+              WHERE NEW.famille='desordres' AND ({admission}) AND NOT EXISTS({disorder_branch});
             SELECT RAISE(ABORT,'Source hors du patrimoine principal')
               WHERE NEW.contribue_emprise=1 AND NEW.famille<>'desordres'
               AND NOT EXISTS(SELECT 1 FROM {TABLE} WHERE id=NEW.id AND contribue_emprise=1)

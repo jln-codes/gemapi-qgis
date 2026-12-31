@@ -57,12 +57,12 @@ class Domains(unittest.TestCase):
                 self.db.execute(sql, args)
 
     def test_calendar(self):
-        for day, accepted in DATES:
+        for index, (day, accepted) in enumerate(DATES):
             with self.subTest(day=day):
                 self.check('UPDATE prestations SET date_debut=?, date_fin=? WHERE id=?',
                            (day, day, self.prestation), accepted)
-                self.check("INSERT INTO systemes(id,designation,date_debut,date_fin) VALUES(?,'Domaine fictif',?,?)",
-                           (uid(),day,day),accepted)
+                self.check("INSERT INTO systemes(id,designation,date_debut,date_fin) VALUES(?,?,?,?)",
+                           (uid(),f'Domaine fictif {index}',day,day),accepted)
                 if accepted:
                     self.assertEqual(self.db.execute('SELECT date_debut,date_fin FROM prestations WHERE id=?',
                                                      (self.prestation,)).fetchone(), (day,day))

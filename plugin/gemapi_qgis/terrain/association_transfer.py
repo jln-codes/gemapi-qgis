@@ -1,6 +1,7 @@
 """Comparer les ensembles typés. La seule géométrie associative publiée vient du modèle."""
 from collections import defaultdict
 
+from .. import patrimoine
 from ..record import TARGETS
 from .association_store import FAMILY, EDITABLE, PRINCIPALS, office_rows
 from .data import ORIGINS, digest, payload
@@ -52,6 +53,23 @@ class Changes:
         self.frame = frame
         self.mobile = mobile
         self.plan = plan
+        self.db = db
+
+    def disorder_in_branch(self, uid, principal, steps):
+        """Vérifier la filiation après application des mutations prévues."""
+        key = ('desordres', uid)
+        visited = set()
+        while key and key not in visited:
+            if key == principal:
+                return True
+            visited.add(key)
+            step = steps.get(key)
+            if step:
+                values = step['desired']['values'] if step['desired'] else {}
+                key = (values['famille'], values['parent_id']) if values.get('parent_id') else None
+            else:
+                key = patrimoine.parent(self.db, key)
+        return False
 
     def validate(self, uid, row, initial):
         """Revalider aussi si un retour a été manipulé hors des formulaires."""
@@ -143,10 +161,14 @@ class Changes:
                 link, flag = desired[family, obj]
                 item = self.mobile[FAMILY][link]
                 known = (family, obj) in initial
-                if family != 'desordres' and (not known or (flag and not initial[family, obj][1])):
-                    values = target['values']
-                    if not parent or parent[0] not in PRINCIPALS or (values['famille'], values['parent_id']) != parent:
-                        plan.conflicts.append(f'{family} {obj} · parent direct incompatible avec la prestation.')
+                if not known or (flag and not initial[family, obj][1]):
+                    if family == 'desordres':
+                        if not self.disorder_in_branch(obj, parent, steps):
+                            plan.conflicts.append(f'Désordre {obj} · hors de la filiation du principal de la prestation.')
+                    else:
+                        values = target['values']
+                        if not parent or parent[0] not in PRINCIPALS or (values['famille'], values['parent_id']) != parent:
+                            plan.conflicts.append(f'{family} {obj} · parent direct incompatible avec la prestation.')
                 if known:
                     if initial[family, obj][1] != flag:
                         plan.steps.append(dict(table=FAMILY, id=link, action='update', desired=item,

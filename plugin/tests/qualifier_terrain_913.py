@@ -1,4 +1,4 @@
-"""Cycle 925/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
+"""Cycle 926/16 de bout en bout sur des copies fictives, via le fournisseur OGR."""
 
 import argparse
 from contextlib import closing
@@ -195,11 +195,14 @@ def collect(store, author, digue):
         **parent, type_cheminement_id='VAC', designation='Chemin témoin'), wkt=LINE)
     area = create(store, 'p_ouvrages_particuliers_6', 6, author, parent)
     components = ['equipements_mesure/' + point, 'cheminements/' + line, 'ouvrages_particuliers/' + area]
-    faults = ['desordres/' + create_disorder(store, k, author, parent, wkt=POINT if k == 4 else SHAPES[k]) for k in (4, 6)]
+    component_parent = dict(famille='equipements_mesure', parent_id=point)
+    faults = ['desordres/' + create_disorder(store, k, author, component_parent, wkt=POINT if k == 4 else SHAPES[k])
+              for k in (4, 6)]
     for key in components + faults:
         family, uid = key.split('/')
         catalogue = store.GetLayerByName('catalogue')
-        catalogue.SetAttributeFilter(f"famille='{family}' AND id='{uid}' AND parent_id='{digue}'")
+        support = point if family == 'desordres' else digue
+        catalogue.SetAttributeFilter(f"famille='{family}' AND id='{uid}' AND parent_id='{support}'")
         entry = catalogue.GetNextFeature()
         assert entry is not None
         if key == components[0]:
@@ -235,7 +238,7 @@ def qualify(fixture, out):
         folder, receipt = prepare(source, office, out / name, author, selection=selection, timings=times)
         print(name, json.dumps(times, sort_keys=True), flush=True)
         reference = json.loads(receipt.read_bytes())
-        assert (reference['format'], reference['modele']) == (16, 925)
+        assert (reference['format'], reference['modele']) == (16, 926)
         plan = transfer.preview(source, office, folder, receipt)
         assert not (plan.errors or plan.conflicts or plan.steps), plan.summary()
         return folder, receipt

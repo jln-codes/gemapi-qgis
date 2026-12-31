@@ -3,6 +3,7 @@
 import os
 import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from unicodedata import normalize
 
 
 # Les répertoires sont des identifiants de tables, indépendants du libellé et du SCR.
@@ -61,13 +62,25 @@ def media_archive_directory(path):
 
 
 def portable_designation(value):
+    """Alias de transport des références historiques, conservé pour le format 16."""
     name = re.sub(FORBIDDEN_NAME, '_', value or '').strip(' .')[:60].rstrip(' .')
     if re.match(RESERVED_NAME, name):
         name = '_' + name[:59].rstrip(' .')
     return name or 'Sans désignation'
 
 
-def patrimonial_directory(db, parent, kind=None, *, designations=None):
+def designation_key(value):
+    return normalize('NFC', ' '.join(normalize('NFC', value).split()).casefold())
+
+
+def new_photo_designation(name):
+    value = normalize('NFC', name)
+    if (not re.fullmatch(NAME, value) or value != value.strip() or re.match(RESERVED_NAME, value)):
+        raise ValueError('La désignation du patrimoine ne permet pas de créer un dossier photographique portable.')
+    return value
+
+
+def patrimonial_directory(db, parent, kind=None, *, designations=None, transport=False):
     """Dossier au moment de l’acquisition, à partir de la filiation principale."""
     from .patrimoine import libelle_metier, parent as parent_of
 
@@ -80,12 +93,22 @@ def patrimonial_directory(db, parent, kind=None, *, designations=None):
     root = parent_of(db, structure) if component else structure
     if root and (root[0] in MEDIA_ROOTS - {'ah'} or component and root[0] == 'ah'):
         if designations is None:
-            row = db.execute('SELECT designation FROM v_objets_patrimoine WHERE famille=? AND objet_id=?', root).fetchone()
+            row = db.execute(f'SELECT designation FROM {root[0]} WHERE id=?', (root[1],)).fetchone()
             name = row[0] if row is not None else None
         else:
             name = designations.get(root)
         if name is not None:
-            parts = ['medias', root[0], portable_designation(libelle_metier(name))]
+            if transport:
+                # La mission embarque une copie, indépendante du chemin conservé au bureau.
+                folder = portable_designation(libelle_metier(name))
+            else:
+                folder = new_photo_designation(name)
+                if root[0] == 'cours_eau':
+                    key = designation_key(folder)
+                    if any(designation_key(other) == key for other, in db.execute(
+                            'SELECT designation FROM cours_eau WHERE id<>?', (root[1],))):
+                        raise ValueError('Cours d’eau homonyme : arbitrer le dossier photographique avant une acquisition.')
+            parts = ['medias', root[0], folder]
             parts.extend(filter(None, (component, kind or secondary)))
             directory = '/'.join(parts)
             if MEDIA_DIRECTORY_PATTERN.fullmatch(directory):
@@ -93,13 +116,13 @@ def patrimonial_directory(db, parent, kind=None, *, designations=None):
     raise ValueError('La filiation patrimoniale ne permet pas de classer la photographie.')
 
 
-def photo_directory(db, photo, *, designations=None):
+def photo_directory(db, photo, *, designations=None, transport=False):
     from .patrimoine import parent as parent_of
 
     prestation = photo.get('prestation_id')
     owner = ('prestations', prestation) if prestation else ('observations', photo['observation_id'])
     return patrimonial_directory(db, parent_of(db, owner), 'prestations' if prestation else None,
-                                 designations=designations)
+                                 designations=designations, transport=transport)
 
 
 def structural_designations(db):

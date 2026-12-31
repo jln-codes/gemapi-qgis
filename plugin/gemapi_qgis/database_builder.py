@@ -20,17 +20,22 @@ def schema_sql(srid):
 
 
 def statements(path, srid=EPSG_2154.srid, *, template=False):
-    pending = []
     sql = path.read_text(encoding="utf-8")
     if not template:
         sql = sql.replace("/*storage_srid*/2154", str(qualified_business_crs(srid).srid))
+    yield from split_statements(sql)
+
+
+def split_statements(sql):
+    pending = []
     for line in sql.splitlines(keepends=True):
         pending.append(line)
         if line.rstrip().endswith(";") and sqlite3.complete_statement("".join(pending)):
             yield "".join(pending)
             pending.clear()
     if "".join(pending).strip():
-        raise ValueError(f"Instruction SQL incomplète dans {path}")
+        if not all(line.lstrip().startswith("--") or not line.strip() for line in pending):
+            raise ValueError("Instruction SQL incomplète.")
 
 
 def install_schema(db, srid, fixtures=(), *, restore=None, schema=SCHEMA):
@@ -51,7 +56,9 @@ def install_schema(db, srid, fixtures=(), *, restore=None, schema=SCHEMA):
                           'WHERE o.date_observation<d.date_debut LIMIT 1').fetchone():
                 raise ValueError('Observation antérieure au début du désordre dans la démonstration.')
         result = db.execute(statement)
-        if result.description and result.fetchone() != (1,):
+        # SQLite peut annoncer le résultat du contrôle interne d'un ALTER TABLE
+        # ajoutant un CHECK sans produire de ligne à lire.
+        if result.description and not statement.lstrip().startswith('ALTER TABLE') and result.fetchone() != (1,):
             raise RuntimeError(f"Échec d’initialisation spatiale : {statement[:150]}")
 
 

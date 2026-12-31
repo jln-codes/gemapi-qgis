@@ -56,7 +56,7 @@ def terrain_photos(db, state, root, folder, scope=None, progress=None):
                 suffix = '.bin'
         else:
             suffix = '.bin'
-        preferred = f'{photo_directory(db, photo, designations=designations)}/{uid}{suffix}'
+        preferred = f'{photo_directory(db, photo, designations=designations, transport=True)}/{uid}{suffix}'
         paths[uid] = preferred
         if file:
             destination = managed_photo(folder, preferred, create=True)
@@ -97,8 +97,8 @@ def archive(folder, destination, progress=None):
 
 
 def require_exchange_model():
-    if VERSION != 925:
-        raise ValueError('Le format terrain 16 est réservé au modèle 925. '
+    if VERSION != 926:
+        raise ValueError('Le format terrain 16 est réservé au modèle 926. '
                          'Terminez la mission avec la version de départ.')
 
 
@@ -315,18 +315,18 @@ def read_reference(folder, receipt, desktop):
         raise ValueError('Le bordereau et le GeoPackage couvrent des familles différentes.')
     if ('selection' in token) != selective:
         raise ValueError('Le bordereau et le GeoPackage couvrent des périmètres différents.')
-    # 925 change un déclencheur du bureau. Les missions 924 ont la même
-    # structure et restent liées à leur fichier Desktop d’origine.
+    # Les missions 924 et 925 gardent leur structure et leur fichier Desktop d’origine.
+    # Au retour, seules les créations et promotions sont soumises à la nouvelle filiation.
     departure_model = token.get('modele')
-    if departure_model not in (924, VERSION):
+    if departure_model not in (924, 925, VERSION):
         raise ValueError('Mission préparée avec un autre modèle ou format : terminez-la avec la version et la base de départ. '
-                         'Cette extension accepte les missions 924 et 925 au format 16.')
+                         'Cette extension accepte les missions 924 à 926 au format 16.')
     if (token['format'], token['identifiant'], token['srid'], token['auteur_id']) != (
             format, uid, srid, author):
         raise ValueError('Le bordereau ne correspond pas à cette collecte terrain.')
     if token['fichier'] != identity(desktop):
         raise ValueError('Ce retour a été préparé pour une autre base Desktop.')
-    if departure_model == 924:
+    if departure_model != VERSION:
         with closing(connect(desktop, readonly=True)):
             pass
     return token

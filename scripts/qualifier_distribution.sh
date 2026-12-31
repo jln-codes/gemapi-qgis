@@ -71,6 +71,7 @@ case "$phase" in
         /usr/bin/python3 -m unittest -v \
             tests.model.test_domaines_923 tests.model.test_prestations_mixtes_913 tests.model.test_referentiels_923 tests.model.test_secteurs_900 \
             tests.model.test_geometries_923 tests.model.test_observations_923 tests.model.test_reclassement_923 tests.model.test_integrite_913 tests.model.test_contributions_914 tests.model.test_formulaires_913 \
+            tests.model.test_correctifs_926 \
             plugin.tests.test_projet_913
         /usr/bin/python3 tests/model/qualifier_desktop_913.py "$GEMAPI_RECETTE_DIST" "$output/recette-desktop"
         /usr/bin/python3 tests/model/qualifier_formulaires_913.py "$desktop_zip" \

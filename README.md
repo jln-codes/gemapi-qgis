@@ -54,6 +54,6 @@ Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier
 
 ## Développement et constructeurs externes
 
-- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources officielles du modèle 925](model/README.md#ressources-officielles-du-modèle-925).
+- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources canoniques du candidat SQLite 926](model/README.md#ressources-officielles-du-modèle-926).
 - [Construction et qualification](docs/construction.md), [publication](docs/publication.md) et [démonstration](demo/README.md).
 - [Feuille de route](ROADMAP.md), [historique](docs/historique.md) et [signalement d’une anomalie](https://github.com/jln-codes/gemapi-qgis/issues).

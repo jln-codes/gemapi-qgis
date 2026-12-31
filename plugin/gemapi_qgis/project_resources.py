@@ -4,6 +4,7 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parent
 SOURCES = {
     "schema.sql": "model/schema.sql",
+    "NOTICE": "NOTICE",
     "project.qgs.in": "demo/projet/montagny.qgs.in",
     "styles.db": "demo/projet/styles.db",
     "plan-ign-epure.xml": "demo/projet/plan-ign-epure.xml",

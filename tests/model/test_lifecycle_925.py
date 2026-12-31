@@ -22,8 +22,8 @@ class Lifecycle(unittest.TestCase):
         self.image.parent.mkdir()
         self.image.write_bytes(b'contenu fictif non utilise pour le rendu')
         with transaction(self.db):
-            self.disorder = self.fixture.objet('desordres', 'POINT(1 1)')
-            self.other_disorder = self.fixture.objet('desordres', 'POINT(2 2)', parent=self.fixture.autre)
+            self.disorder = self.fixture.objet('desordres', 'POINT(1 1)', parent=self.fixture.autre)
+            self.other_disorder = self.fixture.objet('desordres', 'POINT(2 2)')
             insert(self.db, 'observations', dict(id=self.observation, desordre_id=self.disorder,
                                                 date_observation='2025-01-03'))
             self.owned = self.fixture.prestation()
@@ -33,9 +33,11 @@ class Lifecycle(unittest.TestCase):
                                            storage_key='photos/fiche-fictive.jpg'))
             insert(self.db, 'photos', dict(id=self.prestation_photo, prestation_id=self.owned))
             self.fixture.link(self.owned, self.other_disorder, 'desordre_id', contribute=0)
+            self.db.execute("UPDATE desordres SET digue_id=? WHERE id=?", (self.fixture.autre, self.other_disorder))
             self.link = self.fixture.link(self.kept, self.disorder, 'desordre_id')
             self.survivor = self.fixture.link(self.kept, self.other_disorder, 'desordre_id')
             self.fixture.link(self.frozen, self.disorder, 'desordre_id')
+            self.db.execute("UPDATE desordres SET digue_id=? WHERE id=?", (self.fixture.digue, self.disorder))
             self.db.execute("UPDATE prestations SET mode='ASSOCIATIONS',geom=NULL,origine_mesures=NULL,"
                             "capture_le=NULL WHERE id=?", (self.kept,))
             self.sectors = [uid(), uid(), uid()]

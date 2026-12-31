@@ -57,7 +57,7 @@ def document(db):
     ddl = profile_sql(profile, srid)
     title = TITLES[profile]
     tables=sorted(re.findall(r"^CREATE TABLE (\w+) ",ddl,re.M))
-    refs=set(re.findall(r"^INSERT INTO (\w+) ",ddl,re.M))
+    refs={table for table in re.findall(r"^INSERT INTO (\w+) ",ddl,re.M) if not table.startswith('_unicode_')}
     geometries={1:"Point",2:"LineString",3:"Polygon",4:"MultiPoint",5:"MultiLineString",6:"MultiPolygon",0:"Geometry"}
     geo={(t,c):f"{geometries[k]} XY, EPSG:{srid}" for t,c,k,srid in db.execute(
         "SELECT f_table_name,f_geometry_column,geometry_type,srid FROM geometry_columns")}

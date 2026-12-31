@@ -1,6 +1,6 @@
-# Recette coordonnée 925 • gemapi-qgis 0.9.70
+# Recette coordonnée 926 • gemapi-qgis 0.9.72
 
-Préparer et réintégrer les missions au format 16 avec une base SQLite 925. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ. Une mission 924 au format 16 peut être réintégrée sur sa base d’origine mise à niveau sur place en 925. Terminer les autres missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
+Préparer et réintégrer les missions au format 16 avec une base SQLite 926. Le projet, le GeoPackage et le bordereau identifient l’édition. Toute autre édition ou mission sans cette identification est refusée. Conserver la base et le bordereau de départ. Une mission 924 au format 16 peut être réintégrée sur sa base d’origine mise à niveau sur place en 925. Terminer les autres missions antérieures avec leur version de départ. Le format prend en charge les catégories de prestation et le signalement de végétation invasive.
 
 ## Préparer au bureau
 
@@ -78,3 +78,5 @@ Depuis une fiche, **Photographies** donne accès aux galeries disponibles. Les p
 ### Charte cartographique 0.1.0
 
 Les nouvelles missions utilisent les symboles et l'ordre métier de la charte commune. Les prestations sont classées par statut. Les missions complètes disposent de la représentation par urgence déterminée à partir de la dernière observation directe. Pour les missions sélectives, la représentation générique rouge est conservée, car une observation non embarquée pourrait modifier la classification. Les rasters complémentaires restent derrière le patrimoine et au-dessus du fond actif.
+
+Les missions 924 et 925 au format 16 reviennent sur leur base d’origine mise à niveau sur place en 926. L’aperçu refuse les nouvelles associations informatives ou contributrices hors filiation et les promotions incompatibles. Les liens historiques maintiennent leur identité. Les champs de validation ajoutés au bureau en 926 ne sont pas ajoutés au transport de format 16.

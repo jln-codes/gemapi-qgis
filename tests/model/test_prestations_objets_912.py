@@ -39,9 +39,10 @@ class Fixture:
             self.db.execute("INSERT INTO prestataires(id,nom) VALUES(?,'Fictif')", (self.prestataire,))
             se = uid()
             self.db.execute("INSERT INTO systemes(date_debut,id,designation) VALUES('2024-01-01',?,'SE fictif')", (se,))
-            for key in (self.digue, self.autre):
+            for index, key in enumerate((self.digue, self.autre), 1):
                 self.db.execute("""INSERT INTO digues(date_debut,id,systeme_endiguement_id,designation,geom)
-                    VALUES('2024-01-01',?,?,'Digue fictive',GeomFromText('LINESTRING(0 0,10 0)',?))""", (key, se, srid))
+                    VALUES('2024-01-01',?,?,?,GeomFromText('LINESTRING(0 0,10 0)',?))""",
+                                (key, se, f'Digue fictive {index}', srid))
             if site:
                 self.db.execute("INSERT INTO milieux_naturels(date_debut,id,designation,geom) VALUES('2024-01-01',?,'Site',CastToMultiPolygon(GeomFromText(?,?)))",
                                 (self.site, POLYGON, srid))

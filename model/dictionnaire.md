@@ -1,6 +1,6 @@
-# Dictionnaire SpatiaLite GEMAPI · modèle 925
+# Dictionnaire SpatiaLite GEMAPI · modèle 926
 
-Catalogue des 51 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
+Catalogue des 53 tables installées. Identifiant d’application 1195724097. Les identités UUID sont du texte canonique en minuscules. Les référentiels métier à clés textuelles conservent leurs codes.
 
 Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus sur l’installation neuve. Les CHECK composés et les expressions générées figurent dans le [DDL](schema.sql). Les règles de capture, d’audit, de version et de recalcul sont dans le [schéma canonique](schema.sql). La quantité des prestations conserve sa précision décimale sous forme de texte. La base calcule les surfaces des stockages et des périmètres dans leur SCR métrique de stockage.
 
@@ -19,6 +19,8 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `instant` | TEXT | oui | — | TEXT |
 | `emprises_a_controler` | TEXT | oui | '[]' | Liste JSON des UUID de prestations dont l’emprise effective doit être vérifiée à la fermeture |
 | `fermeture` | INTEGER | non | — | Colonne calculée par la base → _ecriture.id (NO ACTION) |
+| `designation_famille` | TEXT | non | — | TEXT |
+| `designation_perimetre` | TEXT | non | — | TEXT |
 
 ### `_qgis_types`
 
@@ -27,6 +29,23 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `points` | BLOB | non | — | MultiPoint XY, EPSG:2154 |
 | `lignes` | BLOB | non | — | MultiLineString XY, EPSG:2154 |
 | `polygones` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+
+### `_unicode_compositions`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `premier` | TEXT | oui | — | Clé primaire, TEXT |
+| `suivant` | TEXT | oui | — | Clé primaire, TEXT |
+| `compose` | TEXT | oui | — | TEXT |
+
+### `_unicode_designations`
+
+| Champ | Type SQLite | Obligatoire | Défaut | Domaine ou clé |
+| --- | --- | --- | --- | --- |
+| `cp` | INTEGER | oui | — | Clé primaire, INTEGER |
+| `ccc` | INTEGER | oui | — | INTEGER |
+| `decomposition` | TEXT | non | — | TEXT |
+| `casefold` | TEXT | non | — | TEXT |
 
 ### `ah`
 
@@ -43,6 +62,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `geom` | BLOB | non | — | MultiPolygon XY, EPSG:2154 |
+| `valid` | INTEGER | oui | 0 | INTEGER |
 
 ### `ah_ouvrage`
 
@@ -58,6 +78,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `valid` | INTEGER | oui | 0 | INTEGER |
 
 ### `ah_sections`
 
@@ -95,6 +116,7 @@ Les types physiques, valeurs par défaut, clés et domaines ci-dessous sont lus 
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `valid` | INTEGER | oui | 0 | INTEGER |
 
 ### `bassin_hydrographique`
 
@@ -272,6 +294,7 @@ Valeurs distribuées
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
 | `geom` | BLOB | oui | — | LINESTRING ; valide, non vide, EPSG:2154 XY |
 | `longueur_m` | REAL | non | — | Colonne calculée par la base |
+| `valid` | INTEGER | oui | 0 | INTEGER |
 
 ### `equipements_mesure`
 
@@ -411,6 +434,7 @@ Valeurs distribuées
 | `cree_par` | TEXT | non | — | TEXT → techniciens.id (RESTRICT) |
 | `modifie_par` | TEXT | non | — | Auteur fourni par la connexion locale → techniciens.id (RESTRICT) |
 | `date_modification` | TEXT | non | — | Horodatage avec décalage UTC |
+| `valid` | INTEGER | oui | 0 | INTEGER |
 
 ### `natures_reseau`
 
@@ -664,6 +688,7 @@ Valeurs distribuées
 | `ouvrage_hydraulique_id` | TEXT | non | — | TEXT → ouvrages_hydrauliques.id (RESTRICT) |
 | `equipement_mesure_id` | TEXT | non | — | TEXT → equipements_mesure.id (RESTRICT) |
 | `capture_le` | TEXT | non | — | Instant d’acquisition de la géométrie propre, UTC ISO 8601, années 0001 à 9999, jusqu’à six décimales de seconde |
+| `valid` | INTEGER | oui | 0 | INTEGER |
 
 ### `prestations_categorie`
 
@@ -994,6 +1019,7 @@ Valeurs distribuées
 - `RefTypeDesordre:84` — Dégradation d'origine animale
 - `RefTypeDesordre:85` — Obstruction par la faune
 - `RefTypeDesordre:86` — Construction non autorisée
+- `RefTypeDesordre:88` — Dégradation de palplanches
 - `RefTypeDesordre:9` — Dépression de terrain
 - `RefTypeDesordre:99` — Indéfini
 
@@ -1265,11 +1291,11 @@ Valeurs distribuées
 
 ### `prestations_carte`
 
-`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `mode`, `qgis_fid`, `geom`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`.
+`rive_id`, `position_id`, `cote_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `cheminement_id`, `vegetation_id`, `id`, `designation`, `type_prestation_id`, `prestataire_id`, `statut_id`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `technicien_id`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `controle_rattachement`, `origine_mesures`, `ah_section_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `mode`, `qgis_fid`, `geom`, `nombre_points`, `longueur_m`, `surface_m2`, `surface_ha`, `type_geometrie`, `type_geometrie_postgis`, `valid`.
 
 ### `prestations_fiches`
 
-`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `mode`, `origine_mesures`, `ah_section_id`.
+`id`, `designation`, `type_prestation`, `prestataire`, `statut`, `technicien`, `date_debut`, `date_fin`, `quantite`, `unite`, `description`, `type_prestation_id`, `prestataire_id`, `statut_id`, `technicien_id`, `date_modification`, `cree_le`, `cree_par`, `type_geometrie`, `type_geometrie_postgis`, `longueur_m`, `surface_m2`, `surface_ha`, `modifie_par`, `cote_id`, `position_id`, `rive_id`, `cours_eau_id`, `digue_id`, `ah_stockage_id`, `ah_ouvrage_id`, `milieu_naturel_id`, `partie_physique_id`, `structure_id`, `ouvrage_particulier_id`, `reseau_equipement_id`, `ouvrage_hydraulique_id`, `equipement_mesure_id`, `capture_le`, `cheminement_id`, `vegetation_id`, `nombre_points`, `mode`, `origine_mesures`, `ah_section_id`, `valid`.
 
 ### `v_ah_surfaces`
 
@@ -1278,6 +1304,10 @@ Valeurs distribuées
 ### `v_liens_patrimoine`
 
 `parent_famille`, `parent_id`, `famille`, `objet_id`.
+
+### `v_ascendance_desordres`
+
+`desordre_id`, `famille`, `objet_id`.
 
 ### `v_prestations_objets`
 
@@ -1322,6 +1352,10 @@ Valeurs distribuées
 ### `v_bornes_troncons`
 
 `designation`, `version`, `cree_le`, `cree_par`, `modifie_par`, `date_modification`, `id`, `digue_id`, `debut_m`, `fin_m`, `qgis_fid`.
+
+### `v_designations_portables`
+
+`famille`, `id`, `perimetre`, `designation`, `designation_nfc`, `cle`, `portable`.
 
 ## Projections QGIS
 
@@ -1454,6 +1488,14 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `vegetation_milieu_naturel_id_idx` | index | `vegetation` |
 | `_ecriture` | table | `_ecriture` |
 | `_qgis_types` | table | `_qgis_types` |
+| `_unicode_compositions` | table | `_unicode_compositions` |
+| `_unicode_designations` | table | `_unicode_designations` |
+| `_unicode_compositions_DELETE` | trigger | `_unicode_compositions` |
+| `_unicode_compositions_INSERT` | trigger | `_unicode_compositions` |
+| `_unicode_compositions_UPDATE` | trigger | `_unicode_compositions` |
+| `_unicode_designations_DELETE` | trigger | `_unicode_designations` |
+| `_unicode_designations_INSERT` | trigger | `_unicode_designations` |
+| `_unicode_designations_UPDATE` | trigger | `_unicode_designations` |
 | `attribution_ah` | trigger | `ah` |
 | `attribution_ah_ouvrage` | trigger | `ah_ouvrage` |
 | `attribution_ah_sections` | trigger | `ah_sections` |
@@ -1598,6 +1640,20 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `creation_types_prestations` | trigger | `types_prestations` |
 | `creation_vegetation` | trigger | `vegetation` |
 | `dernier_technicien_actif` | trigger | `techniciens` |
+| `designation_ah_INSERT` | trigger | `ah` |
+| `designation_ah_UPDATE` | trigger | `ah` |
+| `designation_ah_ouvrage_INSERT` | trigger | `ah_ouvrage` |
+| `designation_ah_ouvrage_UPDATE` | trigger | `ah_ouvrage` |
+| `designation_ah_sections_INSERT` | trigger | `ah_sections` |
+| `designation_ah_sections_UPDATE` | trigger | `ah_sections` |
+| `designation_ah_stockage_INSERT` | trigger | `ah_stockage` |
+| `designation_ah_stockage_UPDATE` | trigger | `ah_stockage` |
+| `designation_digues_INSERT` | trigger | `digues` |
+| `designation_digues_UPDATE` | trigger | `digues` |
+| `designation_milieux_naturels_INSERT` | trigger | `milieux_naturels` |
+| `designation_milieux_naturels_UPDATE` | trigger | `milieux_naturels` |
+| `designation_systemes_INSERT` | trigger | `systemes` |
+| `designation_systemes_UPDATE` | trigger | `systemes` |
 | `emprises_a_controler_non_effacables` | trigger | `_ecriture` |
 | `fermer_reclassement` | trigger | `_ecriture` |
 | `garde_ah_DELETE` | trigger | `ah` |
@@ -1800,6 +1856,7 @@ Les vues `qgis_*` ajoutent un FID entier issu du ROWID de la table source. La ta
 | `_identites_classement` | view | `_identites_classement` |
 | `_mesures` | view | `_mesures` |
 | `_objets_association_prestation` | view | `_objets_association_prestation` |
+| `_sources_designations` | view | `_sources_designations` |
 | `qgis_desordres_effectifs_lignes` | view | `qgis_desordres_effectifs_lignes` |
 | `qgis_desordres_effectifs_points` | view | `qgis_desordres_effectifs_points` |
 | `qgis_desordres_effectifs_polygones` | view | `qgis_desordres_effectifs_polygones` |

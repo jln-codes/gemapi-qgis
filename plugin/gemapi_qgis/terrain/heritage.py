@@ -21,6 +21,14 @@ TECHNICAL = {'id', 'cree_le', 'cree_par', 'modifie_par', 'date_modification', 'v
              'multi_explicite', 'valide_par', 'date_validation', 'valid'}
 TRACKING = ('instant', 'auteur_id')
 PARENT = ('famille', 'parent_id')
+# La validation de ces familles a été ajoutée au modèle du bureau en 926.
+# La collecte au format 16 ne transporte pas ce nouvel état.
+OFFICE_VALIDATION = {
+    'digues', 'ah', 'ah_ouvrage', 'ah_stockage',
+    # BEGIN GEMAPI
+    'milieux_naturels',
+    # END GEMAPI
+}
 # Clé d’interface réservée aux choix facultatifs, jamais à une filiation.
 UNSET = '@gemapi:absent'
 
@@ -76,7 +84,8 @@ def contracts(db, *, surveillance=False, digues=True):
                 continue
             fields.append(Field(name, kind, bool(required), default, fks.get(name)))
         names = {column[1] for column in columns}
-        result[table] = Contract(table, parents, tuple(fields), main_geom, variants, 'valid' in names, 'version' in names)
+        result[table] = Contract(table, parents, tuple(fields), main_geom, variants,
+                                 'valid' in names and table not in OFFICE_VALIDATION, 'version' in names)
     return result
 
 

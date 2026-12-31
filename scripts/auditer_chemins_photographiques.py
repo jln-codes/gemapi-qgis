@@ -1,4 +1,4 @@
-"""Diagnostic en lecture seule des références photographiques d'une base 925."""
+"""Diagnostic en lecture seule des références photographiques d'une base 925 ou 926."""
 import argparse
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -57,7 +57,7 @@ def fingerprint_entry(path, entry):
     return before.st_dev, before.st_ino
 
 
-def plan(db, root):
+def plan(db, root, *, transport=False):
     designations = structural_designations(db)
     rows = db.execute('SELECT id,observation_id,prestation_id,storage_key FROM photos ORDER BY id')
     entries, physical, destinations = [], Counter(), Counter()
@@ -87,7 +87,8 @@ def plan(db, root):
                 entry['alertes'].append('Fichier inaccessible pendant le diagnostic.')
         try:
             entry['dossier_attendu'] = photo_directory(
-                db, {'observation_id': observation, 'prestation_id': prestation}, designations=designations)
+                db, {'observation_id': observation, 'prestation_id': prestation},
+                designations=designations, transport=transport)
         except ValueError as error:
             entry['alertes'].append(str(error))
             continue
@@ -158,12 +159,12 @@ def main():
     root = (args.dossier or base.parent).resolve(strict=True)
     with closing(sqlite3.connect(base.as_uri() + '?mode=ro', uri=True)) as db:
         db.execute('PRAGMA query_only=ON')
-        if (db.execute('PRAGMA application_id').fetchone()[0] not in APPLICATIONS.values()
-                or db.execute('PRAGMA user_version').fetchone()[0] != 925):
-            raise ValueError('Le diagnostic attend une base GEMAPI-QGIS ou SEAH-Suivi au modèle 925.')
+        version, = db.execute('PRAGMA user_version').fetchone()
+        if db.execute('PRAGMA application_id').fetchone()[0] not in APPLICATIONS.values() or version not in (925, 926):
+            raise ValueError('Le diagnostic attend une base GEMAPI-QGIS ou SEAH-Suivi au modèle 925 ou 926.')
         load_spatialite(db)
         db.execute('BEGIN')
-        entries = plan(db, root)
+        entries = plan(db, root, transport=version == 925)
     terrain = root / 'terrain'
     missions = []
     if not terrain.is_symlink() and terrain.is_dir():

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QDate, QSignalBlocker, Qt, pyqtSignal
-from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QGroupBox, QHBoxLayout, QToolButton,
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QGroupBox, QHBoxLayout, QToolButton,
                                 QLabel, QLayout, QListWidgetItem, QMessageBox,
                                 QSizePolicy, QVBoxLayout)
 from qgis.core import (QgsApplication, QgsDataSourceUri, QgsGeometry, QgsMessageLog,
@@ -182,6 +182,7 @@ class CreationDialog(QDialog):
             field.currentIndexChanged.connect(self._update_close_label)
         for field in (self.debutDate, self.finDate):
             field.dateChanged.connect(self._update_close_label)
+        self.validCheck.toggled.connect(self._update_close_label)
         self.photos.changed.connect(self._update_close_label)
 
     def _arrange_location(self):
@@ -273,6 +274,9 @@ class CreationDialog(QDialog):
         grid.addLayout(self.amountLayout, 6, 0, 1, 4)
         grid.addWidget(self.descriptionLabel, 7, 0, 1, 4)
         grid.addWidget(self.descriptionEdit, 8, 0, 1, 4)
+        self.validCheck = QCheckBox("Validée", self.detailsGroup)
+        self.validCheck.setChecked(True)
+        grid.addWidget(self.validCheck, 9, 0, 1, 4)
         self.descriptionEdit.setMaximumHeight(70)
         for combo in (self.typeCombo, self.prestataireCombo, self.statutCombo,
                       self.technicienCombo, self.positionCombo, self.riveCombo):
@@ -1242,6 +1246,8 @@ class CreationDialog(QDialog):
         with measure("form.qt.fields"):
             self._reset()
             self.current_prestation_id = str(row[0])
+            valid, = connection.execute('SELECT valid FROM prestations WHERE id=?', (row[0],)).fetchone()
+            self.validCheck.setChecked(bool(valid))
             self._associated_capture = row[22] == 'ASSOCIATIONS'
             self._loaded_version = str(row[14])
             self.geometryStatusLabel.setToolTip(f"Mode {row[22]} · {row[19] or 'Héritage dynamique'}")
@@ -1406,6 +1412,7 @@ class CreationDialog(QDialog):
             "position_id": self.positionCombo.currentData(),
             "cote_id": self.coteCombo.currentData(),
             "rive_id": self.riveCombo.currentData(),
+            "valid": int(self.validCheck.isChecked()),
         }
 
     def _associations(self):
@@ -1480,6 +1487,7 @@ class CreationDialog(QDialog):
                 raise ValueError('Enregistrez le projet avant d’importer des photographies.')
             uid = insert_prestation(connection, values, associations, geometry_wkt,
                                     photos=photos, media_root=root, draft=self.draft, preview=preview,
+                                    valid=self.validCheck.isChecked(),
                                     srid=self._geometry_srid,
                                     check_attachment=lambda links, wkt: self._check_spatial_attachment(
                                         links, wkt, connection))
@@ -1655,6 +1663,7 @@ class CreationDialog(QDialog):
                      self.uniteEdit, self.searchEdit):
             edit.clear()
         self.descriptionEdit.clear()
+        self.validCheck.setChecked(True)
         self.photos.load()
         self.geometryStatusLabel.setToolTip("")
         self._stored_capture = None

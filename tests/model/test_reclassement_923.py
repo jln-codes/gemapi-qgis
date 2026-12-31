@@ -22,10 +22,11 @@ class Classification(unittest.TestCase):
         self.actor = create_technician(f.db, 'Autre opérateur')
         self.other = self.enterContext(closing(connect(f.path, self.actor)))
         with transaction(f.db):
-            self.obj = f.objet('desordres', 'POINT(1 1)', f.autre)
+            self.obj = f.objet('desordres', 'POINT(1 1)')
             self.p = f.prestation()
             self.sensor = f.objet('equipements_mesure', 'POINT(1 1)')
             self.link = f.link(self.p, self.obj, 'desordre_id')
+            f.db.execute("UPDATE desordres SET digue_id=? WHERE id=?", (f.autre, self.obj))
             self.a = f.link(self.p, self.sensor)
             f.capture(self.p)
             self.o = uid()

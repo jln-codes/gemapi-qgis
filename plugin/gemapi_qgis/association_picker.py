@@ -11,7 +11,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from .measure_display import format_length
-from .associations import candidates, component_choices
+from .associations import admissible_disorders, candidates, component_choices
 from .form_catalog import TITLES
 from . import patrimoine
 from .record import LINKED_OBJECTS
@@ -48,12 +48,12 @@ class ObjectPicker(QDialog):
         self.contributors = owner.contributors.copy()
         self.choices = component_choices(db, parent, existing)
         self.outside = (set(self.choices) - set(patrimoine.enfants(db, parent)) if parent else set(self.choices))
+        local = ({('desordres', uid): name for uid, name in candidates(db, parent, include_archived=True)}
+                 if parent else {})
+        self.choices.update(local)
+        self.outside.update(key for key in self.selected if key[0] == 'desordres' and key not in local)
         self.outside.difference_update(owner.form.draft.initial_contributors)
-        self.choices.update({('desordres', uid): name for uid, name in
-                             candidates(db, include_archived=True)})
         self.choices.update(self.selected)
-        self.local = {entry.objet for entry in patrimoine.descendants(db, parent, inclure_photos=False)
-                      if entry.objet[0] == 'desordres'} if parent else set()
         # Dates métier uniquement. Ne relire ni géométrie ni date technique à chaque frappe.
         self.dates = {}
         self.archives = set()
@@ -72,15 +72,11 @@ class ObjectPicker(QDialog):
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText("Rechercher par famille ou désignation…")
-        self.all_assets = QCheckBox("Désordres de tous les patrimoines")
-        self.all_assets.setChecked(parent is None)
-        self.all_assets.setEnabled(parent is not None)
         self.archived = QCheckBox("Désordres archivés inclus")
         layout.addWidget(self.search)
         perimeter = QGroupBox("Périmètre patrimonial")
         filters = QHBoxLayout(perimeter)
-        for widget in (self.all_assets, self.archived):
-            filters.addWidget(widget)
+        filters.addWidget(self.archived)
         layout.addWidget(perimeter)
         chronology = QGroupBox("Filtre chronologique")
         period_layout = QVBoxLayout(chronology)
@@ -135,7 +131,7 @@ class ObjectPicker(QDialog):
         for widget in (self.tree, self.summary, buttons):
             layout.addWidget(widget)
         self.search.textChanged.connect(self.filter)
-        for widget in (self.all_assets, self.archived, self.all_dates, self.undated, self.components):
+        for widget in (self.archived, self.all_dates, self.undated, self.components):
             widget.toggled.connect(self.filter)
         for edit in (self.start, self.end):
             edit.dateChanged.connect(self.filter)
@@ -172,8 +168,7 @@ class ObjectPicker(QDialog):
         for key, item in self.items.items():
             disorder = key[0] == 'desordres'
             day = self.dates.get(key)
-            matches = not disorder or ((self.all_assets.isChecked() or key in self.local) and
-                                       (self.archived.isChecked() or key not in self.archives))
+            matches = not disorder or (self.archived.isChecked() or key not in self.archives)
             if active and (disorder or self.components.isChecked()):
                 matches &= (low <= day <= high) if day else self.undated.isChecked()
             matches &= query in (item.parent().text(0) + " " + item.toolTip(0)).casefold()
@@ -294,10 +289,14 @@ class AssociationPanel(QGroupBox):
         show_checks = self.editable and mode == self.LINKED
         eligible = set()
         if show_checks:
-            eligible = {key for key in selected if key[0] == 'desordres'}
             parents = self.form._associations()
-            if len(parents) == 1 and self.components:
-                eligible.update(patrimoine.enfants(self.form._connection(), parents[0]))
+            if len(parents) == 1:
+                db = self.form._connection()
+                disorders = [uid for family, uid in selected if family == 'desordres']
+                if disorders:
+                    eligible.update(('desordres', uid) for uid in admissible_disorders(db, parents[0], disorders))
+                if self.components:
+                    eligible.update(patrimoine.enfants(db, parents[0]))
             if self.form.draft:
                 eligible.update(self.form.draft.initial_contributors)
         current = self.tree.currentItem()

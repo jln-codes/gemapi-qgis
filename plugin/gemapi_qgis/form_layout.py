@@ -706,10 +706,11 @@ def configure_prestation_form(layer, table, db, ids):
     expressions = layer.find('expressionfields')
     # Les vues géométriques portent les codes. Le catalogue fournit les mêmes
     # libellés que dans la fiche de consultation, par UUID métier.
-    for name in ('type_prestation', 'statut', 'prestataire', 'technicien'):
+    for name in ('type_prestation', 'statut', 'prestataire', 'technicien', 'valid'):
         if name not in columns:
             catalogue = ids['qgis_prestations_fiches']
-            node(expressions, 'field', name=name, type=10, typeName='text', length=0,
+            node(expressions, 'field', name=name, type=2 if name == 'valid' else 10,
+                 typeName='integer' if name == 'valid' else 'text', length=0,
                  precision=0, subType=0, comment='',
                  expression=f"""attribute(get_feature('{catalogue}', 'id', "id"), '{name}')""")
     for expression_field in list(expressions):
@@ -738,7 +739,7 @@ def configure_prestation_form(layer, table, db, ids):
         (container(sheet,'Identification'), ('designation',)),
         (container(sheet,'Rattachement',columns=2), ('gemapi_parent_family','gemapi_parent_name')),
         (container(sheet,'Intervention',columns=2), ('type_prestation','statut','date_debut','date_fin',
-                                                     'prestataire','technicien','quantite','unite','cote_id','position_id','rive_id')),
+                                                     'prestataire','technicien','valid','quantite','unite','cote_id','position_id','rive_id')),
         (container(sheet,'Description'), ('description',)),
         (container(form,'Photographies',tab=True,columns=2), ()),
         (container(form,'Géométrie et mesures',tab=True,columns=2), ('mode','type_geometrie','longueur_m','surface_m2','surface_ha','nombre_points','origine_mesures','capture_le')),
@@ -757,6 +758,11 @@ def configure_prestation_form(layer, table, db, ids):
         options = node(node(widget,'config'),'Option',type='Map')
         if field == 'description':
             node(options,'Option',name='IsMultiline',type='bool',value='true')
+        if field == 'valid':
+            widget.set('type','CheckBox')
+            for key, value in VALIDATION_CHECKBOX.items():
+                node(options, 'Option', name=key, type='bool' if isinstance(value, bool) else 'QString',
+                     value=str(value).lower() if isinstance(value, bool) else value)
         localization = {'cote_id':'cotes', 'position_id':'positions', 'rive_id':'rives'}
         if field in localization:
             widget.set('type','ValueRelation')

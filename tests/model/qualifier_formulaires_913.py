@@ -178,7 +178,6 @@ def probe(folder, output, app):
 
         def disorders(picker):
             assert isinstance(picker, ObjectPicker)
-            picker.all_assets.setChecked(True)
             picker.archived.setChecked(True)
             picker.all_dates.setChecked(True)
             choices = [item for key, item in picker.items.items() if key[0] == 'desordres']

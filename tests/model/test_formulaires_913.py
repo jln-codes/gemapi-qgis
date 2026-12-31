@@ -31,7 +31,7 @@ class Desktop913(unittest.TestCase):
             self.point = obj('ouvrages_particuliers', 'POINT(4 4)')
             self.line = obj('cheminements', 'LINESTRING(0 0,10 0)')
             self.area = obj('ouvrages_particuliers', POLYGON)
-            self.d = obj('desordres', 'POINT(1 1)', f.autre)
+            self.d = obj('desordres', 'POINT(1 1)')
             self.e = obj('desordres', POLYGON)
         self.values = dict(zip(FIELDS, self.db.execute(
             f"SELECT {','.join(FIELDS)} FROM prestations WHERE id=?", (seed,)).fetchone()))

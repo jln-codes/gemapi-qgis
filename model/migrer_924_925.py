@@ -35,6 +35,23 @@ def source_profile(db):
     return matches[0]
 
 
+def save_source(source, backup, check, expected):
+    """Sauvegarder sous le verrou réservé que détient l'appelant."""
+    with TemporaryDirectory(dir=backup.parent) as temp:
+        path = Path(temp) / 'sauvegarde.sqlite'
+        with (closing(sqlite3.connect(sqlite_uri(source), uri=True)) as reader,
+              closing(sqlite3.connect(path)) as saved):
+            reader.backup(saved)
+            load_spatialite(saved)
+            if check(saved) != expected:
+                raise ValueError('Catalogue de la sauvegarde incorrect.')
+            integrity(saved)
+        if os.name == 'nt':
+            path.rename(backup)
+        else:
+            os.link(path, backup)
+
+
 def migrate(source, backup):
     """Sauvegarder et migrer sans remplacer le fichier ni son identité de mission."""
     source = Path(source).resolve(strict=True)
@@ -53,26 +70,14 @@ def migrate(source, backup):
 
         # Le verrou réservé empêche un écrivain de modifier la base entre
         # la qualification, le cliché de sauvegarde et le changement de SQL.
-        with TemporaryDirectory(dir=backup.parent) as temp:
-            path = Path(temp) / 'sauvegarde.sqlite'
-            with (closing(sqlite3.connect(sqlite_uri(source), uri=True)) as reader,
-                  closing(sqlite3.connect(path)) as saved):
-                reader.backup(saved)
-                load_spatialite(saved)
-                if source_profile(saved) != (profile, srid):
-                    raise ValueError('Catalogue de la sauvegarde incorrect.')
-                integrity(saved)
-            if os.name == 'nt':
-                path.rename(backup)
-            else:
-                os.link(path, backup)
+        save_source(source, backup, source_profile, (profile, srid))
 
         definition = next(sql for sql in statements(SCHEMA, srid)
                           if f'CREATE TRIGGER {TRIGGER} ' in sql)
         db.execute(f'DROP TRIGGER {TRIGGER}')
         db.execute(definition)
         db.execute('PRAGMA user_version=925')
-        if identify(db) != (profile, srid):
+        if identify(db, version=925) != (profile, srid):
             raise ValueError('Catalogue cible 925 incorrect.')
         integrity(db)
     return backup

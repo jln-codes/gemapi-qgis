@@ -39,10 +39,18 @@ def rows_by_owner(db, family, owners):
     return result
 
 
+def admissible_disorders(db, parent, ids=None):
+    if parent is None:
+        return set()
+    clause = '' if ids is None else ' AND desordre_id IN (SELECT value FROM json_each(?))'
+    args = parent if ids is None else (*parent, json.dumps(list(ids)))
+    return {uid for uid, in db.execute(
+        'SELECT desordre_id FROM v_ascendance_desordres WHERE famille=? AND objet_id=?' + clause, args)}
+
+
 def candidates(db, parent=None, *, include_archived=False, ids=None):
     if parent is not None:
-        ids = [row.objet[1] for row in patrimoine.descendants(db, parent, inclure_photos=False)
-               if row.objet[0] == 'desordres']
+        ids = admissible_disorders(db, parent, ids)
     conditions, params = [], []
     if not include_archived:
         conditions.append('d.date_fin IS NULL')
@@ -137,9 +145,13 @@ class LinkDraft:
             row = db.execute(f"SELECT date_modification FROM {family} WHERE id=?", (uid,)).fetchone()
             if row is None or self.versions.get((family, uid), object()) != row[0]:
                 raise ConflitAssociations("Une source ou sa filiation a changé. Rouvrez la fiche.")
-        for key in components.difference(self.initial) | (components & (self.contributors - self.initial_contributors)):
+        admitted = (self.selected - self.initial.keys()) | (self.contributors - self.initial_contributors)
+        for key in admitted & components:
             if patrimoine.parent(db, key) != parent:
                 raise ValueError("Chaque nouveau composant doit dépendre directement du patrimoine principal.")
+        disorders = {uid for family, uid in admitted if family == 'desordres'}
+        if disorders and disorders != admissible_disorders(db, parent, disorders):
+            raise ValueError("Le désordre doit relever du patrimoine principal de la prestation.")
 
     def remove_links(self, db):
         for key in self.initial.keys() - self.selected:

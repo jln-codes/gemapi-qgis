@@ -18,7 +18,7 @@ COUNTS = {
     "types_ouvrage_hydraulique": 22, "types_ouvrage_particulier": 12,
     "natures_reseau": 12, "services_reseau": 14, "implantations_reseau": 4,
     "types_equipement_mesure": 9, "familles_vegetation": 7, "prestations_categorie": 7,
-    "types_prestations": 63, "categories_desordre": 10, "types_desordre": 68,
+    "types_prestations": 63, "categories_desordre": 10, "types_desordre": 69,
 }
 
 
@@ -33,16 +33,16 @@ class Referentiels(unittest.TestCase):
         self.db = self.enterContext(closing(self.f.db))
 
     def test_catalogue_installe(self):
-        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone(), (925,))
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone(), (926,))
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
         self.assertFalse(self.db.execute("PRAGMA foreign_key_check").fetchall())
         rows = self.db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema "
                                "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name")
         payload = "".join("\t".join("" if v is None else str(v) for v in r) + "\n" for r in rows)
         self.assertEqual(sha256(payload.encode()).hexdigest(),
-                         next(r["sha256"] for r in records("catalogues_925.csv")
+                         next(r["sha256"] for r in records("catalogues_926.csv")
                               if r["profil"] == EDITION and r["srid"] == "2154"))
-        snapshot = records("referentiels_925.csv")
+        snapshot = records("referentiels_926.csv")
         self.assertEqual(len(snapshot), sum(COUNTS.values()))
         for table, count in COUNTS.items():
             with self.subTest(table=table):
@@ -59,7 +59,7 @@ class Referentiels(unittest.TestCase):
                           for r in rows]
                 self.assertEqual(actual, expected)
         for t, counts in [("types_prestations", [15, 10, 13, 8, 6, 10, 1]),
-                          ("types_desordre", [5, 6, 7, 7, 9, 7, 7, 4, 9, 7])]:
+                          ("types_desordre", [5, 6, 7, 7, 10, 7, 7, 4, 9, 7])]:
             self.assertEqual(sorted(r[0] for r in self.db.execute(
                 f"SELECT count(*) FROM {t} GROUP BY categorie_id")), sorted(counts))
             self.assertEqual(self.db.execute(f"SELECT count(*) FROM {t} WHERE libelle='Indéfini'").fetchone(), (1,))
@@ -76,17 +76,17 @@ class Referentiels(unittest.TestCase):
                                          "WHERE code IN ('CAT','CAL','CHS','RUP')").fetchone(), (4,))
 
     def test_correspondances(self):
-        dest = {(r["table"], r["id"]): r for r in records("referentiels_925.csv")}
-        rows = records("correspondances_916_925.csv")
+        dest = {(r["table"], r["id"]): r for r in records("referentiels_926.csv")}
+        rows = records("correspondances_916_926.csv")
         self.assertEqual(len({(r['table'], r['id_916']) for r in rows}), 239)
-        for r in rows + records("correspondances_sirs_v2_925.csv"):
-            if not r["id_925"]:
+        for r in rows + records("correspondances_sirs_v2_926.csv"):
+            if not r["id_926"]:
                 self.assertIn(r["qualification"], {"Suppression", "Arbitrage historique nécessaire"})
                 self.assertTrue(r["instruction"])
                 continue
-            current = dest[r.get("table", "types_prestations"), r["id_925"]]
+            current = dest[r.get("table", "types_prestations"), r["id_926"]]
             for field in ("categorie_id", "code", "libelle"):
-                self.assertEqual(r[field + "_925"], current[field])
+                self.assertEqual(r[field + "_926"], current[field])
 
     def test_invasive_et_designations(self):
         db = self.db
