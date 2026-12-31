@@ -287,8 +287,9 @@ def perimeter(root):
             old.SetField('designation', f'Digue modifiée {mode}')
             assert layer.SetFeature(old) == 0
             new = uid()
+            designation = f'Digue collectée {mode}'
             entry = ogr.Feature(layer.GetLayerDefn())
-            for key, val in dict(id=new, designation='Digue collectée', famille='systemes', auteur_id=f.actor,
+            for key, val in dict(id=new, designation=designation, famille='systemes', auteur_id=f.actor,
                                  date_debut='2026-12-20', instant=CAPTURE).items():
                 entry.SetField(key, val)
             entry.SetGeometry(ogr.CreateGeometryFromWkt('LINESTRING(0 0,3 4,6 8)'))
@@ -314,8 +315,8 @@ def perimeter(root):
             raise AssertionError('Modification du tracé sans confirmation.')
         transfer.integrate(*args, f.actor, plan, accept_sections=True)
         with closing(f.reader()) as db:
-            assert db.execute('SELECT longueur_m,cree_par,systeme_endiguement_id FROM digues WHERE id=?',
-                              (new,)).fetchone() == (10.0, f.actor, system)
+            assert db.execute('SELECT designation,longueur_m,cree_par,systeme_endiguement_id FROM digues WHERE id=?',
+                              (new,)).fetchone() == (designation, 10.0, f.actor, system)
             assert db.execute('SELECT designation,longueur_m FROM digues WHERE id=?',
                               (f.digue,)).fetchone() == (f'Digue modifiée {mode}', length)
             assert db.execute('SELECT debut_m,fin_m FROM v_bornes_troncons WHERE digue_id=? ORDER BY debut_m',
