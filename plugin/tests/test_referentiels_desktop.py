@@ -65,12 +65,18 @@ class Selecteurs(unittest.TestCase):
         category.fill(data['categories'])
         picker = ReportTypePicker('Types', None, category)
         picker.fill(data['types'])
-        self.assertEqual(picker.list.count(), 68)
+        self.assertEqual(picker.list.count(), 69)
         self.assertEqual([item.text() for item in visible(picker)], ['Indéfini'])
         group, = category.list.findItems('Faune', Qt.MatchExactly)
         group.setCheckState(Qt.Checked)
         self.assertEqual(len(visible(picker)), 5)
         self.assertIn('Terrier / galerie', [item.text() for item in visible(picker)])
+        dpp, = self.db.execute("SELECT id FROM types_desordre WHERE code='DPP'").fetchone()
+        group.setCheckState(Qt.Unchecked)
+        degradation, = (category.list.item(i) for i in range(category.list.count())
+                        if category.list.item(i).data(Qt.UserRole) == 'RefCategorieDesordre:7')
+        degradation.setCheckState(Qt.Checked)
+        self.assertIn(dpp, [item.data(Qt.UserRole) for item in visible(picker)])
 
     # BEGIN GEMAPI
     def test_catalogue_assistant_sans_appel_externe(self):
