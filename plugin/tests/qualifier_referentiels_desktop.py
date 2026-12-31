@@ -245,17 +245,22 @@ def reports():
     dlg = ReportDialog(iface)
     dlg.show()
     settle()
-    for family, count in (('prestations', 63), ('surveillance', 68)):
+    for family, count in (('prestations', 63), ('surveillance', 69)):
         dlg.familyCombo.setCurrentIndex(dlg.familyCombo.findData(family))
         settle()
         types = dlg.pickers['types']
-        assert types.list.count() == count, dlg.statusLabel.text()
+        assert types.list.count() == count, (family, types.list.count(), count)
         items = [types.list.item(i) for i in range(count)]
         assert [item.text() for item in items if not item.isHidden()] == ['Indéfini']
         if family == 'prestations':
             types.browser.setCurrentIndex(types.browser.findText('Entretien'))
         else:
-            dlg.pickers['categories'].list.item(0).setCheckState(Qt.Checked)
+            categories = dlg.pickers['categories'].list
+            degradation, = (categories.item(i) for i in range(categories.count())
+                            if categories.item(i).data(Qt.UserRole) == 'RefCategorieDesordre:7')
+            degradation.setCheckState(Qt.Checked)
+            assert any(item.data(Qt.UserRole) == 'RefTypeDesordre:88' and not item.isHidden()
+                       for item in items)
         visible = sum(not item.isHidden() for item in items)
         if family == 'prestations':
             assert visible == 16, visible
