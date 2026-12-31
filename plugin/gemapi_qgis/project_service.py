@@ -44,6 +44,17 @@ def _spatial_metadata(db):
     return set(geometry), set(views)
 
 
+def _catalogue_rows(db, table):
+    qualified = f'"{table}"'
+    row = db.execute(f'PRAGMA table_list({qualified})').fetchone()
+    order = 'rowid'
+    if row and row[4]:  # Les tables WITHOUT ROWID sont ordonnées par leur clé primaire.
+        fields = sorted((column[5], column[1]) for column in db.execute(f'PRAGMA table_info({qualified})')
+                        if column[5])
+        order = ','.join(f'"{name}"' for _, name in fields)
+    return db.execute(f'SELECT * FROM {qualified} ORDER BY {order}').fetchall()
+
+
 @lru_cache(maxsize=10)
 def _model_contract(srid):
     # Laisser SQLite et la version locale de SpatiaLite interpréter le DDL canonique.
@@ -56,7 +67,7 @@ def _model_contract(srid):
         definitions = {(kind, name): sql for kind, name, table, sql in db.execute(
             "SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE sql IS NOT NULL")
             if table in tables or kind == "view" and name in views}
-        seeds = {name: db.execute(f'SELECT * FROM "{name}" ORDER BY rowid').fetchall() for name in tables}
+        seeds = {name: _catalogue_rows(db, name) for name in tables}
         return definitions, _spatial_metadata(db), seeds
 
 
@@ -85,10 +96,9 @@ def _qualified_srid(db, *, blank=False):
     for table, field, _, _, _, indexed in geometry:
         if indexed and ("table", f"idx_{table}_{field}") not in installed:
             raise ValueError(f"Index spatial absent : {table}.{field}")
-    if blank:
-        for table, rows in seeds.items():
-            if db.execute(f'SELECT * FROM "{table}" ORDER BY rowid').fetchall() != rows:
-                raise ValueError(f"Contenu initial incorrect : {table}")
+    for table, rows in seeds.items():
+        if (blank or table.startswith('_unicode_')) and _catalogue_rows(db, table) != rows:
+            raise ValueError(f"Contenu initial incorrect : {table}")
     return srid
 
 

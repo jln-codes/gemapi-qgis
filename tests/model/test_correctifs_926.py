@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from plugin.gemapi_qgis.associations import LinkDraft, admissible_disorders
+from plugin.gemapi_qgis.photo_paths import patrimonial_directory
+from plugin.gemapi_qgis.project_service import inspect_source
 from plugin.gemapi_qgis.spatialite import transaction
 from tests.model.test_prestations_objets_912 import Fixture, uid
 
@@ -99,3 +101,19 @@ class Corrections(unittest.TestCase):
         self.assertEqual(self.db.execute('SELECT valid FROM prestations WHERE id=?', (p,)).fetchone(), (1,))
         self.assertEqual(self.db.execute("SELECT id,libelle,categorie_id FROM types_desordre WHERE code='DPP'").fetchone(),
                          ('RefTypeDesordre:88', 'Dégradation de palplanches', 'RefCategorieDesordre:7'))
+
+    def test_ouverture_et_dossier_historique(self):
+        source = inspect_source(self.f.path, find_projects=False)
+        self.assertEqual(source.kind, 'database', source.reason)
+        original = patrimonial_directory(self.db, ('digues', self.f.digue), 'prestations')
+        name, = self.db.execute('SELECT designation FROM digues WHERE id=?', (self.f.digue,)).fetchone()
+        reference = f'{original}/{uid()}.jpg'
+        with transaction(self.db):
+            prestation = self.f.prestation()
+            self.db.execute('INSERT INTO photos(prestation_id,storage_key) VALUES (?,?)', (prestation, reference))
+            self.db.execute("UPDATE digues SET designation='Digue renommée' WHERE id=?", (self.f.digue,))
+            self.db.execute('UPDATE digues SET designation=? WHERE id=?', (name, self.f.autre))
+        with self.assertRaisesRegex(ValueError, 'références historiques'):
+            patrimonial_directory(self.db, ('digues', self.f.autre), 'prestations')
+        self.assertEqual(self.db.execute('SELECT storage_key FROM photos WHERE prestation_id=?',
+                                         (prestation,)).fetchone(), (reference,))

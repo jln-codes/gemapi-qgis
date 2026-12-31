@@ -1,5 +1,6 @@
 """Resolve photo references relative to the active QGIS project."""
 
+import json
 import os
 import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -80,6 +81,31 @@ def new_photo_designation(name):
     return value
 
 
+def check_historical_photo_directory(db, root, folder):
+    family, uid = root
+    prefix = f'medias/{family}/'
+    key = designation_key(folder)
+    photos = [photo for photo, reference in db.execute("""
+        SELECT id,replace(storage_key,char(92),'/') FROM photos
+        WHERE substr(replace(storage_key,char(92),'/'),1,length(?))=? COLLATE NOCASE
+        """, (prefix, prefix))
+        if designation_key(reference[len(prefix):].split('/', 1)[0]) == key]
+    if not photos:
+        return
+    owners = dict(db.execute("""
+        WITH RECURSIVE ascendance(photo,famille,id) AS (
+            SELECT value,'photos',value FROM json_each(?)
+            UNION
+            SELECT a.photo,l.parent_famille,l.parent_id FROM ascendance a
+            JOIN v_liens_patrimoine l ON l.famille=a.famille AND l.objet_id=a.id
+        )
+        SELECT photo,id FROM ascendance WHERE famille=?
+        """, (json.dumps(photos), family)))
+    if any(owners.get(photo) != uid for photo in photos):
+        raise ValueError('Ce dossier contient des références historiques d’un autre patrimoine. '
+                         'Vérifiez leur classement avant une nouvelle acquisition.')
+
+
 def patrimonial_directory(db, parent, kind=None, *, designations=None, transport=False):
     """Dossier au moment de l’acquisition, à partir de la filiation principale."""
     from .patrimoine import libelle_metier, parent as parent_of
@@ -108,6 +134,7 @@ def patrimonial_directory(db, parent, kind=None, *, designations=None, transport
                     if any(designation_key(other) == key for other, in db.execute(
                             'SELECT designation FROM cours_eau WHERE id<>?', (root[1],))):
                         raise ValueError('Cours d’eau homonyme : arbitrer le dossier photographique avant une acquisition.')
+                check_historical_photo_directory(db, root, folder)
             parts = ['medias', root[0], folder]
             parts.extend(filter(None, (component, kind or secondary)))
             directory = '/'.join(parts)

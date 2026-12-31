@@ -47,7 +47,7 @@ Une photo d'un désordre d'ouvrage hydraulique est sous `desordres/`, une photo 
 
 ### Noms portables
 
-Au modèle 926, le segment d’une nouvelle acquisition conserve la désignation sous forme NFC, accents et casse compris. Le bureau refuse une désignation incompatible avec un segment portable, y compris les espaces extérieurs, les points finaux, les noms réservés et les segments de plus de 60 caractères. Pour une prestation sur un cours d’eau générique, arbitrer le dossier en cas d’homonymie avant l’acquisition. Avant de réutiliser une désignation ancienne, vérifier les références photographiques et le dossier historique avec l’utilisateur. Le renommage du patrimoine ne déplace aucun fichier.
+Au modèle 926, le segment d’une nouvelle acquisition conserve la désignation sous forme NFC, accents et casse compris. Le bureau refuse une désignation incompatible avec un segment portable, y compris les espaces extérieurs, les points finaux, les noms réservés et les segments de plus de 60 caractères. Pour une prestation sur un cours d’eau générique, arbitrer le dossier en cas d’homonymie avant l’acquisition. Lorsqu’une désignation ancienne est réutilisée, le bureau bloque une nouvelle acquisition si une référence enregistrée sous ce nom relève d’un autre patrimoine. Le renommage du patrimoine ne déplace aucun fichier.
 
 Les références historiques conservent leurs noms enregistrés. Pour transporter une copie en mission, le format 16 peut employer un alias temporaire issu des règles de portabilité de la 0.9.71. Cet alias n’écrase jamais le chemin du fichier au bureau. L’UUID distingue les acquisitions et une destination existante bloque la copie.
 

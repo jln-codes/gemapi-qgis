@@ -172,9 +172,13 @@ class Contract(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             other = f.prestation(parent=a,fk='equipement_mesure_id')
             f.link(other,a)
-        with transaction(self.db):
+        with self.assertRaises(sqlite3.IntegrityError), transaction(self.db):
             other = f.prestation(parent=a,fk='equipement_mesure_id')
             f.link(other,d,'desordre_id')
+        with transaction(self.db):
+            other = f.prestation(parent=a,fk='equipement_mesure_id')
+            direct = f.objet('desordres','POINT(1 1)',a,'equipement_mesure_id')
+            f.link(other,direct,'desordre_id')
             f.capture(other)
 
     def test_transfer_removal_and_deletions(self):
