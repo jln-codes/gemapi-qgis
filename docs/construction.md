@@ -51,7 +51,7 @@ build.cmd gemapi
 build.cmd seah-suivi
 ```
 
-Les sorties sont `dist/gemapi/gemapi-qgis-0.9.68.zip` et `dist/seah-suivi/seah-suivi-qgis-0.9.68.zip`, avec notices et manifeste portant la révision Git. Ces lots locaux ne sont pas officiellement qualifiés. Le lanceur refuse tout dossier de sortie existant, y compris un lot qualifié, avant de construire ou télécharger. Pour une autre tentative :
+Les sorties sont `dist/gemapi/gemapi-qgis-0.9.71.zip` et `dist/seah-suivi/seah-suivi-qgis-0.9.71.zip`, avec notices et manifeste portant la révision Git. Ces lots locaux ne sont pas officiellement qualifiés. Le lanceur refuse tout dossier de sortie existant, y compris un lot qualifié, avant de construire ou télécharger. Pour une autre tentative :
 
 ```cmd
 build.cmd gemapi --output audits/essai-2/gemapi

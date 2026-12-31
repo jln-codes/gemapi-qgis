@@ -51,3 +51,14 @@ Les deux éditions ont été publiées le 28 décembre 2026 à partir des actifs
 | --- | --- |
 | [GEMAPI-QGIS 0.9.68](https://github.com/jln-codes/gemapi-qgis/releases/tag/gemapi-925-0.9.68) | `35e5ab66eb456a9857747d8144376aa5a4661d5eb21ce4907747d8c77f7ebeb3` |
 | [SEAH-Suivi 0.9.68](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-925-0.9.68) | `8e0cfebd08725a29db888ef68ebffd77ac08c7057985b57ff3f9f6d2911564b9` |
+
+## Publication consolidée 0.9.71
+
+Les deux éditions ont été publiées le 31 décembre 2026 à partir des actifs exacts de la CI consolidée. La recette humaine est clôturée avec cinq vérifications validées. Les tags pointent sur la révision applicative `b6278a5a385d147d39fc0730f123365f9d31c130`. Les branches `main` et `development` intègrent aussi la clôture documentaire de la recette et le bilan de publication. [CI 52840197040](https://github.com/jln-codes/gemapi-qgis/actions/runs/52840197040)
+
+| Édition et tag | SHA-256 du ZIP installable |
+| --- | --- |
+| GEMAPI-QGIS · [`gemapi-925-0.9.71`](https://github.com/jln-codes/gemapi-qgis/releases/tag/gemapi-925-0.9.71) | `689204bebe53af584fbbb88caf6598e337f2e7906046eb39fea5ea0428ec6405` |
+| SEAH-Suivi · [`seah-suivi-925-0.9.71`](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-925-0.9.71) | `67b70c0f415107d6a0ff60fe37385e372878cae714963dcb14b0217dbfb8f891` |
+
+Les quatorze actifs téléchargés depuis les releases publiques ont été comparés octet pour octet aux actifs qualifiés. Les manifestes et les ZIP ont été vérifiés. Les rapports de qualification joints conservent l’état de la qualification technique au moment de la CI. Le modèle SQLite 925 et le format terrain 16 restent applicables, ainsi que la [réserve SQLite 3.53.4](GEMAPI-SQLITE-INTEGRITE-01.md).
