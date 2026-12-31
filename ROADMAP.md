@@ -50,14 +50,17 @@ Retirer les travaux abandonnés et les orientations remplacées. Les réserves n
 
 ### 3.2 Candidat correctif 0.9.71
 
-**Statut : qualification consolidée et recette ciblée.** Modèle SQLite 925 et format terrain 16. Le diagnostic professionnel, effectué localement en lecture seule, et son plan de régularisation restent dans un dossier privé. La régularisation et la publication attendent chacune une autorisation explicite.
+**Statut : qualification consolidée réussie sur la révision applicative `b6278a5a385d147d39fc0730f123365f9d31c130` ([CI 52840197040](https://github.com/jln-codes/gemapi-qgis/actions/runs/52840197040)) ; recette humaine courte validée dans son périmètre, résultats à recueillir.** Modèle SQLite 925 et format terrain 16. Réutiliser les ZIP candidats et les preuves techniques des deux éditions, sans reconstruire ni relancer la qualification pour ce seul ajustement documentaire. Le diagnostic professionnel, effectué localement en lecture seule, et son plan de régularisation restent dans un dossier privé. La régularisation et la publication attendent chacune une autorisation explicite.
 
-Recette sur une copie de Montagny avec chacune des deux éditions :
+**Recette humaine (cinq vérifications) :** privilégier les parcours métier, l'ergonomie et le matériel réel. Effectuer les essais d'écriture sur une copie de Montagny enrichi ; pour les vérifications professionnelles, privilégier la consultation ou une copie de travail.
 
-1. Ajouter des photos à une observation directe, un désordre et une prestation. Corriger les métadonnées depuis la fiche native, remplacer un fichier depuis la fiche propriétaire et vérifier le classement ainsi que le compteur de synthèse.
-2. Préparer une mission avec une photo par observation ou prestation. Contrôler la présence de la seule racine `medias/`, prendre une photo dans QField, quitter la numérisation, réintégrer puis rejouer. Contrôler que les anciennes références restent lisibles.
-3. Rechercher un parent dans Réorganiser par désignation, type et contexte. Vérifier les homonymes, le filtre et les boutons Fermer et Annuler.
-4. Prévisualiser une validation qui traverse un désordre déjà validé. Vérifier que les observations et photos à traiter sont distinguées du désordre inchangé. Contrôler les étiquettes du patrimoine secondaire sur un fond clair et sur une orthophotographie.
+1. Créer quelques photographies depuis QGIS Desktop et vérifier que l'arborescence correspond aux règles métier validées (observation directe, désordre ou prestation et famille secondaire, sans dossiers UUID patrimoniaux).
+2. Sur QField Android, effectuer une acquisition photographique, vérifier le masquage de « Ajouter · Rechercher » pendant la numérisation et son retour en consultation, puis réintégrer la mission.
+3. Vérifier la recherche et la rapidité du changement de rattachement sur le jeu professionnel.
+4. Vérifier la lisibilité des synthèses photographiques et des aperçus de cascade, notamment la distinction des descendants traités et des fiches inchangées.
+5. Contrôler la lisibilité des étiquettes Arial Black du patrimoine secondaire, notamment sous Windows.
+
+Ne pas rejouer systématiquement les essais automatisés et intégrés déjà réussis, notamment les variantes de classement et la lecture historique, les racines d'export, le rejeu sans doublon et les contrôles d'intégrité. Une anomalie nouvelle doit faire l'objet d'un essai ciblé, sans masquer les réserves existantes. La recette humaine et l'autorisation de publication restent requises. Le lot SQL commun et la régularisation professionnelle restent des chantiers distincts.
 
 ### 3.3 GEMAPI-SQL-CORRECTIFS-01 — Prochaine évolution SQL commune (trois corrections)
 
