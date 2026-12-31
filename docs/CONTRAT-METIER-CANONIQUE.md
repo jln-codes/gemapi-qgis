@@ -122,7 +122,7 @@ La nature d’une partie physique relève de son type, distinct du vocabulaire d
 
 ## Référentiels 926
 
-Le [catalogue initial](../model/referentiels_926.csv) décrit les 325 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 68 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
+Le [catalogue initial](../model/referentiels_926.csv) décrit les 325 entrées des 22 référentiels. Les types de prestations sont personnalisables. Les 62 types spécialisés se répartissent en six catégories métier. Le seul type Indéfini appartient à une catégorie de même nom pour respecter le rattachement obligatoire. Les 69 types de désordres relèvent de dix catégories. La catégorie filtre le choix et un changement écarte un type incompatible. Un désordre de type absent ou Indéfini garde la série IND indépendamment de la catégorie choisie.
 
 Pied de talus, Sommet de talus et Corps de digue sont des positions. Les parties physiques conservent leurs sept types. La couverture végétale se décrit dans le patrimoine végétal. L’attribut obligatoire `vegetation.invasive` signifie « signalée comme invasive » quand il vaut 1. La valeur initiale 0 signifie « non signalée ». Le désordre VEI et cet attribut peuvent exister indépendamment. Aucun des deux ne crée ni ne renseigne automatiquement l’autre. La suite « Archivé » d’une observation ne clôt pas le désordre.
 

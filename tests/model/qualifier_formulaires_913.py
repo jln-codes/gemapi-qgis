@@ -101,6 +101,14 @@ def probe(folder, output, app):
         set_local_author(reader.path, actor)
         parent, = reader.execute("""SELECT patrimoine_id FROM v_prestations_objets
                                 GROUP BY prestation_id HAVING count(*)=4""").fetchone()
+        disorders_in_scope = [str(uuid4()), str(uuid4())]
+        outside = str(uuid4())
+        with closing(connect(folder/'montagny.sqlite', actor)) as writer, transaction(writer):
+            other, = writer.execute('SELECT id FROM digues WHERE id<>? ORDER BY id LIMIT 1', (parent,)).fetchone()
+            writer.executemany("""INSERT INTO desordres(id,digue_id,designation,date_debut,geom_points)
+                SELECT ?,id,?,'2026-01-01',CastToMultiPoint(ST_Centroid(geom)) FROM digues WHERE id=?""",
+                [(key, 'Désordre dans la filiation', parent) for key in disorders_in_scope]
+                + [(outside, 'Désordre hors filiation', other)])
         layer = next(layer for layer in layers if QgsDataSourceUri(layer.source()).table() == 'digues')
         feature = next(layer.getFeatures(request_equal('id', parent)))
         # Le banc sans QGIS Desktop utilise un conteneur Qt. Les fiches
@@ -180,13 +188,14 @@ def probe(folder, output, app):
             assert isinstance(picker, ObjectPicker)
             picker.archived.setChecked(True)
             picker.all_dates.setChecked(True)
-            choices = [item for key, item in picker.items.items() if key[0] == 'desordres']
+            assert ('desordres', outside) not in picker.items
+            choices = [picker.items['desordres', key] for key in disorders_in_scope]
             choices[0].setCheckState(2, Qt.Checked)
             assert choices[0].checkState(2) == Qt.Checked and len(picker.contributors) == 5
             for key, item in picker.items.items():
                 if key[0] != 'desordres':
                     item.setCheckState(2, Qt.Unchecked)
-            for item in choices[:2]:
+            for item in choices:
                 item.setCheckState(2, Qt.Checked)
             assert len(picker.selected) == 6 and len(picker.contributors) == 2
             picker.accept()

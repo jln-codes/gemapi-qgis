@@ -88,15 +88,17 @@ class Observations(unittest.TestCase):
                         columns = {r[1]: r for r in db.execute(f'PRAGMA table_xinfo({table})')}
                         self.assertEqual((columns['date_debut'][3], columns['date_debut'][4]), (1, None))
                         self.assertEqual(columns['date_fin'][3], 0)
-                        skip = {'id', 'version', 'date_debut', 'date_fin', 'date_modification', 'cree_le',
+                        skip = {'id', 'designation', 'version', 'date_debut', 'date_fin', 'date_modification', 'cree_le',
                                 'cree_par', 'modifie_par', 'valide_par', 'date_validation'}
                         names = ','.join(k for k, r in columns.items() if not r[6] and k not in skip)
                         key = uid()
+                        designation = f'Essai de période {table}'
                         with self.assertRaisesRegex(sqlite3.IntegrityError, 'date_debut'), transaction(db):
-                            db.execute(f'INSERT INTO {table}(id,{names}) SELECT ?,{names} FROM {table} LIMIT 1', (key,))
+                            db.execute(f'INSERT INTO {table}(id,designation,{names}) '
+                                       f'SELECT ?,?,{names} FROM {table} LIMIT 1', (key, designation))
                         with transaction(db):
-                            db.execute(f'INSERT INTO {table}(id,date_debut,{names}) '
-                                       f'SELECT ?,?,{names} FROM {table} LIMIT 1', (key, '2020-02-29'))
+                            db.execute(f'INSERT INTO {table}(id,designation,date_debut,{names}) '
+                                       f'SELECT ?,?,?,{names} FROM {table} LIMIT 1', (key, designation, '2020-02-29'))
                             for end in ('2020-02-29', '2020-03-01', None):
                                 db.execute(f'UPDATE {table} SET date_fin=? WHERE id=?', (end, key))
                             db.execute(f'UPDATE {table} SET designation=? WHERE id=?', ('Essai de suivi', key))
