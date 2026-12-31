@@ -90,8 +90,10 @@ def check_mobile_choices(layers, owner, db):
                   'materiaux_structure', 'types_prestations', 'familles_vegetation'):
         labels = [r[0] for r in db.execute(f'SELECT libelle FROM {table}')]
         assert labels.count('Indéfini') == 1 and 'NULL' not in labels, table
-    for table, count in (('types_prestations', 63), ('types_desordre', 68)):
+    for table, count in (('types_prestations', 63), ('types_desordre', 69)):
         assert db.execute(f'SELECT count(DISTINCT id) FROM {table}').fetchone() == (count,)
+    assert db.execute("SELECT id,libelle,categorie_id FROM types_desordre WHERE code='DPP'").fetchone() == (
+        'RefTypeDesordre:88', 'Dégradation de palplanches', 'RefCategorieDesordre:7')
     category = owner.find("fieldConfiguration/field[@name='categorie_prestation_id']/editWidget")
     assert category.get('type') == 'ValueMap'
     kind = owner.find("fieldConfiguration/field[@name='type_prestation_id']/editWidget")
@@ -311,7 +313,10 @@ def verify(distribution, folder, reference, *, desktop_candidate=False, revision
     for layer in layers:
         default = layer.find("defaults/default[@field='valid']")
         if default is not None:
-            assert default.get('expression') == '1' and default.get('applyOnUpdate') == '0'
+            expression = '' if layer.findtext('id') == 'patrimoine_digues_impression' else '1'
+            if not expression:
+                assert layer.get('readOnly') == '1'
+            assert default.get('expression') == expression and default.get('applyOnUpdate') == '0'
         assert 'tronçons virtuels' not in layer.findtext('layername', '').lower()
     vectors = [layer for layer in layers if layer.findtext("provider") == "spatialite"]
     template = ElementTree.parse(ROOT / "demo/projet/montagny.qgs.in")

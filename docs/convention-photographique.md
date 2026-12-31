@@ -1,6 +1,6 @@
 # Convention photographique des projets GEMAPI
 
-**État : convention validée le 30 décembre 2026 et appliquée dans le candidat 0.9.71.** La régularisation des fichiers existants relève de GEMAPI-MEDIAS-REGULARISATION-01 dans la [feuille de route](../ROADMAP.md).
+**État : convention validée le 30 décembre 2026 et appliquée depuis la version 0.9.71.** Le candidat SQLite 926 resserre la portabilité des nouvelles acquisitions. La régularisation des fichiers existants relève de GEMAPI-MEDIAS-REGULARISATION-01 dans la [feuille de route](../ROADMAP.md).
 
 ## Convention cible validée
 
@@ -47,7 +47,9 @@ Une photo d'un désordre d'ouvrage hydraulique est sous `desordres/`, une photo 
 
 ### Noms portables
 
-Conserver les accents. Remplacer par un souligné les caractères de contrôle et les caractères interdits sous Windows. Retirer les espaces et points aux extrémités, limiter le dossier à 60 caractères et préfixer les noms réservés sous Windows par un souligné. Utiliser « Sans désignation » quand aucun nom exploitable ne subsiste. Les désignations homonymes peuvent aboutir au même dossier. L’UUID du fichier distingue les acquisitions, et une destination existante bloque la copie.
+Au modèle 926, le segment d’une nouvelle acquisition conserve la désignation sous forme NFC, accents et casse compris. Le bureau refuse une désignation incompatible avec un segment portable, y compris les espaces extérieurs, les points finaux, les noms réservés et les segments de plus de 60 caractères. Pour une prestation sur un cours d’eau générique, arbitrer le dossier en cas d’homonymie avant l’acquisition. Avant de réutiliser une désignation ancienne, vérifier les références photographiques et le dossier historique avec l’utilisateur. Le renommage du patrimoine ne déplace aucun fichier.
+
+Les références historiques conservent leurs noms enregistrés. Pour transporter une copie en mission, le format 16 peut employer un alias temporaire issu des règles de portabilité de la 0.9.71. Cet alias n’écrase jamais le chemin du fichier au bureau. L’UUID distingue les acquisitions et une destination existante bloque la copie.
 
 Les renommages, reclassements et changements de filiation s’appliquent aux acquisitions suivantes. L’enregistrement d’une correction descriptive conserve le chemin existant. Un remplacement explicite publie un nouveau fichier dans le dossier correspondant à la filiation actuelle. Les références déjà enregistrées sont conservées lors des exportations et des retours sans changement de fichier.
 
