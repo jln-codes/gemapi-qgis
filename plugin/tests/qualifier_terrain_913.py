@@ -309,9 +309,13 @@ def qualify(fixture, out):
         assert original.keys() == set(components) and other_links.keys() == set(faults)
         assert not db.execute('SELECT 1 FROM collecte_validation').fetchall()
         assert db.execute('SELECT prestation_id FROM dessin_lignes WHERE prestation_id=?', (direct,)).fetchone()
-    for bad, reason in ((faults * 2, 'Sélection invalide'),
-                        (['desordres/' + str(uuid4())], 'absent')):
-        refused(lambda: with_store(full, lambda store: choose(store, author, mixture, original.values(), bad)), reason)
+    refused(lambda: with_store(full, lambda store: choose(store, author, mixture, original.values(), faults * 2)),
+            'Sélection invalide')
+    absent = ['desordres/' + str(uuid4())]
+    refused(lambda: with_store(full, lambda store: choose(store, author, mixture, original.values(), absent)),
+            'absent', 'Le désordre doit relever du patrimoine principal')
+    with closing(sqlite3.connect(full / STORE)) as db:
+        assert links(db, mixture, mobile=True) == original
     refused(lambda: with_store(full, lambda store: choose(store, author, mixture, [], faults)), 'liens ont changé')
     refused(lambda: with_store(full, lambda store: delete(store, OWNER, disorder)), 'associations')
     returned = out / 'retour.zip'
