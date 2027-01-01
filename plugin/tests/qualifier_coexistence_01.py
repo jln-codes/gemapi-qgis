@@ -340,17 +340,23 @@ def qualify():
                 assert selector.context.document().size().height() <= selector.context.viewport().height() + 1
                 if family in ("digues", "ah_ouvrage", "reseaux_equipements", "milieux_naturels"):
                     assert form.grab().save(str(output / f"filiation-{edition}-{family}.png"))
-            long_name = "Digue de recette " + "désignation patrimoniale détaillée " * 12
-            saved_name, = db.execute("SELECT designation FROM digues WHERE id=?", (feature["id"],)).fetchone()
-            with closing(database.connect(path, actor)) as writer, database.transaction(writer):
-                writer.execute("UPDATE digues SET designation=? WHERE id=?", (long_name, feature["id"]))
-            selector.set_parent(("digues", feature["id"]))
-            settle()
-            assert long_name.strip() in selector.context.toPlainText()
-            assert selector.context.document().size().height() <= selector.context.viewport().height() + 1
-            assert form.grab().save(str(output / f"filiation-{edition}-longue.png"))
-            with closing(database.connect(path, actor)) as writer, database.transaction(writer):
-                writer.execute("UPDATE digues SET designation=? WHERE id=?", (saved_name, feature["id"]))
+            dike_name = "Digue de recette des Aulnes entre la passerelle et le moulin"
+            assert len(dike_name) == 60
+            network_id, = db.execute("SELECT id FROM reseaux_equipements ORDER BY id LIMIT 1").fetchone()
+            # Le patrimoine secondaire permet de conserver un témoin qui occupe plusieurs lignes.
+            network_name = "Réseau de recette · " + " ".join(["désignation patrimoniale détaillée"] * 12)
+            for family, uid, name in (("digues", feature["id"], dike_name),
+                                      ("reseaux_equipements", network_id, network_name)):
+                saved_name, = db.execute(f"SELECT designation FROM {family} WHERE id=?", (uid,)).fetchone()
+                with closing(database.connect(path, actor)) as writer, database.transaction(writer):
+                    writer.execute(f"UPDATE {family} SET designation=? WHERE id=?", (name, uid))
+                selector.set_parent((family, uid))
+                settle()
+                assert name in selector.context.toPlainText()
+                assert selector.context.document().size().height() <= selector.context.viewport().height() + 1
+                assert form.grab().save(str(output / f"filiation-{edition}-{family}-longue.png"))
+                with closing(database.connect(path, actor)) as writer, database.transaction(writer):
+                    writer.execute(f"UPDATE {family} SET designation=? WHERE id=?", (saved_name, uid))
             with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
                 form.reject()
             settle()
