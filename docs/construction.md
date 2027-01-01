@@ -1,20 +1,20 @@
-# Construire et qualifier le modèle 925
+# Construire et qualifier le modèle 926
 
 La qualification officielle utilise Linux et le Python de QGIS. La référence de qualification est QGIS 3.44.15 avec SQLite 3.45.1 et SpatiaLite 5.1.0. La [CI](../.github/workflows/qualification.yml) épingle la suite de paquets QGIS LTR et contrôle les versions installées. La construction locale Windows reste distincte de cette qualification.
 
-Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 925, la version candidate unifiée 0.9.70 et le format terrain 16. Le constructeur GEMAPI-QGIS conserve les 51 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 49 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
+Utiliser un clone propre de la révision à qualifier. Les deux éditions partagent le modèle 926, la version 0.9.72 et le format terrain 16. Le catalogue GEMAPI-QGIS comprend 53 tables. [La composition SEAH-Suivi](../plugin/tools/seah.py) installe le SQL spécialisé à 51 tables avec marqueurs de SCR. Elle sélectionne les modules, commandes, familles et styles dans un espace temporaire. Elle reconstruit les relations, les options de formulaire et les données de démonstration avant la fabrication des ZIP. Le contrôle final examine également les archives imbriquées.
 
-Le ZIP GEMAPI installe `gemapi_qgis`. La composition SEAH-Suivi produit `seah_suivi_qgis` et applique la palette verte aux icônes PNG et SVG. Chaque extension intègre le sous-module `terrain` avec la préparation, le retour et la ressource QML des missions. Vérifier les [cinq ressources du modèle 925](../model/README.md#ressources-officielles-du-modèle-925) à la révision qualifiée. Construire le projet à neuf et préparer les missions au format 16. Les deux extensions partagent le registre QGIS des types de widgets patrimoniaux. Chaque widget est fourni par l’édition de la base chargée. Les logos personnalisés sont conservés dans les dossiers `gemapi` et `seah-suivi` du profil QGIS, transmis également aux processus PDF.
+Le ZIP GEMAPI installe `gemapi_qgis`. La composition SEAH-Suivi produit `seah_suivi_qgis` et applique la palette verte aux icônes PNG et SVG. Chaque extension intègre le sous-module `terrain` avec la préparation, le retour et la ressource QML des missions. Vérifier les [cinq ressources du modèle 926](../model/README.md#ressources-officielles-du-modèle-926) à la révision qualifiée. Construire le projet à neuf et préparer les missions au format 16. Les deux extensions partagent le registre QGIS des types de widgets patrimoniaux. Chaque widget est fourni par l’édition de la base chargée. Les logos personnalisés sont conservés dans les dossiers `gemapi` et `seah-suivi` du profil QGIS, transmis également aux processus PDF.
 
 
-## Charte cartographique 925
+## Charte cartographique
 
 La [charte commune](../plugin/gemapi_qgis/cartography.py) organise les familles dans les deux éditions et leurs missions. Les couches ponctuelles précèdent les lignes et les polygones d’une même famille. L’ordre de rendu suit la légende. Les polygones métier ont un remplissage uni à 50 % d’opacité et un contour opaque dans la même couleur familiale. La couche et le symbole restent opaques. Les tronçons portent des marques transversales et une étiquette reprenant uniquement leur désignation. La couche Tronçons lit la vue calculée en lecture seule avec le fournisseur virtuel de QGIS. Le filtrage cartographique porte ainsi sur les tronçons eux-mêmes, y compris lorsque plusieurs appartiennent à la même digue. La légende regroupe les géométries et fiches par famille de composants. Les équipements de mesure et les cheminements restent des couches simples. Les observations avec dessin propre utilisent un losange, une ligne ou un polygone indigo selon cette même règle. Les dessins des prestations se distinguent des emprises enregistrées. Les couches de territoire et le fond conservent leurs symboles et leur fournisseur.
 
-Pour appliquer la charte à un QGZ Desktop 925 déjà créé, créer une copie dans le même dossier avec le constructeur. Le chemin relatif de la base et des photographies reste valide. La copie reprend les actions, formulaires, mises en page et pièces embarquées. Les couches métier de la copie suivent la charte et l’ordre de rendu suit les niveaux de la charte. Le QGZ source et la base SQLite sont conservés.
+Pour appliquer la charte à un QGZ Desktop 926 déjà créé, créer une copie dans le même dossier avec le constructeur. Le chemin relatif de la base et des photographies reste valide. La copie reprend les actions, formulaires, mises en page et pièces embarquées. Les couches métier de la copie suivent la charte et l’ordre de rendu suit les niveaux de la charte. Le QGZ source et la base SQLite sont conservés.
 
 ```bash
-/usr/bin/python3 plugin/tools/projet_qgis.py --charte --source "Mon projet.qgz" "Mon projet – charte 925.qgz"
+/usr/bin/python3 plugin/tools/projet_qgis.py --charte --source "Mon projet.qgz" "Mon projet – charte 926.qgz"
 ```
 
 ### Mises en page natives A3
@@ -36,7 +36,7 @@ Depuis la racine, exécuter les mêmes commandes que la CI.
 /usr/bin/python3 scripts/qualifier_editions.py
 ```
 
-Le répertoire imprimé sous `audits/` conserve les journaux, les copies de travail et les preuves. Les phases `reference`, `desktop`, `graphique`, `terrain` et `reinstallation` s’exécutent depuis l’arbre correspondant. Le banc de coexistence installe ensuite les deux extensions ensemble dans un profil vierge pour chacun des deux ordres d’installation et vérifie le passage d’un projet à l’autre, les échanges, les PDF, le redémarrage et la désinstallation indépendante. Une fois les deux lots qualifiés, le script déplace le précédent sous ce répertoire de travail puis installe les candidats dans `dist/gemapi/` et `dist/seah-suivi/`. Chaque dossier contient une extension, les notices, les licences, `QUALIFICATION.md` et le manifeste SHA-256 portant la révision Git. La phase `reference` génère les deux missions dans le sous-dossier `missions/` des preuves de chaque édition sous `audits/`. Les contrôles cartographiques, de contenu et les refus croisés utilisent ces archives internes sans les inclure dans les candidats, leurs manifestes ou l’artefact `gemapi-recette`. Contrôler chaque manifeste depuis son dossier avec `sha256sum -c manifeste-925.sha256`. Les deux arborescences de travail et de livraison sont ignorées intégralement.
+Le répertoire imprimé sous `audits/` conserve les journaux, les copies de travail et les preuves. Les phases `reference`, `desktop`, `graphique`, `terrain` et `reinstallation` s’exécutent depuis l’arbre correspondant. Le banc de coexistence installe ensuite les deux extensions ensemble dans un profil vierge pour chacun des deux ordres d’installation et vérifie le passage d’un projet à l’autre, les échanges, les PDF, le redémarrage et la désinstallation indépendante. Une fois les deux lots qualifiés, le script déplace le précédent sous ce répertoire de travail puis installe les candidats dans `dist/gemapi/` et `dist/seah-suivi/`. Chaque dossier contient une extension, les notices, les licences, `QUALIFICATION.md` et le manifeste SHA-256 portant la révision Git. La phase `reference` génère les deux missions dans le sous-dossier `missions/` des preuves de chaque édition sous `audits/`. Les contrôles cartographiques, de contenu et les refus croisés utilisent ces archives internes sans les inclure dans les candidats, leurs manifestes ou l’artefact `gemapi-recette`. Contrôler chaque manifeste depuis son dossier avec `sha256sum -c manifeste-926.sha256`. Les deux arborescences de travail et de livraison sont ignorées intégralement.
 
 Les couches OGR de collecte utilisent `NOLOCK=NO` afin que les lectures ouvertes avant la première écriture restent compatibles avec le passage de SQLite en mode WAL. En complément de la CI, ouvrir une mission dans QField, créer un composant, ouvrir puis rouvrir le formulaire Prestations et contrôler les listes et les associations mixtes. Vérifier les journaux SQLite, fermer puis rouvrir le projet avant le retour et le rejeu.
 
@@ -51,7 +51,7 @@ build.cmd gemapi
 build.cmd seah-suivi
 ```
 
-Les sorties sont `dist/gemapi/gemapi-qgis-0.9.71.zip` et `dist/seah-suivi/seah-suivi-qgis-0.9.71.zip`, avec notices et manifeste portant la révision Git. Ces lots locaux ne sont pas officiellement qualifiés. Le lanceur refuse tout dossier de sortie existant, y compris un lot qualifié, avant de construire ou télécharger. Pour une autre tentative :
+Les sorties sont `dist/gemapi/gemapi-qgis-0.9.72.zip` et `dist/seah-suivi/seah-suivi-qgis-0.9.72.zip`, avec notices et manifeste portant la révision Git. Ces lots locaux ne sont pas officiellement qualifiés. Le lanceur refuse tout dossier de sortie existant, y compris un lot qualifié, avant de construire ou télécharger. Pour une autre tentative :
 
 ```cmd
 build.cmd gemapi --output audits/essai-2/gemapi
@@ -64,13 +64,13 @@ Les attributs Git imposent LF aux textes, dont les SVG, JSON de charte, manifest
 
 ### Démonstration canonique sous Windows
 
-La reconstruction Windows à neuf diverge toujours de la référence Linux du modèle 925 : les versions de bibliothèques enregistrées dans SQLite et la sérialisation des mises en page QGIS diffèrent. Elle bloque donc le contrôle d’empreinte Montagny. Les empreintes attendues restent inchangées.
+La qualification Windows du modèle 925 a constaté une divergence de la reconstruction à neuf avec la référence Linux. Les versions de bibliothèques enregistrées dans SQLite et la sérialisation des mises en page QGIS différaient. Le constructeur vérifie toujours l’empreinte attendue de Montagny.
 
-Par défaut sous Windows, le lanceur cherche le ZIP public de la version et de l’édition construites dans `audits/build-references/` ou le télécharge depuis GitHub. Pour une révision incluant GEMAPI-DEMO-MONTAGNY-02, fournir avec `--reference-demo` un dossier Montagny construit et vérifié sous Linux pour la même édition, ou un ZIP contenant cette référence. Les anciens ZIP publiés restent utilisables avec leur révision de référence. Le contenu décompressé de `montagny.tar.xz` doit correspondre à la taille et au SHA-256 figés de l’édition courante. Le cache est réutilisable hors ligne. Une référence corrompue ou de l’autre édition est refusée.
+Par défaut sous Windows, le lanceur cherche le ZIP public de la version et de l’édition construites dans `audits/build-references/` ou le télécharge depuis GitHub. Lorsque le ZIP de la version courante est indisponible, fournir avec `--reference-demo` un dossier Montagny construit et vérifié sous Linux pour la même édition, ou un ZIP contenant cette référence. Les anciens ZIP publiés restent utilisables avec leur révision de référence. Le contenu décompressé de `montagny.tar.xz` doit correspondre à la taille et au SHA-256 figés de l’édition courante. Le cache est réutilisable hors ligne. Une référence corrompue ou de l’autre édition est refusée.
 
 ```cmd
-build.cmd gemapi --reference-demo C:\references\gemapi-qgis-0.9.68.zip
-build.cmd seah-suivi --reference-demo C:\references\seah-suivi-qgis-0.9.68.zip
+build.cmd gemapi --reference-demo C:\references\gemapi-qgis-0.9.72.zip
+build.cmd seah-suivi --reference-demo C:\references\seah-suivi-qgis-0.9.72.zip
 ```
 
 `--reference-demo` accepte aussi un dossier de démonstration complet vérifié. Pour diagnostiquer une reconstruction à neuf, utiliser `build.cmd gemapi --rebuild-demo --output audits/essai-neuf/gemapi` : le refus d’empreinte reste actif. La reproductibilité du ZIP local repose sur les mêmes sources, la même référence et la même pile de compression ; elle ne prétend pas rendre les moteurs QGIS/SQLite de systèmes différents identiques. La [réserve Windows initiale](GEMAPI-WINDOWS-01B.md#construction-et-réserves) reste un constat historique.
@@ -108,7 +108,7 @@ Les tests hors interface couvrent le modèle, les connexions protégées, les ra
 
 Le format terrain 16 regroupe les supports de mission dans un GeoPackage. Les vues de lecture assemblent par dimension les formes propres et héritées. Une prestation partielle conserve une représentation de départ lorsque ses contributions ne sont pas toutes disponibles. Le projet identifie les couches par rôle et identifiant QGIS. Les tables de fiches, de formes, de références et de commandes restent privées.
 
-Le GeoPackage refuse les opérations incohérentes hors connexion et consomme la commande composite dans la transaction d’insertion. Le lecteur de retour vérifie le contrat de transport, les identités, le périmètre et les géométries avant de construire les opérations métier. Il assemble les collections mixtes en membres simples pour SpatiaLite. Le bilan signale les incohérences de filiation, de dates, de références et de révisions avant confirmation. Il est recalculé sous verrou. SQLite 925 applique ses contraintes et la fermeture du lot. Les vues et les commandes ne sont jamais importées.
+Le GeoPackage refuse les opérations incohérentes hors connexion et consomme la commande composite dans la transaction d’insertion. Le lecteur de retour vérifie le contrat de transport, les identités, le périmètre et les géométries avant de construire les opérations métier. Il assemble les collections mixtes en membres simples pour SpatiaLite. Le bilan signale les incohérences de filiation, de dates, de références et de révisions avant confirmation. Il est recalculé sous verrou. SQLite 926 applique ses contraintes et la fermeture du lot. Les vues et les commandes ne sont jamais importées.
 
 Le test `qualifier_terrain_16.py` contrôle les rôles privés, le refus atomique, la réouverture, les emprises mixtes, le retour et le rejeu. Les acquisitions historiques circulent en texte sans conversion par les horloges Qt et JavaScript. Les nouvelles acquisitions utilisent six décimales UTC. Une horloge à la milliseconde fournit trois zéros finaux. Les modes hérités conservent NULL. La qualification graphique QField et la recette humaine restent distinctes des tests du fournisseur OGR.
 
@@ -121,6 +121,10 @@ La CI conserve temporairement les preuves pendant 14 jours et les candidats pend
 Le passage de SQLite 921 à 922 porte sur les trois domaines du contrat canonique et le numéro de modèle. Les projets fictifs 921 ouverts avec une base 922 qualifiée et l’extension 0.9.57 conservent leurs couches, relations et mises en page. Leur reconstruction est inutile pour cette évolution seule. La reprise de la base professionnelle relève d’une procédure externe explicitement autorisée et qualifiée. Le widget DateTime natif peut ajuster le jour affiché lors d’un changement de mois ou d’année. La date affichée avant enregistrement reste éditable, et le catalogue refuse les dates civiles invalides.
 
 Le passage de SQLite 922 à 923 supprime les deux dates de suivi des tronçons. Les QGZ 922 fictifs ouverts avec une base 923 et l’extension 0.9.59 conservent leurs couches, relations et mises en page. QGIS ignore les deux champs devenus absents dans les anciens formulaires et tables attributaires. La reprise de la seule base avec conservation des identités et la mise à jour de l’extension suffisent. Le format terrain 16 demeure, avec des bordereaux 923. Terminer les anciennes collectes sur leur socle de départ.
+
+## Reprise SQLite 925 → 926
+
+La mise à niveau explicite vers la version courante requiert une sauvegarde et conserve l’identité de la base. Suivre la [procédure de reprise 925 → 926](../model/README.md#reprise-explicite-de-sqlite-925-vers-926).
 
 ## Reprise ciblée SQLite 924 → 925
 
@@ -171,7 +175,7 @@ Un projet dérivé peut intégrer les groupes du maître au moyen des fonctions 
 
 Les mises en page automatiques gardent leur identité et suivent le périmètre patrimonial. Une copie renommée ou une création personnelle conserve son indépendance. Les mises en page automatiques dont les cadres sont déplacés ou les objets supplémentaires personnalisés gardent leur composition lors des recalages ; le cadre de carte suit toujours l’emprise métier. Renommer une copie pour figer sa composition et son cadrage, notamment avant une suppression de patrimoine ou une restauration volontaire des cartes automatiques.
 
-Pour les QGZ 925 existants, **Actualiser le projet actuel…** harmonise aussi les widgets consultatifs, les expressions de mesure et les désignations métriques canoniques. Les valeurs numériques exactes et les expressions personnalisées sont préservées. L’aperçu signale ces dernières et indique quand le QGZ maître doit être actualisé. Le mode `--cible` de l’outil de maintenance suit les mêmes règles.
+Pour les QGZ 926 existants, **Actualiser le projet actuel…** harmonise aussi les widgets consultatifs, les expressions de mesure et les désignations métriques canoniques. Les valeurs numériques exactes et les expressions personnalisées sont préservées. L’aperçu signale ces dernières et indique quand le QGZ maître doit être actualisé. Le mode `--cible` de l’outil de maintenance suit les mêmes règles.
 
 ## Charte cartographique commune
 

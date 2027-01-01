@@ -2,7 +2,7 @@
 
 Sous Windows, exécuter les commandes exclusivement avec `cmd.exe`. Ne jamais utiliser PowerShell.
 
-Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 926, le candidat 0.9.72 de chaque édition et le format terrain 16 forment le socle de development. Le modèle se construit à neuf.
+Sur `development`, appliquer le [contrat canonique](docs/CONTRAT-METIER-CANONIQUE.md), la [doctrine de l’écosystème](docs/architecture-ecosysteme.md) et la [feuille de route](ROADMAP.md). Le modèle SQLite 926, la version stable 0.9.72 des deux éditions et le format terrain 16 forment le socle. Le modèle se construit à neuf.
 
 ## Rétrocompatibilité
 

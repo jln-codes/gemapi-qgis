@@ -13,11 +13,12 @@ La [CI de qualification](../.github/workflows/qualification.yml) construit les d
 depot=jln-codes/gemapi-qgis
 execution=123456789
 revision=$(git rev-parse HEAD)
+modele=926
 lot="audits/recette-$revision"
 gh run view "$execution" --repo "$depot" --json headSha,status,conclusion,event,headBranch
 gh run download "$execution" --repo "$depot" --name gemapi-recette --dir "$lot"
 for edition in gemapi seah-suivi; do
-    (cd "$lot/$edition" && grep -Fx "# Source $revision" manifeste-925.sha256 && sha256sum -c manifeste-925.sha256)
+    (cd "$lot/$edition" && grep -Fx "# Source $revision" "manifeste-$modele.sha256" && sha256sum -c "manifeste-$modele.sha256")
 done
 python3 scripts/check_public_content.py "$lot"
 ```
@@ -62,3 +63,16 @@ Les deux éditions ont été publiées le 31 décembre 2026 à partir des actifs
 | SEAH-Suivi · [`seah-suivi-925-0.9.71`](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-925-0.9.71) | `67b70c0f415107d6a0ff60fe37385e372878cae714963dcb14b0217dbfb8f891` |
 
 Les quatorze actifs téléchargés depuis les releases publiques ont été comparés octet pour octet aux actifs qualifiés. Les manifestes et les ZIP ont été vérifiés. Les rapports de qualification joints conservent l’état de la qualification technique au moment de la CI. Le modèle SQLite 925 et le format terrain 16 restent applicables, ainsi que la [réserve SQLite 3.53.4](GEMAPI-SQLITE-INTEGRITE-01.md).
+
+## Publication 0.9.72
+
+Les deux éditions ont été publiées le 2 janvier 2027 sur la révision qualifiée `71b817ca58a82e54822fb0bb0488c6083e7ee0bc`. SQLite 926 et le format terrain 16 constituent le socle de cette version. Les sept actifs par édition sont issus de `gemapi-recette` (`18427615083`). Les quatorze téléchargements publics sont identiques aux fichiers qualifiés. [CI 53201061632](https://github.com/jln-codes/gemapi-qgis/actions/runs/53201061632)
+
+| Édition et tag | SHA-256 du ZIP installable |
+| --- | --- |
+| GEMAPI-QGIS · [`gemapi-926-0.9.72`](https://github.com/jln-codes/gemapi-qgis/releases/tag/gemapi-926-0.9.72) | `2589ef544011260015cecc7601fbfcfbfb54857771b46fcdcd34f9b0ca21288c` |
+| SEAH-Suivi · [`seah-suivi-926-0.9.72`](https://github.com/jln-codes/gemapi-qgis/releases/tag/seah-suivi-926-0.9.72) | `8d07e1520b5b3685cf6ed55645be8c8b31fd09d89c35c5163954ed4fdcb61ab5` |
+
+La recette humaine a validé l’unicité des désignations patrimoniales, la validation et l’invalidation descendantes, la création d’un désordre « Dégradation de palplanches » dans la catégorie 7 et la collecte photographique avec QField sur Android suivie du retour de mission. La mise à niveau 925 → 926 est qualifiée sur Montagny et s’effectue explicitement après sauvegarde. [Procédure de mise à niveau](../model/README.md#reprise-explicite-de-sqlite-925-vers-926)
+
+La réserve de téléchargement d’Open Sans pendant la réinstallation est non bloquante. Les rapports joints décrivent la qualification technique au moment de la CI. La recette humaine figure dans les notes des releases. [Réserve d’intégrité SQLite 3.53.4](GEMAPI-SQLITE-INTEGRITE-01.md)

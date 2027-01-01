@@ -8,12 +8,12 @@ GEMAPI-QGIS est une extension de QGIS pour les techniciens chargés de la gestio
 
 Les deux extensions sont autonomes, partagent les mêmes outils de suivi et peuvent coexister dans un même profil QGIS.
 
-| Édition | Périmètre | Télécharger la version 0.9.71 |
+| Édition | Périmètre | Télécharger la version 0.9.72 |
 | --- | --- | --- |
-| **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-925-0.9.71/gemapi-qgis-0.9.71.zip) |
-| **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-925-0.9.71/seah-suivi-qgis-0.9.71.zip) |
+| **GEMAPI-QGIS** | Systèmes d’endiguement, aménagements hydrauliques, patrimoines secondaires, milieux naturels, bassin hydrographique et assistant IA facultatif. | [ZIP GEMAPI-QGIS](https://github.com/jln-codes/gemapi-qgis/releases/download/gemapi-926-0.9.72/gemapi-qgis-0.9.72.zip) |
+| **SEAH-Suivi** | Systèmes d’endiguement et aménagements hydrauliques, leurs composants et leur suivi, avec le contour administratif. | [ZIP SEAH-Suivi](https://github.com/jln-codes/gemapi-qgis/releases/download/seah-suivi-926-0.9.72/seah-suivi-qgis-0.9.72.zip) |
 
-Les deux éditions stables 0.9.71 utilisent le modèle SQLite correctif 925 et le format terrain 16. Les releases précédentes restent disponibles sur GitHub. Les notices et les empreintes des ZIP sont associées aux [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
+Les deux éditions stables 0.9.72 utilisent le modèle SQLite 926 et le format terrain 16. Les notices, les empreintes des ZIP et les versions précédentes sont disponibles sur les [pages des releases](https://github.com/jln-codes/gemapi-qgis/releases).
 
 ## Essayer en quelques minutes
 
@@ -44,16 +44,16 @@ Sur le terrain, consulter les fiches et leurs historiques, numériser avec les o
 | --- | --- |
 | ![Historique des observations et miniatures dans QField](docs/images/publication/historique-qfield.png) | ![Formulaire de collecte dans QField](docs/images/publication/collecte-qfield.png) |
 
-Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide de saisie des prestations](docs/NOTICE-QFIELD-PRESTATIONS.md). Les parcours QField sous Linux ont été exercés avec QField 4.4.0 lors de la qualification de la 0.9.65. Les rapports des releases 0.9.71 précisent les contrôles effectués pour cette version. Les réserves propres aux environnements restent indiquées dans la feuille de route.
+Consulter la [notice terrain](plugin/gemapi_qgis/terrain/README.md) et le [guide de saisie des prestations](docs/NOTICE-QFIELD-PRESTATIONS.md). La recette 0.9.72 a validé la collecte de photos avec QField sur Android et la réintégration de la mission. Les contrôles techniques et les réserves sont décrits dans le [bilan de publication](docs/publication.md#publication-0972) et les rapports des releases.
 
 ## Versions, prérequis et licences
 
-Les deux éditions 0.9.71 utilisent le modèle SQLite 925 et le format terrain 16. La [mise à niveau 924 → 925](docs/construction.md#reprise-ciblée-sqlite-924--925) s’effectue explicitement après sauvegarde. Elle préserve le QGZ et l’identité de la base. Les missions 924 au format 16 peuvent revenir sur leur base d’origine mise à niveau sur place en 925. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves et la recette des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
+La [mise à niveau 925 → 926](model/README.md#reprise-explicite-de-sqlite-925-vers-926) s’effectue explicitement après sauvegarde. Elle préserve le QGZ et l’identité de la base. Les missions 924 et 925 compatibles au format 16 peuvent revenir sur leur base d’origine mise à niveau sur place en 926. L’assistant IA de GEMAPI-QGIS est facultatif et nécessite une clé Mistral privée et une connexion réseau. Les outils de gestion patrimoniale et la démonstration locale fonctionnent indépendamment de ce service. La [réserve d’intégrité SQLite 3.53.4](docs/GEMAPI-SQLITE-INTEGRITE-01.md) s’applique toujours. La qualification ciblée des chemins réseau Windows est documentée dans le [rapport Windows](docs/GEMAPI-WINDOWS-01B.md). Les réserves des autres parcours sont suivies dans la [feuille de route](ROADMAP.md).
 
 Les extensions sont sous GPL-2.0-or-later. Montagny associe des données métier fictives, des illustrations photographiques synthétiques et des ressources géographiques attribuées. Les licences et attributions sont détaillées dans [LICENSE](LICENSE), [NOTICE](NOTICE) et les [sources de Montagny](demo/data/SOURCES.md). Les captures montrent la démonstration fictive.
 
 ## Développement et constructeurs externes
 
-- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources canoniques du candidat SQLite 926](model/README.md#ressources-officielles-du-modèle-926).
+- [Contrat métier canonique](docs/CONTRAT-METIER-CANONIQUE.md), [architecture](docs/architecture-ecosysteme.md) et [ressources canoniques du modèle SQLite 926](model/README.md#ressources-officielles-du-modèle-926).
 - [Construction et qualification](docs/construction.md), [publication](docs/publication.md) et [démonstration](demo/README.md).
 - [Feuille de route](ROADMAP.md), [historique](docs/historique.md) et [signalement d’une anomalie](https://github.com/jln-codes/gemapi-qgis/issues).
