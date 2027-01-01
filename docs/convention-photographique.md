@@ -49,6 +49,8 @@ Une photo d'un désordre d'ouvrage hydraulique est sous `desordres/`, une photo 
 
 Au modèle 926, le segment d’une nouvelle acquisition conserve la désignation sous forme NFC, accents et casse compris. Le bureau refuse une désignation incompatible avec un segment portable, y compris les espaces extérieurs, les points finaux, les noms réservés et les segments de plus de 60 caractères. Pour une prestation sur un cours d’eau générique, arbitrer le dossier en cas d’homonymie avant l’acquisition. Lorsqu’une désignation ancienne est réutilisée, le bureau bloque une nouvelle acquisition si une référence enregistrée sous ce nom relève d’un autre patrimoine. Le renommage du patrimoine ne déplace aucun fichier.
 
+Les missions calculent le segment d’une digue ou d’un milieu naturel créé en cours de collecte à partir de sa désignation saisie. Les contrôles de portabilité s’appliquent avant la création du chemin. Au retour, le bureau résout la filiation et applique la normalisation NFC à la destination définitive.
+
 Les références historiques conservent leurs noms enregistrés. Pour transporter une copie en mission, le format 16 peut employer un alias temporaire issu des règles de portabilité de la 0.9.71. Cet alias n’écrase jamais le chemin du fichier au bureau. L’UUID distingue les acquisitions et une destination existante bloque la copie.
 
 Les renommages, reclassements et changements de filiation s’appliquent aux acquisitions suivantes. L’enregistrement d’une correction descriptive conserve le chemin existant. Un remplacement explicite publie un nouveau fichier dans le dossier correspondant à la filiation actuelle. Les références déjà enregistrées sont conservées lors des exportations et des retours sans changement de fichier.
