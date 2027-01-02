@@ -301,9 +301,6 @@ def cartography_projection(target):
         charter["backgrounds"][context] = {family: color for family, color in charter["backgrounds"][context].items()
                                              if family in allowed}
     write_text(path, json.dumps(charter, ensure_ascii=False, indent=2) + "\n")
-    legacy = directory / "legacy-cartography.json"
-    signatures = json.loads(legacy.read_text(encoding="utf-8"))
-    write_text(legacy, json.dumps({"seah-suivi": signatures["seah-suivi"]}, indent=2, sort_keys=True) + "\n")
     write_text(directory / "charter.sha256", "".join(
         f"{sha256((directory / name).read_bytes()).hexdigest()}  {name}\n"
         for name in ("charter.json", "charter.schema.json")))

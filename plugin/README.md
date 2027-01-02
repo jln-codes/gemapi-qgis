@@ -61,7 +61,7 @@ par UUID.
 
 Le gestionnaire natif de mises en page QGIS propose les cartes territoriales SE, AH et SE + AH, celles de chaque système d’endiguement disposant de digues géolocalisées et de chaque aménagement hydraulique disposant de composants structurants géolocalisés, ainsi que celles des milieux naturels géolocalisés dans l’édition complète. Les anciennes cartes automatiques individuelles des digues et composants AH sont retirées à l’ouverture du projet. Enregistrez le QGZ pour conserver les mises en page et vos réglages. Le cadrage évolue après enregistrement des créations, suppressions, transferts et modifications des structurants. Les désordres et composants utilisent les couches vivantes du projet. Les prestations sont exclues.
 
-Pour retrouver les modèles automatiques, utilisez **Extensions → gemapi-qgis → Actualiser le projet actuel… → Restaurer la configuration standard…**. L’aperçu indique les styles et cartes automatiques à restaurer selon la base actuelle. Pour conserver une personnalisation indépendante, dupliquez la carte sous un autre nom dans le gestionnaire QGIS.
+La commande **Régénérer le projet maître…** reconstruit les cartes automatiques. Utilisez un projet dérivé pour conserver durablement vos compositions personnalisées.
 
 ## Projet de démonstration
 
@@ -94,27 +94,9 @@ Le patrimoine utilise l’édition native. Les désordres et observations se sai
 Pour tester isolément la génération du QGZ, préparer une distribution de recette et utiliser un nom neuf à côté de la base.
 
 ```sh
-/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.70.zip --sortie audits/montagny-neuf
+/usr/bin/python3 plugin/tools/build_plugin.py --extraire dist/gemapi/gemapi-qgis-0.9.73.zip --sortie audits/montagny-neuf
 /usr/bin/python3 plugin/tools/projet_qgis.py --generer audits/montagny-neuf/mon_projet.qgz
 ```
-
-La commande suivante compare les réglages sur deux copies compatibles. L’option `--appliquer` reporte les modifications après sauvegarde de la destination.
-
-```sh
-/usr/bin/python3 plugin/tools/projet_qgis.py --simuler --source audits/montagny-neuf/prestations_demo.qgz audits/montagny-neuf/mon_projet.qgz
-```
-
-## Digues et tronçons
-
-Les digues et cours d’eau AH possèdent leur tracé obligatoire. Les actions créent et modifient ces lignes avec contrôle de révision. Le cours d’eau principal facultatif des digues et AH est descriptif. Les tronçons utilisent les abscisses sur la ligne orientée de la digue. Les parties physiques conservent leur seule géométrie physique. Les opérations spécialisées refusent une session d’édition native incompatible sur la même base et demandent de la terminer explicitement.
-
-Dans le menu natif **Extensions**, ouvrir **gemapi-qgis** ou **seah-suivi-qgis**, puis **Choisir le logo des rapports…**. La commande est disponible dans un projet contenant une base compatible avec cette édition. Sélectionner une image PNG, JPEG ou WebP. Le fichier est copié dans le profil QGIS actif et reste disponible après une mise à jour de l’extension. Un format horizontal de **1 200 × 600 px** est conseillé. Les rapports conservent les proportions de l’image, y compris pour un logo vertical. Le visuel **Votre logo** s’affiche en l’absence de personnalisation.
-
-## Licence du plugin
-
-Le ZIP contient la notice GPL-2.0-or-later et le texte intégral de la GPL version 2. Les bibliothèques de l’installation QGIS ont leurs propres licences. [Notice du plugin](gemapi_qgis/LICENSE) · [Texte de la GPL](gemapi_qgis/COPYING) · [Notices et provenance](../NOTICE)
-
-### Relations et widgets
 
 Pour contrôler une relation, rapprocher les identifiants des couches et les couples de champs du QGZ des colonnes de départ et d’arrivée retournées par `PRAGMA foreign_key_list(la_table)`. Une même FK peut relier plusieurs représentations cartographiques. Les vues de fiches et de consolidation disposent de relations QGIS de navigation.
 
@@ -122,10 +104,10 @@ Les identifiants internes sont aussi utilisés par les éléments `attributeEdit
 
 Dans le formulaire natif de création d’un patrimoine autorisant une observation directe, cocher **Ajouter une observation après l’enregistrement des modifications QGIS**. Enregistrer la fiche puis terminer explicitement la session d’édition native. L’extension ouvre la visite pré-rattachée au patrimoine enregistré. Les fichiers photographiques peuvent être ajoutés dans l’onglet Photographies de cette visite. Annuler la visite conserve le patrimoine. Lors du signalement d’un désordre, la rubrique **Filiation patrimoniale** affiche les ascendants puis le patrimoine choisi en gras, avec un niveau par ligne.
 
-### Conserver un projet personnalisé
+### Régénérer le maître et conserver les dérivés
 
-Le projet QGZ peut accueillir directement vos couches, groupes, styles, analyses, jointures, signets et compositions. La mise à jour de l’extension au même modèle conserve le projet. Pour corriger sa configuration métier, utiliser **Extensions → gemapi-qgis → Actualiser le projet actuel…** après enregistrement et fermeture des éditions. L’aperçu et la sauvegarde précèdent l’actualisation. En cas d’échec, l’extension rétablit le QGZ sauvegardé. Pour récupérer une sauvegarde manuellement, copier le fichier `.qgz.bak` sous un nouveau nom `.qgz` dans le même dossier. Si le QGZ est perdu, **Créer un projet depuis une base existante…** utilise la base SQLite existante et produit un nouveau projet standard. Les références relatives aux photographies sont conservées en travaillant dans le dossier métier.
+Le maître porte le standard GEMAPI. Dans un projet dérivé, intégrer ses groupes natifs et ajouter les couches, relations et compositions personnelles. Les couches métier intégrées sont consultatives et les couches personnelles restent éditables.
 
-Les projets dérivés utilisant les groupes intégrés de QGIS restent possibles. Actualiser leur configuration de relations si nécessaire et conserver le maître accessible. Voir les [procédures et limites](../docs/construction.md#pérennité-dun-qgz-utilisateur-au-modèle-courant).
+**Régénérer le projet maître…** reconstruit le QGZ maître à partir de la base compatible. Terminer l’édition, enregistrer le projet et résoudre les brouillons. La commande sauvegarde le QGZ complet avant de le remplacer au même chemin. Les personnalisations du maître restent dans la sauvegarde. Les références intégrées des dérivés retrouvent les mêmes couches et groupes. **Créer un projet depuis une base existante…** permet aussi de produire un QGZ neuf ou de reprendre le chemin libre d’un maître perdu. Voir les [procédures et limites](../docs/construction.md#pérennité-des-projets-qgis).
 
-Les fiches des patrimoines admissibles proposent dans **Photographies** les observations directes, les désordres et les prestations selon leurs rattachements propres, y compris les associations informatives des prestations. Les désordres donnent accès aux photographies de toutes leurs observations et à leur propriétaire. Les galeries restent paginées et les listes métier restent accessibles. Les longueurs et bornes sont présentées au mètre ; les données et le découpage conservent leur précision. La commande **Actualiser le projet actuel…** applique cette convention aux QGZ existants en préservant les expressions personnalisées.
+Les fiches des patrimoines admissibles proposent dans **Photographies** les observations directes, les désordres et les prestations selon leurs rattachements propres, y compris les associations informatives des prestations. Les désordres donnent accès aux photographies de toutes leurs observations et à leur propriétaire. Les galeries restent paginées et les listes métier restent accessibles. Les longueurs et bornes sont présentées au mètre ; les données et le découpage conservent leur précision. Le générateur standard applique cette convention dans les maîtres créés et régénérés.

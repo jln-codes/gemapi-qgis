@@ -1,8 +1,9 @@
-"""Commandes du panneau compact, commune aux ouvertures de fichiers et de démos."""
+"""Ouverture, création et régénération explicite des projets QGIS."""
+import os
 from pathlib import Path
 import sqlite3
 from xml.etree import ElementTree as ET
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                  QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox,
@@ -11,8 +12,10 @@ from qgis.core import Qgis, QgsProject
 
 from .crs import QUALIFIED_BUSINESS_CRS
 from .cartography import sector_database
-from .project_context import qualify
-from .project_service import _read_qgz, create_associated_project, create_project, inspect_source, project_target, project_layers
+from .project_context import canonical_layer, current, is_derived_database, qualify
+from .project_service import (_read_qgz, create_associated_project, create_project, inspect_source,
+                              local_database_path, project_target, project_layers, staged_associated_project,
+                              write_qgz_temporary)
 
 
 class NewProjectDialog(QDialog):
@@ -115,8 +118,9 @@ def choose_project(parent):
 
 
 def choose_recreation(parent, database):
-    name, _ = QFileDialog.getSaveFileName(parent, "Recréer un projet standard",
-                                        str(database.with_name(database.stem + "-standard.qgz")), "Projet QGIS (*.qgz)")
+    name, _ = QFileDialog.getSaveFileName(parent, "Créer un projet standard",
+                                        str(database.with_name(database.stem + "-standard.qgz")), "Projet QGIS (*.qgz)",
+                                        options=QFileDialog.DontConfirmOverwrite)
     if not name:
         return None
     if QMessageBox.question(parent, "Recréer un projet",
@@ -157,12 +161,41 @@ def open_in_qgis(iface, path):
     return Path(QgsProject.instance().fileName()).resolve() == path.resolve()
 
 
-def _maintenance_ready(project):
+def _regeneration_ready(project, check_drafts):
     if project.isDirty() or any(layer.isEditable() for layer in project.mapLayers().values()
                                 if hasattr(layer, 'isEditable')):
-        raise ValueError("Enregistrez le projet et terminez les sessions d’édition avant son actualisation.")
-    if not project.fileName() or not Path(project.fileName()).is_file():
-        raise ValueError("Ouvrez d’abord le QGZ à actualiser.")
+        raise ValueError("Enregistrez le projet et terminez les sessions d’édition avant de régénérer le maître.")
+    check_drafts()
+
+
+def _file_identity(path):
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino
+
+
+def _master(project):
+    path = Path(project.fileName())
+    if path.suffix.lower() != ".qgz" or not path.is_file() or path.is_symlink():
+        raise ValueError("Ouvrez d’abord le fichier QGZ original du projet maître.")
+    path = path.resolve()
+    root = _read_qgz(path)
+    context = current(project)
+    if context.path is None:
+        raise ValueError(context.reason or "Le projet ne référence aucune base GEMAPI compatible.")
+    database = context.path
+    sources = project_layers(root, path)
+    local_sources = [(owner, local_database_path(layer.findtext("provider"),
+                                                 layer.findtext("datasource") or "", owner))
+                     for layer, owner in sources.values()]
+    if is_derived_database(database, project) or any(owner != path and source == database
+                                                    for owner, source in local_sources):
+        raise ValueError("Ouvrez le projet maître. La régénération est indisponible depuis un projet dérivé.")
+    if qualify({source for _, source in local_sources if source is not None}, project=True).path != database or not any(
+        canonical_layer(layer, project, database) for layer in project.mapLayers().values()
+        if layer.providerType() == "spatialite"
+    ):
+        raise ValueError("Les sources métier du QGZ maître ne correspondent pas au projet ouvert.")
+    return path, database
 
 
 def recreate_project(iface, *, before_switch=lambda: True):
@@ -173,7 +206,7 @@ def recreate_project(iface, *, before_switch=lambda: True):
                                              "Base SQLite (*.sqlite *.sqlite3 *.db)")
         if not name:
             return
-        source = inspect_source(name)
+        source = inspect_source(name, find_projects=False)
         if source.kind != "database":
             raise ValueError(source.reason or "Base GEMAPI compatible requise.")
         rebuilt = choose_recreation(parent, source.path)
@@ -183,65 +216,97 @@ def recreate_project(iface, *, before_switch=lambda: True):
         QMessageBox.warning(parent, "Créer un projet depuis une base existante", str(error))
 
 
-def maintain_project(iface, *, before_switch=lambda: True):
-    """Actualiser explicitement le QGZ actuel en préservant la base."""
-    from .project_maintenance import analyse, digest
-    from tempfile import NamedTemporaryFile
-    import os
+def _save_master(path, original, mode):
+    backup = write_qgz_temporary(path.parent, original, prefix=path.stem[:60] + "-",
+                                 suffix=".qgz.bak", mode=mode)
+    try:
+        if backup.read_bytes() != original:
+            raise OSError("La sauvegarde du QGZ ne correspond pas au fichier original.")
+        with ZipFile(backup) as archive:
+            if archive.testzip() is not None:
+                raise ValueError("La sauvegarde contient un membre QGZ illisible.")
+        return backup
+    except BaseException:
+        backup.unlink(missing_ok=True)
+        raise
+
+
+def _restore_master(path, backup, original, mode):
+    if backup.read_bytes() != original:
+        raise OSError("La sauvegarde du maître a changé depuis sa vérification.")
+    staged = write_qgz_temporary(path.parent, original, mode=mode)
+    try:
+        os.replace(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
+def _reopen_master(iface, path, database, expected):
+    if not iface.addProject(str(path)):
+        raise ValueError("QGIS n’a pas pu lire le projet régénéré.")
+    project = QgsProject.instance()
+    valid = {layer.id() for layer in project.mapLayers().values() if layer.isValid()}
+    if (Path(project.fileName()).resolve() != path or current(project).path != database
+            or not expected <= valid):
+        raise ValueError("Le projet régénéré ne se charge pas intégralement dans QGIS.")
+
+
+def regenerate_project(iface, *, check_drafts):
+    """Remplacer le maître au même chemin, avec retour arrière si l’ouverture échoue."""
     parent = iface.mainWindow()
     project = QgsProject.instance()
+    title = "Régénérer le projet maître"
     try:
-        _maintenance_ready(project)
-        path = Path(project.fileName()).resolve()
-        plan = analyse(path)
-        restoring = False
-        while True:
-            conflicts = plan.report['conflits']
-            pending = plan.pending and not conflicts
-            summary = ("Des configurations sont à examiner avant toute modification." if conflicts else
-                       f"{len(plan.report['changements'])} adaptations sont proposées. Une sauvegarde sera créée avant écriture."
-                       if pending else "Aucune modification de configuration proposée.")
-            if pending and restoring:
-                summary += " Les styles et cartes automatiques gérés par GEMAPI reprendront leurs paramètres standard."
-            box = QMessageBox(QMessageBox.Question if pending else QMessageBox.Information,
-                              "Actualisation du projet", summary,
-                              QMessageBox.Yes | QMessageBox.Cancel if pending else QMessageBox.Cancel, parent)
-            restore = None
-            if not restoring and not conflicts:
-                restore = box.addButton("Restaurer la configuration standard…", QMessageBox.ActionRole)
-            box.setDetailedText("\n".join(conflicts + plan.report['changements'] + plan.report['personnalisations_conservees']))
-            box.setDefaultButton(QMessageBox.Cancel)
-            decision = box.exec()
-            if restore is not None and box.clickedButton() is restore:
-                plan = analyse(path, restore_standard=True)
-                restoring = True
-                continue
-            if decision != QMessageBox.Yes or not pending:
-                return
-            break
-        _maintenance_ready(project)
-        if Path(project.fileName()).resolve() != path or digest(path) != plan.destination['hash']:
-            raise ValueError("Le projet a changé depuis l’aperçu. Recommencez.")
-        if not before_switch() or not iface.newProject(True):
+        _regeneration_ready(project, check_drafts)
+        path, database = _master(project)
+        project_id, database_id = _file_identity(path), _file_identity(database)
+        original = path.read_bytes()
+        mode = path.stat().st_mode & 0o777
+        prompt = (
+            f"Remplacer le projet maître {path.name} au même emplacement à partir de {database.name} ?\n\n"
+            "Les personnalisations du maître ne seront pas reprises dans le projet régénéré. "
+            "Elles resteront disponibles dans une sauvegarde intégrale du QGZ original."
+        )
+        if QMessageBox.question(parent, title, prompt, QMessageBox.Yes | QMessageBox.Cancel,
+                                QMessageBox.Cancel) != QMessageBox.Yes:
             return
-        backup = None
-        try:
-            backup = plan.apply(path.parent, backup_suffix='.qgz.bak')
-            if not open_in_qgis(iface, path):
-                raise ValueError("La réouverture du projet actualisé a échoué.")
-        except (ValueError, OSError, RuntimeError):
-            if backup is not None:
-                # Remettre les octets sauvegardés, sans consommer la sauvegarde.
-                with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
-                    staged = Path(temporary.name)
-                    temporary.write(backup.read_bytes())
-                try:
-                    os.chmod(staged, backup.stat().st_mode & 0o777)
-                    os.replace(staged, path)
-                finally:
-                    staged.unlink(missing_ok=True)
-            iface.addProject(str(path))
-            raise
-        QMessageBox.information(parent, "Actualisation du projet", f"Projet actualisé. Sauvegarde : {backup.name}")
+
+        def verify_original():
+            if (path.is_symlink() or _file_identity(path) != project_id or path.read_bytes() != original
+                    or _file_identity(database) != database_id):
+                raise ValueError("Le QGZ original ou l’identité de sa base a changé depuis la confirmation.")
+
+        _regeneration_ready(project, check_drafts)
+        if Path(project.fileName()).resolve() != path:
+            raise ValueError("Le projet ouvert a changé depuis la confirmation.")
+        verify_original()
+        backup = _save_master(path, original, mode)
+        with staged_associated_project(path, database) as staged:
+            expected = {layer.findtext("id") for layer in _read_qgz(staged).findall("projectlayers/maplayer")}
+            os.chmod(staged, mode)
+            _regeneration_ready(project, check_drafts)
+            if Path(project.fileName()).resolve() != path:
+                raise ValueError("Le projet ouvert a changé pendant la préparation.")
+            verify_original()
+            if not iface.newProject(True):
+                return
+            replaced = False
+            try:
+                verify_original()
+                os.replace(staged, path)
+                replaced = True
+                _reopen_master(iface, path, database, expected)
+                if _file_identity(database) != database_id:
+                    raise ValueError("L’identité de la base a changé pendant la réouverture.")
+            except Exception as failure:
+                if replaced:
+                    try:
+                        _restore_master(path, backup, original, mode)
+                    except OSError as error:
+                        raise OSError(f"{failure}\nRestauration impossible : {error}\nSauvegarde : {backup}") from error
+                if not path.is_file() or not iface.addProject(str(path)):
+                    raise ValueError(f"{failure}\nOuvrez le QGZ original manuellement.\nSauvegarde : {backup}") from failure
+                raise ValueError(f"{failure}\nSauvegarde : {backup}") from failure
+        QMessageBox.information(parent, title, f"Projet maître régénéré.\nSauvegarde : {backup}")
     except (ValueError, OSError, RuntimeError, BadZipFile, ET.ParseError, sqlite3.Error) as error:
-        QMessageBox.warning(parent, "Maintenance du projet", str(error))
+        QMessageBox.warning(parent, title, str(error))

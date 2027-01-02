@@ -78,7 +78,7 @@ class SigMilieuxUX(QObject):
         self.browser_action = None
         self.logo_action = None
         self.author_action = None
-        self.maintenance_action = None
+        self.regeneration_action = None
         self.recreation_action = None
         self.layouts_timer = None
         self._layout_changes = set()
@@ -171,13 +171,13 @@ class SigMilieuxUX(QObject):
         self.logo_action.setObjectName("gemapi_qgis_logo_action")
         self.logo_action.triggered.connect(lambda: choose_logo(self.iface.mainWindow()))
         self.iface.addPluginToMenu(self.menu_name, self.logo_action)
-        self.maintenance_action = QAction("Actualiser le projet actuel…", self.iface.mainWindow())
-        self.maintenance_action.setObjectName("gemapi_qgis_maintenance_action")
-        self.maintenance_action.triggered.connect(self._maintain_project)
-        self.iface.addPluginToMenu(self.menu_name, self.maintenance_action)
+        self.regeneration_action = QAction("Régénérer le projet maître…", self.iface.mainWindow())
+        self.regeneration_action.setObjectName("gemapi_qgis_regeneration_action")
+        self.regeneration_action.triggered.connect(self._regenerate_project)
+        self.iface.addPluginToMenu(self.menu_name, self.regeneration_action)
         self.recreation_action = QAction("Créer un projet depuis une base existante…", self.iface.mainWindow())
         self.recreation_action.setObjectName("gemapi_qgis_recreation_action")
-        self.recreation_action.triggered.connect(lambda: self._maintain_project(recreate=True))
+        self.recreation_action.triggered.connect(self._recreate_project)
         self.iface.addPluginToMenu(self.menu_name, self.recreation_action)
         from .terrain.desktop import TerrainCommands
         self.terrain = TerrainCommands(self)
@@ -291,7 +291,7 @@ class SigMilieuxUX(QObject):
         self._schedule_browser_update()
 
     def _refresh_project(self):
-        from .project_context import current
+        from .project_context import current, is_derived_database
         project = self.session.project
         context = current(project)
         self.native_editing.sync_layers(project.mapLayers().values())
@@ -321,7 +321,8 @@ class SigMilieuxUX(QObject):
                 pass
         self.author_action.setEnabled(active)
         self.logo_action.setEnabled(active)
-        self.maintenance_action.setEnabled(active)
+        self.regeneration_action.setEnabled(active and Path(project.fileName()).suffix.lower() == ".qgz"
+                                            and not is_derived_database(context.path, project))
         for action in self.terrain_actions:
             action.setEnabled(active)
         self.author_action.setText("Technicien actif…" + (" · " + author_name if author_name else ""))
@@ -381,16 +382,28 @@ class SigMilieuxUX(QObject):
             if command == "demo" and path:
                 self.demo.finish(path)
 
-    def _maintain_project(self, *, recreate=False):
-        from .project_open import maintain_project, recreate_project
-
+    def _recreate_project(self):
+        from .project_open import recreate_project
         try:
-            if recreate:
-                recreate_project(self.iface, before_switch=self._confirm_project_switch)
-            else:
-                maintain_project(self.iface, before_switch=self._confirm_project_switch)
+            recreate_project(self.iface, before_switch=self._confirm_project_switch)
         finally:
             self._discard_confirmed = False
+
+    def _regenerate_project(self):
+        from .project_open import regenerate_project
+        regenerate_project(self.iface, check_drafts=self._check_regeneration_drafts)
+
+    def _check_regeneration_drafts(self):
+        from .secteurs import has_open_editor
+        for window in (*self._functional_windows(), *self._retired_forms):
+            if window_alive(window) and any(
+                check() for name in ("has_draft", "has_draft_data", "interaction_active")
+                if callable(check := getattr(window, name, None))
+            ):
+                reveal(window)
+                raise ValueError("Terminez ou fermez le brouillon ouvert avant de régénérer le maître.")
+        if has_open_editor():
+            raise ValueError("Terminez ou fermez la gestion des tronçons avant de régénérer le maître.")
 
     def _confirm_project_switch(self):
         if self.creation is not None and self.creation.has_draft():
@@ -461,10 +474,10 @@ class SigMilieuxUX(QObject):
             self.layouts_timer.stop()
             self.layouts_timer.deleteLater()
             self.layouts_timer = None
-        if self.maintenance_action is not None:
-            self.iface.removePluginMenu(self.menu_name, self.maintenance_action)
-            self.maintenance_action.deleteLater()
-            self.maintenance_action = None
+        if self.regeneration_action is not None:
+            self.iface.removePluginMenu(self.menu_name, self.regeneration_action)
+            self.regeneration_action.deleteLater()
+            self.regeneration_action = None
         if self.recreation_action is not None:
             self.iface.removePluginMenu(self.menu_name, self.recreation_action)
             self.recreation_action.deleteLater()

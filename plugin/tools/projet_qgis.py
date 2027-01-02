@@ -1,37 +1,25 @@
 #!/usr/bin/env python3
-"""Assembler un projet sur une base GEMAPI, comparer ou synchroniser deux projets QGIS."""
+"""Assembler un projet standard ou produire une copie cartographique de travail."""
 import argparse
 from contextlib import closing
-from copy import deepcopy
 from io import BytesIO
-import json
+import hashlib
 from pathlib import Path
-import re
 import sqlite3
 import sys
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
-
-from qgis.core import QgsDataSourceUri
 
 
 ROOT = Path(__file__).resolve().parents[2]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 from plugin.gemapi_qgis.cartography import charter_archive
-from plugin.gemapi_qgis.project_maintenance import archive, canonical, digest, SyncPlan, analyse
 from plugin.gemapi_qgis.project_service import local_database_path
 from plugin.gemapi_qgis.project_template import construction_application, generate
 from plugin.gemapi_qgis.spatialite import VERSION
 from plugin.gemapi_qgis.sqlite_uri import sqlite_uri
 
-ROOT_LOCAL = ('homePath', 'title', 'projectCrs', 'projectMetadata', 'Bookmarks',
-              'Annotations', 'mapViewDocks', 'mapcanvas/extent', 'mapcanvas/destinationsrs',
-              'ProjectViewSettings/DefaultViewExtent', 'ProjectViewSettings/PresetFullExtent',
-              'properties/Paths', 'properties/WMSUrl', 'properties/WFSUrl',
-              'properties/WCSUrl', 'properties/WMTSUrl')
-LAYER_LOCAL = ('datasource', 'srs', 'extent', 'wgs84extent',
-               'resourceMetadata/extent', 'resourceMetadata/crs')
 GROUPS = {
     'styles_symboles': ('renderer-v2', 'selection', 'blendMode', 'featureBlendMode', 'layerOpacity'),
     'etiquettes': ('labeling', 'labelsEnabled'),
@@ -49,247 +37,42 @@ def layers(root):
     return result
 
 
-def relation_ids(root):
-    values = [r.get('id') for r in root.findall('./relations/relation')]
-    if None in values or len(values) != len(set(values)):
-        raise ValueError('Identifiants de relations absents ou dupliqués.')
-    return set(values)
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def preserve(parent, destination, path):
-    """Conserve également l'absence d'une propriété dans la destination."""
-    parent_path, _, tag = path.rpartition('/')
-    old_parent = destination.find(parent_path) if parent_path else destination
-    new_parent = parent.find(parent_path) if parent_path else parent
-    old = old_parent.find(tag) if old_parent is not None else None
-    if new_parent is None:
-        if old is not None:
-            raise ValueError('Conteneur manquant pour la propriété locale '+path)
-        return
-    existing = new_parent.find(tag)
-    position = list(new_parent).index(existing) if existing is not None else len(new_parent)
-    if existing is not None:
-        new_parent.remove(existing)
-    if old is not None:
-        new_parent.insert(position, deepcopy(old))
+def archive(path):
+    path = Path(path)
+    contents = path.read_bytes()
+    with ZipFile(BytesIO(contents)) as source:
+        if len(set(source.namelist())) != len(source.namelist()):
+            raise ValueError('Membres du QGZ ambigus.')
+        members = [(entry, source.read(entry.filename)) for entry in source.infolist()]
+        comment = source.comment
+    names = [entry.filename for entry, _ in members if entry.filename.endswith('.qgs')]
+    if len(names) != 1:
+        raise ValueError('Le projet doit contenir exactement un document .qgs.')
+    xml = next(data for entry, data in members if entry.filename == names[0])
+    return {'path': path, 'hash': hashlib.sha256(contents).hexdigest(), 'members': members, 'comment': comment,
+            'name': names[0], 'xml': xml, 'root': ET.fromstring(xml), 'contents': contents}
 
 
-def map_items(root):
-    return {item.get('uuid'): item for item in root.findall('.//Layouts//LayoutItem')
-            if item.get('type') == '65639'}
-
-
-def preserve_environment(root, destination):
-    for name in ('saveUser', 'saveUserFull', 'saveDateTime', 'projectname'):
-        root.attrib.pop(name, None)
-        if name in destination.attrib:
-            root.set(name, destination.get(name))
-    for path in ROOT_LOCAL:
-        preserve(root, destination, path)
-    target_layers = layers(destination)
-    for identifier, layer in layers(root).items():
-        for path in LAYER_LOCAL:
-            preserve(layer, target_layers[identifier], path)
-    old_maps, new_maps = map_items(destination), map_items(root)
-    if set(old_maps) != set(new_maps):
-        raise ValueError('Conflit : ajout/suppression de carte de mise en page ; définir son cadrage cible explicitement.')
-    for identifier, item in new_maps.items():
-        preserve(item, old_maps[identifier], 'Extent')
-
-
-def environment(root):
-    return {
-        'identite': {name: root.get(name) for name in ('saveUser','saveUserFull','saveDateTime','projectname')},
-        'racine': {path: canonical(root.find(path)) for path in ROOT_LOCAL},
-        'couches': {identifier: {path: canonical(layer.find(path)) for path in LAYER_LOCAL}
-                    for identifier, layer in layers(root).items()},
-        'cartes_mise_en_page': {uid: canonical(item.find('Extent')) for uid,item in map_items(root).items()},
-    }
-
-
-def configuration_changes(source, destination):
-    changes = {group: [] for group in GROUPS}
-    changes.update({'noms_couches': [], 'autres_parametres_couches': [], 'sections_projet': []})
-    target_layers = layers(destination)
-    for identifier, layer in layers(source).items():
-        old = target_layers[identifier]
-        name = layer.findtext('layername')
-        covered = set(LAYER_LOCAL) | {'id', 'provider', 'layername'}
-        for group, tags in GROUPS.items():
-            covered.update(tags)
-            if any(canonical(layer.find(tag)) != canonical(old.find(tag)) for tag in tags):
-                changes[group].append(name)
-        if name != old.findtext('layername'):
-            changes['noms_couches'].append({'avant': old.findtext('layername'), 'apres': name})
-        other = sorted({n.tag for n in layer} | {n.tag for n in old})
-        other = [tag for tag in other if tag not in covered
-                 and canonical(layer.find(tag)) != canonical(old.find(tag))]
-        if other:
-            changes['autres_parametres_couches'].append({'couche': name, 'sections': other})
-    for tag in sorted({n.tag for n in source} | {n.tag for n in destination}):
-        if tag != 'projectlayers' and canonical(source.find(tag)) != canonical(destination.find(tag)):
-            changes['sections_projet'].append(tag)
-    return changes
-
-
-def connection_summary(root):
-    result = {}
-    for identifier, layer in layers(root).items():
-        if layer.findtext('provider') != 'spatialite':
-            continue
-        uri = QgsDataSourceUri(layer.findtext('datasource'))
-        description = {'fichier': uri.database()}
-        key = json.dumps(description,sort_keys=True)
-        result.setdefault(key,{**description,'couches':[]})['couches'].append(layer.findtext('layername'))
-    return list(result.values())
-
-
-
-
-def compare(source, destination):
-    if Path(source).resolve() == Path(destination).resolve():
-        raise ValueError('Les projets source et destination doivent être distincts.')
-    source, destination = archive(source), archive(destination)
-    original, target = source['root'], destination['root']
-    source_layers, target_layers = layers(original), layers(target)
-    if source_layers.keys() != target_layers.keys() or relation_ids(original) != relation_ids(target):
-        raise ValueError('Conflit : identifiants de couches ou relations différents ; intégration manuelle requise.')
-    mapping = {}
-    for identifier, layer in source_layers.items():
-        old = target_layers[identifier]
-        if layer.findtext('provider') != old.findtext('provider'):
-            raise ValueError('Conflit de fournisseur pour '+layer.findtext('layername'))
-        if layer.findtext('provider') != 'spatialite':
-            continue
-        source_uri, target_uri = QgsDataSourceUri(layer.findtext('datasource')), QgsDataSourceUri(old.findtext('datasource'))
-        if any(getattr(source_uri,n)() != getattr(target_uri,n)()
-               for n in ('schema','table','geometryColumn','keyColumn','wkbType','srid')):
-            raise ValueError('Conflit de table, géométrie ou filtre SQL pour '+layer.findtext('layername'))
-        if source_uri.sql() != target_uri.sql():
-            raise ValueError('Conflit de table, géométrie ou filtre SQL pour '+layer.findtext('layername'))
-        key, value = source_uri.uri(False), old.findtext('datasource')
-        if key in mapping and mapping[key] != value:
-            raise ValueError('Copies de connexion ambiguës ; aucun fichier remplacé.')
-        mapping[key] = value
-    root = deepcopy(original)
-    preserve_environment(root, target)
-    # L’arbre conserve également une copie de la source de consultation.
-    for node in root.iter('layer-tree-layer'):
-        layer = target_layers.get(node.get('id'))
-        if layer is not None and layer.findtext('provider') == 'virtual':
-            node.set('source', layer.findtext('datasource'))
-    # Les URI des widgets sont des copies locales de fournisseurs. Garder celles
-    # de la destination, y compris son filtre hydrographique intentionnel.
-    local_widget_uris = set()
-    for identifier, layer in layers(root).items():
-        old = target_layers[identifier]
-        old_fields = {field.get('name'): field for field in old.findall('./fieldConfiguration/field')}
-        for field in layer.findall('./fieldConfiguration/field'):
-            target_field = old_fields.get(field.get('name'))
-            if target_field is None:
-                continue
-            options = field.findall(".//Option[@name='ReferencedLayerDataSource']")
-            target_options = target_field.findall(".//Option[@name='ReferencedLayerDataSource']")
-            if len(options) != len(target_options):
-                raise ValueError('Nombre de références de fournisseur différent pour '+layer.findtext('layername'))
-            for option, target_option in zip(options, target_options):
-                value = target_option.get('value', '')
-                uri = QgsDataSourceUri(value)
-                source_parent = next((p for p in field.iter() if option in p), None)
-                source_layer_option = source_parent.find("Option[@name='ReferencedLayerId']") if source_parent is not None else None
-                parent = next((p for p in target_field.iter() if target_option in p), None)
-                layer_option = parent.find("Option[@name='ReferencedLayerId']") if parent is not None else None
-                if source_layer_option is None or layer_option is None or source_layer_option.get('value') != layer_option.get('value'):
-                    raise ValueError('Identifiant de référence de widget différent pour '+layer.findtext('layername'))
-                referenced = target_layers.get(layer_option.get('value')) if layer_option is not None else None
-                if referenced is None or referenced.findtext('provider') != 'spatialite':
-                    raise ValueError('Référence de widget non appariée dans '+layer.findtext('layername'))
-                referenced_uri = QgsDataSourceUri(referenced.findtext('datasource'))
-                if any(getattr(uri, key)() != getattr(referenced_uri, key)()
-                       for key in ('schema', 'table', 'geometryColumn', 'keyColumn')):
-                    raise ValueError('Source de widget incompatible avec sa couche dans '+layer.findtext('layername'))
-                # Rafraîchir le chemin de base depuis la couche destination.
-                # Son filtre cartographique peut différer intentionnellement
-                # de celui du widget, notamment pour les libellés hydrographiques.
-                if uri.database() != referenced_uri.database():
-                    referenced_uri.setSql(uri.sql())
-                    value = referenced_uri.uri(False)
-                option.set('value', value)
-                local_widget_uris.add(option)
-    target_uris = {QgsDataSourceUri(value).uri(False) for value in mapping.values()}
-    copies = 0
-    parents = {child: parent for parent in root.iter() for child in parent}
-    for element in root.iter():
-        if element in local_widget_uris:
-            continue
-        for key, value in list(element.attrib.items()):
-            if not value.startswith(('dbname=', 'service=')):
-                continue
-            uri = QgsDataSourceUri(value)
-            # Les URI mises en cache peuvent être périmées après un changement
-            # de source QGIS. L'identifiant stable de la couche fait foi.
-            identifier = None
-            if element.tag == 'layer-tree-layer' and key == 'source':
-                identifier = element.get('id')
-            elif element.tag == 'relation' and key == 'dataSource':
-                identifier = element.get('layerId')
-            elif element.tag == 'ProjectGpsSettings' and key == 'destinationLayerSource':
-                identifier = element.get('destinationLayer')
-            elif element.tag == 'Option' and key == 'value' and element.get('name') == 'ReferencedLayerDataSource':
-                parent = parents.get(element)
-                layer_option = parent.find("Option[@name='ReferencedLayerId']") if parent is not None else None
-                identifier = layer_option.get('value') if layer_option is not None else None
-            if identifier in target_layers and target_layers[identifier].findtext('provider') == 'spatialite':
-                element.set(key,target_layers[identifier].findtext('datasource'))
-                copies += 1
-            elif uri.uri(False) in mapping:
-                element.set(key, mapping[uri.uri(False)])
-                copies += 1
-            elif uri.uri(False) not in target_uris:
-                raise ValueError('Copie de connexion non appariée dans '+element.tag+'/'+key)
-    gps, target_gps = root.find('./ProjectGpsSettings'), target.find('./ProjectGpsSettings')
-    if gps is not None and target_gps is not None and gps.get('destinationLayer') == target_gps.get('destinationLayer'):
-        if target_gps.get('destinationLayerSource') is None:
-            gps.attrib.pop('destinationLayerSource', None)
-        else:
-            gps.set('destinationLayerSource', target_gps.get('destinationLayerSource'))
-    if environment(root) != environment(target):
-        raise ValueError('Une propriété propre à la destination aurait été modifiée.')
-
-    source_resources = {entry.filename: data for entry,data in source['members'] if entry.filename != source['name']}
-    target_resources = {entry.filename: data for entry,data in destination['members'] if entry.filename != destination['name']}
-    if source_resources.keys() != target_resources.keys():
-        raise ValueError('Conflit : ressources embarquées différentes ; vérifier les dépendances avant synchronisation.')
-    for name in source_resources:
-        if source_resources[name] != target_resources[name] and not name.endswith('_styles.db'):
-            raise ValueError('Ressource embarquée à examiner explicitement : '+name)
-    pending = canonical(root) != canonical(target) or source_resources != target_resources
-    report = {'source': str(source['path']), 'destination': str(destination['path']),
-        'source_sha256': source['hash'], 'destination_sha256': destination['hash'],
-        'couches_spatialite': sum(l.findtext('provider')=='spatialite' for l in source_layers.values()),
-        'relations': len(relation_ids(root)),
-        'modifications_a_reporter': configuration_changes(root,target),
-        'environnement_preserve': ['sources locales', 'emprises projet et couches',
-            'SCR', 'emprises des cartes de mise en page', 'signets, annotations et métadonnées locales'],
-        'emprises_projet': {name: {'vue': node.find('mapcanvas/extent') is not None and
-            {n.tag:n.text for n in node.find('mapcanvas/extent')},
-            'defaut': dict(node.find('ProjectViewSettings/DefaultViewExtent').attrib)
-            if node.find('ProjectViewSettings/DefaultViewExtent') is not None else None}
-            for name,node in (('source',original),('destination',target))},
-        'connexions_source': connection_summary(original), 'connexions_destination': connection_summary(target),
-        'copies_connexion_actualisees': copies, 'modifications_necessaires': pending, 'conflits': []}
-    prefix = source['xml'].split(b'<qgis',1)[0]
-    xml = prefix+ET.tostring(root,encoding='utf-8')
-    buffer = BytesIO()
-    with ZipFile(buffer,'w') as output:
-        output.comment = destination['comment']
-        for entry,data in source['members']:
-            entry = deepcopy(entry)
-            if entry.filename == source['name']:
-                entry.filename = destination['name']
-                data = xml
-            output.writestr(entry,data)
-    return SyncPlan(source,destination,root,buffer.getvalue(),report,pending)
+def canonical(node):
+    """Ignore les indentations, l'ordre des attributs et les maps non ordonnées."""
+    if node is None:
+        return None
+    children = list(node)
+    if node.tag in ('projectlayers', 'relations'):
+        children.sort(key=lambda n: n.findtext('id', n.get('id', '')))
+    elif node.tag in ('qgis','maplayer','mapcanvas','ProjectViewSettings','resourceMetadata') or (
+            node.tag == 'LayoutItem' and node.get('type') == '65639'):
+        # Ces sections sont lues par leur nom. L'ordre de l'arbre des couches,
+        # des widgets, des règles et des symboles reste significatif.
+        children.sort(key=lambda n: n.tag)
+    elif node.tag == 'Option' and node.get('type') == 'Map':
+        children.sort(key=lambda n: n.get('name', ''))
+    return (node.tag, tuple(sorted(node.attrib.items())), (node.text or '').strip(),
+            tuple(canonical(child) for child in children))
 
 
 def check_charter_source(path):
@@ -312,21 +95,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--source', type=Path)
-    parser.add_argument('--cible', action='store_true', help='Analyser les seules adaptations métier du projet destination (avec --simuler ou --appliquer).')
     parser.add_argument('--base', type=Path, help='Base GEMAPI à associer au nouveau projet.')
-    mode = parser.add_mutually_exclusive_group()
+    mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--emprises', action='store_true', help='Spatialiser les couches SE et AH dans une copie du QGZ existant.')
     mode.add_argument('--charte', action='store_true', help='Appliquer la charte à une copie du QGZ source.')
     mode.add_argument('--generer', action='store_true', help='Assembler le projet sur --base, ou reproduire la présentation de Montagny.')
-    mode.add_argument('--simuler', action='store_true', help='Comparer sans écrire (mode par défaut).')
-    mode.add_argument('--appliquer', action='store_true', help='Sauvegarder puis écrire la destination.')
-    mode.add_argument('--verifier', action='store_true', help='Contrôler la synchronisation sans écrire.')
-    parser.add_argument('--sauvegardes', type=Path, default=ROOT/'audits/synchronisation_qgis')
-    parser.add_argument('--rapport', type=Path, help='Écrire explicitement le bilan JSON, sans secrets.')
     args = parser.parse_args()
     try:
         if args.charte or args.emprises:
-            if args.source is None or args.base or args.rapport:
+            if args.source is None or args.base:
                 parser.error("--charte et --emprises attendent --source et une destination QGZ neuve.")
             source, destination = args.source.resolve(), args.destination.resolve()
             if source.suffix.lower() != ".qgz" or destination.suffix.lower() != ".qgz":
@@ -338,44 +115,13 @@ def main():
             print(destination)
             return
         if args.generer:
-            if args.source is not None or args.rapport:
+            if args.source is not None:
                 parser.error('La génération utilise le modèle de demo/projet.')
             if args.destination.suffix.lower() != '.qgz':
                 parser.error('Un chemin .qgz est requis.')
             construction_application()
             generate(args.destination, args.base)
             return
-        if args.base:
-            parser.error("--base accompagne --generer")
-        if args.cible:
-            if args.source is not None:
-                parser.error("--cible utilise le contrat de l'édition et la base associée.")
-            plan = analyse(args.destination.resolve())
-        else:
-            if args.source is None:
-                from plugin.tools.demo_reference import demo_directory
-                args.source = demo_directory() / 'prestations_demo.qgz'
-            plan = compare(args.source, args.destination)
-        if args.rapport and (args.rapport.suffix.lower() != '.json' or args.rapport.resolve()
-                            in {p.resolve() for p in (args.source,args.destination) if p is not None}):
-            raise ValueError('Le rapport doit être un fichier .json distinct des projets.')
-        print(json.dumps(plan.report,ensure_ascii=False,indent=2))
-        if args.rapport:
-            args.rapport.parent.mkdir(parents=True,exist_ok=True)
-            args.rapport.write_text(json.dumps(plan.report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-        if plan.report.get('conflits'):
-            parser.exit(2, 'Conflits à examiner avant actualisation.\n')
-        if args.verifier:
-            if plan.pending:
-                parser.exit(1,'Des modifications de configuration restent à reporter.\n')
-            print('Configuration métier contrôlée.' if args.cible else 'Configurations synchronisées ; connexions et emprises propres conservées.')
-        elif args.appliquer:
-            backup = plan.apply(args.destination.parent, backup_suffix='.qgz.bak') if args.cible else plan.apply(args.sauvegardes)
-            print('Sauvegarde : '+str(backup) if backup else 'Aucune écriture nécessaire.')
-            if backup:
-                print('Destination synchronisée ; source inchangée.')
-        else:
-            print('Simulation uniquement. Pour écrire, relancer avec --appliquer.')
     except (ValueError, OSError, sqlite3.Error) as error:
         parser.exit(2,'Conflit : '+str(error)+'\n')
 

@@ -455,3 +455,7 @@ def ouvrir(iface, layer_id, digue_id, *, edit_trace=False):
 def close_dialogs():
     for dlg in tuple(_dialogs):
         dlg.reject()
+
+
+def has_open_editor():
+    return bool(_dialogs)

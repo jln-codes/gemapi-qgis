@@ -11,7 +11,6 @@ SOURCES = {
     "charter.json": "plugin/charter/charter.json",
     "charter.schema.json": "plugin/charter/charter.schema.json",
     "charter.sha256": "plugin/charter/charter.sha256",
-    "legacy-cartography.json": "plugin/charter/legacy-cartography.json",
 }
 
 

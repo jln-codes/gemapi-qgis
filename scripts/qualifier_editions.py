@@ -47,8 +47,9 @@ def verify_coexistence(work, revision):
 def report(edition, evidence, lot, revision):
     projects = json.loads((evidence / "projets/resultat.json").read_text())
     perennite = json.loads((evidence / "perennite/resultat.json").read_text())
-    if not all(perennite[key] for key in ("annulation", "rejeu", "projet_derive", "recuperation", "sauvegarde",
-                                          "harmonisation_longueurs", "retour_arriere", "commandes_directes")):
+    if not all(perennite[key] for key in ("annulation", "rejeu", "projet_derive", "creation", "sauvegarde",
+                                          "retour_arriere", "atlas", "quatre_fonds", "maitre_personnalise",
+                                          "refus_edition", "refus_brouillon", "modification_concurrente")):
         raise ValueError("Recette des projets personnalisés incomplète")
     desktop = json.loads((evidence / "recette-desktop/qualification.json").read_text())
     galleries = json.loads((evidence / "galeries/resultat.json").read_text())
@@ -142,7 +143,9 @@ Avertissement harmonisé sur session d’édition incompatible, conservation du 
 
 Coexistence des deux extensions unifiées testée dans un même profil vierge pour chaque ordre d’installation. Une icône de lancement par édition et sept commandes sans icône dont deux commandes terrain dans le sous-menu de chaque extension. Passage d’une démonstration à l’autre et retour à un projet QGIS ordinaire. Les formulaires, la traçabilité, les logos distincts dans les PDF, les missions des deux éditions, les refus croisés, les réinstallations et désinstallations indépendantes et le redémarrage ont été vérifiés.
 
-QGZ personnalisé sur le modèle courant : {perennite["couches"]} couches et {perennite["relations"]} relations conservées, styles et ressources embarquées, actualisation directe avec harmonisation des longueurs, sauvegarde, retour arrière automatique et idempotence vérifiés. OpenStreetMap apparaît décoché sous les fonds IGN dans les projets standards. Création directe d’un projet standard depuis la base existante et retour d’une mission avec raster du projet dérivé vérifiés.
+Le maître standard est créé depuis la base ou régénéré au même emplacement. Le remplacement d’un maître personnalisé conserve sa sauvegarde intégrale. Annulation, refus d’une édition ou d’un brouillon, détection d’une modification concurrente et restauration automatique après échec de réouverture vérifiés. Les trois fonds IGN et OpenStreetMap sont valides dans QGIS. OpenStreetMap est décoché par défaut.
+
+Le dérivé personnalisé retrouve ses {perennite["couches"]} couches, ses {perennite["relations"]} relations et sa référence à Digues dans l’atlas après remplacement du maître. Le PDF de l’atlas, les photographies, la consultation du patrimoine, l’édition des couches personnelles et le retour d’une mission avec raster du dérivé ont été vérifiés.
 
 ## Recette humaine en attente
 

@@ -1,26 +1,28 @@
-"""Recette QGIS Desktop du QGZ utilisateur, depuis le ZIP de chaque édition."""
+"""Recette QGIS Desktop du maître et du dérivé, depuis le ZIP de chaque édition."""
 from contextlib import closing
 from collections import Counter
-from io import BytesIO
 import json
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 import traceback
 from unittest.mock import patch
+from urllib.parse import parse_qsl
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from qgis.PyQt.QtCore import QTimer, QVariant
+from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox, QInputDialog
-from qgis.core import (Qgis, QgsApplication, QgsBookmark, QgsDataSourceUri, QgsFeature,
-                       QgsField, QgsGeometry, QgsLayoutItemLabel, QgsLayoutItemMap, QgsLayoutPoint, QgsPrintLayout, QgsProject,
-                       QgsRasterLayer, QgsReferencedRectangle, QgsRelation, QgsVectorFileWriter,
-                       QgsVectorLayer, QgsVectorLayerJoinInfo)
+from qgis.PyQt.QtWidgets import QDialog, QFileDialog, QMessageBox
+from qgis.PyQt.QtXml import QDomDocument
+from qgis.core import (Qgis, QgsApplication, QgsDataSourceUri, QgsFeature, QgsGeometry, QgsLayerTreeGroup,
+                       QgsLayoutExporter, QgsLayoutItemMap, QgsLayoutPoint, QgsLayoutSize, QgsPrintLayout,
+                       QgsProject, QgsRasterLayer, QgsReadWriteContext, QgsRectangle, QgsRelation, QgsRelationContext,
+                       QgsVectorFileWriter, QgsVectorLayer)
 from qgis.utils import iface, plugins
+
+from plugin.tools.projet_qgis import archive, canonical, digest
 
 out = Path(os.environ["GEMAPI_FORM02"])
 project = QgsProject.instance()
@@ -32,26 +34,29 @@ def settle():
         QTest.qWait(50)
 
 
+def clear():
+    project.setDirty(False)
+    assert iface.newProject(True)
+    settle()
+
+
 def open_project(path, *, via_extension=False):
     from gemapi_qgis.project_open import open_in_qgis
-    project.setDirty(False)
-    if via_extension:
-        assert open_in_qgis(iface, path)
-    else:
-        assert iface.newProject(True)
-        assert iface.addProject(str(path))
+
+    clear()
+    assert open_in_qgis(iface, path) if via_extension else iface.addProject(str(path))
     settle()
 
 
 def layer_for(table):
     from gemapi_qgis.project_context import canonical_layer
+
     return next(layer for layer in project.mapLayers().values()
                 if layer.providerType() == 'spatialite' and QgsDataSourceUri(layer.source()).table() == table
                 and canonical_layer(layer, project))
 
 
 def rewrite(path, callback):
-    from gemapi_qgis.project_maintenance import archive
     doc = archive(path)
     callback(doc['root'])
     with ZipFile(path, 'w') as destination:
@@ -62,9 +67,9 @@ def rewrite(path, callback):
 
 
 def database_contents(path):
-    """Comparer les données et le schéma malgré les caches du fournisseur QGIS."""
+    """Comparer toutes les données et le schéma, hors statistiques du fournisseur QGIS."""
     from gemapi_qgis.spatialite import connect
-    # QGIS peut recalculer ces métadonnées SpatiaLite à l'ouverture des couches.
+
     caches = {'geometry_columns_statistics', 'views_geometry_columns_statistics',
               'geometry_columns_field_infos', 'views_geometry_columns_field_infos',
               'views_geometry_columns_auth'}
@@ -79,15 +84,81 @@ def database_contents(path):
         return result
 
 
-def exercise():
-    from gemapi_qgis.project_context import current, canonical_layer
-    from gemapi_qgis.project_maintenance import analyse, archive, canonical, digest
-    from gemapi_qgis import project_open
-    from gemapi_qgis.project_service import inspect_source, project_layers
+def group_contract(root):
+    def group(node):
+        return [node.get('name'), [group(child) if child.tag == 'layer-tree-group' else child.get('id')
+                                  for child in node if child.tag in ('layer-tree-group', 'layer-tree-layer')]]
+    return [group(node) for node in root.findall('layer-tree-group/layer-tree-group')]
+
+
+def personal_layers(demo):
+    gpkg = demo / 'analyses-personnelles.gpkg'
+    result = []
+    for i, (name, definition) in enumerate((
+        ('sites', 'Point?crs=EPSG:2154&field=code:integer'),
+        ('visites', 'None?field=site:integer'),
+    )):
+        memory = QgsVectorLayer(definition, name, 'memory')
+        feature = QgsFeature(memory.fields())
+        feature.setAttributes([1])
+        if i == 0:
+            feature.setGeometry(QgsGeometry.fromWkt('POINT(849100 6499800)'))
+        assert memory.dataProvider().addFeatures([feature])[0]
+        options = QgsVectorFileWriter.SaveVectorOptions()
+        options.driverName = 'GPKG'
+        options.layerName = name
+        if i:
+            options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
+        assert QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(gpkg), project.transformContext(), options)[0] == QgsVectorFileWriter.NoError
+        layer = QgsVectorLayer(f'{gpkg}|layername={name}', name.capitalize(), 'ogr')
+        assert layer.isValid()
+        result.append(layer)
+    return result
+
+
+def derived_state(path, digue_id, parent_id, child_id, *, export=False):
     from gemapi_qgis.photo_paths import resolve_photo
+
+    root = project.layerTreeRoot()
+    relations = project.relationManager()
+    digue, parent, child = (project.mapLayer(key) for key in (digue_id, parent_id, child_id))
+    assert digue and project.layerIsEmbedded(digue_id) and digue.isValid()
+    assert digue.readOnly() and not digue.startEditing()
+    feature = next(parent.getFeatures())
+    assert parent.startEditing()
+    assert parent.changeAttributeValue(feature.id(), parent.fields().indexOf('code'), 2)
+    assert parent.getFeature(feature.id())['code'] == 2 and parent.rollBack()
+    relationship = relations.relation('personnelle')
+    assert relationship.isValid() and len(list(relationship.getRelatedFeatures(next(parent.getFeatures())))) == 1
+    assert resolve_photo(path).is_file()
+    layout = project.layoutManager().layoutByName('Atlas personnel')
+    atlas = layout.atlas()
+    frame = layout.itemById('Carte personnelle')
+    assert frame.keepLayerSet() and frame.atlasDriven()
+    assert atlas.enabled() and atlas.coverageLayer() == parent
+    assert [layer.id() for layer in frame.layers()] == [parent_id, digue_id]
+    assert atlas.updateFeatures() == 1 and atlas.beginRender()
+    try:
+        assert atlas.seekTo(0)
+        if export:
+            assert QgsLayoutExporter(layout).exportToPdf(
+                str(out/'atlas-derivatif.pdf'), QgsLayoutExporter.PdfExportSettings()) == QgsLayoutExporter.Success
+    finally:
+        atlas.endRender()
+    return dict(couches=sorted(project.mapLayers()),
+                groupes=[group.name() for group in root.children() if isinstance(group, QgsLayerTreeGroup)],
+                relations=sorted(key for key, rel in relations.relations().items() if rel.isValid()),
+                atlas=layout.name(), personnel=(parent.source(), child.source(), parent.renderer().symbol().color().name()))
+
+
+def exercise():
+    from gemapi_qgis import project_open
+    from gemapi_qgis.photo_paths import resolve_photo
+    from gemapi_qgis.project_context import current
+    from gemapi_qgis.project_service import create_associated_project, inspect_source, project_layers
+    from gemapi_qgis.project_template import IGN_BACKGROUND_ORDER, OSM_ID
     from gemapi_qgis.session_data import set_local_author
     from gemapi_qgis.spatialite import connect, EDITION
-    from gemapi_qgis.native_layouts import managed, map_layers, Scope, make_layout, update_layout
     from gemapi_qgis.terrain import rasters, transfer
     from gemapi_qgis.terrain.data import STORE, historical_file
     from gemapi_qgis.terrain.package import prepare, archive as pack, open_return
@@ -95,377 +166,261 @@ def exercise():
     from tests.terrain_913.test_rasters import create_tile, mosaic
 
     demo = out / 'Montagny de recette'
-    master = demo / 'prestations_demo.qgz'
+    original = demo / 'prestations_demo.qgz'
     dbpath = demo / 'montagny.sqlite'
-    print('Projet standard et analyse initiale', flush=True)
-    before = digest(master)
-    initial_plan = analyse(master)
-    assert not initial_plan.pending and not initial_plan.report['conflits']
-    open_project(master, via_extension=True)
-    assert current(project).path == dbpath and digest(master) == before
-    digue = layer_for('digues')
-    original_ids = set(project.mapLayers())
-    original_relations = set(project.relationManager().relations())
-    feature = next(digue.getFeatures())
-    uid = feature['id']
+    master = demo / 'Maitre.qgz'
+    plugin = plugins['gemapi_qgis']
+    action = plugin.regeneration_action
+    assert action.text() == 'Régénérer le projet maître…'
+    assert plugin.recreation_action.text() == 'Créer un projet depuis une base existante…'
     with closing(connect(dbpath, readonly=True)) as db:
         actor, = db.execute('SELECT id FROM techniciens WHERE actif=1 ORDER BY id LIMIT 1').fetchone()
         photo, = db.execute("SELECT storage_key FROM photos WHERE storage_key LIKE 'photos/%' AND storage_key NOT LIKE '%absente%' LIMIT 1").fetchone()
         se, = db.execute('SELECT id FROM systemes WHERE ST_Intersects(geom,BuildMbr(849000,6499600,849500,6500100,2154))=1 ORDER BY id LIMIT 1').fetchone()
         ah, = db.execute('SELECT id FROM ah ORDER BY id LIMIT 1').fetchone()
-    assert resolve_photo(photo).is_file()
     set_local_author(dbpath, actor)
+    before_db = database_contents(dbpath)
+    identity = dbpath.stat().st_ino
+    photos = {path: digest(path) for directory in ('medias', 'photos') for path in (demo/directory).rglob('*')
+              if path.is_file()}
 
-    # Créer un vrai GeoPackage externe et une relation/jointure vers la digue.
-    memory = QgsVectorLayer('Point?crs=EPSG:2154&field=parent:string&field=note:string', 'Analyse', 'memory')
-    point = QgsFeature(memory.fields())
-    point.setAttributes([uid, 'fictif'])
-    point.setGeometry(QgsGeometry.fromWkt('POINT(849100 6499800)'))
-    assert memory.dataProvider().addFeatures([point])[0]
-    vector = demo / 'analyse.gpkg'
-    options = QgsVectorFileWriter.SaveVectorOptions()
-    options.driverName = 'GPKG'
-    options.layerName = 'analyse'
-    assert QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(vector), project.transformContext(), options)[0] == QgsVectorFileWriter.NoError
-    extra = QgsVectorLayer(str(vector)+'|layername=analyse', 'Analyse personnelle', 'ogr')
-    assert extra.isValid()
-    group = project.layerTreeRoot().insertGroup(0, 'Analyses personnelles')
-    project.addMapLayer(extra, False)
-    group.addLayer(extra)
-    relation = QgsRelation()
-    relation.setId('personnelle')
-    relation.setName('Association personnelle')
-    relation.setReferencingLayer(extra.id())
-    relation.setReferencedLayer(digue.id())
-    relation.addFieldPair('parent', 'id')
-    assert relation.isValid()
-    project.relationManager().addRelation(relation)
-    join = QgsVectorLayerJoinInfo()
-    join.setJoinLayer(extra)
-    join.setJoinFieldName('parent')
-    join.setTargetFieldName('id')
-    join.setPrefix('perso_')
-    digue.addJoin(join)
-    digue.addExpressionField("'personnelle'", QgsField('valeur_perso', QVariant.String))
-    digue.setName('Mes digues')
-    digue.setFieldAlias(digue.fields().indexOf('designation'), 'Ma désignation')
-    digue.renderer().symbol().setColor(QColor('#623F98'))
-    if digue.labeling():
-        labeling = digue.labeling().clone()
-        settings = labeling.settings()
-        settings.fieldName = 'designation'
-        settings.isExpression = False
-        labeling.setSettings(settings)
-        digue.setLabeling(labeling)
-    tree = project.layerTreeRoot()
-    node = tree.findLayer(digue.id())
-    moved = node.clone()
-    group.insertChildNode(0, moved)
-    node.parent().removeChildNode(node)
-    moved.setItemVisibilityChecked(False)
-    duplicate = digue.clone()
-    duplicate.setName('Une digue sélectionnée')
-    duplicate.setSubsetString(f"id='{uid}'")
-    project.addMapLayer(duplicate, False)
-    group.addLayer(duplicate)
-    assert not canonical_layer(duplicate, project)
-    assert duplicate.id() not in {layer.id() for _, layer in map_layers(project, dbpath)}
-    fault = layer_for('desordres').clone()
-    fault.setReadOnly(False)
-    project.addMapLayer(fault, False)
-    group.addLayer(fault)
-    assert fault.readOnly(), "Une copie opérationnelle doit rester consultative."
-    tile = create_tile(demo / 'Raster fictif.tif', 849000, 6499900, 120)
-    vrt = mosaic(demo / 'MNT portable.vrt', [tile])
-    for path in (tile, vrt):
-        raster = QgsRasterLayer(str(path), path.stem, 'gdal')
-        assert raster.isValid()
-        project.addMapLayer(raster, False)
-        group.addLayer(raster)
-
-    # Le cadre standard se réoriente ; un cadre déplacé par l'utilisateur
-    # conserve sa page et sa position tout en couvrant le nouveau périmètre.
-    for customized in ('standard', 'cadre', 'annotation'):
-        sample = make_layout(project, Scope('test','Essai',(0,0,500,40),()),
-                             project.crs(), [], 'Essai', 'avant', {})
-        sample_frame = sample.itemById('Carte')
-        if customized == 'cadre':
-            sample_frame.attemptMove(QgsLayoutPoint(20,35))
-        if customized == 'annotation':
-            annotation = QgsLayoutItemLabel(sample)
-            annotation.setText('Annotation personnelle')
-            sample.addLayoutItem(annotation)
-            annotation.attemptMove(QgsLayoutPoint(180, 17))
-        update_layout(sample, Scope('test','Essai',(0,0,40,500),()), 'Essai', 'après')
-        page = sample.pageCollection().pages()[0].pageSize()
-        assert (page.width(),page.height()) == ((297,420) if customized == 'standard' else (420,297))
-        if customized == 'cadre':
-            assert (sample_frame.positionWithUnits().x(),sample_frame.positionWithUnits().y()) == (20,35)
-        if customized == 'annotation':
-            assert (annotation.positionWithUnits().x(), annotation.positionWithUnits().y()) == (180,17)
-    layout = QgsPrintLayout(project)
-    layout.initializeDefaults()
-    layout.setName('Plan personnalisé')
-    frame = QgsLayoutItemMap(layout)
-    layout.addLayoutItem(frame)
-    frame.setLayers([digue, extra])
-    frame.setKeepLayerSet(True)
-    assert project.layoutManager().addLayout(layout)
-    standard = next(item for item in project.layoutManager().printLayouts() if managed(item))
-    copied = project.layoutManager().duplicateLayout(standard, 'Copie personnelle')
-    assert copied is not None and not managed(copied)
-    bookmark = QgsBookmark()
-    bookmark.setName('Secteur personnel')
-    bookmark.setExtent(QgsReferencedRectangle(digue.extent(), digue.crs()))
-    project.bookmarkManager().addBookmark(bookmark)
-    attachment = project.createAttachedFile('personnel.txt')
-    assert attachment, "QGIS n’a pas pu créer la ressource embarquée de qualification."
-    attached = Path(attachment)
-    attached.write_text('ressource fictive')
-    custom = demo / 'Projet personnalisé.qgz'
-    project.setFileName(str(custom))
-    assert project.write()
-    settle()
-    ids = set(project.mapLayers())
-    personal_id = duplicate.id()
-    original_hash = digest(custom)
-    clean_plan = analyse(custom)
-    assert not clean_plan.pending and not clean_plan.report["conflits"], clean_plan.report
-    print('Réouverture du projet personnalisé', flush=True)
-    open_project(custom)
-    assert digest(custom) == original_hash
-    assert set(project.mapLayers()) == ids
-    assert original_ids <= ids
-    live = layer_for('digues')
-    assert live.name() == 'Mes digues'
-    assert live.attributeAlias(live.fields().indexOf('designation')) == 'Ma désignation'
-    assert live.renderer().symbol().color() == QColor('#623F98')
-    assert live.fields().indexOf('valeur_perso') >= 0 and live.vectorJoins()
-    assert not project.layerTreeRoot().findLayer(live.id()).isVisible()
-    assert project.mapLayer(personal_id).subsetString() == f"id='{uid}'"
-    assert project.mapLayer(personal_id).name() == 'Une digue sélectionnée'
-    assert set(project.relationManager().relations()) == original_relations | {'personnelle'}
-    assert project.layoutManager().layoutByName('Plan personnalisé')
-    assert project.layoutManager().layoutByName('Copie personnelle')
-    assert [b.name() for b in project.bookmarkManager().bookmarks()] == ['Secteur personnel']
-    assert resolve_photo(photo).is_file()
-    iface.mainWindow().grab().save(str(out/'projet-personnalise.png'))
-    active_layer = layer_for('desordres')
-    dialog = iface.getFeatureForm(active_layer, next(active_layer.getFeatures()))
-    dialog.show()
-    settle()
-    dialog.close()
-    dialog.deleteLater()
-
-    # Retirer une relation et une commande canoniques, altérer un widget.
-    # Tous les autres membres ZIP et éléments personnels sont conservés.
-    relation_id = next(iter(original_relations))
-    digue_id = live.id()
+    print('Créer le maître depuis la base existante', flush=True)
     project.setDirty(False)
-    assert iface.newProject(True)
-    def damage(root):
-        relation = root.find(f'./relations/relation[@id="{relation_id}"]')
-        root.find('relations').remove(relation)
-        layer = root.find(f'./projectlayers/maplayer/id[.="{digue_id}"]/..')
-        action = layer.find('attributeactions/actionsetting')
-        layer.find('attributeactions').remove(action)
-        layer.find('./fieldConfiguration/field[@name="id"]/editWidget').set('type','TextEdit')
-    rewrite(custom, damage)
-    damaged = archive(custom)
-    db_before = digest(dbpath)
-    print('Analyse et réparation ciblées', flush=True)
-    plan = analyse(custom)
-    assert plan.pending and not plan.report['conflits'], plan.report
-    assert digest(custom) == damaged['hash']
-    backup = plan.apply(demo, backup_suffix='.qgz.bak')
-    assert digest(backup) == damaged['hash']
-    assert digest(dbpath) == db_before
-    result = archive(custom)
-    assert {e.filename:d for e,d in damaged['members'] if e.filename!=damaged['name']} == {
-        e.filename:d for e,d in result['members'] if e.filename!=result['name']}
-    for tag in ('layer-tree-group','Layouts','Bookmarks','projectCrs','mapcanvas'):
-        assert canonical(damaged['root'].find(tag)) == canonical(result['root'].find(tag)), tag
-    for layer in damaged['root'].findall('projectlayers/maplayer'):
-        key = layer.findtext('id')
-        actual = result['root'].find(f'./projectlayers/maplayer/id[.="{key}"]/..')
-        if key not in original_ids:
-            assert canonical(actual) == canonical(layer)
-        elif key == digue_id:
-            for tag in ('renderer-v2','labeling','aliases','expressionfields','vectorjoins','attributeEditorForm'):
-                assert canonical(actual.find(tag)) == canonical(layer.find(tag)), tag
-    second = analyse(custom)
-    assert not second.pending and not second.report['conflits'], second.report
-    assert second.apply(demo) is None
-    db_contents = database_contents(dbpath)
-
-    standard = demo / 'Restauration standard.qgz'
-    standard.write_bytes(custom.read_bytes())
-    plan = analyse(standard, restore_standard=True)
-    assert plan.pending and not plan.report['conflits'], plan.report
-    before_standard = archive(standard)
-    restored_backup = plan.apply(demo, backup_suffix='.qgz.bak')
-    assert digest(restored_backup) == before_standard['hash']
-    restored = archive(standard)['root']
-    previous = before_standard['root']
-    fonds = restored.find("layer-tree-group/layer-tree-group[@name='Fonds de carte']")
-    assert fonds.get('mutually-exclusive') == '1'
-    assert len(fonds.findall('layer-tree-layer')) == 4
-    for tag in ('Bookmarks', 'projectCrs', 'mapcanvas'):
-        assert canonical(restored.find(tag)) == canonical(previous.find(tag)), tag
-    for name in ('Plan personnalisé', 'Copie personnelle'):
-        xpath = f'Layouts/Layout[@name="{name}"]'
-        assert canonical(restored.find(xpath)) == canonical(previous.find(xpath))
-    for key in ids - original_ids:
-        xpath = f'./projectlayers/maplayer/id[.="{key}"]/..'
-        assert canonical(restored.find(xpath)) == canonical(previous.find(xpath))
-    assert not analyse(standard, restore_standard=True).pending
-    assert database_contents(dbpath) == db_contents
-    # L'actualisation ordinaire des mesures d'un QGZ antérieur conserve
-    # les expressions personnelles et les autres éléments du document.
-    lengths = demo/'Longueurs anciennes.qgz'
-    shutil.copyfile(custom, lengths)
-    def old_lengths(root):
-        layer = root.find(f'./projectlayers/maplayer/id[.="{digue_id}"]/..')
-        field = layer.find('expressionfields/field[@name="longueur_m_numerique"]')
-        field.set('expression', 'round(length($geometry),0)')
-        field.set('precision', '2')
-        widget = layer.find('fieldConfiguration/field[@name="longueur_m_numerique"]/editWidget')
-        widget.clear()
-        widget.set('type', 'TextEdit')
-        section = next(node for node in root.findall('projectlayers/maplayer')
-                       if 'table="ah_sections"' in node.findtext('datasource', ''))
-        section.find('expressionfields/field[@name="longueur_m_numerique"]').set('expression','length($geometry)*2')
-    rewrite(lengths, old_lengths)
-    old = archive(lengths)
-    lengths_plan = analyse(lengths)
-    assert any('longueur numérique exacte' in change for change in lengths_plan.report['changements'])
-    assert lengths_plan.report['personnalisations_conservees']
-    assert not lengths_plan.report['conflits'] and digest(lengths) == old['hash']
-    open_project(lengths)
-    plugin = plugins['gemapi_qgis']
-    assert plugin.maintenance_action.text() == 'Actualiser le projet actuel…'
-    project.setDirty(False)
-    # Exercer la commande réelle : aperçu, annulation puis échec de réouverture.
-    with patch.object(QInputDialog, 'getItem', side_effect=AssertionError('Menu intermédiaire')), \
-            patch.object(QMessageBox, 'exec', return_value=QMessageBox.Cancel):
-        plugin.maintenance_action.trigger()
-    assert digest(lengths) == old['hash']
-    with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Yes), \
-            patch.object(QMessageBox, 'warning') as warning, \
-            patch.object(project_open, 'open_in_qgis', return_value=False) as failed_open:
-        plugin.maintenance_action.trigger()
-    failed_open.assert_called_once()
-    warning.assert_called_once()
-    settle()
-    assert digest(lengths) == old['hash'] and Path(project.fileName()) == lengths
-    saved = next(demo.glob(f'{lengths.stem}-{old["hash"][:16]}.qgz.bak'))
-    assert digest(saved) == old['hash']
-    assert database_contents(dbpath) == db_contents
-    project.setDirty(False)
-    with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Yes), \
-            patch.object(QMessageBox, 'information') as done, \
-            patch.object(QMessageBox, 'warning') as warning:
-        plugin.maintenance_action.trigger()
-    done.assert_called_once()
-    warning.assert_not_called()
-    settle()
-    revised = archive(lengths)
-    assert canonical(old['root'].find('layer-tree-group')) == canonical(revised['root'].find('layer-tree-group'))
-    assert any(field.get('expression') == 'length($geometry)*2' for field in revised['root'].findall('.//expressionfields/field'))
-    assert not analyse(lengths).pending
-    once = digest(lengths)
-    db_once = digest(dbpath)
-    project.setDirty(False)
-    with patch.object(QMessageBox, 'exec', return_value=QMessageBox.Ok), \
-            patch.object(QMessageBox, 'information') as done:
-        plugin.maintenance_action.trigger()
-    done.assert_not_called()
-    assert digest(lengths) == once
-    assert digest(dbpath) == db_once and database_contents(dbpath) == db_contents
-    # Procédure documentée de récupération, par copie de la sauvegarde.
-    restored = demo/'Restaure.qgz'
-    shutil.copyfile(backup, restored)
-    assert digest(restored) == damaged['hash'] and digest(dbpath) == db_once
-    conflict = demo/'Conflit.qgz'
-    shutil.copyfile(custom, conflict)
-    rewrite(conflict, lambda root: root.find(f'./relations/relation[@id="{relation_id}"]').set('referencedLayer', personal_id))
-    conflict_hash = digest(conflict)
-    disputed = analyse(conflict)
-    assert disputed.report['conflits']
-    try:
-        disputed.apply(demo)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("Conflit non refusé.")
-    assert digest(conflict) == conflict_hash
-
-    # Reconstituer un projet à côté de la même base sans écraser un autre QGZ.
-    print('Reconstruction du projet perdu', flush=True)
-    recovered = demo/'Maitre retrouve.qgz'
-    assert plugin.recreation_action.text() == 'Créer un projet depuis une base existante…'
-    project.setDirty(False)
-    before_recovery = digest(dbpath)
-    open_in_qgis = project_open.open_in_qgis
-    def open_recovered(interface, path):
-        assert digest(dbpath) == before_recovery
-        return open_in_qgis(interface, path)
+    before_creation = digest(dbpath)
+    real_open = project_open.open_in_qgis
+    def open_created(interface, path):
+        assert digest(dbpath) == before_creation
+        return real_open(interface, path)
     with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(dbpath), '')), \
-            patch.object(QFileDialog, 'getSaveFileName', return_value=(str(recovered), '')), \
+            patch.object(QFileDialog, 'getSaveFileName', return_value=(str(master), '')), \
             patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes), \
-            patch.object(project_open, 'open_in_qgis', side_effect=open_recovered), \
+            patch.object(project_open, 'open_in_qgis', side_effect=open_created), \
             patch.object(QMessageBox, 'warning') as warning:
         plugin.recreation_action.trigger()
     warning.assert_not_called()
     settle()
-    assert Path(project.fileName()) == recovered
-    assert database_contents(dbpath) == db_contents
-    assert set(project_layers(archive(recovered)['root'], recovered)) == original_ids
-    assert resolve_photo(photo).is_file()
-    project.setDirty(False)
-    assert iface.newProject(True)
-    # Projet dérivé, groupes intégrés nativement avec identités du maître.
-    master_groups = archive(master)['root'].findall('./layer-tree-group/layer-tree-group')
-    for holder in master_groups:
-        embedded = project.createEmbeddedGroup(holder.get('name'), str(master), [])
-        assert embedded is not None, holder.get('name')
+    assert Path(project.fileName()) == master
+    assert current(project).path == dbpath
+    master_standard = archive(master)
+    try:
+        create_associated_project(dbpath, master)
+    except FileExistsError:
+        pass
+    else:
+        raise AssertionError("Une création a remplacé le maître.")
+    assert digest(master) == master_standard['hash']
+    digue_id = layer_for('digues').id()
+    groups = group_contract(master_standard['root'])
+    assert [group[0] for group in groups] == [
+        'Suivi du patrimoine', 'Prestations', 'Composants du patrimoine', 'Digues et tronçons',
+        'Aménagements hydrauliques', *(['Milieux naturels'] if EDITION == 'gemapi' else []),
+        'Cours d’eau', 'Territoire', 'Tables et référentiels', 'Fonds de carte',
+    ]
+    assert groups == group_contract(archive(original)['root'])
+    master_ids = set(project_layers(master_standard['root'], master))
+    canonical_relations = master_standard['root'].findall('relations/relation')
+    background_ids = (*IGN_BACKGROUND_ORDER, OSM_ID)
+
+    def verify_bases():
+        assert dbpath.stat().st_ino == identity and database_contents(dbpath) == before_db
+        assert {path: digest(path) for path in photos} == photos
+
+    def backups():
+        return set(demo.glob(f'{master.stem}-*.qgz.bak'))
+
+    def regenerate(*, previous):
+        project.setDirty(False)
+        before = backups()
+        db_before = digest(dbpath)
+        real_reopen = project_open._reopen_master
+        def reopen(interface, path, database, expected):
+            assert digest(dbpath) == db_before, "La préparation du QGZ a modifié la base."
+            return real_reopen(interface, path, database, expected)
+
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes) as confirm, \
+                patch.object(QMessageBox, 'information') as done, patch.object(QMessageBox, 'warning') as warning, \
+                patch.object(project_open, '_reopen_master', side_effect=reopen) as opened:
+            action.trigger()
+        assert not warning.called, warning.call_args
+        confirm.assert_called_once()
+        assert 'ne seront pas reprises' in confirm.call_args.args[2]
+        done.assert_called_once()
+        opened.assert_called_once()
+        saved, = backups() - before
+        assert saved.read_bytes() == previous and str(saved) in done.call_args.args[2]
+        settle()
+        assert Path(project.fileName()) == master
+        assert resolve_photo(photo).is_file()
+        result = archive(master)
+        assert group_contract(result['root']) == groups
+        assert set(project_layers(result['root'], master)) == master_ids
+        assert canonical(result['root'].find('relations')) == canonical(master_standard['root'].find('relations'))
+        fonds = result['root'].find("layer-tree-group/layer-tree-group[@name='Fonds de carte']")
+        assert fonds.get('mutually-exclusive') == '1'
+        assert tuple(node.get('id') for node in fonds.findall('layer-tree-layer')) == background_ids
+        assert fonds.find(f'layer-tree-layer[@id="{OSM_ID}"]').get('checked') == 'Qt::Unchecked'
+        for identifier in background_ids:
+            xpath = f'./projectlayers/maplayer/id[.="{identifier}"]/..'
+            assert canonical(result['root'].find(xpath)) == canonical(master_standard['root'].find(xpath))
+            assert project.mapLayer(identifier).isValid()
+        verify_bases()
+
+    print('Régénérer le maître standard', flush=True)
+    regenerate(previous=master.read_bytes())
+    clear()
+
+    print('Créer le dérivé personnalisé avec l’atlas de référence', flush=True)
+    for name, _ in groups:
+        embedded = project.createEmbeddedGroup(name, str(master), [])
+        assert embedded is not None, name
         project.layerTreeRoot().addChildNode(embedded)
+    loaded_layers = set(project.mapLayers())
+    embedded_relations = set()
+    for relation in canonical_relations:
+        if {relation.get('referencingLayer'), relation.get('referencedLayer')} <= loaded_layers:
+            doc = QDomDocument()
+            assert doc.setContent(ET.tostring(relation, encoding='unicode'))[0]
+            local = QgsRelation.createFromXml(doc.documentElement(), QgsReadWriteContext(), QgsRelationContext(project))
+            assert local.isValid(), local.validationError()
+            project.relationManager().addRelation(local)
+            embedded_relations.add(local.id())
+    parent, child = personal_layers(demo)
+    project.addMapLayers([parent, child])
+    parent.renderer().symbol().setColor(QColor('#812acb'))
+    parent_id, child_id = parent.id(), child.id()
+    rel = QgsRelation()
+    rel.setId('personnelle')
+    rel.setName('Visites du site')
+    rel.setReferencingLayer(child_id)
+    rel.setReferencedLayer(parent_id)
+    rel.addFieldPair('site', 'code')
+    assert rel.isValid()
+    project.relationManager().addRelation(rel)
+    layout = QgsPrintLayout(project)
+    layout.initializeDefaults()
+    layout.setName('Atlas personnel')
+    frame = QgsLayoutItemMap(layout)
+    frame.setId('Carte personnelle')
+    layout.addLayoutItem(frame)
+    frame.attemptMove(QgsLayoutPoint(10, 10))
+    frame.attemptResize(QgsLayoutSize(220, 150))
+    frame.setCrs(parent.crs())
+    frame.zoomToExtent(QgsRectangle(848900, 6499600, 849500, 6500100))
+    frame.setLayers([parent, project.mapLayer(digue_id)])
+    frame.setKeepLayerSet(True)
+    frame.setAtlasDriven(True)
+    frame.setAtlasScalingMode(QgsLayoutItemMap.Fixed)
+    layout.atlas().setEnabled(True)
+    layout.atlas().setCoverageLayer(parent)
+    assert project.layoutManager().addLayout(layout)
+    tile = create_tile(demo / 'Raster fictif.tif', 849000, 6499900, 120)
+    vrt = mosaic(demo / 'MNT portable.vrt', [tile])
     raster = QgsRasterLayer(str(vrt), 'VRT uniquement dans le dérivé', 'gdal')
+    assert raster.isValid()
     project.addMapLayer(raster)
-    derived = demo/'Derive.qgz'
+    derived = demo / 'Derive.qgz'
     project.setFileName(str(derived))
     assert project.write()
     settle()
+    derived_hash = digest(derived)
     assert dbpath in inspect_source(derived).databases
-    project.setDirty(False)
-    assert iface.newProject(True)
-    print('Analyse du projet dérivé', flush=True)
-    deriv_plan = analyse(derived)
-    assert not deriv_plan.report['conflits'], deriv_plan.report
-    assert deriv_plan.report['projet_derive']
-    deriv_plan.apply(demo, backup_suffix='.qgz.bak')
-    # Le maître reconstitué retrouve la même adresse et les identifiants
-    # canoniques. Garder la copie source pour la preuve de récupération.
-    saved_master = demo/'Maitre original.qgz.bak'
-    master.rename(saved_master)
-    recovered.rename(master)
-    assert set(project_layers(archive(master)['root'], master)) == original_ids
-    def rename_master(root):
-        root.find(f'./projectlayers/maplayer/id[.="{digue_id}"]/../layername').text = 'Digue du maître actualisé'
-        root.find(f'./layer-tree-group//layer-tree-layer[@id="{digue_id}"]').set('name','Digue du maître actualisé')
-    rewrite(master, rename_master)
     open_project(derived, via_extension=True)
-    assert current(project).path == dbpath
-    assert original_ids - {'patrimoine_digues_impression'} <= set(project.mapLayers())
-    assert original_relations <= set(project.relationManager().relations())
-    assert resolve_photo(photo).is_file()
-    assert project.layerIsEmbedded(digue_id)
-    layer = layer_for('digues')
-    assert layer.name() == 'Digue du maître actualisé'
-    assert layer.readOnly() and not layer.startEditing()
-    assert plugin.session.connection().readonly
-    with patch('gemapi_qgis.lifecycle_dialog.Confirmation.exec_', side_effect=AssertionError('Aperçu ouvert dans le dérivé')):
-        assert not plugin.lifecycle_command(iface.mainWindow(), 'delete', (('systemes', se),), layer=layer)
+    assert current(project).path == dbpath and not action.isEnabled()
+    baseline_derived = derived_state(photo, digue_id, parent_id, child_id)
+    assert embedded_relations and set(baseline_derived['relations']) == embedded_relations | {'personnelle'}
+    project.setDirty(False)
+    with patch.object(QMessageBox, 'warning') as warning, patch.object(QMessageBox, 'question') as confirm:
+        plugin._regenerate_project()
+    assert 'projet dérivé' in warning.call_args.args[2]
+    confirm.assert_not_called()
+    assert digest(derived) == derived_hash
+
+    print('Personnaliser le maître et varier la sérialisation de la source IGN', flush=True)
+    open_project(master)
+    project.addMapLayer(QgsVectorLayer(baseline_derived['personnel'][0], 'Temporaire du maître', 'ogr'))
+    attachment = Path(project.createAttachedFile('a-conserver-dans-la-sauvegarde.txt'))
+    attachment.write_text('ressource fictive')
+    assert project.write()
+    clear()
+    def vary_ign(root):
+        node = root.find('./projectlayers/maplayer/id[.="plan_ign_epure"]/../datasource')
+        source = node.text
+        node.text = '&'.join(reversed(source.split('&')))
+        assert node.text != source
+        assert sorted(parse_qsl(source)) == sorted(parse_qsl(node.text))
+        assert dict(parse_qsl(source))['url'].endswith('/PLAN.IGN/{z}/{x}/{y}.pbf')
+        root.find(".//layer-tree-layer[@id='plan_ign_epure']").set('source', node.text)
+    rewrite(master, vary_ign)
+    open_project(master)
+    custom_bytes = master.read_bytes()
+    assert custom_bytes != master_standard['contents']
+
+    print('Annulation et refus sans écriture', flush=True)
+    before = backups()
+    project.setDirty(False)
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Cancel) as confirm:
+        action.trigger()
+    confirm.assert_called_once()
+    assert master.read_bytes() == custom_bytes and backups() == before
+    for case in ('projet modifié', 'édition native', 'brouillon'):
+        digue = project.mapLayer(digue_id)
+        draft = QDialog(iface.mainWindow())
+        draft.has_draft = lambda: True
+        project.setDirty(case == 'projet modifié')
+        if case == 'édition native':
+            assert digue.startEditing()
+        windows = (draft,) if case == 'brouillon' else ()
+        with patch.object(plugin, '_functional_windows', return_value=windows), \
+                patch.object(QMessageBox, 'warning') as warning, patch.object(QMessageBox, 'question') as confirm:
+            action.trigger()
+        warning.assert_called_once()
+        confirm.assert_not_called()
+        if case == 'édition native':
+            assert digue.isEditable() and digue.rollBack()
+        draft.close()
+        assert master.read_bytes() == custom_bytes and backups() == before
+    project.setDirty(False)
+    edited = []
+    def change_file(*_):
+        rewrite(master, lambda root: setattr(root.find('title'), 'text', 'Écriture externe'))
+        edited.append(master.read_bytes())
+        return QMessageBox.Yes
+    with patch.object(QMessageBox, 'question', side_effect=change_file), patch.object(QMessageBox, 'warning') as warning:
+        action.trigger()
+    assert 'changé depuis la confirmation' in warning.call_args.args[2]
+    assert master.read_bytes() == edited[0] != custom_bytes and backups() == before
+    clear()
+    master.write_bytes(custom_bytes)
+    open_project(master)
+
+    print('Provoquer un échec de réouverture et contrôler la restauration', flush=True)
+    def failed_open(_iface, path, *_):
+        assert path == master and path.read_bytes() != custom_bytes
+        raise ValueError('Échec simulé de réouverture')
+    project.setDirty(False)
+    with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes), \
+            patch.object(project_open, '_reopen_master', side_effect=failed_open) as reopen, \
+            patch.object(QMessageBox, 'warning') as warning:
+        action.trigger()
+    reopen.assert_called_once()
+    assert 'Échec simulé' in warning.call_args.args[2]
+    settle()
+    saved, = backups() - before
+    assert master.read_bytes() == saved.read_bytes() == custom_bytes
+    assert Path(project.fileName()) == master
+    verify_bases()
+
+    print('Régénérer le maître personnalisé et rouvrir le dérivé sans reconnexion', flush=True)
+    regenerate(previous=custom_bytes)
+    assert not project.mapLayersByName('Temporaire du maître')
+    assert not project.attachedFiles() and saved.read_bytes() == custom_bytes
+    assert digest(derived) == derived_hash
+    open_project(derived, via_extension=True)
+    assert current(project).path == dbpath and plugin.session.connection().readonly
+    assert derived_state(photo, digue_id, parent_id, child_id, export=True) == baseline_derived
+    assert digest(derived) == derived_hash
+    verify_bases()
+    iface.mainWindow().grab().save(str(out/'derive-apres-regeneration.png'))
 
     requests = tuple(rasters.snapshot(candidate) for candidate in rasters.candidates(project))
     assert len(requests)==1 and requests[0].name == 'VRT uniquement dans le dérivé'
@@ -504,10 +459,12 @@ def exercise():
     assert iface.newProject(True)
     settle()
     assert not project.mapLayers()
-    return dict(edition=EDITION,qgis=Qgis.QGIS_VERSION,modele=926,format=16,couches=len(ids),
-                relations=len(original_relations)+1,ressources='identiques',actualisation=plan.report['changements'],
-                annulation=True,rejeu=True,projet_derive=True,recuperation=True,sauvegarde=True,
-                harmonisation_longueurs=True,retour_arriere=True,commandes_directes=True)
+    return dict(edition=EDITION, qgis=Qgis.QGIS_VERSION, modele=926, format=16,
+                couches=len(baseline_derived['couches']), relations=len(baseline_derived['relations']),
+                annulation=True, rejeu=True, projet_derive=True, creation=True, sauvegarde=True,
+                retour_arriere=True, atlas=True, quatre_fonds=True, maitre_personnalise=True,
+                refus_edition=True, refus_brouillon=True, modification_concurrente=True)
+
 
 
 def run():

@@ -1,7 +1,7 @@
 """Services de construction et de découverte appelables depuis le Python de QGIS."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 import errno
 from functools import lru_cache
@@ -10,7 +10,7 @@ from pathlib import Path, PureWindowsPath
 import re
 import sqlite3
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
@@ -20,7 +20,7 @@ from .cartography import ROOT_EXTENTS, SECTOR_VIEW, sector_database
 from .crs import qualified_business_crs
 from .database_builder import build_database, install_schema, schema_sql
 from .project_resources import resource_path
-from .project_template import IGN_BACKGROUND_IDS, complete_template, generate, project_bytes
+from .project_template import IGN_BACKGROUND_IDS, IGN_BACKGROUND_ORDER, OSM_ID, complete_template, generate, project_bytes
 from .spatialite import APPLICATION_ID, EDITION, VERSION, connect, installed_srid, load_spatialite
 from .sqlite_uri import sqlite_uri
 
@@ -247,6 +247,11 @@ def _validate_pair(project, database, *, published_path=None, blank=False):
             or len(local_layers) != len(expected) + len(private)
             or _database_paths(root, published_path or project) != (database,)):
         raise ValueError("Couches ou chemin de base incorrects dans le projet construit.")
+    backgrounds = root.find("./layer-tree-group/layer-tree-group[@name='Fonds de carte']")
+    nodes = backgrounds.findall("layer-tree-layer") if backgrounds is not None else []
+    if (tuple(node.get("id") for node in nodes) != (*IGN_BACKGROUND_ORDER, OSM_ID)
+            or backgrounds.get("mutually-exclusive") != "1" or nodes[-1].get("checked") != "Qt::Unchecked"):
+        raise ValueError("Ordre, exclusivité ou visibilité des fonds standard incorrects.")
     relations = root.findall("relations/relation")
     if ({r.get("id") for r in relations} != {r.get("id") for r in template.findall("relations/relation")}
             or root.find("transaction").get("mode") != template.find("transaction").get("mode")):
@@ -332,27 +337,49 @@ def create_project(name, destination, srid=2154):
     return target / project.name
 
 
+@contextmanager
+def staged_associated_project(project, database):
+    """Générer le projet avec son nom final, sur le même volume que la destination."""
+    staged = write_qgz_temporary(project.parent, project_bytes(project, database))
+    try:
+        _validate_pair(staged, database, published_path=project)
+        yield staged
+    finally:
+        staged.unlink(missing_ok=True)
+
+
+def write_qgz_temporary(directory, payload, *, prefix=".gemapi-qgis-", suffix=".qgz", mode=0o600):
+    """Écrire et synchroniser un fichier neuf, sans rouvrir son chemin."""
+    staged = None
+    try:
+        with NamedTemporaryFile(dir=directory, prefix=prefix, suffix=suffix, delete=False) as output:
+            staged = Path(output.name)
+            output.write(payload)
+            output.flush()
+            os.fsync(output.fileno())
+        os.chmod(staged, mode)
+        return staged
+    except BaseException:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+        raise
+
+
 def create_associated_project(database, destination=None):
-    """Publier un QGZ adapté à une base conforme sans projet voisin associé."""
-    selection = inspect_source(database)
+    """Publier un QGZ standard à côté d'une base conforme, sans écrasement."""
+    selection = inspect_source(database, find_projects=destination is None)
     if selection.kind != "database":
         raise ValueError(selection.reason or "Base GEMAPI conforme requise.")
     if selection.projects and destination is None:
         raise FileExistsError(f"Un projet référence déjà cette base : {selection.projects[0]}")
-    database = selection.path
-    project = database.with_suffix(".qgz") if destination is None else Path(destination).absolute()
+    project = selection.path.with_suffix(".qgz") if destination is None else Path(destination).absolute()
     if project.suffix.lower() != ".qgz":
         raise ValueError("Choisissez un chemin de projet avec l’extension .qgz.")
-    if project.parent.resolve(strict=True) != database.parent:
+    if project.parent.resolve(strict=True) != selection.path.parent:
         raise ValueError("Placez le QGZ à côté de la base pour conserver les chemins relatifs des photographies.")
     if os.path.lexists(project):
         raise FileExistsError(project)
-    payload = project_bytes(project, database)
-    # Résoudre les URI depuis la future adresse pendant le contrôle du fichier intermédiaire.
-    with TemporaryDirectory(dir=project.parent, prefix=".gemapi-qgis-") as tmp:
-        staged = Path(tmp) / project.name
-        staged.write_bytes(payload)
-        _validate_pair(staged, database, published_path=project)
+    with staged_associated_project(project, selection.path) as staged:
         if os.name == "nt":
             staged.rename(project)
         else:

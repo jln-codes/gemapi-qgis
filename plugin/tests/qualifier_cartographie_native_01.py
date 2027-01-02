@@ -62,7 +62,7 @@ def read(path):
     note("QGZ lu")
     settle(lambda: plugin.context is not None and plugin.context.path == path.with_suffix('.sqlite')
            or plugin.context is not None and plugin.context.path == path.parent / 'montagny.sqlite')
-    assert plugin.maintenance_action.isEnabled()
+    assert plugin.regeneration_action.isEnabled()
     QTest.qWait(300)
 
 

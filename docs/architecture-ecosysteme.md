@@ -24,7 +24,9 @@ Dans les projets Desktop, le patrimoine demeure éditable nativement, y compris 
 
 ## Pérennité des documents QGIS
 
-Le QGZ est un document utilisateur qui conserve les identifiants de ses couches et relations et toutes ses personnalisations au modèle SQLite courant. Les identifiants canoniques et les sources qualifiées distinguent les couches métier des copies et analyses personnelles. L’extension applique les protections d’écriture à toutes les couches de la base métier, y compris les copies et intégrations. Les adaptations fonctionnelles nécessaires sont ciblées, analysées et sauvegardées. Les réglages graphiques restent éditables dans QGIS. La récupération d’un projet standard utilise la base existante et les identifiants du gabarit. Les migrations de modèles et la restauration des personnalisations sont des opérations distinctes.
+Le maître GEMAPI est généré à partir de la base SQLite courante. Il porte le contrat standard de l’édition. La régénération volontaire sauvegarde le QGZ complet, construit et contrôle le nouveau projet, le place au même chemin et rétablit l’original si la réouverture échoue. La création depuis une base existante produit un nouveau fichier. Les migrations SQL relèvent d’un parcours distinct.
+
+Les projets dérivés personnalisables intègrent les groupes natifs QGIS du maître. Ils portent les couches et relations personnelles, les atlas, les styles et les ressources durables. Le chemin du maître, les identifiants canoniques des couches et des relations ainsi que les groupes intégrables de la 0.9.65 restent stables. Les couches de la base métier sont consultatives dans le dérivé. Les protections d’écriture s’appliquent également aux copies et intégrations de ces couches. L’édition des couches personnelles reste disponible.
 
 ## Produits et branches
 
