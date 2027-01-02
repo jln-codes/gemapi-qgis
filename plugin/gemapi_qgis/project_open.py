@@ -281,32 +281,41 @@ def regenerate_project(iface, *, check_drafts):
             raise ValueError("Le projet ouvert a changé depuis la confirmation.")
         verify_original()
         backup = _save_master(path, original, mode)
-        with staged_associated_project(path, database) as staged:
-            expected = {layer.findtext("id") for layer in _read_qgz(staged).findall("projectlayers/maplayer")}
-            os.chmod(staged, mode)
-            _regeneration_ready(project, check_drafts)
-            if Path(project.fileName()).resolve() != path:
-                raise ValueError("Le projet ouvert a changé pendant la préparation.")
+        # Libérer les couches et mises en page du maître avant de créer le
+        # projet temporaire du générateur. L’original est encore sur disque.
+        if not iface.newProject(True):
+            return
+        replaced = False
+        try:
             verify_original()
-            if not iface.newProject(True):
-                return
-            replaced = False
-            try:
+            with staged_associated_project(path, database) as staged:
+                expected = {layer.findtext("id") for layer in _read_qgz(staged).findall("projectlayers/maplayer")}
+                os.chmod(staged, mode)
+                if project.fileName():
+                    raise ValueError("Le projet ouvert a changé pendant la préparation.")
+                _regeneration_ready(project, check_drafts)
                 verify_original()
                 os.replace(staged, path)
                 replaced = True
-                _reopen_master(iface, path, database, expected)
-                if _file_identity(database) != database_id:
-                    raise ValueError("L’identité de la base a changé pendant la réouverture.")
-            except Exception as failure:
-                if replaced:
-                    try:
-                        _restore_master(path, backup, original, mode)
-                    except OSError as error:
-                        raise OSError(f"{failure}\nRestauration impossible : {error}\nSauvegarde : {backup}") from error
-                if not path.is_file() or not iface.addProject(str(path)):
-                    raise ValueError(f"{failure}\nOuvrez le QGZ original manuellement.\nSauvegarde : {backup}") from failure
-                raise ValueError(f"{failure}\nSauvegarde : {backup}") from failure
+            _reopen_master(iface, path, database, expected)
+            if _file_identity(database) != database_id:
+                raise ValueError("L’identité de la base a changé pendant la réouverture.")
+        except Exception as failure:
+            if replaced:
+                try:
+                    _restore_master(path, backup, original, mode)
+                except OSError as error:
+                    raise OSError(f"{failure}\nRestauration impossible : {error}\nSauvegarde : {backup}") from error
+            message = f"{failure}\nSauvegarde : {backup}"
+            if not project.fileName() or Path(project.fileName()).resolve() == path:
+                try:
+                    reopened = (not path.is_symlink() and path.read_bytes() == original
+                                and iface.addProject(str(path)))
+                except (OSError, RuntimeError):
+                    reopened = False
+                if not reopened:
+                    message += "\nOuvrez le QGZ original manuellement."
+            raise ValueError(message) from failure
         QMessageBox.information(parent, title, f"Projet maître régénéré.\nSauvegarde : {backup}")
     except (ValueError, OSError, RuntimeError, BadZipFile, ET.ParseError, sqlite3.Error) as error:
         QMessageBox.warning(parent, title, str(error))

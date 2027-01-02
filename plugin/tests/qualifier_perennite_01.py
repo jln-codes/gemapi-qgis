@@ -413,7 +413,10 @@ def exercise():
     print('Régénérer le maître personnalisé et rouvrir le dérivé sans reconnexion', flush=True)
     regenerate(previous=custom_bytes)
     assert not project.mapLayersByName('Temporaire du maître')
-    assert not project.attachedFiles() and saved.read_bytes() == custom_bytes
+    with ZipFile(saved) as backup, ZipFile(master) as rebuilt:
+        assert any(name.endswith(attachment.name) for name in backup.namelist())
+        assert not any(name.endswith(attachment.name) for name in rebuilt.namelist())
+    assert saved.read_bytes() == custom_bytes
     assert digest(derived) == derived_hash
     open_project(derived, via_extension=True)
     assert current(project).path == dbpath and plugin.session.connection().readonly
